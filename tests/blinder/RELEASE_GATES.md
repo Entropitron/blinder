@@ -206,6 +206,11 @@ The CI job summary includes the report even if a suite fails.
   9.39.0 NullEngine, including a nonzero tangent over two seconds, shortest
   quaternion arc, stepped scale, two morph weights and roughness animated
   through `KHR_animation_pointer`. This checks playback values, not pixels.
+- `gltf_materials_test.py --consumers` checks 11 physical extension groups
+  in Three.js 0.187.0. It tests loaded factors, not rendered pixels or
+  texture interpretation. Khronos Validator 2.0.0-dev.3.10 reported zero
+  errors but skipped `KHR_materials_diffuse_roughness`. A separate document
+  edit checks preservation of clearcoat texture info, extras and requirement.
 - `meshopt_test.py --consumers` compares native sphere positions and indices
   to Three.js and the decoded values of 13 EXT/KHR attribute and index streams
   to meshoptimizer 1.3.0 WASM. The native 1.1 bridge now uses the COLOR decoder

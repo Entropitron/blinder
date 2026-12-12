@@ -24,6 +24,15 @@ CHECKS = (
     ("gltf_core", "EXT_mesh_gpu_instancing: hierarchical TRIANGLES with nonuniform scale and instance IDs",
      "read create write", {"three": "playback"}),
     ("delivery", "KHR_materials_variants: select default primitive binding", "edit write preserve", {}),
+    ("reference_lamp", "GLB: recovered lamp, collider dimensions, socket transform over 25 poses",
+     "create write", {"gltf-validator": "validate", "three": "playback"}),
+    *(("gltf_materials", f"KHR_materials_{name}: static factors on GLB, loader values only",
+       "inspect create write", {"three": "read", **({"gltf-validator": "validate"}
+                                                     if name != "diffuse_roughness" else {})})
+      for name in ("clearcoat", "sheen", "specular", "ior", "transmission", "volume", "dispersion",
+                   "anisotropy", "iridescence", "emissive_strength", "diffuse_roughness")),
+    ("gltf_materials", "KHR_materials_clearcoat: factor edit preserves texture info, extras and requirement",
+     "edit write preserve", {}),
     ("gltf_animation", "glTF 2.0: STEP scale, CUBICSPLINE translation, LINEAR quaternion and morph weights",
      "read create write", {"gltf-validator": "validate", "@babylonjs/core": "playback"}),
     ("gltf_animation", "KHR_animation_pointer: metallic-roughness roughnessFactor",

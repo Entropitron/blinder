@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Any
 
-from . import usd_author
+from . import gltf_materials, usd_author
 from .scene_ir_schema import validate_instance
 
 
@@ -438,6 +438,7 @@ TOOLS = {
                  "index": {"type": "integer"}, "baseColorFactor": _vector(4),
                  "metallicFactor": {"type": "number"}, "roughnessFactor": {"type": "number"},
                  "emissiveFactor": _vector(3), "doubleSided": _BOOL,
+                 "extensions": gltf_materials.SCHEMA,
                  "style_path": _STRING,
              },
          }}},

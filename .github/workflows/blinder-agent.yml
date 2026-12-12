@@ -574,6 +574,7 @@ jobs:
             tests/blinder/delivery_test.py:--consumers \
             tests/blinder/gltf_core_test.py:--consumers \
             tests/blinder/gltf_animation_test.py:--consumers \
+            tests/blinder/gltf_materials_test.py:--consumers \
             tests/blinder/meshopt_test.py:--consumers \
             tests/blinder/drafting_lamp_test.py:--consumers \
             "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \

@@ -15,6 +15,7 @@ from . import export
 from .gltf_animation import append_clip, target_path
 from .gltf_data import expand_sparse, item, local_resource, open_asset
 from .gltf_instances import EXTENSION as INSTANCING, append_instances
+from .gltf_materials import FACTORS, apply_factors
 
 
 def _external_resources(document):
@@ -28,7 +29,7 @@ def _hash_resources(document, directory):
 
 def _opaque(document):
     # This is the edit policy, not a claim that the scene importer or a player supports these.
-    understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit", INSTANCING}
+    understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit", INSTANCING, *FACTORS}
     return sorted((set(document.get("extensionsUsed", [])) | set(document.get("extensionsRequired", [])))
                   - understood)
 
@@ -124,7 +125,7 @@ def _material_change(document, change):
             used.append(extension)
         return
     for key, value in change.items():
-        if key == "index":
+        if key in ("index", "extensions"):
             continue
         if key == "doubleSided":
             material[key] = value
@@ -165,6 +166,14 @@ def _variant(document, name):
 def _edit_properties(document, nodes, materials):
     animated = set(_animated_paths(document))
     paths = set()
+
+    def record(path):
+        if path in paths:
+            raise ValueError(f"Duplicate edit to {path}")
+        if any(p == path or p.startswith(path + "/") for p in animated):
+            raise ValueError(f"Animation controls {path}; edit the clip instead")
+        paths.add(path)
+
     for kind, changes in (("nodes", nodes), ("materials", materials)):
         for change in changes:
             index = change["index"]
@@ -174,15 +183,15 @@ def _edit_properties(document, nodes, materials):
             for key, value in change.items():
                 if key == "index":
                     continue
+                if kind == "materials" and key == "extensions":
+                    for field in apply_factors(document, index, value):
+                        record(field)
+                    continue
                 path = f"/{kind}/{index}/"
                 if kind == "materials" and key not in ("doubleSided", "emissiveFactor"):
                     path += "pbrMetallicRoughness/"
                 path += {"style_path": "baseColorFactor", "instances": f"extensions/{INSTANCING}"}.get(key, key)
-                if path in paths:
-                    raise ValueError(f"Duplicate edit to {path}")
-                if any(p == path or p.startswith(path + "/") for p in animated):
-                    raise ValueError(f"Animation controls {path}; edit the clip instead")
-                paths.add(path)
+                record(path)
                 if kind == "nodes":
                     if key == "instances":
                         append_instances(document, index, value)

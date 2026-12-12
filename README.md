@@ -356,6 +356,23 @@ static; transforms and custom attributes can vary over time. Use
    Source files and binary chunks stay intact. Shared external resources
    remain shared: these hashes check the edit, not future changes.
 
+For a layered finish, pass a material index and the physical factors to
+merge. For example:
+
+```json
+{
+  "materials": [{"index": 0, "extensions": {
+    "KHR_materials_clearcoat": {"clearcoatFactor": 0.8, "clearcoatRoughnessFactor": 0.12},
+    "KHR_materials_anisotropy": {"anisotropyStrength": 0.4, "anisotropyRotation": 1.57}
+  }}]
+}
+```
+
+This retains existing texture bindings and required flags. New layers are
+optional; design the core PBR fallback for engines that ignore them. Supply
+transmission with volume, and volume with dispersion. Inspect `materials`
+again after writing. A loader can expose factors without rendering them.
+
 For example, include this field in a derivation to animate a node's local
 translation in glTF metres, without changing the other clips:
 
