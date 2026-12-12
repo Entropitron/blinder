@@ -10,10 +10,10 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from agent_e2e_test import McpClient
-
 
 def build(binary, root):
+    from agent_e2e_test import McpClient
+
     client = McpClient(binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
