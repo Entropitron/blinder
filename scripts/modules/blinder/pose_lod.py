@@ -93,12 +93,27 @@ def _deviations(source, reduced, posed, tolerance):
     return pins
 
 
-def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, max_deviation):
+def _regions(mesh, groups):
+    """Partition at material and named face-group boundaries before simplification."""
+    tags = [[] for _ in mesh.polygons]
+    for name, indices in groups.items():
+        for index in set(indices):
+            tags[index].append(name)
+    regions = {}
+    ids = np.empty(len(mesh.polygons), dtype=np.int32)
+    for face, names in zip(mesh.polygons, tags):
+        key = face.material_index, tuple(names)
+        ids[face.index] = regions.setdefault(key, len(regions))
+    faces = np.empty(len(mesh.loop_triangles), dtype=np.int32)
+    mesh.loop_triangles.foreach_get("polygon_index", faces)
+    return ids[faces], list(regions)
+
+
+def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, max_deviation, groups):
     fn = _simplifier()
     triangles = np.empty((len(mesh.loop_triangles), 3), dtype=np.int32)
-    slots = np.empty(len(triangles), dtype=np.int32)
     mesh.loop_triangles.foreach_get("vertices", triangles.ravel())
-    mesh.loop_triangles.foreach_get("material_index", slots)
+    ids, regions = _regions(mesh, groups)
     # Split the index stream at UV seams, leaving shared position indices
     # available to rebuild the original per-corner UV representation.
     uvs = None
@@ -133,8 +148,11 @@ def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, ma
         raise ValueError("Invalid simplification attributes")
 
     batches, labels, errors = [], [], {}
-    parts = ((slot, source) for slot in np.unique(slots) for source in _islands(triangles[slots == slot]))
-    for slot, source in parts:
+    remapped = {name: [] for name in groups}
+    order = np.argsort(ids, kind="stable")
+    partitions = np.split(order, np.flatnonzero(np.diff(ids[order])) + 1)
+    parts = ((regions[ids[p[0]]], source) for p in partitions for source in _islands(triangles[p]))
+    for (slot, tags), source in parts:
         if not len(source) or source.max() >= len(coords):
             raise ValueError("Invalid triangle indices")
         # A thin protrusion can be cheap to remove despite a large silhouette change.
@@ -162,6 +180,8 @@ def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, ma
             output, size, error.value = source, source.size, 0
         errors[str(slot)] = max(errors.get(str(slot), 0), error.value)
         batches.append(output[:size // 3])
+        for tag in tags:
+            remapped[tag].extend(range(len(labels), len(labels) + size // 3))
         labels.extend([int(slot)] * (size // 3))
     faces = np.vstack(batches)
     if preserve_uv and not np.all(np.isin(np.flatnonzero(seam[original]), faces)):
@@ -169,7 +189,7 @@ def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, ma
     kept, compact = np.unique(original[faces], return_inverse=True)
     if not np.all(np.isin(np.flatnonzero(locked), kept)):
         raise ValueError("A protected vertex disappeared; refusing LOD")
-    return kept, compact.reshape(-1, 3), labels, uvs[faces.ravel()] if preserve_uv else None, errors
+    return kept, compact.reshape(-1, 3), labels, uvs[faces.ravel()] if preserve_uv else None, errors, remapped
 
 
 def derive(filepath, output, target, frames, *, ratio=.5, protect_materials=(), error_limit=.02,
@@ -201,9 +221,15 @@ def derive(filepath, output, target, frames, *, ratio=.5, protect_materials=(), 
             or [list(p.vertices) for p in mesh.polygons] != part["faces"]):
         raise ValueError("Live topology differs from source")
     slots = [slot.name for slot in obj.material_slots]
+    expected = part.get("material_slots", [part["material"]] if part.get("material") else [])
+    if slots != expected or [f.material_index for f in mesh.polygons] != part.get("face_materials", [0] * len(mesh.polygons)):
+        raise ValueError("Live materials differ from source")
     if set(protect_materials) - set(slots):
         raise ValueError("Unknown protected material")
     locked = np.zeros(len(positions), dtype=bool)
+    sharp = part.get("sharp_edges")
+    if sharp:
+        locked[np.asarray(sharp)] = True
     for face in mesh.polygons:
         if slots and slots[face.material_index] in protect_materials:
             locked[list(face.vertices)] = True
@@ -215,15 +241,28 @@ def derive(filepath, output, target, frames, *, ratio=.5, protect_materials=(), 
     preserve_uv = bool(part.get("uvs") or textured)
     if preserve_uv and (not mesh.uv_layers.active or len(part.get("uvs", mesh.loops)) != len(mesh.loops)):
         raise ValueError("Expected complete UV data")
+    if part.get("uvs"):
+        current = np.empty((len(mesh.loops), 2), dtype=np.float32)
+        mesh.uv_layers.active.data.foreach_get("uv", current.ravel())
+        if not np.array_equal(current, np.asarray(part["uvs"], dtype=np.float32)):
+            raise ValueError("Live UVs differ from source")
     motion = _motion(obj, positions, frames)
-    kept, faces, labels, uvs, errors = _reduce(mesh, positions, motion, ratio, locked, preserve_uv,
-                                              error_limit, max_deviation)
+    kept, faces, labels, uvs, errors, groups = _reduce(
+        mesh, positions, motion, ratio, locked, preserve_uv, error_limit, max_deviation, part.get("groups", {}))
     if len(faces) >= len(mesh.loop_triangles):
         raise ValueError("No reduction within material, seam and error constraints")
     part["verts"] = [part["verts"][i] for i in kept]
     part["faces"] = faces.tolist()
     if "face_materials" in part:
         part["face_materials"] = labels
+    if groups:
+        part["groups"] = groups
+    if sharp:
+        edges = {tuple(sorted((a, b))) for face in faces for a, b in zip(face, np.roll(face, 1))}
+        mapped = np.searchsorted(kept, sharp).tolist()
+        if any(tuple(sorted(pair)) not in edges for pair in mapped):
+            raise ValueError("A sharp edge disappeared; refusing LOD")
+        part["sharp_edges"] = mapped
     if uvs is not None:
         part["uvs"] = uvs.tolist()
     groups = [g.name for g in obj.vertex_groups]

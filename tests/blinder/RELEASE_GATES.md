@@ -157,7 +157,11 @@ false`. All 1,597 retained vertices matched their original Three.js
 positions over 49 frames. Of 518,959 bidirectional vertex and centroid
 distances, p95 was 1.65 mm and the maximum 5.001 mm, rounded up. The
 first per-material prototype lost 36.5 mm despite passing contact tests.
-OpenUSD 26.11 independently matched the reduced skin within 0.00018 mm.
+OpenUSD 26.08 and 26.11 independently matched the reduced skin within
+0.00018 mm. With `--godot <godot>` on the same 4.8 software renderer,
+both models took 12 draws. Across 50 frame pairs the minimum silhouette
+IoU was 0.9960 and worst mean absolute linear RGB error normalized by
+full-detail foreground area was 0.00575.
 These samples do not bound distances everywhere or measure transition cost.
 
 `style_playback.py` checks four profiles with camera and light motion in

@@ -34,6 +34,8 @@ def compare(high, low):
         a, b = np.asarray(sample["points"]), np.asarray(counterpart["points"])
         drift = max(drift, np.linalg.norm(a[retained] - b, axis=1).max())
         errors.extend((distances(a, hi, b, lo), distances(b, lo, a, hi)))
+        if int(frame) in (1, 7, 13, 19, 31, 43):
+            assert max(errors[-1].max(), errors[-2].max()) < .0051
     mm = np.concatenate(errors) * 1000
     print("Retained vertex drift (mm):", drift * 1000, "Bidirectional samples:", len(mm),
           "median / p95 / max (mm):", np.percentile(mm, [50, 95, 100]))
@@ -41,5 +43,23 @@ def compare(high, low):
     assert np.percentile(mm, 95) < 2 and mm.max() < 6
 
 
+def compare_frames(root):
+    from blinder.render import _load_rgba
+
+    differences, overlaps = [], []
+    for clip in ("Walk", "Idle"):
+        for frame in range(25):
+            a, b = [_load_rgba(str(root / tier / f"{clip}{frame}.png"))[..., :3] for tier in ("high", "low")]
+            x, y = [np.max(abs(image - image[0, 0]), axis=2) > .02 for image in (a, b)]
+            assert min(x.sum(), y.sum()) > 50000
+            differences.append(float(abs(a - b).sum() / (3 * x.sum())))
+            overlaps.append(float((x & y).sum() / (x | y).sum()))
+    print("Godot minimum silhouette IoU:", min(overlaps), "worst normalized linear RGB MAE:", max(differences))
+    assert min(overlaps) > .99 and max(differences) < .01
+
+
 if __name__ == "__main__":
-    compare(*(json.loads(Path(p).read_text()) for p in sys.argv[-2:]))
+    if sys.argv[-2] == "--frames":
+        compare_frames(Path(sys.argv[-1]))
+    else:
+        compare(*(json.loads(Path(p).read_text()) for p in sys.argv[-2:]))

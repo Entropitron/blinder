@@ -25,6 +25,7 @@ def package(client, directory):
     report, _ = client.tool("blinder_publish_asset", {
         "profile": "gltf_game", "options": {"export_armature_object_remove": True},
         "clips": CLIPS, "required": ["animation"], "output_dir": str(directory),
+        "budgets": {"max_triangles": 4032, "max_draws": 12, "max_influences": 4},
     })
     assert "pebble.body" in report["runtime"]["bindings"]
     path = directory / "asset.glb"
@@ -65,6 +66,9 @@ def check(args, root):
         body = document["objects"][0]
         body["uvs"] = [[body["verts"][i][0] + .5, body["verts"][i][2]] for f in body["faces"] for i in f]
         body["uvs"][0] = [.123, .456]
+        del body["sharp_angle_deg"]
+        body["sharp_edges"] = [body["faces"][-1][:2]]
+        body["groups"] = {"tip": [len(body["faces"]) - 1], "ends": [0, len(body["faces"]) - 1]}
         chart = root / "chart.blinder.json"
         chart.write_text(json.dumps(document))
         client.tool("blinder_load_scene", {"filepath": str(chart)})
@@ -77,6 +81,12 @@ def check(args, root):
         obj = json.loads(out.read_text())["objects"][0]
         assert len(obj["uvs"]) == 3 * len(obj["faces"])
         assert any(abs(u - .123) + abs(v - .456) < 1e-6 for u, v in obj["uvs"])
+        assert [obj["verts"][i] for i in obj["sharp_edges"][0]] == [body["verts"][i] for i in body["sharp_edges"][0]]
+        assert set(obj["groups"]["tip"]) < set(obj["groups"]["ends"])
+        for name, indices in body["groups"].items():
+            original = {tuple(body["verts"][i]) for face in indices for i in body["faces"][face]}
+            remapped = {tuple(obj["verts"][i]) for face in obj["groups"][name] for i in obj["faces"][face]}
+            assert remapped == original
     finally:
         client.close()
 
@@ -89,12 +99,30 @@ def check(args, root):
                                                   "required": ["animation"], "output_dir": str(root / "usd")})
     finally:
         client.close()
+    if args.godot:
+        project = root / "project"
+        project.mkdir()
+        (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Pebble"\n')
+        for path in (high, lower):
+            result = subprocess.run([
+                args.godot, "--path", project, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
+                "--quit-after", "140", "--script", HERE / "consumers/courier.gd", "--", path, path.parent, "Pebble",
+            ], text=True, capture_output=True, timeout=90)
+            print(result.stdout)
+            assert not result.returncode and "ERROR:" not in result.stderr, result.stderr
+            count = json.loads((path.parent / "delivery.json").read_text())["realtime"]["geometry"]["triangles"]
+            for clip in ("Walk", "Idle"):
+                assert f"PEBBLE {clip} 12 draws, {count} triangles" in result.stdout
+        subprocess.run([args.binary, "--python-exit-code", "1", "--python", HERE / "consumers/compare_lod.py",
+                        "--", "--frames", root],
+                       check=True, timeout=60)
     if args.consumers:
         samples = []
         for path in (high, lower):
             samples.append(path.with_suffix(".json"))
             subprocess.run(["node", HERE / "consumers/quadruped.mjs", path, samples[-1]], check=True)
-        subprocess.run([args.binary, "--python", HERE / "consumers/compare_lod.py", "--", *samples], check=True)
+        subprocess.run([args.binary, "--python-exit-code", "1", "--python", HERE / "consumers/compare_lod.py",
+                        "--", *samples], check=True, timeout=60)
         if args.usd_python:
             subprocess.run([args.usd_python, HERE / "consumers/quadruped.py", root / "usd/asset.usdz", samples[1]],
                            check=True)
@@ -106,6 +134,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path)
     parser.add_argument("--installed", action="store_true")
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--godot")
     parser.add_argument("--usd-python")
     args = parser.parse_args()
     if args.usd_python and not args.consumers:
