@@ -41,6 +41,8 @@ def verify(archive):
             "pose_lod_test.py:--installed", "gait_test.py:--installed", "reference_project_test.py",
             "world_playback_test.py", "street_test.py:--installed", "usd_author_test.py", "surfaces_test.py",
             "impostor_godot_test.py:--installed", "detect_board_test.py", "board_fit_test.py",
+            "surface_scan_test.py", "scan_delivery_test.py", "usd_curves_test.py",
+            "courier_style_test.py:--installed",
         )
         subprocess.run(
             [sys.executable, str(suite / "run_suite.py"), "--jobs", "2", "--blinder", str(binary),
