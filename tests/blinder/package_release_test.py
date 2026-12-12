@@ -12,6 +12,10 @@ packaged binary) are ignored.
 from __future__ import annotations
 
 import importlib.util
+import json
+import os
+import shlex
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -24,6 +28,107 @@ def _load_packager():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def _mcp_json(text: str, start_marker: str, end_marker: str) -> dict:
+    chunk = text.split(start_marker, 1)[1].split(end_marker, 1)[0]
+    value, _end = json.JSONDecoder().raw_decode(chunk, chunk.index("{"))
+    return value
+
+
+def _check_connection_docs(pkg) -> None:
+    """Printed MCP config survives a path with spaces and matches the written docs."""
+    skill_path = Path(__file__).resolve().parents[2] / "scripts" / "blinder_agent_kit" / "SKILL.md"
+    skill = skill_path.read_text(encoding="utf-8")
+    for stale in ("57 tools", "Blender runtime", "Blender 5.3", "headless Blender"):
+        assert stale not in skill, stale
+    for required in (
+        "blinder_discover",
+        "blinder_invoke",
+        "inputSchema",
+        "blinder_run_python",
+        "expected_revision",
+        "sigma_xyz",
+        "sigma_focal_px",
+        "blinder_generate_surface",
+        "blinder_providers",
+        "BLINDER_PROVIDERS",
+        "blinder_plan_delivery",
+        "blinder_publish_asset",
+        "blinder_verify_runtime",
+        "blinder_analyze_world_path",
+        "budget_errors",
+        "cache_scope",
+    ):
+        assert required in skill, required
+
+    skill_config = _mcp_json(skill, "```json", "```")
+    skill_args = skill_config["mcpServers"]["blinder"]["args"]
+    assert skill_args == [
+        "-c",
+        "mcp",
+        "--compact",
+        "--no-python",
+        "--default-timeout",
+        "60",
+        "--max-objects",
+        "5000",
+    ]
+    trusted = (
+        "For a trusted agent, remove `--no-python` to allow arbitrary Python in the same process as the scene. "
+        "In compact mode call `blinder_run_python` directly, not through `blinder_invoke`."
+    )
+    assert trusted in skill
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        spaced = root / "Blinder Release"
+        spaced.mkdir()
+        pkg._write_bundle_docs(
+            spaced, "0.0.0-test", "linux-x64", include_agent_kit=True, include_client_sdk=True
+        )
+        install = (spaced / "INSTALL.md").read_text(encoding="utf-8")
+        script_text = (spaced / "print-mcp-config.sh").read_text(encoding="utf-8")
+        for stale in ("57 tools", "Blender runtime", "Blender 5.3", "headless Blender"):
+            assert stale not in install, stale
+            assert stale not in script_text, stale
+        assert trusted in install and trusted in script_text
+        assert "## 4. Blinder Agent Kit" in install
+        assert "agent-kit/SKILL.md" in install
+        assert "blinder_discover" in install
+        assert "## 5. Python Client SDK" in install
+        assert 'command": "$BIN"' in script_text
+
+        install_config = _mcp_json(install, "### Cursor", "### Claude Code")
+        assert install_config["mcpServers"]["blinder"]["command"] == "/ABS/PATH/TO/blinder"
+        assert install_config["mcpServers"]["blinder"]["args"] == skill_args
+        install_claude_body = install.split("### Claude Code", 1)[1].split("```", 2)[1].split("\n", 1)[1]
+        install_claude = shlex.split(install_claude_body)
+        assert install_claude == ["claude", "mcp", "add", "blinder", "--", "/ABS/PATH/TO/blinder", *skill_args]
+        assert f'command = "/ABS/PATH/TO/blinder"\nargs = {json.dumps(skill_args)}' in install
+
+        script = spaced / "print-mcp-config.sh"
+        assert os.access(script, os.X_OK)
+        proc = subprocess.run(["sh", str(script)], check=True, capture_output=True, text=True)
+        printed = proc.stdout
+        assert trusted in printed
+        binary = str(spaced / "blinder")
+        assert " " in binary
+        printed_config = _mcp_json(printed, "=== Cursor", "=== Claude Code ===")
+        assert printed_config["mcpServers"]["blinder"]["command"] == binary
+        assert printed_config["mcpServers"]["blinder"]["args"] == skill_args
+        printed_claude = shlex.split(printed.split("=== Claude Code ===", 1)[1].split("=== Codex", 1)[0])
+        assert printed_claude == ["claude", "mcp", "add", "blinder", "--", binary, *skill_args]
+        assert f'command = "{binary}"\nargs = {json.dumps(skill_args)}' in printed
+
+        plain = root / "plain"
+        plain.mkdir()
+        pkg._write_bundle_docs(plain, "0.0.0-test", "linux-x64", include_client_sdk=True)
+        plain_install = (plain / "INSTALL.md").read_text(encoding="utf-8")
+        assert "## 4. Blinder Agent Kit" not in plain_install
+        assert "## 4. Python Client SDK" in plain_install
+        assert _mcp_json(plain_install, "### Cursor", "### Claude Code")["mcpServers"]["blinder"]["args"] == skill_args
+        assert pkg._agent_kit_install_section(False) == ""
 
 
 def main() -> int:
@@ -235,7 +340,9 @@ def main() -> int:
         assert not usd_copy.exists()
         assert not py_copy.exists()
 
+    _check_connection_docs(pkg)
     print("[PASS] package_release host-library classification")
+    print("[PASS] package_release connection docs: spaced path, compact --no-python, trusted Python")
     return 0
 
 

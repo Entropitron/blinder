@@ -1028,9 +1028,13 @@ def _agent_kit_install_section(included: bool) -> str:
     return """
 ## 4. Blinder Agent Kit
 
-This bundle includes `agent-kit/SKILL.md`, a drop-in skill for Cursor, Claude Code,
-and Codex. It teaches Blinder's declarative `.blinder.json` Scene IR workflow
-(compile, patch, PBR presets, spatial placement, render checks, USD compose, strict export).
+This bundle includes `agent-kit/SKILL.md` for Cursor, Claude Code, and Codex.
+Point the agent at that file after connecting with the compact `--no-python`
+config in section 2. The guide covers typed discovery, optional trusted Python,
+Scene IR revisions, reference measurements and their uncertainty, surface
+production, host-configured providers, verified local delivery, and world path
+budgets. It does not freeze a tool catalog: compact mode reads each operation
+schema from `blinder_discover`.
 
 Starter scenes live in `agent-kit/templates/`:
 
@@ -1038,11 +1042,8 @@ Starter scenes live in `agent-kit/templates/`:
 - `architectural_room.blinder.json` — sunlit gallery alcove (`web_gltf`)
 - `hard_surface_console.blinder.json` — beveled sci-fi control console (`game_realtime`)
 
-Point your agent at `agent-kit/SKILL.md`, then load a template:
-
-```bash
-./blinder --python-expr "import blinder; print(blinder.load_scene_ir('agent-kit/templates/studio_prop.blinder.json')['name'])"
-```
+Load a template with `blinder_load_scene` (discover its arguments first).
+Offline provider examples and the provider protocol are in `agent-kit/providers/`.
 """
 
 
@@ -1080,6 +1081,26 @@ def _write_bundle_docs(
     include_agent_kit: bool = False,
     include_client_sdk: bool = False,
 ) -> None:
+    mcp_args = [
+        "-c",
+        "mcp",
+        "--compact",
+        "--no-python",
+        "--default-timeout",
+        "60",
+        "--max-objects",
+        "5000",
+    ]
+    trusted_python = (
+        "For a trusted agent, remove `--no-python` to allow arbitrary Python in the same process as the scene. "
+        "In compact mode call `blinder_run_python` directly, not through `blinder_invoke`. "
+        "Python can change files and the scene; an exception does not undo those edits. "
+        "This is not a sandbox: use a dedicated workspace and trusted providers. "
+        "BLINDER_NO_PYTHON set to 1, true, yes, or on disables Python even when the flag is omitted."
+    )
+    args_json = json.dumps(mcp_args)
+    claude_flags = " ".join(mcp_args)
+    placeholder = "/ABS/PATH/TO/blinder"
     install_md = f"""# Blinder {version} ({plat_slug}) — Quickstart
 
 This is a self-contained, relocatable headless **Blinder** build with bundled
@@ -1095,7 +1116,14 @@ Python and shared libraries (no `LD_LIBRARY_PATH` or system Python required).
 
 Run `./print-mcp-config.sh` from this folder to print ready-to-paste MCP configs
 with your exact absolute path, or copy one of the snippets below (replacing
-`/ABS/PATH/TO/blinder` with the path to this folder's `blinder` binary):
+`/ABS/PATH/TO/blinder` with the path to this folder's `blinder` binary).
+
+The suggested server is compact and does not expose arbitrary Python.
+`blinder_discover` returns operation names, keyword matches, or the typed
+`inputSchema` for an exact name. `blinder_invoke` takes `operation` and
+`arguments`. Omit `--compact` to advertise the full catalog directly.
+`--default-timeout 60` limits each request to 60 seconds and `--max-objects 5000`
+is a soft object budget. The server default for both is `0`, which disables that limit.
 
 ### Cursor (`.cursor/mcp.json`) / Claude Desktop (`claude_desktop_config.json`)
 
@@ -1103,8 +1131,8 @@ with your exact absolute path, or copy one of the snippets below (replacing
 {{
   "mcpServers": {{
     "blinder": {{
-      "command": "/ABS/PATH/TO/blinder",
-      "args": ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+      "command": "{placeholder}",
+      "args": {args_json}
     }}
   }}
 }}
@@ -1113,16 +1141,18 @@ with your exact absolute path, or copy one of the snippets below (replacing
 ### Claude Code
 
 ```bash
-claude mcp add blinder -- /ABS/PATH/TO/blinder -c mcp --default-timeout 60 --max-objects 5000
+claude mcp add blinder -- {placeholder} {claude_flags}
 ```
 
 ### Codex CLI (`~/.codex/config.toml`)
 
 ```toml
 [mcp_servers.blinder]
-command = "/ABS/PATH/TO/blinder"
-args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+command = "{placeholder}"
+args = {args_json}
 ```
+
+{trusted_python}
 
 ## 3. Run Headless Scripts or Persistent Worker
 
@@ -1145,30 +1175,34 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
     )
     (bundle_dir / "INSTALL.md").write_text(install_md, encoding="utf-8")
 
-    helper_sh = """#!/usr/bin/env sh
+    helper_sh = f"""#!/usr/bin/env sh
 set -eu
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 BIN="$DIR/blinder"
 
 cat <<EOF
 === Cursor (.cursor/mcp.json) / Claude Desktop ===
-{
-  "mcpServers": {
-    "blinder": {
+{{
+  "mcpServers": {{
+    "blinder": {{
       "command": "$BIN",
-      "args": ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
-    }
-  }
-}
+      "args": {args_json}
+    }}
+  }}
+}}
 
 === Claude Code ===
-claude mcp add blinder -- "$BIN" -c mcp --default-timeout 60 --max-objects 5000
+claude mcp add blinder -- "$BIN" {claude_flags}
 
 === Codex CLI (~/.codex/config.toml) ===
 [mcp_servers.blinder]
 command = "$BIN"
-args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+args = {args_json}
 EOF
+cat <<'NOTE'
+
+{trusted_python}
+NOTE
 """
     helper_path = bundle_dir / "print-mcp-config.sh"
     helper_path.write_text(helper_sh, encoding="utf-8")
