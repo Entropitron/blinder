@@ -118,7 +118,7 @@ CHECKS = (
      "read create write", {"gltf-validator": "validate", "three": "playback"}),
     ("gait", "GLB: reduced animation keys, protected frames and dense vs compact posed vertices",
      "create write", {"gltf-validator": "validate", "three": "playback"}),
-    ("sable_mobile", "GLB: reduced courier geometry, retained attachment poses, facial shapes and planted feet",
+    ("sable_mobile", "GLB: reduced courier geometry, attachments, facial shapes, planted feet and eight surface poses",
      "create write", {"gltf-validator": "validate", "three": "playback"}),
     ("sable_mobile", "USDZ: relocated reduced courier, triangle counts per material, sockets and baked eye shapes",
      "create write", {"usd-core": "playback"}, ("--usd-python",)),

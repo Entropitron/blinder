@@ -203,9 +203,9 @@ costs alone. A locked panel shrinks but misses its target.
 
 `sable_mobile_test.py --consumers` derives a second recipe and publishes
 both tiers through MCP with arbitrary Python disabled. Sable dropped
-from 4,844 to 2,904 triangles against a 2,907-triangle overall budget,
-and from 365,112 to 277,064 GLB bytes. The tool reported `target_met: false`:
-20 parts missed their individual ratios. Both had eight primitives. Khronos Validator
+from 4,844 to 2,900 triangles against a 2,907-triangle overall budget,
+and from 365,112 to 279,392 GLB bytes. The tool reported `target_met: false`:
+18 parts missed their individual ratios. Both had eight primitives. Khronos Validator
 reported no errors or warnings. Three.js sampled Walk and Wave at 48 Hz
 (98 poses). All 17 joint and attachment positions matched across tiers.
 Planted shoe vertex drift with travel remained below 0.082 mm. The
@@ -217,14 +217,22 @@ counts per material, with every face assigned once.
 
 Adding `--godot <godot>` compares both tiers at 704 × 896 with 4× MSAA.
 Across 50 frame pairs Godot 4.8 Compatibility on llvmpipe measured
-minimum silhouette IoU 0.9866 and worst mean absolute linear RGB error
-0.02483 (rounded up, normalized by the original foreground area).
+minimum silhouette IoU 0.9852 and worst mean absolute linear RGB error
+0.02503 (rounded up, normalized by the original foreground area).
 The first 2,602-triangle pass scored 0.9829 and 0.03299, respectively.
-Protecting the outlines of the cap, coat, satchel and knees improved
-both metrics. Local highlights at the rigid knee joints still differ.
+Protecting the outlines of the cap, coat, satchel and cuffs improved
+both metrics. Some rounding and highlights still differ.
 Both tiers drew eight times. At the loop boundary, one color channel changed by
 one byte level in Walk and none changed in Wave on the mobile tier.
-These tests do not measure the distance between the two mesh surfaces.
+
+For eight poses including Blink and Glance, Three.js evaluates both
+GLBs in world space. The check samples vertices and triangle centers
+against the other tier's nearest surface in both directions. Over
+131,136 samples, p95 was 2.742 mm and the maximum 11.701 mm (rounded).
+An earlier version passed the image tests but missed a thigh vertex
+by 16.983 mm. Pinning both thigh ends and the boot rims corrected it.
+The distances do not bound unsampled poses or require a matching part
+at the nearest point.
 
 `gait_test.py --consumers --usd-python <python> --godot <godot> <binary>`
 transfers Walk and Wave from a GLB with renamed joints to a neutral
