@@ -278,8 +278,6 @@ def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth
         result = _write_surface(directory, fields, staging=temp, tileable=tileable, depth=depth, pack=pack,
                                 strength=normal_strength, preset="composite", seed=None, layers=layers,
                                 options={"depth": depth, "pack": pack, "normal_strength": normal_strength, **relief})
-        if relief:
-            result["pbr"]["height_scale"] = relief["height_scale"]
         os.rename(temp, directory)
     return result
 
@@ -338,7 +336,6 @@ def downsample_surface(output_dir, *, files, factor=2, tileable=False, depth=8, 
         result = _write_surface(directory, fields, staging=temp, tileable=tileable, depth=depth, pack=pack,
                                 strength=None, preset="downsampled", seed=None, layers=[],
                                 options={"factor": factor, "depth": depth, "pack": pack, **relief})
-        result["pbr"].update(relief)
         os.rename(temp, directory)
     return result
 
@@ -407,6 +404,8 @@ def _write_surface(output_dir, fields, *, tileable, depth, pack, strength, prese
     if preset == "pebbled_leather":
         # 0..1 around midlevel 0.5 is relief_mm, not one object unit.
         pbr["height_scale"] = float(options["relief_mm"]) / 1000.0
+    elif "height_scale" in options:
+        pbr["height_scale"] = options["height_scale"]
     return {
         "surface_version": 1,
         "preset": preset,

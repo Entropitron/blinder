@@ -186,10 +186,9 @@ TOOLS = {
         "usd_finish.bind",
         "Bind a new UsdPreviewSurface to mesh prims in a new stronger layer, without flattening. "
         "Pass the pbr object from generate_surface. Texture paths become relative, not copied. "
-        "Height is centered at 0.5. An explicit height_scale is stage units and wins, including "
-        "zero. Omitted, pbr.height_scale is metres divided by the stage metersPerUnit; if that is "
-        "also omitted the displacement is zero. Invalid metersPerUnit is rejected. This is not a "
-        "glTF height map and does not claim render-time geometric displacement. Use OpenGL normals.",
+        "Height is centered at 0.5. Convert pbr.height_scale from metres using metersPerUnit, or "
+        "override with height_scale in stage units (including zero). Defaults to zero if neither "
+        "is supplied. Use OpenGL normals.",
         {"filepath": _STRING, "output_layer": _STRING, "material_path": _STRING, "targets": _NAMES,
          "uv": _STRING, "height_scale": {"type": "number", "minimum": 0},
          "pbr": {"type": "object", "additionalProperties": False, "properties": {
@@ -386,7 +385,7 @@ TOOLS = {
          "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
          "depth": {"type": "integer", "enum": [8, 16]}, "pack": {"type": "string", "enum": ["orm", "mrao"]},
          "normal_strength": {"type": "number", "minimum": 0},
-         "height_scale": {"type": "number", "minimum": 0}, "span_m": {"type": "number", "minimum": 0},
+         "height_scale": {"type": "number", "minimum": 0}, "span_m": {"type": "number", "exclusiveMinimum": 0},
          "layers": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
              "type": "object", "additionalProperties": False,
              "properties": {
