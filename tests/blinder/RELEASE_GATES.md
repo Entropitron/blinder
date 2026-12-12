@@ -96,6 +96,13 @@ Occlusion can leave large local contour residuals even at high overall IoU.
 `board_fit_test.py` checks noisy marks, conflicting lenses and degenerate
 front-on views. Neither test covers lens distortion or unsegmented photos.
 
+`lens_test.py` exercises supplied Brown-Conrady coefficients, skew,
+identity, categorical masks, alpha edges and folded warps. The color
+fixture agrees with premultiplied linear filtering within one byte level.
+A separate exact-rational check matched the mapped coordinates at 289
+points with binary-exact input values. This is a test of a known lens
+model, not recovery of lens parameters from photos.
+
 `reference_project_test.py` projects a covered board onto a 32 × 32 atlas.
 The first view leaves 64 texels unobserved; the second sees behind the
 occluder. Tests check perspective angle weighting, linear-light fusion,
@@ -264,6 +271,19 @@ two-pixel stride. The four-step route peaked at an estimated 72 draws and
 draws. The upper floor is a facade. This fixture does not test dynamic
 actors, HLODs, impostors or interior navigation.
 
+`street_actor_test.py --godot <godot>` keeps Sable outside the static
+cell subtree. Godot 4.8 retained the actor, Walk phase and parcel socket
+through four steps with 4, 4, 4 and 3 resident cells. The test advances
+the root by the authored 0.44 m stride per cycle. It does not find a path
+or resolve actor collisions.
+
+`world_hlod_test.py --consumers` consolidates two two-color arches from
+four primitives to one, retaining all 48 triangles. Three.js checked
+the 32 authored box corners and colors. A second fixture checks mirrored
+winding, inverse-transpose normals and different roughness values that
+must stay in separate draws. Khronos Validator reported no errors on
+either GLB. This tests a static representation, not distance switching.
+
 `world_streaming_test.py` exercises static bounds spanning cell boundaries,
 different GLB and USD extents, transforms, unknown geometry, cache reuse
 and stale payloads. `world_playback_test.py --usd-python <python>` uses
@@ -342,7 +362,10 @@ The CI job summary includes the report even if a suite fails.
 - `gltf_animation_test.py --consumers` checks 17 states in Babylon.js
   9.39.0 NullEngine, including a nonzero tangent over two seconds, shortest
   quaternion arc, stepped scale, two morph weights and roughness animated
-  through `KHR_animation_pointer`. This checks playback values, not pixels.
+  through `KHR_animation_pointer`. A second clip checks perspective field
+  of view, light color and stepped intensity at five times against the
+  actual camera and light in Babylon.js. This checks playback values, not
+  pixels or cubic overshoot.
 - `gltf_materials_test.py --consumers` checks 11 physical extension groups
   in Three.js 0.187.0. It tests loaded factors, not rendered pixels or
   texture interpretation. Khronos Validator 2.0.0-dev.3.10 reported zero

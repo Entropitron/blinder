@@ -97,6 +97,15 @@ maps with it. A recipe is not a lossless archive of arbitrary Python edits.
 Use [the Scene IR schema](scripts/modules/blinder/scene_ir.schema.json) and
 `blinder_introspect` to discover supported fields and available profiles.
 
+To hand off **editable inputs**, call `blinder_bundle_recipe` with the saved
+recipe's `filepath`, a new `output_dir` and its file digest as `expected_sha256`.
+Move the whole directory. Check `resources.json` and load `scene.blinder.json`
+in the next session. The bundle includes PBR images, UDIM tiles, HDRI and
+self-contained GLB imports under `resources/`. It rejects graph image slots
+and imports with external URIs. It leaves runtime components untouched and
+reports removed export destinations in `omissions`. See the
+[three-session example](tests/blinder/handoff_test.py).
+
 To retime the switch and change the tilt together, preview
 `blinder_revise_motion` with:
 
@@ -297,7 +306,19 @@ knows the type of each part and where to attach the hinge and socket.
    `[width, height]` and 2–16 `views`, each with a `name`, `board_xy` and
    matching top-left `pixels`. Supply six or more distinct marks per view.
    Use undistorted images with a centered principal point and square pixels.
-   Check `rejected_views`, `rejected_indices` and `sigma_focal_px`.
+   Check `rejected_views`, `rejected_indices` and `sigma_focal_px` on the fit.
+   If the capture already has Brown-Conrady coefficients, call
+   `blinder_undistort_reference` before this step. Pass `image`, a new
+   `output_dir`, `intrinsics` (`fx`, `fy`, `cx`, `cy`, optional `skew`) in
+   top-left pixel units with centers at half-integers, and `distortion`
+   (`k1`, `k2`, `p1`, `p2`, `k3`). Coefficients are an input, not a fit.
+   The tool writes same-size `image.png` and `validity.png`. Color is
+   filtered as premultiplied linear RGB and stored as straight 8-bit sRGB.
+   Set `categorical: true` for a label or silhouette mask, which uses the
+   nearest source pixel. `coverage` is the fraction of output pixels whose
+   sample support lies inside the capture. Multiply `ideal_camera.camera_matrix`
+   by an extrinsic `[R|t]` for profile fit and projection. Folds, local scales
+   outside 1/8 to 8, and HDR float images are rejected.
 2. For each upright round part, call `blinder_fit_profile` with `kind`
    `cylinder` or `cone` and `views` pairing each returned `projection`
    with a `mask` image path. Use white on black or an alpha cutout.
@@ -377,11 +398,24 @@ Omit the option to keep transmission.
   `[{"vertices":[8,9,10],"weights":{"Toe_L":1}}]` replaces three rows
   after automatic skinning. Use disjoint, zero-based vertex indices and
   positive bone weights summing to one. Update indices if topology changes.
-- **Materials:** Generate chipped enamel, brushed metal, wood, stone or
-  woven cloth. For fabric, set `preset: "woven"`, `weave` (`plain`, `twill`
+- **Materials:** Generate chipped enamel, brushed metal, wood, stone,
+  woven cloth, or pebbled leather. For fabric, set `preset: "woven"`, `weave` (`plain`, `twill`
   or `satin`) and separate linear RGB `color` and `weft_color`. `threads`
   sets the yarn count across each tile; use multiples of 2, 4 or 5
   respectively. At 0.5 mm pitch, 40 threads span a 20 mm UV tile.
+  For leather, set `preset: "pebbled_leather"`. `span_mm` is the tile width
+  in millimetres (default 40, maximum 500). `pebble_mm` and `pore_mm` are
+  millimetres at `scale` 1 (defaults 5 and 0.9). `scale` packs more pebbles
+  and creases into that same span; it does not change the tile width.
+  `grain` is `u` or `v`, the flex-crease direction. Each pebble has one
+  follicle pore. Creases and burnish are taken from the same height. Height
+  is centred on 0.5, and one height unit is one millimetre (`relief_mm`).
+  `wear` polishes high crowns and leaves the hide in place. The call is
+  refused when the pebble spacing yields fewer than two cells, when
+  `pore_mm` is wider than 0.45 of that spacing, or when the resolution has
+  fewer than three texels per pebble or crease. The default
+  `normal_strength` follows the resolved span so the height step stays a
+  millimetre slope; an explicit value is kept unchanged.
   Albedo is sRGB; metallic, roughness, tangent-space normal, local occlusion
   and height are data. Optional ORM packs occlusion, roughness and metallic
   into R, G and B. Bake geometry-specific occlusion separately.
@@ -408,9 +442,13 @@ Omit the option to keep transmission.
   Publication writes glTF extras or USD custom data, a hash-bound
   `.runtime.json` sidecar and a `delivery.json` manifest with node indices
   or prim paths and per-file checksums. Store the returned `manifest_sha256`
-  separately. After copying the package, compare it with the SHA-256 of
-  `delivery.json` before trusting the file checksums. Publishing is local
-  and requires a new directory. A failed build does not replace a previous package.
+  separately. After copying the package, call `blinder_verify_delivery`
+  with the new `output_dir` and this receipt as `expected_manifest_sha256`.
+  It checks the manifest before opening the asset, verifies the inventory,
+  recounts features and compares clip names and runtime bindings. For glTF,
+  pass `budgets` to recheck the same or tighter limits. Require `ok: true`.
+  Use trusted packages: a digest is not a signature, and this check does
+  not isolate USD dependency resolution or validate a whole stage.
 - **Worlds:** `blinder_compile_world` takes paired GLB/USDZ prototypes and
   Y-up metre placements with unique instance IDs. It writes a master USD
   stage with cell payloads and a runtime JSON index. Partitioning uses each
@@ -448,6 +486,9 @@ mesh. Cells with collision use individual USD placements with invisible
 JSON retains the boxes on the prototype; the source GLB is unchanged.
 In Godot 4, use the kit's [cell adapter](scripts/blinder_agent_kit/blinder_cell.gd)
 to call `load_cell(directory, key)` on a trusted, bounded static cell.
+Run scripts with `--path` pointing to a directory containing `project.godot`.
+Without a project, Godot 4.8 can leave imported meshes in editor form,
+which the runtime batcher cannot use.
 Add the returned node to the world and free it to unload visuals and physics.
 The synchronous adapter verifies cell and GLB hashes and returns `null` on
 a mismatch. Each static body's `blinder_id` and `blinder_collider` metadata
@@ -460,6 +501,25 @@ trades per-copy visibility and culling for fewer draws. Use it only for
 opaque static mesh hierarchies. If the adapter rejects a light, camera,
 transparent material or other unsupported feature, retry without batching.
 Reference cells, including collision boxes, keep their placement nodes.
+
+`blinder_build_cell_hlod` bakes one cell to a new directory with `hlod.glb`
+and `hlod.json`. Pass `world_dir`, the cell's 64-hex `key`, and a new
+`output_dir`. The cell must already be a bounded static point cell
+(`usd_layout` `"points"`) with no `collision_boxes`. Stale, unbounded, and
+non-point cells are refused. Source meshes must be opaque untextured
+triangle lists with positions and normals. Material extensions, textures,
+morphs, Draco, unlit, specular-glossiness, and material variants are
+refused. Draws merge when every factor except base color matches; a
+differing base color is written to `COLOR_0`. Normals use the inverse
+transpose of the node and placement transform, and a negative determinant
+flips winding. Texture coordinates and tangents are not copied. The bake
+has no lighting, occlusion, collision, or frustum culling, and it stops
+above 1,000,000 triangles. `hlod.json` records `placements` (`id`,
+`prototype`, and `triangles` ranges with `draw`, `start`, and `count`),
+`counts`, a `comparison` of source and output draws and triangles,
+`output_sha256`, `limitations`, and `signature`. This combines draws, not
+triangles. It expands repeated geometry and can cost more memory than
+instancing. The engine chooses when to switch representations.
 
 Use `blinder_analyze_world_path` to budget an ordered route **before**
 loading the world. Each pair is a minimum and maximum load corner in
@@ -639,6 +699,30 @@ Use the returned `added_animation` index with `blinder_sample_gltf` and
 `KHR_animation_pointer` material factors, not skinned world positions.
 Rotations are XYZW. `CUBICSPLINE` takes in-tangent, value and out-tangent
 vectors per key. A static edit to an animated property is refused.
+
+The same `add_animation` can target an existing perspective `yfov` or an
+existing punctual-light `color` or `intensity`. Use the definition index
+from `section: "cameras"` or `section: "lights"`, not a node index:
+
+```json
+{
+  "add_animation": {
+    "name": "Iris",
+    "channels": [
+      {"path": "/cameras/0/perspective/yfov", "times": [0, 1], "values": [[0.7], [0.4]]},
+      {"path": "/extensions/KHR_lights_punctual/lights/2/intensity", "times": [0, 1], "values": [[8], [40]]},
+      {"path": "/extensions/KHR_lights_punctual/lights/2/color", "times": [0, 1],
+       "values": [[1, 0.95, 0.85], [1, 0.7, 0.4]]}
+    ]
+  }
+}
+```
+
+The static property must already be on that camera or light. `yfov` keys
+are radians inside `(0, pi)`. Light `color` keys are linear RGB triples in
+`[0, 1]`. `intensity` keys are nonnegative. `blinder_sample_gltf` returns
+these pointer paths with the other sampled channels. For cubic curves the
+range check covers stored values, not extrema between keys.
 
 For repeated static triangles, set `nodes: [{"index": 2, "instances":
 [{"id":"oak.1","translation":[0,0,0]},{"id":"oak.2","translation":[4,0,0]}]}]`.
