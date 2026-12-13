@@ -1215,15 +1215,21 @@ For example, to move a camera one metre in one second:
 The default is Y-up and one metre per unit. Transform operations are
 ordered; angles use degrees and `orient` uses `[w,x,y,z]`. Use `Mesh`
 with `subdivision_scheme: "none"` for polygons, `Points`, linear or cubic
-`BasisCurves`, `SphereLight` and `DistantLight`. For area lighting use
-`RectLight` with `width` and `height`, or `DiskLight` with `radius`.
-Sizes are in local stage units, before transforms. Both emit along local
-−Z. To apply a color temperature, set `enable_color_temperature: true`
-and `color_temperature` in kelvin (1,000–10,000). See the
+`BasisCurves`, analytic shapes (`Cube`, `Sphere`, `Plane`, `Cone`,
+`Cylinder`, `Capsule`, `Cylinder_1`, `Capsule_1` with optional
+`dimension_samples`), `SphereLight`, `DistantLight`, `CylinderLight`,
+`DomeLight`, and `DomeLight_1`. For area lighting use `RectLight` with
+`width` and `height`, or `DiskLight` with `radius`.
+Sizes are in local stage units, before transforms. Area lights emit along
+local −Z; `CylinderLight` lies along local X. To apply a color temperature,
+set `enable_color_temperature: true` and `color_temperature` in kelvin
+(1,000–10,000). Define `Class` prims and attach `inherits` or `specializes`
+targets to compose LIVRPS overrides. See the
 [stage example](tests/blinder/usd_author_test.py) for indexed face-varying
 UVs, vertex colors, relationships and typed game attributes. Transforms,
-custom attributes and point positions can vary over time. Use
-`blinder_override_stage` for edits to existing files.
+custom attributes, analytic dimensions and point positions can vary over
+time. Use `blinder_override_stage` (with `refresh_shape_extent: true` when
+overriding analytic shape dimensions) for edits to existing files.
 
 To reuse that camera at a different rate, create another stage:
 

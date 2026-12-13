@@ -138,6 +138,45 @@ def _failures(create, root: Path) -> None:
         }],
         "conflicts",
     )
+    call([world, {"path": "/World/Box", "type": "Cube"}], "missing ['size']")
+    call([world, {"path": "/World/Box", "type": "Cube", "size": 0}], "size must be > 0")
+    call([world, {"path": "/World/Box", "type": "Cube", "size": 2, "axis": "X"}], "unexpected properties")
+    call([world, {"path": "/World/Ball", "type": "Sphere", "radius": -1}], "radius must be > 0")
+    call([world, {"path": "/World/Plate", "type": "Plane", "width": 2, "length": 1, "axis": "W"}], "axis")
+    call([world, {"path": "/World/Taper", "type": "Cylinder_1", "height": 2, "radius_bottom": 1}], "missing ['radius_top']")
+    call([world, {"path": "/World/Cap", "type": "Capsule_1", "height": 2, "radius_bottom": 0, "radius_top": 1}], "radius_bottom must be > 0")
+    call(
+        [world, {
+            "path": "/World/Box",
+            "type": "Cube",
+            "size": 2,
+            "dimension_samples": [{"time": 5, "size": 4}, {"time": 5, "size": 6}],
+        }],
+        "unique and increasing",
+    )
+    call(
+        [world, {"path": "/World/Box", "type": "Cube", "size": 4, "extent": [[-1, -1, -1], [1, 1, 1]]}],
+        "enclose the shape",
+    )
+    call([world, {"path": "/World/Tube", "type": "CylinderLight", "length": 2}], "missing ['radius']")
+    call([world, {"path": "/World/Tube", "type": "CylinderLight", "length": 2, "radius": 0}], "radius must be > 0")
+    call(
+        [world, {"path": "/World/Tube", "type": "CylinderLight", "length": 2, "radius": 0.5, "extent": [[0, 0, 0], [0.1, 0.1, 0.1]]}],
+        "enclose the light",
+    )
+    call([world, {"path": "/World/Dome", "type": "DomeLight", "texture_format": "cube"}], "texture_format")
+    call([world, {"path": "/World/Dome1", "type": "DomeLight_1", "pole_axis": "X"}], "pole_axis")
+    _expect(
+        lambda: create(str(target), [{"path": "/_Base", "type": "Class"}], default_prim="/_Base"),
+        "Class prim",
+    )
+    assert not target.exists()
+    call([world, {"path": "/World/Box", "type": "Cube", "size": 2, "inherits": ["/_Missing"]}], "is not defined")
+    call([world, {"path": "/World/Box", "type": "Cube", "size": 2, "specializes": ["/World/Box"]}], "cannot target itself")
+    call(
+        [world, {"path": "/_Base", "type": "Class"}, {"path": "/World/Box", "type": "Cube", "size": 2, "inherits": ["/_Base", "/_Base"]}],
+        "duplicate inherits",
+    )
     atomic = root / "atomic.usda"
     _expect(
         lambda: create(str(atomic), [
@@ -355,7 +394,85 @@ def _scene(client, root: Path) -> None:
                 {"op": "rotateXYZ", "value": [0, 10, 0]},
             ],
         },
+        {
+            "path": "/_Base",
+            "type": "Class",
+            "attributes": [
+                {"name": "studio:tag", "type": "string", "value": "from_inherit"},
+                {"name": "studio:tier", "type": "string", "value": "class_tier"},
+            ],
+        },
+        {
+            "path": "/_Spec",
+            "type": "Class",
+            "attributes": [
+                {"name": "studio:tag", "type": "string", "value": "from_specialize"},
+                {"name": "studio:tier", "type": "string", "value": "spec_tier"},
+                {"name": "studio:fallback", "type": "int", "value": 42},
+            ],
+        },
+        {
+            "path": "/World/Cube",
+            "type": "Cube",
+            "size": 2,
+            "inherits": ["/_Base"],
+            "specializes": ["/_Spec"],
+            "attributes": [{"name": "studio:tier", "type": "string", "value": "local_tier"}],
+            "dimension_samples": [{"time": 1, "size": 2}, {"time": 24, "size": 4}],
+        },
+        {"path": "/World/Sphere", "type": "Sphere", "radius": 1.5, "extent": [[-2, -2, -2], [2, 2, 2]]},
+        {"path": "/World/Plane", "type": "Plane", "width": 4, "length": 2, "axis": "Y"},
+        {"path": "/World/Cone", "type": "Cone", "height": 3, "radius": 1, "axis": "X"},
+        {"path": "/World/Cylinder", "type": "Cylinder", "height": 4, "radius": 0.5, "axis": "Y"},
+        {"path": "/World/Capsule", "type": "Capsule", "height": 2, "radius": 0.5, "axis": "Z"},
+        {
+            "path": "/World/Cylinder1",
+            "type": "Cylinder_1",
+            "height": 4,
+            "radius_bottom": 1.0,
+            "radius_top": 0.5,
+            "axis": "Y",
+            "dimension_samples": [
+                {"time": 1, "height": 4, "radius_bottom": 1.0, "radius_top": 0.5},
+                {"time": 24, "height": 6, "radius_bottom": 1.5, "radius_top": 0.75},
+            ],
+        },
+        {
+            "path": "/World/Capsule1",
+            "type": "Capsule_1",
+            "height": 2,
+            "radius_bottom": 0.6,
+            "radius_top": 0.3,
+            "axis": "X",
+        },
+        {
+            "path": "/World/Tube",
+            "type": "CylinderLight",
+            "length": 2.4,
+            "radius": 0.25,
+            "treat_as_line": True,
+            "intensity": 5,
+            "color": [0.8, 0.9, 1.0],
+        },
+        {
+            "path": "/World/Dome",
+            "type": "DomeLight",
+            "texture_file": "./sky.hdr",
+            "texture_format": "latlong",
+            "guide_radius": 500,
+            "intensity": 1.5,
+        },
+        {
+            "path": "/World/Dome1",
+            "type": "DomeLight_1",
+            "texture_file": "./sky.hdr",
+            "texture_format": "mirroredBall",
+            "guide_radius": 1000,
+            "pole_axis": "Y",
+            "intensity": 2.0,
+        },
     ]
+    (root / "sky.hdr").write_bytes(b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 1\n\x80\x80\x80\x80")
     for basis in ("bspline", "catmullRom"):
         prims.append({
             "path": f"/World/{basis}", "type": "BasisCurves", "curve_type": "cubic",
@@ -397,6 +514,17 @@ def _scene(client, root: Path) -> None:
         ],
     })
     assert crate["format"] == "usdc" and crate["start_time_code"] is None
+    override = root / "shape_override.usda"
+    patched, _ = client.tool("blinder_override_stage", {
+        "filepath": str(usda),
+        "output_layer": str(override),
+        "edits": [{
+            "prim_path": "/World/Cube",
+            "refresh_shape_extent": True,
+            "attributes": [{"name": "size", "type": "double", "value": 6.0}],
+        }],
+    })
+    assert patched["authored_prims"] == ["/World/Cube"] and "/World/Cube" in patched["changed_prims"]
 
 
 def read_back(directory, validate):
@@ -552,6 +680,63 @@ def read_back(directory, validate):
     assert str(off.GetAttribute("xformOp:translate").GetTypeName()) == "float3"
     _close(off.GetAttribute("xformOp:rotateZ").Get(), 5)
     _close(off.GetAttribute("xformOp:rotateXYZ").Get(), [0, 10, 0])
+    base = stage.GetPrimAtPath("/_Base")
+    spec = stage.GetPrimAtPath("/_Spec")
+    assert base.GetSpecifier() == Sdf.SpecifierClass and spec.GetSpecifier() == Sdf.SpecifierClass
+    cube = stage.GetPrimAtPath("/World/Cube")
+    assert cube.GetTypeName() == "Cube"
+    assert cube.GetAttribute("studio:tier").Get() == "local_tier"
+    assert cube.GetAttribute("studio:tag").Get() == "from_inherit"
+    assert cube.GetAttribute("studio:fallback").Get() == 42
+    _close(cube.GetAttribute("size").Get(), 2)
+    _close(cube.GetAttribute("size").Get(Usd.TimeCode(24)), 4)
+    _close(cube.GetAttribute("extent").Get(), [[-1, -1, -1], [1, 1, 1]])
+    _close(cube.GetAttribute("extent").Get(Usd.TimeCode(24)), [[-2, -2, -2], [2, 2, 2]])
+    sphere = stage.GetPrimAtPath("/World/Sphere")
+    assert sphere.GetTypeName() == "Sphere"
+    _close(sphere.GetAttribute("radius").Get(), 1.5)
+    _close(sphere.GetAttribute("extent").Get(), [[-2, -2, -2], [2, 2, 2]])
+    plane = stage.GetPrimAtPath("/World/Plane")
+    assert plane.GetTypeName() == "Plane" and str(plane.GetAttribute("axis").Get()) == "Y"
+    _close(plane.GetAttribute("extent").Get(), [[-2, 0, -1], [2, 0, 1]])
+    cone = stage.GetPrimAtPath("/World/Cone")
+    assert cone.GetTypeName() == "Cone" and str(cone.GetAttribute("axis").Get()) == "X"
+    _close(cone.GetAttribute("extent").Get(), [[-1.5, -1, -1], [1.5, 1, 1]])
+    cyl = stage.GetPrimAtPath("/World/Cylinder")
+    assert cyl.GetTypeName() == "Cylinder" and str(cyl.GetAttribute("axis").Get()) == "Y"
+    _close(cyl.GetAttribute("extent").Get(), [[-0.5, -2, -0.5], [0.5, 2, 0.5]])
+    cap = stage.GetPrimAtPath("/World/Capsule")
+    assert cap.GetTypeName() == "Capsule" and str(cap.GetAttribute("axis").Get()) == "Z"
+    _close(cap.GetAttribute("extent").Get(), [[-0.5, -0.5, -1.5], [0.5, 0.5, 1.5]])
+    cyl1 = stage.GetPrimAtPath("/World/Cylinder1")
+    assert cyl1.GetTypeName() == "Cylinder_1" and str(cyl1.GetAttribute("axis").Get()) == "Y"
+    _close(cyl1.GetAttribute("extent").Get(Usd.TimeCode(1)), [[-1, -2, -1], [1, 2, 1]])
+    _close(cyl1.GetAttribute("extent").Get(Usd.TimeCode(24)), [[-1.5, -3, -1.5], [1.5, 3, 1.5]])
+    cap1 = stage.GetPrimAtPath("/World/Capsule1")
+    assert cap1.GetTypeName() == "Capsule_1" and str(cap1.GetAttribute("axis").Get()) == "X"
+    _close(cap1.GetAttribute("extent").Get(), [[-1.6, -0.6, -0.6], [1.6, 0.6, 0.6]])
+    tube = stage.GetPrimAtPath("/World/Tube")
+    assert tube.GetTypeName() == "CylinderLight"
+    _close(tube.GetAttribute("inputs:length").Get(), 2.4)
+    _close(tube.GetAttribute("inputs:radius").Get(), 0.25)
+    assert tube.GetAttribute("treatAsLine").Get() is True
+    _close(tube.GetAttribute("extent").Get(), [[-1.2, -0.25, -0.25], [1.2, 0.25, 0.25]])
+    dome = stage.GetPrimAtPath("/World/Dome")
+    dome1 = stage.GetPrimAtPath("/World/Dome1")
+    assert dome.GetTypeName() == "DomeLight" and dome1.GetTypeName() == "DomeLight_1"
+    assert dome.GetAttribute("inputs:texture:file").Get().path == "./sky.hdr"
+    assert str(dome.GetAttribute("inputs:texture:format").Get()) == "latlong"
+    _close(dome.GetAttribute("guideRadius").Get(), 500)
+    assert dome1.GetAttribute("inputs:texture:file").Get().path == "./sky.hdr"
+    assert str(dome1.GetAttribute("inputs:texture:format").Get()) == "mirroredBall"
+    assert str(dome1.GetAttribute("poleAxis").Get()) == "Y"
+    _close(dome1.GetAttribute("guideRadius").Get(), 1000)
+    override = root / "shape_override.usda"
+    patched = Usd.Stage.Open(str(override))
+    assert not patched.GetCompositionErrors()
+    over_cube = patched.GetPrimAtPath("/World/Cube")
+    _close(over_cube.GetAttribute("size").Get(), 6.0)
+    _close(over_cube.GetAttribute("extent").Get(), [[-3, -3, -3], [3, 3, 3]])
     usdc = root / "scene.usdc"
     assert not usdc.read_bytes().startswith(b"#usda")
     binary = Usd.Stage.Open(str(usdc))
@@ -569,7 +754,7 @@ def read_back(directory, validate):
     if hasattr(binary, "HasAuthoredTimeCodeRange"):
         assert binary.HasAuthoredTimeCodeRange() is False
     if validate:
-        counts = (_validate_file(usda), _validate_file(usdc))
+        counts = (_validate_file(usda), _validate_file(usdc), _validate_file(override))
         print("OpenUSD", Usd.GetVersion(), "validators", counts, "issues 0", "native stage playback ok")
     else:
         print("OpenUSD", Usd.GetVersion(), "native stage playback ok")
@@ -608,6 +793,9 @@ def _fallback(create, root: Path) -> None:
                 "xform_ops": [{"op": "translate", "value": [0, 1, 0]}],
             },
             {"path": "/World/Disk", "type": "DiskLight", "radius": 0.3, "intensity": 6},
+            {"path": "/World/Tube", "type": "CylinderLight", "length": 1.6, "radius": 0.2, "treat_as_line": False},
+            {"path": "/World/Dome", "type": "DomeLight", "texture_file": "./sky.hdr", "texture_format": "latlong", "guide_radius": 200},
+            {"path": "/World/Dome1", "type": "DomeLight_1", "texture_format": "angular", "pole_axis": "scene"},
         ], default_prim="/World")
         assert report["usd_lux"] is False
         stage = Usd.Stage.Open(str(path))
@@ -621,7 +809,11 @@ def _fallback(create, root: Path) -> None:
         _close(key.GetAttribute("xformOp:rotateY").Get(Usd.TimeCode(10)), 45)
         rect = stage.GetPrimAtPath("/World/Rect")
         disk = stage.GetPrimAtPath("/World/Disk")
+        tube = stage.GetPrimAtPath("/World/Tube")
+        dome = stage.GetPrimAtPath("/World/Dome")
+        dome1 = stage.GetPrimAtPath("/World/Dome1")
         assert rect.GetTypeName() == "RectLight" and disk.GetTypeName() == "DiskLight"
+        assert tube.GetTypeName() == "CylinderLight" and dome.GetTypeName() == "DomeLight" and dome1.GetTypeName() == "DomeLight_1"
         _close(rect.GetAttribute("inputs:width").Get(), 1.5)
         _close(rect.GetAttribute("inputs:height").Get(), 0.5)
         _close(rect.GetAttribute("extent").Get(), [[-0.75, -0.25, 0], [0.75, 0.25, 0]])
@@ -633,6 +825,15 @@ def _fallback(create, root: Path) -> None:
         _close(disk.GetAttribute("inputs:radius").Get(), 0.3)
         _close(disk.GetAttribute("extent").Get(), [[-0.3, -0.3, 0], [0.3, 0.3, 0]])
         _close(disk.GetAttribute("inputs:intensity").Get(), 6)
+        _close(tube.GetAttribute("inputs:length").Get(), 1.6)
+        _close(tube.GetAttribute("inputs:radius").Get(), 0.2)
+        assert tube.GetAttribute("treatAsLine").Get() is False
+        _close(tube.GetAttribute("extent").Get(), [[-0.8, -0.2, -0.2], [0.8, 0.2, 0.2]])
+        assert dome.GetAttribute("inputs:texture:file").Get().path == "./sky.hdr"
+        assert str(dome.GetAttribute("inputs:texture:format").Get()) == "latlong"
+        _close(dome.GetAttribute("guideRadius").Get(), 200)
+        assert str(dome1.GetAttribute("inputs:texture:format").Get()) == "angular"
+        assert str(dome1.GetAttribute("poleAxis").Get()) == "scene"
         assert stage.GetStartTimeCode() == 0 and stage.GetEndTimeCode() == 10
     finally:
         create.__globals__["_load_usd_lux"] = original

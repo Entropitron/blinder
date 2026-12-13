@@ -60,7 +60,8 @@ _SCALAR_TYPES = (
     "matrix4d",
 )
 
-_EDIT_KEYS = {"prim_path", "metadata", "variant_selections", "attributes", "relationships", "xform"}
+_EDIT_KEYS = {"prim_path", "metadata", "variant_selections", "attributes", "relationships", "xform",
+              "refresh_shape_extent"}
 _METADATA_KEYS = {
     "active",
     "hidden",
@@ -345,6 +346,15 @@ def apply_sparse_overrides(
         before_snap = _snapshot(edit_layer)
         for edit in normalized:
             _author_edit(stage, edit)
+        refresh = {edit["prim_path"] for edit in normalized if edit.get("refresh_shape_extent")}
+        if refresh:
+            if output_layer is None:
+                raise ValueError("Shape extent updates require a new output layer")
+            for edit in normalized:
+                if edit["prim_path"] in refresh and any(a["name"] == "extent" for a in edit.get("attributes", [])):
+                    raise ValueError("Do not supply extent when refreshing shape bounds")
+            for path in sorted(refresh):
+                _refresh_shape_extent(stage.GetPrimAtPath(path))
         if not edit_layer.Save():
             raise RuntimeError(f"Failed to save USD edit layer {edit_layer.identifier}")
         after_hashes = _hash_weaker_layers(stage, edit_layer)
@@ -589,7 +599,9 @@ def _validate_edit_schema(edits: Sequence[Mapping[str, Any]]) -> None:
         label = f"edits[{index}]"
         _reject_unknown(edit, _EDIT_KEYS, label)
         _canonical_prim(edit.get("prim_path"), label=f"{label}.prim_path")
-        sections = ("metadata", "variant_selections", "attributes", "relationships", "xform")
+        if not isinstance(edit.get("refresh_shape_extent", False), bool):
+            raise ValueError(f"{label}.refresh_shape_extent must be a boolean")
+        sections = ("metadata", "variant_selections", "attributes", "relationships", "xform", "refresh_shape_extent")
         if not any(edit.get(name) for name in sections):
             raise ValueError(f"{label} must include metadata, variant_selections, attributes, relationships, or xform")
         if "metadata" in edit:
@@ -860,6 +872,34 @@ def _validate_existing_attr(prim: Any, attr: Mapping[str, Any], label: str) -> N
     if attr.get("time_samples"):
         for index, sample in enumerate(attr["time_samples"]):
             _coerce(actual, sample["value"], f"{label}.time_samples[{index}].value")
+
+
+def _refresh_shape_extent(prim):
+    """Resolve the final dimensions after *all* edits, including weaker animation."""
+    from pxr import Usd
+    from . import usd_author
+    from .worker import check_request_timeout
+
+    if not prim or prim.GetTypeName() not in usd_author._SHAPES:
+        raise ValueError("Expected a supported analytic USD shape to refresh extent")
+    axis = prim.GetAttribute("axis")
+    if axis and (axis.GetNumTimeSamples() or axis.Get() not in ("X", "Y", "Z")):
+        raise ValueError(f"Expected a uniform shape axis at {prim.GetPath()}")
+    dimensions = [prim.GetAttribute(name) for name in usd_author._SHAPES[prim.GetTypeName()]]
+    times = set()
+    for attr in dimensions:
+        if attr.HasSpline() or attr.GetNumTimeSamples() > 65536:
+            raise ValueError(f"Expected at most 65536 linear shape keys: {attr.GetPath()}")
+        times.update(attr.GetTimeSamples())
+    if len(times) > 65536:
+        raise ValueError("Too many distinct times for shape extent")
+    for time in [Usd.TimeCode.Default(), *map(Usd.TimeCode, sorted(times))]:
+        check_request_timeout()
+        for attr in dimensions:
+            value = attr.Get(time)
+            if value is None or not math.isfinite(value) or value <= 0:
+                raise ValueError(f"Expected a positive shape dimension at {attr.GetPath()}, time {time}")
+        usd_author._shape_extent(prim, time)
 
 
 def _author_edit(stage: Any, edit: Mapping[str, Any]) -> None:

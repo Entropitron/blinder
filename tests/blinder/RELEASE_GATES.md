@@ -1561,6 +1561,18 @@ bytes versus 37,757,498 for one USDC. Repeated values can share storage
 within one crate; splitting this periodic take cost space. Layer counts
 do not measure bytes read or memory residency.
 
+`usd_author_test.py --usd-python <python>` authors native USDA and USDC
+stages covering `Mesh`, `Points`, linear and cubic `BasisCurves`, all eight
+analytic `UsdGeom` shapes (`Cube`, `Sphere`, `Plane`, `Cone`, `Cylinder`,
+`Capsule`, `Cylinder_1`, `Capsule_1` with computed and sampled extents plus
+sparse `refresh_shape_extent` overrides), `Camera`, seven `UsdLux` lights
+(`SphereLight`, `DistantLight`, `RectLight`, `DiskLight`, `CylinderLight`,
+`DomeLight`, `DomeLight_1`), and `Class` prims composed via `inherits` and
+`specializes` (verifying Local > Inherits > Specializes precedence). All
+three generated stages (`scene.usda`, `scene.usdc`, `shape_override.usda`)
+passed all 28 and 30 registered `UsdValidation` checks with 0 issues under
+standalone OpenUSD 26.08 and 26.11 respectively.
+
 `usd_curves_test.py --usd-python <python>` authors open and periodic
 Bezier, B-spline and Catmull-Rom strands in USDA and USDC. Both files
 passed all 28 and 30 registered checks under OpenUSD 26.08 and 26.11
