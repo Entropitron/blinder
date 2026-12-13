@@ -164,8 +164,10 @@ python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"
 ```
 
 See [verification commands](PRODUCTION.md#verify-a-build) for regression
-suites, independent readers and Godot playback. The [release gates](tests/blinder/RELEASE_GATES.md)
-distinguish development evidence from clean-install and device checks.
+suites, independent readers and Godot playback. The [interchange report](PRODUCTION.md#read-the-interchange-report)
+shows which glTF and USD features have been exercised, by which readers,
+and where tests are missing. The [release gates](tests/blinder/RELEASE_GATES.md)
+distinguish fixture results from clean-install and device checks.
 
 ## License and trademark
 
