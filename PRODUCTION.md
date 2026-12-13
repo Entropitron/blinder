@@ -883,6 +883,24 @@ opaque static mesh hierarchies. If the adapter rejects a light, camera,
 transparent material or other unsupported feature, retry without batching.
 Reference cells, including collision boxes, keep their placement nodes.
 
+For neighboring point cells that repeat the same GLB, enable both
+`batch_points` and `share_points` on every transition:
+
+```gdscript
+if adapter.apply_delta(cells, world_directory, step, true, true):
+    var eye := cells.to_local(camera.global_position)
+    var ok := adapter.update_lod(cells, world_directory, tiers, eye, 6.0, 10.0, true, true)
+```
+
+Each cell still has its own transforms, instance buffers and IDs. Treat
+shared meshes, materials and textures as immutable. A verified GLB is
+reused by digest within one parent and directory, including a swap
+where the last old user is about to unload. Cache hits do not reread
+the GLB. Cell JSON is always verified on load. Once no near cell uses
+a prototype the adapter forgets it; the next load checks its file again.
+Separate parents do not share this cache. Leave sharing off for assets
+that require isolated materials or a fresh file check on every import.
+
 `blinder_build_cell_hlod` bakes one cell to a new directory with `hlod.glb`
 and `hlod.json`. Pass `world_dir`, the cell's 64-hex `key`, and a new
 `output_dir`. The cell must already be a bounded static point cell
@@ -955,8 +973,11 @@ immediately switches to the bake. Returning to near detail reloads the cell
 JSON and any evicted GLBs. Replaying the plan requires calling `update_lod`
 after each successful `apply_delta`.
 
-The default `world` cache shares identical GLBs across resident cells.
-Use `cell` for independent imports like the Godot adapter above. Both
+The default `world` cache models shared GLBs across resident cells.
+It matches the Godot sharing option for batched point-only routes
+without repeated far bakes. Reference cells and HLOD imports remain
+independent. Use `cell` for the default adapter or a conservative
+estimate on mixed routes. Both
 models evict unused assets after each phase. `total_load_bytes` counts
 new JSON and GLB payloads, including repeat loads after eviction. The
 estimates assume every resident placement is drawn and `batch_points`

@@ -1092,11 +1092,34 @@ transition took 7.177 ms synchronously; the two-cell addition took
 5.270 ms. These are single transition samples, not timing thresholds.
 GLB SHA-256: `518b39fe9f7dc76adcb2897314c615d2cedd147807f8362a417b0c81b15f95c8`.
 
+In a paired run on the same RTX 5070 (Vulkan 1.4.357), placement reuse
+at `cfc0090a` versus `57f9e9be` changed the three load medians from
+7.211, 2.885 and 5.403 ms to 6.924, 2.800 and 5.128 ms. Load p95 changed
+from 8.290, 3.624 and 5.983 ms to 7.944, 3.349 and 5.507 ms. The image
+comparison was unchanged at 68.11 dB. Four-cell viewport GPU median was
+0.062 vs 0.061 ms, but p95 increased from 0.066 to 0.205 ms. Both
+hardware reports passed the counter checks. This run did not use
+cross-cell mesh sharing.
+
+With `--share-points --compare-adapter scripts/blinder_agent_kit/blinder_cell.gd`
+the primary run shares resident point meshes and the baseline uses the
+same script with independent imports. The route planner estimates three
+fewer prototype reads (19,080 bytes). In a paired Mobile run on llvmpipe
+the four-cell stop used 3 mesh resources instead of 12, with 12 separate
+instance buffers and the same 36,864 triangles. The two transitions
+able to reuse a resident prototype went from 3.035 to 2.216 ms and
+4.886 to 3.781 ms median. No first-load saving is assumed. These are
+software measurements, not the hardware timings above.
+
 `world_path_test.py` checks the GLB and cell JSON byte counts against
 the published file sizes for both cache scopes and after eviction.
 `world_playback_test.py` moves between two disjoint cells containing the
 same textured arch. Independent cell imports need twice the steady-state
 texture budget during the swap; the shared cache model needs one copy.
+The Godot test confirms the mesh and albedo texture are shared across
+that replacement, but not between different parents. `world_lod_test.py`
+restores detail using a neighboring mesh while its GLB is offline, then
+rejects the missing file after the last near cell has unloaded.
 These estimates exclude temporary decoder buffers and engine overhead.
 
 For each supported glTF core feature, extension revision, USD schema and
