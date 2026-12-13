@@ -310,6 +310,49 @@ def check_instances(client, root):
     assert edge["space"] == "gltf_world" and edge["up_axis"] == "Y" and edge["unit"] == "m"
     for point, expected in zip(edge["positions"][0], [[107, 4, 87], [95, 7, 85], [95, 1, 87]], strict=True):
         assert math.dist(point, expected) < 1e-6, point
+    ref = {"filepath": str(source), "node": 1}
+    copy = {"filepath": str(target), "node": 1}
+    query = {"reference": ref, "seconds": [0], "max_distance": 1}
+    for invalid in (copy, dict(copy, instance=4097), dict(ref, instance=0)):
+        reject(client, "compare_gltf_lod", **query, candidate=invalid)
+    # Instance 1 is displaced exactly one metre. The two triangles have
+    # the same shape, so registering them before measurement would hide it.
+    query["candidate"] = dict(copy, instance=1)
+    result = client.tool("blinder_compare_gltf_lod", query)[0]
+    assert result["passed"] and result["samples"] == 14 and result["max_distance"] == 1, result
+    assert not client.tool("blinder_compare_gltf_lod", dict(query, max_distance=.999))[0]["passed"]
+
+
+def check_lod_interior(client, root):
+    # Four identical vertices. Flipping just the diagonal puts the new
+    # edge midpoint 0.5 / sqrt(2) metres from either original face.
+    def patch(name, indices, scale=1):
+        positions = struct.pack("<12f", 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 1, 0)
+        path = root / f"{name}.glb"
+        path.write_bytes(glb({
+            "asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "scene": 0,
+            "nodes": [{"mesh": 0, "translation": [1e7, 0, 0], "scale": [scale] * 3}],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
+            "accessors": [{"bufferView": 0, "componentType": 5126, "type": "VEC3", "count": 4,
+                           "min": [0, 0, 0], "max": [1, 1, 1]},
+                          {"bufferView": 1, "componentType": 5121, "type": "SCALAR", "count": len(indices)}],
+            "buffers": [{"byteLength": len(positions) + len(indices)}],
+            "bufferViews": [{"buffer": 0, "byteLength": len(positions)},
+                            {"buffer": 0, "byteOffset": len(positions), "byteLength": len(indices)}],
+        }, positions + bytes(indices)))
+        return {"filepath": str(path), "node": 0}
+
+    query = {"reference": patch("ridge", [0, 1, 2, 0, 2, 3]), "seconds": [0], "max_distance": .3}
+    reject(client, "compare_gltf_lod", **query, candidate=patch("collapsed", [0, 1, 2], 0))
+    query["candidate"] = patch("valley", [1, 1, 1, 0, 1, 3, 1, 2, 3])
+    report = client.tool("blinder_compare_gltf_lod", query)[0]
+    assert not report["passed"] and report["samples"] == 22, report
+    peak = report["worst"]
+    assert peak["probe"] == "edge" and peak["vertices"] == [1, 3], peak
+    assert peak["direction"] == "candidate_to_reference"
+    assert peak["position"] == [1e7 + .5, .5, 0]
+    assert abs(peak["distance"] - .5 / math.sqrt(2)) < 1e-6
+    assert abs(math.dist(peak["position"], peak["nearest"]) - peak["distance"]) < 1e-6
 
 
 def main():
@@ -327,6 +370,7 @@ def main():
             check_vertex_probes(client, root)
             check_edits(client, root)
             check_instances(client, root)
+            check_lod_interior(client, root)
         finally:
             client.close()
         doc, data = pack_scene()

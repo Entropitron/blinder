@@ -10,6 +10,11 @@ from .gltf_data import item, open_asset, triangle_chunks
 from .worker import check_request_timeout
 
 
+def _edges(faces):
+    pairs = np.column_stack((faces.ravel(), np.roll(faces, -1, axis=1).ravel()))
+    return np.unique(np.sort(pairs, axis=1), axis=0)
+
+
 class _Surface:
     def __init__(self, asset, selection, seconds):
         doc = asset.doc
@@ -25,20 +30,26 @@ class _Surface:
         self.instance = None
         copies = obj.get("extensions", {}).get(gltf_instances.EXTENSION)
         if (copies is not None) != ("instance" in selection):
-            raise ValueError("Select an instance only and always on GPU-instanced nodes")
+            raise ValueError("An instance index is required for GPU-instanced nodes only")
         if copies is not None:
             if self.skinned or gltf_instances.EXTENSION not in doc.get("extensionsRequired", []):
                 raise ValueError("Expected required GPU instances without a skin")
             self.instance = gltf_instances.instance_matrix(asset, copies["attributes"], selection["instance"])
-        self.count = asset.accessor(self.prim["attributes"]["POSITION"], self.prim).count
+        positions = asset.accessor(self.prim["attributes"]["POSITION"], self.prim)
+        if positions.kind != "VEC3":
+            raise ValueError("Expected VEC3 positions")
+        self.count = positions.count
         n = asset.accessor(self.prim["indices"], self.prim).count if "indices" in self.prim else self.count
         if self.count * len(seconds) > 1_000_000 or n * len(seconds) > 1_500_000:
             raise ValueError("Select fewer times: at most 1M vertex-poses and 500k triangle-poses per side")
         self.faces = np.concatenate(list(triangle_chunks(asset, self.prim, self.count)))
         self.vertices = np.unique(self.faces)
-        edges = np.column_stack((self.faces.ravel(), np.roll(self.faces, -1, axis=1).ravel()))
-        self.edges = np.unique(np.sort(edges, axis=1), axis=0)
-        self.poses = gltf_vertices.scene_poses(asset, world._scene_roots(doc), selection.get("animation"), seconds)
+        self.edges = _edges(self.faces)
+        try:
+            roots = world._scene_roots(doc)
+        except world._Unknown as exc:
+            raise ValueError("Missing or invalid default glTF scene") from exc
+        self.poses = gltf_vertices.scene_poses(asset, roots, selection.get("animation"), seconds)
 
     def evaluate(self):
         pose = next(self.poses)
@@ -52,7 +63,25 @@ class _Surface:
             points = points @ matrix[:3, :3].T + matrix[:3, 3]
         if not np.isfinite(points).all():
             raise ValueError("Invalid world positions")
+        points = points.astype(float, copy=False)
+        # Degenerate connector triangles have no surface in either direction.
+        triangles = points[self.faces]
+        cross = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+        self.visible = np.flatnonzero(np.any(cross != 0, axis=1))
+        if not len(self.visible):
+            raise ValueError("No nondegenerate triangles at the requested pose")
+        self.active = self.faces if len(self.visible) == len(self.faces) else self.faces[self.visible]
         return points
+
+    def probes(self, points):
+        vertices = self.vertices if self.active is self.faces else np.unique(self.active)
+        edges = self.edges if self.active is self.faces else _edges(self.active)
+        for kind, indices in (("vertex", vertices), ("edge", edges), ("face", self.active)):
+            for start in range(0, len(indices), 4096):
+                check_request_timeout()
+                rows = indices[start:start + 4096]
+                samples = points[rows]
+                yield kind, rows, samples if kind == "vertex" else samples.mean(axis=1)
 
 
 def _distances(source, target, a, b):
@@ -60,17 +89,25 @@ def _distances(source, target, a, b):
 
     # Recenter before converting to the float BVH so a distant common
     # translation does not erase differences in small local features.
-    origin = b[target.vertices[0]]
-    tree = BVHTree.FromPolygons(b - origin, target.faces, all_triangles=True)
-    probes = np.concatenate((a[source.vertices], a[source.edges].mean(axis=1), a[source.faces].mean(axis=1)))
-    distances = np.empty(len(probes))
-    for i, point in enumerate(probes - origin):
-        if i % 4096 == 0:
-            check_request_timeout()
-        distances[i] = tree.find_nearest(point)[3]
-    if not np.isfinite(distances).all():
-        raise ValueError("Could not measure distance to the opposite surface")
-    return distances, probes[int(distances.argmax())]
+    origin = b[target.active[0, 0]]
+    local = b - origin
+    tree = BVHTree.FromPolygons(local, target.active, all_triangles=True)
+    distances = np.empty(len(source.vertices) + len(source.edges) + len(source.faces))
+    peak = -1.
+    offset = 0
+    for kind, rows, samples in source.probes(a):
+        for i, point in enumerate(samples - origin):
+            nearest, _, face, distance = tree.find_nearest(point)
+            if distance is None or not np.isfinite(distance):
+                raise ValueError("Could not measure distance to the opposite surface")
+            distances[offset + i] = distance
+            if distance > peak:
+                peak = distance
+                witness = {"distance": distance, "probe": kind, "vertices": np.atleast_1d(rows[i]).tolist(),
+                           "position": samples[i].tolist(), "nearest": (np.asarray(nearest) + origin).tolist(),
+                           "opposite_triangle": int(target.visible[face])}
+        offset += len(samples)
+    return distances[:offset], witness
 
 
 def compare(reference, candidate, seconds, max_distance):
@@ -88,12 +125,11 @@ def compare(reference, candidate, seconds, max_distance):
             frame = {"seconds": t}
             for direction, source, target, p, q in (("reference_to_candidate", a, b, x, y),
                                                     ("candidate_to_reference", b, a, y, x)):
-                values, location = _distances(source, target, p, q)
+                values, witness = _distances(source, target, p, q)
                 distances.append(values)
-                frame[direction] = float(values.max())
+                frame[direction] = witness["distance"]
                 if frame[direction] > worst["distance"]:
-                    worst = {"distance": frame[direction], "direction": direction, "seconds": t,
-                             "position": location.tolist()}
+                    worst = {**witness, "direction": direction, "seconds": t}
             frames.append(frame)
         values = np.concatenate(distances)
         return {"passed": worst["distance"] <= max_distance, "limit": max_distance, "unit": "m",
