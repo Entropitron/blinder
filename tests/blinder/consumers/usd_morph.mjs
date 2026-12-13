@@ -36,6 +36,7 @@ assert.equal(typeof expected.targets, 'number');
 
 const {issues} = await validateBytes(bytes);
 assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
+assert.equal(issues.numWarnings, 0, JSON.stringify(issues.messages));
 
 const gltf = await new GLTFLoader().parseAsync(
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
