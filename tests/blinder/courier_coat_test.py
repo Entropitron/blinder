@@ -90,6 +90,64 @@ def check_coat_anchors(client, source, root):
     assert strict["status"] == "lost" and "anchor" not in strict
 
 
+def _batches(items, limit):
+    for start in range(0, len(items), limit):
+        yield items[start:start + limit]
+
+
+def check_coat_fidelity(client, source, root):
+    """Reduce both coat panels and keep them within 1 mm of the original.
+
+    The 0.62 ratio above deletes an outer-panel corner. 0.72, with the same
+    five poses and attribute budget, stops on panel centers. 0.70 measured
+    2.8 mm on this grid.
+    """
+    reduced = root / "coat-fidelity.blinder.json"
+    client.tool("blinder_load_scene", {"filepath": str(source)})
+    report, _ = client.tool("blinder_derive_pose_lod", {
+        "target": "CoatTail", "filepath": str(source), "output": str(reduced), "ratio": .72,
+        "error_limit": .06, "frames": [1, 7, 13, 19, 25],
+    })
+    assert report["source_triangles"] == 72 and report["triangles"] == 52 and report["target_met"]
+    spec = json.loads(source.read_text())
+    lod = json.loads(reduced.read_text())
+    mesh = next(obj for obj in lod["objects"] if obj["name"] == "CoatTail")
+    spec["objects"].append(dict(mesh, name="CoatPanels"))
+    rig = lod["rigs"][0]
+    rig["bindings"][0]["mesh"] = "CoatPanels"
+    spec["rigs"].append(dict(rig, name="SableCoatPanels"))
+    spec["runtime"]["nodes"].append({"name": "CoatPanels", "id": "sable.coatpanels", "components": {}})
+    client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+    client.tool("blinder_animate", {"action": "set_frame", "frame": 1})
+    # 500 px/m, so four pixels is 8 mm. The extra sample is the outer point
+    # that the 0.62 reduction misses by more than 1 mm.
+    pixels = [[62 + 4 * x, 88 + 4 * y] for x in range(20) for y in range(35)]
+    pixels.append([78.5, 179.5])
+    frames = [1 + i * .5 for i in range(49)]
+    view = {"projection": [[500, 0, 0, 100], [0, 0, -500, 500], [0, 0, 0, 1]]}
+    for direction, side in (([0, -1, 0], "inner"), ([0, 1, 0], "outer")):
+        hits = []
+        for batch in _batches(pixels, 256):
+            probe, _ = client.tool("blinder_probe_pixels", {
+                **view, "targets": ["CoatTail"], "direction": direction, "pixels": batch,
+            })
+            hits.extend(hit["anchor"] for hit in probe["hits"] if hit)
+        assert len(hits) >= 300, (side, len(hits))
+        worst = worst_normal = 0
+        for batch in _batches(hits, 4000 // len(frames)):
+            matched, _ = client.tool("blinder_transfer_anchors", {
+                "anchors": batch, "target": "CoatPanels", "frames": frames,
+                "max_distance": .001, "max_normal_degrees": 30,
+            })
+            for row in matched["results"]:
+                assert row["status"] == "ok", (side, row)
+                worst = max(worst, row["max_distance"])
+                worst_normal = max(worst_normal, row["max_normal_degrees"])
+        print(f"Coat {side}: {report['triangles']} triangles, {len(hits)} hits / {len(frames)} frames, "
+              f"max gap {worst * 1000:.4f} mm, normal {worst_normal:.3f}°")
+        assert worst <= .001
+
+
 def publish(args, root):
     kit = Path(args.binary).resolve().parent / "agent-kit/courier.py" if args.installed else GENERATOR
     source = root / "sable.blinder.json"
@@ -155,6 +213,7 @@ def publish(args, root):
         assert low["runtime"]["bindings"] == report["runtime"]["bindings"]
         print(f"Reduced body: {total} triangles including {triangles(mesh)} unchanged coat triangles")
         check_coat_anchors(client, source, root)
+        check_coat_fidelity(client, source, root)
     finally:
         client.close()
     if args.consumers:
