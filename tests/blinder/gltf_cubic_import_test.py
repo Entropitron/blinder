@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Blinder Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Evaluate two neutral-key morphs with signed interior extrema, translation and scale."""
+"""Evaluate neutral-key morphs, nonuniform scale and a signed cubic joint in world space."""
 
 import argparse
 import json
@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 
 from agent_e2e_test import McpClient
+from gltf_animation_test import _hermite
 from gltf_core_test import glb
 
 
@@ -20,20 +21,60 @@ SHAPE = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
 WIDE = [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
 TALL = [(0, 0, 1), (1, 0, 0), (0, 1, 0)]
 RAIL = WIDE
+FLAG = [(.3, 0, 0), (0, .4, 0), (0, 0, .5)]
+
+
+def unit(q):
+    length = math.hypot(*q)
+    return tuple(x / length for x in q)
+
+
+# Both adjacent quaternion pairs have negative dot products, but are not
+# antipodes. Flipping a sign changes the path even if all key poses match.
+ROTATION = [
+    (0, 0, 0, 0), (0, 0, 0, 1), (.8, -.55, .25, -.7),
+    (-.45, .6, -.3, .5), unit((.25, -.45, .15, -.55)), (.35, -.4, .55, -.25),
+    (.2, .3, -.45, .15), unit((-.1, .2, .3, .4)), (0, 0, 0, 0),
+]
+TRANSLATION = [
+    (0, 0, 0), (0, 0, 0), (.6, -.4, .3),
+    (-.5, .35, .2), (.2, -.15, .1), (.25, .45, -.3),
+    (-.4, .15, .5), (-.05, .25, -.2), (0, 0, 0),
+]
+
+
+def skinned(seconds):
+    """Single joint, unit weights, identity bind. Normalize after interpolation."""
+    index, start, span = (0, 0, .25) if seconds < .25 else (3, .25, .75)
+    u = min(1, (seconds - start) / span)
+
+    def evaluate(rows):
+        return [_hermite(a, b, m*span, n*span, u) for a, m, n, b in zip(*rows[index+1:index+5])]
+
+    x, y, z, w = unit(evaluate(ROTATION))
+    dx, dy, dz = evaluate(TRANSLATION)
+    result = []
+    for a, b, c in FLAG:
+        tx, ty, tz = 2*(y*c-z*b), 2*(z*a-x*c), 2*(x*b-y*a)
+        result.append([a + w*tx + y*tz - z*ty + dx,
+                       -(c + w*tz + x*ty - y*tx + dz),
+                       b + w*ty + z*tx - x*tz + dy])
+    return result
 
 
 def cubic_clip(slope=4):
     """Hand-pack the GLB independently of the clip writer."""
     data, views, accessors = bytearray(), [], []
 
-    def add(rows, kind, vertex=False, bounds=False):
+    def add(rows, kind, vertex=False, bounds=False, joints=False):
         values = [x for row in rows for x in row]
-        view = {"buffer": 0, "byteOffset": len(data), "byteLength": len(values) * 4}
+        raw = struct.pack(f"<{len(values)}{'B' if joints else 'f'}", *values)
+        view = {"buffer": 0, "byteOffset": len(data), "byteLength": len(raw)}
         if vertex:
             view["target"] = 34962
         views.append(view)
-        data.extend(struct.pack(f"<{len(values)}f", *values))
-        accessor = {"bufferView": len(views)-1, "componentType": 5126, "type": kind,
+        data.extend(raw)
+        accessor = {"bufferView": len(views)-1, "componentType": 5121 if joints else 5126, "type": kind,
                     "count": len(values) if kind == "SCALAR" else len(rows)}
         if vertex or bounds:
             accessor.update(min=list(map(min, zip(*rows))), max=list(map(max, zip(*rows))))
@@ -50,20 +91,31 @@ def cubic_clip(slope=4):
     weights = curve("SCALAR", [0, 0], [slope, 0], [0, slope])
     translation = curve("VEC3", [0]*3, [2, -.5, 1], [-1, 1, .5])
     scale = curve("VEC3", [1]*3, [-.5, .25, -.25], [.25, -.25, .5])
+    joint_times = add([[0], [.25], [1]], "SCALAR", bounds=True)
+    rotation = add(ROTATION, "VEC4")
+    shift = add(TRANSLATION, "VEC3")
+    flag = {"POSITION": add(FLAG, "VEC3", vertex=True),
+            "JOINTS_0": add([[0]*4]*3, "VEC4", vertex=True, joints=True),
+            "WEIGHTS_0": add([[1, 0, 0, 0]]*3, "VEC4", vertex=True)}
+    tracks = [(times, weights), (times, translation), (times, scale), (joint_times, rotation), (joint_times, shift)]
+    channels = [(0, 0, "weights"), (1, 0, "translation"), (2, 0, "scale"), (1, 1, "translation"),
+                (2, 1, "scale"), (3, 2, "rotation"), (4, 2, "translation")]
     return glb({
-        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1]}],
-        "nodes": [{"name": "Shape", "mesh": 0}, {"name": "Rail", "mesh": 1}],
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1, 2, 3]}],
+        "nodes": [{"name": "Shape", "mesh": 0}, {"name": "Rail", "mesh": 1},
+                  {"name": "Joint"}, {"name": "Flag", "mesh": 2, "skin": 0}],
+        "skins": [{"joints": [2], "skeleton": 2}],
         "meshes": [
             {"weights": [0, 0], "primitives": [{"attributes": {"POSITION": positions},
                                                 "targets": [{"POSITION": wide}, {"POSITION": tall}]}]},
             {"primitives": [{"attributes": {"POSITION": rail}}]},
+            {"primitives": [{"attributes": flag}]},
         ],
         "animations": [{
-            "samplers": [{"input": times, "interpolation": "CUBICSPLINE", "output": output}
-                         for output in (weights, translation, scale)],
+            "samplers": [{"input": stamps, "interpolation": "CUBICSPLINE", "output": output}
+                         for stamps, output in tracks],
             "channels": [{"sampler": i, "target": {"node": node, "path": path}}
-                         for node in (0, 1) for i, path in enumerate(("weights", "translation", "scale"))
-                         if node == 0 or path != "weights"],
+                         for i, node, path in channels],
         }],
         "buffers": [{"byteLength": len(data)}], "bufferViews": views, "accessors": accessors,
     }, bytes(data))
@@ -82,7 +134,8 @@ def expected(seconds):
 
     shape = [world([p + 4*a*w + 4*b*t for p, w, t in zip(base, wide, tall)])
              for base, wide, tall in zip(SHAPE, WIDE, TALL)]
-    return {"seconds": seconds, "weights": weights, "Shape": shape, "Rail": list(map(world, RAIL))}
+    return {"seconds": seconds, "weights": weights, "Shape": shape, "Rail": list(map(world, RAIL)),
+            "Flag": skinned(seconds)}
 
 
 def check(binary, root, consumers):
@@ -106,7 +159,7 @@ for i in range(121):
     frame = i * scene.render.fps / (48 * scene.render.fps_base)
     scene.frame_set(int(frame), subframe=frame % 1)
     row = {}
-    for name in ("Shape", "Rail"):
+    for name in ("Shape", "Rail", "Flag"):
         obj = blinder.data.objects[name].evaluated_get(graph)
         row[name] = [list(obj.matrix_world @ v.co) for v in obj.data.vertices]
     row["weights"] = [key.value for key in blinder.data.objects["Shape"].data.shape_keys.key_blocks[1:]]
@@ -116,12 +169,12 @@ for i in range(121):
         peak = 0.
         for row, ref in zip(payload["result"], samples, strict=True):
             assert math.dist(row["weights"], ref["weights"]) < 1e-5, (row["weights"], ref)
-            for name in ("Shape", "Rail"):
+            for name in ("Shape", "Rail", "Flag"):
                 for got, want in zip(row[name], ref[name], strict=True):
                     gap = math.dist(got, want)
                     assert gap < 1e-5, (name, ref["seconds"], got, want)
                     peak = max(peak, gap)
-        print("Blinder: 121 cubic morph and TRS poses, peak", peak, "m")
+        print("Blinder: 121 cubic morph, TRS and skin poses, peak", peak, "m")
         # These zero-valued keys reach ±11.85 between keys. A successful
         # import must report the scene kernel's narrower playback range.
         extreme = root / "overshoot.glb"
