@@ -1495,6 +1495,32 @@ decodes the highest-resolution mip into a packed RGBA8 image; color
 slots use sRGB and data slots use Non-Color. This does not preserve the
 compressed payload or predict which GPU format a game engine will use.
 
+For a memory budget, tell `blinder_analyze_realtime` which format the
+engine will transcode to. For example, to allow 16 MiB of texture data:
+
+```json
+{
+  "filepath": "/work/prop.glb",
+  "basis_target": "bc7_rgba",
+  "budgets": {"max_resident_bytes": 16777216}
+}
+```
+
+Choose `bc7_rgba`, `etc2_rgba`, `astc_4x4_rgba` or `rgba8`. Analysis
+counts the selected `KHR_texture_basisu` image, not its PNG fallback.
+For 2D ETC1S and UASTC it counts tightly packed blocks at each stored
+mip, including a whole block for a 1 × 1 compressed level. This is a
+header-based estimate, not a transcode, device capability check or
+measurement of driver allocations. Without a target, Basis residency
+is unknown and a required residency limit fails.
+
+Pass the same top-level `basis_target` to `blinder_plan_delivery` and
+`blinder_publish_asset` with `profile: "gltf_ktx2"`. The target is saved
+in the manifest for `blinder_verify_delivery` budget rechecks; it does
+not change the exported bytes. For streaming, supply it separately to
+`blinder_compile_actors` and `blinder_analyze_world_path`. The latter
+remeasures both static and moving assets for the requested platform.
+
 To re-export editable quaternion curves without baking every frame, use
 `blinder_export_asset` with these options on a compatible rig:
 

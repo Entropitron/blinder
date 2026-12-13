@@ -17,17 +17,17 @@ METRICS = ("cells", "instances", "collision_boxes", "draws", "triangles",
            "resident_bytes", "staging_bytes", "load_bytes")
 
 
-def _asset(root, name):
+def _asset(root, name, basis_target):
     if not re.fullmatch(r"[0-9a-f]{64}\.glb", name):
         raise ValueError(f"Invalid world GLB name: {name}")
     path = root / name
     if not path.is_file() or export._sha256_file(path) != name[:-4]:
         raise ValueError(f"Missing or stale world GLB: {name}")
-    return _measure(path)
+    return _measure(path, basis_target)
 
 
-def _measure(path):
-    report = realtime.analyze(path)
+def _measure(path, basis_target):
+    report = realtime.analyze(path, basis_target=basis_target)
     if report["errors"]:
         raise ValueError(f"Cannot measure {path.name}: {report['errors'][:3]}")
     return {
@@ -58,7 +58,7 @@ def actor_costs(instances, prototypes, assets):
     }
 
 
-def _actor_layer(directory, manifest_sha256):
+def _actor_layer(directory, manifest_sha256, basis_target):
     root = Path(directory)
     raw = (root / "actors.json").read_bytes()
     if hashlib.sha256(raw).hexdigest() != manifest_sha256:
@@ -77,19 +77,19 @@ def _actor_layer(directory, manifest_sha256):
         if p["file"] != digest + ".glb":
             raise ValueError("Actor filename and digest disagree")
         if digest not in assets:
-            assets[digest] = _asset(root, p["file"])
+            assets[digest] = _asset(root, p["file"], basis_target)
     return {**actor_costs(actors, prototypes, assets), "instances": len(actors), "json_bytes": len(raw),
             "manifest_sha256": manifest_sha256}, {d + ".glb" for d in assets}
 
 
-def _cell(root, entry, data, assets, batch_points):
+def _cell(root, entry, data, assets, batch_points, basis_target):
     counts = Counter()
     boxes = 0
     for placement in data["instances"]:
         prototype = data["prototypes"][placement["prototype"]]
         name = prototype["glb"]
         if name not in assets:
-            assets[name] = _asset(root, name)
+            assets[name] = _asset(root, name, basis_target)
         counts[name] += 1
         boxes += len(prototype.get("collision_boxes", ()))
     batch = batch_points and data.get("usd_layout") == "points"
@@ -108,7 +108,7 @@ def _cell(root, entry, data, assets, batch_points):
     }
 
 
-def _bake(key, tier, assets):
+def _bake(key, tier, assets, basis_target):
     """Pin both files like the adapter. Measure the GLB, not the manifest's estimates."""
     directory = Path(tier["directory"])
     path = directory / "hlod.json"
@@ -125,7 +125,7 @@ def _bake(key, tier, assets):
         raise ValueError(f"Missing or stale HLOD GLB for {key}")
     name = data["output_sha256"] + ".glb"
     if name not in assets:
-        assets[name] = _measure(glb)
+        assets[name] = _measure(glb, basis_target)
     return {"json_bytes": len(raw), "assets": (name,), "draws": assets[name]["draws"],
             "triangles": assets[name]["triangles"]}
 
@@ -147,13 +147,15 @@ def _cache(cells, bakes, selected, far, scope):
             for key in selected for name in (bakes if key in far else cells)[key]["assets"]}
 
 
-def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_scope="world", lod=None, actors=None):
+def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_scope="world", lod=None, actors=None,
+            basis_target=None):
     """Scan each cell once and analyze only GLBs reached by at least one load box."""
+    realtime.validate_basis_target(basis_target)
     root, manifest = world._load_manifest(world_dir)
     loads = [world._load_box(box) for box in load_aabbs]
     selections = [set() for _ in loads]
     cells, assets, bounds, bakes = {}, {}, {}, {}
-    layer, actor_files = _actor_layer(**actors) if actors else (None, set())
+    layer, actor_files = _actor_layer(**actors, basis_target=basis_target) if actors else (None, set())
     if lod is not None:
         if len(lod["viewers"]) != len(loads) or not all(map(world._point3, lod["viewers"])):
             raise ValueError("Expected one finite LOD viewer per load box")
@@ -172,7 +174,7 @@ def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_sc
         for box, selected in zip(loads, selections):
             if published["resident"] or world._overlaps(box, published["bounds"]):
                 if key not in cells:
-                    cells[key] = _cell(root, entry, published["payload"], assets, batch_points)
+                    cells[key] = _cell(root, entry, published["payload"], assets, batch_points, basis_target)
                 selected.add(key)
 
     if lod is not None and lod["tiers"].keys() - bounds.keys():
@@ -196,7 +198,7 @@ def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_sc
             to_far, to_near = distant - retained, retained - distant
             for key in sorted(to_far):
                 if key not in bakes:
-                    bakes[key] = _bake(key, lod["tiers"][key], assets)
+                    bakes[key] = _bake(key, lod["tiers"][key], assets, basis_target)
                 load_bytes += bakes[key]["json_bytes"]
             load_bytes += sum(cells[k]["json_bytes"] for k in to_near)
             current = _cache(cells, bakes, selected, distant, cache_scope)
@@ -233,6 +235,7 @@ def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_sc
         previous, cached = selected, current
     return {
         "ok": not errors, "steps": steps, "peak": peak, "budget_errors": errors,
+        **({"basis_target": basis_target} if basis_target else {}),
         "batch_points": batch_points, "cache_scope": cache_scope, "unique_glbs": len(assets.keys() | actor_files),
         **({"actors": layer} if layer else {}),
         "total_load_bytes": sum(step["load_bytes"] for step in steps),

@@ -18,12 +18,12 @@ Exact, or null when the file does not carry the count:
 * joint-array lengths, unique joint nodes, and ``JOINTS_n`` influence slots
 * encoded image payload bytes
 
-Estimates, and only from an explicit pixel format:
+Estimates, from an explicit pixel format or requested Basis target:
 
 * resident mip memory, as tightly packed texel blocks. Driver row pitch,
   tiling, KTX mip padding, and RGB-to-RGBA expansion are not included.
-  JPEG, WebP, indexed or sub-byte PNG, and KTX2 ``vkFormat`` 0 do not
-  receive a resident number.
+  JPEG, WebP, indexed or sub-byte PNG, and unsized KTX2 without a
+  supported Basis target do not receive a resident number.
 
 ``ok`` is false when ``errors`` or ``budget_errors`` is non-empty. ``missing``
 lists data this module cannot see; it does not by itself clear ``ok``. A
@@ -145,7 +145,7 @@ _NOTES = (
     "triangles counts submitted primitives in the active scene, multiplied by EXT_mesh_gpu_instancing, and includes degenerates. It is null when any instance multiplier or element count is missing. triangles_known adds only the primitives that could be multiplied.",
     "visible_triangles removes index-degenerate triangles and triangles whose promoted positions have an exact zero cross product. It is null, not a guessed count, when Draco, meshopt, a primitive-restart index, or unreadable positions block that test.",
     "draws is one draw per primitive per active-scene mesh node. GPU instancing multiplies instance_count and triangles, not draws. An instance count of 0 draws nothing, including the non-instanced mesh.",
-    "resident_bytes estimates GPU memory as tightly packed texel blocks of an explicit pixel format. It does not add driver alignment, tiling, KTX mipPadding, or RGB-to-RGBA expansion. JPEG, WebP, indexed PNG, sub-byte PNG, and KTX2 vkFormat 0 have no resident number.",
+    "resident_bytes estimates tightly packed texel blocks, excluding driver alignment, tiling, KTX mipPadding and RGB-to-RGBA expansion. JPEG, WebP, indexed PNG and sub-byte PNG have no resident number. Basis requires an explicit basis_target; header estimates do not guarantee successful transcoding or device support.",
     "A PNG or other single image contributes a generated mip pyramid only when generate_mips is true. KTX2 levelCount 0 does the same unless the format is block-compressed. KTX2 levelCount 1 stays at the base level because the file says no other levels are meant to exist.",
     "encoded_bytes is the exact payload length of images selected for textures the active scene uses. Declared KHR_texture_basisu wins over EXT_texture_webp. An undeclared extension object is ignored and reported. The total is null if any selected payload is missing.",
     "Nodes outside the active scene are not counted. A node listed twice is counted twice and reported as an error. LOD extensions do not hide a mesh the scene graph still reaches.",
@@ -278,6 +278,14 @@ def _vk_formats() -> dict[int, tuple[str, int, int, int, int]]:
 
 
 _VK_FORMATS = _vk_formats()
+# Vulkan UNORM and sRGB format IDs. Use RGBA targets even on opaque
+# sources: an engine may keep alpha storage regardless of image content.
+BASIS_TARGETS = {"bc7_rgba": (145, 146), "etc2_rgba": (151, 152), "astc_4x4_rgba": (157, 158), "rgba8": (37, 43)}
+
+
+def validate_basis_target(target: str | None) -> None:
+    if target is not None and (not isinstance(target, str) or target not in BASIS_TARGETS):
+        raise ValueError(f"basis_target must be one of {', '.join(BASIS_TARGETS)}")
 
 
 class _Issues:
@@ -1372,16 +1380,16 @@ def _select_texture(
     texture_index: int,
     declared: set[str],
     issues: _Issues,
-) -> tuple[int | None, int | None]:
+) -> tuple[int | None, int | None, str | None]:
     textures = doc.get("textures")
     pointer = f"/textures/{texture_index}"
     if not isinstance(textures, list) or texture_index >= len(textures):
         issues.error("texture", pointer, "texture index is out of range")
-        return None, None
+        return None, None, None
     texture = textures[texture_index]
     if not isinstance(texture, dict):
         issues.error("type", pointer, "texture must be an object")
-        return None, None
+        return None, None, None
     fallback = texture.get("source")
     if fallback is not None and not _is_int(fallback):
         issues.error("texture_source", pointer + "/source", "texture.source must be an integer")
@@ -1398,11 +1406,11 @@ def _select_texture(
             continue
         selected = int(extension["source"])
         fallback_index = fallback if isinstance(fallback, int) and fallback != selected else None
-        return selected, fallback_index
+        return selected, fallback_index, name
     if not _is_int(fallback):
         issues.error("texture_missing_source", pointer, "texture has no source image")
-        return None, None
-    return int(fallback), None
+        return None, None, None
+    return int(fallback), None, None
 
 
 def _png_format(color_type: int, bit_depth: int, trns: bool, srgb: bool) -> tuple[str, str] | None:
@@ -1567,7 +1575,7 @@ def _parse_ktx2(data: bytes) -> dict[str, Any] | None:
         return {"container": "ktx2", "incomplete": True}
     (
         vk_format,
-        _type_size,
+        type_size,
         pixel_width,
         pixel_height,
         pixel_depth,
@@ -1579,6 +1587,7 @@ def _parse_ktx2(data: bytes) -> dict[str, Any] | None:
     info: dict[str, Any] = {
         "container": "ktx2",
         "vk_format": vk_format,
+        "type_size": type_size,
         "pixel_width": pixel_width,
         "pixel_height": pixel_height,
         "pixel_depth": pixel_depth,
@@ -1617,6 +1626,56 @@ def _parse_ktx2(data: bytes) -> dict[str, Any] | None:
         }
     )
     return info
+
+
+def _basis_layout(data: bytes, info: dict[str, Any], target: str) -> None:
+    """Size only indexed 2D ETC1S/UASTC payloads, not arbitrary vkFormat 0 files."""
+    if info.get("vk_format") != 0 or info["type_size"] != 1:
+        return
+    if info["face_count"] != 1 or info["layer_count"] or info["pixel_depth"]:
+        return
+    width, height, levels = info["pixel_width"], info["pixel_height"], info["level_count"]
+    if not width or not height or width % 4 or height % 4 or not 1 <= levels <= max(width, height).bit_length():
+        return
+    # KTX2 header, level index, then the basic data format descriptor.
+    dfd, size, kvd, kv_size, sgd, sg_size = struct.unpack_from("<4I2Q", data, 48)
+    if dfd != 80 + 24 * levels or size < 44 or dfd + size > len(data):
+        return
+    total, vendor_type, version, block_size = struct.unpack_from("<IIHH", data, dfd)
+    if total != size or vendor_type or version != 2 or not 40 <= block_size <= size - 4 or (block_size - 24) % 16:
+        return
+    model, _, transfer, flags = data[dfd + 12:dfd + 16]
+    if transfer not in (1, 2) or flags or data[dfd + 16:dfd + 20] != b"\x03\x03\0\0":
+        return
+    scheme = info["supercompression"]
+    if model == 163 and scheme == "BasisLZ" and sg_size >= 20 + 20 * levels:
+        codec = "ETC1S"
+    elif model == 166 and scheme in (None, "Zstandard") and not sg_size:
+        codec = "UASTC"
+    else:
+        return
+    end = dfd + size
+    for offset, length in ((kvd, kv_size), (sgd, sg_size)):
+        if length:
+            if offset < end or offset + length > len(data):
+                return
+            end = offset + length
+    # Levels are stored smallest first, indexed largest first. Never
+    # grant a budget based on an absent, overlapping or truncated level.
+    for level in reversed(range(levels)):
+        offset, length, unpacked = struct.unpack_from("<3Q", data, 80 + 24 * level)
+        if not length or offset < end or offset + length > len(data):
+            return
+        if codec == "ETC1S":
+            if unpacked != 0:
+                return
+        else:
+            expected = _level_bytes(max(1, width >> level), max(1, height >> level), 1, 1, 1, (4, 4, 1, 16))
+            if unpacked != expected or (scheme is None and (length != expected or offset % 16)):
+                return
+        end = offset + length
+    name, *block = _VK_FORMATS[BASIS_TARGETS[target][transfer - 1]]
+    info.update(basis_codec=codec, pixel_format=name, pixel_format_source="basis_target", block=tuple(block))
 
 
 def _sniff_image(data: bytes) -> dict[str, Any]:
@@ -1659,7 +1718,7 @@ def _resident_mips(
     pointer: str,
 ) -> tuple[int | None, int | None, int | None, bool]:
     block = info.get("block")
-    if not info.get("explicit") or not isinstance(block, tuple):
+    if not isinstance(block, tuple):
         return None, None, None, False
     width = info.get("width")
     height = info.get("height")
@@ -1753,6 +1812,8 @@ def _analyze_images(
     cache: dict[str, bytes | None],
     selected: dict[int, list[int]],
     fallback: dict[int, list[int]],
+    basis_images: set[int],
+    basis_target: str | None,
     generate_mips: bool,
     issues: _Issues,
 ) -> list[dict[str, Any]]:
@@ -1769,6 +1830,11 @@ def _analyze_images(
             issues.miss("image_payload_unavailable", pointer, "image payload could not be read")
         else:
             sniffed = _sniff_image(payload)
+            if basis_target and index in basis_images:
+                _basis_layout(payload, sniffed, basis_target)
+                if not sniffed.get("basis_codec"):
+                    issues.error("basis_layout", pointer, "Expected a supported 2D ETC1S or UASTC KTX2 layout")
+                    sniffed.pop("block", None)
             container = sniffed.get("container")
             if mime == "image/png" and container not in (None, "png"):
                 issues.error("mime_magic_mismatch", pointer, "mimeType image/png does not match the payload")
@@ -1804,6 +1870,8 @@ def _analyze_images(
                 "layer_count": sniffed.get("layer_count"),
                 "supercompression": sniffed.get("supercompression"),
             }
+            if sniffed.get("basis_codec"):
+                ktx2.update(basis_codec=sniffed["basis_codec"], basis_target=basis_target)
         record = {
             "index": index,
             "container": sniffed.get("container", "unknown"),
@@ -1832,6 +1900,8 @@ def _analyze_images(
                 code, detail = "indexed_pixel_format", "indexed PNG has no single GPU texel format"
             elif sniffed.get("subbyte"):
                 code, detail = "subbyte_pixel_format", "sub-byte PNG is not an explicit GPU texel format"
+            elif basis_target and index in basis_images:
+                code, detail = "basis_layout", "Basis target cannot be sized from this payload"
             elif sniffed.get("container") == "ktx2" and sniffed.get("vk_format") == 0:
                 code, detail = "pixel_format_not_explicit", "KTX2 vkFormat 0 needs a transcoder target before residency is known"
             elif sniffed.get("container") == "ktx2" and sniffed.get("vk_format") not in (None, 0):
@@ -2348,24 +2418,30 @@ def _analyze_textures(
 ) -> None:
     selected: dict[int, list[int]] = {}
     fallback: dict[int, list[int]] = {}
+    basis_images: set[int] = set()
     image_count = len(_list_of(doc, "images", issues))
     selected_complete = True
     fallback_complete = True
     for texture_index in sorted(texture_ids):
-        image_index, fallback_index = _select_texture(doc, texture_index, declared, issues)
+        image_index, fallback_index, extension = _select_texture(doc, texture_index, declared, issues)
         if image_index is not None:
             if image_index < 0 or image_index >= image_count:
                 issues.error("image_index", f"/textures/{texture_index}", "texture source image is out of range")
                 selected_complete = False
             else:
                 selected.setdefault(image_index, []).append(texture_index)
+                if extension == "KHR_texture_basisu":
+                    basis_images.add(image_index)
+        else:
+            selected_complete = False
         if fallback_index is not None:
             if fallback_index < 0 or fallback_index >= image_count:
                 issues.error("image_index", f"/textures/{texture_index}", "texture fallback image is out of range")
                 fallback_complete = False
             else:
                 fallback.setdefault(fallback_index, []).append(texture_index)
-    records = _analyze_images(doc, buffers, base_dir, cache, selected, fallback, generate_mips, issues)
+    records = _analyze_images(doc, buffers, base_dir, cache, selected, fallback, basis_images,
+                              report["textures"]["basis_target"], generate_mips, issues)
     report["textures"]["images"] = records
     report["textures"]["used"] = len(texture_ids)
     report["textures"]["images_used"] = len(selected)
@@ -2393,6 +2469,7 @@ def analyze(
     budgets: Mapping[str, Any] | None = None,
     scene: int | None = None,
     generate_mips: bool = True,
+    basis_target: str | None = None,
 ) -> dict[str, Any]:
     """Return a JSON-serializable runtime budget for one glTF or GLB file.
 
@@ -2401,18 +2478,21 @@ def analyze(
     do not raise. ``scene`` selects a scene index; the default is the asset's
     active scene, or scene 0 when the asset leaves it unspecified. ``generate_mips``
     adds a full mip pyramid for single-image payloads and for KTX2 ``levelCount``
-    0 when the texel format is not block-compressed.
+    0 when the texel format is not block-compressed. ``basis_target`` selects
+    the engine transcode layout for KHR_texture_basisu images only.
 
     Raises ``FileNotFoundError`` when the path is missing, ``ValueError`` when
     the bytes are not glTF 2.0 / GLB 2 or ``scene`` is outside the file, and
     ``TypeError`` when an argument has the wrong type. Problems inside an
     otherwise readable asset stay in ``errors`` and ``missing``.
     """
+    validate_basis_target(basis_target)
     path, budget_echo, budget_problems = _validate_call(filepath, budgets, scene, generate_mips)
     data = path.read_bytes()
     doc, kind, binary = _parse_container(data, path)
     issues = _Issues()
     report = _new_report(path.resolve(), data, doc, kind)
+    report["textures"]["basis_target"] = basis_target
     version = report["file"]["version"]
     asset = doc.get("asset")
     if not isinstance(asset, dict):
