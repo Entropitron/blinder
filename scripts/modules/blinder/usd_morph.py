@@ -135,11 +135,20 @@ def _measure(fit, times, positions, normals):
         n = fit["normals"] + np.einsum("i,ij->j", w, norm).reshape(-1, 3)
         length = np.linalg.norm(n, axis=1, keepdims=True)
         if not np.isfinite(p).all() or not np.isfinite(length).all() or np.any(length == 0):
-            raise ValueError("Invalid interpolated morph geometry")
+            return float("inf"), float("inf")  # Reject this fit; a later one may be valid.
         distance = max(distance, np.linalg.norm(p - reference, axis=1).max())
         cosine = np.sum(n / length * smooth, axis=1).min()
         angle = max(angle, np.degrees(np.arccos(np.clip(cosine, -1, 1))))
     return float(distance), float(angle)
+
+
+def _fit(times, positions, normals, max_targets, metres, degrees):
+    for fit in morph_basis.candidates(positions[::2], normals[::2], max_targets, metres, degrees):
+        error, angle = _measure(fit, times, positions, normals)
+        if error <= metres and angle <= degrees:
+            return fit, error, angle
+    # candidates raises a separate error if no fit passed even at the keys.
+    raise ValueError(f"Key/midpoint error {error:g} m, {angle:g} degrees exceeds budget; sample more densely")
 
 
 def _game_data(prim):
@@ -267,12 +276,7 @@ def compile_morph(filepath, prim_path, output_path, max_targets=8, max_error_m=.
     losses = maps["losses"] if maps else []
     if losses and not allow_displacement_loss:
         raise ValueError("Core glTF has no displacement; set allow_displacement_loss to omit it")
-    for fit in morph_basis.candidates(positions[::2], normals[::2], max_targets, max_error_m, max_normal_degrees):
-        error, angle = _measure(fit, times, positions, normals)
-        if error <= max_error_m and angle <= max_normal_degrees:
-            break
-    else:
-        raise ValueError(f"Key/midpoint error {error:g} m, {angle:g} degrees exceeds budget; sample more densely")
+    fit, error, angle = _fit(times, positions, normals, max_targets, max_error_m, max_normal_degrees)
     # A linear blend can activate every target used at either end of an
     # interval, even when no key itself uses that many targets.
     weights = fit["weights"]
