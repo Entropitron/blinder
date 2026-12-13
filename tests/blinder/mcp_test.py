@@ -244,6 +244,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_build_usd_clips",
             "blinder_bind_usd_finish",
             "blinder_inspect_stage",
+            "blinder_sample_usd_attributes",
             "blinder_sample_usd_curve",
             "blinder_validate_stage",
             "blinder_override_stage",

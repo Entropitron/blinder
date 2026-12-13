@@ -279,6 +279,19 @@ TOOLS = {
          "max_samples": _INT, "max_array_items": _INT},
         ("filepath",), read_only=True,
     ),
+    "blinder_sample_usd_attributes": Operation(
+        "stage_edits.sample_attributes",
+        "Seek specific USD attributes at stage time codes without enumerating the timeline. "
+        "Pass absolute property paths, e.g. /Shot/Spray.points. Returns values, their resolution "
+        "sources and newly used clip layers, which can include the declaration manifest. "
+        "Limit paths × times to 2048 and paths × times × max_array_items to 32768. "
+        "Use validate_stage separately to check all dependencies.",
+        {"filepath": _STRING,
+         "paths": {**_NAMES, "maxItems": 128},
+         "time_codes": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 128},
+         "max_array_items": {"type": "integer", "minimum": 0, "maximum": 256, "default": 8}},
+        ("filepath", "paths", "time_codes"), read_only=True,
+    ),
     "blinder_sample_usd_curve": Operation(
         "usd_curve.sample",
         "Evaluate one strand of a composed BasisCurves prim in stage world coordinates. "
