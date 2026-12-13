@@ -127,7 +127,9 @@ def check(client, root, godot=None):
     bake("singular", [{**left, "projection": [[0]*4]*3}], fail=True)
     bake("duplicate", [left], fail=True, candidates=candidates*2)
     bake("missing", [left, dict(right, mask=str(root / "absent.png"))], fail=True)
-    compile_scene(objects=[dict(board, uvs=board["uvs"] * 2, faces=board["faces"] * 2)])
+    # Duplicate faces are removed by the mesh kernel. Use two distinct
+    # triangles so the failure really exercises overlapping UV interiors.
+    compile_scene(objects=[dict(board, faces=[[0, 1, 2], [0, 2, 3]], uvs=board["uvs"][:3] * 2)])
     bake("overlap", [left], fail=True)
 
     # A triangle with three times the surface area of its neighbor maps to

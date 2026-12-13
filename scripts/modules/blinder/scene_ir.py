@@ -19,6 +19,7 @@ import os
 import struct
 import tempfile
 import uuid
+from array import array
 from typing import Any
 
 import blinder
@@ -452,9 +453,12 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(
                 f"Object {name!r} has unknown kind {kind!r}. Valid kinds: {sorted(_VALID_OBJECT_KINDS)}"
             )
+        if "uv_layers" in obj_def and kind != "mesh":
+            raise ValueError(f"Object {name!r}: named UV layers require kind 'mesh'")
         if kind == "mesh":
             if not isinstance(obj_def.get("verts"), list) or not isinstance(obj_def.get("faces"), list):
                 raise ValueError(f"Mesh object {name!r} requires 'verts' and 'faces' lists")
+            _validate_uv_layers(name, obj_def)
             _validate_mesh_surface(name, obj_def, set(materials))
             shape_keys.validate_targets(obj_def)
         elif kind == "geometry_nodes":
@@ -652,7 +656,7 @@ def _normalize_lightmap(spec: Any, names: set[str]) -> dict[str, Any] | None:
     if missing:
         raise ValueError(f"lightmap.names are not objects in this Scene IR: {missing}")
     layer = spec.get("layer", "Lightmap")
-    if not isinstance(layer, str) or not layer.strip() or layer == "UVMap":
+    if not api._valid_uv_name(layer) or layer == "UVMap":
         raise ValueError("lightmap.layer must be a UV name other than 'UVMap'")
     margin = spec.get("margin", 0.02)
     if isinstance(margin, bool) or not isinstance(margin, (int, float)) or not 0.0 <= float(margin) <= 1.0:
@@ -716,6 +720,7 @@ _PBR_IMAGE_KEYS = (
 def _validate_pbr_material(mat_name: str, pbr: Any) -> None:
     if not isinstance(pbr, dict):
         raise TypeError(f"Material {mat_name!r} 'pbr' must be a dict")
+    api._validate_uv_bindings(pbr.get("uv_bindings"), pbr)
     shared = None
     if "udim" in pbr and pbr["udim"] is not None:
         shared = api._udim_numbers(pbr["udim"], label=f"Material {mat_name!r} pbr.udim")
@@ -1020,6 +1025,70 @@ def _apply_shade(obj: blinder.types.Object, obj_def: dict[str, Any]) -> None:
         api.set_normals(obj, mode="smooth")
 
 
+def _validate_uv_layers(name, spec):
+    layers = spec.get("uv_layers")
+    if layers is None:
+        if "uvs" not in spec:
+            return
+        layers = [{"name": "UVMap", "uvs": spec["uvs"]}]
+    elif "uvs" in spec or "uv_project" in spec:
+        raise ValueError(f"Mesh {name!r}: use uv_layers instead of uvs or uv_project")
+    corners = sum(map(len, spec["faces"]))
+    names = set()
+    for layer in layers:
+        key = layer["name"]
+        if not api._valid_uv_name(key) or key in names:
+            raise ValueError(f"Mesh {name!r}: invalid or duplicate UV layer name {key!r}")
+        names.add(key)
+        if len(layer["uvs"]) != corners:
+            raise ValueError(f"Mesh {name!r}: UV layer {key!r} needs {corners} face corners")
+        if any(abs(value) > 3.4028234663852886e38 for pair in layer["uvs"] for value in pair):
+            raise ValueError(f"Mesh {name!r}: UV layer {key!r} exceeds float32 range")
+    for flag in ("active", "active_render"):
+        if sum(layer.get(flag, False) for layer in layers) > 1:
+            raise ValueError(f"Mesh {name!r}: multiple UV layers marked {flag}")
+
+
+def _write_uv_layers(mesh, spec):
+    layers = spec.get("uv_layers")
+    if layers is None:
+        if "uvs" not in spec:
+            return
+        layers = [{"name": "UVMap", "uvs": spec["uvs"]}]
+    for item in layers:
+        if len(item["uvs"]) != len(mesh.loops):
+            raise ValueError(f"Mesh {mesh.name!r}: UV count does not match the built topology")
+        layer = mesh.uv_layers.active if "uvs" in spec else None
+        if layer is None:
+            layer = mesh.uv_layers.new(name=item["name"], do_init=False)
+            if layer is None or layer.name != item["name"]:
+                raise ValueError(f"Mesh {mesh.name!r}: cannot create UV layer {item['name']!r}")
+        if mesh.loops:
+            layer.data.foreach_set("uv", array("f", (c for pair in item["uvs"] for c in pair)))
+    if "uv_layers" in spec:
+        mesh.uv_layers.active_index = next((i for i, layer in enumerate(layers) if layer.get("active")), 0)
+        render = next((i for i, layer in enumerate(layers) if layer.get("active_render")), 0)
+        mesh.uv_layers[render].active_render = True
+
+
+def _snapshot_uv_layers(mesh, entry):
+    """Record loop order and float32 values without rounding across texel boundaries."""
+    if not mesh.uv_layers:
+        return
+    entry.pop("uv_project", None)
+    layers = []
+    for layer in mesh.uv_layers:
+        coords = array("f", [0]) * (len(mesh.loops) * 2)
+        if coords:
+            layer.data.foreach_get("uv", coords)
+        pairs = [[u, v] for u, v in zip(coords[::2], coords[1::2])]
+        layers.append({"name": layer.name, "uvs": pairs, "active": layer.active, "active_render": layer.active_render})
+    if len(layers) == 1 and layers[0]["name"] == "UVMap":
+        entry["uvs"] = layers[0]["uvs"]
+    else:
+        entry["uv_layers"] = layers
+
+
 def _apply_auto_uv(obj: blinder.types.Object, obj_def: dict[str, Any], *, scene_auto_uv: bool) -> None:
     """Smart-project when the mesh has faces and no UV map.
 
@@ -1029,7 +1098,7 @@ def _apply_auto_uv(obj: blinder.types.Object, obj_def: dict[str, Any], *, scene_
     if obj.type != "MESH":
         return
     enabled = obj_def["auto_uv"] if "auto_uv" in obj_def else scene_auto_uv
-    if not enabled or obj_def.get("uvs") or obj_def.get("uv_project"):
+    if not enabled or obj_def.get("uvs") or obj_def.get("uv_layers") or obj_def.get("uv_project"):
         return
     if api.has_live_geometry_nodes(obj):
         counts = api.evaluated_mesh_counts(obj)
@@ -1142,10 +1211,7 @@ def _build_object(
             api.apply_transform([obj], scale=True)
         if obj_def.get("shade_smooth") is not None:
             api.shade_smooth(obj, smooth=bool(obj_def["shade_smooth"]))
-        if isinstance(obj_def.get("uvs"), list) and len(obj_def["uvs"]) == len(obj.data.loops):
-            uv_layer = obj.data.uv_layers.active or obj.data.uv_layers.new(name="UVMap")
-            for idx_loop, uv in enumerate(obj_def["uvs"]):
-                uv_layer.data[idx_loop].uv = (float(uv[0]), float(uv[1]))
+        _write_uv_layers(obj.data, obj_def)
 
     modifier_defs = list(obj_def.get("modifiers") or [])
     before_nodes = [mod for mod in modifier_defs if not (isinstance(mod, dict) and mod.get("after_geometry_nodes"))]
@@ -1405,6 +1471,20 @@ def compile_scene_ir(
                 texture_size=normalized["lightmap"]["texture_size"],
             )
 
+        # Check actual assignments after atlas generation. Missing UV Map inputs
+        # can otherwise silently fall back to another coordinate set on export.
+        bindings = {materials_map[name]: mat["pbr"]["uv_bindings"]
+                    for name, mat in normalized["materials"].items()
+                    if mat.get("pbr", {}).get("uv_bindings")}
+        if bindings:
+            for obj in created_objs:
+                if obj.type != "MESH":
+                    continue
+                for slot in obj.material_slots:
+                    for field, layer in bindings.get(slot.material, {}).items():
+                        if layer not in obj.data.uv_layers:
+                            raise ValueError(f"{obj.name}: {slot.name}.{field} needs UV layer {layer!r}")
+
         constraints_applied: list[dict[str, Any]] = []
         for c in normalized["constraints"]:
             constraints_applied.append(_apply_constraint(c))
@@ -1515,6 +1595,7 @@ def _snapshot_mesh_object(obj: blinder.types.Object) -> dict[str, Any]:
         "rotation": _round_vec(obj.rotation_euler),
         "scale": _round_vec(obj.scale),
     }
+    _snapshot_uv_layers(mesh, entry)
     if mesh.materials and mesh.materials[0] is not None:
         entry["material"] = mesh.materials[0].name
     return entry
@@ -1930,7 +2011,7 @@ def _extract_shared_node_groups() -> dict[str, Any]:
     return groups_out
 
 
-def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
+def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = False) -> dict[str, Any]:
     """Extract the current live Blinder scene into a plain-text `.blinder.json` Scene IR dict.
 
     Preserves parametric primitives, constraints, and animation for objects compiled from a Scene IR,
@@ -1945,6 +2026,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         if isinstance(o, dict) and isinstance(o.get("name"), str)
     }
     stored_booleans = [op for op in (stored.get("booleans") or []) if isinstance(op, dict)]
+    if freeze_uvs and stored_booleans:
+        raise ValueError("Cannot freeze UVs while boolean operations replay on load")
     boolean_names: set[str] = set()
     for op in stored_booleans:
         if isinstance(op.get("target"), str):
@@ -2037,7 +2120,10 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
         entry: dict[str, Any] = {"name": obj.name}
 
-        if obj.type == "MESH" and obj.data.shape_keys and base_rec.get("kind") in _PRIMITIVE_BUILDERS:
+        if freeze_uvs and (base_rec.get("kind") in {"generator", "import", "geometry_nodes"}
+                           or (obj.type == "MESH" and api.has_live_geometry_nodes(obj))):
+            raise ValueError(f"Cannot freeze UVs on {obj.name!r}: convert procedural geometry to a mesh first")
+        if obj.type == "MESH" and (obj.data.shape_keys or freeze_uvs) and base_rec.get("kind") in _PRIMITIVE_BUILDERS:
             # Vertex IDs are meaningful only on the actual base mesh.
             base_rec = {}
         if base_rec and base_rec.get("kind") in _VALID_OBJECT_KINDS:
@@ -2054,13 +2140,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                 entry["uv_project"] = base_rec["uv_project"]
             if "apply_scale" in base_rec:
                 entry["apply_scale"] = base_rec["apply_scale"]
-            if base_rec["kind"] == "mesh" and obj.type == "MESH":
-                mesh = obj.data
-                entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
-                entry["faces"] = [list(p.vertices) for p in mesh.polygons]
-                if mesh.uv_layers.active is not None and len(mesh.uv_layers.active.data) == len(mesh.loops):
-                    entry["uvs"] = [[round(float(d.uv[0]), 5), round(float(d.uv[1]), 5)] for d in mesh.uv_layers.active.data]
-            elif obj.type == "MESH" and (
+            if base_rec["kind"] != "mesh" and obj.type == "MESH" and (
                 base_rec.get("apply_scale")
                 or any(
                     isinstance(g, dict) and g.get("apply_modifier")
@@ -2069,21 +2149,11 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
             ):
                 # Geometry already has scale or applied GN baked into vertices; extract mesh directly
                 # so save -> load round-trip preserves exact geometry and UVs.
-                mesh = obj.data
                 entry["kind"] = "mesh"
                 entry.pop("params", None)
                 entry.pop("apply_scale", None)
-                entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
-                entry["faces"] = [list(p.vertices) for p in mesh.polygons]
-                if mesh.uv_layers.active is not None and len(mesh.uv_layers.active.data) == len(mesh.loops):
-                    entry["uvs"] = [[round(float(d.uv[0]), 5), round(float(d.uv[1]), 5)] for d in mesh.uv_layers.active.data]
         elif obj.type == "MESH":
-            mesh = obj.data
             entry["kind"] = "mesh"
-            entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
-            entry["faces"] = [list(p.vertices) for p in mesh.polygons]
-            if mesh.uv_layers.active is not None and len(mesh.uv_layers.active.data) == len(mesh.loops):
-                entry["uvs"] = [[round(float(d.uv[0]), 5), round(float(d.uv[1]), 5)] for d in mesh.uv_layers.active.data]
         elif obj.type == "EMPTY":
             entry["kind"] = "empty"
             entry["params"] = {
@@ -2139,6 +2209,21 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
             if obj.data.polygons:
                 entry["shade_smooth"] = bool(obj.data.polygons[0].use_smooth)
             if entry.get("kind") == "mesh":
+                mesh = obj.data
+                entry["faces"] = [list(p.vertices) for p in mesh.polygons]
+                if freeze_uvs:
+                    # The UVs belong to these exact vertex positions and corner order.
+                    entry["verts"] = [list(v.co) for v in mesh.vertices]
+                    loose_edges = [list(edge.vertices) for edge in mesh.edges if edge.is_loose]
+                    if loose_edges:
+                        entry["edges"] = loose_edges
+                    entry.pop("uv_project", None)
+                    entry.pop("apply_scale", None)
+                else:
+                    entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
+                _snapshot_uv_layers(obj.data, entry)
+                if not obj.data.uv_layers and not api.has_live_geometry_nodes(obj):
+                    entry["auto_uv"] = False
                 if obj.data.shape_keys:
                     entry["morph_targets"] = shape_keys.extract_targets(obj.data)
                 surface = _extract_mesh_surface(obj.data)
@@ -2300,7 +2385,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
     rate = {"fps": render.fps, "fps_base": max(1e-5, base)}
     if "frame_rate" in stored or rate != _DEFAULT_RATE:
         extracted["frame_rate"] = rate
-    if isinstance(stored.get("lightmap"), dict):
+    if not freeze_uvs and isinstance(stored.get("lightmap"), dict):
         extracted["lightmap"] = copy.deepcopy(stored["lightmap"])
     if "runtime" in stored:
         extracted["runtime"] = live_runtime_metadata()
@@ -2318,6 +2403,7 @@ def save_scene_ir(
     *,
     spec: dict[str, Any] | None = None,
     include_node_graphs: bool = True,
+    freeze_uvs: bool = False,
     create_dirs: bool = True,
 ) -> dict[str, Any]:
     """Save the current scene (or a supplied Scene IR dict) as formatted `.blinder.json`."""
@@ -2329,7 +2415,12 @@ def save_scene_ir(
         if parent:
             os.makedirs(parent, exist_ok=True)
 
-    doc = validate_scene_ir(spec) if spec is not None else extract_scene_ir(include_node_graphs=include_node_graphs)
+    if spec is not None and freeze_uvs:
+        raise ValueError("freeze_uvs requires a live scene, not an explicit spec")
+    doc = validate_scene_ir(spec) if spec is not None else extract_scene_ir(
+        include_node_graphs=include_node_graphs, freeze_uvs=freeze_uvs)
+    if freeze_uvs:
+        validate_scene_ir(doc)
     raw = (json.dumps(doc, indent=2, sort_keys=False) + "\n").encode("utf-8")
     with tempfile.NamedTemporaryFile(dir=os.path.dirname(abs_path), delete=False) as fh:
         try:

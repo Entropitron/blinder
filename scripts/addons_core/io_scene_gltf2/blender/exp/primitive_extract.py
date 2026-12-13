@@ -115,7 +115,11 @@ class PrimitiveCreator:
         if self.use_normals and self.export_settings['gltf_tangents']:
             if len(self.blender_mesh.uv_layers) > 0:
                 try:
-                    self.blender_mesh.calc_tangents()
+                    # Editing a lightmap must not rotate the exported shading basis.
+                    layers = self.blender_mesh.uv_layers
+                    self.tangent_uv = next((layer.name for layer in layers if layer.active_render),
+                                           layers.active.name)
+                    self.blender_mesh.calc_tangents(uvmap=self.tangent_uv)
                     self.use_tangents = True
                 except Exception:
                     self.export_settings['log'].warning(
@@ -593,6 +597,7 @@ class PrimitiveCreator:
         # We also need to shuffle Vertex Color data if needed
 
         new_prim_indices = {}
+        tangent_overrides = {}
         self.additional_materials = []  # In case of UDIM
 
         self.uvmap_attribute_lists = []
@@ -608,6 +613,13 @@ class PrimitiveCreator:
             self.material_idxs_using_vc[int(material_idx)] = []
 
             _, base_material, material_info = get_base_material(material_idx, self.materials, self.export_settings)
+
+            if self.use_tangents and self.tex_coord_max > 1:
+                normal_uv = material_info["uv_info"].get("normalTexture") or {}
+                if normal_uv.get("type") in {"Fixed", "Attribute"}:
+                    name = normal_uv["value"]
+                    if name != self.tangent_uv and name in self.blender_mesh.uv_layers:
+                        tangent_overrides.setdefault(name, []).append(self.prim_indices[material_idx])
 
             # UVMaps
             self.uvmap_attribute_list = list(
@@ -882,6 +894,12 @@ class PrimitiveCreator:
 
                     self.additional_materials.append((new_material, material_info, int(
                         str(id(base_material)) + str(u) + str(v)), "10" + str(v) + str(u + 1)))
+
+        # One tangent calculation per distinct normal-map UV set. Write only
+        # the loops of primitives using that set, before vertex deduplication.
+        for name, batches in tangent_overrides.items():
+            self.blender_mesh.calc_tangents(uvmap=name)
+            self.__get_tangent_attribute({"gltf_attribute_name": "TANGENT"}, np.concatenate(batches))
 
         # Now, we need to add additional Vertex Color if needed
         if self.export_settings['gltf_all_vertex_colors'] is True:
@@ -1588,14 +1606,13 @@ class PrimitiveCreator:
             del self.normals
             del self.morph_normals
 
-    def __get_tangent_attribute(self, attr):
+    def __get_tangent_attribute(self, attr, loops=slice(None)):
         self.__get_tangents()
-        self.dots[attr['gltf_attribute_name'] + "0"] = self.tangents[:, 0]
-        self.dots[attr['gltf_attribute_name'] + "1"] = self.tangents[:, 1]
-        self.dots[attr['gltf_attribute_name'] + "2"] = self.tangents[:, 2]
+        for axis in range(3):
+            self.dots[attr['gltf_attribute_name'] + str(axis)][loops] = self.tangents[loops, axis]
         del self.tangents
         self.__get_bitangent_signs()
-        self.dots[attr['gltf_attribute_name'] + "3"] = self.signs
+        self.dots[attr['gltf_attribute_name'] + "3"][loops] = self.signs[loops]
         del self.signs
 
     def __get_tangents(self):

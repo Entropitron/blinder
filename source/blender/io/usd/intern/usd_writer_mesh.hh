@@ -56,7 +56,7 @@ class USDGenericMeshWriter : public USDAbstractWriter {
   void write_uv_data(const Mesh *mesh,
                      const pxr::UsdGeomMesh &usd_mesh,
                      const bke::AttributeIter &attr,
-                     StringRef active_uvmap_name);
+                     const std::string &primvar_name);
 };
 
 class USDMeshWriter : public USDGenericMeshWriter {

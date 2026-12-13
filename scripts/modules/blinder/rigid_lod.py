@@ -120,8 +120,13 @@ def _prepare(spec, name, protect, frames, threshold):
           != {tuple(sorted(pair)) for pair in part.get("sharp_edges", [])}):
         raise ValueError(f"{name}: live sharp edges differ from source")
     _check_morphs(mesh, part, positions)
-    expected_uv = bool(part.get("uvs") or part.get("auto_uv", spec.get("auto_uv", True)))
-    if len(mesh.uv_layers) != int(expected_uv):
+    if "uv_layers" in part:
+        expected_uv = len(part["uv_layers"])
+    elif part.get("uvs"):
+        expected_uv = 1
+    else:
+        expected_uv = int(bool(part.get("auto_uv", spec.get("auto_uv", True))))
+    if len(mesh.uv_layers) != expected_uv:
         raise ValueError(f"{name}: live UV layers differ from source")
     locked = _locks(mesh, protect, threshold)
     if part.get("sharp_edges"):

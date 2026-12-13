@@ -120,17 +120,19 @@ def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, ma
     loose = locked.copy()
     loose[triangles] = False
     ids, regions = _regions(mesh, groups)
-    # Split the index stream at UV seams, leaving shared position indices
-    # available to rebuild the original per-corner UV representation.
+    # Split the index stream at every layer's UV seams, leaving shared
+    # position indices available to rebuild each per-corner representation.
     uvs = None
     poses = motion.reshape(len(positions), -1, 3).transpose(1, 0, 2)
     posed = positions + poses * np.ptp(positions, axis=0).max() if max_deviation else None
     if preserve_uv:
         loops = np.empty_like(triangles)
         mesh.loop_triangles.foreach_get("loops", loops.ravel())
-        uv = np.empty((len(mesh.loops), 2), dtype=np.float32)
-        mesh.uv_layers.active.data.foreach_get("uv", uv.ravel())
-        unique, split = np.unique(np.column_stack((triangles.ravel(), uv[loops.ravel()])),
+        charts = [_loop_uv(layer, len(mesh.loops)) for layer in mesh.uv_layers]
+        if not charts:
+            raise ValueError("expected complete UV data")
+        stacked = np.column_stack([chart[loops.ravel()] for chart in charts])
+        unique, split = np.unique(np.column_stack((triangles.ravel(), stacked)),
                                   axis=0, return_inverse=True)
         original = unique[:, 0].astype(np.int32)
         # A lock on the vertex alone does not stop its last face on a
@@ -149,8 +151,10 @@ def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, ma
     locks = np.ascontiguousarray(locked[original], dtype=np.uint8)
     weights = np.full(attributes.shape[1], 1 / math.sqrt(attributes.shape[1] / 3), dtype=np.float32)
     if preserve_uv:
-        weights[-2:] = .2
+        weights[-uvs.shape[1]:] = .2
     if not np.isfinite(attributes).all() or not 1 <= len(weights) <= 32:
+        if preserve_uv and attributes.shape[1] > 32:
+            raise ValueError("UV layers exceed the simplification attribute limit")
         raise ValueError("Invalid simplification attributes")
 
     batches, labels, errors = [], [], {}
@@ -199,7 +203,13 @@ def _reduce(mesh, positions, motion, ratio, locked, preserve_uv, error_limit, ma
         kept = merged
     if not np.all(np.isin(np.flatnonzero(locked), kept)):
         raise ValueError("A protected vertex disappeared; refusing LOD")
-    return kept, compact.reshape(-1, 3), labels, uvs[faces.ravel()] if preserve_uv else None, errors, remapped
+    corner = None
+    if preserve_uv:
+        flat = uvs[faces.ravel()]
+        corner = [flat[:, index:index + 2] for index in range(0, flat.shape[1], 2)]
+        if len(corner) != len(mesh.uv_layers):
+            raise ValueError("A UV layer disappeared; refusing LOD")
+    return kept, compact.reshape(-1, 3), labels, corner, errors, remapped
 
 
 def _source(filepath, output, frames):
@@ -229,6 +239,39 @@ def _publish(src, dst, raw, spec):
     return {"filepath": str(dst), "sha256": hashlib.sha256(encoded).hexdigest()}
 
 
+def _loop_uv(layer, count):
+    current = np.empty((count, 2), dtype=np.float32)
+    if count:
+        layer.data.foreach_get("uv", current.ravel())
+    return current
+
+
+def _choice(layers, flag):
+    """First explicit true flag, otherwise the first layer."""
+    chosen = [index for index, layer in enumerate(layers) if layer.get(flag)]
+    if len(chosen) > 1:
+        raise ValueError(f"multiple UV layers marked {flag}")
+    return chosen[0] if chosen else 0
+
+
+def _live_choice(layers, flag):
+    chosen = [index for index, layer in enumerate(layers) if getattr(layer, flag)]
+    if len(chosen) != 1:
+        raise ValueError("live UV selection differs from source")
+    return chosen[0]
+
+
+def _recipe_uvs(name, part):
+    """Authored layers. Legacy `uvs` is the single UVMap layer."""
+    if "uv_layers" in part:
+        if "uvs" in part or part.get("uv_project"):
+            raise ValueError(f"{name}: use uv_layers instead of uvs or uv_project")
+        return part["uv_layers"]
+    if part.get("uvs"):
+        return [{"name": "UVMap", "uvs": part["uvs"]}]
+    return None
+
+
 def _mesh_inputs(obj, part, materials):
     mesh = obj.data
     positions = _positions(mesh)
@@ -243,14 +286,24 @@ def _mesh_inputs(obj, part, materials):
     # automatic charts may be regenerated on the reduced mesh.
     textured = any(any(k.endswith("_image") for k in materials.get(name, {}).get("pbr", {}))
                    or "graph" in materials.get(name, {}) for name in slots)
-    preserve_uv = bool(part.get("uvs") or textured)
-    if preserve_uv and (not mesh.uv_layers.active or len(part.get("uvs", mesh.loops)) != len(mesh.loops)):
-        raise ValueError(f"{obj.name}: expected complete UV data")
-    if part.get("uvs"):
-        current = np.empty((len(mesh.loops), 2), dtype=np.float32)
-        mesh.uv_layers.active.data.foreach_get("uv", current.ravel())
-        if not np.array_equal(current, np.asarray(part["uvs"], dtype=np.float32)):
-            raise ValueError(f"{obj.name}: live UVs differ from source")
+    layers = _recipe_uvs(obj.name, part)
+    preserve_uv = layers is not None or textured
+    live = list(mesh.uv_layers)
+    if layers is not None:
+        if len(live) != len(layers) or [layer.name for layer in live] != [item["name"] for item in layers]:
+            raise ValueError(f"{obj.name}: live UV layers differ from source")
+        for layer, item in zip(live, layers):
+            if len(item["uvs"]) != len(mesh.loops):
+                raise ValueError(f"{obj.name}: expected complete UV data")
+            expected = np.asarray(item["uvs"], dtype=np.float32)
+            if expected.shape != (len(mesh.loops), 2) or not np.array_equal(_loop_uv(layer, len(mesh.loops)), expected):
+                raise ValueError(f"{obj.name}: live UVs differ from source")
+        if live and (_choice(layers, "active") != _live_choice(live, "active")
+                     or _choice(layers, "active_render") != _live_choice(live, "active_render")):
+            raise ValueError(f"{obj.name}: live UV layers differ from source")
+    elif preserve_uv and len(live) != 1:
+        raise ValueError(f"{obj.name}: live UV layers differ from source" if live
+                         else f"{obj.name}: expected complete UV data")
     return positions, slots, preserve_uv
 
 
@@ -268,8 +321,19 @@ def _write_mesh(part, kept, faces, labels, uvs, groups):
         if any(tuple(sorted(pair)) not in edges for pair in mapped):
             raise ValueError("A sharp edge disappeared; refusing LOD")
         part["sharp_edges"] = mapped
-    if uvs is not None:
-        part["uvs"] = uvs.tolist()
+    if uvs is None:
+        if "uv_layers" in part or part.get("uvs"):
+            raise ValueError("A UV layer disappeared; refusing LOD")
+        return
+    if "uv_layers" in part:
+        if len(uvs) != len(part["uv_layers"]):
+            raise ValueError("A UV layer disappeared; refusing LOD")
+        for layer, coords in zip(part["uv_layers"], uvs):
+            layer["uvs"] = coords.tolist()
+        return
+    if len(uvs) != 1:
+        raise ValueError("A UV layer disappeared; refusing LOD")
+    part["uvs"] = uvs[0].tolist()
 
 
 def derive(filepath, output, target, frames, *, ratio=.5, protect_materials=(), error_limit=.02,

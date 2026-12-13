@@ -93,6 +93,11 @@
     }
   },
   "$defs": {
+    "loop_uvs": {
+      "type": "array",
+      "description": "One [u, v] pair per face corner, in face order. Coordinates may extend outside the unit tile.",
+      "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
+    },
     "udim_image": {
       "description": "A file path, or a UDIM slot whose path contains <UDIM> and whose udim list is the tile numbers.",
       "oneOf": [
@@ -159,6 +164,11 @@
         "transmission": {"type": "number"},
         "normal_convention": {"enum": ["OPENGL", "DIRECTX", "opengl", "directx"]},
         "uv_transform": {"type": "object"},
+        "uv_bindings": {
+          "type": "object",
+          "description": "Map PBR image fields to named mesh UV layers. Unspecified images use the default render set. Packed channels must agree.",
+          "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 63}
+        },
         "udim": {
           "type": "array",
           "minItems": 1,
@@ -353,14 +363,19 @@
         "rotation": {"type": "array"},
         "scale": {"type": "array"},
         "uv_project": {"enum": ["smart", "unwrap"]},
-        "uvs": {
-          "type": "array",
-          "description": "One UV pair per mesh loop, written when the length matches the loop count.",
+        "uvs": {"$ref": "#/$defs/loop_uvs"},
+        "uv_layers": {
+          "type": "array", "minItems": 1, "maxItems": 8,
+          "description": "Ordered UV sets on a raw mesh, instead of uvs or uv_project. Unique names; at most one active and one active_render. Both default to the first set.",
           "items": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 2,
-            "items": {"type": "number"}
+            "type": "object", "additionalProperties": false,
+            "required": ["name", "uvs"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "maxLength": 63},
+              "uvs": {"$ref": "#/$defs/loop_uvs"},
+              "active": {"type": "boolean"},
+              "active_render": {"type": "boolean"}
+            }
           }
         },
         "apply_scale": {"type": "boolean"},

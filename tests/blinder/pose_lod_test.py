@@ -87,6 +87,29 @@ def check(args, root):
             original = {tuple(body["verts"][i]) for face in indices for i in body["faces"][face]}
             remapped = {tuple(obj["verts"][i]) for face in obj["groups"][name] for i in obj["faces"][face]}
             assert remapped == original
+        stacked = json.loads(chart.read_text())
+        chart_body = stacked["objects"][0]
+        atlas = chart_body.pop("uvs")
+        chart_body["uv_layers"] = [
+            {"name": "UVMap", "uvs": atlas, "active_render": True},
+            {"name": "Light", "uvs": [[u + 1, v + 2] for u, v in atlas], "active": True},
+        ]
+        multi = root / "multi.blinder.json"
+        multi.write_text(json.dumps(stacked))
+        client.tool("blinder_load_scene", {"filepath": str(multi)})
+        mout = root / "multi-low.blinder.json"
+        multi_report, _ = client.tool("blinder_derive_pose_lod",
+                                      {**request, "filepath": str(multi), "output": str(mout)})
+        assert multi_report["uv_policy"] == "preserved"
+        multi_obj = json.loads(mout.read_text())["objects"][0]
+        assert "uvs" not in multi_obj
+        assert [item["name"] for item in multi_obj["uv_layers"]] == ["UVMap", "Light"]
+        assert multi_obj["uv_layers"][0].get("active", False) is False
+        assert multi_obj["uv_layers"][0]["active_render"] is True and multi_obj["uv_layers"][1]["active"] is True
+        assert multi_obj["uv_layers"][1].get("active_render", False) is False
+        assert all(len(item["uvs"]) == 3 * len(multi_obj["faces"]) for item in multi_obj["uv_layers"])
+        assert any(abs(u - .123) + abs(v - .456) < 1e-6 for u, v in multi_obj["uv_layers"][0]["uvs"])
+        assert any(abs(u - 1.123) + abs(v - 2.456) < 1e-6 for u, v in multi_obj["uv_layers"][1]["uvs"])
     finally:
         client.close()
 

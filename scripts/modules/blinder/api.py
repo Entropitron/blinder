@@ -1292,13 +1292,12 @@ def uv_unwrap(
     return obj
 
 
-def _restore_color_uv(mesh: blinder.types.Mesh, color_name: str) -> None:
-    color = mesh.uv_layers.get(color_name)
-    if color is None:
-        return
-    mesh.uv_layers.active = color
-    if hasattr(color, "active_render"):
-        color.active_render = True
+def _valid_uv_name(name: str) -> bool:
+    """Reject truncated names and internal attributes skipped by interchange writers."""
+    return (isinstance(name, str) and bool(name.strip()) and "\0" not in name and len(name.encode()) <= 63
+            and not name.startswith((".", "skel:", "blinder_group_"))
+            and name not in {"position", "material_index", "velocity", "crease_vert", "custom_normal",
+                             "sharp_face", "sharp_edge"})
 
 
 def uv_lightmap(
@@ -1312,15 +1311,15 @@ def uv_lightmap(
 ) -> dict[str, Any]:
     """Unwrap charts into a second UV layer and pack those meshes into one atlas.
 
-    The color layer stays ``UVMap`` and stays active. Charts are smart-projected
+    Preserve the editing and render selections. Charts are smart-projected
     into ``layer`` (default ``Lightmap``), optionally scaled to ``density``, then
     packed with ``uv.pack_islands`` (``scale`` off so the density holds, margin
     added in UV units). This does not vendor xatlas.
     """
     import blinder
 
-    if not isinstance(layer, str) or not layer.strip() or layer == "UVMap":
-        raise ValueError("layer must be a non-empty UV name other than 'UVMap'")
+    if not _valid_uv_name(layer) or layer == "UVMap":
+        raise ValueError("layer must be a valid UV name other than 'UVMap'")
     gap = float(margin)
     if gap < 0.0 or gap > 1.0:
         raise ValueError(f"margin must be in [0, 1], got {margin!r}")
@@ -1332,44 +1331,50 @@ def uv_lightmap(
     if not objs:
         raise ValueError("lightmap requires at least one mesh")
     seen: set[str] = set()
+    selections = {}
     for obj in objs:
         if obj.name in seen:
             raise ValueError(f"Duplicate lightmap mesh {obj.name!r}")
         seen.add(obj.name)
-        _require_mesh(obj)
+        mesh = _require_mesh(obj)
+        if layer in mesh.attributes and layer not in mesh.uv_layers:
+            raise ValueError(f"Mesh {obj.name!r}: attribute {layer!r} already exists")
+        if mesh.uv_layers:
+            render = next((uv for uv in mesh.uv_layers if uv.active_render), mesh.uv_layers.active)
+            if render.name == layer:
+                raise ValueError(f"Mesh {obj.name!r}: lightmap would overwrite render UV layer {layer!r}")
+            if layer not in mesh.uv_layers and len(mesh.uv_layers) >= 8:
+                raise ValueError(f"Mesh {obj.name!r}: cannot add a ninth UV layer")
+            selections[obj.name] = (mesh.uv_layers.active.name, render.name)
+        else:
+            selections[obj.name] = ("UVMap", "UVMap")
 
-    for obj in objs:
-        mesh = obj.data
-        if mesh.uv_layers.get("UVMap") is None:
-            mesh.uv_layers.new(name="UVMap")
-        _restore_color_uv(mesh, "UVMap")
-        uv_smart_project(
-            obj,
-            angle_limit_deg=float(angle_limit_deg),
-            island_margin=0.0,
-            scale_to_bounds=False,
-            uv_layer=layer,
-        )
-        if density is not None:
-            uv_set_texel_density(obj, float(density), texture_size=float(texture_size), uv_layer=layer)
-
-    for obj in objs:
-        light = obj.data.uv_layers.get(layer)
-        if light is None:
-            raise RuntimeError(f"Mesh {obj.name!r} is missing UV layer {layer!r}")
-        obj.data.uv_layers.active = light
-    with _scoped_selection(objs, active=objs[0], mode="EDIT"):
-        blinder.ops.mesh.select_all(action="SELECT")
-        res = blinder.ops.uv.pack_islands(
-            rotate=True,
-            scale=False,
-            margin=gap,
-            margin_method="ADD",
-        )
-        if "FINISHED" not in res:
-            raise RuntimeError(f"uv.pack_islands failed: {sorted(res)}")
-    for obj in objs:
-        _restore_color_uv(obj.data, "UVMap")
+    try:
+        for obj in objs:
+            mesh = obj.data
+            if not mesh.uv_layers:
+                mesh.uv_layers.new(name="UVMap")
+            uv_smart_project(
+                obj,
+                angle_limit_deg=float(angle_limit_deg),
+                island_margin=0.0,
+                scale_to_bounds=False,
+                uv_layer=layer,
+            )
+            if density is not None:
+                uv_set_texel_density(obj, float(density), texture_size=float(texture_size), uv_layer=layer)
+            mesh.uv_layers.active = mesh.uv_layers[layer]
+        with _scoped_selection(objs, active=objs[0], mode="EDIT"):
+            blinder.ops.mesh.select_all(action="SELECT")
+            res = blinder.ops.uv.pack_islands(rotate=True, scale=False, margin=gap, margin_method="ADD")
+            if "FINISHED" not in res:
+                raise RuntimeError(f"uv.pack_islands failed: {sorted(res)}")
+    finally:
+        for obj in objs:
+            active, render = selections[obj.name]
+            if active in obj.data.uv_layers:
+                obj.data.uv_layers.active = obj.data.uv_layers[active]
+                obj.data.uv_layers[render].active_render = True
     return {
         "objects": [obj.name for obj in objs],
         "layer": layer,
@@ -1742,15 +1747,36 @@ def _directx_normal_copy(filepath: str) -> str:
     return dest
 
 
+def _validate_uv_bindings(bindings, images):
+    if bindings is None:
+        return
+    if not isinstance(bindings, dict):
+        raise TypeError("uv_bindings must map image fields to UV layer names")
+    fields = {field[0] for field in _PBR_IMAGE_FIELDS}
+    for key, layer in bindings.items():
+        if key not in fields or not images.get(key):
+            raise ValueError(f"uv_bindings.{key} requires a corresponding image")
+        if not _valid_uv_name(layer):
+            raise ValueError(f"uv_bindings.{key} has an invalid UV layer name")
+    # Each pair shares a single textureInfo (and therefore a single texCoord) in glTF.
+    for first, second in (("base_color_image", "opacity_image"), ("metallic_image", "roughness_image")):
+        if images.get(first) and images.get(second) and bindings.get(first) != bindings.get(second):
+            raise ValueError(f"uv_bindings: {first} and {second} must use the same UV layer")
+
+
 def _ensure_uv_mapping(
     nt: blinder.types.NodeTree,
     uv_transform: dict[str, Any] | None,
+    layer: str = "",
 ) -> blinder.types.NodeSocket | None:
-    if not uv_transform:
+    if not uv_transform and not layer:
         return None
-    existing = next((node for node in nt.nodes if node.label == "UV Transform"), None)
-    if existing is not None:
-        return _socket(existing, "outputs", "Vector")
+    uv = nt.nodes.new("ShaderNodeUVMap")
+    uv.uv_map = layer
+    uv.location = (-1200, 560)
+    vector = _socket(uv, "outputs", "UV")
+    if not uv_transform:
+        return vector
     mapping = nt.nodes.new("ShaderNodeMapping")
     mapping.label = "UV Transform"
     mapping.name = "UV Transform"
@@ -1765,9 +1791,7 @@ def _ensure_uv_mapping(
     mapping.inputs["Location"].default_value = (location[0], location[1], 0.0)
     mapping.inputs["Rotation"].default_value = (0.0, 0.0, float(rotation))
     mapping.inputs["Scale"].default_value = (scale[0], scale[1], 1.0)
-    uv = nt.nodes.new("ShaderNodeUVMap")
-    uv.location = (-1200, 560)
-    nt.links.new(_socket(uv, "outputs", "UV"), _socket(mapping, "inputs", "Vector"))
+    nt.links.new(vector, _socket(mapping, "inputs", "Vector"))
     return _socket(mapping, "outputs", "Vector")
 
 
@@ -1849,6 +1873,7 @@ def create_pbr_material(
     transmission: float = 0.0,
     normal_convention: str = "OPENGL",
     uv_transform: dict[str, Any] | None = None,
+    uv_bindings: dict[str, str] | None = None,
     udim: Sequence[int] | None = None,
     base_color_image: str | dict[str, Any] | None = None,
     metallic_image: str | dict[str, Any] | None = None,
@@ -1920,6 +1945,7 @@ def create_pbr_material(
         key: _coerce_pbr_image(value, shared_udim, label=key)
         for key, value in raw_images.items()
     }
+    _validate_uv_bindings(uv_bindings, image_args)
     if convention == "DIRECTX" and isinstance(image_args["normal_image"], str) and os.path.isfile(image_args["normal_image"]):
         image_args["normal_image"] = _directx_normal_copy(image_args["normal_image"])
 
@@ -1973,14 +1999,17 @@ def create_pbr_material(
             raise TypeError("emission_strength must be a number")
         bsdf.inputs["Emission Strength"].default_value = float(emission_strength)
 
-    vector = _ensure_uv_mapping(nt, uv_transform)
+    vectors = {}
     opacity_source: blinder.types.NodeSocket | None = None
     for key, colorspace, label, socket_name, kind, location in _PBR_IMAGE_FIELDS:
         path = image_args[key]
         if path is None:
             continue
+        layer = (uv_bindings or {}).get(key, "")
+        if layer not in vectors:
+            vectors[layer] = _ensure_uv_mapping(nt, uv_transform, layer)
         image = _load_pbr_image(path, colorspace=colorspace, datablock_name=f"{mat.name}_{label.replace(' ', '')}")
-        tex = _new_image_node(nt, image, label=label, location=location, vector=vector)
+        tex = _new_image_node(nt, image, label=label, location=location, vector=vectors[layer])
         tex["blinder_expected_colorspace"] = colorspace
         if kind == "color":
             nt.links.new(_socket(tex, "outputs", "Color"), _socket(bsdf, "inputs", socket_name))
@@ -1998,6 +2027,7 @@ def create_pbr_material(
             normal_map = nt.nodes.new("ShaderNodeNormalMap")
             normal_map.location = (location[0] + 280, location[1])
             normal_map.space = "TANGENT"
+            normal_map.uv_map = layer
             nt.links.new(_socket(tex, "outputs", "Color"), _socket(normal_map, "inputs", "Color"))
             nt.links.new(_socket(normal_map, "outputs", "Normal"), _socket(bsdf, "inputs", "Normal"))
         elif kind == "occlusion":
