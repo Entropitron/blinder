@@ -10,6 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 from agent_e2e_test import McpClient
 from courier_test import GENERATOR, HERE, publish_usd
@@ -121,6 +122,34 @@ def check_errors(client, root):
         assert not output.exists() and not list(root.glob(".clips-*"))
 
 
+def check_payload(client, archive):
+    scene = archive.parent / "shot.usda"
+    scene.write_text("""#usda 1.0
+(
+    defaultPrim = "Shot"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+def Xform "Shot" {
+    def "Courier" (prepend payload = @./asset.usdz@) {}
+}
+""")
+    output = archive.parent.parent / "nested"
+    result, _ = client.tool("blinder_package_usdz", {"filepath": str(scene), "output_dir": str(output)})
+    assert result["members"] == 2 and not result["runtime_sidecar"]
+    nested = output.rename(output.with_name("moved shot")) / "asset.usdz"
+    with zipfile.ZipFile(nested) as z:
+        assert z.read("asset.usdz") == archive.read_bytes()
+    hidden = archive.rename(archive.with_suffix(".bak"))
+    playback, _ = client.tool("blinder_sample_usd_attributes", {
+        "filepath": str(nested), "paths": ["/Shot/Courier/Pelvis.xformOp:translate"], "time_codes": [1, 7, 13],
+    })
+    frames = playback["attributes"][0]["samples"]
+    assert all(f["source"] == "valueClips" for f in frames)
+    assert frames[0]["value"] != frames[1]["value"]
+    hidden.rename(archive)
+
+
 def exercise(args, root):
     client = McpClient(args.binary, "--no-python")
     (root / "moved").mkdir()
@@ -154,6 +183,7 @@ def exercise(args, root):
         verified, _ = client.tool("blinder_verify_runtime", {"filepath": str(archive)})
         assert verified["ok"] and verified["metadata"] == original["metadata"]
         assert result["sha256"] == verified["sha256"]
+        check_payload(client, archive)
     finally:
         client.close()
     for reader in args.usd_python:
