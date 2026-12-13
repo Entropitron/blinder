@@ -856,8 +856,8 @@ def _png_chunk(tag: bytes, data: bytes) -> bytes:
     return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
 
-def _write_png(path: str, values: np.ndarray, *, depth: int, srgb: bool = False) -> None:
-    """Write a filter-0 PNG. ``values`` is float HxW, HxWx3, or HxWx4 in 0..1."""
+def _encode_png(values: np.ndarray, *, depth: int, srgb: bool = False) -> bytes:
+    """Encode a filter-0 PNG. ``values`` is float HxW, HxWx3, or HxWx4 in 0..1."""
     if values.ndim == 2:
         planes = values[:, :, None]
         color_type = 0
@@ -885,7 +885,11 @@ def _write_png(path: str, values: np.ndarray, *, depth: int, srgb: bool = False)
     png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr)
     if srgb:
         png += _png_chunk(b"sRGB", b"\x00")
-    png += _png_chunk(b"IDAT", zlib.compress(raw, 9)) + _png_chunk(b"IEND", b"")
+    return png + _png_chunk(b"IDAT", zlib.compress(raw, 9)) + _png_chunk(b"IEND", b"")
+
+
+def _write_png(path: str, values: np.ndarray, *, depth: int, srgb: bool = False) -> None:
+    png = _encode_png(values, depth=depth, srgb=srgb)
     with open(path, "wb") as handle:
         handle.write(png)
 
