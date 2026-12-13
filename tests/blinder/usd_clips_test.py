@@ -295,13 +295,19 @@ def Xform "Asset" {
     base, tip = "Base", "Base/Tip"
     joints = [{"joint": base, "translation": [1, 0, 0]}, {"joint": tip, "translation": [2, 0, 0]}]
     rows = [[{"joint": j, "weight": w} for j, w in ((base, 1 - f), (tip, f)) if w] for f in (0, .25, 1, .75)]
-    strip = {"mesh_path": "/Asset/Strip", "weights": rows}
-    badge = {"mesh_path": "/Asset/Badge", "rigid_joint": tip}
+    flex = {"name": "Flex", "point_indices": [2], "offsets": [[2, 0, 0]]}
+    strip = {"mesh_path": "/Asset/Strip", "weights": rows, "blend_shapes": [flex]}
+    badge = {"mesh_path": "/Asset/Badge", "rigid_joint": tip,
+             "blend_shapes": [{"name": "Flex", "offsets": [[2, 0, 0]] * 3}]}
     request = {"filepath": str(source), "output_layer": str(layer), "skeleton_path": path,
                "bindings": [strip, badge], "joints": joints}
     tool = "blinder_bind_usd_skin"
     for bad in ({"joints": joints[::-1]}, {"joints": [joints[0]] * 2},
                 {"bindings": [strip, strip]}, {"bindings": [strip, dict(badge, rigid_joint="Tip")]},
+                {"bindings": [dict(strip, blend_shapes=[flex, flex])]},
+                {"bindings": [dict(strip, blend_shapes=[dict(flex, point_indices=[4])])]},
+                {"bindings": [dict(strip, blend_shapes=[dict(flex, point_indices=[2, 3])])]},
+                {"bindings": [dict(strip, blend_shapes=[dict(flex, name="A/B")])]},
                 {"bindings": [dict(strip, weights=rows[:-1])]},
                 {"bindings": [dict(strip, weights=rows[:3] + [rows[1][:1]])]},
                 {"bindings": [dict(strip, weights=rows[:3] + [[{"joint": tip, "weight": .5}] * 2])]}):
@@ -318,6 +324,7 @@ def Xform "Asset" {
     result = client.tool(tool, request)[0]
     assert result["joints"] == [base, tip] and source.read_bytes() == original
     assert [b["influences_per_point"] for b in result["bindings"]] == [2, 1]
+    assert [b["blend_shapes"] for b in result["bindings"]] == [["Flex"], ["Flex"]]
     action = path + "/Curl"
     take = folder / "curl.usda"
     client.tool("blinder_edit_usd_motion", {
@@ -335,6 +342,18 @@ def Xform "Asset" {
                                      (badge, [0], [[13, 23, 0]])):
         result = client.tool("blinder_sample_usd_vertices", {
             "filepath": str(archive), "prim_path": mesh["mesh_path"], "vertices": vertices, "time_codes": [2],
+        })[0]
+        assert all(math.dist(a, b) < 1e-5 for a, b in zip(result["positions"][0], expected, strict=True)), result
+    # One expression drives sparse and dense targets on different meshes.
+    # The local +X offset must turn into +Y through the tip rotation.
+    flexed = archive.parent / "flex.usdc"
+    client.tool("blinder_edit_usd_motion", {
+        "filepath": str(archive), "output_layer": str(flexed),
+        "edits": [{"animation_path": action, "time": 2, "blend_shape": "Flex", "weight": .5}],
+    })
+    for mesh, vertices, expected in ((strip, [2, 3], [[13, 24, 0], [12.5, 23, 0]]), (badge, [0], [[13, 24, 0]])):
+        result = client.tool("blinder_sample_usd_vertices", {
+            "filepath": str(flexed), "prim_path": mesh["mesh_path"], "vertices": vertices, "time_codes": [2],
         })[0]
         assert all(math.dist(a, b) < 1e-5 for a, b in zip(result["positions"][0], expected, strict=True)), result
     return archive

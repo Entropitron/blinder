@@ -76,6 +76,35 @@ def _influences(spec, count, order):
     return False, width, indices, weights
 
 
+def _shapes(stage, binding, shapes, count):
+    from pxr import Sdf, UsdSkel, Vt
+
+    targets = {}
+    for spec in shapes:
+        check_request_timeout()
+        name = spec["name"]
+        if not Sdf.Path.IsValidIdentifier(name) or name in targets:
+            raise ValueError(f"Expected a unique shape identifier: {name}")
+        path = binding.GetPrim().GetPath().AppendChild(name)
+        if stage.GetPrimAtPath(path):
+            raise ValueError(f"Shape path already exists: {path}")
+        indices = spec.get("point_indices")
+        if indices and (indices[-1] >= count or any(a >= b for a, b in zip(indices, indices[1:]))):
+            raise ValueError(f"Expected increasing mesh point indices for {name}")
+        offsets = np.asarray(spec["offsets"], dtype=np.float32)
+        if len(offsets) != (len(indices) if indices else count) or not np.isfinite(offsets).all():
+            raise ValueError(f"Expected one finite local offset per selected point for {name}")
+        shape = UsdSkel.BlendShape.Define(stage, path)
+        shape.CreateOffsetsAttr(Vt.Vec3fArray.FromNumpy(offsets))
+        if indices:
+            shape.CreatePointIndicesAttr(indices)
+        targets[name] = path
+    if targets:
+        binding.CreateBlendShapesAttr(list(targets))
+        binding.CreateBlendShapeTargetsRel().SetTargets(list(targets.values()))
+    return list(targets)
+
+
 def _attach(stage, root, skeleton, spec, order):
     from pxr import UsdGeom, UsdSkel
 
@@ -107,7 +136,9 @@ def _attach(stage, root, skeleton, spec, order):
     binding.CreateGeomBindTransformAttr(transform)
     binding.CreateJointIndicesPrimvar(rigid, width).Set(indices)
     binding.CreateJointWeightsPrimvar(rigid, width).Set(weights)
-    return {"mesh_path": path, "points": count, "influences_per_point": width, "rigid": rigid}
+    shapes = _shapes(stage, binding, spec.get("blend_shapes", []), count)
+    return {"mesh_path": path, "points": count, "influences_per_point": width, "rigid": rigid,
+            "blend_shapes": shapes}
 
 
 def bind_skin(filepath, output_layer, skeleton_path, joints, bindings):
