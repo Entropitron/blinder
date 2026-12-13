@@ -137,15 +137,56 @@ def check_coat_fidelity(client, source, root):
         for batch in _batches(hits, 4000 // len(frames)):
             matched, _ = client.tool("blinder_transfer_anchors", {
                 "anchors": batch, "target": "CoatPanels", "frames": frames,
-                "max_distance": .001, "max_normal_degrees": 30,
+                "max_distance": .001, "max_normal_degrees": 5,
             })
+            assert len(matched["results"]) == len(batch)
             for row in matched["results"]:
                 assert row["status"] == "ok", (side, row)
                 worst = max(worst, row["max_distance"])
                 worst_normal = max(worst_normal, row["max_normal_degrees"])
         print(f"Coat {side}: {report['triangles']} triangles, {len(hits)} hits / {len(frames)} frames, "
               f"max gap {worst * 1000:.4f} mm, normal {worst_normal:.3f}°")
-        assert worst <= .001
+        assert worst <= .001 and worst_normal <= 5
+    return reduced
+
+
+def check_delivered_lod(client, source, candidate):
+    def selections(path):
+        doc, _ = read_glb(path)
+        node, = [i for i, n in enumerate(doc["nodes"]) if n.get("name") == "CoatTail"]
+        parts = doc["meshes"][doc["nodes"][node]["mesh"]]["primitives"]
+        assert len(parts) == 2
+        return {(clip["name"], doc["materials"][part["material"]]["name"]):
+                {"filepath": str(path), "node": node, "primitive": j, "animation": i}
+                for i, clip in enumerate(doc["animations"]) for j, part in enumerate(parts)}
+
+    high = selections(source)
+    low = selections(candidate)
+    samples = [i / 48 for i in range(49)]
+    peaks = {}
+    for clip in ("Walk", "Wave"):
+        peaks[clip] = {}
+        before = after = 0
+        for material in ("Wool", "Poppy"):
+            report, _ = client.tool("blinder_compare_gltf_lod", {
+                "reference": high[clip, material], "candidate": low[clip, material],
+                "seconds": samples, "max_distance": .001,
+            })
+            assert [row["seconds"] for row in report["frames"]] == samples
+            before += report["reference_triangles"]
+            after += report["candidate_triangles"]
+            peaks[clip][material] = report["max_distance"]
+            assert report["passed"], report["worst"]
+        assert (before, after) == (72, 52)
+    wrong, _ = client.tool("blinder_compare_gltf_lod", {
+        "reference": high["Walk", "Wool"], "candidate": low["Wave", "Wool"],
+        "seconds": [0, .25, .5, .75, 1], "max_distance": .001,
+    })
+    assert not wrong["passed"] and wrong["worst"]["seconds"] == .75
+    assert wrong["worst"]["direction"] == "candidate_to_reference" and wrong["max_distance"] > .07
+    assert all(f["reference_to_candidate"] < .001 for f in wrong["frames"][::2])
+    print("Coat GLB sampled surface gaps (m):", peaks)
+    return peaks
 
 
 def publish(args, root):
@@ -213,15 +254,34 @@ def publish(args, root):
         assert low["runtime"]["bindings"] == report["runtime"]["bindings"]
         print(f"Reduced body: {total} triangles including {triangles(mesh)} unchanged coat triangles")
         check_coat_anchors(client, source, root)
-        check_coat_fidelity(client, source, root)
+        # Apply the second reduction to the already simplified body. Keep
+        # the first mobile tier as a same-topology control for vertex checks.
+        compact = check_coat_fidelity(client, mobile, root)
+        client.tool("blinder_load_scene", {"filepath": str(compact)})
+        output = root / "compact"
+        compact_report, _ = client.tool("blinder_publish_asset", {
+            **request, "output_dir": str(output), "budgets": dict(request["budgets"], max_triangles=2952),
+        })
+        assert compact_report["realtime"]["geometry"]["triangles"] == 2952
+        assert compact_report["runtime"]["bindings"] == report["runtime"]["bindings"]
+        peaks = check_delivered_lod(client, asset, output / "asset.glb")
     finally:
         client.close()
     if args.consumers:
-        for path, samples in ((asset, "three.json"), (root / "mobile/asset.glb", "mobile.json")):
+        for path, samples in ((asset, "three.json"), (root / "mobile/asset.glb", "mobile.json"),
+                              (output / "asset.glb", "compact.json")):
             subprocess.run(["node", HERE / "consumers/courier_roll.mjs", path], check=True, timeout=60)
             subprocess.run(["node", HERE / "consumers/courier_coat.mjs", path, root / samples],
                            check=True, timeout=60)
         assert json.loads((root / "three.json").read_text()) == json.loads((root / "mobile.json").read_text())
+        comparison = root / "surface-gaps.json"
+        subprocess.run(["node", HERE / "consumers/coat_lod.mjs", asset, output / "asset.glb", comparison],
+                       check=True, timeout=60)
+        independent = json.loads(comparison.read_text())
+        for clip, results in peaks.items():
+            for material, distance in results.items():
+                actual = independent[clip][material]
+                assert 0 <= actual <= .001 and abs(actual - distance) < 1e-6, (clip, material, actual, distance)
     if args.usd_python:
         subprocess.run([args.usd_python, HERE / "consumers/courier_coat.py", package, root / "usd.json"],
                        check=True, timeout=60)
