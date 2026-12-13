@@ -60,12 +60,14 @@ def _deform(prim, points, time, cache):
     if ((binding.GetJointIndicesPrimvar() or binding.GetJointWeightsPrimvar())
             and not (skin and skin.HasJointInfluences())):
         raise ValueError(f"Incomplete joint binding: {prim.GetPath()}")
-    if not skin:
+    # Populate can cache a valid but empty query for an ordinary sibling
+    # mesh. It must still contribute its own points and local transform.
+    if not skin or not (skin.HasJointInfluences() or skin.HasBlendShapes()):
         if skeleton or binding.GetSkeletonRel().GetTargets():
             raise ValueError(f"Expected a valid skin binding beneath a SkelRoot: {prim.GetPath()}")
         return points, prim
     query = cache.GetSkelQuery(skeleton) if skeleton else None
-    if not query or not (skin.HasJointInfluences() or skin.HasBlendShapes()):
+    if not query:
         raise ValueError(f"Missing skeleton or unusable deformation binding: {prim.GetPath()}")
     posed = Vt.Vec3fArray(points)
     if skin.HasBlendShapes():
