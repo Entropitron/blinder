@@ -84,10 +84,12 @@ class BlenderWeightAnim():
                     interpolation=animation.samplers[channel.sampler].interpolation,
                 )
 
-                # Expand weight range if needed
+                # Coordinates alternate time and weight. A neutral first key
+                # says nothing about signed or above-one weights later on.
                 kb = obj.data.shape_keys.key_blocks[kb_name]
-                min_weight = min(coords[1:2])
-                max_weight = max(coords[1:2])
+                weights = coords[1::2]
+                min_weight = min(weights)
+                max_weight = max(weights)
                 if min_weight < kb.slider_min:
                     kb.slider_min = min_weight
                 if max_weight > kb.slider_max:
