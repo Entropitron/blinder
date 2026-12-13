@@ -251,6 +251,20 @@ TOOLS = {
         {"filepath": _STRING, "output_dir": _STRING, "project_root": _STRING},
         ("filepath", "output_dir"),
     ),
+    "blinder_compile_usd_morph": Operation(
+        "usd_morph.compile_morph",
+        "Convert one smooth USD mesh point cache (including USDZ value clips) to a new self-contained "
+        "animated GLB. Fixed triangles/quads, static transforms, optional st and six-map Preview Surface. "
+        "Bound position and smooth normal errors at keys and interval midpoints in Y-up metres. "
+        "Keep scalar game: attributes as node extras. No authored normals, skinning or material subsets. "
+        "Omitting displacement requires approval.",
+        {"filepath": _STRING, "prim_path": _STRING, "output_path": _STRING,
+         "max_targets": {"type": "integer", "minimum": 1, "maximum": 32, "default": 8},
+         "max_error_m": {"type": "number", "exclusiveMinimum": 0, "default": .0005},
+         "max_normal_degrees": {"type": "number", "exclusiveMinimum": 0, "maximum": 180, "default": 3},
+         "allow_displacement_loss": _BOOL, "budgets": _BUDGETS},
+        ("filepath", "prim_path", "output_path"),
+    ),
     "blinder_validate_stage": Operation(
         "stage_validation.validate_stage",
         "Run the installed OpenUSD validators on a USD/USDA/USDC/USDZ stage with payloads and current "
