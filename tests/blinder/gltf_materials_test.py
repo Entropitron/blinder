@@ -105,36 +105,18 @@ if __name__ == "__main__":
             client.close()
         if options.consumers:
             script = Path(__file__).parent / "consumers/gltf_materials.mjs"
-            expected = "KHR_materials_diffuse_roughness"
-
-            def skipped_names(target, factors=False):
-                command = ["node", script, target]
-                if factors:
-                    command.append("--factors")
-                completed = subprocess.run(command, capture_output=True, text=True)
-                assert completed.returncode == 0, completed.stderr
-                report = json.loads(next(line for line in completed.stdout.splitlines() if line.startswith("{")))
-                doc, _ = unpack(Path(target).read_bytes())
-                names = []
-                for pointer in report["unsupported"]:
-                    value = doc
-                    for part in pointer.strip("/").split("/"):
-                        value = value[int(part) if part.isdigit() else part]
-                    names.append(value)
-                return names
-
-            assert skipped_names(path, factors=True) == [expected]
-            doc, chunk = unpack(path.read_bytes())
-            missing = json.loads(json.dumps(doc))
-            missing["extensionsUsed"].remove(expected)
-            del missing["materials"][0]["extensions"][expected]
-            added = json.loads(json.dumps(doc))
-            added["extensionsUsed"].append("KHR_materials_not_real")
-            added["materials"][0]["extensions"]["KHR_materials_not_real"] = {"factor": 1}
-            payloads = {"missing": missing, "extra": added}
-            for label, edited in payloads.items():
+            subprocess.run(["node", script, path], check=True)
+            # Both a missing and an additional skip must fail before the loader runs.
+            for label in ("missing", "extra"):
+                doc, chunk = unpack(path.read_bytes())
+                layers = doc["materials"][0]["extensions"]
+                if label == "missing":
+                    doc["extensionsUsed"].remove("KHR_materials_diffuse_roughness")
+                    del layers["KHR_materials_diffuse_roughness"]
+                else:
+                    doc["extensionsUsed"].append("KHR_materials_not_real")
+                    layers["KHR_materials_not_real"] = {"factor": 1}
                 target = path.with_name(label + ".glb")
-                target.write_bytes(glb(edited, chunk[8:]))
-                payloads[label] = skipped_names(target)
-            assert payloads["missing"] == []
-            assert payloads["extra"] == [expected, "KHR_materials_not_real"]
+                target.write_bytes(glb(doc, chunk[8:]))
+                result = subprocess.run(["node", script, target], capture_output=True, text=True)
+                assert result.returncode and "Unexpected validator skips:" in result.stderr, result.stderr
