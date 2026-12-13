@@ -230,6 +230,16 @@ TOOLS = {
         "varying widths at segment boundaries. Use pinned wrap for bspline or catmullRom to reach both ends.",
         usd_author.PROPERTIES, usd_author.REQUIRED,
     ),
+    "blinder_build_usd_clips": Operation(
+        "usd_clips.build",
+        "Split a self-contained animated USD layer with one default root prim into a new portable "
+        "directory. Open stage.usda; keep its topology, manifest and USDC segments together. "
+        "Each segment spans samples_per_clip distinct source time intervals, plus bracketing keys. "
+        "Single keys and defaults stay in topology. No resampling, flattening or live scene changes.",
+        {"filepath": _STRING, "output_dir": _STRING,
+         "samples_per_clip": {"type": "integer", "minimum": 1, "default": 24}},
+        ("filepath", "output_dir"),
+    ),
     "blinder_validate_stage": Operation(
         "stage_validation.validate_stage",
         "Run the installed OpenUSD validators on a USD/USDA/USDC/USDZ stage with payloads and current "
