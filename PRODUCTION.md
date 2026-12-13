@@ -1080,6 +1080,34 @@ UVs, vertex colors, relationships and typed game attributes. Transforms,
 custom attributes and point positions can vary over time. Use
 `blinder_override_stage` for edits to existing files.
 
+To reuse that camera at a different rate, create another stage:
+
+```json
+{
+  "output_path": "cut.usdc", "default_prim": "/Take",
+  "fps": 24, "time_codes_per_second": 48,
+  "prims": [
+    {"path": "/Take", "type": "Reference", "asset_path": "shot.usda",
+     "target_prim": "/Shot/Camera", "offset": 6, "scale": 0.5}
+  ]
+}
+```
+
+`Reference` and `Payload` keep the source schema and write relative paths
+from the output folder. Omit `target_prim` to use the asset's default prim.
+An arc may override matching custom attributes of the same type and
+variability. `Payload` lets downstream readers defer loading the target.
+The inferred range includes local samples and mapped authored source ranges,
+which can extend beyond one selected prim. Keep the layers together when moving them.
+
+For this cut, 24 source time codes span 24 destination time codes:
+`0.5 × 48 / 24 = 1`. The camera moves from time 6 to 30. Display `fps`
+does not override an explicit `time_codes_per_second`. On each reference
+or payload arc, `blinder_inspect_stage` returns the authored `layer_offset`
+and the effective `time_to_stage`, including any enclosing arcs. Seek at
+`time_to_stage.offset + time_to_stage.scale × source_time` with
+`blinder_sample_usd_attributes`.
+
 For a deforming `Mesh`, `Points` or `BasisCurves`, keep `points` as the
 default pose. Add ordered `point_samples` with a fixed number of points.
 For example, this prim moves two particles in opposite directions:

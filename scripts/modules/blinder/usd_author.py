@@ -46,7 +46,8 @@ import tempfile
 from typing import Any
 
 _LIGHTS = ("SphereLight", "DistantLight", "RectLight", "DiskLight")
-PRIM_TYPES = ("Xform", "Mesh", "Points", "BasisCurves", "Camera", *_LIGHTS)
+_ARCS = ("Reference", "Payload")
+PRIM_TYPES = ("Xform", "Mesh", "Points", "BasisCurves", "Camera", *_LIGHTS, *_ARCS)
 
 _PRIM_RE = re.compile(r"^/(?:[A-Za-z_][A-Za-z0-9_]*)(?:/[A-Za-z_][A-Za-z0-9_]*)*$")
 _PROP_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z_][A-Za-z0-9_]*)*$")
@@ -261,7 +262,14 @@ _DISK_EXTRA = {
     "radius": {"type": "number", "exclusiveMinimum": 0},
     "extent": _MESH_EXTRA["extent"],
 }
+_ARC_EXTRA = {
+    "asset_path": {**_STRING, "description": "Local USD file, relative to the output directory or absolute."},
+    "target_prim": {**_STRING, "description": "Absolute source prim path; omit to use the asset's default prim."},
+    "offset": {**_NUMBER, "default": 0, "description": "Offset in destination time codes."},
+    "scale": {**_NUMBER, "exclusiveMinimum": 0, "default": 1},
+}
 _TYPE_EXTRA = {
+    **{kind: _ARC_EXTRA for kind in _ARCS},
     "Xform": {},
     "Mesh": _MESH_EXTRA,
     "Points": _POINTS_EXTRA,
@@ -273,6 +281,7 @@ _TYPE_EXTRA = {
     "DiskLight": _DISK_EXTRA,
 }
 _REQUIRED = {
+    **{kind: ("asset_path",) for kind in _ARCS},
     "Xform": (),
     "Mesh": ("points", "face_vertex_counts", "face_vertex_indices"),
     "Points": ("points",),
@@ -309,6 +318,7 @@ PROPERTIES = {
     "up_axis": {"type": "string", "enum": ["Y", "Z"]},
     "meters_per_unit": {"type": "number", "exclusiveMinimum": 0},
     "fps": {"type": "number", "exclusiveMinimum": 0},
+    "time_codes_per_second": {"type": "number", "exclusiveMinimum": 0, "description": "Defaults to fps."},
 }
 REQUIRED = ("output_path", "prims", "default_prim")
 
@@ -321,11 +331,12 @@ def create_stage(
     up_axis: str = "Y",
     meters_per_unit: float = 1,
     fps: float = 24,
+    time_codes_per_second: float | None = None,
 ) -> dict[str, Any]:
     """Write a new native stage and return a JSON-ready summary.
 
-    Sample times are time codes. ``fps`` sets ``timeCodesPerSecond`` and
-    ``framesPerSecond``. The stage frame range is the span of authored samples.
+    Sample times are time codes. The range spans local samples and mapped
+    source ranges. References and payloads are relative, not flattened.
     """
     spec = _validate(
         output_path,
@@ -338,23 +349,58 @@ def create_stage(
     lux = _load_usd_lux()
     _Gf, _Sdf, Usd, _UsdGeom, _Vt = _pxr()
     path = spec["path"]
-    # Stage and reopen the exact bytes before making them visible. An
-    # exclusive link also protects against competing writers after preflight.
-    with tempfile.TemporaryDirectory(dir=os.path.dirname(path), prefix=".stage-") as tmp:
-        pending = os.path.join(tmp, "stage." + spec["format"])
-        stage = Usd.Stage.CreateInMemory()
+    spec["time_codes_per_second"] = (
+        spec["fps"] if time_codes_per_second is None else _positive(time_codes_per_second, "time_codes_per_second")
+    )
+    _resolve_arcs(spec, Usd)
+    # A sibling has the same relative asset resolution as the final file.
+    # Publish by exclusive link only after reopening the serialized layer.
+    fd, pending = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".stage-", suffix="." + spec["format"])
+    os.close(fd)
+    try:
+        stage = Usd.Stage.CreateNew(pending)
         _author_stage(stage, spec, lux)
-        if not stage.GetRootLayer().Export(pending):
+        if not stage.GetRootLayer().Save():
             raise RuntimeError("Failed to serialize USD layer")
+        del stage
         reopened = Usd.Stage.Open(pending)
-        if not reopened or reopened.GetCompositionErrors() or not reopened.GetDefaultPrim().IsActive():
+        if (not reopened or reopened.GetCompositionErrors() or not reopened.GetDefaultPrim()
+                or not reopened.GetDefaultPrim().IsActive()):
             raise ValueError("USD layer did not compose with an active default prim")
         del reopened
         os.link(pending, path)
+    finally:
+        os.unlink(pending)
     spec.pop("_prims", None)
     spec["usd_lux"] = lux is not None
     spec["flattened"] = False
     return spec
+
+
+def _resolve_arcs(spec, usd):
+    directory = os.path.dirname(spec["path"])
+    sources = {}
+    for item in spec["_prims"]:
+        if item["type"] not in _ARCS:
+            continue
+        arc = item["data"]
+        path = os.path.abspath(os.path.join(directory, arc["asset_path"]))
+        if not os.path.isfile(path):
+            raise ValueError(f"Missing USD asset: {path}")
+        if path not in sources:
+            sources[path] = usd.Stage.Open(path, load=usd.Stage.LoadNone)
+        source = sources[path]
+        target = source.GetPrimAtPath(arc["target_prim"]) if arc["target_prim"] else source.GetDefaultPrim()
+        if not target or not target.IsDefined() or not target.IsActive() or target.IsInstanceProxy():
+            raise ValueError(f"Missing or invalid target prim in {path}: {arc['target_prim'] or 'defaultPrim'}")
+        relative = os.path.relpath(path, directory).replace(os.sep, "/")
+        arc["asset_path"] = relative if relative.startswith("../") else "./" + relative
+        if source.HasAuthoredTimeCodeRange():
+            scale = arc["scale"] * spec["time_codes_per_second"] / source.GetTimeCodesPerSecond()
+            for key, time, combine in (("start_time_code", source.GetStartTimeCode(), min),
+                                       ("end_time_code", source.GetEndTimeCode(), max)):
+                mapped = _num(arc["offset"] + scale * time, key)
+                spec[key] = mapped if spec[key] is None else combine(spec[key], mapped)
 
 
 def _load_usd_lux() -> Any:
@@ -460,6 +506,13 @@ def _validate_prim(prim: Any, seen: set[str]) -> dict[str, Any]:
 
 
 def _payload(kind: str, prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
+    if kind in _ARCS:
+        return {
+            "asset_path": _text(prim["asset_path"], "asset_path"),
+            "target_prim": _prim_path(prim["target_prim"], "target_prim") if "target_prim" in prim else "",
+            "offset": _num(prim.get("offset", 0), "offset"),
+            "scale": _positive(prim.get("scale", 1), "scale"),
+        }
     if kind == "Mesh":
         return _mesh_payload(prim, times)
     if kind == "Points":
@@ -1031,7 +1084,7 @@ def _author_stage(stage: Any, spec: dict[str, Any], lux: Any) -> None:
     _Gf, _Sdf, _Usd, UsdGeom, _Vt = _pxr()
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y if spec["up_axis"] == "Y" else UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, spec["meters_per_unit"])
-    stage.SetTimeCodesPerSecond(spec["fps"])
+    stage.SetTimeCodesPerSecond(spec["time_codes_per_second"])
     stage.SetFramesPerSecond(spec["fps"])
     if spec["start_time_code"] is not None:
         stage.SetStartTimeCode(spec["start_time_code"])
@@ -1046,12 +1099,14 @@ def _author_stage(stage: Any, spec: dict[str, Any], lux: Any) -> None:
         # Custom properties must not replace validated topology, op order,
         # widths or other schema attributes through the generic path.
         for prop in (*item["relationships"], *item["attributes"]):
-            if prim.HasProperty(prop["name"]) or prop["name"].startswith(("primvars:", "inputs:", "xformOp:")):
+            if prop["name"].startswith(("primvars:", "inputs:", "xformOp:")) or (
+                "targets" in prop and prim.HasProperty(prop["name"])
+            ):
                 raise ValueError(f"Property {prop['name']} conflicts with a schema field on {item['path']}")
         if {r["name"] for r in item["relationships"]} & {a["name"] for a in item["attributes"]}:
             raise ValueError("A relationship and attribute cannot share the same name")
         _author_relationships(prim, item["relationships"])
-        _author_attributes(prim, item["attributes"])
+        _author_attributes(prim, item["attributes"], allow_overrides=item["type"] in _ARCS)
     default = defined[spec["default_prim"]]
     stage.SetDefaultPrim(default)
 
@@ -1060,7 +1115,16 @@ def _define_prim(stage: Any, item: dict[str, Any], lux: Any) -> Any:
     kind = item["type"]
     path = item["path"]
     data = item["data"]
-    if kind == "Xform":
+    if kind in _ARCS:
+        # Leave the spec untyped so the target's actual schema wins.
+        prim = stage.DefinePrim(path)
+        sdf = _pxr()[1]
+        offset = sdf.LayerOffset(data["offset"], data["scale"])
+        add = prim.GetReferences().AddReference if kind == "Reference" else prim.GetPayloads().AddPayload
+        target = sdf.Path(data["target_prim"]) if data["target_prim"] else sdf.Path.emptyPath
+        if not add(data["asset_path"], target, offset) or stage.GetCompositionErrors():
+            raise ValueError(f"Failed to compose {kind} at {path}")
+    elif kind == "Xform":
         prim = _pxr()[3].Xform.Define(stage, path).GetPrim()
     elif kind == "Mesh":
         prim = _define_mesh(stage, path, data)
@@ -1283,14 +1347,17 @@ def _author_relationships(prim: Any, relationships: list[dict[str, Any]]) -> Non
         authored.SetTargets([Sdf.Path(target) for target in rel["targets"]])
 
 
-def _author_attributes(prim: Any, attributes: list[dict[str, Any]]) -> None:
+def _author_attributes(prim: Any, attributes: list[dict[str, Any]], *, allow_overrides: bool) -> None:
     _Gf, Sdf, _Usd, _UsdGeom, _Vt = _pxr()
     for attr in attributes:
-        current = prim.GetAttribute(attr["name"])
-        if current and current.IsValid() and current.HasAuthoredValueOpinion():
-            raise ValueError(f"attribute {attr['name']} is already authored on {prim.GetPath()}")
         variability = Sdf.VariabilityUniform if attr["variability"] == "uniform" else Sdf.VariabilityVarying
-        authored = prim.CreateAttribute(attr["name"], _sdf_type(attr["type"]), attr["custom"], variability)
+        value_type = _sdf_type(attr["type"])
+        if prim.HasProperty(attr["name"]):
+            current = prim.GetAttribute(attr["name"])
+            if not (allow_overrides and current and attr["custom"] and current.IsCustom()
+                    and current.GetTypeName() == value_type and current.GetVariability() == variability):
+                raise ValueError(f"Property {attr['name']} conflicts with a schema field on {prim.GetPath()}")
+        authored = prim.CreateAttribute(attr["name"], value_type, attr["custom"], variability)
         _write_values(authored, attr["type"], attr["value"], attr["samples"])
 
 

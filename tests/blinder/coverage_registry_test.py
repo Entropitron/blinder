@@ -111,9 +111,11 @@ class Coverage(unittest.TestCase):
 
         with patch.object(evidence.subprocess, "check_output", side_effect=version) as probe:
             flags = ["--usd-python", "a", "--usd-python=b"]
-            result = report(run("usd_clips_test.py", flags), run("usd_author_test.py", flags))
+            result = report(run("usd_clips_test.py", flags), run("usd_author_test.py", flags),
+                            run("usd_reference_test.py", flags))
             self.assertEqual(probe.call_count, 2)
-        for feature, versions in (("usd.ClipsAPI", {"0.26.8", "0.26.11"}), ("usd.sublayers", {"0.26.11"})):
+        for feature, versions in (("usd.ClipsAPI", {"0.26.8", "0.26.11"}), ("usd.sublayers", {"0.26.11"}),
+                                  ("usd.layer-offsets", {"0.26.8", "0.26.11"})):
             cell = cells(result, feature)["playback"]
             self.assertEqual({r["version"] for r in cell["sources"] if r["reader"] == "usd-core"}, versions)
 
