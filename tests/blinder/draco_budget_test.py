@@ -46,6 +46,28 @@ def check(binary, root):
         assert report["ok"] and report["geometry"]["visible_triangles"] == 4, report
         assert CODEC not in report["limits"]["undecoded"]
         assert not analyze(3)["ok"]
+        # Some exporters reuse descriptors for different compressed streams.
+        shared = copy.deepcopy(doc)
+        second = copy.deepcopy(prim)
+        shared["meshes"][0]["primitives"].append(second)
+        view = prim["extensions"][CODEC]["bufferView"]
+        second["extensions"][CODEC]["bufferView"] = len(shared["bufferViews"])
+        shared["bufferViews"].append(dict(doc["bufferViews"][view]))
+        shared_path = root / "shared.glb"
+        shared_path.write_bytes(glb(shared, data))
+        args = {"filepath": str(shared_path), "index": prim["indices"], "start": 2, "limit": 3}
+        reject(client, "read_gltf_accessor", **args)
+        reject(client, "read_gltf_accessor", mesh=0, **args)
+        pages = [client.tool("blinder_read_gltf_accessor", {**args, "mesh": 0, "primitive": i})[0]
+                 for i in range(2)]
+        assert pages[0] == pages[1] and len(pages[0]["values"]) == 3
+
+        # A projection reads the exported transforms, independently of the live scene.
+        projection = {"projection": [[10, 0, 0, 1], [0, 10, 0, 1], [0, 0, 0, 1]],
+                      "resolution": [120, 12], "output": str(root / "panels.png"), "gltf_path": str(path)}
+        reject(client, "project_silhouette", targets=["Panel"], **projection)
+        mask, _ = client.tool("blinder_project_silhouette", projection)
+        assert mask["foreground_pixels"] == 200, mask
         optional = root / "optional.glb"
         optional.write_bytes(glb(dict(doc, extensionsRequired=[]), data))
         subprocess.run([binary, "--python-exit-code", "1", "--python-expr",

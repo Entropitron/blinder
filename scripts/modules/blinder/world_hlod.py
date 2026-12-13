@@ -14,14 +14,13 @@ import tempfile
 import numpy as np
 
 from . import export, realtime, world
-from .gltf_data import item, open_asset
+from .gltf_data import item, open_asset, triangle_chunks
 from .gltf_instances import EXTENSION as INSTANCING
 
 
 _TRIANGLE_BUDGET = 1_000_000
 _READ_BUDGET = 1_000_000
 _BANNED = {
-    "KHR_draco_mesh_compression",
     "KHR_materials_unlit",
     "KHR_materials_pbrSpecularGlossiness",
     "KHR_materials_variants",
@@ -79,17 +78,9 @@ def _color(accessor):
 
 
 def _triangles(asset, primitive, count):
-    if "indices" not in primitive:
-        if count % 3:
-            raise ValueError("Triangle list length is not a multiple of 3")
-        return np.arange(count, dtype=np.uint32).reshape(-1, 3)
-    accessor = asset.accessor(primitive["indices"], primitive)
-    if accessor.kind != "SCALAR" or accessor.normalized or accessor.component not in {5121, 5123, 5125}:
-        raise ValueError("Triangle indices must be unsigned scalars")
-    values = _rows(accessor, raw=True).ravel().astype(np.uint32)
-    if len(values) % 3 or (len(values) and int(values.max()) >= count):
-        raise ValueError("Triangle indices are incomplete or out of range")
-    return values.reshape(-1, 3)
+    if "indices" in primitive and asset.accessor(primitive["indices"], primitive).count > _READ_BUDGET:
+        raise ValueError("Accessor exceeds the HLOD read budget")
+    return np.concatenate(list(triangle_chunks(asset, primitive, count)))
 
 
 def _factor(value, default, width):
@@ -144,8 +135,9 @@ def _primitive(asset, primitive, matrix):
         raise ValueError("Unreadable primitive")
     if primitive.get("mode", 4) != 4:
         raise ValueError("Only triangle lists can be baked into an HLOD")
-    if primitive.get("targets") or primitive.get("extensions"):
-        raise ValueError("Morphs and primitive extensions cannot be baked")
+    allowed = {"KHR_draco_mesh_compression"}.intersection(asset.doc.get("extensionsRequired", []))
+    if primitive.get("targets") or set(primitive.get("extensions", {})) - allowed:
+        raise ValueError("Morphs and unsupported primitive extensions cannot be baked")
     attributes = primitive.get("attributes") or {}
     if not isinstance(attributes, dict) or "POSITION" not in attributes or "NORMAL" not in attributes:
         raise ValueError("HLOD triangles need positions and normals")
@@ -155,8 +147,8 @@ def _primitive(asset, primitive, matrix):
         raise ValueError(f"Unsupported attribute: {sorted(extra)[0]}")
     skipped_uv = any(name.startswith("TEXCOORD_") for name in attributes)
     skipped_tangent = "TANGENT" in attributes
-    positions = asset.accessor(attributes["POSITION"])
-    normals = asset.accessor(attributes["NORMAL"])
+    positions = asset.accessor(attributes["POSITION"], primitive)
+    normals = asset.accessor(attributes["NORMAL"], primitive)
     if (positions.kind != "VEC3" or positions.component != 5126 or normals.kind != "VEC3"
             or normals.component != 5126 or normals.count != positions.count):
         raise ValueError("Positions and normals must be matching float VEC3 arrays")
@@ -164,7 +156,7 @@ def _primitive(asset, primitive, matrix):
     norms = np.asarray(_rows(normals), dtype=np.float64)
     colors = np.ones((len(points), 4), dtype=np.float64)
     if "COLOR_0" in attributes:
-        painted = _color(asset.accessor(attributes["COLOR_0"]))
+        painted = _color(asset.accessor(attributes["COLOR_0"], primitive))
         if len(painted) != len(points):
             raise ValueError("COLOR_0 does not cover every position")
         colors = painted

@@ -54,8 +54,8 @@ def _rasterize(spans, triangles):
 
 def _raster_gltf(spans, filepath, projection):
     """Project shipped geometry without loading it into the working scene."""
-    from . import gltf_instances, world, world_hlod
-    from .gltf_data import open_asset
+    from . import gltf_instances, world
+    from .gltf_data import open_asset, triangle_chunks
 
     # Blinder recipes and reference cameras are Z-up. Undo glTF's Y-up transform.
     camera = projection @ np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])
@@ -79,7 +79,9 @@ def _raster_gltf(spans, filepath, projection):
             remaining -= (n // 3) * count
             if remaining < 0:
                 raise ValueError("Silhouette projection exceeds four million triangles including instances")
-            faces = world_hlod._triangles(asset, primitive, positions.count)
+            chunks = triangle_chunks(asset, primitive, positions.count)
+            if count > 1:
+                chunks = list(chunks)
             points = positions.read(0, positions.count)
             for start in range(0, count, 256):
                 batch = gltf_instances._matrices(channels, start, min(256, count - start)) if instances else [np.eye(4)]
@@ -87,8 +89,8 @@ def _raster_gltf(spans, filepath, projection):
                     uv, front = _project(points, camera @ transform @ instance)
                     if not front.all() or not np.isfinite(uv).all():
                         raise ValueError("glTF vertices on or behind the camera plane")
-                    for i in range(0, len(faces), 8192):
-                        _rasterize(spans, uv[faces[i:i + 8192]])
+                    for faces in chunks:
+                        _rasterize(spans, uv[faces])
 
 
 def project_silhouette(targets=None, projection=None, resolution=None, output=None, *,
