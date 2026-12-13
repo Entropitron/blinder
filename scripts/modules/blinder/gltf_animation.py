@@ -140,6 +140,28 @@ def _check_times(times, method):
         raise ValueError("Animation times must be nonnegative and strictly increasing at float32 precision")
 
 
+def _cubic_holds(times, values, end):
+    """Make clamping explicit for players that extend tracks by copying entire keys.
+
+    Copying an endpoint with its tangents creates an unintended Hermite arc.
+    Only change the unused outer tangent on each extended side. The original
+    segments (including their one-sided derivatives) stay intact.
+    """
+    before, after = int(times[0] > 0), int(times[-1] < end)
+    if not (before or after):
+        return times, values
+    stamps = np.pad(times, (before, after), constant_values=(0, end))
+    keys = np.zeros((len(stamps), 3, values.shape[1]), dtype=values.dtype)
+    keys[before:before + len(times)] = values.reshape(len(times), 3, -1)
+    if before:
+        keys[0, 1] = keys[1, 1]
+        keys[1, 0] = 0
+    if after:
+        keys[-1, 1] = keys[-2, 1]
+        keys[-2, 2] = 0
+    return stamps, keys.reshape(-1, values.shape[1])
+
+
 def append_clip(doc, clip):
     """One embedded buffer for the clip; never rebuild a shared source buffer or reorder indices."""
     animations = doc.setdefault("animations", [])
@@ -149,6 +171,7 @@ def append_clip(doc, clip):
     animation = {"name": clip["name"], "channels": [], "samplers": []}
     inputs = {}
     seen = set()
+    end = np.float32(max((c["times"][-1] for c in clip["channels"] if c["times"]), default=0))
 
     for channel in clip["channels"]:
         path = channel["path"]
@@ -177,6 +200,8 @@ def append_clip(doc, clip):
             used = doc.setdefault("extensionsUsed", [])
             if "KHR_animation_pointer" not in used:
                 used.append("KHR_animation_pointer")
+        if cubic:
+            times, values = _cubic_holds(times, values, end)
         key = times.tobytes()
         if key not in inputs:
             inputs[key] = streams.add(times[:, None], time=True)
