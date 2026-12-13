@@ -673,6 +673,10 @@ on a moving head, including a save/restart through Python-disabled MCP.
 Three.js loads unequal-length clips in reverse order. Standalone OpenUSD
 26.08 and 26.11 evaluated the blend bindings with `UsdSkel.BakeSkinning`.
 The checks include deformed world-space vertices at whole and half frames.
+In a separate calibrated view of the moving head at 30000/1001 fps,
+the USDZ and GLB silhouette IoU was at least 0.99969 at stage times
+1, 4.25, 6.5 and 12.5. The opening GLB pose against time 6.5 scored
+0.90429. Neither delivery changed during projection.
 The fractional-rate control publishes at 30 / 1.001 fps with rigid batching
 and key reduction, checks each sampler duration in seconds, then reimports
 both clips and checks the final transform and expression key frames.
