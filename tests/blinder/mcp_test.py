@@ -263,6 +263,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_read_gltf_accessor",
             "blinder_sample_gltf",
             "blinder_sample_gltf_vertices",
+            "blinder_compare_gltf_lod",
             "blinder_derive_gltf",
             "blinder_providers",
             "blinder_submit_job",

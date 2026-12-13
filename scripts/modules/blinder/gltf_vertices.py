@@ -164,8 +164,8 @@ def _skin_matrices(world, leaves, inverse, rows, slots, weights, count, samples)
     return blended.swapaxes(0, 1)
 
 
-def scene_pose(asset, roots, animation, seconds):
-    """Evaluate scene channels once, then reuse the node transforms for every primitive."""
+def scene_poses(asset, roots, animation, times):
+    """Decode scene channels once for the requested times, then yield one pose at a time."""
     nodes = {}
     pending = list(roots)
     while pending:
@@ -175,11 +175,14 @@ def scene_pose(asset, roots, animation, seconds):
             raise ValueError("Repeated or cyclic node in the glTF scene")
         nodes[index] = obj
         pending.extend(obj.get("children", []))
-    hierarchy = _hierarchy(asset.doc, nodes, 1)
+    hierarchy = _hierarchy(asset.doc, nodes, len(times))
     if hierarchy.keys() != nodes.keys():
         raise ValueError("Scene root has a parent outside the scene")
-    tracks = _tracks(asset, animation, [seconds], hierarchy, None)
-    return tracks, _world(asset.doc, hierarchy, tracks, 1)
+    tracks = _tracks(asset, animation, times, hierarchy, None)
+    world = _world(asset.doc, hierarchy, tracks, len(times))
+    for i in range(len(times)):
+        yield ({key: values[i:i + 1] for key, values in tracks.items()},
+               {index: values[i:i + 1] for index, values in world.items()})
 
 
 def posed_points(asset, pose, node, primitive, count):
