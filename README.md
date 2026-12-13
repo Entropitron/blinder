@@ -97,6 +97,7 @@ rebuilds in a fresh process, run `python3 tests/blinder/handoff_test.py
   follow it through animation, guard its path during motion edits or
   check how far it moves on a lower-detail mesh.
 - [Scan a matte finish](PRODUCTION.md#scan-a-matte-material-under-moving-lights),
+  [measure dielectric roughness](PRODUCTION.md#measure-roughness-from-highlights),
   [compose PBR maps](PRODUCTION.md#make-a-custom-surface) or
   [publish toon shading](PRODUCTION.md#publish-a-stylized-mesh).
 - [Rig a linkage](PRODUCTION.md#test-a-moving-linkage) or
@@ -109,12 +110,16 @@ rebuilds in a fresh process, run `python3 tests/blinder/handoff_test.py
   collision boxes, incremental cells and distance-based detail. Add
   [crowds and traffic](PRODUCTION.md#add-moving-actors) with independent
   animation clocks and check their paths before publishing.
+- [Rig an existing USD asset](PRODUCTION.md#rig-an-existing-usd-asset).
+  Set joint weights directly or pin selected vertices and interpolate over
+  mesh edges. Edit joint and facial motion in a stronger layer, then check
+  posed points and rebuild sampled culling bounds.
 - Edit [glTF documents](PRODUCTION.md#edit-gltf-without-a-scene-conversion)
   or [USD stages](PRODUCTION.md#author-native-usd-without-a-scene-conversion)
   directly. [Stream a USD animation](PRODUCTION.md#stream-a-usd-animation),
   seek individual attributes or [pack the layered stage and textures
-  into a USDZ](PRODUCTION.md#package-a-composed-usd-stage). For realtime
-  playback, [convert a moving USD mesh to GLB morphs](PRODUCTION.md#convert-a-usd-point-cache-to-an-animated-glb)
+  into a USDZ](PRODUCTION.md#package-a-composed-usd-stage).
+- For realtime playback, [convert a moving USD mesh to GLB morphs](PRODUCTION.md#convert-a-usd-point-cache-to-an-animated-glb)
   with position and normal error limits. Set the target count to fit
   the player and check the reported weight range before shipping.
   Support varies by operation. Preserving an extension doesn't
