@@ -133,6 +133,17 @@ def _cubic_extrema(times, values):
                 yield start[mask] + t * (m[mask] + t * (b[mask] + t * a[mask]))
 
 
+def cubic_bounds(samples, times):
+    """Range of a scalar glTF track, including interior turns, for scene import."""
+    values = np.asarray(samples, dtype=float).reshape(-1, 1)
+    keys = values[1::3]
+    low, high = keys.min(), keys.max()
+    for extrema in _cubic_extrema(np.asarray(times, dtype=float), values):
+        low = min(low, extrema.min())
+        high = max(high, extrema.max())
+    return float(low), float(high)
+
+
 def _check_times(times, method):
     if method not in _METHODS or len(times) < (2 if method == "CUBICSPLINE" else 1):
         raise ValueError("Invalid interpolation or too few animation keys")
