@@ -237,6 +237,9 @@ TOOLS = {
     "blinder_create_stage": Operation(
         "usd_author.create_stage",
         "Create a new native USDA or USDC file directly from ordered prims. No live scene changes. "
+        "Reference and Payload compose a local asset_path (relative to output), optionally targeting "
+        "target_prim and overriding matching custom attributes. Scale multiplies the destination/source "
+        "time-code rate ratio; offset is added last. time_codes_per_second defaults to fps. "
         "On Mesh, Points and BasisCurves add ordered point_samples to default points for fixed-count "
         "deformation with sampled extents. Omit explicit normals on a deforming mesh. "
         "Mesh face subsets use the materialBind family as partition or nonOverlapping and stay "
@@ -313,7 +316,9 @@ TOOLS = {
     "blinder_inspect_stage": Operation(
         "stage_edits.inspect_stage",
         "Inspect a composed USD layer stack, prims, variants, relationships, samples and transforms "
-        "without converting or flattening it. Narrow by absolute prim_path and limit returned arrays.",
+        "without converting or flattening it. Reference and payload arcs report authored layer_offset "
+        "and composed time_to_stage (stage time = target time * scale + offset). "
+        "Narrow by absolute prim_path and limit returned arrays.",
         {"filepath": _STRING, "prim_path": _STRING, "max_prims": _INT, "time_code": _NUMBER,
          "include_composition": _BOOL, "include_attributes": _BOOL, "include_relationships": _BOOL,
          "include_variants": _BOOL, "include_xform": _BOOL, "include_metadata": _BOOL,

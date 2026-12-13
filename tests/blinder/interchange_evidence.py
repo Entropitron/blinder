@@ -124,6 +124,11 @@ CHECKS = (
           "read inspect edit write preserve", {}, feature="usd.variant-selection"),
     Check("usd_author", "USD: mixed-rate sublayers, distinct display rate, reversed strength and composed sample times",
           "read inspect create write preserve", {"usd-core": "playback"}, feature="usd.sublayers"),
+    *(Check("usd_reference", f"USD: {scope}", "read inspect create write playback",
+            {"usd-core": "read playback"}, feature=f"usd.{name}")
+      for name, scope in (("references", "relative USDA reference with stronger local custom attributes"),
+                          ("payloads", "relocated USDC payload targeting the default prim, unloaded then loaded in OpenUSD"),
+                          ("layer-offsets", "nested rate conversions, authored and effective offsets and eight seeks"))),
     Check("usd_author", "USDA: indexed UVs, colors, points, linear curves, lights, camera, relationships, sampled transforms",
           "read inspect create write", {"usd-core": "playback validate"}),
     *(Check("usd_author", f"USDA: {kind} {scope}", "create write",
@@ -316,8 +321,8 @@ def _readers(result, suite, consumer, versions):
     flags = result.spec.extra_args
     if consumer == "usd-core":
         readers = _values(flags, "--usd-python")
-        # Only these two parsers use argparse's append action. Others use the last option.
-        if suite not in {"usd_clips", "usd_curves"}:
+        # Only parsers with argparse's append action exercise every supplied reader.
+        if suite not in {"usd_clips", "usd_curves", "usd_reference"}:
             readers = readers[-1:]
         for python in readers:
             yield _probe(versions, (consumer, python), [
