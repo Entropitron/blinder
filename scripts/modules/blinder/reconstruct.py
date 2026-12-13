@@ -67,7 +67,7 @@ def _projection_draws(asset, animation, seconds):
         raise ValueError(f"Provide static geometry or a glTF animation and time: {reason}")
     if animation is None:
         return None, [(None, *draw) for draw in world._scene_draws(doc)]
-    pose = gltf_vertices.scene_pose(asset, world._scene_roots(doc), animation, seconds)
+    pose, = gltf_vertices.scene_poses(asset, world._scene_roots(doc), animation, [seconds])
     required = doc.get("extensionsRequired", [])
     draws = []
     for index, matrix in pose[1].items():

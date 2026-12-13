@@ -52,6 +52,10 @@ def _vector(n):
 
 
 _INDEX = {**_INT, "minimum": 0}
+_GLTF_SURFACE = {
+    "type": "object", "additionalProperties": False, "required": ["filepath", "node"],
+    "properties": {"filepath": _STRING, "node": _INDEX, "primitive": _INDEX, "animation": _INDEX, "instance": _INDEX},
+}
 _CORNERS = {**_vector(3), "items": _INDEX}
 _ANCHOR = {
     "version": {**_INT, "const": 1}, "object": _STRING, "id": {"type": ["string", "null"]},
@@ -814,6 +818,18 @@ TOOLS = {
          "vertices": {"type": "array", "items": _INDEX, "minItems": 1, "maxItems": 1024},
          "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
         ("filepath", "node", "vertices", "seconds"), read_only=True,
+    ),
+    "blinder_compare_gltf_lod": Operation(
+        "gltf_lod.compare",
+        "Check two delivered glTF TRIANGLES primitives against max_distance in world metres (Y up). "
+        "Select node and optional primitive (default 0), animation index (omit for default pose) and GPU "
+        "instance per file. At each time in seconds, probe vertices, edge midpoints and face centers "
+        "against the other surface in both directions, without alignment. Reports worst pose and location. "
+        "Sampled geometry only, not a continuous bound. Up to 1M vertex-poses and 500k triangle-poses per side.",
+        {"reference": _GLTF_SURFACE, "candidate": _GLTF_SURFACE,
+         "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256},
+         "max_distance": {**_NUMBER, "minimum": 0}},
+        ("reference", "candidate", "seconds", "max_distance"), read_only=True,
     ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
