@@ -213,7 +213,7 @@ def measure(binary, root, godot, renderer):
         output = subprocess.check_output([
             godot, "--path", project, "--quit-after", "120", "--rendering-method", renderer,
             "--audio-driver", "Dummy", "--resolution", "512x512", "--script",
-            HERE / "consumers/kestrel_render.gd", "--", directory / "asset.glb", directory,
+            HERE / "consumers/kestrel_render.gd", "--", directory / "asset.glb", directory, "--measure-light",
         ], text=True, timeout=60)
         result, = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("RENDER ")]
         assert result["renderer"] == renderer, result
@@ -243,6 +243,14 @@ for folder in ("game", "mobile"):
     last = read(root / folder / "Return24.png")
     foreground = np.max(abs(first - first[0, 0]), axis=2) > .01
     assert foreground.sum() > 10000
+    # Two equally dark variants can agree at the loop seam and with one
+    # another. Require a broad response, not just a few specular highlights.
+    ambient = read(root / folder / "ambient.png")
+    luma = np.array([.2126, .7152, .0722])
+    baseline = np.median(ambient[foreground] @ luma)
+    lift = np.median((first - ambient)[foreground] @ luma)
+    print(folder, "median directional lift", lift, "ambient", baseline)
+    assert baseline > 0 and lift > .1 * baseline, (folder, "missing direct lighting", lift, baseline)
     drift = np.abs(first - last).sum() / (3 * foreground.sum())
     assert drift < .005, (folder, "loop lighting or pose changed", drift)
 for clip in ("Reach", "Return"):

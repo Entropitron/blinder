@@ -457,6 +457,22 @@ in linear RGB) reduced foreground error from 0.05610 to 0.00121. This
 points to a missing direct diffuse contribution, not a proven root cause.
 Neither a passing rerun nor agreement between two dark frames is enough.
 
+`drafting_lamp_test.py --render` now records the opening pose with the
+directional light off before warm-up, outside the 50 timed poses. For
+each package the median per-pixel increase in linear foreground luminance
+at `Reach0` must exceed 10% of the median ambient luminance. This checks
+for a broad response rather than a few specular highlights. The original
+0.005 loop and cross-tier limits still apply.
+
+Replaying the same saved dark sequence for both packages passed the old
+checks with zero cross-tier error. The new check rejected it with zero
+median increase. On Godot 4.8 llvmpipe, the increase was 0.04978 over
+0.12647 ambient for Mobile, 0.04755 over 0.12632 for Compatibility and
+0.04909 over 0.12913 for Forward+. Six additional Mobile pairs with
+shared or fresh caches passed all six image comparisons per pair (peak
+0.001496 or less). This detects the captured failure; it does not prove
+the underlying renderer problem is fixed or qualify a physical GPU.
+
 ## 4. Character and style
 
 Use an original courier with face, hair, clothing and a bag, then a quadruped
