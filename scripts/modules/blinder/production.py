@@ -222,6 +222,8 @@ TOOLS = {
     "blinder_create_stage": Operation(
         "usd_author.create_stage",
         "Create a new native USDA or USDC file directly from ordered prims. No live scene changes. "
+        "On Mesh, Points and BasisCurves add ordered point_samples to default points for fixed-count "
+        "deformation with sampled extents. Omit explicit normals on a deforming mesh. "
         "Mesh face subsets use the materialBind family as partition or nonOverlapping and stay "
         "unbound until a finish targets those subset paths. "
         "Define parents before children. Use indexed mesh primvars for UVs, typed custom attributes "
