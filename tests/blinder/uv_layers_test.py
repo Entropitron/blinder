@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 from agent_e2e_test import McpClient
+from drafting_lamp_test import CLIPS, GENERATOR
 from gltf_basisu_test import parse_glb
 from reference_project_test import png
 
@@ -103,6 +104,7 @@ def run(binary, root, readers):
             "Stripe": {"pbr": {"base_color_image": str(image)}}}}, "clear": True}
 
     recipe = root / "panel.blinder.json"
+    lamp = root / "lamp.blinder.json"
     for attempt in range(2):
         client = McpClient(binary, "--no-python")
         try:
@@ -149,6 +151,27 @@ def run(binary, root, readers):
                 assert {o["name"]: o["uv_layers"] for o in json.loads(frozen.read_text())["objects"]} == atlas
             else:
                 frozen, atlas = check_atlas(client, root, request(PANEL)["spec"])
+
+            # Unlike an untextured preview, this package exercises the UVs of
+            # the articulated enamel parts, alongside the joint and socket data.
+            if attempt:
+                client.tool("blinder_load_scene", {"filepath": str(lamp)})
+            else:
+                generator = Path(binary).resolve().parent / "agent-kit/drafting_lamp.py"
+                spec = json.loads(subprocess.check_output([sys.executable, generator if generator.exists() else GENERATOR]))
+                spec["materials"]["Lagoon"]["pbr"]["base_color_image"] = str(image)
+                client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+                client.tool("blinder_save_scene", {"filepath": str(lamp), "freeze_uvs": True})
+            out = root / f"game{attempt}"
+            client.tool("blinder_publish_asset", {"profile": "gltf_game", "output_dir": str(out), "clips": CLIPS})
+            game = out / "asset.glb"
+            if attempt:
+                assert game.read_bytes() == (root / "game0/asset.glb").read_bytes()
+            else:
+                doc, _ = parse_glb(game)
+                assert len(doc["images"]) == 1 and len(doc["animations"]) == 2
+                assert all("TANGENT" in p["attributes"] and "TEXCOORD_0" in p["attributes"]
+                           for mesh in doc["meshes"] for p in mesh["primitives"])
         finally:
             client.close()
 
