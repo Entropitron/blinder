@@ -363,7 +363,7 @@ def Xform "Asset" {
 def check_field_glb(client, root, points, corners, locks, expected):
     # Use Z-up recipe coordinates for the same Y-up strip and motion.
     spec = {"schema_version": "1.0", "units": "meters", "objects": [{
-        "name": "Strip", "kind": "mesh", "verts": [[x, 0, -y] for x, y, _ in points],
+        "name": "Strip", "kind": "mesh", "verts": [[x, 0, y] for x, y, _ in points],
         "faces": [corners[i:i+4] for i in range(0, len(corners), 4)],
     }], "rigs": [{"name": "Bones", "bones": [
         {"name": name, "head": [x, 0, 0], "tail": [x, 1, 0]} for name, x in (("Left", 0), ("Right", 10))
@@ -384,13 +384,14 @@ def check_field_glb(client, root, points, corners, locks, expected):
     node, = [i for i, n in enumerate(doc["nodes"]) if "skin" in n]
     primitive, = doc["meshes"][doc["nodes"][node]["mesh"]]["primitives"]
     count = doc["accessors"][primitive["attributes"]["POSITION"]]["count"]
-    pose, = client.tool("blinder_sample_gltf_vertices", {
-        "filepath": str(glb), "node": node, "vertices": list(range(count)), "seconds": [2], "animation": 0,
+    poses = client.tool("blinder_sample_gltf_vertices", {
+        "filepath": str(glb), "node": node, "vertices": list(range(count)), "seconds": [.5, 1], "animation": 0,
     })[0]["positions"]
     # Match the unordered multiset, including the two coincident sheets.
     def quantized(rows):
         return sorted(tuple(round(x, 5) for x in p) for p in rows)
-    assert quantized(pose) == quantized(expected), (pose, expected)
+    for pose, reference in zip(poses, expected, strict=True):
+        assert quantized(pose) == quantized(reference), (pose, reference)
 
 
 def check_fields(client, root):
@@ -447,7 +448,7 @@ def Xform "Rig" {{
         for i, ((x, y, _), actual) in enumerate(zip(points, pose, strict=True)):
             expected = x / 10 if i < 10 else 1 - x / 10
             assert math.dist(actual, [x, y, time * expected]) < 1e-6, (i, actual)
-    check_field_glb(client, root, points, corners, locks, result["positions"][-1])
+    check_field_glb(client, root, points, corners, locks, result["positions"])
     return archive
 
 
