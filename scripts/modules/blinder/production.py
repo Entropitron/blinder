@@ -775,8 +775,8 @@ TOOLS = {
     "blinder_read_gltf_accessor": Operation(
         "gltf_data.read_accessor",
         "Read up to 1024 elements (default 64) by accessor index, one array per element. Matrices are "
-        "column-major. raw=true disables normalization. Local resources only. Native meshopt decoding "
-        "up to 256 MiB per request. Use scene import for Draco.",
+        "column-major. raw=true disables normalization. Local resources only. Native meshopt and Draco "
+        "triangle streams share a 256 MiB data budget per request. Draco decodes the mesh before paging.",
         {"filepath": _STRING, "index": _INT, "start": _INT, "limit": _INT, "raw": _BOOL},
         ("filepath", "index"), read_only=True,
     ),
@@ -794,7 +794,7 @@ TOOLS = {
         "Probe selected glTF POSITION accessor rows in world metres (Y up) without importing a scene. "
         "Returns positions[time][vertex][xyz] in request order after morphs, skinning and parent motion. "
         "Use node and primitive indices, not triangle offsets. Omit animation for static defaults. "
-        "Supply instance for EXT_mesh_gpu_instancing. At most 16384 vertex-time pairs. No Draco.",
+        "Supply instance for EXT_mesh_gpu_instancing. Supports Draco TRIANGLES. At most 16384 vertex-time pairs.",
         {"filepath": _STRING, "node": _INDEX, "primitive": _INDEX, "animation": _INDEX, "instance": _INDEX,
          "vertices": {"type": "array", "items": _INDEX, "minItems": 1, "maxItems": 1024},
          "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
