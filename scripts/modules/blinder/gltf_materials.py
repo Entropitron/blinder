@@ -28,6 +28,7 @@ FACTORS = {
     },
     "KHR_materials_dispersion": {"dispersion": _NONNEGATIVE},
     "KHR_materials_diffuse_roughness": {"diffuseRoughnessFactor": _UNIT},
+    "KHR_materials_diffuse_transmission": {"diffuseTransmissionFactor": _UNIT, "diffuseTransmissionColorFactor": _RGB},
 }
 SCHEMA = {
     "type": "object", "additionalProperties": False,
