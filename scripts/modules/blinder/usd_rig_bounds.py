@@ -39,7 +39,7 @@ def _geometry(root, cache, knots):
             knots.update(mesh.GetPointsAttr().GetTimeSamples())
             meshes.append(mesh)
         elif prim.IsA(UsdGeom.Boundable):
-            raise ValueError(f"Unsupported geometry in rig bounds: {prim.GetPath()}")
+            raise ValueError(f"Unsupported {prim.GetTypeName()} in rig bounds: {prim.GetPath()}")
     if not meshes:
         raise ValueError(f"No meshes beneath {root.GetPath()}")
     return meshes
