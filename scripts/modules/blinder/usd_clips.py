@@ -16,8 +16,8 @@ from .stage_edits import _existing_stage_path
 def _channels(layer, Sdf):
     if len(layer.rootPrims) != 1 or layer.rootPrims[0].name != layer.defaultPrim:
         raise ValueError("Expected one root prim named by defaultPrim")
-    if layer.subLayerPaths:
-        raise ValueError("Expected a self-contained USD layer without sublayers")
+    if layer.subLayerPaths or layer.pseudoRoot.HasInfo("layerRelocates"):
+        raise ValueError("Expected a self-contained USD layer without sublayers or relocates")
 
     channels = []
 
@@ -44,7 +44,7 @@ def _channels(layer, Sdf):
     return channels
 
 
-def _segment(layer, channels, start, end):
+def _segment(layer, channels, start, end, Sdf):
     # Copy actual bracketing keys, not an evaluated value at the cut. Each
     # property has its own clock; this also works for held data and rotations.
     for attr, times in channels:
@@ -52,7 +52,15 @@ def _segment(layer, channels, start, end):
         stop = bisect_left(times, end) + 1
         dest = layer.GetAttributeAtPath(attr.path)
         for time in times[first:stop]:
-            dest.SetTimeSample(time, attr.QueryTimeSample(time))
+            value = attr.QueryTimeSample(time)
+            if isinstance(value, Sdf.ValueBlock):
+                raise ValueError(f"Cannot split blocked time sample at {attr.path} ({time})")
+            dest.SetTimeSample(time, value)
+
+
+def _export(layer, path):
+    if not layer.Export(str(path)):
+        raise RuntimeError(f"Could not export {path.name}")
 
 
 def _write(source, folder, stride):
@@ -74,16 +82,16 @@ def _write(source, folder, stride):
     for attr, _ in channels:
         owner = Sdf.CreatePrimInLayer(manifest, attr.path.GetPrimPath())
         Sdf.AttributeSpec(owner, attr.name, attr.typeName, attr.variability, attr.custom)
-    manifest.Export(str(folder / "manifest.usda"))
+    _export(manifest, folder / "manifest.usda")
     paths, active = [], []
     for i, index in enumerate(starts):
         segment = Sdf.Layer.CreateAnonymous(".usdc")
         segment.TransferContent(manifest)
         end = times[min(index + stride, len(times) - 1)]
-        _segment(segment, channels, times[index], end)
+        with Sdf.ChangeBlock():
+            _segment(segment, channels, times[index], end, Sdf)
         name = f"clip-{i:04}.usdc"
-        if not segment.Export(str(folder / name)):
-            raise RuntimeError(f"Could not export {name}")
+        _export(segment, folder / name)
         paths.append(Sdf.AssetPath("./" + name))
         active.append((times[index], i))
         del segment
@@ -93,7 +101,7 @@ def _write(source, folder, stride):
     with Sdf.ChangeBlock():
         for attr, _ in channels:
             attr.ClearInfo("timeSamples")
-    layer.Export(str(folder / "topology.usdc"))
+    _export(layer, folder / "topology.usdc")
     root = Sdf.Layer.CreateNew(str(folder / "stage.usda"))
     for key in layer.pseudoRoot.ListInfoKeys():
         root.pseudoRoot.SetInfo(key, layer.pseudoRoot.GetInfo(key))
