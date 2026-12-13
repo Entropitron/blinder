@@ -2,10 +2,11 @@
 # SPDX-FileCopyrightText: 2026 Blinder Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Exercise the Linux archive and its installed kit without a development environment."""
+"""Exercise a relocatable release archive and its installed kit without a development environment."""
 
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -57,15 +58,18 @@ def verify(archive):
             "usd_morph_test.py", "usd_morph_topology_test.py", "gale_test.py",
             "pixel_probe_test.py", "surface_anchor_test.py", "anchor_lock_test.py", "anchor_transfer_test.py",
         )
+        clean_env = {"PATH": "/usr/bin:/bin", "HOME": str(home)}
+        if os.environ.get("BLINDER_DISABLE_GPU"):
+            clean_env["BLINDER_DISABLE_GPU"] = os.environ["BLINDER_DISABLE_GPU"]
         subprocess.run(
             [sys.executable, str(suite / "run_suite.py"), "--jobs", "2", "--blinder", str(binary),
              *(str(suite / test) for test in checks)],
-            cwd=home, env={"PATH": "/usr/bin:/bin", "HOME": str(home)}, check=True,
+            cwd=home, env=clean_env, check=True,
         )
     return actual
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path, help="Linux .tar.gz next to its .sha256 file")
+    parser.add_argument("archive", type=Path, help="Relocatable .tar.gz next to its .sha256 file")
     verify(parser.parse_args().archive)
