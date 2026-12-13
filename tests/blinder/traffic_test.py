@@ -140,6 +140,20 @@ def check_conflicts(client, request, root):
     assert hit["other"] == "shop.0" and hit["static_box"] == "pier_west" and not output.exists(), hit
     assert abs(hit["enter_s"] - (1.5 - .07 - .425) / .44) < 1e-7
 
+    # Exercise the full layer limit. A collision between only the last two actors,
+    # diagonally across the grid, must survive the swept-envelope filter.
+    walkers = [{**a, "id": f"w{i:03}", "position": [i % 32 * 1.5, .1, 4 + (i // 32) * 2.0]}
+               for i in range(512)]
+    group = {"horizon_s": 4, "world_dir": request["world_dir"], "prototypes": [courier], "instances": walkers}
+    clear = client.tool(TOOL, group)[0]
+    assert clear["ok"] and clear["glbs"] == 1 and clear["estimates"]["draws"] == 512 * 8
+    theta = math.radians(30)
+    walkers[-2].update(position=[0, .1, 40], yaw_degrees=30)
+    walkers[-1].update(position=[-2 * math.sin(theta), .1, 40 - 2 * math.cos(theta)], yaw_degrees=210)
+    hit = client.tool(TOOL, group)[0]["first_hit"]
+    assert {hit["actor"], hit["other"]} == {"w510", "w511"}
+    assert abs(hit["enter_s"] - (2 - .85) / .88) < 1e-7
+
 
 def compile_layer(client, root):
     request = layout(root)
