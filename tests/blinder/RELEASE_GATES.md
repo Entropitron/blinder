@@ -1062,6 +1062,17 @@ rejects software devices and incomplete counters after writing the
 diagnostic report. These are fixed views with warmed filesystem caches,
 not end-to-end frame times, peak VRAM or an I/O throughput measurement.
 
+At `57f9e9be` Godot 4.8 Mobile on the same RTX 5070 returned all 350
+CPU and GPU samples. For 0, 1, 2, 4, 2, 1, 0 resident cells, median
+viewport GPU times were 0.012, 0.029, 0.037, 0.059, 0.037, 0.029 and
+0.012 ms. At four cells (36,864 triangles, 12 draws), GPU p95 was
+0.067 ms, CPU median/p95 0.061/0.093 ms and the buffer delta 153,440
+bytes. Texture delta stayed zero on this untextured fixture. Both
+allocation deltas returned to zero after unloading. The first cell
+transition took 7.177 ms synchronously; the two-cell addition took
+5.270 ms. These are single transition samples, not timing thresholds.
+GLB SHA-256: `518b39fe9f7dc76adcb2897314c615d2cedd147807f8362a417b0c81b15f95c8`.
+
 `world_path_test.py` checks the GLB and cell JSON byte counts against
 the published file sizes for both cache scopes and after eviction.
 `world_playback_test.py` moves between two disjoint cells containing the
