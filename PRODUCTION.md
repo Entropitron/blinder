@@ -1457,6 +1457,23 @@ components. Check `reports` for morph ranges outside `[-10, 10]`:
 scene playback clips at these limits even if only the curve between keys
 exceeds them. Sampling the source file does not impose the slider limits.
 
+For a glTF rig, omit `options.bone_heuristic` for the default round-trip
+axes. To aim bones toward their children, call `blinder_import_asset`
+with, for example:
+
+```json
+{"filepath": "/work/rig.glb", "options": {"bone_heuristic": "FORTUNE"}}
+```
+
+An off-axis bone can turn unequal XYZ scale into shear, which the pose
+channels cannot store. `FORTUNE` checks the rest scale, animation keys
+and cubic slopes across all clips before choosing a fixed axis for each
+joint. If necessary it aligns that joint to local axes and names it in
+`reports`. An affected leaf need not redirect its parent. A rotation
+within a plane whose two axes scale equally can keep its original aim.
+Use `TEMPERANCE` to prefer local axes throughout. All three options work
+with `--no-python`.
+
 The tested pointer paths cover base color (including alpha on a blended
 material), metallic, roughness, emission, point-light color and intensity,
 and perspective `yfov`. Blinder approximates the angular curve with a
