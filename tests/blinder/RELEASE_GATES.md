@@ -138,6 +138,16 @@ The stricter exterior coat test also passed separately with the three
 independent readers and in the isolated suite. These are local results,
 not a clean-host qualification.
 
+The cubic playback archive (runtime `3897a4b3`, same native build, 122
+tools, 216,013,491 bytes, SHA-256
+`46e056c440d9d56ec7efd24ad33e843f9703a5699392c3c74299e90c9755d508`)
+passed 43 isolated workflows and 153 of 154 local integrations. The
+extra Vulkan Mobile lamp comparison measured 0.05618 at `Reach0.png`
+and passed separately at 0.000046 with identical GLB hashes. Both
+glTF animation suites passed, including the independent readers. The
+guide's two-key translation example sampled at 0, 1 and 2 seconds
+returned X positions of 0, 0.5 and 0 metres with Python calls disabled.
+
 ## 3. Reference and realtime fidelity
 
 Begin with [reconstruct_test.py](reconstruct_test.py). Hold back a camera
