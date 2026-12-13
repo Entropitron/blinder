@@ -491,6 +491,19 @@ def test_mcp(binary, root):
                           (mat["normalTexture"], "normal")]:
             assert embedded[doc["textures"][ref["index"]]["source"]] == Path(surface["files"][role]).read_bytes()
         assert mat["occlusionTexture"]["index"] == mat["pbrMetallicRoughness"]["metallicRoughnessTexture"]["index"]
+        # A compressed finish uses three pyramids, not four: AO shares ORM.
+        compressed, _ = client.tool("blinder_publish_asset", {
+            "output_dir": str(root / "compressed"), "profile": "gltf_ktx2", "required": ["animation"],
+            "basis_target": "bc7_rgba", "budgets": {"max_resident_bytes": 3 * 21872},
+        })
+        assert compressed["realtime"]["textures"]["resident_bytes"] == 3 * 21872
+        analysis, _ = client.tool("blinder_analyze_realtime", {
+            "filepath": str(root / "compressed/asset.glb"), "basis_target": "bc7_rgba",
+        })
+        chosen = [row for row in analysis["textures"]["images"] if "selected" in row["roles"]]
+        assert analysis["textures"]["used"] == len(chosen) == 3
+        assert sorted(row["ktx2"]["basis_codec"] for row in chosen) == ["ETC1S", "UASTC", "UASTC"]
+        assert all(row["mip_levels"] == 8 and row["resident_mip_bytes"] == 21872 for row in chosen)
         for finish in (original_finish, stained):
             client.tool("blinder_revise_materials", {"materials": {"Enamel": {"pbr": finish["pbr"]}}})
             assert evaluate("result = len(blinder.data.images)") == count

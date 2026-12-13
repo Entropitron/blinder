@@ -1495,6 +1495,15 @@ decodes the highest-resolution mip into a packed RGBA8 image; color
 slots use sRGB and data slots use Non-Color. This does not preserve the
 compressed payload or predict which GPU format a game engine will use.
 
+`gltf_ktx2` writes the full mip chain down to 1 × 1 for newly encoded
+textures. Both base dimensions must be positive multiples of four; they
+need not be powers of two. Color mips average in linear light with alpha
+weighting, packed data maps filter channels independently, and tangent
+normals are renormalized. This does not preserve a specific alpha-test
+coverage. To export just the base with a non-mip sampler, pass
+`"options": {"export_ktx_mipmaps": false}`. Existing KTX2 payloads copied
+through unchanged are not refiltered.
+
 For a memory budget, tell `blinder_analyze_realtime` which format the
 engine will transcode to. For example, to allow 16 MiB of texture data:
 
