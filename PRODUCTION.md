@@ -772,6 +772,13 @@ Omit the option to keep transmission.
   `[{"vertices":[8,9,10],"weights":{"Toe_L":1}}]` replaces three rows
   after automatic skinning. Use disjoint, zero-based vertex indices and
   positive bone weights summing to one. Update indices if topology changes.
+  With `method: "harmonic"` the painted rows instead **drive** all
+  neighboring weights. Pin at least one point per connected component;
+  keep `falloff` at 1. Each free vertex interpolates its edge neighbors
+  with inverse-length weights in armature space. Coincident points on
+  separate sheets do not influence each other. Only joints in the
+  constraints participate. The strongest influences are retained and
+  renormalized after solving; ties favor earlier joints.
 - **Materials:** Generate chipped enamel, brushed metal, wood, stone,
   woven cloth, or pebbled leather. For fabric, set `preset: "woven"`, `weave` (`plain`, `twill`
   or `satin`) and separate linear RGB `color` and `weft_color`. `threads`
@@ -1408,6 +1415,26 @@ from the rest poses and the transforms below the root. Use static
 meshes without existing skin bindings, animated local transforms or
 transform-stack resets. To animate the result, pass `rig.usdc` as the
 input to `blinder_edit_usd_motion` with `new_takes` as below.
+
+For a fitted skin, replace the entire fin binding with:
+
+```json
+{
+  "mesh_path": "/Asset/Fin",
+  "max_influences": 2,
+  "weight_locks": [
+    {"vertices": [0], "weights": {"Base": 1}},
+    {"vertices": [2], "weights": {"Base/Tip": 1}}
+  ]
+}
+```
+
+This solves the same harmonic field as `blinder_rig`, here using the
+polygon edges in skeleton space. The USD influence cap defaults to four
+and accepts one to eight. The solver needs a lock on every island and
+nonzero edge lengths. It rejects unseeded islands and nonconvergence
+instead of assigning a nearest joint. Split large meshes above 32 million
+points × participating joints. Subdivision holes are not supported.
 
 For expressions, a binding can include e.g.
 `"blend_shapes": [{"name": "Flex", "point_indices": [2], "offsets": [[0.1, 0, 0]]}]`.
