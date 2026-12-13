@@ -155,6 +155,7 @@ void USDGenericMeshWriter::write_custom_data(const Object *obj,
   const bke::AttributeAccessor attributes = mesh->attributes();
 
   const StringRef active_uvmap_name = mesh->default_uv_map_name();
+  VectorSet<std::string> uv_names;
 
   attributes.foreach_attribute([&](const bke::AttributeIter &iter) {
     /* Skip "internal" Blinder properties and attributes processed elsewhere.
@@ -195,8 +196,23 @@ void USDGenericMeshWriter::write_custom_data(const Object *obj,
 
     /* UV Data. */
     if (iter.domain == bke::AttrDomain::Corner && iter.data_type == bke::AttrType::Float2) {
-      if (usd_export_context_.export_params.export_uvmaps) {
-        this->write_uv_data(mesh, usd_mesh, iter, active_uvmap_name);
+      const auto &params = usd_export_context_.export_params;
+      if (params.export_uvmaps) {
+        /* The conventional "st" alias or identifier sanitization may otherwise
+         * silently overwrite a different layer, including its indices. */
+        const bool use_st = params.rename_uvmaps && active_uvmap_name == iter.name;
+        const StringRef name = use_st ? "st" : iter.name;
+        const std::string uv_name = make_safe_primvar_name(name, params.allow_unicode);
+        if (!uv_names.add(uv_name)) {
+          BLK_reportf(reports(),
+                      RPT_ERROR,
+                      "Mesh '%s': multiple UV maps resolve to USD primvar '%s'; rename the maps "
+                      "or disable rename_uvmaps",
+                      BLK_id_name(mesh->id),
+                      uv_name.c_str());
+          return;
+        }
+        this->write_uv_data(mesh, usd_mesh, iter, uv_name);
       }
     }
 
@@ -261,19 +277,12 @@ void USDGenericMeshWriter::write_generic_data(const Mesh *mesh,
 void USDGenericMeshWriter::write_uv_data(const Mesh *mesh,
                                          const pxr::UsdGeomMesh &usd_mesh,
                                          const bke::AttributeIter &attr,
-                                         const StringRef active_uvmap_name)
+                                         const std::string &primvar_name)
 {
   const VArray<float2> buffer = *attr.get<float2>(bke::AttrDomain::Corner);
   if (buffer.is_empty()) {
     return;
   }
-
-  /* Optionally rename active UV map to "st", to follow USD conventions
-   * and better work with MaterialX shader nodes. */
-  const StringRef name = usd_export_context_.export_params.rename_uvmaps &&
-                                 active_uvmap_name == attr.name ?
-                             "st" :
-                             attr.name;
 
   /* Preserve face-varying topology: share indices only at the same mesh vertex
    * with exactly equal UVs. An editing tolerance can weld opposite sides of
@@ -293,8 +302,7 @@ void USDGenericMeshWriter::write_uv_data(const Mesh *mesh,
   }
 
   const pxr::UsdTimeCode time = get_export_time_code();
-  const pxr::TfToken pv_name(
-      make_safe_primvar_name(name, usd_export_context_.export_params.allow_unicode));
+  const pxr::TfToken pv_name(primvar_name);
   const pxr::UsdGeomPrimvarsAPI pv_api = pxr::UsdGeomPrimvarsAPI(usd_mesh);
 
   pxr::UsdGeomPrimvar pv_uv = pv_api.CreatePrimvar(
