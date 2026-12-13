@@ -81,6 +81,29 @@ def check_probes(client, glb, samples):
     print("Gale native GLB probes:", len(samples) * COLS * ROWS, "positions, peak", peak, "m")
 
 
+def check_silhouettes(client, stage, glb):
+    # Oblique projection makes both the lateral motion and the depth of
+    # the fabric visible. Compare files before loading either into a scene.
+    def project(output, **props):
+        return client.tool("blinder_invoke", {
+            "operation": "blinder_project_silhouette",
+            "arguments": {"projection": [[360, 150, 0, 48], [0, -80, -360, 222], [0, 0, 0, 1]],
+                          "resolution": [672, 480], "output": str(glb.parent / output), **props},
+        })[0]
+
+    scores = []
+    for frame in [0, 6.5, 17, 30.5, 48]:
+        reference = project(f"usd-{frame}.png", usd_path=stage, usd_time_code=frame)
+        match = project(f"glb-{frame}.png", gltf_path=str(glb), gltf_animation=0, gltf_seconds=frame / FPS,
+                        reference_path=reference["output"])
+        scores.append(match["metrics"]["silhouette_iou"])
+    wrong = project("offset.png", gltf_path=str(glb), gltf_animation=0, gltf_seconds=0,
+                    reference_path=str(glb.parent / "usd-30.5.png"))
+    control = wrong["metrics"]["silhouette_iou"]
+    print("Gale USD/GLB silhouette IoU:", scores, "wrong-time control:", control)
+    assert min(scores) >= .998 and control < .97
+
+
 def check(args, root):
     keys = [xyz(t / (KEYS - 1)) for t in range(KEYS)]
     assert keys[0] == keys[-1] and all(frame[::COLS] == keys[0][::COLS] for frame in keys)
@@ -105,6 +128,7 @@ def check(args, root):
             "filepath": stage["path"], "prim_path": mesh["path"], "output_path": str(glb),
         }})
         samples = expected_samples(triangles, [(t / FPS, points) for t, points in enumerate(keys)])
+        check_silhouettes(client, stage["path"], glb)
         check_probes(client, glb, samples)
         check_import(client, glb, samples)
     finally:

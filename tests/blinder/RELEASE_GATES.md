@@ -1331,6 +1331,14 @@ The eight-target GLB used 354,564 bytes for animation and 4,596,808
 bytes overall. Babylon.js NullEngine exercises the manager and material
 weights, not the vertex shader or the device's attribute capacity.
 
+Before import, `gale_test.py` projects the USDC cache and the eight-target
+GLB from the same oblique camera at time codes 0, 6.5, 17, 30.5 and 48
+(24 per second). All five 672 × 480 mask pairs matched pixel for pixel.
+Comparing the opening GLB pose with USD time code 30.5 gave IoU 0.88330.
+Both files use the same rasterizer. Separately, `gltf_vertex_skin_test.py`
+compares every pixel of a two-joint posed triangle against an analytic
+half-plane test, including fractional time and a sample past the clip.
+
 Reopening Gale in Blinder exposed a different failure: the importer
 used only the neutral first key for each shape's range. With the old
 importer, the moving point in `gale_test.py` drifted 16.15 mm. On the

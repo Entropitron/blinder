@@ -101,8 +101,8 @@ def _tracks(asset, animation, seconds, hierarchy, node):
         if not match:
             continue
         target = int(match[1])
-        if match[2] == "weights":
-            if target != node and not (node is None and target in hierarchy):
+        if match[2] == "weights" and node is not None:
+            if target != node:
                 continue
         elif target not in hierarchy:
             continue
@@ -190,7 +190,7 @@ def posed_points(asset, pose, node, primitive, count):
     obj = asset.doc["nodes"][node]
     skin = item(asset.doc, "skins", obj["skin"]) if "skin" in obj else None
     mesh = item(asset.doc, "meshes", obj["mesh"])
-    if not skin and not primitive.get("targets"):
+    if skin is None and not primitive.get("targets"):
         return asset.accessor(primitive["attributes"]["POSITION"], primitive).read(0, count)
     sets = sum(name.startswith("JOINTS_") for name in primitive["attributes"])
     block = min(16384, 65536 // max(1, sets), 262144 // max(1, len(primitive.get("targets", []))))
