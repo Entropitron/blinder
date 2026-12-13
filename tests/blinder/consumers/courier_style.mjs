@@ -20,6 +20,8 @@ async function load(path) {
   const bytes = await readFile(path);
   const {issues, info} = await validateBytes(bytes);
   assert.equal(issues.numErrors + issues.numWarnings, 0, JSON.stringify(issues.messages));
+  assert.equal(issues.truncated, false);
+  assert.deepEqual(issues.messages.filter(item => item.code === 'UNSUPPORTED_EXTENSION'), []);
   const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   return {gltf, info, issues};
 }

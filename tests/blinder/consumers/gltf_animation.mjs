@@ -10,6 +10,8 @@ import {validateBytes} from 'gltf-validator';
 const bytes = new Uint8Array(await readFile(process.argv[2]));
 const {issues} = await validateBytes(bytes);
 assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
+assert.equal(issues.truncated, false);
+assert.deepEqual(issues.messages.filter(item => item.code === 'UNSUPPORTED_EXTENSION'), []);
 const engine = new NullEngine();
 const scene = new Scene(engine);
 scene.useRightHandedSystem = true;
