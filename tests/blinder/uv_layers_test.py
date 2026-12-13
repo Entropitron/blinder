@@ -14,6 +14,7 @@ import tempfile
 
 from agent_e2e_test import McpClient
 from gltf_basisu_test import parse_glb
+from reference_project_test import png
 
 
 # Shared point zero straddles a texel boundary in the first set. Five-place
@@ -23,16 +24,22 @@ LIGHT = [[.05, .05], [.45, .05], [.45, .45], [.55, .55], [.95, .95], [.55, .95]]
 LAYERS = [{"name": "Paint", "uvs": PAINT, "active": False, "active_render": True},
           {"name": "Lightmap", "uvs": LIGHT, "active": True, "active_render": False}]
 PANEL = {"name": "Panel", "kind": "mesh", "verts": [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]],
-         "faces": [[0, 1, 2], [0, 2, 3]], "uv_layers": LAYERS}
+         "faces": [[0, 1, 2], [0, 2, 3]], "uv_layers": LAYERS, "material": "Stripe"}
 
 
 def pairs(values):
     return struct.pack("<12f", *(x for pair in values for x in pair))
 
 
-def check_glb(path):
+def check_glb(path, image):
     doc, binary = parse_glb(path)
     primitive, = doc["meshes"][0]["primitives"]
+    info = doc["materials"][primitive["material"]]["pbrMetallicRoughness"]["baseColorTexture"]
+    assert info.get("texCoord", 0) == 0, info
+    texture = doc["textures"][info["index"]]
+    source_view = doc["bufferViews"][doc["images"][texture["source"]]["bufferView"]]
+    offset = source_view.get("byteOffset", 0)
+    assert binary[offset:offset + source_view["byteLength"]] == image.read_bytes()
 
     def rows(index):
         acc = doc["accessors"][index]
@@ -48,6 +55,8 @@ def check_glb(path):
         actual = [coords[i] for i, in corners]
         expected = pairs((u, 1 - v) for u, v in struct.iter_unpack("<ff", pairs(source)))
         assert pairs(actual) == expected, (index, actual, list(struct.iter_unpack("<ff", expected)))
+        if index == 0:
+            assert [int(actual[i][0] * 64) for i in (0, 3)] == [31, 32]
 
 
 def check_usd(path):
@@ -66,8 +75,12 @@ def check_usd(path):
 
 
 def run(binary, root, readers):
+    image = root / "stripe.png"
+    png(image, lambda x, y: (255, 0, 0) if x < 32 else (0, 0, 255))
+
     def request(obj):
-        return {"spec": {"schema_version": "1.0", "objects": [obj]}, "clear": True}
+        return {"spec": {"schema_version": "1.0", "objects": [obj], "materials": {
+            "Stripe": {"pbr": {"base_color_image": str(image)}}}}, "clear": True}
 
     recipe = root / "panel.blinder.json"
     for attempt in range(2):
@@ -81,6 +94,8 @@ def run(binary, root, readers):
                 for change in ({"uvs": PAINT}, {"uv_project": "smart"},
                                {"uv_layers": [LAYERS[0], dict(LAYERS[1], name="Paint")]},
                                {"uv_layers": [dict(LAYERS[0], active=True), LAYERS[1]]},
+                               {"uv_layers": [dict(LAYERS[0], name="position")]},
+                               {"uv_layers": [dict(LAYERS[0], name=".hidden")]},
                                {"uv_layers": [dict(LAYERS[0], uvs=PAINT[:-1])]},
                                {"uv_layers": [dict(LAYERS[0], name="é" * 32)]}):
                     reply = client.call("tools/call", {"name": "blinder_compile_scene",
@@ -94,7 +109,7 @@ def run(binary, root, readers):
                 assert saved == {k: v for k, v in original.items() if k != "uvs"}
             path = root / f"panel{attempt}.glb"
             client.tool("blinder_export_asset", {"filepath": str(path), "profile": "gltf_glb", "qa_enabled": False})
-            check_glb(path)
+            check_glb(path, image)
             if attempt:
                 for profile, suffix in (("usd_ascii", "usda"), ("usd_standard", "usdc")):
                     usd = root / f"panel.{suffix}"

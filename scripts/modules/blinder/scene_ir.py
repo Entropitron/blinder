@@ -12,7 +12,6 @@ in-memory kernel and exports clean OpenUSD (`.usda`/`.usdc`/`.usdz`) and glTF 2.
 from __future__ import annotations
 
 import copy
-from array import array
 import hashlib
 import json
 import math
@@ -20,6 +19,7 @@ import os
 import struct
 import tempfile
 import uuid
+from array import array
 from typing import Any
 
 import blinder
@@ -1036,7 +1036,10 @@ def _validate_uv_layers(name, spec):
     names = set()
     for layer in layers:
         key = layer["name"]
-        if not key.strip() or "\0" in key or len(key.encode()) > _ATTR_NAME_MAX or key in names:
+        if (not key.strip() or "\0" in key or len(key.encode()) > _ATTR_NAME_MAX or key in names
+                or key.startswith((".", "skel:", _GROUP_ATTR_PREFIX))
+                or key in {"position", "material_index", "velocity", "crease_vert", "custom_normal",
+                           "sharp_face", "sharp_edge"}):
             raise ValueError(f"Mesh {name!r}: invalid or duplicate UV layer name {key!r}")
         names.add(key)
         if len(layer["uvs"]) != corners:
@@ -1073,7 +1076,6 @@ def _write_uv_layers(mesh, spec):
 def _snapshot_uv_layers(mesh, entry):
     """Record loop order and float32 values without rounding across texel boundaries."""
     if not mesh.uv_layers:
-        entry["auto_uv"] = False
         return
     entry.pop("uv_project", None)
     layers = []
@@ -1098,7 +1100,7 @@ def _apply_auto_uv(obj: blinder.types.Object, obj_def: dict[str, Any], *, scene_
     if obj.type != "MESH":
         return
     enabled = obj_def["auto_uv"] if "auto_uv" in obj_def else scene_auto_uv
-    if not enabled or obj_def.get("uvs") or obj_def.get("uv_project"):
+    if not enabled or obj_def.get("uvs") or obj_def.get("uv_layers") or obj_def.get("uv_project"):
         return
     if api.has_live_geometry_nodes(obj):
         counts = api.evaluated_mesh_counts(obj)
@@ -2201,6 +2203,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                 entry["shade_smooth"] = bool(obj.data.polygons[0].use_smooth)
             if entry.get("kind") == "mesh":
                 _snapshot_uv_layers(obj.data, entry)
+                if not obj.data.uv_layers and not api.has_live_geometry_nodes(obj):
+                    entry["auto_uv"] = False
                 if obj.data.shape_keys:
                     entry["morph_targets"] = shape_keys.extract_targets(obj.data)
                 surface = _extract_mesh_surface(obj.data)
