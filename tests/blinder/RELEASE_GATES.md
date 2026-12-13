@@ -604,6 +604,18 @@ two imported clips and loop continuity. Compare dynamic shaders and portable
 fallbacks with moving lights and cameras. Track palette drift and flicker;
 keep visual reviews separate from numeric validity.
 
+`rigging_test.py` pins only the end rings on a subdivided hose and
+checks harmonic weights along the full bend against a linear ramp.
+`usd_clips_test.py` gives two coincident but disconnected quad strips
+opposing constraints on the ends. Their edge lengths are 1, 2, 3
+and 4, so the expected right-joint weights are 0, 0.1, 0.3, 0.6 and
+1 on one sheet and their complements on the other. OpenUSD 26.08 and
+26.11 checked all 20 rows within 1e-5 on the relocated USDZ. Posed
+points at 0.5 and 1 second matched the GLB from the reloaded recipe
+to five decimal places. Omitting every lock on one strip prevented
+publication. This measures interpolation from explicit constraints,
+not discovery of joints from geometry.
+
 `courier_coat_test.py` also loads an experimental 44-triangle reduction
 of the 72-triangle tail alongside the original, each with its own rig.
 Four lining pins stayed within 2 mm through 49 walk samples, including
@@ -1110,6 +1122,15 @@ instance buffers and the same 36,864 triangles. The two transitions
 able to reuse a resident prototype went from 3.035 to 2.216 ms and
 4.886 to 3.781 ms median. No first-load saving is assumed. These are
 software measurements, not the hardware timings above.
+
+The matching RTX 5070 test at `1d49b353` used the same adapter and
+asset hashes for both modes. With sharing off then on, median load
+times at the two stops reusing the prototype were 2.596 → 2.326 ms
+and 4.806 → 4.213 ms. The corresponding p95 values were 2.768 → 2.825
+and 5.026 → 4.674 ms. The four-cell engine buffer delta fell from
+153,440 to 148,952 bytes with 12 → 3 mesh resources and 12 instance
+buffers. Viewport GPU median/p95 moved from 0.061/0.064 to 0.064/0.068
+ms. This is a loading and resource-sharing result, not faster drawing.
 
 `world_path_test.py` checks the GLB and cell JSON byte counts against
 the published file sizes for both cache scopes and after eviction.
