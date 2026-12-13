@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 52 suites outside
+checks the digest, unpacks to a path with spaces and runs 53 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -496,6 +496,21 @@ roughness and 100% diffuse coverage. A fixed-elevation ring around the
 flat normal was rejected rather than choosing between two plausible fits.
 These checks assume calibrated, isotropic dielectric reflections and
 do not verify a physical polarizer setup or the USD renderer response.
+
+`gloss_scan_test.py` varies roughness and both surface slopes over a
+32 × 32 synthetic swatch. The 896 unclipped texels had a maximum
+roughness error of 0.00406. A separate scalar GGX implementation read
+the 16-bit normal and ORM maps and predicted the withheld light with
+linear RGB MAE 0.00193, versus 0.05502 for uniform roughness 0.72.
+The clipped strip retained the fallback and was excluded from scoring.
+
+`scan_delivery_test.py --godot <godot> --usd-python <python>` checks
+both delivered formats. At light angles 5°, 35° and 70° from the normal,
+the two GLB finishes differed from their intended scalar controls by at
+most 0.00334 linear RGB MAE in Godot 4.8 Compatibility on llvmpipe.
+Swapping the controls at 5° gave errors of 0.294 and 0.504. OpenUSD
+26.08 and 26.11 resolved the relocated USDZ's bound Preview Surface,
+raw red roughness channel, six face-corner UVs and exact texture bytes.
 
 `leather_light_test.py` wraps one 40 mm tile around a cylinder. Under
 0°, 55° and 80° direct light in Cycles, mean linear luminance at the
