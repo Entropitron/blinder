@@ -648,6 +648,32 @@ Omit the option to keep transmission.
   Silhouettes cannot recover hidden concavities or determine physical scale.
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
+  On a raw mesh, use `uvs` for one `UVMap` or `uv_layers` for up to eight
+  ordered sets. For example, on a single triangle:
+
+  ```json
+  {"uv_layers":[
+    {"name":"Paint","active_render":true,"uvs":[[0,0],[1,0],[0,1]]},
+    {"name":"Lightmap","active":true,"uvs":[[0.1,0.1],[0.9,0.1],[0.1,0.9]]}
+  ]}
+  ```
+
+  Supply one pair per face corner (including repeated vertices), in face
+  order. Use distinct, non-reserved names up to 63 UTF-8 bytes. `active`
+  selects the editing layer and `active_render` selects the default shading
+  layer; each defaults to the first. Don't combine `uv_layers` with `uvs`
+  or `uv_project`. USD normally renames the render set `st`. Set
+  `options.rename_uvmaps` to `false` to retain valid USD identifiers.
+  Keep names distinct after USD identifier conversion.
+
+  Use `blinder_save_scene` with `{"filepath":"packed.blinder.json","freeze_uvs":true}`
+  on a live scene to hand off a packed atlas without rerunning projection
+  or lightmap packing. Keep the editable source separately: the saved copy
+  expands mesh primitives into explicit base meshes and can be much larger.
+  This captures base UVs, not evaluated modifier output or tangents. It
+  rejects explicit `spec`, imports, generators, live geometry nodes and
+  replayed booleans. Ordinary saves keep procedural lightmap instructions.
+
   Bind rigid parts or diffuse weights along connected edges. Set
   `max_influences` for the runtime. Add IK, aim and copy constraints,
   bake a pose and check joint targets with `blinder_inspect_motion`.
