@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
+from .runtime_metadata import transfer_usd_sidecar
 from .stage_edits import _existing_stage_path
 
 
@@ -137,6 +138,7 @@ def build(filepath, output_dir, samples_per_clip=24):
     folder = Path(tempfile.mkdtemp(prefix=".clips-", dir=output.parent))
     try:
         report = _write(source, folder, samples_per_clip)
+        report["runtime_sidecar"] = transfer_usd_sidecar(source, folder / "stage.usda")
         folder.rename(output)
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)

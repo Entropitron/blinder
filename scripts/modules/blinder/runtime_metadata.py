@@ -263,6 +263,26 @@ def verify(
     return report
 
 
+def transfer_usd_sidecar(source, destination):
+    """Rebind a verified runtime sidecar after a lossless USD layer edit.
+
+    Preserve inherited opinions. Re-annotating would put unnecessary local
+    overrides on the new stage. The digest covers the root file only.
+    """
+    if not os.path.lexists(default_sidecar_path(source)):
+        return False
+    original = verify(source)
+    if not original["ok"]:
+        raise RuntimeMetadataError(f"Invalid runtime sidecar: {original['errors']}")
+    path = _abspath(destination)
+    document = _sidecar_document(original["metadata"], _sha256(path), _kind(path))
+    embedded = _read_usd_embedded(path)
+    if not embedded or _compare_metadata(document, embedded):
+        raise RuntimeMetadataError("Derived stage does not preserve embedded runtime metadata")
+    _write_json_atomic(default_sidecar_path(path), document)
+    return True
+
+
 def _abspath(filepath: str | os.PathLike[str]) -> str:
     if isinstance(filepath, os.PathLike):
         filepath = os.fspath(filepath)
