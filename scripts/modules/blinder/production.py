@@ -242,6 +242,15 @@ TOOLS = {
          "samples_per_clip": {"type": "integer", "minimum": 1, "default": 24}},
         ("filepath", "output_dir"),
     ),
+    "blinder_package_usdz": Operation(
+        "usd_package.package_usdz",
+        "Pack an existing local USD, USDA or USDC stage, its layers, value clips and textures into "
+        "asset.usdz in a new output directory without flattening. Supply project_root if inputs "
+        "extend beyond the root layer's directory. Use trusted files: OpenUSD resolves dependencies "
+        "before the inclusion check. Runs the installed validators. Not an ARKit conversion.",
+        {"filepath": _STRING, "output_dir": _STRING, "project_root": _STRING},
+        ("filepath", "output_dir"),
+    ),
     "blinder_validate_stage": Operation(
         "stage_validation.validate_stage",
         "Run the installed OpenUSD validators on a USD/USDA/USDC/USDZ stage with payloads and current "
