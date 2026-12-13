@@ -47,6 +47,31 @@ def _skeleton(stage, path, joints):
     return skeleton, order
 
 
+def _fit(mesh, positions, transform, spec, order):
+    from pxr import Vt
+    from .rigging import _validate_locks
+    from .skin_fields import harmonic
+
+    limit = spec.get("max_influences", 4)
+    locks = spec["weight_locks"]
+    _validate_locks(locks, order, limit, len(positions))
+    counts = np.asarray(mesh.GetFaceVertexCountsAttr().Get() or [], dtype=np.int64)
+    corners = np.asarray(mesh.GetFaceVertexIndicesAttr().Get() or [], dtype=np.int32)
+    if (not len(counts) or np.min(counts) < 3 or counts.sum() != len(corners)
+            or np.min(corners) < 0 or np.max(corners) >= len(positions)
+            or mesh.GetHoleIndicesAttr().Get() or mesh.GetHoleIndicesAttr().GetNumTimeSamples()):
+        raise ValueError("Harmonic fitting needs valid polygon faces without subdivision holes")
+    ends = np.cumsum(counts)
+    following = np.roll(corners, -1)
+    following[ends - 1] = corners[ends - counts]
+    edges = np.unique(np.sort(np.column_stack((corners, following)), axis=1), axis=0)
+    # Only lengths matter; ignore translation to retain precision on large stages.
+    points = np.asarray(positions) @ np.asarray(transform)[:3, :3]
+    indices, weights = harmonic(points, edges, order, locks, limit)
+    return (False, indices.shape[1], Vt.IntArray.FromNumpy(indices.ravel()),
+            Vt.FloatArray.FromNumpy(weights.ravel()))
+
+
 def _influences(spec, count, order):
     rigid = "rigid_joint" in spec
     if rigid == ("weights" in spec):
@@ -130,7 +155,14 @@ def _attach(stage, root, skeleton, spec, order):
     transform, reset = UsdGeom.XformCache().ComputeRelativeTransform(prim, root.GetPrim())
     if reset or not np.isfinite(transform).all() or abs(transform.GetDeterminant()) <= 1e-12:
         raise ValueError(f"Expected an invertible transform relative to the rig root: {path}")
-    rigid, width, indices, weights = _influences(spec, count, order)
+    if "weight_locks" in spec:
+        if "weights" in spec or "rigid_joint" in spec:
+            raise ValueError("Use weight_locks instead of explicit weights or rigid_joint")
+        rigid, width, indices, weights = _fit(mesh, positions, transform, spec, order)
+    else:
+        if "max_influences" in spec:
+            raise ValueError("Use max_influences only with weight_locks")
+        rigid, width, indices, weights = _influences(spec, count, order)
     binding = UsdSkel.BindingAPI.Apply(prim)
     binding.CreateSkeletonRel().SetTargets([skeleton.GetPath()])
     binding.CreateGeomBindTransformAttr(transform)
