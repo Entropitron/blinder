@@ -606,6 +606,8 @@ jobs:
             tests/blinder/gltf_basisu_test.py:--consumers \
             tests/blinder/gltf_materials_test.py:--consumers \
             tests/blinder/gltf_extensions_test.py:--consumers \
+            tests/blinder/gltf_khronos_remaining_test.py:--consumers \
+            tests/blinder/gltf_vendor_archived_test.py:--consumers \
             tests/blinder/gltf_texture_transform_test.py:--consumers \
             tests/blinder/gltf_variants_test.py:--consumers \
             tests/blinder/gltf_optics_test.py:--consumers \

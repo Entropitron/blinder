@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Any
 
-from . import gltf_document, gltf_materials, gltf_optics, realtime, usd_author
+from . import gltf_document, gltf_extensions, gltf_materials, gltf_optics, realtime, usd_author
 from .scene_ir_schema import validate_instance
 
 
@@ -866,7 +866,10 @@ TOOLS = {
     "blinder_inspect_gltf": Operation(
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
-        "clips and revision hash. Page a section named in counts (e.g. meshes for accessor indices). "
+        "clips and revision hash. extension_report lists known Khronos, archived, and vendor extension "
+        "objects by location (root, asset, scene, node, mesh, primitive, material, texture, image, buffer, "
+        "bufferView, accessor, animation) with their key fields. extensionsUsed-only flags such as "
+        "GODOT_single_root are included. Page a section named in counts (e.g. meshes for accessor indices). "
         "lights pages the KHR_lights_punctual array. Data URIs are elided. resources=true hashes local "
         "buffer and image files. No scene import.",
         {"filepath": _STRING, "section": _STRING, "start": _INT, "limit": _INT, "resources": _BOOL},
@@ -933,7 +936,16 @@ TOOLS = {
         "set a KHR_materials_variants default, append variants for existing primitives, append a "
         "KHR_xmp_json_ld packet, or derive a flat unlit "
         "fallback from style_path on untextured "
-        "materials. Node flags and XMP packets are optional extensions: they are added to extensionsUsed "
+        "materials. Material extensions also merge KHR_materials_retroreflection "
+        "(retroreflectionFactor, retroreflectionRoughnessFactor, retroreflectionTexture) and archived "
+        "KHR_materials_pbrSpecularGlossiness factors and texture infos. extension_edits merges vendor "
+        "payloads at a documented attachment point and can mark one extension required. splats writes "
+        "KHR_gaussian_splatting on a POINTS primitive, including official and underscore splat attributes. "
+        "interactivity appends or edits KHR_interactivity graphs, declarations, nodes, variables, events, "
+        "types, and the selected graph index. migrate_xmp copies legacy KHR_xmp packets into "
+        "KHR_xmp_json_ld and retargets packet indices. Known extensions stay in place during strict edits, "
+        "including extensionsUsed, extensionsRequired, extra accessors, and bufferViews. "
+        "Node flags and XMP packets are optional extensions: they are added to extensionsUsed "
         "and left out of extensionsRequired. Cameras are merged by index and must match perspective or orthographic. Punctual lights "
         "are merged by index: point, directional and spot color, intensity, range and cone angles. "
         "Write a sibling in the original format. Keeps binary payloads and indices without scene conversion. "
@@ -1004,6 +1016,10 @@ TOOLS = {
          "cameras": {"type": "array", "items": gltf_optics.CAMERA},
          "lights": {"type": "array", "items": gltf_optics.LIGHT},
          "xmp": gltf_document.XMP,
+         "extension_edits": {"type": "array", "minItems": 1, "items": gltf_extensions.EDIT},
+         "splats": gltf_extensions.SPLATS,
+         "interactivity": gltf_extensions.INTERACTIVITY_EDIT,
+         "migrate_xmp": _BOOL,
         },
         ("filepath", "output", "expected_sha256"),
     ),
