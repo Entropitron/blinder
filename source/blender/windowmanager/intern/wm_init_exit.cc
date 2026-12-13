@@ -169,7 +169,7 @@ void WM_init_gpu_offscreen()
     wm_ghost_init_background();
   }
 
-  if (!GPU_backend_supported()) {
+  if (!GPU_backend_supported() || GPU_backend_get_type() == GPU_BACKEND_NONE) {
     return;
   }
 
