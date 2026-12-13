@@ -19,15 +19,19 @@ func check() -> void:
         return
     var scene := doc.generate_scene(state, 48.0, false, false)
     root.add_child(scene)
-    var mesh := scene.find_child("Grid", true, false) as MeshInstance3D
+    var meshes := scene.find_children("*", "MeshInstance3D", true, false)
     var player := scene.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
-    if not mesh or not player or mesh.get_blend_shape_count() != int(reference.targets):
+    if meshes.size() != 1 or not player:
+        quit(1)
+        return
+    var mesh := meshes[0] as MeshInstance3D
+    if not player.has_animation(mesh.name) or mesh.get_blend_shape_count() != int(reference.targets):
         quit(1)
         return
     var base := mesh.mesh.surface_get_arrays(0)
     var shapes := mesh.mesh.surface_get_blend_shape_arrays(0)
     var absolute: bool = mesh.mesh.get_blend_shape_mode() == Mesh.BLEND_SHAPE_MODE_NORMALIZED
-    player.play("Grid")
+    player.play(mesh.name)
     player.pause()
     var worst_m := 0.0
     var worst_deg := 0.0
