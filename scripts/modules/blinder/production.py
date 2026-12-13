@@ -820,6 +820,17 @@ TOOLS = {
          "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
         ("filepath", "node", "vertices", "seconds"), read_only=True,
     ),
+    "blinder_sample_usd_vertices": Operation(
+        "usd_projection.sample",
+        "Probe USD mesh point indices at stage time_codes (not seconds). Returns positions[time][vertex][xyz] "
+        "in request order in glTF world metres (Y up) for comparison with blinder_sample_gltf_vertices. "
+        "Includes point animation, UsdSkel blends, joints and ancestors, not subdivision or displacement. "
+        "Use an absolute mesh prim_path. Up to 16384 returned pairs and 4M evaluated point-poses.",
+        {"filepath": _STRING, "prim_path": _STRING,
+         "vertices": {"type": "array", "items": _INDEX, "minItems": 1, "maxItems": 1024},
+         "time_codes": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
+        ("filepath", "prim_path", "vertices", "time_codes"), read_only=True,
+    ),
     "blinder_compare_gltf_lod": Operation(
         "gltf_lod.compare",
         "Check two delivered glTF TRIANGLES primitives against max_distance in world metres (Y up). "
