@@ -258,12 +258,87 @@ def check_edit(client, root, source, archive, original):
     return edited
 
 
+def check_binding(client, root):
+    folder = root / "bind"
+    folder.mkdir()
+    source = folder / "prop.usda"
+    source.write_text("""#usda 1.0
+(
+    defaultPrim = "Asset"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+def Xform "Asset" {
+    double3 xformOp:translate = (10,20,0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    def Mesh "Strip" {
+        double3 xformOp:translate = (2,0,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(0,0,0),(1,0,0),(2,0,0),(2,1,0)]
+        int[] faceVertexCounts = [3,3]
+        int[] faceVertexIndices = [0,1,3,1,2,3]
+    }
+    def Mesh "Badge" {
+        double3 xformOp:translate = (4,0,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(0,0,0),(1,0,0),(0,1,0)]
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0,1,2]
+    }
+}
+""")
+    original = source.read_bytes()
+    layer = folder / "rig.usdc"
+    path = "/Asset/Rig"
+    base, tip = "Base", "Base/Tip"
+    joints = [{"joint": base, "translation": [1, 0, 0]}, {"joint": tip, "translation": [2, 0, 0]}]
+    rows = [[{"joint": j, "weight": w} for j, w in ((base, 1 - f), (tip, f)) if w] for f in (0, .25, 1, .75)]
+    strip = {"mesh_path": "/Asset/Strip", "weights": rows}
+    badge = {"mesh_path": "/Asset/Badge", "rigid_joint": tip}
+    request = {"filepath": str(source), "output_layer": str(layer), "skeleton_path": path,
+               "bindings": [strip, badge], "joints": joints}
+    tool = "blinder_bind_usd_skin"
+    for bad in ({"joints": joints[::-1]}, {"joints": [joints[0]] * 2},
+                {"bindings": [strip, strip]}, {"bindings": [strip, dict(badge, rigid_joint="Tip")]},
+                {"bindings": [dict(strip, weights=rows[:-1])]},
+                {"bindings": [dict(strip, weights=rows[:3] + [rows[1][:1]])]},
+                {"bindings": [dict(strip, weights=rows[:3] + [[{"joint": tip, "weight": .5}] * 2])]}):
+        result = client.call("tools/call", {"name": tool, "arguments": dict(request, **bad)})["result"]
+        assert result["isError"] and not layer.exists(), result
+    result = client.tool(tool, request)[0]
+    assert result["joints"] == [base, tip] and source.read_bytes() == original
+    assert [b["influences_per_point"] for b in result["bindings"]] == [2, 1]
+    action = path + "/Curl"
+    take = folder / "curl.usda"
+    client.tool("blinder_edit_usd_motion", {
+        "filepath": str(layer), "output_layer": str(take), "time_range": [0, 2],
+        "new_takes": [{"skeleton_path": path, "animation_path": action}],
+        "edits": [{"animation_path": action, "time": 2, "joint": base, "translation": [1, 2, 0]},
+                  {"animation_path": action, "time": 2, "joint": tip,
+                   "rotation_xyzw": [0, 0, math.sqrt(.5), math.sqrt(.5)]}],
+    })
+    output = root / "bound"
+    client.tool("blinder_package_usdz", {"filepath": str(take), "output_dir": str(output)})
+    archive = output.rename(root / "moved rig") / "asset.usdz"
+    folder.rename(root / "unavailable")
+    for mesh, vertices, expected in ((strip, [0, 2, 3], [[12, 22, 0], [13, 23, 0], [12.5, 23, 0]]),
+                                     (badge, [0], [[13, 23, 0]])):
+        result = client.tool("blinder_sample_usd_vertices", {
+            "filepath": str(archive), "prim_path": mesh["mesh_path"], "vertices": vertices, "time_codes": [2],
+        })[0]
+        assert all(math.dist(a, b) < 1e-5 for a, b in zip(result["positions"][0], expected, strict=True)), result
+    return archive
+
+
 def exercise(args, root):
     client = McpClient(args.binary, "--no-python")
     (root / "moved").mkdir()
     (root / "originals").mkdir()
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        bound = check_binding(client, root)
         check_errors(client, root)
         points = root / "cache.usda"
         points.write_text(POINTS)
@@ -299,6 +374,7 @@ def exercise(args, root):
     finally:
         client.close()
     for reader in args.usd_python:
+        subprocess.run([reader, HERE / "consumers/usd_bind.py", bound], check=True, timeout=60)
         subprocess.run([reader, HERE / "consumers/usd_motion.py", archive, edited], check=True, timeout=60)
         for test, src, moved in (("geometry", points, cache), ("skin", package, coat), ("skin", package, archive)):
             subprocess.run([reader, HERE / f"consumers/usd_clip_{test}.py", root / "originals" / src.name, moved],
