@@ -198,6 +198,8 @@ CHECKS = (
           "read create write preserve playback", {}, feature="usd.package"),
     Check("usd_clips", "USDZ: 38 skinned points across 97 poses in loose, packaged and payload-mounted clips",
           "read playback", {}, feature="usd.SkelRoot"),
+    Check("usd_clips", "USDZ: replace stale SkelRoot extents and bound edited coat, eyes and a rigid attachment",
+          "edit write playback", {"usd-core": "read playback"}, feature="usd.SkelRoot"),
     Check("usd_clips", "USD: named joint and expression edits over clips, local channels and relocated animation",
           "read inspect edit write playback", {"usd-core": "playback"}, feature="usd.SkelAnimation"),
     *(Check("usd_clips", "USDZ: rig translated meshes with two joints, weighted points and a rigid attachment",
