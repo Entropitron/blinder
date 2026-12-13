@@ -1591,7 +1591,7 @@ def _recipe_revision(spec: dict[str, Any]) -> str:
     return _sha256_bytes(json.dumps(spec, sort_keys=True, separators=(",", ":")).encode())
 
 
-def revise_motion(*, tracks=None, components=None, expected_revision=None, preview=False):
+def revise_motion(*, tracks=None, components=None, expected_revision=None, preview=False, surface_lock=None):
     """Replace authored transform tracks and related runtime events as a single edit."""
     from . import animation
 
@@ -1652,10 +1652,13 @@ def revise_motion(*, tracks=None, components=None, expected_revision=None, previ
         spec["runtime"] = _normalize_metadata(runtime)
     report = {"before": before, "revision": _recipe_revision(spec), "preview": preview,
               "tracks": sorted(changes), "objects": sorted(affected), "runtime_ids": sorted(changed_ids)}
-    if preview or report["revision"] == before:
+    if surface_lock is None and (preview or report["revision"] == before):
         return report
-    if expected_revision is None:
+    if not preview and expected_revision is None:
         raise ValueError("Preview first and pass before as expected_revision")
+    if surface_lock is not None:
+        from . import surface_anchor
+        baseline = surface_anchor.lock_samples(surface_lock["anchors"], surface_lock["frames"])
 
     # Build actions on unlinked objects: no partial key insertions in the
     # accepted actions, even when a provider supplied a bad second track.
@@ -1663,6 +1666,7 @@ def revise_motion(*, tracks=None, components=None, expected_revision=None, previ
     frame, subframe = scene.frame_current, scene.frame_subframe
     staged = {}
     previous = {}
+    accepted = False
     try:
         for name, (_, track) in changes.items():
             temp = blinder.data.objects.new(".motion_revision", None)
@@ -1682,17 +1686,27 @@ def revise_motion(*, tracks=None, components=None, expected_revision=None, previ
         scene[_SCENE_IR_PROP] = json.dumps(spec)
         if changes:
             scene.frame_set(frame, subframe=subframe)
-    except BaseException:
-        scene[_SCENE_IR_PROP] = original
-        for data, action, slot in previous.values():
-            data.action = action
-            data.action_slot = slot
-        for action in staged.values():
-            if not action.users:
-                blinder.data.actions.remove(action)
-        if previous:
-            scene.frame_set(frame, subframe=subframe)
-        raise
+        if surface_lock is not None:
+            check = surface_anchor.check_lock(baseline, **surface_lock)
+            report["surface_lock"] = check
+            if not preview and not check["ok"]:
+                raise ValueError(f"Surface lock exceeded; motion not applied: {check['first_violation']}")
+        accepted = not preview
+    finally:
+        # A protected preview must evaluate the actual staged actions, including
+        # constraints and moving descendants. Discard it just like a failed edit.
+        if not accepted:
+            scene[_SCENE_IR_PROP] = original
+            for data, action, slot in previous.values():
+                data.action = action
+                data.action_slot = slot
+            for action in staged.values():
+                if not action.users:
+                    blinder.data.actions.remove(action)
+            if previous:
+                scene.frame_set(frame, subframe=subframe)
+    if preview:
+        return report
     for name, (_, old_action, _) in previous.items():
         label = old_action.name
         if not old_action.users:

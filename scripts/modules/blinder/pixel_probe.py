@@ -3,11 +3,17 @@
 
 """Trace image-space feedback to the current evaluated surface and stored recipe."""
 
+import hashlib
+import secrets
+import struct
+
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
 import blinder
 from . import api, scene_ir, spatial
+
+_SESSION = secrets.token_hex(16)
 
 
 def _rays(matrix, pixels, direction):
@@ -35,12 +41,26 @@ def _rays(matrix, pixels, direction):
     return origins, np.broadcast_to(axis, origins.shape)
 
 
-def _hit(obj, points, triangle, position, normal):
+def _topology(mesh):
+    """Hash polygon boundaries and ordered vertex references, not animated positions."""
+    digest = hashlib.sha256(struct.pack("<III", len(mesh.vertices), len(mesh.polygons), len(mesh.loops)))
+    for collection, key in ((mesh.polygons, "loop_start"), (mesh.loops, "vertex_index")):
+        indices = np.empty(len(collection), dtype=np.int32)
+        collection.foreach_get(key, indices)
+        digest.update(indices.astype("<i4", copy=False))
+    return digest.hexdigest()
+
+
+def _scope(source, scene_id):
+    # Names are not identity. Without a recipe ID, a replacement with the
+    # same name and connectivity must not inherit an old observation.
+    if scene_id and source.get(scene_ir._RUNTIME_ID):
+        return "scene:" + scene_id
+    return f"session:{_SESSION}:{source.session_uid}"
+
+
+def _surface(obj, triangle, position, normal, bary):
     mesh = obj.data
-    vertices = list(triangle.vertices)
-    a, b, c = points[vertices]
-    u, v = np.linalg.lstsq(np.column_stack((b - a, c - a)), np.asarray(position) - a, rcond=None)[0]
-    bary = np.array([1 - u - v, u, v])
     uv_layer = mesh.uv_layers.active
     uv = None
     if uv_layer is not None:
@@ -50,11 +70,25 @@ def _hit(obj, points, triangle, position, normal):
     material = obj.material_slots[slot].material if slot < len(obj.material_slots) else None
     return {
         "object": obj.name, "id": obj.original.get(scene_ir._RUNTIME_ID),
-        "location": list(position), "normal": list(normal), "face": face.index,
-        "vertices": vertices, "barycentric": bary.tolist(),
+        "location": list(map(float, position)), "normal": list(map(float, normal)), "face": face.index,
+        "vertices": list(triangle.vertices), "barycentric": bary.tolist(),
         "uv": uv, "uv_layer": uv_layer.name if uv_layer else None,
         "material": material.name if material else None, "material_slot": slot,
     }
+
+
+def _hit(obj, points, triangle, position, normal, topology, scene_id):
+    a, b, c = points[list(triangle.vertices)]
+    u, v = np.linalg.lstsq(np.column_stack((b - a, c - a)), np.asarray(position) - a, rcond=None)[0]
+    # BVH intersections are float32 and can stray just outside an edge.
+    bary = np.clip([1 - u - v, u, v], 0, 1)
+    hit = _surface(obj, triangle, position, normal, bary / bary.sum())
+    hit["anchor"] = {
+        "version": 1, "scope": _scope(obj.original, scene_id), "topology": topology,
+        "triangle": triangle.index, "loops": list(triangle.loops),
+        **{key: hit[key] for key in ("object", "id", "face", "vertices", "barycentric")},
+    }
+    return hit
 
 
 def _world_triangles(obj):
@@ -68,15 +102,11 @@ def _world_triangles(obj):
     return points, triangles
 
 
-def probe(pixels, projection, *, targets=None, direction=None):
+def _cast(origins, rays, parallel, targets, *, scene_id=None, depth_only=False):
     """Build one world-space triangle BVH per target, reused by every query."""
-    if not 1 <= len(pixels) <= 256:
-        raise ValueError("Supply 1–256 pixels")
-    origins, rays = _rays(projection, pixels, direction)
-    api.sync()
     graph = blinder.context.evaluated_depsgraph_get()
-    hits = [None] * len(pixels)
-    distances = np.full(len(pixels), np.inf)
+    hits = [None] * len(rays)
+    distances = np.full(len(rays), np.inf)
     for source in spatial._resolve_mesh_targets(targets):
         obj = source.evaluated_get(graph)
         mesh = obj.data
@@ -86,14 +116,29 @@ def probe(pixels, projection, *, targets=None, direction=None):
         bvh = BVHTree.FromPolygons(points, triangles, all_triangles=True)
         # For parallel rays start just outside each mesh and compare hits
         # using one common signed coordinate, not their local ray distances.
-        start = 0 if direction is None else np.min(points @ rays[0]) - 1
+        start = np.min(points @ rays[0]) - 1 if parallel else 0
+        topology = None
         for i, (origin, ray) in enumerate(zip(origins, rays)):
             pos, normal, index, distance = bvh.ray_cast(origin + start * ray, ray)
             if pos is not None and distance + start < distances[i]:
                 distances[i] = distance + start
-                hits[i] = _hit(obj, points, mesh.loop_triangles[index], pos, normal)
+                if depth_only:
+                    hits[i] = obj.name
+                else:
+                    if topology is None:
+                        topology = _topology(mesh)
+                    hits[i] = _hit(obj, points, mesh.loop_triangles[index], pos, normal, topology, scene_id)
+    return hits, distances
 
+
+def probe(pixels, projection, *, targets=None, direction=None):
+    if not 1 <= len(pixels) <= 256:
+        raise ValueError("Supply 1–256 pixels")
+    origins, rays = _rays(projection, pixels, direction)
+    api.sync()
     recipe = scene_ir._stored_scene_ir()
+    scene_id = (recipe or {}).get("runtime", {}).get("scene", {}).get("id")
+    hits, _ = _cast(origins, rays, direction is not None, targets, scene_id=scene_id)
     if recipe:
         ids = {node["id"]: node["name"] for node in recipe.get("runtime", {}).get("nodes", [])}
         objects = {o["name"]: (i, o) for i, o in enumerate(recipe["objects"])}
@@ -112,7 +157,7 @@ def probe(pixels, projection, *, targets=None, direction=None):
                 hit["finish"] = {"pointer": f"/materials/{key}", "layers": sorted(definition),
                                  "pbr_channels": sorted(definition.get("pbr", {}))}
     return {
-        "hits": hits, "frame": blinder.context.scene.frame_current,
+        "hits": hits, "frame": blinder.context.scene.frame_current + blinder.context.scene.frame_subframe,
         "revision": scene_ir._recipe_revision(recipe) if recipe else None,
         "limitations": "Nearest geometric surface among target meshes, ignoring transparency and instances. "
                        "Indices describe this evaluated frame, not source topology. Pointers reference the "

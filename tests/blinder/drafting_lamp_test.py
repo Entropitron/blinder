@@ -31,6 +31,7 @@ def publish(binary, root, *, installed=False):
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         client.tool("blinder_load_scene", {"filepath": str(recipe)})
+        check_wrist(client)
         args = {"profile": "gltf_game", "clips": CLIPS}
         for invalid in ({"profile": "usd_ascii"}, {"clips": CLIPS * 2},
                         {"clips": [dict(CLIPS[0], frame_start=0)]}, {"options": {"export_animations": False}}):
@@ -128,6 +129,32 @@ def expected(frame):
         y += length * math.cos(math.radians(angle))
         points[name] = [x * math.cos(yaw), y, -x * math.sin(yaw)]
     return points
+
+
+def check_wrist(client):
+    """Compare a point on the enamel, not a pivot, against the physical linkage."""
+    def marker(frame):
+        x, z, neg_y = expected(frame)["Wrist"]
+        reach = (1 - math.cos(math.tau * (frame - 1) / 48)) / 2
+        yaw, tilt = math.radians(18 * reach), math.radians(-49 + 39 * reach)
+        # A point 10 mm along the casing and 48 mm below the wrist axle.
+        dx = .010 * math.cos(tilt) - .048 * math.sin(tilt)
+        return [x + dx * math.cos(yaw) + .083 * math.sin(yaw),
+                -neg_y + dx * math.sin(yaw) - .083 * math.cos(yaw),
+                z - .010 * math.sin(tilt) - .048 * math.cos(tilt)]
+
+    x, _, z = marker(1)
+    view = {"projection": [[1000, 0, 0, 256], [0, 0, -1000, 512], [0, 0, 0, 1]], "direction": [0, 1, 0]}
+    probe, _ = client.tool("blinder_probe_pixels", {**view, "pixels": [[256 + 1000*x, 512 - 1000*z]]})
+    hit, = probe["hits"]
+    assert hit["id"] == "kestrel.wrist" and hit["material"] == "Lagoon", hit
+    track, _ = client.tool("blinder_track_anchors", {**view, "anchors": [hit["anchor"]], "frames": list(range(1, 50))})
+    assert len(track["samples"]) == 49
+    for frame, sample in enumerate(track["samples"], 1):
+        point, = sample["points"]
+        assert point["status"] == "ok" and point["visibility"] == "visible", sample
+        assert math.dist(point["location"], marker(frame)) < 1e-6, sample
+        assert math.dist(point["uv"], hit["uv"]) < 1e-6, sample
 
 
 def check(binary, root, consumers=False, godot=None):
