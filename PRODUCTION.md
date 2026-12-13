@@ -718,9 +718,11 @@ Omit the option to keep transmission.
   This projects visible default/render polygon meshes, including native
   scene instances, after applying transforms, stage units and up axis.
   Supply `usd_time_code` in stage time codes (not seconds) to sample
-  transform and point animation. Omitting it requests USD default values,
-  not the first key. Bake skinned meshes and blend shapes to points,
-  tessellate subdivision surfaces and expand point instancers first.
+  transform and point animation, or UsdSkel meshes under a `SkelRoot`.
+  The tool resolves blend channels in mesh order and applies them before
+  joint skinning at the requested time, without baking into the stage.
+  Omitting time requests USD default values, not the first key.
+  Tessellate subdivision surfaces and expand point instancers first.
   The same triangle limit applies; each face may have up to 4096 corners.
   Material opacity and displacement are not evaluated.
   Silhouettes cannot recover hidden concavities or determine physical scale.
@@ -1734,6 +1736,28 @@ Request at most 1,024 rows, 256 times and 16,384 row-time pairs per call.
 For a large hierarchy or many animated channels, split the times or the
 selection further. Vertex probes automatically resolve the selected
 primitive's Draco stream. GPU-instanced skins aren't supported by this path.
+
+For USD use `blinder_sample_usd_vertices` with an absolute composed mesh
+path and indices into `points`. For example, on Sable's weighted coat:
+
+```json
+{
+  "filepath": "/work/usd/asset.usdz",
+  "prim_path": "/root/SableCoat/CoatTail/CoatTail_Mesh",
+  "vertices": [0, 17, 37],
+  "time_codes": [1, 6.5, 19, 30.5, 43.5]
+}
+```
+
+The result uses the **same Y-up world metres** and request order as the
+glTF probe, even on Z-up stages. It evaluates the control points before
+subdivision, regardless of mesh visibility. Use `time_codes_per_second`
+and the clip start to align times: here Walk starts at 1 and Wave at 25,
+so code 30.5 is `(30.5 - 25) / 24` seconds into Wave. Do not assume
+matching vertex indices across files: seams can split one USD point into
+several glTF rows. Establish correspondence once at rest and reuse it.
+The same request limits apply, plus four million evaluated mesh points
+summed over all requested times. Split long clips into smaller requests.
 
 ### Instance repeated meshes
 

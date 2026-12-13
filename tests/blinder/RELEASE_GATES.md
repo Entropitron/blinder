@@ -301,6 +301,14 @@ material splits, competing sheets and reversed winding.
 
 ### Reference projection
 
+`fit_occlusion_test.py` checks the projected pixels of a hand-authored
+USD panel rotating 90° while translating in joint space via a blend shape.
+The mesh inherits the skeleton and uses only the second animation channel.
+The opening, halfway and closing masks matched the analytic projection
+exactly. The midpoint tests joint interpolation rather than interpolating
+the two deformed point arrays. Missing targets and invalid joint indices
+must fail without writing a mask.
+
 `reference_project_test.py --godot <godot>` separates a UV chart's
 footprint from its observed half. Compositing keeps the authored fallback
 on the unseen half. On a uniform 16-texel chart in a 32 × 32 GLB texture,
@@ -707,6 +715,12 @@ animated wool. Across 49 frames, all 74 render vertices matched 38
 OpenUSD points within 0.00021 mm in 26.08 and 26.11, using fixed
 first-frame correspondence. The largest vertex displacement was 80.49 mm;
 the distance between tip and yoke centers changed by 2.43 mm.
+
+Direct USDZ and GLB probes at 48 Hz (97 distinct poses, including half
+frames) agreed within 0.00063 mm on the same coat. The correspondence
+was fixed at the start of Walk and kept through Wave. Cropped side views
+at stage codes 1, 6.5, 19, 30.5 and 43.5 matched pixel for pixel at
+448 × 640. Comparing code 1 to the GLB pose at code 19 gave IoU 0.692.
 
 Add `--godot <godot>` to bake the imported skeleton at all 50 clip
 samples, counting the shared endpoint twice. Godot 4.8 drew 4,916
