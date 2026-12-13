@@ -104,7 +104,9 @@ def session(binary):
 
 def refused(client, arguments, path):
     reply = client.call("tools/call", {"name": "blinder_derive_rigid_lod", "arguments": arguments})
-    assert reply["result"]["isError"] and not path.exists(), reply["result"]["content"][0]["text"]
+    text = reply["result"]["content"][0]["text"]
+    assert reply["result"]["isError"] and not path.exists(), text
+    return text
 
 
 def main():
@@ -237,13 +239,52 @@ def main():
             client.tool("blinder_load_scene", {"filepath": str(edged)})
             refused(client, {**request, "filepath": str(edged), "output": str(root / "edged-low.blinder.json"),
                              "parts": [parts[0]]}, root / "edged-low.blinder.json")
+            layered = json.loads(original)
+            panel_src = layered["objects"][1]
+            atlas = panel_src.pop("uvs")
+            panel_src["uv_layers"] = [
+                {"name": "Atlas", "uvs": atlas, "active_render": True},
+                {"name": "Light", "uvs": [[u + 1, v + 2] for u, v in atlas], "active": True},
+            ]
+            layer_path = root / "layers.blinder.json"
+            layer_low = root / "layers-low.blinder.json"
+            layer_path.write_text(json.dumps(layered))
+            client.tool("blinder_load_scene", {"filepath": str(layer_path)})
+            layer_report, _ = client.tool("blinder_derive_rigid_lod", {
+                **request, "filepath": str(layer_path), "output": str(layer_low), "parts": [parts[0]],
+            })
+            assert layer_report["parts"][0]["shrunk"]
+            reduced_panel = by_name(json.loads(layer_low.read_text()))["Panel"]
+            assert "uvs" not in reduced_panel
+            kept_layers = reduced_panel["uv_layers"]
+            assert [item["name"] for item in kept_layers] == ["Atlas", "Light"]
+            assert kept_layers[0].get("active", False) is False and kept_layers[0]["active_render"] is True
+            assert kept_layers[1]["active"] is True and kept_layers[1].get("active_render", False) is False
+            assert all(len(item["uvs"]) == 3 * len(reduced_panel["faces"]) for item in kept_layers)
+            assert any(abs(u - 0.125) < 1e-6 and abs(v - 0.375) < 1e-6 for u, v in kept_layers[0]["uvs"])
+            assert any(abs(u - 1.125) < 1e-6 and abs(v - 2.375) < 1e-6 for u, v in kept_layers[1]["uvs"])
+            editor = McpClient(args.binary)
+            try:
+                editor.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+                editor.tool("blinder_load_scene", {"filepath": str(layer_path)})
+                editor.tool("blinder_run_python", {"code":
+                    "blinder.data.objects['Panel'].data.uv_layers['Atlas'].data[0].uv = (9.0, 9.0)\n"
+                    "result = 'shifted'\n"})
+                stale_out = root / "layers-stale.blinder.json"
+                text = refused(editor, {**request, "filepath": str(layer_path), "output": str(stale_out),
+                                        "parts": [parts[0]]}, stale_out)
+                assert "UV" in text, text
+            finally:
+                editor.close()
             short = json.loads(original)
             short["objects"][1]["uvs"] = [[0, 0]]
             uv_path = root / "short-uv.blinder.json"
             uv_path.write_text(json.dumps(short))
-            client.tool("blinder_load_scene", {"filepath": str(uv_path)})
-            refused(client, {**request, "filepath": str(uv_path), "output": str(root / "short-low.blinder.json"),
-                             "parts": [parts[0]]}, root / "short-low.blinder.json")
+            reply = client.call("tools/call", {"name": "blinder_load_scene",
+                                               "arguments": {"filepath": str(uv_path)}})
+            text = reply["result"]["content"][0]["text"]
+            assert reply["result"]["isError"] and "UV" in text, text
+            assert not (root / "short-low.blinder.json").exists()
         finally:
             client.close()
         print("RIGID_LOD_OK")
