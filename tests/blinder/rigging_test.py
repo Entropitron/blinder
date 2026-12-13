@@ -414,6 +414,23 @@ for invalid in (locks[:1], [locks[1], locks[1]], [{"vertices": [1], "weights": {
 blinder.bind_skinned(hose, "Spine", method="diffusion", max_influences=1)
 assert all(len(v.groups) == 1 and v.groups[0].weight == 1 for v in mesh.vertices)
 
+# Fixed end rings on an open strip of the cylinder yield a linear field.
+ends = [{"vertices": [v.index for v in mesh.vertices if sign * v.co.z > .99], "weights": {name: 1}}
+        for sign, name in ((-1, "Lower"), (1, "Upper"))]
+blinder.bind_skinned(hose, "Spine", method="harmonic", weight_locks=ends, max_influences=2)
+field = rows()
+for v, row in zip(mesh.vertices, field):
+    assert abs(row.get("Upper", 0) - (v.co.z + 1) / 2) < 1e-5, (v.co.z, row)
+binding = normalize_rigs(extract_rigs())[0]["bindings"][0]
+assert binding["method"] == "harmonic" and binding["weight_locks"] == ends
+for settings in ({}, {"weight_locks": ends, "falloff": 2}):
+    try:
+        blinder.bind_skinned(hose, "Spine", method="harmonic", **settings)
+    except ValueError:
+        assert rows() == field
+    else:
+        raise AssertionError(settings)
+
 print(MARKER + json.dumps({
     "ok": True,
     "err90_upper": err90_upper,
@@ -553,6 +570,13 @@ def test_mcp_rig_tool(blinder_bin: str) -> None:
             "weight_locks": [{"vertices": [0, 1], "weights": {"Link": 1}}],
         })
         assert rebound["method"] == "diffusion" and rebound["locked_vertices"] == 2
+        fitted = client.tool("blinder_rig", {
+            "action": "bind_skinned", "mesh": "LinkMesh", "armature": "McpArm",
+            "method": "harmonic", "max_influences": 2,
+            "weight_locks": [{"vertices": [0], "weights": {"Link": 1}},
+                             {"vertices": [1], "weights": {"Base": 1}}],
+        })
+        assert fitted["method"] == "harmonic" and fitted["locked_vertices"] == 2
         assert client.close() == 0
         print(f"[PASS] test_mcp_rig_tool ({time.monotonic() - start:.3f}s): Link posed to 90 degrees")
     finally:

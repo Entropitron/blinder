@@ -101,7 +101,7 @@ def _tracks(asset, animation, seconds, hierarchy, node):
         if not match:
             continue
         target = int(match[1])
-        if match[2] == "weights":
+        if match[2] == "weights" and node is not None:
             if target != node:
                 continue
         elif target not in hierarchy:
@@ -155,6 +155,65 @@ def _morph(asset, mesh, prim, node, tracks, vertices, count, samples):
     return points
 
 
+def _skin_matrices(world, leaves, inverse, rows, slots, weights, count, samples):
+    # Joint matrices already include the world transform. Applying the
+    # mesh node a second time would double-transform a shared parent.
+    palette = np.stack([world[i] for i in leaves], axis=1) @ inverse
+    blended = np.zeros((count, samples, 3, 4))
+    np.add.at(blended, rows, palette[:, slots, :3].swapaxes(0, 1) * weights[:, None, None, None])
+    return blended.swapaxes(0, 1)
+
+
+def scene_poses(asset, roots, animation, times):
+    """Decode scene channels once for the requested times, then yield one pose at a time."""
+    nodes = {}
+    pending = list(roots)
+    while pending:
+        index = pending.pop()
+        obj = item(asset.doc, "nodes", index)
+        if index in nodes:
+            raise ValueError("Repeated or cyclic node in the glTF scene")
+        nodes[index] = obj
+        pending.extend(obj.get("children", []))
+    hierarchy = _hierarchy(asset.doc, nodes, len(times))
+    if hierarchy.keys() != nodes.keys():
+        raise ValueError("Scene root has a parent outside the scene")
+    tracks = _tracks(asset, animation, times, hierarchy, None)
+    world = _world(asset.doc, hierarchy, tracks, len(times))
+    for i in range(len(times)):
+        yield ({key: values[i:i + 1] for key, values in tracks.items()},
+               {index: values[i:i + 1] for index, values in world.items()})
+
+
+def posed_points(asset, pose, node, primitive, count):
+    """Morph before skinning; rigid primitives keep their node transform separate."""
+    from .worker import check_request_timeout
+
+    tracks, world = pose
+    obj = asset.doc["nodes"][node]
+    skin = item(asset.doc, "skins", obj["skin"]) if "skin" in obj else None
+    mesh = item(asset.doc, "meshes", obj["mesh"])
+    if skin is None and not primitive.get("targets"):
+        return asset.accessor(primitive["attributes"]["POSITION"], primitive).read(0, count)
+    sets = sum(name.startswith("JOINTS_") for name in primitive["attributes"])
+    block = min(16384, 65536 // max(1, sets), 262144 // max(1, len(primitive.get("targets", []))))
+    if not block:
+        raise ValueError("Too many influences or morph targets")
+    result = np.empty((count, 3))
+    for start in range(0, count, block):
+        check_request_timeout()
+        vertices = np.arange(start, min(start + block, count))
+        points = _morph(asset, mesh, primitive, node, tracks, vertices, count, 1)[0]
+        if skin is not None:
+            bindings = _influences(asset, skin, primitive, vertices, count)
+            if any(joint not in world for joint in bindings[0]):
+                raise ValueError("Skin joint outside the selected scene")
+            matrices = _skin_matrices(world, *bindings, len(vertices), 1)[0]
+            points = (matrices[..., :3] @ points[..., None])[..., 0] + matrices[..., 3]
+        result[start:start + block] = points
+    return result
+
+
 def sample(filepath, node, vertices, seconds, *, primitive=0, animation=None, instance=None):
     """Probe POSITION rows, not indices in the triangle stream. Output is [time, vertex, xyz]."""
     samples = len(seconds)
@@ -186,12 +245,7 @@ def sample(filepath, node, vertices, seconds, *, primitive=0, animation=None, in
         world = _world(doc, hierarchy, tracks, samples)
         points = _morph(asset, mesh, prim, node, tracks, vertices, count, samples)
         if "skin" in obj:
-            # Joint matrices already include the world transform. Applying
-            # the mesh node again would double-transform a shared parent.
-            palette = np.stack([world[i] for i in leaves], axis=1) @ inverse
-            blended = np.zeros((len(vertices), samples, 3, 4))
-            np.add.at(blended, rows, palette[:, slots, :3].swapaxes(0, 1) * weights[:, None, None, None])
-            matrices = blended.swapaxes(0, 1)
+            matrices = _skin_matrices(world, leaves, inverse, rows, slots, weights, len(vertices), samples)
         else:
             transform = world[node]
             if copies is not None:

@@ -145,35 +145,39 @@ def joint_gap(left, right):
     return worst
 
 
-source, output = map(open_stage, sys.argv[1:3])
-channels = varying(source)
-assert {p.name for p in channels} == {"rotations", "translations", "blendShapeWeights"}
-assert channels == varying(output)
-assert_source(source, channels)
-assert_clips(output, channels)
-before, after = View(source), View(output)
-assert len(before.meshes) == 2 and len(before.skels) == 2
-assert sorted(before.meshes) == sorted(after.meshes)
-assert sorted(before.skels) == sorted(after.skels)
-for path in before.skels:
-    order = [str(joint) for joint in before.skels[path].GetJointOrder()]
-    assert order == [str(joint) for joint in after.skels[path].GetJointOrder()] and order
-times = sorted(set(authored(source)).union(authored(output)))
-assert times == [1 + i / 2 for i in range(97)]
-point_error = joint_error = travel = 0
-rest = {path: before.points(path, times[0]) for path in before.meshes}
-for time in times:
-    for path in before.meshes:
-        posed = before.points(path, time)
-        point_error = max(point_error, gap(posed, after.points(path, time)))
-        travel = max(travel, gap(rest[path], posed))
+def compare(source, output):
+    channels = varying(source)
+    assert {p.name for p in channels} == {"rotations", "translations", "blendShapeWeights"}
+    assert channels == varying(output)
+    assert_source(source, channels)
+    assert_clips(output, channels)
+    before, after = View(source), View(output)
+    assert len(before.meshes) == 2 and len(before.skels) == 2
+    assert sorted(before.meshes) == sorted(after.meshes)
+    assert sorted(before.skels) == sorted(after.skels)
     for path in before.skels:
-        joint_error = max(joint_error, joint_gap(before.joints(path, time), after.joints(path, time)))
-assert point_error < TOLERANCE and joint_error < TOLERANCE, (point_error, joint_error)
-assert travel > 1e-3, travel
-joints = sum(len(query.GetJointOrder()) for query in before.skels.values())
-print(
-    f"usd clip skin: {len(before.meshes)} meshes, {joints} joints, {len(times)} times, "
-    f"{len(channels)} clip channels; max point error (mm) {point_error * 1000:.6f}; "
-    f"max joint translation (m) or basis error {joint_error:.3g}; travel (mm) {travel * 1000:.2f}"
-)
+        order = [str(joint) for joint in before.skels[path].GetJointOrder()]
+        assert order == [str(joint) for joint in after.skels[path].GetJointOrder()] and order
+    times = sorted(set(authored(source)).union(authored(output)))
+    assert times == [1 + i / 2 for i in range(97)]
+    point_error = joint_error = travel = 0
+    rest = {path: before.points(path, times[0]) for path in before.meshes}
+    for time in times:
+        for path in before.meshes:
+            posed = before.points(path, time)
+            point_error = max(point_error, gap(posed, after.points(path, time)))
+            travel = max(travel, gap(rest[path], posed))
+        for path in before.skels:
+            joint_error = max(joint_error, joint_gap(before.joints(path, time), after.joints(path, time)))
+    assert point_error < TOLERANCE and joint_error < TOLERANCE, (point_error, joint_error)
+    assert travel > 1e-3, travel
+    joints = sum(len(query.GetJointOrder()) for query in before.skels.values())
+    print(
+        f"usd clip skin: {len(before.meshes)} meshes, {joints} joints, {len(times)} times, "
+        f"{len(channels)} clip channels; max point error (mm) {point_error * 1000:.6f}; "
+        f"max joint translation (m) or basis error {joint_error:.3g}; travel (mm) {travel * 1000:.2f}"
+    )
+
+
+if __name__ == "__main__":
+    compare(*map(open_stage, sys.argv[1:3]))

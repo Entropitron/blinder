@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Any
 
-from . import gltf_materials, gltf_optics, realtime, usd_author
+from . import gltf_document, gltf_extensions, gltf_materials, gltf_optics, realtime, usd_author
 from .scene_ir_schema import validate_instance
 
 
@@ -52,6 +52,18 @@ def _vector(n):
 
 
 _INDEX = {**_INT, "minimum": 0}
+_USD_SHAPE = {
+    "type": "object", "required": ["name", "offsets"], "additionalProperties": False,
+    "properties": {
+        "name": _STRING,
+        "offsets": {"type": "array", "items": _vector(3), "minItems": 1, "maxItems": 1000000},
+        "point_indices": {"type": "array", "items": _INDEX, "minItems": 1, "maxItems": 1000000},
+    },
+}
+_GLTF_SURFACE = {
+    "type": "object", "additionalProperties": False, "required": ["filepath", "node"],
+    "properties": {"filepath": _STRING, "node": _INDEX, "primitive": _INDEX, "animation": _INDEX, "instance": _INDEX},
+}
 _CORNERS = {**_vector(3), "items": _INDEX}
 _ANCHOR = {
     "version": {**_INT, "const": 1}, "object": _STRING, "id": {"type": ["string", "null"]},
@@ -71,6 +83,7 @@ _SCAN_VIEW = {
     "properties": {"image": _STRING, "direction": _vector(3),
                    "intensity": {"type": "number", "minimum": .01, "maximum": 100, "default": 1}},
 }
+_SPECULAR_VIEW = {**_SCAN_VIEW, "properties": {**_SCAN_VIEW["properties"], "diffuse_image": _STRING}}
 _VIEW = {
     "type": "object", "required": ["mask", "projection"], "additionalProperties": False,
     "properties": {
@@ -248,7 +261,11 @@ TOOLS = {
         "target_prim and overriding matching custom attributes. Scale multiplies the destination/source "
         "time-code rate ratio; offset is added last. time_codes_per_second defaults to fps. "
         "On Mesh, Points and BasisCurves add ordered point_samples to default points for fixed-count "
-        "deformation with sampled extents. Omit explicit normals on a deforming mesh. "
+        "deformation with sampled extents. For Cube, Sphere, Cone, Plane, Cylinder, Capsule, Cylinder_1 "
+        "and Capsule_1, set positive dimensions in stage units. Optional dimension_samples supply time "
+        "and all dimensions at each key. Axis is fixed. CylinderLight, DomeLight and DomeLight_1 extend "
+        "UsdLux lighting; Class prims with inherits and specializes compose LIVRPS overrides. "
+        "Omit explicit normals on a deforming mesh. "
         "Mesh face subsets use the materialBind family as partition or nonOverlapping and stay "
         "unbound until a finish targets those subset paths. "
         "Define parents before children. Use indexed mesh primvars for UVs, typed custom attributes "
@@ -266,6 +283,73 @@ TOOLS = {
         {"filepath": _STRING, "output_dir": _STRING,
          "samples_per_clip": {"type": "integer", "minimum": 1, "default": 24}},
         ("filepath", "output_dir"),
+    ),
+    "blinder_bind_usd_skin": Operation(
+        "usd_bind.bind_skin",
+        "Add a Skeleton under an existing unrigged Xform, promoting that parent to SkelRoot in a new "
+        "stronger layer. Supply parent-first joint paths, local rest TRS in stage units, and static mesh "
+        "bindings beneath the root. Use one rigid_joint, weights in point order, or sparse weight_locks "
+        "on every island for harmonic interpolation over edges (max_influences defaults to 4). "
+        "Use 1-8 distinct influences per row summing to one. Optional blend_shapes use mesh-local offsets in point "
+        "order or sparse increasing point_indices. Bind space is computed from mesh transforms. "
+        "Use blinder_edit_usd_motion with new_takes to animate.",
+        {"filepath": _STRING, "output_layer": _STRING, "skeleton_path": _STRING,
+         "joints": {"type": "array", "minItems": 1, "maxItems": 4096, "items": {
+             "type": "object", "additionalProperties": False, "required": ["joint", "translation"],
+             "properties": {"joint": _STRING, "translation": _vector(3), "rotation_xyzw": _vector(4),
+                            "scale": _vector(3)}}},
+         "bindings": {"type": "array", "minItems": 1, "maxItems": 256, "items": {
+             "type": "object", "additionalProperties": False, "required": ["mesh_path"],
+             "properties": {"mesh_path": _STRING, "rigid_joint": _STRING,
+                            "max_influences": {**_INT, "minimum": 1, "maximum": 8},
+                            "weight_locks": {"type": "array", "minItems": 1, "items": {
+                                "type": "object", "additionalProperties": False, "required": ["vertices", "weights"],
+                                "properties": {"vertices": {"type": "array", "items": _INDEX, "minItems": 1},
+                                               "weights": {"type": "object", "additionalProperties": _UNIT}}}},
+                            "blend_shapes": {"type": "array", "minItems": 1, "maxItems": 256, "items": _USD_SHAPE},
+                            "weights": {"type": "array", "minItems": 1, "maxItems": 1000000, "items": {
+                                "type": "array", "minItems": 1, "maxItems": 8, "items": {
+                                    "type": "object", "additionalProperties": False,
+                                    "required": ["joint", "weight"],
+                                    "properties": {"joint": _STRING, "weight": _UNIT}}}}}}}},
+        ("filepath", "output_layer", "skeleton_path", "joints", "bindings"),
+    ),
+    "blinder_sample_usd_motion": Operation(
+        "usd_motion.sample_motion",
+        "Read local joint translation (stage units), rotation_xyzw, scale and expression weight arrays "
+        "in requested token order at stage time_codes. Omit both selectors for all animation channels. "
+        "At most 16384 channel-time pairs. For posed world points use blinder_sample_usd_vertices.",
+        {"filepath": _STRING, "animation_path": _STRING, "joints": _NAMES, "blend_shapes": _NAMES,
+         "time_codes": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
+        ("filepath", "animation_path", "time_codes"), read_only=True,
+    ),
+    "blinder_edit_usd_motion": Operation(
+        "usd_motion.edit_motion",
+        "Patch named SkelAnimation keys into a new stronger USD layer. Supply an animation prim path, "
+        "stage time code and either an exact joint token with local translation (stage units), unit "
+        "rotation_xyzw or scale, or a blend_shape token and weight. Values replace, not offset. "
+        "Rewrites the composed samples of touched array properties, including value clips, preserving "
+        "other channels and original knots. Use new_takes to bind a new action directly below each selected "
+        "skeleton, initialized from rest transforms and zero blend weights. Optional time_range changes "
+        "the stage playback range for new takes. Optional bounds replaces each named SkelRoot extent "
+        "with a local union of mesh poses at default, keys and substeps across the playback range. "
+        "max_step is in time codes (default 0.5), padding in stage units. Not a continuous bound.",
+        {"filepath": _STRING, "output_layer": _STRING, "time_range": _vector(2),
+         "bounds": {"type": "object", "additionalProperties": False, "required": ["root_paths"],
+                    "properties": {"root_paths": {"type": "array", "minItems": 1, "maxItems": 64,
+                                                  "items": _STRING},
+                                   "max_step": {**_NUMBER, "exclusiveMinimum": 0},
+                                   "padding": {**_NUMBER, "minimum": 0}}},
+         "new_takes": {"type": "array", "minItems": 1, "maxItems": 64, "items": {
+             "type": "object", "additionalProperties": False, "required": ["animation_path", "skeleton_path"],
+             "properties": {"animation_path": _STRING, "skeleton_path": _STRING}}},
+         "edits": {"type": "array", "minItems": 1, "maxItems": 4096, "items": {
+             "type": "object", "additionalProperties": False, "required": ["animation_path", "time"],
+             "properties": {"animation_path": _STRING, "time": _NUMBER, "joint": _STRING,
+                            "translation": _vector(3), "rotation_xyzw": _vector(4), "scale": _vector(3),
+                            "blend_shape": _STRING, "weight": _NUMBER},
+         }}},
+        ("filepath", "output_layer", "edits"),
     ),
     "blinder_package_usdz": Operation(
         "usd_package.package_usdz",
@@ -361,12 +445,14 @@ TOOLS = {
     "blinder_override_stage": Operation(
         "stage_edits.apply_sparse_overrides",
         "Author sparse overrides in a NEW USD layer that sublayers the source. A stronger attribute "
-        "default masks weaker time samples. Use existing prim paths. Edits never flatten the stage.",
+        "default masks weaker time samples. Set refresh_shape_extent on analytic shape edits to update "
+        "local bounds at all composed dimension keys. Use existing prim paths. Edits never flatten the stage.",
         {"filepath": _STRING, "output_layer": _STRING, "relative_paths": _BOOL,
          "edits": {"type": "array", "minItems": 1, "items": {
              "type": "object", "required": ["prim_path"], "additionalProperties": False,
              "properties": {
                  "prim_path": _STRING, "metadata": {"type": "object"}, "xform": {"type": "object"},
+                 "refresh_shape_extent": _BOOL,
                  "variant_selections": {"type": "object", "additionalProperties": _STRING},
                  "attributes": {"type": "array", "items": {
                      "type": "object", "required": ["name"],
@@ -378,6 +464,7 @@ TOOLS = {
                      "properties": {"name": _STRING, "targets": {"type": "array", "items": _STRING},
                                     "mode": {"type": "string", "enum": ["prepend", "append", "set", "remove"]}},
                  }},
+                 "domain": {"type": "object"},
              },
          }}}, ("filepath", "output_layer", "edits"),
     ),
@@ -395,12 +482,18 @@ TOOLS = {
     ),
     "blinder_project_silhouette": Operation(
         "reconstruct.project_silhouette",
-        "Rasterize either live mesh targets or a static gltf_path (.gltf or .glb, TRIANGLES, up to 4M "
-        "triangles including instances) to a new silhouette PNG at [width,height]. File geometry is "
-        "converted from glTF Y-up to scene Z-up, without import. Use the same 3x4 projection "
+        "Rasterize live targets, gltf_path (TRIANGLES; include gltf_animation index and gltf_seconds "
+        "for animated transforms, morphs and skinning), or usd_path (visible default/render polygon "
+        "meshes, optional usd_time_code, otherwise USD default values) to a new silhouette PNG at [width,height]. "
+        "File geometry is converted to Z-up metres without import, up to 4M triangles including instances. "
+        "USD supports point animation, UsdSkel and PointInstancer copies with local prototypes. "
+        "Tessellate subdivisions first. "
+        "Use the same 3x4 projection "
         "convention as visual_hull. Optional reference_path scores an unseen view without aligning it. "
         "All vertices must be in front of the camera. Ignores material transparency.",
-        {"targets": _NAMES, "gltf_path": _STRING, "projection": _VIEW["properties"]["projection"], "output": _STRING,
+        {"targets": _NAMES, "gltf_path": _STRING, "usd_path": _STRING, "usd_time_code": {"type": "number"},
+         "gltf_animation": {"type": "integer", "minimum": 0}, "gltf_seconds": {"type": "number"},
+         "projection": _VIEW["properties"]["projection"], "output": _STRING,
          "resolution": {"type": "array", "items": _INT, "minItems": 2, "maxItems": 2},
          "reference_path": _STRING}, ("projection", "resolution", "output"),
     ),
@@ -532,7 +625,11 @@ TOOLS = {
         "sRGB PNGs (16–2048). Fixed orthographic camera, one calibrated distant light per image, "
         "no ambient. Unit direction toward light: +X right, +Y image up, +Z toward camera. Intensity "
         "is linear response of unit white at normal incidence. span_m is full crop width (pitch span_m/N). "
-        "Roughness is supplied, metallic zero, AO approximate. Inspect coverage and observed mask before "
+        "Optional specular_views: 4–16 registered highlights at varied elevations to fit dielectric GGX "
+        "roughness (0.12–1, F0=0.04). Supply isolated reflections or a combined image with a matched "
+        "diffuse_image for linear subtraction. roughness supplies the fallback. "
+        "Inspect roughness_coverage and roughness_observed. specular_holdout scores an unseen light. "
+        "Metallic zero, AO approximate. Inspect coverage and observed mask before "
         "using the returned pbr; unsupported texels have black color and flat normals. Supply a holdout "
         "under a different light to score relighting without using it in the fit. Use a new directory.",
         {"output_dir": _STRING, "roughness": _UNIT,
@@ -540,7 +637,9 @@ TOOLS = {
          "depth": {"type": "integer", "enum": [8, 16], "default": 16},
          "pack": {"type": "string", "enum": ["orm", "mrao"]},
          "views": {"type": "array", "minItems": 4, "maxItems": 16, "items": _SCAN_VIEW},
-         "holdout": _SCAN_VIEW}, ("output_dir", "views", "span_m", "roughness"),
+         "holdout": _SCAN_VIEW,
+         "specular_views": {"type": "array", "minItems": 4, "maxItems": 16, "items": _SPECULAR_VIEW},
+         "specular_holdout": _SPECULAR_VIEW}, ("output_dir", "views", "span_m", "roughness"),
     ),
     "blinder_compose_surface": Operation(
         "surfaces.compose_surface",
@@ -768,7 +867,10 @@ TOOLS = {
     "blinder_inspect_gltf": Operation(
         "gltf_document.inspect",
         "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
-        "clips and revision hash. Page a section named in counts (e.g. meshes for accessor indices). "
+        "clips and revision hash. extension_report lists known Khronos, archived, and vendor extension "
+        "objects by location (root, asset, scene, node, mesh, primitive, material, texture, image, buffer, "
+        "bufferView, accessor, animation) with their key fields. extensionsUsed-only flags such as "
+        "GODOT_single_root are included. Page a section named in counts (e.g. meshes for accessor indices). "
         "lights pages the KHR_lights_punctual array. Data URIs are elided. resources=true hashes local "
         "buffer and image files. No scene import.",
         {"filepath": _STRING, "section": _STRING, "start": _INT, "limit": _INT, "resources": _BOOL},
@@ -804,13 +906,48 @@ TOOLS = {
          "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
         ("filepath", "node", "vertices", "seconds"), read_only=True,
     ),
+    "blinder_sample_usd_vertices": Operation(
+        "usd_projection.sample",
+        "Probe USD mesh point indices at stage time_codes (not seconds). Returns positions[time][vertex][xyz] "
+        "in request order in glTF world metres (Y up) for comparison with blinder_sample_gltf_vertices. "
+        "Includes point animation, UsdSkel blends, joints and ancestors, not subdivision or displacement. "
+        "Use an absolute mesh prim_path. Up to 16384 returned pairs and 4M evaluated point-poses.",
+        {"filepath": _STRING, "prim_path": _STRING,
+         "vertices": {"type": "array", "items": _INDEX, "minItems": 1, "maxItems": 1024},
+         "time_codes": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
+        ("filepath", "prim_path", "vertices", "time_codes"), read_only=True,
+    ),
+    "blinder_compare_gltf_lod": Operation(
+        "gltf_lod.compare",
+        "Check two delivered glTF TRIANGLES primitives against max_distance in world metres (Y up). "
+        "Select node and optional primitive (default 0), animation index (omit for default pose) and GPU "
+        "instance per file. At each time in seconds, probe vertices, edge midpoints and face centers "
+        "against the other surface in both directions, without alignment. Reports worst pose and location. "
+        "Sampled geometry only, not a continuous bound. Up to 1M vertex-poses and 500k triangle-poses per side.",
+        {"reference": _GLTF_SURFACE, "candidate": _GLTF_SURFACE,
+         "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256},
+         "max_distance": {**_NUMBER, "minimum": 0}},
+        ("reference", "candidate", "seconds", "max_distance"), read_only=True,
+    ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
-        "Edit static node TRS (rotation XYZW), PBR factors, KHR_texture_transform on existing core "
+        "Edit static node TRS (rotation XYZW), optional KHR_node_visibility, KHR_node_selectability and "
+        "KHR_node_hoverability flags, PBR factors, KHR_texture_transform on existing core "
         "PBR texture slots, existing camera or KHR_lights_punctual parameters, "
-        "set a KHR_materials_variants default, append variants for existing primitives, or derive a flat unlit "
+        "set a KHR_materials_variants default, append variants for existing primitives, append a "
+        "KHR_xmp_json_ld packet, or derive a flat unlit "
         "fallback from style_path on untextured "
-        "materials. Cameras are merged by index and must match perspective or orthographic. Punctual lights "
+        "materials. Material extensions also merge KHR_materials_retroreflection "
+        "(retroreflectionFactor, retroreflectionRoughnessFactor, retroreflectionTexture) and archived "
+        "KHR_materials_pbrSpecularGlossiness factors and texture infos. extension_edits merges vendor "
+        "payloads at a documented attachment point and can mark one extension required. splats writes "
+        "KHR_gaussian_splatting on a POINTS primitive, including official and underscore splat attributes. "
+        "interactivity appends or edits KHR_interactivity graphs, declarations, nodes, variables, events, "
+        "types, and the selected graph index. migrate_xmp copies legacy KHR_xmp packets into "
+        "KHR_xmp_json_ld and retargets packet indices. Known extensions stay in place during strict edits, "
+        "including extensionsUsed, extensionsRequired, extra accessors, and bufferViews. "
+        "Node flags and XMP packets are optional extensions: they are added to extensionsUsed "
+        "and left out of extensionsRequired. Cameras are merged by index and must match perspective or orthographic. Punctual lights "
         "are merged by index: point, directional and spot color, intensity, range and cone angles. "
         "Write a sibling in the original format. Keeps binary payloads and indices without scene conversion. "
         "dense_sparse appends dense copies of sparse accessors (32 MiB maximum) for loaders with "
@@ -855,6 +992,7 @@ TOOLS = {
              "type": "object", "additionalProperties": False, "required": ["index"],
              "properties": {
                  "index": _INT, "translation": _vector(3), "rotation": _vector(4), "scale": _vector(3),
+                 "extensions": gltf_document.NODE_EXTENSIONS,
                  "instances": {
                      "type": "array", "minItems": 1,
                      "description": "Replace this node's single draw with EXT_mesh_gpu_instancing copies, "
@@ -878,6 +1016,11 @@ TOOLS = {
          }},
          "cameras": {"type": "array", "items": gltf_optics.CAMERA},
          "lights": {"type": "array", "items": gltf_optics.LIGHT},
+         "xmp": gltf_document.XMP,
+         "extension_edits": {"type": "array", "minItems": 1, "items": gltf_extensions.EDIT},
+         "splats": gltf_extensions.SPLATS,
+         "interactivity": gltf_extensions.INTERACTIVITY_EDIT,
+         "migrate_xmp": _BOOL,
         },
         ("filepath", "output", "expected_sha256"),
     ),

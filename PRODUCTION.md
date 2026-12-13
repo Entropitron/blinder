@@ -312,6 +312,31 @@ vertices and triangle centers in local units on the specified frames only.
 Check intermediate poses after export. This path requires a raw mesh with
 one armature and no morphs or other modifiers.
 
+Use `blinder_compare_gltf_lod` on the exported files to check a reduction
+in motion. For example, compare Sable's wool panel during Walk:
+
+```json
+{
+  "reference": {"filepath": "/work/game/asset.glb", "node": 42, "primitive": 0, "animation": 0},
+  "candidate": {"filepath": "/work/compact/asset.glb", "node": 42, "primitive": 0, "animation": 0},
+  "seconds": [0, 0.25, 0.5, 0.75, 1],
+  "max_distance": 0.001
+}
+```
+
+Select each default-scene node independently. `primitive` defaults to 0
+and must be a triangle list. Omit `animation` for the default pose; supply
+`instance` for GPU copies. The tool applies morphs, skinning and world
+transforms without aligning the meshes. It tests referenced vertices,
+edge midpoints and face centers against the opposite surface in both
+directions, skipping collapsed faces. `passed` compares the largest
+sampled gap in metres with the inclusive limit. Inspect `frames` for the
+two peaks per pose and `worst` for the probe, nearest point and opposite
+triangle in glTF coordinates. This does not guarantee clearance between
+samples or check UVs, normals, material identity or vertex correspondence.
+Check each panel separately. Batch at most 256 times, one million vertex
+poses and 500,000 triangle poses per side.
+
 For editable expressions, add `morph_targets` to a `kind: "mesh"` object:
 
 ```json
@@ -604,10 +629,42 @@ The test includes shadows in the holdout. Do not reuse a training capture.
 The returned `pbr` uses measured OpenGL normals and sRGB diffuse color.
 Height is relative to the mean: `(height - 0.5) * pbr.height_scale` in
 metres. Its integration does not wrap. Occlusion approximates local
-cavities. Roughness is **supplied**, metallic is zero. This is not a
-scanner for specular, transparent or metallic finishes. Pass `files` and
-`pbr.height_scale` as `height_scale` to `blinder_downsample_surface`
-for an 8-bit game tier. Leave `tileable` off.
+cavities. Metallic is zero. Pass `files` and `pbr.height_scale` as
+`height_scale` to `blinder_downsample_surface` for an 8-bit game tier.
+Leave `tileable` off.
+
+### Measure roughness from highlights
+
+By default `roughness` is a constant. To measure it, keep the **diffuse**
+`views` above and add `specular_views`: 4–16 images of isolated reflections
+from the same crop. Use different light elevations as well as azimuths,
+including a near-camera light. Reduce `intensity` for bright highlights
+and calibrate each gain. A ring at one elevation can give identical readings
+for glossy and matte surfaces. Example entries:
+
+```json
+[
+  {"image":"reflection.png", "direction":[0,0,1], "intensity":0.2},
+  {"image":"combined.png", "diffuse_image":"diffuse-only.png",
+   "direction":[0.6,0,0.8], "intensity":1}
+]
+```
+
+With `diffuse_image`, Blinder subtracts that image from the combined
+exposure in linear light. Match the exposure, registration and diffuse
+throughput of the pair first; raw polarizer images may need calibration.
+Clipping in either image invalidates the sample. Use `specular_holdout`
+in either form to score a new light. Its `linear_rgb_mae` and `error_image`
+score only supported, unclipped texels, independently of diffuse `holdout`.
+
+The fit assumes isotropic dielectric GGX, perceptual roughness 0.12–1,
+Schlick Fresnel (F0 0.04) and separable Smith masking. It is not a model
+for metals, anisotropy, transmission or layered clearcoat. Check
+`roughness_coverage` separately from `coverage`. White pixels in
+`roughness_observed` have a measured normal and at least four useful
+highlight samples. The roughness map and ORM use the supplied fallback
+on black pixels, including ambiguous fits and insufficient angular range.
+If no roughness is observable, the operation fails without publishing.
 
 ## Fit a workshop instrument from calibrated images
 
@@ -645,12 +702,32 @@ Omit the option to keep transmission.
   requires six foreground votes, allows one background vote and ignores
   out-of-frame samples. `"surface":"nets"` rounds the voxel edges. Check
   topology and score withheld views after export with `blinder_project_silhouette`.
-  Pass `gltf_path` instead of `targets` to measure a delivered static GLB or
+  Pass `gltf_path` instead of `targets` to measure a delivered GLB or
   glTF while leaving the working scene alone. Use the same Z-up projection;
   the tool converts the file's Y-up coordinates. It projects the default
-  scene's triangle lists (up to four million triangles including instances),
-  not material transparency, skins, animation or morphs. Optional geometry
-  codecs with ambiguous fallback geometry are refused.
+  scene's triangle lists (up to four million triangles including instances).
+  For motion pass both `gltf_animation` (zero-based clip index) and
+  `gltf_seconds` (seconds on that clip, clamped per track). The tool
+  evaluates morph weights before skinning and follows the joint hierarchy.
+  For example, compare `gltf_animation: 0, gltf_seconds: 0.5` with
+  `usd_time_code: 12` on a matching 24 time-codes-per-second stage starting
+  at zero. Use the same camera and the first mask as `reference_path` for
+  the second call. GPU-instanced skins and optional geometry codecs with
+  ambiguous fallbacks are refused.
+  For a composed `.usd`, `.usda`, `.usdc` or `.usdz`, use `usd_path`.
+  This projects visible default/render polygon meshes, including native
+  scene instances, after applying transforms, stage units and up axis.
+  Supply `usd_time_code` in stage time codes (not seconds) to sample
+  transform and point animation, or UsdSkel meshes under a `SkelRoot`.
+  The tool resolves blend channels in mesh order and applies them before
+  joint skinning at the requested time, without baking into the stage.
+  Omitting time requests USD default values, not the first key.
+  Point instancers with descendant prototypes (including compiled world
+  cells) use the composed transforms and active ID mask. Expand nested
+  instancers or external prototype roots and tessellate subdivisions first.
+  Each instancer is limited to one million placements before masking.
+  The same triangle limit applies; each face may have up to 4096 corners.
+  Material opacity and displacement are not evaluated.
   Silhouettes cannot recover hidden concavities or determine physical scale.
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
@@ -695,6 +772,13 @@ Omit the option to keep transmission.
   `[{"vertices":[8,9,10],"weights":{"Toe_L":1}}]` replaces three rows
   after automatic skinning. Use disjoint, zero-based vertex indices and
   positive bone weights summing to one. Update indices if topology changes.
+  With `method: "harmonic"` the painted rows instead **drive** all
+  neighboring weights. Pin at least one point per connected component;
+  keep `falloff` at 1. Each free vertex interpolates its edge neighbors
+  with inverse-length weights in armature space. Coincident points on
+  separate sheets do not influence each other. Only joints in the
+  constraints participate. The strongest influences are retained and
+  renormalized after solving; ties favor earlier joints.
 - **Materials:** Generate chipped enamel, brushed metal, wood, stone,
   woven cloth, or pebbled leather. For fabric, set `preset: "woven"`, `weave` (`plain`, `twill`
   or `satin`) and separate linear RGB `color` and `weft_color`. `threads`
@@ -806,6 +890,24 @@ opaque static mesh hierarchies. If the adapter rejects a light, camera,
 transparent material or other unsupported feature, retry without batching.
 Reference cells, including collision boxes, keep their placement nodes.
 
+For neighboring point cells that repeat the same GLB, enable both
+`batch_points` and `share_points` on every transition:
+
+```gdscript
+if adapter.apply_delta(cells, world_directory, step, true, true):
+    var eye := cells.to_local(camera.global_position)
+    var ok := adapter.update_lod(cells, world_directory, tiers, eye, 6.0, 10.0, true, true)
+```
+
+Each cell still has its own transforms, instance buffers and IDs. Treat
+shared meshes, materials and textures as immutable. A verified GLB is
+reused by digest within one parent and directory, including a swap
+where the last old user is about to unload. Cache hits do not reread
+the GLB. Cell JSON is always verified on load. Once no near cell uses
+a prototype the adapter forgets it; the next load checks its file again.
+Separate parents do not share this cache. Leave sharing off for assets
+that require isolated materials or a fresh file check on every import.
+
 `blinder_build_cell_hlod` bakes one cell to a new directory with `hlod.glb`
 and `hlod.json`. Pass `world_dir`, the cell's 64-hex `key`, and a new
 `output_dir`. The cell must already be a bounded static point cell
@@ -878,8 +980,11 @@ immediately switches to the bake. Returning to near detail reloads the cell
 JSON and any evicted GLBs. Replaying the plan requires calling `update_lod`
 after each successful `apply_delta`.
 
-The default `world` cache shares identical GLBs across resident cells.
-Use `cell` for independent imports like the Godot adapter above. Both
+The default `world` cache models shared GLBs across resident cells.
+It matches the Godot sharing option for batched point-only routes
+without repeated far bakes. Reference cells and HLOD imports remain
+independent. Use `cell` for the default adapter or a conservative
+estimate on mixed routes. Both
 models evict unused assets after each phase. `total_load_bytes` counts
 new JSON and GLB payloads, including repeat loads after eviction. The
 estimates assume every resident placement is drawn and `batch_points`
@@ -1110,15 +1215,33 @@ For example, to move a camera one metre in one second:
 The default is Y-up and one metre per unit. Transform operations are
 ordered; angles use degrees and `orient` uses `[w,x,y,z]`. Use `Mesh`
 with `subdivision_scheme: "none"` for polygons, `Points`, linear or cubic
-`BasisCurves`, `SphereLight` and `DistantLight`. For area lighting use
-`RectLight` with `width` and `height`, or `DiskLight` with `radius`.
-Sizes are in local stage units, before transforms. Both emit along local
-−Z. To apply a color temperature, set `enable_color_temperature: true`
-and `color_temperature` in kelvin (1,000–10,000). See the
+`BasisCurves`, analytic shapes (`Cube`, `Sphere`, `Plane`, `Cone`,
+`Cylinder`, `Capsule`, `Cylinder_1`, `Capsule_1` with optional
+`dimension_samples`), `SphereLight`, `DistantLight`, `CylinderLight`,
+`DomeLight`, and `DomeLight_1`. For area lighting use `RectLight` with
+`width` and `height`, or `DiskLight` with `radius`.
+Sizes are in local stage units, before transforms. Area lights emit along
+local −Z; `CylinderLight` lies along local X. To apply a color temperature,
+set `enable_color_temperature: true` and `color_temperature` in kelvin
+(1,000–10,000). Define `Class` prims and attach `inherits` or `specializes`
+targets to compose LIVRPS overrides. See the
 [stage example](tests/blinder/usd_author_test.py) for indexed face-varying
 UVs, vertex colors, relationships and typed game attributes. Transforms,
-custom attributes and point positions can vary over time. Use
-`blinder_override_stage` for edits to existing files.
+custom attributes, analytic dimensions and point positions can vary over
+time. Use `blinder_override_stage` (with `refresh_shape_extent: true` when
+overriding analytic shape dimensions) for edits to existing files.
+
+For the remaining OpenUSD schema families — `UsdGeom` curves/NURBS/TetMesh
+and APIs, `UsdShade`, `UsdLux` filters and light APIs, `UsdVol`
+OpenVDB/Field3D volumes, `UsdPhysics`, `UsdVol` `ParticleField` / 3D
+Gaussian Splats, `UsdRender`, `UsdMedia` (including 26.11 `AuthorshipAPI`),
+`UsdUI`, `UsdLod`, `UsdProc`, `UsdHydra` (including 26.11 `HydraPrimAPI`),
+`UsdRi`, `UsdSemantics`, and `UsdProfiles` (`ClaimsAPI`) — see
+[usd_geom_lux_shade_test.py](tests/blinder/usd_geom_lux_shade_test.py) and
+[usd_domain_schemas_test.py](tests/blinder/usd_domain_schemas_test.py) for
+complete `blinder_create_stage`, `blinder_override_stage`, and
+`blinder_inspect_usd_stage` payloads validated against OpenUSD 26.08 and
+26.11.
 
 To reuse that camera at a different rate, create another stage:
 
@@ -1272,6 +1395,166 @@ assets, texture paths, sublayers, variants, existing clips, blocked keys
 or uniform multi-key attributes. Segment the animation first and compose
 materials and other layers over the result. A stronger default can hide
 a weaker animation.
+
+## Rig an existing USD asset
+
+`blinder_bind_usd_skin` adds a new skeleton and binds meshes without
+importing or copying their geometry. For example, given an `Xform`
+named `/Asset`, a triangular fin and a separate rigid badge:
+
+```json
+{
+  "filepath": "/work/prop.usda",
+  "output_layer": "/work/rig.usdc",
+  "skeleton_path": "/Asset/Rig",
+  "joints": [
+    {"joint": "Base", "translation": [1, 0, 0]},
+    {"joint": "Base/Tip", "translation": [2, 0, 0]}
+  ],
+  "bindings": [
+    {"mesh_path": "/Asset/Fin", "weights": [
+      [{"joint": "Base", "weight": 1}],
+      [{"joint": "Base", "weight": 0.25}, {"joint": "Base/Tip", "weight": 0.75}],
+      [{"joint": "Base/Tip", "weight": 1}]
+    ]},
+    {"mesh_path": "/Asset/Badge", "rigid_joint": "Base/Tip"}
+  ]
+}
+```
+
+The parent becomes a `SkelRoot` in the output layer only. Supply joint
+paths parent first. Rest translation is relative to the parent joint in
+stage units, so the tip above pivots at `(3,0,0)` in skeleton space.
+Optional `rotation_xyzw` and positive `scale` default to identity.
+Use one row per mesh **point**, with one to eight distinct positive
+influences summing to one. A rigid binding uses a single constant index
+and weight irrespective of mesh size. The tool computes bind matrices
+from the rest poses and the transforms below the root. Use static
+meshes without existing skin bindings, animated local transforms or
+transform-stack resets. To animate the result, pass `rig.usdc` as the
+input to `blinder_edit_usd_motion` with `new_takes` as below.
+
+For a fitted skin, replace the entire fin binding with:
+
+```json
+{
+  "mesh_path": "/Asset/Fin",
+  "max_influences": 2,
+  "weight_locks": [
+    {"vertices": [0], "weights": {"Base": 1}},
+    {"vertices": [2], "weights": {"Base/Tip": 1}}
+  ]
+}
+```
+
+This solves the same harmonic field as `blinder_rig`, here using the
+polygon edges in skeleton space. The USD influence cap defaults to four
+and accepts one to eight. The solver needs a lock on every island and
+nonzero edge lengths. It rejects unseeded islands and nonconvergence
+instead of assigning a nearest joint. Split large meshes above 32 million
+points × participating joints. Subdivision holes are not supported.
+
+For expressions, a binding can include e.g.
+`"blend_shapes": [{"name": "Flex", "point_indices": [2], "offsets": [[0.1, 0, 0]]}]`.
+Offsets are local displacements before skinning. Supply strictly increasing
+point indices or omit them and give one offset per point. Each name must
+be a free child identifier of its mesh. Reuse it on several meshes to
+drive their targets with one weight. These are position deltas only.
+
+## Revise a native UsdSkel take
+
+Use `blinder_inspect_stage` to find the `SkelAnimation` prim. Read its
+**local** channels with `blinder_sample_usd_motion` before editing:
+
+```json
+{
+  "filepath": "/work/coat/stage.usda",
+  "animation_path": "/root/SableCoat/SableCoat/SableCoatAction",
+  "joints": ["Waist/Hem", "Waist"],
+  "time_codes": [6.5, 7, 7.5]
+}
+```
+
+Each sample gives `translation`, `rotation_xyzw` and `scale` arrays in
+the requested joint order, and `weight` in `blend_shapes` order. Omit
+both selectors to discover all channels. Times are stage codes, not
+seconds. Use full joint tokens, not leaf names or indices into a mesh's
+skin. Rotations here are **XYZW** for direct reuse in the editor; the
+generic USD attribute inspector reports the USD real component first.
+Request up to 256 times and 16,384 channel-time pairs.
+
+For example, to raise Sable's coat at code 7 by 20 mm and close the
+eyes at the same instant, call `blinder_edit_usd_motion`:
+
+```json
+{
+  "filepath": "/work/coat/stage.usda",
+  "output_layer": "/work/coat/revision.usdc",
+  "bounds": {"root_paths": ["/root/SableCoat", "/root/Pelvis/Spine/Chest/Neck/Head/Eyes"]},
+  "edits": [
+    {"animation_path": "/root/SableCoat/SableCoat/SableCoatAction",
+     "time": 7, "joint": "Waist", "translation": [0, 0, 0.794]},
+    {"animation_path": "/root/Pelvis/Spine/Chest/Neck/Head/Eyes/Skel/Anim",
+     "time": 7, "blend_shape": "Blink", "weight": 1}
+  ]
+}
+```
+
+Values **replace** local components. The original translation here was
+`[0, 0, 0.774]` in this rig's joint space. Translation uses stage units,
+`rotation_xyzw` must be a unit quaternion and `scale` uses USD half
+precision. The output is a new stronger layer referencing the input.
+USD does not merge individual keys across layers: the editor writes all
+composed samples of each touched array, keeping its other channels.
+Untouched properties still resolve from the original layers and clips.
+New knots for different joints are interpolated on each track's own
+timeline. Default-only arrays use the authored playback endpoints as
+anchors when available. For an isolated change, also supply the original
+values at either side if they are not already keyed there.
+
+To start a **different** action instead of modifying existing keys, use
+`new_takes` in the same operation. Bind one new child action per skeleton:
+
+```json
+{
+  "filepath": "/work/coat/stage.usda",
+  "output_layer": "/work/coat/lift.usda",
+  "time_range": [1, 9],
+  "new_takes": [{"skeleton_path": "/root/SableCoat/SableCoat",
+                 "animation_path": "/root/SableCoat/SableCoat/Lift"}],
+  "edits": [{"animation_path": "/root/SableCoat/SableCoat/Lift",
+             "time": 5, "joint": "Waist", "translation": [0, 0, 0.788]}]
+}
+```
+
+The new binding starts with joint rest transforms and zero expression
+weights, not a copy of the prior animation. Rest transforms must be
+representable by UsdSkel TRS. The original action remains in the source.
+`time_range` sets the output stage's playback range for **all** prims;
+omit it to inherit an existing range. It is required for new takes on
+stages with no authored range. The editor rejects unresolved dependencies,
+instance-proxy edits, duplicate component keys and unknown tokens. Limit
+each call to 4,096 edits, 65,536 source keys per touched property and
+one million array elements across written samples. Verify posed points
+with `blinder_sample_usd_vertices`. Regenerate runtime sidecars separately.
+
+When motion changes, a viewer using a cached box can cull a visible character.
+Use `bounds` to replace the `extent` on each listed `SkelRoot` in the
+same layer. Each box encloses all the root's polygon meshes, including
+unbound and hidden siblings, in root-local stage units. The editor samples
+the default pose, playback endpoints and in-range joint, shape, transform
+and point keys. It subdivides intervals longer than `max_step` (default
+0.5 time codes). One static union avoids interpolating boxes across a
+rotation. It only covers the **sampled** poses. Reduce `max_step` for fast
+turns and add `padding` on all sides in stage units (default zero) for
+extra clearance. Shader displacement is not evaluated.
+
+This requires an authored playback range, mesh points at default time,
+no nested roots, no reset transforms below the root and no conflicting
+model `extentsHint` on the root or its ancestors. Limits: 4,096 timed poses
+per root, four million points per mesh and 16 million point evaluations
+per call. Unlisted roots and calls without `bounds` keep prior extents;
+include every root affected by a shared action.
 
 ## Package a composed USD stage
 
@@ -1443,8 +1726,42 @@ merge. For example:
 
 This retains existing texture bindings and required flags. New layers are
 optional; design the core PBR fallback for engines that ignore them. Supply
-transmission with volume, and volume with dispersion. Inspect `materials`
-again after writing. A loader can expose factors without rendering them.
+transmission with volume, and volume with dispersion. `KHR_materials_diffuse_transmission`
+accepts `diffuseTransmissionFactor` and `diffuseTransmissionColorFactor`.
+`KHR_materials_retroreflection` accepts `retroreflectionFactor`, optional
+`retroreflectionRoughnessFactor`, and `retroreflectionTexture` (`index`, optional
+`texCoord`). The pinned Khronos schema defines the factor and the texture;
+roughness is stored when supplied so a later strict edit does not drop it.
+Archived `KHR_materials_pbrSpecularGlossiness` accepts `diffuseFactor`,
+`specularFactor`, `glossinessFactor`, and their texture infos on a material that
+is not also using metallic-roughness extension layers.
+
+`extension_edits` merges vendor payloads (`ADOBE_materials_*`, `AGI_*`,
+`CESIUM_primitive_outline`, `EXT_lights_ies`, `EXT_lights_image_based`,
+`EXT_mesh_manifold`, `EXT_mesh_primitive_edge_visibility`,
+`EXT_mesh_primitive_restart`, `EXT_texture_astc`, `FB_geometry_metadata`,
+`GODOT_single_root`, `GRIFFEL_bim_data`, `MPEG_*`, `MSFT_lod`, `MSFT_packing_*`,
+`MSFT_texture_dds`, `NV_materials_mdl`) at the root, scene, node, mesh, primitive,
+material, texture, image, buffer, bufferView, accessor, or animation. Named fields
+replace that field and leave the rest of the object, `extensionsUsed`,
+`extensionsRequired`, and extra accessors in place. `GODOT_single_root` is only a
+flag on `extensionsUsed`. `splats` writes `KHR_gaussian_splatting` on a `POINTS`
+primitive (`kernel`, `colorSpace`, `sortingMethod`, `projection`, and
+`KHR_gaussian_splatting:` or underscore `_ROTATION`, `_SCALE`, `_OPACITY`,
+`SH_DEGREE_*_COEF_*` attributes). `interactivity` appends or edits
+`KHR_interactivity` graphs, including `declarations`, `nodes`, `variables`,
+`events`, `types`, and the selected `graph` index. `migrate_xmp` copies legacy
+`KHR_xmp` packets into `KHR_xmp_json_ld` and retargets packet indices. Archived
+`KHR_techniques_webgl` is reported and kept through unrelated edits; Blinder does
+not author technique programs. `blinder_inspect_gltf` reports these objects in
+`extension_report`, including a flag that exists only in `extensionsUsed`.
+
+Node edits also accept optional `KHR_node_visibility`, `KHR_node_selectability`,
+and `KHR_node_hoverability` boolean flags under `nodes[].extensions`, and
+top-level `xmp` appends a `KHR_xmp_json_ld` packet targeting `asset`, `scene`,
+`node`, `material`, or `mesh`. Use `blinder_export_asset` with
+`profile: "gltf_webp"` for `EXT_texture_webp` deliverables. Inspect `materials`
+or `nodes` again after writing. A loader can expose factors without rendering them.
 
 For example, include this field in a derivation to animate a node's local
 translation in glTF metres, without changing the other clips:
@@ -1662,6 +1979,28 @@ Request at most 1,024 rows, 256 times and 16,384 row-time pairs per call.
 For a large hierarchy or many animated channels, split the times or the
 selection further. Vertex probes automatically resolve the selected
 primitive's Draco stream. GPU-instanced skins aren't supported by this path.
+
+For USD use `blinder_sample_usd_vertices` with an absolute composed mesh
+path and indices into `points`. For example, on Sable's weighted coat:
+
+```json
+{
+  "filepath": "/work/usd/asset.usdz",
+  "prim_path": "/root/SableCoat/CoatTail/CoatTail_Mesh",
+  "vertices": [0, 17, 37],
+  "time_codes": [1, 6.5, 19, 30.5, 43.5]
+}
+```
+
+The result uses the **same Y-up world metres** and request order as the
+glTF probe, even on Z-up stages. It evaluates the control points before
+subdivision, regardless of mesh visibility. Use `time_codes_per_second`
+and the clip start to align times: here Walk starts at 1 and Wave at 25,
+so code 30.5 is `(30.5 - 25) / 24` seconds into Wave. Do not assume
+matching vertex indices across files: seams can split one USD point into
+several glTF rows. Establish correspondence once at rest and reuse it.
+The same request limits apply, plus four million evaluated mesh points
+summed over all requested times. Split long clips into smaller requests.
 
 ### Instance repeated meshes
 

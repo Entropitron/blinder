@@ -61,12 +61,18 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-1
+          key: blinder-lib-linux-x64-v5.3-10
+          restore-keys: |
+            blinder-lib-linux-x64-v5.3-
 
       - name: Fetch precompiled Linux x64 libraries (if not cached)
         if: steps.cache-linux-libs.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
+          if [ -d lib/linux_x64 ] && [ -n "$(ls -A lib/linux_x64)" ]; then
+            echo "Restored an earlier library cache; leaving it for the prune step."
+            exit 0
+          fi
           rm -rf lib/linux_x64
           git clone --depth 1 --branch blender-v5.3-release \
             https://projects.blender.org/blender/lib-linux_x64.git lib/linux_x64 || \
@@ -74,12 +80,93 @@ jobs:
             https://projects.blender.org/blender/lib-linux_x64.git lib/linux_x64
           rm -rf lib/linux_x64/.git/lfs/objects
 
+      - name: Prune precompiled libraries the agent build does not find
+        run: |
+          set -euo pipefail
+          if [ ! -d lib/linux_x64 ]; then
+            echo "lib/linux_x64 is absent; nothing to prune"
+            exit 0
+          fi
+          prune=(
+            alembic ffmpeg fribidi harfbuzz haru openal openpgl potrace rubberband
+            shaderc sndfile spnav thorvg tracy wayland wayland-protocols wayland_weston
+            xml2 abseil ceres hiprt jolt llvm opentimelineio osl sdl vulkan
+            xr_openxr_sdk dpcpp level-zero openjpeg
+          )
+          for name in "${prune[@]}"; do
+            rm -rf "lib/linux_x64/${name}"
+          done
+
+      - name: Fetch libktx when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -d lib/linux_x64/ktx/lib ]; then
+            exit 0
+          fi
+          rm -rf /tmp/libktx-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/libktx-src
+          git -C /tmp/libktx-src sparse-checkout set ktx
+          git -C /tmp/libktx-src lfs pull --include="ktx/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/ktx
+          mv /tmp/libktx-src/ktx lib/linux_x64/ktx
+          test -d lib/linux_x64/ktx/lib
+
+      - name: Fetch Manifold when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/manifold/include/manifold/manifold.h ]; then
+            exit 0
+          fi
+          rm -rf /tmp/manifold-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/manifold-src
+          git -C /tmp/manifold-src sparse-checkout set manifold
+          git -C /tmp/manifold-src lfs pull --include="manifold/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/manifold
+          mv /tmp/manifold-src/manifold lib/linux_x64/manifold
+          test -f lib/linux_x64/manifold/include/manifold/manifold.h
+
+      - name: Fetch OpenVDB when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/openvdb/include/openvdb/openvdb.h ]; then
+            exit 0
+          fi
+          rm -rf /tmp/openvdb-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/openvdb-src
+          git -C /tmp/openvdb-src sparse-checkout set openvdb
+          git -C /tmp/openvdb-src lfs pull --include="openvdb/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/openvdb
+          mv /tmp/openvdb-src/openvdb lib/linux_x64/openvdb
+          test -f lib/linux_x64/openvdb/include/openvdb/openvdb.h
+
+      - name: Fetch FFTW3 when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/fftw3/include/fftw3.h ]; then
+            exit 0
+          fi
+          rm -rf /tmp/fftw3-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/fftw3-src
+          git -C /tmp/fftw3-src sparse-checkout set fftw3
+          git -C /tmp/fftw3-src lfs pull --include="fftw3/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/fftw3
+          mv /tmp/fftw3-src/fftw3 lib/linux_x64/fftw3
+          test -f lib/linux_x64/fftw3/include/fftw3.h
+
       - name: Save precompiled Linux x64 libraries cache
         if: steps.cache-linux-libs.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-1
+          key: blinder-lib-linux-x64-v5.3-10
 
       - name: Restore USD built without volumes
         id: cache-usd
@@ -184,7 +271,9 @@ jobs:
             --output-dir "$PWD/dist" \
             --version "${{ steps.ver.outputs.version }}" \
             --platform linux-x64 \
-            --extra-lib-dir "$PWD/lib/linux_x64"
+            --extra-lib-dir "$PWD/lib/linux_x64" \
+            --strip-binaries \
+            --agent-kit-dir scripts/blinder_agent_kit
 
       - name: Verify unpacked tarball in clean environment (zero LD_LIBRARY_PATH)
         run: |
@@ -192,14 +281,7 @@ jobs:
           rm -rf /tmp/verify-blinder && mkdir -p /tmp/verify-blinder
           tar -xzf "$PWD/dist/blinder-${{ steps.ver.outputs.version }}-linux-x64.tar.gz" -C /tmp/verify-blinder
           BIN="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-linux-x64/blinder"
-          for test_script in tests/blinder/*_test.py; do
-            echo "=== Running ${test_script} against unpacked release tarball ==="
-            if [ "$(basename "${test_script}")" = "usd_stack_test.py" ]; then
-              env -i PATH=/usr/bin:/bin HOME=/tmp python3 "${test_script}" --require-full "${BIN}"
-            else
-              env -i PATH=/usr/bin:/bin HOME=/tmp python3 "${test_script}" "${BIN}"
-            fi
-          done
+          env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/run_suite.py --jobs 4 --blinder "${BIN}" --include-all tests/blinder/usd_stack_test.py:--require-full tests/blinder/stage_validation_test.py:--require-registry tests/blinder/leather_test.py:--require-native
 
       - name: Upload Linux x64 release artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -367,44 +449,11 @@ jobs:
           gh release create "${TAG}" release-assets/*.tar.gz release-assets/*.sha256 release-assets/SHA256SUMS.txt \
             --repo "${GITHUB_REPOSITORY}" \
             --title "Blinder ${TAG}" \
+            --generate-notes \
             --notes "$(cat <<EOF
           ## Blinder ${TAG}
 
           Linux x64 relocatable build. macOS and linux_arm64 are not built.
-
-          ### Changes since v0.2.1
-
-          - #147 Check exported vase and teapot texture pixels.
-          - #148 Point import bpy at the blinder module.
-          - #149 Add blinder_uv, UV quality checks, and mesh repair.
-          - #150 Fix Neo's v0.2.1 scene, render, and export field bugs.
-          - #151 Add fractal texture kinds and blinder_process_texture.
-          - #152 Add blinder_edit_mesh for face selection and mesh edits.
-          - #153 Add collision proxies, geometry bakes, and shape keys.
-          - #154 Add tree, cable, rock, fence, terrain, and impostor generators.
-          - #155 Add full-channel PBR maps, bake packs, and USD occlusion.
-          - #156 Add meshopt and WebP export profiles and bind LOD maps.
-          - #157 Add lathe, sweep, loft, and profile extrude generators.
-          - #158 Write collision proxies into glTF and USD physics schemas.
-          - #159 Restore QuadriFlow and add blinder_remesh.
-          - #160 Add tile and weave textures and a shared lightmap UV.
-          - #161 Add curve grooms and mesh hair cards.
-          - #162 Add CoACD convex decomposition to collision proxies.
-          - #163 Add Voronoi fracture into separate meshes.
-          - #164 Bake a cloth drape to shape keys.
-          - #165 Raise when a still render writes no file.
-          - #166 Add a glTF KTX2 profile that keeps a PNG fallback.
-          - #167 Restore the still-image compositor.
-          - #168 Restore Bullet and bake rigid-body motion.
-          - #169 Enable OpenVDB and voxel remesh.
-          - #170 Enable the Manifold boolean solver.
-          - #171 Import Direct3D-V3 meshes and an optional MP4 sidecar.
-          - #172 Export a mesh UV layout to PNG or SVG.
-          - #173 Aim render views with look_at and distance.
-          - #174 Shrinkwrap text and decals onto a surface.
-          - #175 Import SVG logos as curves or meshes.
-          - #176 Add a parametric mesh grille.
-          - #177 Sample reference photos into flake paint.
 
           ### Quickstart
 

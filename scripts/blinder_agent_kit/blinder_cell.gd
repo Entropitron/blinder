@@ -31,9 +31,20 @@ static func _placement(item: Dictionary) -> Transform3D:
     return Transform3D(Basis(Vector3.UP, yaw), _vec(item.position))
 
 
+## Yaw and uniform scale are identical for every mesh of one prototype group.
+static func _placements(copies: Array) -> Array[Transform3D]:
+    var poses: Array[Transform3D] = []
+    poses.resize(copies.size())
+    for i in copies.size():
+        var transform := _placement(copies[i])
+        transform.basis = transform.basis.scaled(Vector3.ONE * copies[i].get("scale", 1.0))
+        poses[i] = transform
+    return poses
+
+
 ## Only flatten opaque static meshes. Never silently drop lights, animation,
 ## cameras, alpha sorting, overrides or nested non-mesh features.
-static func _batch(cell: Node3D, node: Node, parent: Transform3D, copies: Array) -> bool:
+static func _collect_parts(node: Node, parent: Transform3D, parts: Array) -> bool:
     if node.get_class() not in ["Node3D", "MeshInstance3D"] or node.top_level or not node.visible:
         return false
     var local: Transform3D = parent * node.transform
@@ -47,26 +58,41 @@ static func _batch(cell: Node3D, node: Node, parent: Transform3D, copies: Array)
                 return false
             if material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
                 return false
-        var draws := MultiMesh.new()
-        draws.transform_format = MultiMesh.TRANSFORM_3D
-        draws.mesh = source.mesh
-        draws.instance_count = copies.size()
-        for i in copies.size():
-            var transform := _placement(copies[i])
-            transform.basis = transform.basis.scaled(Vector3.ONE * copies[i].get("scale", 1.0))
-            draws.set_instance_transform(i, transform * local)
-        var batch := MultiMeshInstance3D.new()
-        batch.multimesh = draws
-        batch.set_meta("blinder_instances", copies)
-        batch.set_meta("blinder_part", node.name)
-        cell.add_child(batch)
+        parts.append({"mesh": source.mesh, "name": node.name, "transform": local})
     for child in node.get_children():
-        if not _batch(cell, child, local, copies):
+        if not _collect_parts(child, local, parts):
             return false
     return true
 
 
-static func _points(directory: String, cell: Node3D, data: Dictionary) -> bool:
+static func _batch(cell: Node3D, parts: Array, copies: Array) -> void:
+    var placements := _placements(copies)
+    for part in parts:
+        var local: Transform3D = part.transform
+        var draws := MultiMesh.new()
+        draws.transform_format = MultiMesh.TRANSFORM_3D
+        draws.mesh = part.mesh
+        draws.instance_count = copies.size()
+        for i in copies.size():
+            draws.set_instance_transform(i, placements[i] * local)
+        var batch := MultiMeshInstance3D.new()
+        batch.multimesh = draws
+        batch.set_meta("blinder_instances", copies)
+        batch.set_meta("blinder_part", part.name)
+        cell.add_child(batch)
+
+
+## Only resident cells own the shared parts. A transition borrows them from
+## outgoing cells too, then releases the temporary index on success or failure.
+static func _resident_parts(parent: Node3D, directory: String) -> Dictionary:
+    var library := {}
+    for cell in parent.get_children():
+        if cell.get_meta("blinder_source", "") == directory and cell.has_meta("blinder_parts"):
+            library.merge(cell.get_meta("blinder_parts"))
+    return library
+
+
+static func _points(directory: String, cell: Node3D, data: Dictionary, library: Dictionary, share: bool) -> bool:
     var groups := {}
     for item in data.instances:
         var asset: Dictionary = data.prototypes[item.prototype]
@@ -75,19 +101,33 @@ static func _points(directory: String, cell: Node3D, data: Dictionary) -> bool:
         if not groups.has(asset.glb):
             groups[asset.glb] = []
         groups[asset.glb].append(item)
+    var used := {}
     for name in groups:
-        var model := _model(directory, name)
-        if not model:
-            return false
-        var before := cell.get_child_count()
-        var ok := _batch(cell, model, Transform3D.IDENTITY, groups[name])
-        model.free()
-        if not ok or before == cell.get_child_count():
-            return false
+        var parts: Array = library.get(name, [])
+        if parts.is_empty():
+            var model := _model(directory, name)
+            if not model:
+                return false
+            var ok := _collect_parts(model, Transform3D.IDENTITY, parts)
+            model.free()
+            if not ok or parts.is_empty():
+                return false
+            if share:
+                library[name] = parts
+        _batch(cell, parts, groups[name])
+        if share:
+            used[name] = parts
+    if share:
+        cell.set_meta("blinder_source", directory)
+        cell.set_meta("blinder_parts", used)
     return true
 
 
 static func load_cell(directory: String, key: String, batch_points := false) -> Node3D:
+    return _load_cell(directory, key, batch_points, {}, false)
+
+
+static func _load_cell(directory: String, key: String, batch_points: bool, library: Dictionary, share: bool) -> Node3D:
     if key.length() != 64 or not key.is_valid_hex_number():
         return null
     var path := directory.path_join(key + ".json")
@@ -102,7 +142,7 @@ static func load_cell(directory: String, key: String, batch_points := false) -> 
         var low := _vec(data.bounds.min)
         cell.set_meta("blinder_lod_box", AABB(low, _vec(data.bounds.max) - low))
     if batch_points and data.get("usd_layout") == "points":
-        if not _points(directory, cell, data):
+        if not _points(directory, cell, data, library, share):
             cell.free()
             return null
         return cell
@@ -194,7 +234,9 @@ static func _load_far(source: Node3D, tier: Dictionary) -> Node3D:
 ## Enter the far tier at far_m, return at near_m, keep the current tier between.
 ## Only read files on transitions. Cell keys stay stable for subsequent deltas.
 static func update_lod(parent: Node3D, directory: String, tiers: Dictionary, viewer: Vector3,
-        near_m: float, far_m: float, batch_points := false) -> bool:
+        near_m: float, far_m: float, batch_points := false, share_points := false) -> bool:
+    if share_points and not batch_points:
+        return false
     if not viewer.is_finite() or not is_finite(near_m) or not is_finite(far_m) or near_m < 0 or near_m >= far_m:
         return false
     var changes := {}
@@ -217,10 +259,11 @@ static func update_lod(parent: Node3D, directory: String, tiers: Dictionary, vie
             changes[cell] = null
 
     var pending: Array[Node3D] = []
+    var library := _resident_parts(parent, directory) if share_points and not changes.is_empty() else {}
     for cell in changes:
         var replacement: Node3D
         if changes[cell] == null:
-            replacement = load_cell(directory, cell.get_meta("blinder_cell"), batch_points)
+            replacement = _load_cell(directory, cell.get_meta("blinder_cell"), batch_points, library, share_points)
         else:
             replacement = _load_far(cell, changes[cell])
         if not replacement:
@@ -238,8 +281,11 @@ static func update_lod(parent: Node3D, directory: String, tiers: Dictionary, vie
 ## Apply a trusted query_payloads delta or analyze_world_path step. Use a
 ## dedicated parent, from the main thread outside a physics callback.
 ## Validate residency and stage every import before retiring the old cells.
-static func apply_delta(parent: Node3D, directory: String, step: Dictionary, batch_points := false) -> bool:
-    if not step.get("stale", []).is_empty():
+## Optional share_points borrows verified, immutable Mesh resources within
+## this parent and directory. Instance buffers are always private to a cell.
+static func apply_delta(parent: Node3D, directory: String, step: Dictionary, batch_points := false,
+        share_points := false) -> bool:
+    if (share_points and not batch_points) or not step.get("stale", []).is_empty():
         return false
     var active := {}
     for node in parent.get_children():
@@ -273,8 +319,9 @@ static func apply_delta(parent: Node3D, directory: String, step: Dictionary, bat
         for key in wanted:
             if removed.has(key) or (not active.has(key) and not pending.has(key)):
                 return false
+    var library := _resident_parts(parent, directory) if share_points and not pending.is_empty() else {}
     for key in pending:
-        var cell := load_cell(directory, key, batch_points)
+        var cell := _load_cell(directory, key, batch_points, library, share_points)
         if not cell:
             for staged in pending.values():
                 if staged:

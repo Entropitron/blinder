@@ -45,9 +45,34 @@ import re
 import tempfile
 from typing import Any
 
-_LIGHTS = ("SphereLight", "DistantLight", "RectLight", "DiskLight")
+from . import usd_domain_schemas as _domains
+
+_SHAPES: dict[str, tuple[str, ...]] = {
+    "Cube": ("size",),
+    "Sphere": ("radius",),
+    "Plane": ("width", "length"),
+    "Cone": ("radius", "height"),
+    "Cylinder": ("radius", "height"),
+    "Capsule": ("radius", "height"),
+    "Cylinder_1": ("radiusTop", "radiusBottom", "height"),
+    "Capsule_1": ("radiusTop", "radiusBottom", "height"),
+}
+_SHAPE_FIELDS: dict[str, tuple[tuple[str, str], ...]] = {
+    "Cube": (("size", "size"),),
+    "Sphere": (("radius", "radius"),),
+    "Plane": (("width", "width"), ("length", "length")),
+    "Cone": (("radius", "radius"), ("height", "height")),
+    "Cylinder": (("radius", "radius"), ("height", "height")),
+    "Capsule": (("radius", "radius"), ("height", "height")),
+    "Cylinder_1": (("radius_top", "radiusTop"), ("radius_bottom", "radiusBottom"), ("height", "height")),
+    "Capsule_1": (("radius_top", "radiusTop"), ("radius_bottom", "radiusBottom"), ("height", "height")),
+}
+_SHAPE_AXIS = ("Plane", "Cone", "Cylinder", "Capsule", "Cylinder_1", "Capsule_1")
+_DOME_FORMATS = ("automatic", "latlong", "mirroredBall", "angular", "cubeMapVerticalCross")
+_DOME_POLES = ("scene", "Y", "Z")
+_LIGHTS = ("SphereLight", "DistantLight", "RectLight", "DiskLight", "CylinderLight", "DomeLight", "DomeLight_1")
 _ARCS = ("Reference", "Payload")
-PRIM_TYPES = ("Xform", "Mesh", "Points", "BasisCurves", "Camera", *_LIGHTS, *_ARCS)
+PRIM_TYPES = ("Class", "Xform", "Mesh", "Points", "BasisCurves", *_SHAPES, "Camera", *_LIGHTS, *_ARCS)
 
 _PRIM_RE = re.compile(r"^/(?:[A-Za-z_][A-Za-z0-9_]*)(?:/[A-Za-z_][A-Za-z0-9_]*)*$")
 _PROP_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z_][A-Za-z0-9_]*)*$")
@@ -182,6 +207,8 @@ _COMMON = {
     "kind": {"type": "string", "enum": list(_KINDS)},
     "purpose": {"type": "string", "enum": list(_PURPOSES)},
     "visibility": {"type": "string", "enum": list(_VISIBILITY)},
+    "inherits": _list_schema(_STRING),
+    "specializes": _list_schema(_STRING),
     "relationships": _list_schema(_RELATIONSHIP),
     "xform_ops": _list_schema(_XFORM_OP),
     "attributes": _list_schema(_ATTRIBUTE),
@@ -262,6 +289,44 @@ _DISK_EXTRA = {
     "radius": {"type": "number", "exclusiveMinimum": 0},
     "extent": _MESH_EXTRA["extent"],
 }
+_CYLINDER_LIGHT_EXTRA = {
+    **_RADIOMETRIC,
+    "length": {"type": "number", "exclusiveMinimum": 0},
+    "radius": {"type": "number", "exclusiveMinimum": 0},
+    "treat_as_line": _BOOL,
+    "extent": _MESH_EXTRA["extent"],
+}
+_DOME_EXTRA = {
+    **_RADIOMETRIC,
+    "texture_file": _STRING,
+    "texture_format": {"type": "string", "enum": list(_DOME_FORMATS)},
+    "guide_radius": {"type": "number", "exclusiveMinimum": 0},
+}
+_DOME_1_EXTRA = {
+    **_DOME_EXTRA,
+    "pole_axis": {"type": "string", "enum": list(_DOME_POLES)},
+}
+_POS_NUM = {"type": "number", "exclusiveMinimum": 0}
+
+
+def _shape_extra(kind: str) -> dict[str, Any]:
+    fields = {field: _POS_NUM for field, _attr in _SHAPE_FIELDS[kind]}
+    sample = {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["time", *fields],
+        "properties": {"time": _NUMBER, **fields},
+    }
+    extra: dict[str, Any] = {
+        **fields,
+        "dimension_samples": _list_schema(sample),
+        "extent": _MESH_EXTRA["extent"],
+    }
+    if kind in _SHAPE_AXIS:
+        extra["axis"] = {"type": "string", "enum": ["X", "Y", "Z"]}
+    return extra
+
+
 _ARC_EXTRA = {
     "asset_path": {**_STRING, "description": "Local USD file, relative to the output directory or absolute."},
     "target_prim": {**_STRING, "description": "Absolute source prim path; omit to use the asset's default prim."},
@@ -270,6 +335,8 @@ _ARC_EXTRA = {
 }
 _TYPE_EXTRA = {
     **{kind: _ARC_EXTRA for kind in _ARCS},
+    **{kind: _shape_extra(kind) for kind in _SHAPES},
+    "Class": {},
     "Xform": {},
     "Mesh": _MESH_EXTRA,
     "Points": _POINTS_EXTRA,
@@ -279,9 +346,14 @@ _TYPE_EXTRA = {
     "DistantLight": _DISTANT_EXTRA,
     "RectLight": _RECT_EXTRA,
     "DiskLight": _DISK_EXTRA,
+    "CylinderLight": _CYLINDER_LIGHT_EXTRA,
+    "DomeLight": _DOME_EXTRA,
+    "DomeLight_1": _DOME_1_EXTRA,
 }
 _REQUIRED = {
     **{kind: ("asset_path",) for kind in _ARCS},
+    **{kind: tuple(field for field, _attr in _SHAPE_FIELDS[kind]) for kind in _SHAPES},
+    "Class": (),
     "Xform": (),
     "Mesh": ("points", "face_vertex_counts", "face_vertex_indices"),
     "Points": ("points",),
@@ -291,8 +363,28 @@ _REQUIRED = {
     "DistantLight": (),
     "RectLight": ("width", "height"),
     "DiskLight": ("radius",),
+    "CylinderLight": ("length", "radius"),
+    "DomeLight": (),
+    "DomeLight_1": (),
 }
+
+# Geom, Shade, Lux, and Volume prims stay in their own module so this file's
+# existing shapes and lights remain the merge boundary.
+from . import usd_geom_lux_shade as _geom_lux
+
+PRIM_TYPES = (*PRIM_TYPES, *_geom_lux.PRIM_TYPES)
+for _geom_name, _geom_extra in _geom_lux.TYPE_EXTRA.items():
+    _TYPE_EXTRA.setdefault(_geom_name, {}).update(_geom_extra)
+for _geom_name in _geom_lux.PRIM_TYPES:
+    _REQUIRED.setdefault(_geom_name, ())
+for _geom_name, _geom_fields in _geom_lux.REQUIRED.items():
+    _REQUIRED[_geom_name] = tuple(dict.fromkeys((*_REQUIRED[_geom_name], *_geom_fields)))
+
 _ALLOWED: dict[str, tuple[str, ...]] = {}
+PRIM_TYPES = (*PRIM_TYPES, *_domains.PRIM_TYPES)
+_COMMON.update(_domains.COMMON_PROPERTIES)
+_TYPE_EXTRA.update(_domains.TYPE_EXTRA)
+_REQUIRED.update(_domains.REQUIRED)
 
 
 def _prim_schema(type_name: str) -> dict[str, Any]:
@@ -452,6 +544,13 @@ def _validate(
         raise ValueError(f"default prim {default} is not defined")
     if default.count("/") != 1:
         raise ValueError("default_prim must name a root prim")
+    if any(item["path"] == default and item["type"] == "Class" for item in normalized):
+        raise ValueError("default_prim cannot be a Class prim")
+    for item in normalized:
+        for arc_name in ("inherits", "specializes"):
+            for target in item[arc_name]:
+                if target not in seen:
+                    raise ValueError(f"{arc_name} target {target} on {item['path']} is not defined")
     paths = []
     for item in normalized:
         paths.append(item["path"])
@@ -496,34 +595,92 @@ def _validate_prim(prim: Any, seen: set[str]) -> dict[str, Any]:
         "kind": prim.get("kind"),
         "purpose": prim.get("purpose"),
         "visibility": prim.get("visibility"),
+        "inherits": _arc_targets(prim.get("inherits"), path, "inherits"),
+        "specializes": _arc_targets(prim.get("specializes"), path, "specializes"),
         "xform_ops": _xform_ops(prim.get("xform_ops"), times),
         "relationships": _relationships(prim.get("relationships")),
         "attributes": _attributes(prim.get("attributes"), times),
         "data": _payload(kind, prim, times),
+        "domain": _domains.parse_domain(prim.get("domain")),
         "times": times,
     }
     return item
 
 
+def _arc_targets(values: Any, prim_path: str, label: str) -> list[str]:
+    if values is None:
+        return []
+    targets: list[str] = []
+    seen: set[str] = set()
+    for target in _list(values, label):
+        path = _prim_path(target, label)
+        if path == prim_path:
+            raise ValueError(f"{label} on {prim_path} cannot target itself")
+        if path in seen:
+            raise ValueError(f"duplicate {label} target {path} on {prim_path}")
+        seen.add(path)
+        targets.append(path)
+    return targets
+
+
 def _payload(kind: str, prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
-    if kind in _ARCS:
-        return {
+    if kind in _geom_lux.PRIM_TYPES:
+        data: dict[str, Any] = _geom_lux.payload(kind, prim, times)
+    elif kind in _ARCS:
+        data = {
             "asset_path": _text(prim["asset_path"], "asset_path"),
             "target_prim": _prim_path(prim["target_prim"], "target_prim") if "target_prim" in prim else "",
             "offset": _num(prim.get("offset", 0), "offset"),
             "scale": _positive(prim.get("scale", 1), "scale"),
         }
-    if kind == "Mesh":
-        return _mesh_payload(prim, times)
-    if kind == "Points":
-        return _points_payload(prim, times)
-    if kind == "BasisCurves":
-        return _curve_payload(prim, times)
-    if kind == "Camera":
-        return _camera_payload(prim)
-    if kind in _LIGHTS:
-        return _light_payload(kind, prim)
-    return {}
+    elif kind in _SHAPES:
+        data = _shape_payload(kind, prim, times)
+    elif kind == "Mesh":
+        data = _mesh_payload(prim, times)
+    elif kind == "Points":
+        data = _points_payload(prim, times)
+    elif kind == "BasisCurves":
+        data = _curve_payload(prim, times)
+    elif kind == "Camera":
+        data = _camera_payload(prim)
+    elif kind in _LIGHTS:
+        data = _light_payload(kind, prim)
+    elif kind in _domains.PRIM_TYPES:
+        data = _domains.payload(kind, prim, times)
+    else:
+        data = {}
+    return _geom_lux.enrich(kind, prim, data)
+
+
+def _shape_payload(kind: str, prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
+    fields = _SHAPE_FIELDS[kind]
+    defaults = {usd_attr: _positive(prim[field], field) for field, usd_attr in fields}
+    axis = _choice(prim.get("axis", "Z"), ("X", "Y", "Z"), "axis") if kind in _SHAPE_AXIS else None
+    samples: list[tuple[float, dict[str, float]]] = []
+    if "dimension_samples" in prim:
+        allowed = ("time", *(field for field, _attr in fields))
+        for index, sample in enumerate(_list(prim["dimension_samples"], "dimension_samples")):
+            label = f"dimension_samples[{index}]"
+            _mapping(sample, allowed, allowed, label)
+            time = _num(sample["time"], f"{label}.time")
+            if samples and time <= samples[-1][0]:
+                raise ValueError("dimension_samples times must be unique and increasing")
+            values = {usd_attr: _positive(sample[field], f"{label}.{field}") for field, usd_attr in fields}
+            samples.append((time, values))
+            times.append(time)
+    extent = None
+    if "extent" in prim:
+        if len(_list(prim["extent"], "extent")) != 2:
+            raise ValueError("extent must be two points")
+        extent = [_vec(corner, 3, "extent") for corner in prim["extent"]]
+        if any(extent[0][i] > extent[1][i] for i in range(3)):
+            raise ValueError("extent min must be <= max")
+    return {
+        "defaults": defaults,
+        "axis": axis,
+        "dimension_samples": samples,
+        "extent": extent,
+    }
 
 
 def _mesh_payload(prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
@@ -838,11 +995,13 @@ def _camera_payload(prim: dict[str, Any]) -> dict[str, Any]:
 def _light_payload(kind: str, prim: dict[str, Any]) -> dict[str, Any]:
     radius = None
     if "radius" in prim:
-        radius = _positive(prim["radius"], "radius") if kind == "DiskLight" else _nonnegative(prim["radius"], "radius")
+        radius = _positive(prim["radius"], "radius") if kind in ("DiskLight", "CylinderLight") else _nonnegative(prim["radius"], "radius")
     data = {
         "color": _vec(prim["color"], 3, "color") if "color" in prim else None,
         "intensity": _num(prim["intensity"], "intensity") if "intensity" in prim else None,
         "radius": radius,
+        "length": _positive(prim["length"], "length") if "length" in prim else None,
+        "treat_as_line": _optional_bool(prim, "treat_as_line"),
         "exposure": _num(prim["exposure"], "exposure") if "exposure" in prim else None,
         "angle": _nonnegative(prim["angle"], "angle") if "angle" in prim else None,
         "width": _positive(prim["width"], "width") if "width" in prim else None,
@@ -850,20 +1009,29 @@ def _light_payload(kind: str, prim: dict[str, Any]) -> dict[str, Any]:
         "normalize": _optional_bool(prim, "normalize"),
         "enable_color_temperature": _optional_bool(prim, "enable_color_temperature"),
         "color_temperature": _kelvin(prim["color_temperature"]) if "color_temperature" in prim else None,
+        "texture_file": _optional_str(prim, "texture_file"),
+        "texture_format": _choice(prim["texture_format"], _DOME_FORMATS, "texture_format") if "texture_format" in prim else None,
+        "guide_radius": _optional_positive(prim, "guide_radius"),
+        "pole_axis": _choice(prim["pole_axis"], _DOME_POLES, "pole_axis") if "pole_axis" in prim else None,
     }
-    if kind in ("RectLight", "DiskLight"):
+    if kind in ("RectLight", "DiskLight", "CylinderLight"):
         data["extent"] = _light_extent(kind, data, prim)
     return data
 
 
 def _light_extent(kind: str, data: dict[str, Any], prim: dict[str, Any]) -> list[list[float]]:
-    # Area lights lie in the local XY plane and emit along -Z. The extent is
-    # that footprint. Transforms stay on xform ops and do not enlarge it.
+    # Area lights lie in the local XY plane and emit along -Z; CylinderLight
+    # lies along local X. Transforms stay on xform ops and do not enlarge extent.
     if kind == "RectLight":
         half_width = data["width"] / 2
         half_height = data["height"] / 2
         lower = [-half_width, -half_height, 0.0]
         upper = [half_width, half_height, 0.0]
+    elif kind == "CylinderLight":
+        half_length = data["length"] / 2
+        radius = data["radius"]
+        lower = [-half_length, -radius, -radius]
+        upper = [half_length, radius, radius]
     else:
         radius = data["radius"]
         lower = [-radius, -radius, 0.0]
@@ -1081,7 +1249,7 @@ def _time_samples(values: Any, convert: Any, label: str, times: list[float]) -> 
 
 
 def _author_stage(stage: Any, spec: dict[str, Any], lux: Any) -> None:
-    _Gf, _Sdf, _Usd, UsdGeom, _Vt = _pxr()
+    _Gf, Sdf, _Usd, UsdGeom, _Vt = _pxr()
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y if spec["up_axis"] == "Y" else UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, spec["meters_per_unit"])
     stage.SetTimeCodesPerSecond(spec["time_codes_per_second"])
@@ -1093,6 +1261,19 @@ def _author_stage(stage: Any, spec: dict[str, Any], lux: Any) -> None:
     for item in spec["_prims"]:
         prim = _define_prim(stage, item, lux)
         defined[item["path"]] = prim
+    _geom_lux.finalize(stage, spec["_prims"])
+    for item in spec["_prims"]:
+        prim = defined[item["path"]]
+        for target in item["inherits"]:
+            if not prim.GetInherits().AddInherit(Sdf.Path(target)):
+                raise ValueError(f"Failed to author inherit {target} on {item['path']}")
+        for target in item["specializes"]:
+            if not prim.GetSpecializes().AddSpecialize(Sdf.Path(target)):
+                raise ValueError(f"Failed to author specialize {target} on {item['path']}")
+    if stage.GetCompositionErrors():
+        raise ValueError("USD composition error while authoring inherits/specializes")
+    for item in spec["_prims"]:
+        prim = defined[item["path"]]
         _author_meta(prim, item)
         raw_xform = item["type"] in _LIGHTS and lux is None
         _author_xform(prim, item["xform_ops"], raw_xform)
@@ -1106,7 +1287,8 @@ def _author_stage(stage: Any, spec: dict[str, Any], lux: Any) -> None:
         if {r["name"] for r in item["relationships"]} & {a["name"] for a in item["attributes"]}:
             raise ValueError("A relationship and attribute cannot share the same name")
         _author_relationships(prim, item["relationships"])
-        _author_attributes(prim, item["attributes"], allow_overrides=item["type"] in _ARCS)
+        allow_overrides = item["type"] in _ARCS or bool(item["inherits"]) or bool(item["specializes"])
+        _author_attributes(prim, item["attributes"], allow_overrides=allow_overrides)
     default = defined[spec["default_prim"]]
     stage.SetDefaultPrim(default)
 
@@ -1115,7 +1297,9 @@ def _define_prim(stage: Any, item: dict[str, Any], lux: Any) -> Any:
     kind = item["type"]
     path = item["path"]
     data = item["data"]
-    if kind in _ARCS:
+    if kind == "Class":
+        prim = stage.CreateClassPrim(path)
+    elif kind in _ARCS:
         # Leave the spec untyped so the target's actual schema wins.
         prim = stage.DefinePrim(path)
         sdf = _pxr()[1]
@@ -1126,6 +1310,8 @@ def _define_prim(stage: Any, item: dict[str, Any], lux: Any) -> Any:
             raise ValueError(f"Failed to compose {kind} at {path}")
     elif kind == "Xform":
         prim = _pxr()[3].Xform.Define(stage, path).GetPrim()
+    elif kind in _SHAPES:
+        prim = _define_shape(stage, path, kind, data)
     elif kind == "Mesh":
         prim = _define_mesh(stage, path, data)
     elif kind == "Points":
@@ -1134,10 +1320,55 @@ def _define_prim(stage: Any, item: dict[str, Any], lux: Any) -> Any:
         prim = _define_curves(stage, path, data)
     elif kind == "Camera":
         prim = _define_camera(stage, path, data)
+    elif kind in _geom_lux.PRIM_TYPES:
+        prim = _geom_lux.define_prim(stage, path, kind, data)
+    elif kind in _domains.PRIM_TYPES:
+        prim = _domains.define_prim(stage, path, kind, data)
     else:
         prim = _define_light(stage, path, kind, data, lux)
     if not prim or not prim.IsValid():
         raise RuntimeError(f"failed to define {path}")
+    _geom_lux.apply_schemas(prim, data)
+    if item.get("domain"):
+        _domains.apply_domain(prim, item["domain"])
+    return prim
+
+
+def _shape_extent(prim: Any, time: Any) -> Any:
+    _Gf, _Sdf, _Usd, UsdGeom, _Vt = _pxr()
+    extent = UsdGeom.Boundable.ComputeExtentFromPlugins(UsdGeom.Boundable(prim), time)
+    if extent is None or len(extent) != 2:
+        raise ValueError(f"Failed to compute shape extent on {prim.GetPath()} at {time}")
+    if not prim.GetAttribute("extent").Set(extent, time):
+        raise RuntimeError(f"Failed to write extent on {prim.GetPath()} at {time}")
+    return extent
+
+
+def _define_shape(stage: Any, path: str, kind: str, data: dict[str, Any]) -> Any:
+    _Gf, _Sdf, Usd, UsdGeom, _Vt = _pxr()
+    schema = getattr(UsdGeom, kind, None)
+    prim = schema.Define(stage, path).GetPrim() if schema is not None else stage.DefinePrim(path, kind)
+    if data["axis"] is not None:
+        prim.GetAttribute("axis").Set(data["axis"])
+    for usd_attr, value in data["defaults"].items():
+        prim.GetAttribute(usd_attr).Set(value)
+    for time, values in data["dimension_samples"]:
+        code = Usd.TimeCode(time)
+        for usd_attr, value in values.items():
+            prim.GetAttribute(usd_attr).Set(value, code)
+    times = [Usd.TimeCode.Default(), *(Usd.TimeCode(time) for time, _values in data["dimension_samples"])]
+    if data["extent"] is None:
+        for code in times:
+            _shape_extent(prim, code)
+    else:
+        low, high = data["extent"]
+        for code in times:
+            computed = UsdGeom.Boundable.ComputeExtentFromPlugins(UsdGeom.Boundable(prim), code)
+            if computed is None or len(computed) != 2:
+                raise ValueError(f"Failed to compute shape extent on {path} at {code}")
+            if any(low[i] > float(computed[0][i]) + 1e-6 or high[i] < float(computed[1][i]) - 1e-6 for i in range(3)):
+                raise ValueError("extent must enclose the shape")
+        prim.GetAttribute("extent").Set(_vec3f_array(data["extent"]))
     return prim
 
 
@@ -1229,6 +1460,7 @@ def _define_camera(stage: Any, path: str, data: dict[str, Any]) -> Any:
 
 
 def _define_light(stage: Any, path: str, kind: str, data: dict[str, Any], lux: Any) -> Any:
+    _Gf, Sdf, _Usd, _UsdGeom, _Vt = _pxr()
     if lux is not None:
         light = getattr(lux, kind).Define(stage, path)
         _author_radiometry(light, data)
@@ -1245,11 +1477,28 @@ def _define_light(stage: Any, path: str, kind: str, data: dict[str, Any], lux: A
         elif kind == "DiskLight":
             light.CreateRadiusAttr(data["radius"])
             light.CreateExtentAttr(_vec3f_array(data["extent"]))
+        elif kind == "CylinderLight":
+            light.CreateLengthAttr(data["length"])
+            light.CreateRadiusAttr(data["radius"])
+            if data["treat_as_line"] is not None:
+                light.CreateTreatAsLineAttr(data["treat_as_line"])
+            light.CreateExtentAttr(_vec3f_array(data["extent"]))
+        elif kind in ("DomeLight", "DomeLight_1"):
+            if data["texture_file"] is not None:
+                light.CreateTextureFileAttr(Sdf.AssetPath(data["texture_file"]))
+            if data["texture_format"] is not None:
+                light.CreateTextureFormatAttr(data["texture_format"])
+            if data["guide_radius"] is not None:
+                light.CreateGuideRadiusAttr(data["guide_radius"])
+            if kind == "DomeLight_1" and data["pole_axis"] is not None:
+                light.CreatePoleAxisAttr(data["pole_axis"])
         return light.GetPrim()
     prim = stage.DefinePrim(path, kind)
     _put_attr(prim, "inputs:color", "color3f", data.get("color"), custom=False)
     _put_attr(prim, "inputs:intensity", "float", data.get("intensity"), custom=False)
     _put_attr(prim, "inputs:radius", "float", data.get("radius"), custom=False)
+    _put_attr(prim, "inputs:length", "float", data.get("length"), custom=False)
+    _put_attr(prim, "treatAsLine", "bool", data.get("treat_as_line"), custom=False)
     _put_attr(prim, "inputs:exposure", "float", data.get("exposure"), custom=False)
     _put_attr(prim, "inputs:angle", "float", data.get("angle"), custom=False)
     _put_attr(prim, "inputs:width", "float", data.get("width"), custom=False)
@@ -1257,6 +1506,10 @@ def _define_light(stage: Any, path: str, kind: str, data: dict[str, Any], lux: A
     _put_attr(prim, "inputs:normalize", "bool", data.get("normalize"), custom=False)
     _put_attr(prim, "inputs:enableColorTemperature", "bool", data.get("enable_color_temperature"), custom=False)
     _put_attr(prim, "inputs:colorTemperature", "float", data.get("color_temperature"), custom=False)
+    _put_attr(prim, "inputs:texture:file", "asset", data.get("texture_file"), custom=False)
+    _put_attr(prim, "inputs:texture:format", "token", data.get("texture_format"), custom=False)
+    _put_attr(prim, "guideRadius", "float", data.get("guide_radius"), custom=False)
+    _put_attr(prim, "poleAxis", "token", data.get("pole_axis"), custom=False)
     _put_attr(prim, "extent", "float3[]", data.get("extent"), custom=False)
     return prim
 
@@ -1394,11 +1647,13 @@ def _pack_any(type_name: str, value: Any) -> Any:
 
 
 def _pack(type_name: str, value: Any) -> Any:
-    Gf, _Sdf, _Usd, _UsdGeom, _Vt = _pxr()
+    Gf, Sdf, _Usd, _UsdGeom, _Vt = _pxr()
     if type_name in ("float", "double"):
         return float(value)
     if type_name == "int":
         return int(value)
+    if type_name == "asset":
+        return Sdf.AssetPath(value)
     if type_name in ("string", "token", "bool"):
         return value
     if type_name in ("float2", "texCoord2f"):

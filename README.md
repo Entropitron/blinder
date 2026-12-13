@@ -13,117 +13,201 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Blinder
 
-Blinder is a headless 3D tool for agents building realtime assets. Your agent
-turns a brief, reference photos or an existing model into calls to a Model
-Context Protocol (MCP) server. Blinder builds the geometry, materials and
-animation, checks the result against a budget, and writes **glTF, GLB, USD,
-USDA, USDC, USDZ, texture maps and runtime JSON**.
+Blinder is a headless 3D production engine for AI agents building realtime
+assets. An agent turns a brief, calibrated reference photos, or an existing
+model into calls to a Model Context Protocol (MCP) server. Blinder builds
+geometry, materials, rigs, animation, and streaming worlds, checks budgets
+and runtime bindings, and delivers **glTF, GLB, USD, USDA, USDC, USDZ,
+texture maps, and runtime JSON**.
 
-This Blender fork has its own API and build. There's no GUI, `.blend`
-workflow or Blender compatibility contract. Keep editable work in plain
+This Blender fork has its own API and build. There is no GUI, no `.blend`
+workflow, and no Blender compatibility contract. Keep editable work in plain
 [Scene IR](scripts/modules/blinder/scene_ir.schema.json) (`.blinder.json`).
-Run locally without a model or connect your own
-[mesh, material or motion provider](scripts/blinder_agent_kit/providers/README.md).
+Run locally without external models or plug in your own
+[mesh, material, or motion provider](scripts/blinder_agent_kit/providers/README.md).
 
-**Development branch · Linux x64.** These examples use a build from this
-checkout. The [v0.3.0 binary](https://github.com/Entropitron/blinder/releases/tag/v0.3.0)
-predates the production tools below. For that build, verify the downloaded
-archive with `sha256sum -c SHA256SUMS.txt`, unpack it and run
-`./print-mcp-config.sh`. On minimal Ubuntu installations, install `libgl1`,
-`libegl1` and `libx11-6` first. No display server is needed. On Ubuntu
-24.04, the optional MaterialX `PyMaterialXRenderGlsl` binding also needs
-`libopengl0` and `libxt6t64`. Linux arm64, Windows and macOS are not
-current targets.
+**Target platform · Linux x64.** Verify a downloaded release tarball with
+`sha256sum -c SHA256SUMS.txt`, unpack it, and run `./print-mcp-config.sh`
+for client snippets, or [build from source](#building-on-linux-x64). On
+minimal Ubuntu installations, install `libgl1`, `libegl1`, and `libx11-6`
+first. No display server is required. On Ubuntu 24.04, the optional
+MaterialX `PyMaterialXRenderGlsl` binding also needs `libopengl0` and
+`libxt6t64`. Linux arm64, Windows, and macOS are not current targets.
 
-[Agent instructions](scripts/blinder_agent_kit/SKILL.md) · [Production guide](PRODUCTION.md) · [1.0 acceptance criteria](tests/blinder/RELEASE_GATES.md)
+[Agent instructions](scripts/blinder_agent_kit/SKILL.md) · [Production guide](PRODUCTION.md) · [Release acceptance criteria](tests/blinder/RELEASE_GATES.md)
 
 ## Connect an agent
 
-Build [from source](#building-on-linux-x64), then give the client an absolute
-path. One stdio process holds one live scene across calls.
+Point your MCP client at the absolute path to `blinder`. One stdio process
+holds one live scene across calls.
 
 ```json
 {
   "mcpServers": {
     "blinder": {
       "command": "/ABS/PATH/TO/blinder",
-      "args": ["-c", "mcp", "--compact", "--no-python"]
+      "args": [
+        "-c", "mcp",
+        "--compact",
+        "--no-python",
+        "--default-timeout", "60",
+        "--max-objects", "5000"
+      ]
     }
   }
 }
 ```
 
-In compact mode call `blinder_discover` with `{}` for operation names, a
-`query` such as `"calibrate camera"` for matches, or an exact tool name for
-its schema. Pass `operation` and `arguments` to `blinder_invoke`. Omit
-`--compact` to advertise the full catalog directly.
+In compact `--no-python` mode, Blinder advertises two tools:
+
+- `blinder_discover` — call with `{}` for all operation names, a keyword
+  `query` such as `"calibrate camera"` for matches, or an exact operation
+  name for its full JSON schema.
+- `blinder_invoke` — call with `{"operation": "<name>", "arguments": {...}}`.
+
+Omit `--compact` to advertise every operation schema directly. Live resources
+include `blinder://scene/ir`, `blinder://scene/summary`, `blinder://info`,
+`blinder://api/reference`, `blinder://export/profiles`,
+`blinder://materials/presets`, and `blinder://lighting/presets`.
 
 ## Publish your first GLB
 
 Use the [42 cm task lamp](tests/blinder/fixtures/task_lamp.blinder.json).
-Its recipe includes a moving hinge, bulb socket, switch event and collision
+Its recipe includes a moving hinge, bulb socket, switch event, and collision
 proxy. In one session, send each line below as the arguments of a separate
-`blinder_invoke` call. Replace `/repo` and `/work` with absolute paths on
-the server. Use a new output directory.
+`blinder_invoke` call (replace `/repo` and `/work` with absolute paths on
+the server and use a new output directory):
 
 ```jsonl
 {"operation":"blinder_load_scene","arguments":{"filepath":"/repo/tests/blinder/fixtures/task_lamp.blinder.json"}}
 {"operation":"blinder_plan_delivery","arguments":{"profile":"gltf_game","required":["animation"],"budgets":{"max_draws":4,"max_visible_triangles":12000}}}
 ```
 
-Read `blocked`. If it's empty, publish and save the returned `manifest_sha256`
-separately from the package. Substitute it for `RECEIPT` in the last call.
+Inspect `blocked`. When it is empty, publish and keep the returned
+`manifest_sha256` separately from the package, substituting it for `RECEIPT`
+in the verification call:
 
 ```jsonl
 {"operation":"blinder_publish_asset","arguments":{"profile":"gltf_game","required":["animation"],"budgets":{"max_draws":4,"max_visible_triangles":12000},"output_dir":"/work/lamp"}}
 {"operation":"blinder_verify_delivery","arguments":{"output_dir":"/work/lamp","expected_manifest_sha256":"RECEIPT"}}
 ```
 
-Expect `ok: true`. Open `/work/lamp/asset.glb` in the target engine.
-The development build reports 372 visible triangles and three estimated
-draws. Check `delivery.json` for the inventory and runtime bindings.
-Verification checks the package against your receipt, not how it renders.
+Expect `ok: true`, 372 visible triangles, and 3 estimated draws. Open
+`/work/lamp/asset.glb` in the target engine and inspect `delivery.json` for
+the inventory and runtime bindings. Receipt verification checks package
+integrity against your saved digest, not how an engine renders it.
 
-For a complete example that revises the finish, moves the inputs and
-rebuilds in a fresh process, run `python3 tests/blinder/handoff_test.py
-./install_agent/blinder` from the repository root.
+For an end-to-end revision, relocation, and clean-process rebuild check, run
+`python3 tests/blinder/handoff_test.py ./install_agent/blinder` from the
+repository root.
 
-## Choose a workflow
+## Verified workflows
 
-- [Reconstruct from calibrated views](PRODUCTION.md#reconstruct-a-lamp-from-segmented-views)
-  and [check a real object](tests/blinder/RELEASE_GATES.md#photographed-objects).
-  Silhouettes alone can't tell you physical scale or reveal hidden concavities.
-- [Pick a surface point in an image](PRODUCTION.md#follow-a-surface-point-through-motion),
-  follow it through animation, guard its path during motion edits or
-  check how far it moves on a lower-detail mesh.
-- [Scan a matte finish](PRODUCTION.md#scan-a-matte-material-under-moving-lights),
-  [compose PBR maps](PRODUCTION.md#make-a-custom-surface) or
-  [publish toon shading](PRODUCTION.md#publish-a-stylized-mesh).
-- [Rig a linkage](PRODUCTION.md#test-a-moving-linkage) or
-  [animate a character](PRODUCTION.md#animate-a-character). Check contacts,
-  clips and reduced geometry in a second player.
-- [Check glTF motion between keys](PRODUCTION.md#check-gltf-motion-between-keys).
-  Sample a channel or [track a vertex in world space](PRODUCTION.md#probe-a-moving-vertex-without-importing-the-scene)
-  after morphs, skinning and parent motion, directly from the delivery.
-- [Stream a world](PRODUCTION.md#stream-a-world) with stable instance IDs,
-  collision boxes, incremental cells and distance-based detail. Add
-  [crowds and traffic](PRODUCTION.md#add-moving-actors) with independent
-  animation clocks and check their paths before publishing.
-- Edit [glTF documents](PRODUCTION.md#edit-gltf-without-a-scene-conversion)
-  or [USD stages](PRODUCTION.md#author-native-usd-without-a-scene-conversion)
-  directly. [Stream a USD animation](PRODUCTION.md#stream-a-usd-animation),
-  seek individual attributes or [pack the layered stage and textures
-  into a USDZ](PRODUCTION.md#package-a-composed-usd-stage). For realtime
-  playback, [convert a moving USD mesh to GLB morphs](PRODUCTION.md#convert-a-usd-point-cache-to-an-animated-glb)
-  with position and normal error limits. Set the target count to fit
-  the player and check the reported weight range before shipping.
-  Support varies by operation. Preserving an extension doesn't
-  mean Blinder can author it or that a particular engine can render it.
+- **Reference capture and reconstruction.**
+  [Reconstruct from calibrated views](PRODUCTION.md#reconstruct-a-lamp-from-segmented-views),
+  detect checkerboard targets, fit radial distortion, undistort inputs,
+  triangulate landmarks, carve consensus visual hulls, project reference
+  textures onto UV tiles, and [check a photographed object](tests/blinder/RELEASE_GATES.md#photographed-objects).
+  Silhouettes alone cannot infer physical scale or hidden concavities.
+- **Surface anchors and trajectory guards.**
+  [Pick a surface point in an image](PRODUCTION.md#follow-a-surface-point-through-motion),
+  follow it across fractional frames, guard its path during motion edits,
+  and transfer anchors to check drift on lower-detail meshes.
+- **Materials, scanning, and stylization.**
+  [Scan a matte finish](PRODUCTION.md#scan-a-matte-material-under-moving-lights),
+  [measure dielectric roughness from highlights](PRODUCTION.md#measure-roughness-from-highlights),
+  [compose layered six-map PBR surfaces](PRODUCTION.md#make-a-custom-surface)
+  with physical height scaling, or [publish stylized cel/toon/painterly/ink deliveries](PRODUCTION.md#publish-a-stylized-mesh)
+  with portable Godot 4 bindings and unlit fallbacks.
+- **Rigging, animation, and direct motion probing.**
+  [Test an articulated linkage](PRODUCTION.md#test-a-moving-linkage) or
+  [animate a character](PRODUCTION.md#animate-a-character) across LOD tiers
+  and clips. [Check glTF motion between keys](PRODUCTION.md#check-gltf-motion-between-keys)
+  or [probe a moving vertex in world space](PRODUCTION.md#probe-a-moving-vertex-without-importing-the-scene)
+  after morphs, skinning, and parent transforms directly from a GLB.
+- **Direct glTF 2.0 / GLB editing without scene conversion.**
+  [Derive glTF/GLB siblings](PRODUCTION.md#edit-gltf-without-a-scene-conversion)
+  with source-hash verification and strict JSON-pointer conflict checks.
+  Covers all 33/33 core glTF 2.0 schema subjects, all 27/27 Khronos
+  extensions (including `KHR_animation_pointer`, physical PBR material
+  layers — `clearcoat`, `sheen`, `specular`, `ior`, `transmission`, `volume`,
+  `dispersion`, `anisotropy`, `iridescence`, `emissive_strength`,
+  `diffuse_transmission`, `retroreflection`, `unlit` —
+  `KHR_materials_variants`, `KHR_node_visibility`, `KHR_node_selectability`,
+  `KHR_node_hoverability`, `KHR_xmp_json_ld`, `KHR_texture_transform`,
+  `KHR_texture_basisu` with stored mip pyramids and target-GPU byte budgets,
+  `KHR_mesh_quantization`, `KHR_draco_mesh_compression`,
+  `KHR_meshopt_compression`, `KHR_gaussian_splatting`, and
+  `KHR_interactivity`), all 3/3 archived extensions
+  (`KHR_materials_pbrSpecularGlossiness`, `KHR_techniques_webgl`, `KHR_xmp`),
+  all 32/32 vendor extensions, and `KHR_materials_diffuse_roughness`.
+- **Native OpenUSD authoring, layering, and streaming.**
+  [Author USDA and USDC stages directly](PRODUCTION.md#author-native-usd-without-a-scene-conversion)
+  across all 135/135 registered OpenUSD schemas (133 in 26.08 plus
+  `AuthorshipAPI` and `HydraPrimAPI` in 26.11): core `Usd` APIs, `UsdGeom`
+  (`Mesh`, `Points`, linear/cubic `BasisCurves`, `NurbsCurves`,
+  `HermiteCurves`, `NurbsPatch`, `TetMesh`, all eight analytic shapes with
+  plugin-computed/refreshed extents, `Camera`, `BackPlateAPI`, `MotionAPI`,
+  `GeomModelAPI`, `PrimvarsAPI`), `UsdShade` (`Material`, `Shader`,
+  `NodeGraph`, `CoordSysAPI`, `MaterialBindingAPI`), `UsdLux` (all 19 light,
+  filter, and shaping/shadow schemas), `UsdVol` (`Volume`, `OpenVDBAsset`,
+  `Field3DAsset`, and `ParticleField` / 3D Gaussian Splats), `UsdPhysics`
+  (rigid bodies, collision, joints, drives, limits, articulations),
+  `UsdRender`, `UsdMedia`, `UsdUI`, `UsdLod`, `UsdProc`, `UsdHydra`,
+  `UsdRi`, `UsdSemantics`, `UsdProfiles` (`ClaimsAPI`), and `Class` prims
+  with `inherits`/`specializes` LIVRPS arcs.
+  [Rig an existing USD asset](PRODUCTION.md#rig-an-existing-usd-asset),
+  [revise UsdSkel takes](PRODUCTION.md#revise-a-native-usdskel-take) and
+  recompute sampled bounds, [stream value clips](PRODUCTION.md#stream-a-usd-animation),
+  [pack layered stages into USDZ](PRODUCTION.md#package-a-composed-usd-stage),
+  or [convert a USD point cache to an animated GLB](PRODUCTION.md#convert-a-usd-point-cache-to-an-animated-glb)
+  with bounded position and normal error.
+- **Streaming worlds and moving actor layers.**
+  [Publish deterministic world cells](PRODUCTION.md#stream-a-world) with
+  `PointInstancer`, stable instance IDs, static collision boxes, clearance
+  sweeps, route planning, cell HLOD bakes, prelit impostor atlases, and
+  [independent moving actor layers](PRODUCTION.md#add-moving-actors) with
+  pre-publish streaming memory budgets.
+
+## Verification and evidence
+
+Blinder separates fixture assertions, clean-host install tests, and physical
+GPU runs rather than extrapolating from one to another:
+
+- **Automated test suite.** 156 suites via `tests/blinder/run_suite.py --include-all`
+  and 58 isolated installed-archive suites via `tests/blinder/verify_install.py`
+  (unpacking the verified `.tar.gz` to a path with spaces under a fresh
+  `HOME` and stripped `env -i` environment).
+- **Independent readers and validators.** Verified offline against Godot 4.8
+  (headless pose/physics and rendered pixel/draw comparisons), Three.js
+  0.187.0, Babylon.js 9.39.0, Khronos `gltf-validator` 2.0.0-dev.3.10,
+  `meshoptimizer`, and standalone OpenUSD 26.08 (28/28 `UsdValidation`
+  checks, 0 issues) and 26.11 (30/30 `UsdValidation` checks, 0 issues).
+- **Interchange coverage registry.** Run
+  `python3 tests/blinder/coverage_registry.py` to inspect exact per-operation
+  evidence across all **243/243** cataloged interchange subjects (zero
+  unclaimed subjects; 1,393 declared operations): 33/33 glTF 2.0 core schema
+  subjects, 27/27 Khronos glTF extensions, 3/3 archived glTF extensions,
+  32/32 vendor glTF extensions, 1/1 glTF behavior, 1/1 outside-snapshot
+  extension (`KHR_materials_diffuse_roughness`), 135/135 OpenUSD schemas, and
+  11/11 USD composition/interchange behaviors. Preserving or authoring a
+  schema never implies renderer support; check each subject's per-operation
+  `sources` and independent reader versions.
+- **Hardware GPU checks.** Verified on an NVIDIA GeForce RTX 5070 (Blackwell
+  SM 12.0, driver 620.85.02) for both Godot 4.8 Vulkan Mobile deliveries and
+  packaged Cycles CUDA/OptiX/CPU OpenImageDenoise path tracing in a stripped
+  `env -i` environment (85.50 dB CUDA vs CPU, 83.82 dB OptiX vs CPU, and
+  MCP `blinder_render_view(device="GPU")` hardware ray tracing on OptiX).
+
+See [verification commands](PRODUCTION.md#verify-a-build), the
+[interchange report](PRODUCTION.md#read-the-interchange-report), and the
+[release gates](tests/blinder/RELEASE_GATES.md) for exact measurements,
+hashes, and caveats.
 
 ## Trusted automation
 
-Remove `--no-python` to allow arbitrary Python in the scene process.
-In compact mode call `blinder_run_python` directly, not through
+Remove `--no-python` to allow arbitrary Python in the scene process. In
+compact mode call `blinder_run_python` directly, not through
 `blinder_invoke`. For example, after loading the lamp:
 
 ```json
@@ -132,18 +216,20 @@ In compact mode call `blinder_run_python` directly, not through
 
 Read `ok` and `result` in the response. Use `blinder.data` and `blinder.ops`
 for custom modeling and `numpy` for map generation. Python can modify files
-and scene state; exceptions don't undo edits. Neither mode is a sandbox:
-use a dedicated workspace, appropriate filesystem permissions and trusted providers.
-`blinder -c mcp --help` lists time, memory and object limits. For non-MCP
-clients, `blinder -c serve` speaks JSON-RPC over stdio or `--socket PATH`.
+and scene state; exceptions do not undo edits. Neither mode is a sandbox:
+use a dedicated workspace, appropriate filesystem permissions, and trusted
+providers. `blinder -c mcp --help` lists time, memory, and object limits.
+For non-MCP clients, `blinder -c serve` speaks JSON-RPC over stdio or
+`--socket PATH`.
 
 ## Building on Linux x64
 
-Start with Git LFS, GCC 14, Ninja, EGL/GL development libraries and the
-precompiled `lib/linux_x64` tree. Follow the [Linux workflow](.github/workflows/blinder-agent.yml)
-to prune unused libraries, rebuild OpenUSD without volumes and Embree
-without SYCL, and set `BLINDER_CUDA_ROOT` and `BLINDER_OPTIX_ROOT` to the
-toolkits used for the full build. Then run:
+Start with Git LFS, GCC 14, Ninja, EGL/GL development libraries, and the
+precompiled `lib/linux_x64` tree. Follow the
+[Linux workflow](.github/workflows/blinder-agent.yml) to prune unused
+libraries, fetch `libktx`/`manifold`/`openvdb`/`fftw3` if missing, rebuild
+OpenUSD without volumes and Embree without SYCL, and set `BLINDER_CUDA_ROOT`
+and `BLINDER_OPTIX_ROOT` to the toolkits used for the full build. Then run:
 
 ```bash
 git lfs pull --include="release/datafiles/**"
@@ -163,17 +249,12 @@ ninja -C build_agent install
 python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"
 ```
 
-See [verification commands](PRODUCTION.md#verify-a-build) for regression
-suites, independent readers and Godot playback. The [interchange report](PRODUCTION.md#read-the-interchange-report)
-shows which glTF and USD features have been exercised, by which readers,
-and where tests are missing. The [release gates](tests/blinder/RELEASE_GATES.md)
-distinguish fixture results from clean-install and device checks.
-
 ## License and trademark
 
 Blinder is distributed under **GPL-3.0-or-later**. Files that came from
 upstream keep their original licenses and copyright notices (primarily
-GPL-2.0-or-later; see `release/license/texts/`). New Blinder files are GPL-3.0-or-later.
+GPL-2.0-or-later; see `release/license/texts/`). New Blinder files are
+GPL-3.0-or-later.
 
 **Blender** is a trademark of the Blender Foundation. Blinder is not
 affiliated with, endorsed by, or associated with the Blender Foundation.

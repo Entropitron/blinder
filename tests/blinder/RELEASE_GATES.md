@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 52 suites outside
+checks the digest, unpacks to a path with spaces and runs 58 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -184,6 +184,15 @@ software Vulkan renderers. The registry recorded 249 operation pairs
 on 55 of 243 subjects. The subsequent UASTC test extension passed
 separately with the WASM reader and in the 48-suite isolated archive run.
 
+The local rig-bounds development kit (runtime `c41f5b64`, archive SHA-256
+`90a28862e96e89aa8be6ed995cf28a8bcc5aa1fcb8c5251e79c7b66971158634`)
+passed 53 isolated workflows. The integration batch passed 153 of 159
+invocations, including both extra Vulkan lamp comparisons. Six scene
+tests had Git LFS pointers instead of their source assets. All six
+passed separately after `git lfs checkout 'tests/scenes/**'`. The original
+report retains the failures and records 270 feature/operation pairs on
+58 subjects. This is not a clean-host qualification.
+
 ## 3. Reference and realtime fidelity
 
 Begin with [reconstruct_test.py](reconstruct_test.py). Hold back a camera
@@ -209,10 +218,18 @@ views. With a supplied 363 mm baseline the largest fitted dimension error
 was 0.160 mm. In a sixth, higher view, median/max reprojection error for
 all eight known centers (including hidden points) was 0.328/0.487 px.
 With the unfitted control live, `blinder_project_silhouette` read the
-actual files. At 1024², silhouette IoU was 0.99895 for GLB and 0.99891
-for Draco, versus 0.88010 for the control. Median outline-extrema error
-was 1 px for both files. This tests calibrated fitting and compression,
+actual files. At 1024², silhouette IoU was 0.99895 for GLB, USDA, USDC
+and USDZ and 0.99891 for Draco, versus 0.88010 for the control. Median
+outline-extrema error was 1 px for all five files. This tests calibrated fitting and compression,
 not automatic detection or recovery of unseen geometry from photographs.
+
+The same test checks every pixel of two USD reference instances in a
+centimetre Z-up stage. A moving concave panel with one excluded face
+and a stationary copy cover 40 pixels at each of three sampled times.
+A separate millimetre Y-up point cache covers 24, 30 and 48 pixels at
+time codes 10, 10.5 and 12. No default points are authored. A missing
+reference, invalid hole-face index, unconverted subdivision surface and
+unsupported visible sphere must each prevent writing a partial mask.
 
 `draco_budget_test.py` checks two transformed panels: four visible
 triangles pass a limit of four but not three. An axis-aligned projection
@@ -292,6 +309,14 @@ Separate controls distinguish continuous shared edges from UV seams,
 material splits, competing sheets and reversed winding.
 
 ### Reference projection
+
+`fit_occlusion_test.py` checks the projected pixels of a hand-authored
+USD panel rotating 90° while translating in joint space via a blend shape.
+The mesh inherits the skeleton and uses only the second animation channel.
+The opening, halfway and closing masks matched the analytic projection
+exactly. The midpoint tests joint interpolation rather than interpolating
+the two deformed point arrays. Missing targets and invalid joint indices
+must fail without writing a mask.
 
 `reference_project_test.py --godot <godot>` separates a UV chart's
 footprint from its observed half. Compositing keeps the authored fallback
@@ -476,7 +501,75 @@ Godot 4.8 Compatibility on llvmpipe. On a 16 × 16 center patch, the
 linear RGB MAE against tilted geometry was 0.00034–0.00096 with the
 measured normals, versus 0.0495–0.1514 with the normal map disabled.
 This does not establish USD displacement fidelity, capture accuracy on
-real materials, or estimation of roughness or metal content.
+real materials, or estimation of metal content.
+
+The separate gloss control in `scan_delivery_test.py` uses six light
+elevations, including a near-camera exposure. A synthetic two-finish
+panel with roughness 0.32 and 0.72 produced green codes 82 and 184 in
+the game GLB, with no additional factor. Its reduced roughness PNG
+appeared unchanged inside the USDZ. With paired inputs, clipping the
+diffuse subtraction image on one eighth of the panel left 87.5% measured
+roughness and 100% diffuse coverage. A fixed-elevation ring around the
+flat normal was rejected rather than choosing between two plausible fits.
+These checks assume calibrated, isotropic dielectric reflections and
+do not verify a physical polarizer setup or the USD renderer response.
+
+`gloss_scan_test.py` varies roughness and both surface slopes over a
+32 × 32 synthetic swatch. The 896 unclipped texels had a maximum
+roughness error of 0.00406. A separate scalar GGX implementation read
+the 16-bit normal and ORM maps and predicted the withheld light with
+linear RGB MAE 0.00193, versus 0.05502 for uniform roughness 0.72.
+The clipped strip retained the fallback and was excluded from scoring.
+
+`scan_delivery_test.py --godot <godot> --usd-python <python>` checks
+both delivered formats. At light angles 5°, 35° and 70° from the normal,
+the two GLB finishes differed from their intended scalar controls by at
+most 0.00334 linear RGB MAE in Godot 4.8 Compatibility on llvmpipe.
+Swapping the controls at 5° gave errors of 0.294 and 0.504. OpenUSD
+26.08 and 26.11 resolved the relocated USDZ's bound Preview Surface,
+raw red roughness channel, six face-corner UVs and exact texture bytes.
+
+A separate Godot 4.8 Mobile run used Vulkan on a GeForce RTX 5070
+(driver 620.85.02). For the same two-finish fixture from `c506e2fe`,
+the larger of the two 16 × 16 patch-mean linear RGB errors was 0.003793,
+0.000062 and 0 at 5°, 35° and 70° respectively. Swapping the controls
+increased the error on both patches at every angle (0.2933 and 0.5046
+at 5°). This was one device run, not a cross-driver guarantee.
+GLB SHA-256: `910dc70ae1d58e0468ab2dad987bcbf5c015231234ef0c64639fa058bc93c4cc`.
+
+Packaged Cycles GPU verification ran on the same GeForce RTX 5070 (SM 12.0,
+driver/KMD 620.85.02, CUDA UMD 13.5) using the CI Linux x64 archive from
+run `49067762020` (`a09c6bd5`, tarball SHA-256
+`be570e97cfea536d0fc1a13e18bdcc9ab14503a1b37f834038acbd95b1ceec70`) under a
+clean `env -i PATH=/usr/bin:/bin HOME=...` environment with no
+`LD_LIBRARY_PATH` or CUDA toolkit path. `libcuda.so.1` and `libnvoptix.so.1`
+resolved from `/usr/lib`. At 256 × 256 (32 samples, seed 42, Standard view),
+Cycles traced on CPU (0.238 s), CUDA (0.279 s; MAE 7.18e-7 / 85.50 dB PSNR
+vs CPU), OptiX (0.328 s; MAE 8.58e-7 / 83.82 dB PSNR vs CPU; 88.76 dB vs
+CUDA), and OptiX with CPU OpenImageDenoise (0.471 s; MAE 0.00377 / 40.48 dB
+vs CPU). Through MCP, `blinder_render_probe(prefer_gpu=true)` selected
+`GPU`/`OPTIX` (`cpu_fallback: false`), and `blinder_render_view(device="GPU")`
+path-traced directly on the RTX 5070 OptiX backend with hardware ray tracing.
+
+`gltf_extensions_test.py --consumers` derives `KHR_materials_diffuse_transmission`,
+`KHR_node_visibility`, `KHR_node_selectability`, `KHR_node_hoverability`, and
+`KHR_xmp_json_ld` in strict mode (checking duplicate and animation-pointer
+conflict rejection plus extras preservation), exports an `EXT_texture_webp`
+deliverable via `profile="gltf_webp"`, validates both GLBs with Khronos
+`gltf-validator` (0 errors), and verifies the five Khronos extensions' runtime
+fields in Babylon.js 9.39.0 `NullEngine`.
+
+`gltf_khronos_remaining_test.py --consumers` and
+`gltf_vendor_archived_test.py --consumers` close all remaining cataloged glTF
+extensions (`KHR_materials_retroreflection`, `KHR_gaussian_splatting`,
+`KHR_interactivity`, all 3 archived extensions, and all 29 remaining vendor
+extensions — 97/97 glTF subjects total). Independent checks verify Three.js
+0.187.0 reads the Gaussian splat attributes, Babylon.js 9.39.0 reads the
+`KHR_interactivity` behavior graph and `KHR_materials_pbrSpecularGlossiness`
+factors, and Khronos `gltf-validator` 2.0.0-dev.3.10 validates
+`KHR_materials_pbrSpecularGlossiness` with 0 errors (without claiming
+validator acceptance on `KHR_gaussian_splatting:*` attributes that the
+validator rejects).
 
 `leather_light_test.py` wraps one 40 mm tile around a cylinder. Under
 0°, 55° and 80° direct light in Cycles, mean linear luminance at the
@@ -609,6 +702,18 @@ two imported clips and loop continuity. Compare dynamic shaders and portable
 fallbacks with moving lights and cameras. Track palette drift and flicker;
 keep visual reviews separate from numeric validity.
 
+`rigging_test.py` pins only the end rings on a subdivided hose and
+checks harmonic weights along the full bend against a linear ramp.
+`usd_clips_test.py` gives two coincident but disconnected quad strips
+opposing constraints on the ends. Their edge lengths are 1, 2, 3
+and 4, so the expected right-joint weights are 0, 0.1, 0.3, 0.6 and
+1 on one sheet and their complements on the other. OpenUSD 26.08 and
+26.11 checked all 20 rows within 1e-5 on the relocated USDZ. Posed
+points at 0.5 and 1 second matched the GLB from the reloaded recipe
+to five decimal places. Omitting every lock on one strip prevented
+publication. This measures interpolation from explicit constraints,
+not discovery of joints from geometry.
+
 `courier_coat_test.py` also loads an experimental 44-triangle reduction
 of the 72-triangle tail alongside the original, each with its own rig.
 Four lining pins stayed within 2 mm through 49 walk samples, including
@@ -616,13 +721,17 @@ a tip that moved over 40 mm. A point on the changed outer panel reached
 1.34 mm separation and failed the 1 mm gate. In a separate two-sided
 grid check, the worst of 110 interior hits reached 3.965 mm and the
 largest normal error was 6.183°. These measurements are not a bound on
-the entire coat. The published mobile fixture keeps the full coat.
+the entire coat. The first mobile tier keeps the full coat.
 
 `morph_clips_test.py --consumers --usd-python <python>` verifies two shapes
 on a moving head, including a save/restart through Python-disabled MCP.
 Three.js loads unequal-length clips in reverse order. Standalone OpenUSD
 26.08 and 26.11 evaluated the blend bindings with `UsdSkel.BakeSkinning`.
 The checks include deformed world-space vertices at whole and half frames.
+In a separate calibrated view of the moving head at 30000/1001 fps,
+the USDZ and GLB silhouette IoU was at least 0.99969 at stage times
+1, 4.25, 6.5 and 12.5. The opening GLB pose against time 6.5 scored
+0.90429. Neither delivery changed during projection.
 The fractional-rate control publishes at 30 / 1.001 fps with rigid batching
 and key reduction, checks each sampler duration in seconds, then reimports
 both clips and checks the final transform and expression key frames.
@@ -666,6 +775,12 @@ OpenUSD points within 0.00021 mm in 26.08 and 26.11, using fixed
 first-frame correspondence. The largest vertex displacement was 80.49 mm;
 the distance between tip and yoke centers changed by 2.43 mm.
 
+Direct USDZ and GLB probes at 48 Hz (97 distinct poses, including half
+frames) agreed within 0.00063 mm on the same coat. The correspondence
+was fixed at the start of Walk and kept through Wave. Cropped side views
+at stage codes 1, 6.5, 19, 30.5 and 43.5 matched pixel for pixel at
+448 × 640. Comparing code 1 to the GLB pose at code 19 gave IoU 0.692.
+
 Add `--godot <godot>` to bake the imported skeleton at all 50 clip
 samples, counting the shared endpoint twice. Godot 4.8 drew 4,916
 triangles in ten draws and retained both eye shapes. The maximum
@@ -681,6 +796,16 @@ preserve the attachment. Protecting the four corners under the yoke
 reduced the maximum gap to 0.000014 mm in Three.js without increasing
 the 2,972-triangle total. Both tiers produced identical coat positions
 over 49 poses and passed the heel and toe checks at 96 Hz.
+
+The compact tier keeps that body but reduces the coat from 72 triangles
+to 52 (34 wool, 18 lining), for 2,952 overall. On an 8 mm grid, each
+side retained 359 attachments through 49 Walk poses within 0.0001 mm
+and the 5° normal limit. On the delivered GLBs, `blinder_compare_gltf_lod`
+and Three.js sampled each panel in both directions at 49 times per clip.
+Both measured gaps below 0.00005 mm for Walk and Wave and caught a
+76.262 mm wool mismatch when playing different clips that agree at rest.
+The compact tier also passed the Three.js yoke and 96 Hz shoe checks.
+The OpenUSD and Godot comparisons above cover the full-detail coat.
 
 `rigid_lod_test.py` checks named face groups, material islands, authored
 UVs, sharp edges, protected vertices and sparse morphs. A 1 mm sampled
@@ -945,6 +1070,13 @@ misses by the swept bounds filter and no disagreements after the precise
 test. The 512-instance control checks an oblique collision that would be
 missed by testing endpoints alone.
 
+`world_playback_test.py` checks the projected pixels of moving USD
+point instances with time-varying invisible IDs, mesh and hierarchy
+prototypes, and centimetre units. The overhead mask of 1,024 arches in
+four relocated cells covered 168,656 pixels. Enlarging the last arch
+added 1,004 pixels. Each mask is compared against independently rotated
+rectangles at pixel centers (up to four differing pixels at 512 × 512).
+
 `world_lod_test.py --godot <godot>` tests both threshold equalities,
 retention inside the band, missing tiers, invalid distances, unrelated
 receipts and swapped bakes. Corrupting the second incoming GLB preserved
@@ -1014,11 +1146,99 @@ second incoming cell and an out-of-order delta both left the prior
 residency intact. The camera kept all resident cells in view; these are
 submission checks, not measurements of bandwidth, latency or GPU memory.
 
+A Godot 4.8 Mobile submission run on a GeForce RTX 5070 (Vulkan
+1.4.357, driver 620.85.02) at `c506e2fe` checked all 3,072 transforms
+and the same seven draw and triangle counts. The single-cell image
+comparison measured 68.11 dB PSNR for 768 versus three draws at 9,216
+triangles. Separately, on Vulkan llvmpipe two warm-up frames gave
+15.21 dB. Allowing 24 frames for each pipeline gave 68.35 dB on retry.
+The 60 dB threshold is unchanged. This does not prove cold-start parity.
+
+To measure the route separately from the ordinary/instanced comparison:
+
+```sh
+python3 -S tests/blinder/world_playback_test.py /path/to/blinder \
+  --godot /path/to/godot --render --renderer mobile \
+  --device-report plaza.json --require-hardware
+```
+
+The report records adapter, script digest, engine, input hashes, the seven camera stops
+and synchronous `apply_delta_us` separately from the warm viewport CPU
+and GPU counters at 768 × 768. Each stop holds for 50 measured frames
+after 18 settling frames. Median deltas and engine buffer/texture byte
+deltas use the initial empty stop as baseline; the final empty stop is
+also measured. A missing counter is not zero work. `--require-hardware`
+rejects software devices and incomplete counters after writing the
+diagnostic report. These are fixed views with warmed filesystem caches,
+not end-to-end frame times, peak VRAM or an I/O throughput measurement.
+
+After the viewport pass, the same driver repeats the full route 20
+times. Each lap starts and ends with zero cells, advancing one rendered
+frame per stop. `warm_apply_us` contains the synchronous transition
+times in lap order, with the median and nearest-rank p95 alongside.
+This includes cell reads, digest checks, parsing, GLB generation, instance
+placement and tree changes but excludes the subsequent render wait.
+Compare adapters on the same renderer, machine and asset hashes.
+Use `--compare-adapter /path/to/previous/blinder_cell.gd` with the above
+command to run the older trusted adapter second on the **same** files.
+The report includes its full results under `baseline`. Separately
+generated packages can contain different USDZ digests and cell keys.
+
+Reusing each placement across the three mesh parts preserved all 3,072
+transforms and identical comparison metrics (68.35 dB) in one paired
+Godot Mobile run on llvmpipe. Median synchronous times for the three
+loading stops changed from 8.090, 3.173 and 5.278 ms to 8.659, 2.983
+and 4.843 ms, respectively. The first load regressed in this run;
+these software measurements do not establish a general speedup.
+
+At `57f9e9be` Godot 4.8 Mobile on the same RTX 5070 returned all 350
+CPU and GPU samples. For 0, 1, 2, 4, 2, 1, 0 resident cells, median
+viewport GPU times were 0.012, 0.029, 0.037, 0.059, 0.037, 0.029 and
+0.012 ms. At four cells (36,864 triangles, 12 draws), GPU p95 was
+0.067 ms, CPU median/p95 0.061/0.093 ms and the buffer delta 153,440
+bytes. Texture delta stayed zero on this untextured fixture. Both
+allocation deltas returned to zero after unloading. The first cell
+transition took 7.177 ms synchronously; the two-cell addition took
+5.270 ms. These are single transition samples, not timing thresholds.
+GLB SHA-256: `518b39fe9f7dc76adcb2897314c615d2cedd147807f8362a417b0c81b15f95c8`.
+
+In a paired run on the same RTX 5070 (Vulkan 1.4.357), placement reuse
+at `cfc0090a` versus `57f9e9be` changed the three load medians from
+7.211, 2.885 and 5.403 ms to 6.924, 2.800 and 5.128 ms. Load p95 changed
+from 8.290, 3.624 and 5.983 ms to 7.944, 3.349 and 5.507 ms. The image
+comparison was unchanged at 68.11 dB. Four-cell viewport GPU median was
+0.062 vs 0.061 ms, but p95 increased from 0.066 to 0.205 ms. Both
+hardware reports passed the counter checks. This run did not use
+cross-cell mesh sharing.
+
+With `--share-points --compare-adapter scripts/blinder_agent_kit/blinder_cell.gd`
+the primary run shares resident point meshes and the baseline uses the
+same script with independent imports. The route planner estimates three
+fewer prototype reads (19,080 bytes). In a paired Mobile run on llvmpipe
+the four-cell stop used 3 mesh resources instead of 12, with 12 separate
+instance buffers and the same 36,864 triangles. The two transitions
+able to reuse a resident prototype went from 3.035 to 2.216 ms and
+4.886 to 3.781 ms median. No first-load saving is assumed. These are
+software measurements, not the hardware timings above.
+
+The matching RTX 5070 test at `1d49b353` used the same adapter and
+asset hashes for both modes. With sharing off then on, median load
+times at the two stops reusing the prototype were 2.596 → 2.326 ms
+and 4.806 → 4.213 ms. The corresponding p95 values were 2.768 → 2.825
+and 5.026 → 4.674 ms. The four-cell engine buffer delta fell from
+153,440 to 148,952 bytes with 12 → 3 mesh resources and 12 instance
+buffers. Viewport GPU median/p95 moved from 0.061/0.064 to 0.064/0.068
+ms. This is a loading and resource-sharing result, not faster drawing.
+
 `world_path_test.py` checks the GLB and cell JSON byte counts against
 the published file sizes for both cache scopes and after eviction.
 `world_playback_test.py` moves between two disjoint cells containing the
 same textured arch. Independent cell imports need twice the steady-state
 texture budget during the swap; the shared cache model needs one copy.
+The Godot test confirms the mesh and albedo texture are shared across
+that replacement, but not between different parents. `world_lod_test.py`
+restores detail using a neighboring mesh while its GLB is offline, then
+rejects the missing file after the last near cell has unloaded.
 These estimates exclude temporary decoder buffers and engine overhead.
 
 For each supported glTF core feature, extension revision, USD schema and
@@ -1070,8 +1290,11 @@ installed courier clip test recorded both OpenUSD versions in one run.
 
 An absent mapping identifies a testing gap, not
 necessarily an implementation gap. Counts include inapplicable operations;
-they are not a percentage of format support. Full revision-specific
-coverage, including independent fixtures for untested paths, remains open.
+they are not a percentage of format support. The catalog now maps all
+243/243 subjects (1,393 declared operations across 97/97 glTF and 146/146
+USD subjects, zero unclaimed subjects); individual operations remain
+unclaimed where inapplicable (such as playback on non-animated schemas) and
+schema authoring/preservation does not claim renderer support.
 
 - `usd_reference_test.py` creates a 24-time-code/second shot referencing
   a 48-code/second reel, then a 60-code/second USDC payload of the shot.
@@ -1254,7 +1477,36 @@ times. Maximum world-space vertex difference was below 0.00001 mm.
 The moved root retained 39 runtime node identities. Packing this stage
 as a ten-member USDZ and repeating the comparison gave the same result.
 Using that archive as a nested payload retained its bytes and animated
-the pelvis after the external payload was hidden.
+the pelvis after the external payload was hidden. Direct MCP probes
+checked all 38 coat points at the same 97 times in the loose stage,
+standalone package and nested payload against the original (0.001 mm limit).
+
+`usd_clips_test.py` also edits the waist and blink at code 7 above
+the value clips. MCP measured a 20 mm lift at the key and 10 mm at the
+adjacent half-frames, with the rest of the coat trajectory unchanged.
+The rotations still resolved through clips. A missing segment, unknown
+token, duplicate key or invalid quaternion prevented publication.
+`fit_occlusion_test.py` switches a second rig to a new action initialized
+at rest, checking a reverse turn, nonuniform scale, translation and facial
+weight together against analytic points at five times.
+
+OpenUSD 26.08 and 26.11 compared the edited USDZ against its original
+animation defaults and every key. Both reproduced the expected coat
+and eyelid positions at all 97 times within 0.001 mm. In a separate
+relocated fixture, `blinder_bind_usd_skin` attached a weighted strip
+and rigid badge to a newly authored two-joint skeleton. The largest
+point error against the analytic turn and lift across all seven points
+and five times was below 0.0004 mm. Both readers also baked a shared
+shape at half weight and checked all seven points after a 90° turn.
+
+With `bounds` enabled on the edit, both readers checked the relocated
+USDZ's static `SkelRoot.extent` and `BBoxCache` world range against the
+analytic union plus 0.125 units of padding. The badge swung beyond both
+endpoint boxes at code 0.5. The stronger extent masked deliberately
+undersized time samples. Another control caught an unbound mesh's brief
+excursion at code 0.13. Both readers also found the edited coat and
+eyes inside their respective world boxes at all 97 poses. This does
+not bound unsampled motion, displaced surfaces or renderer-specific culling.
 
 The deformation fixture also binds a six-map finish above the clips.
 Reading `st` opened the manifest and originally triggered a false
@@ -1312,6 +1564,14 @@ The eight-target GLB used 354,564 bytes for animation and 4,596,808
 bytes overall. Babylon.js NullEngine exercises the manager and material
 weights, not the vertex shader or the device's attribute capacity.
 
+Before import, `gale_test.py` projects the USDC cache and the eight-target
+GLB from the same oblique camera at time codes 0, 6.5, 17, 30.5 and 48
+(24 per second). All five 672 × 480 mask pairs matched pixel for pixel.
+Comparing the opening GLB pose with USD time code 30.5 gave IoU 0.88330.
+Both files use the same rasterizer. Separately, `gltf_vertex_skin_test.py`
+compares every pixel of a two-joint posed triangle against an analytic
+half-plane test, including fractional time and a sample past the clip.
+
 Reopening Gale in Blinder exposed a different failure: the importer
 used only the neutral first key for each shape's range. With the old
 importer, the moving point in `gale_test.py` drifted 16.15 mm. On the
@@ -1337,6 +1597,30 @@ time and 11 other integer seeks. The segmented files totaled 81,422,229
 bytes versus 37,757,498 for one USDC. Repeated values can share storage
 within one crate; splitting this periodic take cost space. Layer counts
 do not measure bytes read or memory residency.
+
+`usd_author_test.py --usd-python <python>` authors native USDA and USDC
+stages covering `Mesh`, `Points`, linear and cubic `BasisCurves`, all eight
+analytic `UsdGeom` shapes (`Cube`, `Sphere`, `Plane`, `Cone`, `Cylinder`,
+`Capsule`, `Cylinder_1`, `Capsule_1` with computed and sampled extents plus
+sparse `refresh_shape_extent` overrides), `Camera`, seven `UsdLux` lights
+(`SphereLight`, `DistantLight`, `RectLight`, `DiskLight`, `CylinderLight`,
+`DomeLight`, `DomeLight_1`), and `Class` prims composed via `inherits` and
+`specializes` (verifying Local > Inherits > Specializes precedence). All
+three generated stages (`scene.usda`, `scene.usdc`, `shape_override.usda`)
+passed all 28 and 30 registered `UsdValidation` checks with 0 issues under
+standalone OpenUSD 26.08 and 26.11 respectively.
+
+`usd_geom_lux_shade_test.py --usd-python <python>` and
+`usd_domain_schemas_test.py --usd-python <python>` close the remaining 50
+USD Core/Geom/Shade/Lux/Volume schemas and 55 USD domain schemas (Physics,
+ParticleField/3D Gaussian Splats, Render, Media including 26.11
+`AuthorshipAPI`, UI, LOD, Proc, Hydra including 26.11 `HydraPrimAPI`, Ri,
+Semantics, and Profiles `ClaimsAPI`), reaching 135/135 OpenUSD schemas and
+243/243 cataloged interchange subjects (zero unclaimed subjects; 1,393
+declared operations). All USDA, USDC, and sparse-override stages from both
+suites passed all 28 and 30 registered `UsdValidation` checks with 0 issues
+under standalone OpenUSD 26.08 and 26.11 respectively. Schema authoring,
+preservation, and validation do not prove renderer support.
 
 `usd_curves_test.py --usd-python <python>` authors open and periodic
 Bezier, B-spline and Catmull-Rom strands in USDA and USDC. Both files

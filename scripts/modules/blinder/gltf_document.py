@@ -15,8 +15,13 @@ from . import export
 from .gltf_animation import append_clip, target_path
 from .gltf_data import expand_sparse, item, local_resource, open_asset
 from .gltf_instances import EXTENSION as INSTANCING, append_instances
+from .gltf_extensions import (
+    UNDERSTOOD as _KNOWN_EXTENSIONS, apply_extension, apply_interactivity, apply_splats, extension_report,
+    migrate_legacy_xmp,
+)
 from .gltf_materials import EXTENSION as TEXTURE_TRANSFORM, FACTORS, apply_factors, apply_texture_transforms
 from .gltf_optics import EXTENSION as PUNCTUAL, apply_camera, apply_light, punctual_lights
+from .scene_ir_schema import validate_instance
 
 
 def _external_resources(document):
@@ -28,10 +33,42 @@ def _hash_resources(document, directory):
     return {uri: export._sha256_file(local_resource(directory, uri)) for uri in _external_resources(document)}
 
 
+_NODE_FLAGS = {
+    "KHR_node_visibility": "visible",
+    "KHR_node_selectability": "selectable",
+    "KHR_node_hoverability": "hoverable",
+}
+_XMP = "KHR_xmp_json_ld"
+_XMP_COLLECTIONS = {"scene": "scenes", "node": "nodes", "material": "materials", "mesh": "meshes"}
+NODE_EXTENSIONS = {
+    "type": "object", "additionalProperties": False,
+    "description": "Merge optional node interactivity flags. Each extension is listed in extensionsUsed "
+                   "and left out of extensionsRequired. Unknown keys are rejected.",
+    "properties": {
+        ext: {"type": "object", "additionalProperties": False, "required": [field],
+              "properties": {field: {"type": "boolean"}}}
+        for ext, field in _NODE_FLAGS.items()
+    },
+}
+XMP = {
+    "type": "object", "additionalProperties": False, "required": ["context", "properties"],
+    "description": "Append one KHR_xmp_json_ld packet and point asset (the default), scene, node, material "
+                   "or mesh at it. context maps a prefix to a URI. properties are JSON values and must not "
+                   "include @context. Existing packets stay.",
+    "properties": {
+        "context": {"type": "object", "minProperties": 1,
+                    "additionalProperties": {"type": "string", "minLength": 1}},
+        "properties": {"type": "object", "minProperties": 1},
+        "target": {"type": "string", "enum": ["asset", "scene", "node", "material", "mesh"]},
+        "target_index": {"type": "integer", "minimum": 0},
+    },
+}
+
+
 def _opaque(document):
     # This is the edit policy, not a claim that the scene importer or a player supports these.
     understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit", PUNCTUAL,
-                  INSTANCING, TEXTURE_TRANSFORM, *FACTORS}
+                  INSTANCING, TEXTURE_TRANSFORM, _XMP, *_NODE_FLAGS, *FACTORS, *_KNOWN_EXTENSIONS}
     return sorted((set(document.get("extensionsUsed", [])) | set(document.get("extensionsRequired", [])))
                   - understood)
 
@@ -78,6 +115,7 @@ def inspect(filepath, *, section=None, start=0, limit=16, resources=False):
             for i, clip in enumerate(document.get("animations", []))
         ],
         "variants": document.get("extensions", {}).get("KHR_materials_variants", {}).get("variants", []),
+        "extension_report": extension_report(document),
     }
     if resources:
         report["resource_sha256"] = _hash_resources(document, Path(filepath).parent.resolve())
@@ -232,7 +270,101 @@ def _pointer_forms(path):
     return forms
 
 
-def _edit_properties(document, nodes, materials, cameras=(), lights=()):
+def _json_value(value):
+    if value is None or isinstance(value, str) or type(value) is bool:
+        return True
+    if isinstance(value, (int, float)):
+        return math.isfinite(value)
+    if isinstance(value, list):
+        return all(_json_value(item) for item in value)
+    if isinstance(value, dict):
+        return all(isinstance(key, str) and _json_value(item) for key, item in value.items())
+    return False
+
+
+def _used(document, extension):
+    used = document.setdefault("extensionsUsed", [])
+    if not isinstance(used, list):
+        raise ValueError("Expected an extensionsUsed array")
+    if extension not in used:
+        used.append(extension)
+
+
+def _extension_object(owner, label):
+    extensions = owner.setdefault("extensions", {})
+    if not isinstance(extensions, dict):
+        raise ValueError(f"Expected a {label} extensions object")
+    return extensions
+
+
+def _apply_node_extensions(document, index, node, updates):
+    validate_instance(updates, NODE_EXTENSIONS)
+    if not updates:
+        raise ValueError("Supply at least one node extension")
+    extensions = _extension_object(node, "node")
+    paths = []
+    for ext, properties in updates.items():
+        if not properties:
+            raise ValueError(f"Supply at least one {ext} field")
+        _used(document, ext)
+        block = extensions.get(ext)
+        if block is None:
+            block = extensions[ext] = {}
+        elif not isinstance(block, dict):
+            raise ValueError(f"Expected a {ext} object")
+        for field, value in properties.items():
+            if type(value) is not bool:
+                raise ValueError(f"{ext}.{field} must be a boolean")
+            block[field] = value
+            paths.append(f"/nodes/{index}/extensions/{ext}/{field}")
+    return paths
+
+
+def _apply_xmp(document, spec):
+    validate_instance(spec, XMP)
+    context, properties = spec["context"], spec["properties"]
+    if not context or any(not isinstance(key, str) or not key or not isinstance(value, str) or not value
+                          for key, value in context.items()):
+        raise ValueError("XMP context must map prefixes to non-empty URIs")
+    if not properties or "@context" in properties or not _json_value(properties):
+        raise ValueError("XMP properties must be a non-empty JSON object without @context")
+    target = spec.get("target", "asset")
+    if target == "asset":
+        if "target_index" in spec:
+            raise ValueError("Asset XMP does not take target_index")
+        host = document.get("asset")
+        if not isinstance(host, dict):
+            raise ValueError("Expected a glTF asset object")
+        pointer = f"/asset/extensions/{_XMP}/packet"
+    else:
+        if "target_index" not in spec:
+            raise ValueError(f"XMP target {target} requires target_index")
+        collection = _XMP_COLLECTIONS[target]
+        host = item(document, collection, spec["target_index"])
+        pointer = f"/{collection}/{spec['target_index']}/extensions/{_XMP}/packet"
+    extensions = document.setdefault("extensions", {})
+    if not isinstance(extensions, dict):
+        raise ValueError("Expected a glTF extensions object")
+    block = extensions.get(_XMP)
+    if block is None:
+        block = extensions[_XMP] = {"packets": []}
+    packets = block.get("packets") if isinstance(block, dict) else None
+    if not isinstance(packets, list):
+        raise ValueError("Invalid KHR_xmp_json_ld packets")
+    packet_index = len(packets)
+    packets.append({"@context": context, **properties})
+    _used(document, _XMP)
+    current = _extension_object(host, "XMP target").get(_XMP)
+    if current is None:
+        current = host["extensions"][_XMP] = {}
+    elif not isinstance(current, dict):
+        raise ValueError("Expected a KHR_xmp_json_ld object")
+    current["packet"] = packet_index
+    return [f"/extensions/{_XMP}/packets/{packet_index}", pointer]
+
+
+def _edit_properties(document, nodes, materials, cameras=(), lights=(), xmp=None, extension_edits=(),
+                     splats=None, interactivity=None, migrate_xmp=False):
     animated = set(_animated_paths(document))
     paths = set()
 
@@ -255,6 +387,10 @@ def _edit_properties(document, nodes, materials, cameras=(), lights=()):
                     continue
                 if kind == "materials" and key == "extensions":
                     for field in apply_factors(document, index, value):
+                        record(field)
+                    continue
+                if kind == "nodes" and key == "extensions":
+                    for field in _apply_node_extensions(document, index, obj, value):
                         record(field)
                     continue
                 if kind == "materials" and key == "texture_transforms":
@@ -283,20 +419,37 @@ def _edit_properties(document, nodes, materials, cameras=(), lights=()):
         apply_camera(document, change, record)
     for change in lights:
         apply_light(document, change, record)
+    if xmp:
+        for field in _apply_xmp(document, xmp):
+            record(field)
+    for edit in extension_edits or ():
+        for field in apply_extension(document, edit):
+            record(field)
+    if splats:
+        for field in apply_splats(document, splats):
+            record(field)
+    if interactivity:
+        for field in apply_interactivity(document, interactivity):
+            record(field)
+    if migrate_xmp:
+        for field in migrate_legacy_xmp(document):
+            record(field)
     return sorted(paths)
 
 
 def derive(filepath, output, *, expected_sha256, materials=None, variant=None, dense_sparse=False,
            nodes=None, strict=False, expected_resources=None, add_animation=None, cameras=None, lights=None,
-           variants=None):
+           variants=None, xmp=None, extension_edits=None, splats=None, interactivity=None, migrate_xmp=False):
     """Produce a sibling file, keeping every URI, index, extension, variant entry and binary chunk in place."""
     source, target = Path(filepath).absolute(), Path(output).absolute()
     if source.parent != target.parent or source.suffix.lower() != target.suffix.lower():
         raise ValueError("Output must use the same directory and format to preserve relative URIs")
     if variants and variant is not None:
         raise ValueError("Conflicting variant selection and authoring")
-    if not any((nodes, materials, cameras, lights, dense_sparse, add_animation, variants)) and variant is None:
-        raise ValueError("Specify a transform, material change, variant, sparse expansion, animation, camera or light")
+    if not any((nodes, materials, cameras, lights, dense_sparse, add_animation, variants, xmp, extension_edits,
+                splats, interactivity, migrate_xmp)) and variant is None:
+        raise ValueError("Specify a transform, material change, variant, sparse expansion, animation, camera, light, "
+                         "extension, or metadata edit")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / target.name
         shutil.copyfile(source, staged)
@@ -314,7 +467,8 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None, d
                 raise ValueError("Source dependencies changed; inspect again before deriving")
             expanded = expand_sparse(asset) if dense_sparse else []
         bindings = _variants(document, variant, variants) if variants or variant is not None else 0
-        paths = _edit_properties(document, nodes or (), materials or (), cameras or (), lights or ())
+        paths = _edit_properties(document, nodes or (), materials or (), cameras or (), lights or (), xmp,
+                                 extension_edits, splats, interactivity, migrate_xmp)
         clip = append_clip(document, add_animation) if add_animation else None
         if target.suffix.lower() == ".glb":
             export._replace_glb_json(str(staged), document)

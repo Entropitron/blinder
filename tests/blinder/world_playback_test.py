@@ -5,10 +5,12 @@
 """Drive real USD payload residency from an MCP camera path after relocating the package."""
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
 import shutil
+from statistics import median
 import subprocess
 import tempfile
 
@@ -163,19 +165,116 @@ def check_staging(client, root):
     assert size > 0
     world = str(root / "textured")
     client.tool("blinder_compile_world", {
-        "output_dir": world, "cell_size": 8,
+        "output_dir": world, "cell_size": 8, "point_instancing": True,
         "prototypes": {"arch": {"glb": glb, "usdz": str(root / "stone-usd_arkit/asset.usdz")}},
         "instances": [{"id": f"arch.{x}", "position": [x, 0, 0], "prototype": "arch"} for x in (0, 16)],
     })
-    request = {"world_dir": world, "load_aabbs": [[[x, 0, 0], [x, 1, 0]] for x in (0, 16, 16, 32)],
+    request = {"world_dir": world, "batch_points": True,
+               "load_aabbs": [[[x, 0, 0], [x, 1, 0]] for x in (0, 16, 16, 32)],
                "budgets": {"max_resident_bytes": size, "max_staging_bytes": size}}
     shared, _ = client.tool("blinder_analyze_world_path", request)
     assert shared["ok"] and shared["peak"]["staging_bytes"] == size
+    (root / "textured/steps.json").write_text(json.dumps(shared["steps"]))
     separate, _ = client.tool("blinder_analyze_world_path", {**request, "cache_scope": "cell"})
     assert [s["resident_bytes"] for s in separate["steps"]] == [size, size, size, 0]
     assert [s["staging_bytes"] for s in separate["steps"]] == [size, 2 * size, size, size]
     assert separate["budget_errors"] == [
         {"step": 1, "code": "over_budget", "budget": "max_staging_bytes", "actual": 2 * size, "limit": size}]
+
+
+def check_instance_masks(client, root):
+    from leather_test import decode_png
+
+    def project(stage, name, camera, resolution, **options):
+        output = root / f"{name}.png"
+        client.tool("blinder_project_silhouette", {
+            "usd_path": str(stage), "projection": camera, "resolution": resolution,
+            "output": str(output), **options,
+        })
+        rows = decode_png(output)[-1]
+        return {(x, y) for y, row in enumerate(rows) for x, v in enumerate(row) if v}
+
+    # Nonsequential IDs, different prototype roots, a moving copy, and
+    # successive invisible IDs. No prototype should appear on its own.
+    stage = root / "copies.usda"
+    stage.write_text("""#usda 1.0
+(
+    metersPerUnit = 0.01
+    upAxis = "Z"
+)
+def PointInstancer "Tiles" {
+    double3 xformOp:translate = (1,1,0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    rel prototypes = [</Tiles/Panel>, </Tiles/Frame>]
+    int[] protoIndices = [0, 1, 0]
+    int64[] ids = [99, 6, 23]
+    int64[] invisibleIds.timeSamples = {0: [6], 2: [99]}
+    point3f[] positions.timeSamples = {
+        0: [(2,0,0),(6,0,0),(10,0,0)],
+        2: [(2,0,0),(6,0,0),(10,4,0)]
+    }
+    def Mesh "Panel" {
+        uniform token subdivisionScheme = "none"
+        double3 xformOp:translate = (1,0,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        point3f[] points = [(0,0,0),(2,0,0),(2,2,0),(0,2,0),(5,5,0),(6,5,0),(6,6,0)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0,1,2,3]
+    }
+    def Xform "Frame" {
+        double3 xformOp:translate = (0,2,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Mesh "Child" {
+            uniform token subdivisionScheme = "none"
+            double3 xformOp:translate = (0,1,0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            point3f[] points = [(0,0,0),(1,0,0),(1,3,0),(0,3,0)]
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0,1,2,3]
+        }
+    }
+}
+""")
+    for t in (0, 1, 2):
+        camera = [[100, 0, 0, 0], [0, 100, 0, 0], [0, 0, 0, 1]]
+        got = project(stage, f"tiles-{t}", camera, [16, 10], usd_time_code=t)
+        fixed = {(4, 1), (4, 2), (5, 1), (5, 2)} if t < 2 else {(7, 4), (7, 5), (7, 6)}
+        assert got == fixed | {(x, y + 2 * t) for x in (12, 13) for y in (1, 2)}, (t, got)
+    for i, broken in enumerate((stage.read_text().replace("protoIndices = [0, 1, 0]", "protoIndices = [0, 1, 2]"),
+                                stage.read_text().replace('def Mesh "Panel"', 'def PointInstancer "Panel"'))):
+        bad = root / f"bad-copies-{i}.usda"
+        bad.write_text(broken)
+        output = root / "bad-copies.png"
+        reply = client.call("tools/call", {"name": "blinder_project_silhouette", "arguments": {
+            "usd_path": str(bad), "usd_time_code": 0, "projection": camera,
+            "resolution": [16, 10], "output": str(output),
+        }})["result"]
+        assert reply["isError"] and not output.exists()
+
+    # A top-down view turns each lintel into a rectangle. Only the last
+    # arch, at (31, 31), grew from scale 1 to 2.5 after relocation.
+    camera = [[12, 0, 0, 64], [0, -12, 0, 64], [0, 0, 0, 1]]
+    before, after = [project(root / name / "world.usda", name, camera, [512, 512])
+                     for name in ("original", "relocated-points")]
+
+    def footprint(i, scale):
+        angle = math.radians(i % 360)
+        c, s = math.cos(angle), math.sin(angle)
+        dx, dy = 64 + 12 * (i % 32), 64 + 12 * (i // 32)
+        half_width, half_depth = 24 * scale, 4.8 * scale
+        rx = math.ceil(abs(c) * half_width + abs(s) * half_depth)
+        ry = math.ceil(abs(s) * half_width + abs(c) * half_depth)
+        for y in range(-ry, ry):
+            for x in range(-rx, rx):
+                if (abs(c * (x + .5) - s * (y + .5)) < half_width
+                        and abs(s * (x + .5) + c * (y + .5)) < half_depth):
+                    yield x + dx, y + dy
+
+    fixed = {p for i in range(1023) for p in footprint(i, 1 + (i % 3) * .25)}
+    for actual, scale in ((before, 1), (after, 2.5)):
+        expected = fixed.union(footprint(1023, scale))
+        assert len(actual ^ expected) <= 4, (scale, len(actual ^ expected))
+    assert len(after - before) > 990
 
 
 def build(binary, root):
@@ -223,15 +322,23 @@ def build(binary, root):
         assert result["point_cells"] == 4 and result["reused"] == 3
         (root / "plaza").rename(root / "original")
         (root / "edited").rename(root / "relocated-points")
+        check_instance_masks(client, root)
         path = [(-10, -10), (7, 7), (15, 7), (15, 15), (22, 15), (22, 22), (50, 50)]
-        route, _ = client.tool("blinder_analyze_world_path", {
-            "world_dir": str(root / "original"), "cache_scope": "cell", "batch_points": True,
+        request = {
+            "world_dir": str(root / "original"), "batch_points": True,
             "load_aabbs": [[[x, 0, z], [x+1, 5, z+1]] for x, z in path], "budgets": {"max_draws": 6},
-        })
+        }
+        route, _ = client.tool("blinder_analyze_world_path", dict(request, cache_scope="cell"))
+        shared, _ = client.tool("blinder_analyze_world_path", dict(request, cache_scope="world"))
         assert [step["cells"] for step in route["steps"]] == [0, 1, 2, 4, 2, 1, 0]
         assert not route["ok"] and route["budget_errors"] == [
             {"step": 3, "code": "over_budget", "budget": "max_draws", "limit": 6, "actual": 12}]
-        (root / "original/route.json").write_text(json.dumps({"path": path, "steps": route["steps"]}))
+        size = (root / "gltf_game/asset.glb").stat().st_size
+        for a, b, saved in zip(route["steps"], shared["steps"], (0, 0, 1, 2, 0, 0, 0), strict=True):
+            assert dict(b, load_bytes=b["load_bytes"] + saved * size) == a, (a, b)
+        (root / "original/route.json").write_text(json.dumps({
+            "path": path, "steps": route["steps"], "shared_steps": shared["steps"],
+        }))
         street = (root / "street").rename(root / "relocated")
         steps = []
         prior = []
@@ -360,13 +467,73 @@ def validate_stage(stage):
     print("OpenUSD", Usd.GetVersion(), len(validators), "validators")
 
 
+def device_profile(stdout, directory, renderer, adapter):
+    from drafting_lamp_test import hardware_timings
+
+    encoded, = [line.removeprefix("WORLD_PROFILE ") for line in stdout.splitlines() if line.startswith("WORLD_PROFILE ")]
+    report = json.loads(encoded)
+    route = json.loads((directory / "route.json").read_bytes())
+    if report["viewport"] != [768, 768] or report["renderer"] != renderer or len(report["steps"]) != 7:
+        raise ValueError("Incorrect viewport, renderer or incomplete route")
+    report["schema"] = "blinder.world-device.v1"
+    report["adapter_sha256"] = hashlib.sha256(adapter.read_bytes()).hexdigest()
+    report["inputs_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                               for path in sorted(directory.iterdir()) if path.is_file()}
+    planned = route["shared_steps" if report["share_points"] else "steps"]
+    baseline = report["steps"][0]
+    complete = True
+    for i, (row, step) in enumerate(zip(report["steps"], planned, strict=True)):
+        if (row["step"] != i or row["target"] != route["path"][i]
+                or any(row[key] != step[key] for key in ("cells", "draws", "triangles"))):
+            raise ValueError(f"Device submissions diverged from the planned route at step {i}")
+        row["planned_load_bytes"] = step["load_bytes"]
+        warm = sorted(row["warm_apply_us"])
+        if len(warm) != 20 or not all(math.isfinite(value) and value >= 0 for value in warm):
+            raise ValueError(f"Incomplete residency transition measurements at step {i}")
+        row["warm_apply_median_us"] = median(warm)
+        row["warm_apply_p95_us"] = warm[math.ceil(.95 * len(warm)) - 1]
+        for key in ("buffer", "texture"):
+            row[key + "_delta_bytes"] = row[key + "_bytes"] - baseline[key + "_bytes"]
+        for key in ("cpu", "gpu"):
+            values = row.pop(key + "_ms")
+            if len(values) != 50:
+                raise ValueError(f"Incomplete measurement window at step {i}")
+            valid = sorted(x for x in values if x is not None and math.isfinite(x) and x > 0)
+            row["viewport_" + key] = {
+                "samples": len(valid), "median_ms": median(valid) if valid else None,
+                "p95_ms": valid[math.ceil(.95 * len(valid)) - 1] if valid else None,
+            }
+            current = row["viewport_" + key]
+            empty = baseline["viewport_" + key]
+            current["median_delta_ms"] = (current["median_ms"] - empty["median_ms"]
+                                          if current["samples"] == empty["samples"] == 50 else None)
+        complete &= hardware_timings({**report, **row})
+    report["hardware_timings"] = complete
+    return report
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--usd-python")
     parser.add_argument("--godot")
     parser.add_argument("--render", action="store_true")
+    parser.add_argument("--renderer", choices=["gl_compatibility", "mobile"], default="gl_compatibility")
+    parser.add_argument("--device-report", type=Path, help="Collect warm viewport counters at each route stop")
+    parser.add_argument("--compare-adapter", type=Path, help="Profile a second trusted blinder_cell.gd on the same files")
+    parser.add_argument("--share-points", action="store_true", help="Share resident point meshes on the primary run")
+    parser.add_argument("--require-hardware", action="store_true")
     args = parser.parse_args()
+    if args.render and not args.godot:
+        parser.error("--render requires --godot")
+    if not args.render and (args.device_report or args.renderer != "gl_compatibility" or args.share_points):
+        parser.error("renderer selection and profiling require --render")
+    if args.require_hardware and not args.device_report:
+        parser.error("--require-hardware requires --device-report")
+    if args.compare_adapter and (not args.device_report or not args.compare_adapter.is_file()):
+        parser.error("--compare-adapter requires a script and --device-report")
+    if args.device_report and args.device_report.exists():
+        parser.error("choose a new device report path")
     with tempfile.TemporaryDirectory() as tmp:
         street = build(args.binary, Path(tmp))
         code = (f"import runpy, pathlib; runpy.run_path({__file__!r})['play']("
@@ -383,15 +550,39 @@ if __name__ == "__main__":
             shutil.copytree(Path(tmp) / "doors", stale)
             for glb in stale.glob("*.glb"):
                 glb.write_bytes(b"changed asset")
-            driver = ["--rendering-method", "gl_compatibility", "--audio-driver", "Dummy"] if args.render else [
+            driver = ["--rendering-method", args.renderer, "--audio-driver", "Dummy"] if args.render else [
                 "--headless"]
-            result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after", "100", "--script",
-                                     here / "consumers/world.gd", "--", adapter, Path(tmp) / "doors", stale,
-                                     Path(tmp) / "original", *(["render"] if args.render else [])],
-                                    text=True, capture_output=True, timeout=45)
-            assert not result.returncode and "ERROR:" not in result.stderr + result.stdout, result
-            assert "PASS: two entrances" in result.stdout, result
-            if args.render:
-                assert "GODOT ordinary" in result.stdout and "PASS: 3072" in result.stdout, result
-                assert "PASS: 7 route steps" in result.stdout, result
-            print(result.stdout)
+
+            def run(script, share=False, primary=False):
+                result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after",
+                                         "900" if args.device_report else "100", "--script",
+                                         here / "consumers/world.gd", "--", script, Path(tmp) / "doors", stale,
+                                         Path(tmp) / "original", *(["render"] if args.render else []),
+                                         *(["profile"] if args.device_report else []), *(["share"] if share else []),
+                                         *(["primary"] if primary and args.render else [])],
+                                        text=True, capture_output=True, timeout=120 if args.device_report else 45)
+                assert not result.returncode and "ERROR:" not in result.stderr + result.stdout, result
+                assert "PASS: two entrances" in result.stdout, result
+                if args.render:
+                    assert "GODOT ordinary" in result.stdout and "PASS: 3072" in result.stdout, result
+                    assert "PASS: 7 route steps" in result.stdout, result
+                    if primary:
+                        assert "PASS: shared textured mesh" in result.stdout, result
+                print(result.stdout.partition("WORLD_PROFILE ")[0])
+                if args.device_report:
+                    return device_profile(result.stdout, Path(tmp) / "original", args.renderer, script)
+
+            report = run(adapter, args.share_points, primary=True)
+            if args.device_report:
+                if args.compare_adapter:
+                    baseline = run(args.compare_adapter.resolve())
+                    for field in ("inputs_sha256", "device", "api", "engine", "renderer", "viewport"):
+                        if report[field] != baseline[field]:
+                            raise ValueError(f"Adapter runs disagree on {field}")
+                    report["baseline"] = baseline
+                with args.device_report.open("x") as out:
+                    json.dump(report, out, indent=2, allow_nan=False)
+                    out.write("\n")
+                if args.require_hardware and (not report["hardware_timings"] or
+                                              (args.compare_adapter and not baseline["hardware_timings"])):
+                    raise SystemExit("Physical GPU and 50 valid CPU and GPU samples per route step required")

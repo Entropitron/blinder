@@ -72,11 +72,46 @@ func check() -> void:
     print("PASS: two entrances, six meshes, eight static bodies, passage, unload and stale GLB")
     # The dummy headless renderer does not store MultiMesh transforms.
     if args.size() > 4:
-        await points(adapter, args[3])
+        await points(adapter, args[3], args.has("profile"), args.has("share"))
+    if args.has("primary"):
+        textured(adapter, args[3].get_base_dir().path_join("textured"))
     quit()
 
 
-func points(adapter, directory: String) -> void:
+func textured(adapter, directory: String) -> void:
+    # A disjoint replacement can use a verified mesh from the outgoing
+    # cell, but another world parent must pay for a separate import.
+    var steps = JSON.parse_string(FileAccess.get_file_as_string(directory.path_join("steps.json")))
+    var cells := Node3D.new()
+    var other := Node3D.new()
+    assert(adapter.apply_delta(cells, directory, steps[0], true, true))
+    var first: MultiMesh = cells.get_child(0).get_child(0).multimesh
+    var material: BaseMaterial3D = first.mesh.surface_get_material(0)
+    assert(material.albedo_texture)
+    assert(adapter.apply_delta(other, directory, steps[0], true, true))
+    var isolated: Mesh = other.get_child(0).get_child(0).multimesh.mesh
+    assert(isolated != first.mesh and isolated.surface_get_material(0).albedo_texture != material.albedo_texture)
+    other.free()
+    assert(adapter.apply_delta(cells, directory, steps[1], true, true))
+    var second: MultiMesh = cells.get_child(0).get_child(0).multimesh
+    assert(first != second and first.mesh == second.mesh)
+    assert(second.mesh.surface_get_material(0).albedo_texture == material.albedo_texture)
+    assert(adapter.apply_delta(cells, directory, steps[2], true, true))
+    assert(cells.get_child(0).get_child(0).multimesh == second)
+    assert(adapter.apply_delta(cells, directory, steps[3], true, true))
+    assert(cells.get_child_count() == 0)
+    cells.free()
+    print("PASS: shared textured mesh across disjoint cells, isolated parents")
+
+
+func apply_step(adapter, cells, directory, step, share: bool) -> bool:
+    if share:
+        return adapter.apply_delta(cells, directory, step, true, true)
+    # Older comparison adapters do not accept the sharing option.
+    return adapter.apply_delta(cells, directory, step, true)
+
+
+func points(adapter, directory: String, profile: bool, share: bool) -> void:
     var index = JSON.parse_string(FileAccess.get_file_as_string(directory.path_join("world.json")))
     var view := SubViewport.new()
     view.size = Vector2i(768, 768)
@@ -92,6 +127,10 @@ func points(adapter, directory: String) -> void:
     light.rotation_degrees = Vector3(-50, 25, 0)
     view.add_child(light)
     var checked := 0
+    var comparison := {}
+    # MeshInstance and MultiMesh use distinct pipelines. Wait for each
+    # before comparing their lighting, not only the first one drawn.
+    var settle := 2 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 24
     for entry in index.cells:
         var plain: Node3D = adapter.load_cell(directory, entry.key)
         var packed: Node3D = adapter.load_cell(directory, entry.key, true)
@@ -114,30 +153,39 @@ func points(adapter, directory: String) -> void:
         for parts in original.values():
             assert(parts.is_empty())
         if entry.coord == [0.0, 0.0]:
-            await RenderingServer.frame_post_draw
-            await RenderingServer.frame_post_draw
+            for frame in range(settle):
+                await RenderingServer.frame_post_draw
             var before := stats(view)
             var image := view.get_texture().get_image()
             plain.free()
             view.add_child(packed)
-            await RenderingServer.frame_post_draw
-            await RenderingServer.frame_post_draw
+            for frame in range(settle):
+                await RenderingServer.frame_post_draw
             var after := stats(view)
             var metrics := image.compute_image_metrics(view.get_texture().get_image(), false)
             print("GODOT ordinary / instanced (draws, triangles): ", before, " / ", after, " ", metrics)
             assert(before.y == after.y and before.y == 9216 and before.x == 768 and after.x == 3)
             # Godot reports channel differences in byte levels, not [0,1].
             assert(metrics.mean / 255.0 < .0001 and metrics.peak_snr > 60.0)
+            comparison = {"ordinary_draws": before.x, "instanced_draws": after.x,
+                          "triangles": after.y, "mean_rgb_error": metrics.mean / 255.0,
+                          "peak_snr_db": metrics.peak_snr if is_finite(metrics.peak_snr) else null}
         else:
             plain.free()
         packed.free()
     assert(checked == 3072)
     print("PASS: ", checked, " instance transforms")
     var route = JSON.parse_string(FileAccess.get_file_as_string(directory.path_join("route.json")))
+    if share:
+        route.steps = route.shared_steps
     var cells := Node3D.new()
     view.add_child(cells)
     camera.size = 55.0
     var measured := []
+    var samples := []
+    var rid := view.get_viewport_rid()
+    if profile:
+        RenderingServer.viewport_set_measure_render_time(rid, true)
     for i in route.steps.size():
         var step: Dictionary = route.steps[i]
         if i == 3:
@@ -148,11 +196,21 @@ func points(adapter, directory: String) -> void:
             bad.load[1] = "0".repeat(64)
             bad.unload.append(before[0].get_meta("blinder_cell"))
             bad.cells -= 1
-            assert(not adapter.apply_delta(cells, directory, bad, true))
+            assert(not apply_step(adapter, cells, directory, bad, share))
             assert(cells.get_children() == before)
             # Two cells, but not the two required by the later transition.
-            assert(not adapter.apply_delta(cells, directory, route.steps[5], true))
-        assert(adapter.apply_delta(cells, directory, step, true))
+            assert(not apply_step(adapter, cells, directory, route.steps[5], share))
+        var started := Time.get_ticks_usec()
+        assert(apply_step(adapter, cells, directory, step, share))
+        var apply_us := Time.get_ticks_usec() - started
+        var meshes := {}
+        var buffers := {}
+        for loaded in cells.get_children():
+            for batch in loaded.get_children():
+                meshes[batch.multimesh.mesh.get_instance_id()] = true
+                buffers[batch.multimesh.get_instance_id()] = true
+        assert(buffers.size() == step.draws)
+        assert(meshes.size() == (mini(3, step.draws) if share else step.draws))
         var target := Vector3(route.path[i][0], 2, route.path[i][1])
         camera.look_at_from_position(target + Vector3(0, 38, 12), target)
         await RenderingServer.frame_post_draw
@@ -160,8 +218,52 @@ func points(adapter, directory: String) -> void:
         var count := stats(view)
         assert(count.x == step.draws and count.y == step.triangles)
         measured.append(count)
+        if profile:
+            # Let delayed GPU counters settle after the previous camera and
+            # collect steady samples separately from synchronous cell loading.
+            for frame in range(16):
+                await RenderingServer.frame_post_draw
+            var cpu := []
+            var gpu := []
+            for frame in range(50):
+                await RenderingServer.frame_post_draw
+                assert(stats(view) == count)
+                cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
+                gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+            samples.append({
+                "step": i, "cells": cells.get_child_count(), "draws": count.x, "triangles": count.y,
+                "mesh_resources": meshes.size(), "instance_buffers": buffers.size(),
+                "apply_delta_us": apply_us, "target": route.path[i], "cpu_ms": cpu, "gpu_ms": gpu,
+                "buffer_bytes": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED),
+                "texture_bytes": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED),
+            })
     assert(cells.get_child_count() == 0)
     print("PASS: 7 route steps (draws, triangles): ", measured)
+    if profile:
+        # Repeat only the transitions, after recording the viewport counters.
+        # Every lap begins and ends empty; don't include rendering in load time.
+        for row in samples:
+            row["warm_apply_us"] = []
+        for lap in range(20):
+            for i in route.steps.size():
+                var step: Dictionary = route.steps[i]
+                var started := Time.get_ticks_usec()
+                assert(apply_step(adapter, cells, directory, step, share))
+                samples[i].warm_apply_us.append(Time.get_ticks_usec() - started)
+                assert(cells.get_child_count() == step.cells)
+                var target := Vector3(route.path[i][0], 2, route.path[i][1])
+                camera.look_at_from_position(target + Vector3(0, 38, 12), target)
+                await RenderingServer.frame_post_draw
+            assert(cells.get_child_count() == 0)
+        var adapter_type := RenderingServer.get_video_adapter_type()
+        var gpu_types := [RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU]
+        print("WORLD_PROFILE " + JSON.stringify({
+            "device": RenderingServer.get_video_adapter_name(), "engine": Engine.get_version_info().string,
+            "vendor": RenderingServer.get_video_adapter_vendor(), "gpu_adapter": adapter_type in gpu_types,
+            "api": RenderingServer.get_video_adapter_api_version(), "renderer": RenderingServer.get_current_rendering_method(),
+            "viewport": [view.size.x, view.size.y], "steps": samples, "comparison": comparison,
+            "share_points": share,
+        }))
 
 
 func stats(view: SubViewport) -> Vector2i:

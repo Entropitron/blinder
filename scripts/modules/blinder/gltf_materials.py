@@ -8,8 +8,17 @@ from .scene_ir_schema import validate_instance
 
 _UNIT = {"type": "number", "minimum": 0, "maximum": 1}
 _RGB = {"type": "array", "minItems": 3, "maxItems": 3, "items": _UNIT}
+_RGBA = {"type": "array", "minItems": 4, "maxItems": 4, "items": _UNIT}
+_INFO = {"type": "object", "additionalProperties": False, "required": ["index"],
+         "properties": {"index": {"type": "integer", "minimum": 0},
+                        "texCoord": {"type": "integer", "minimum": 0}}}
 _NONNEGATIVE = {"type": "number", "minimum": 0}
 _IOR = {"type": "number", "minimum": 1}
+SPECULAR = "KHR_materials_pbrSpecularGlossiness"
+_TEXTURE_SLOTS = {
+    "KHR_materials_retroreflection": ("retroreflectionTexture",),
+    SPECULAR: ("diffuseTexture", "specularGlossinessTexture"),
+}
 FACTORS = {
     "KHR_materials_clearcoat": {"clearcoatFactor": _UNIT, "clearcoatRoughnessFactor": _UNIT},
     "KHR_materials_sheen": {"sheenColorFactor": _RGB, "sheenRoughnessFactor": _UNIT},
@@ -28,6 +37,14 @@ FACTORS = {
     },
     "KHR_materials_dispersion": {"dispersion": _NONNEGATIVE},
     "KHR_materials_diffuse_roughness": {"diffuseRoughnessFactor": _UNIT},
+    "KHR_materials_diffuse_transmission": {"diffuseTransmissionFactor": _UNIT, "diffuseTransmissionColorFactor": _RGB},
+    "KHR_materials_retroreflection": {
+        "retroreflectionFactor": _UNIT, "retroreflectionRoughnessFactor": _UNIT, "retroreflectionTexture": _INFO,
+    },
+    SPECULAR: {
+        "diffuseFactor": _RGBA, "specularFactor": _RGB, "glossinessFactor": _UNIT,
+        "diffuseTexture": _INFO, "specularGlossinessTexture": _INFO,
+    },
 }
 SCHEMA = {
     "type": "object", "additionalProperties": False,
@@ -38,14 +55,46 @@ SCHEMA = {
 }
 
 
+def _bind_textures(doc, index, updates):
+    for key, properties in updates.items():
+        for slot in _TEXTURE_SLOTS.get(key, ()):
+            if slot not in properties:
+                continue
+            item(doc, "textures", properties[slot]["index"])
+            if "texCoord" in properties[slot]:
+                _check_uv_sets(doc, index, [f"TEXCOORD_{properties[slot]['texCoord']}"])
+
+
+def apply_specular_glossiness(doc, index, properties):
+    """Merge archived specular-glossiness factors without dropping existing texture infos."""
+    if not properties:
+        raise ValueError("Supply at least one specular-glossiness field")
+    material = doc["materials"][index]
+    extensions = material.setdefault("extensions", {})
+    blocked = (set(extensions) & set(FACTORS)) - {SPECULAR}
+    if "KHR_materials_unlit" in extensions or blocked:
+        raise ValueError("Specular-glossiness cannot share a material with unlit or metallic-roughness extensions")
+    _bind_textures(doc, index, {SPECULAR: properties})
+    used = doc.setdefault("extensionsUsed", [])
+    if SPECULAR not in used:
+        used.append(SPECULAR)
+    extensions.setdefault(SPECULAR, {}).update(properties)
+    return [f"/materials/{index}/extensions/{SPECULAR}/{field}" for field in properties]
+
+
 def apply_factors(doc, index, updates):
     validate_instance(updates, SCHEMA)
     if not updates or not all(updates.values()):
         raise ValueError("Supply at least one factor per material extension")
+    if SPECULAR in updates:
+        if set(updates) != {SPECULAR}:
+            raise ValueError("Specify specular-glossiness separately from metallic-roughness extensions")
+        return apply_specular_glossiness(doc, index, updates[SPECULAR])
     material = doc["materials"][index]
     extensions = material.setdefault("extensions", {})
-    if {"KHR_materials_unlit", "KHR_materials_pbrSpecularGlossiness"} & extensions.keys():
+    if {"KHR_materials_unlit", SPECULAR} & extensions.keys():
         raise ValueError("Physical factors require a metallic-roughness material")
+    _bind_textures(doc, index, updates)
     paths = []
     for key, properties in updates.items():
         used = doc.setdefault("extensionsUsed", [])
