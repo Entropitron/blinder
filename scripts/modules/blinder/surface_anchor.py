@@ -165,6 +165,35 @@ def _bind(anchors, target, scene_id, distance, degrees, ambiguity):
     return results
 
 
+def _difference(a, b):
+    # Unit-vector chord length retains precision near zero rotation.
+    chord = math.dist(a["normal"], b["normal"])
+    return math.dist(a["location"], b["location"]), math.degrees(2 * math.asin(min(1, chord / 2)))
+
+
+def lock_samples(anchors, frames):
+    samples = track(anchors, frames=frames)["samples"]
+    for sample in samples:
+        for i, point in enumerate(sample["points"]):
+            if point["status"] != "ok":
+                raise ValueError(f"Surface lock {i} at frame {sample['frame']}: {point['reason']}")
+    return samples
+
+
+def check_lock(before, anchors, frames, max_distance, max_normal_degrees):
+    after = lock_samples(anchors, frames)
+    report = {"ok": True, "max_distance": 0., "max_normal_degrees": 0.}
+    for a, b in zip(before, after, strict=True):
+        for i, (p, q) in enumerate(zip(a["points"], b["points"], strict=True)):
+            distance, degrees = _difference(p, q)
+            report["max_distance"] = max(distance, report["max_distance"])
+            report["max_normal_degrees"] = max(degrees, report["max_normal_degrees"])
+            if report["ok"] and (distance > max_distance or degrees > max_normal_degrees):
+                report.update(ok=False, first_violation={"index": i, "object": p["object"], "frame": a["frame"],
+                                                        "distance": distance, "normal_degrees": degrees})
+    return report
+
+
 def _check_pairs(anchors, results, scene_id, frame, max_distance, max_normal_degrees):
     # Check the recovered barycentric point, including on the bind frame.
     # Searching for a new closest point every frame would hide sliding.
@@ -177,9 +206,7 @@ def _check_pairs(anchors, results, scene_id, frame, max_distance, max_normal_deg
         if a["status"] != "ok" or b["status"] != "ok":
             results[i] = {**(a if a["status"] != "ok" else b), "failed_frame": frame}
             continue
-        distance = math.dist(a["location"], b["location"])
-        cosine = np.dot(a["normal"], b["normal"])
-        degrees = math.degrees(math.acos(np.clip(cosine, -1, 1)))
+        distance, degrees = _difference(a, b)
         result = results[i]
         result["max_distance"] = max(distance, result["max_distance"])
         result["max_normal_degrees"] = max(degrees, result["max_normal_degrees"])

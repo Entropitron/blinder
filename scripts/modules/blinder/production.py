@@ -1046,7 +1046,8 @@ TOOLS = {
         "scene_ir.revise_motion",
         "Replace complete existing object transform tracks by name, and/or runtime component maps by "
         "stable ID. Preserve the channel set and scene range. Preview first, then pass before as "
-        "expected_revision. Reports moving descendants; does not rebuild geometry or materials.",
+        "expected_revision. Reports moving descendants; does not rebuild geometry or materials. Repeat "
+        "surface_lock on preview and apply to reject motion that moves protected points beyond tolerance.",
         {"tracks": {"type": "object", "additionalProperties": {
             "type": "object", "additionalProperties": False, "required": ["keyframes"],
             "properties": {
@@ -1059,6 +1060,15 @@ TOOLS = {
             },
         }},
          "components": {"type": "object", "additionalProperties": {"type": "object"}},
+         "surface_lock": {
+             "type": "object", "additionalProperties": False,
+             "description": "Compare probe anchor positions (world units) and geometric normals before and "
+                            "after this edit at the supplied frames only. Preview returns surface_lock.ok.",
+             "required": ["anchors", "frames", "max_distance", "max_normal_degrees"],
+             "properties": {"anchors": _ANCHORS, "frames": _FRAMES,
+                            "max_distance": {**_NUMBER, "minimum": 0},
+                            "max_normal_degrees": {**_NUMBER, "minimum": 0, "maximum": 180}},
+         },
          "expected_revision": _STRING, "preview": _BOOL},
         (),
     ),
