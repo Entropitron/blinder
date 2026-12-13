@@ -677,12 +677,18 @@ Omit the option to keep transmission.
   requires six foreground votes, allows one background vote and ignores
   out-of-frame samples. `"surface":"nets"` rounds the voxel edges. Check
   topology and score withheld views after export with `blinder_project_silhouette`.
-  Pass `gltf_path` instead of `targets` to measure a delivered static GLB or
+  Pass `gltf_path` instead of `targets` to measure a delivered GLB or
   glTF while leaving the working scene alone. Use the same Z-up projection;
   the tool converts the file's Y-up coordinates. It projects the default
-  scene's triangle lists (up to four million triangles including instances),
-  not material transparency, skins, animation or morphs. Optional geometry
-  codecs with ambiguous fallback geometry are refused.
+  scene's triangle lists (up to four million triangles including instances).
+  For motion pass both `gltf_animation` (zero-based clip index) and
+  `gltf_seconds` (seconds on that clip, clamped per track). The tool
+  evaluates morph weights before skinning and follows the joint hierarchy.
+  For example, compare `gltf_animation: 0, gltf_seconds: 0.5` with
+  `usd_time_code: 12` on a matching 24 time-codes-per-second stage starting
+  at zero. Use the same camera and the first mask as `reference_path` for
+  the second call. GPU-instanced skins and optional geometry codecs with
+  ambiguous fallbacks are refused.
   For a composed `.usd`, `.usda`, `.usdc` or `.usdz`, use `usd_path`.
   This projects visible default/render polygon meshes, including native
   scene instances, after applying transforms, stage units and up axis.
