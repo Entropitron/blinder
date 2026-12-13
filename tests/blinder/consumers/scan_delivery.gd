@@ -9,6 +9,50 @@ func _initialize() -> void:
     run.call_deferred()
 
 
+func patch(image: Image, cx: int) -> Vector3:
+    var mean := Vector3.ZERO
+    for y in range(24, 40):
+        for x in range(cx - 8, cx + 8):
+            var pixel := image.get_pixel(x, y).srgb_to_linear()
+            mean += Vector3(pixel.r, pixel.g, pixel.b)
+    return mean / 256.0
+
+
+func check_gloss(view: SubViewport, sun: DirectionalLight3D) -> Array:
+    var doc := GLTFDocument.new()
+    var state := GLTFState.new()
+    assert(doc.append_from_file(OS.get_cmdline_user_args()[1], state) == OK)
+    var model := doc.generate_scene(state)
+    view.add_child(model)
+    var mesh := model.find_child("Sample", true, false) as MeshInstance3D
+    var finish := mesh.get_active_material(0) as StandardMaterial3D
+    assert(finish.roughness_texture != null)
+    var reference_finish := finish.duplicate() as StandardMaterial3D
+    reference_finish.roughness_texture = null
+    var results := []
+    sun.light_energy = 0.6
+    for degrees in [5, 35, 70]:
+        var angle := deg_to_rad(degrees)
+        sun.look_at(Vector3(-sin(angle), -cos(angle), 0), Vector3.UP)
+        var pairs := []
+        # Compare the actual packed material against two constant finishes
+        # at the same screen positions. Leave normals and base color intact.
+        for roughness in [1.0, 0.32, 0.72]:
+            mesh.material_override = null if roughness == 1.0 else reference_finish
+            reference_finish.roughness = roughness
+            for frame in 3:
+                await RenderingServer.frame_post_draw
+            var image := view.get_texture().get_image()
+            pairs.append([patch(image, 16), patch(image, 48)])
+        var errors := []
+        for side in 2:
+            var actual: Vector3 = pairs[0][side]
+            for reference in [side + 1, 2 - side]:
+                errors.append((actual - pairs[reference][side]).abs().dot(Vector3.ONE) / 3)
+        results.append(errors)
+    return results
+
+
 func run() -> void:
     if not OS.is_debug_build():
         quit(1)
@@ -49,14 +93,10 @@ func run() -> void:
                 mesh.global_transform = Transform3D(tilt, center - tilt * center) * initial
             for frame in 3:
                 await RenderingServer.frame_post_draw
-            var image := view.get_texture().get_image()
-            var mean := Vector3.ZERO
-            for y in range(24, 40):
-                for x in range(24, 40):
-                    var pixel := image.get_pixel(x, y).srgb_to_linear()
-                    mean += Vector3(pixel.r, pixel.g, pixel.b)
-            colors.append(mean / 256.0)
+            colors.append(patch(view.get_texture().get_image(), 32))
         errors.append((colors[0] - colors[1]).abs().dot(Vector3.ONE) / 3)
         controls.append((colors[2] - colors[1]).abs().dot(Vector3.ONE) / 3)
-    print("SCAN ", JSON.stringify([errors, controls]))
+    model.free()
+    var gloss := await check_gloss(view, sun)
+    print("SCAN ", JSON.stringify([errors, controls, gloss]))
     quit()
