@@ -149,7 +149,6 @@ def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height
         stage, layer, _ = stage_edits._open_edit_stage(src, tmp, create_dirs=False, relative_paths=True)
         if stage.GetCompositionErrors() or stage.GetPrimAtPath(path):
             raise ValueError("Fix composition errors and choose a new material path")
-        before = stage_edits._hash_weaker_layers(stage, layer)
         bound = []
         validated = set()
         for target in targets:
@@ -165,6 +164,9 @@ def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height
             height_scale = explicit
         if height_scale and not pbr.get("height_image"):
             raise ValueError("A displacement scale requires a height map")
+        # Looking up the UV primvar may load a value-clip manifest. Snapshot
+        # the resolved inputs after those reads, just before the first edit.
+        before = stage_edits._hash_weaker_layers(stage, layer)
         material = _network(stage, path, pbr, files, uv, height_scale)
         for prim in bound:
             binding = UsdShade.MaterialBindingAPI.Apply(prim)
