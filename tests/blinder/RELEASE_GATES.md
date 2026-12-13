@@ -1320,7 +1320,9 @@ times. Maximum world-space vertex difference was below 0.00001 mm.
 The moved root retained 39 runtime node identities. Packing this stage
 as a ten-member USDZ and repeating the comparison gave the same result.
 Using that archive as a nested payload retained its bytes and animated
-the pelvis after the external payload was hidden.
+the pelvis after the external payload was hidden. Direct MCP probes
+checked all 38 coat points at the same 97 times in the loose stage,
+standalone package and nested payload against the original (0.001 mm limit).
 
 The deformation fixture also binds a six-map finish above the clips.
 Reading `st` opened the manifest and originally triggered a false
