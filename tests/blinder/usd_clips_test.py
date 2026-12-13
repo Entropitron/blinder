@@ -373,7 +373,7 @@ def check_field_glb(client, root, points, corners, locks, expected):
     client.tool("blinder_save_scene", {"filepath": str(recipe)})
     assert json.loads(recipe.read_bytes())["rigs"][0]["bindings"][0]["weight_locks"] == locks
     client.tool("blinder_load_scene", {"filepath": str(recipe)})
-    for frame, shift in ((1, 0), (25, -1)):
+    for frame, shift in ((0, 0), (24, -1)):
         client.tool("blinder_rig", {"action": "set_pose", "armature": "Bones", "frame": frame,
                                     "poses": {"Right": {"location": [0, shift, 0]}}})
     glb = root / "strip.glb"
@@ -433,16 +433,16 @@ def Xform "Rig" {{
     action = "/Rig/Bones/Raise"
     take = folder / "raise.usda"
     client.tool("blinder_edit_usd_motion", {
-        "filepath": str(layer), "output_layer": str(take), "time_range": [0, 1],
+        "filepath": str(layer), "output_layer": str(take), "time_range": [0, 24],
         "new_takes": [{"skeleton_path": "/Rig/Bones", "animation_path": action}],
-        "edits": [{"animation_path": action, "joint": "Right", "time": 1, "translation": [10, 0, 1]}],
+        "edits": [{"animation_path": action, "joint": "Right", "time": 24, "translation": [10, 0, 1]}],
     })
     output = root / "fitted"
     client.tool("blinder_package_usdz", {"filepath": str(take), "output_dir": str(output)})
     archive = output.rename(root / "moved field") / "asset.usdz"
     folder.rename(root / "fields-offline")
     result = client.tool("blinder_sample_usd_vertices", {
-        "filepath": str(archive), "prim_path": "/Rig/Strip", "vertices": list(range(20)), "time_codes": [.5, 1],
+        "filepath": str(archive), "prim_path": "/Rig/Strip", "vertices": list(range(20)), "time_codes": [12, 24],
     })[0]
     for time, pose in zip((.5, 1), result["positions"], strict=True):
         for i, ((x, y, _), actual) in enumerate(zip(points, pose, strict=True)):
