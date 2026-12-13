@@ -168,9 +168,23 @@ def SkelRoot "Rig" (prepend apiSchemas = ["SkelBindingAPI"]) {
                     expected.add((x, y))
         actual = {(x, y) for y, row in enumerate(rows) for x, value in enumerate(row) if value}
         assert actual == expected, (t, actual, expected)
+    probe = {"filepath": str(rig), "prim_path": "/Rig/Panel", "vertices": [2, 0, 2], "time_codes": [1, .5, 0, .5]}
+    result = client.tool("blinder_sample_usd_vertices", probe)[0]
+    assert result["space"] == "gltf_world" and result["unit"] == "m" and result["up_axis"] == "Y"
+    for t, row in zip(probe["time_codes"], result["positions"], strict=True):
+        c, s = math.cos(math.pi * t / 2), math.sin(math.pi * t / 2)
+        for d, point in zip((2, -2, 2), row, strict=True):
+            x = d + 2 + 4 * t
+            assert math.dist(point, [10 + c * x - s * d, 0, -(10 + s * x + c * d)]) < 1e-5, point
+    for change in ({"prim_path": "/Rig/Bones"}, {"prim_path": "Panel"}, {"vertices": [4]},
+                   {"time_codes": list(range(256)), "vertices": [0] * 65}):
+        reject(client, "sample_usd_vertices", **dict(probe, **change))
     assert rig.read_text() == source
-    for index, fault in enumerate((source.replace("def SkelRoot", "def Xform"),
-                                   source.replace("</Rig/Bones>", "</Rig/Absent>"))):
+    faults = (source.replace("def SkelRoot", "def Xform"),
+              source.replace("</Rig/Bones>", "</Rig/Absent>"),
+              source.replace("rel skel:blendShapeTargets = [</Rig/Push>]", ""),
+              source.replace("int[] primvars:skel:jointIndices = [0,0,0,0]", "int[] primvars:skel:jointIndices = [0,0,1,0]"))
+    for index, fault in enumerate(faults):
         bad = root / f"orphan-{index}.usda"
         bad.write_text(fault)
         output = root / "orphan.png"
@@ -235,6 +249,10 @@ def Xform "Root" {
         assert {(x, y) for y, row in enumerate(rows) for x, value in enumerate(row) if value} == expected
     control = dict(args, usd_path=str(panel), output=str(root / "single.png"))
     assert client.tool("blinder_project_silhouette", control)[0]["foreground_pixels"] == 20
+    instance = client.tool("blinder_sample_usd_vertices", {
+        "filepath": str(stage), "prim_path": "/Root/Moving/Face", "vertices": [0], "time_codes": [.5],
+    })[0]
+    assert math.dist(instance["positions"][0][0], [.11, 0, -.03]) < 1e-7
     cache = root / "points.usda"
     cache.write_text("""#usda 1.0
 (

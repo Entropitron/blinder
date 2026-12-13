@@ -52,9 +52,16 @@ def _deform(prim, points, time, cache):
     binding = UsdSkel.BindingAPI(prim)
     skeleton = binding.GetInheritedSkeleton()
     skin = cache.GetSkinningQuery(prim)
+    # OpenUSD can still return a usable joint query when the blend targets
+    # are missing (and vice versa). Do not give credit for a partial pose.
+    if ((binding.GetBlendShapesAttr().HasAuthoredValueOpinion() or binding.GetBlendShapeTargetsRel().GetTargets())
+            and not (skin and skin.HasBlendShapes())):
+        raise ValueError(f"Incomplete blend shape binding: {prim.GetPath()}")
+    if ((binding.GetJointIndicesPrimvar() or binding.GetJointWeightsPrimvar())
+            and not (skin and skin.HasJointInfluences())):
+        raise ValueError(f"Incomplete joint binding: {prim.GetPath()}")
     if not skin:
-        if (skeleton or binding.GetSkeletonRel().GetTargets() or binding.GetBlendShapesAttr().HasAuthoredValueOpinion()
-                or binding.GetJointIndicesPrimvar() or binding.GetJointWeightsPrimvar()):
+        if skeleton or binding.GetSkeletonRel().GetTargets():
             raise ValueError(f"Expected a valid skin binding beneath a SkelRoot: {prim.GetPath()}")
         return points, prim
     query = cache.GetSkelQuery(skeleton) if skeleton else None
@@ -74,7 +81,8 @@ def _deform(prim, points, time, cache):
                     raise ValueError(f"Invalid blend weights: {prim.GetPath()}")
                 # Animation channels need not be in mesh order. Resolve the
                 # mapping before expanding any intermediate shape samples.
-                mapped = skin.GetBlendShapeMapper().Remap(weights)
+                mapper = skin.GetBlendShapeMapper()
+                mapped = mapper.Remap(weights) if mapper is not None else weights
                 if len(mapped) != shapes.GetNumBlendShapes() or not shapes.ComputeDeformedPoints(
                         *shapes.ComputeSubShapeWeights(mapped), shapes.ComputeBlendShapePointIndices(),
                         shapes.ComputeSubShapePointOffsets(), posed):
@@ -86,31 +94,96 @@ def _deform(prim, points, time, cache):
         # Skinning includes geomBindTransform and returns skeleton-local
         # positions. Applying the mesh transform again would double it.
         prim = skeleton.GetPrim()
-    return np.asarray(posed), prim
+    return posed, prim
+
+
+def _open(filepath, up):
+    from pxr import UsdGeom
+
+    stage = stage_edits._open_stage(stage_edits._existing_stage_path(filepath))
+    if stage.GetCompositionErrors():
+        raise ValueError("Cannot evaluate an incompletely composed USD stage")
+    units = UsdGeom.GetStageMetersPerUnit(stage)
+    if not np.isfinite(units) or units <= 0:
+        raise ValueError("Expected positive metersPerUnit")
+    basis = np.diag([units, units, units, 1.])
+    if UsdGeom.GetStageUpAxis(stage) != up:
+        basis[[1, 2]] = basis[[2, 1]]
+        basis[1 if up == "Z" else 2] *= -1
+    return stage, basis
+
+
+def _pose(mesh, time, cache, transforms, basis, limit=4_000_000):
+    raw = mesh.GetPointsAttr().Get(time)
+    if raw is None or len(raw) > limit or not np.isfinite(raw).all():
+        raise ValueError(f"Expected up to {limit} finite points at {mesh.GetPath()}; check usd_time_code")
+    points, space = _deform(mesh.GetPrim(), raw, time, cache)
+    points = np.asarray(points)
+    if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
+        raise ValueError(f"Invalid posed positions at {mesh.GetPath()}")
+    matrix = np.asarray(transforms.GetLocalToWorldTransform(space)).T
+    if not np.isfinite(matrix).all() or not np.array_equal(matrix[3], [0, 0, 0, 1]):
+        raise ValueError(f"Expected finite affine transform: {mesh.GetPath()}")
+    return points, basis @ matrix
+
+
+def _populate(cache, root):
+    from pxr import Usd
+
+    if not cache.Populate(root, Usd.TraverseInstanceProxies()):
+        raise ValueError(f"Cannot resolve USD skeleton bindings: {root.GetPath()}")
+
+
+def sample(filepath, prim_path, vertices, time_codes):
+    """Return explicit mesh control points in the frame used for glTF probes."""
+    from pxr import Sdf, Usd, UsdGeom, UsdSkel
+
+    if not 1 <= len(time_codes) <= 256 or not np.isfinite(time_codes).all():
+        raise ValueError("Expected 1 to 256 finite stage time codes")
+    if not 1 <= len(vertices) <= 1024 or len(vertices) * len(time_codes) > 16384 or min(vertices) < 0:
+        raise ValueError("Expected nonnegative point indices and at most 16384 vertex-time pairs")
+    path = Sdf.Path(prim_path)
+    if not path.IsAbsolutePath() or not path.IsPrimPath() or path.ContainsPrimVariantSelection():
+        raise ValueError("Expected an absolute mesh prim path without variant selections")
+    stage, basis = _open(filepath, "Y")
+    mesh = UsdGeom.Mesh.Get(stage, path)
+    if not mesh:
+        raise ValueError(f"Expected a composed USD mesh at {path}")
+    cache = UsdSkel.Cache()
+    root = UsdSkel.Root.Find(mesh.GetPrim())
+    if root:
+        _populate(cache, root)
+    positions = []
+    # Joint and blend-shape indices refer to the full point array, so bound
+    # the evaluated work separately from the much smaller returned probes.
+    remaining = 4_000_000
+    for t in time_codes:
+        check_request_timeout()
+        time = Usd.TimeCode(t)
+        points, matrix = _pose(mesh, time, cache, UsdGeom.XformCache(time), basis, remaining)
+        remaining -= len(points)
+        if max(vertices) >= len(points):
+            raise ValueError(f"Vertex outside mesh points at time code {t}")
+        selected = points[vertices] @ matrix[:3, :3].T + matrix[:3, 3]
+        if not np.isfinite(selected).all():
+            raise ValueError(f"Invalid world positions at time code {t}")
+        positions.append(selected.tolist())
+    return {"prim_path": prim_path, "time_codes": time_codes, "time_codes_per_second": stage.GetTimeCodesPerSecond(),
+            "vertices": vertices, "positions": positions, "space": "gltf_world", "up_axis": "Y", "unit": "m"}
 
 
 def draws(filepath, time_code):
     """Yield point arrays, face indices and local-to-Z-up transforms."""
     from pxr import Usd, UsdGeom, UsdSkel
 
-    stage = stage_edits._open_stage(stage_edits._existing_stage_path(filepath))
-    if stage.GetCompositionErrors():
-        raise ValueError("Cannot project an incompletely composed USD stage")
-    units = UsdGeom.GetStageMetersPerUnit(stage)
-    if not np.isfinite(units) or units <= 0:
-        raise ValueError("Expected positive metersPerUnit")
-    basis = np.diag([units, units, units, 1.])
-    if UsdGeom.GetStageUpAxis(stage) == "Y":
-        basis[[1, 2]] = basis[[2, 1]]
-        basis[1] *= -1
+    stage, basis = _open(filepath, "Z")
     time = Usd.TimeCode.Default() if time_code is None else Usd.TimeCode(time_code)
     transforms = UsdGeom.XformCache(time)
     cache = UsdSkel.Cache()
     remaining = 4_000_000
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         if prim.IsA(UsdSkel.Root):
-            if not cache.Populate(UsdSkel.Root(prim), Usd.TraverseInstanceProxies()):
-                raise ValueError(f"Cannot resolve USD skeleton bindings: {prim.GetPath()}")
+            _populate(cache, UsdSkel.Root(prim))
             continue
         if prim.IsA(UsdSkel.Skeleton):
             continue
@@ -126,16 +199,7 @@ def draws(filepath, time_code):
         mesh = UsdGeom.Mesh(prim)
         if mesh.GetSubdivisionSchemeAttr().Get(time) != "none":
             raise ValueError(f"Tessellate USD subdivision surfaces before projection: {prim.GetPath()}")
-        raw = mesh.GetPointsAttr().Get(time)
-        if raw is None or len(raw) > 4_000_000 or not np.isfinite(raw).all():
-            raise ValueError(f"Expected up to four million finite points at {prim.GetPath()}; check usd_time_code")
-        points, space = _deform(prim, raw, time, cache)
-        points = np.asarray(points)
-        if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
-            raise ValueError(f"Invalid posed positions at {prim.GetPath()}")
+        points, matrix = _pose(mesh, time, cache, transforms, basis)
         faces = _triangles(mesh, points, time, remaining)
         remaining -= len(faces)
-        matrix = np.asarray(transforms.GetLocalToWorldTransform(space)).T
-        if not np.isfinite(matrix).all() or not np.array_equal(matrix[3], [0, 0, 0, 1]):
-            raise ValueError(f"Expected finite affine transform: {prim.GetPath()}")
-        yield points, faces, basis @ matrix
+        yield points, faces, matrix

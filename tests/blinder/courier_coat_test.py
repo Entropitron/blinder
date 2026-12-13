@@ -190,6 +190,57 @@ def check_delivered_lod(client, source, candidate):
     return peaks
 
 
+def check_usd_poses(client, package, asset, root):
+    # Anchor correspondence once, then include every intervening half frame.
+    times = [1 + i / 2 for i in range(97)]
+    usd, _ = client.tool("blinder_sample_usd_vertices", {
+        "filepath": str(package), "prim_path": "/root/SableCoat/CoatTail/CoatTail_Mesh",
+        "vertices": list(range(38)), "time_codes": times,
+    })
+    assert usd["time_codes_per_second"] == 24 and usd["time_codes"] == times
+    rest = usd["positions"][0]
+    assert math.dist(rest[0], usd["positions"][36][0]) > .05
+    doc, _ = read_glb(asset)
+    node, = [i for i, n in enumerate(doc["nodes"]) if n.get("name") == "CoatTail"]
+    parts = doc["meshes"][doc["nodes"][node]["mesh"]]["primitives"]
+    covered = set()
+    peak = 0.
+    for index, part in enumerate(parts):
+        count = doc["accessors"][part["attributes"]["POSITION"]]["count"]
+        for clip in (0, 1):
+            glb, _ = client.tool("blinder_sample_gltf_vertices", {
+                "filepath": str(asset), "node": node, "primitive": index, "animation": clip,
+                "vertices": list(range(count)), "seconds": [i / 48 for i in range(49)],
+            })
+            if clip == 0:
+                mapping = [min(range(38), key=lambda i: math.dist(p, rest[i])) for p in glb["positions"][0]]
+                covered.update(mapping)
+            rows = usd["positions"][48 * clip:48 * clip + 49]
+            for row, points in zip(rows, glb["positions"], strict=True):
+                peak = max(peak, max(math.dist(row[i], p) for i, p in zip(mapping, points, strict=True)))
+    print("USDZ vs GLB coat at 48 Hz, peak (mm):", peak * 1000)
+    assert len(covered) == 38 and peak < 1e-5
+
+    # Side view cropped to the garment. USD spans both clips; GLB resets
+    # its clock at the first sample of each clip.
+    def mask(name, **props):
+        return client.tool("blinder_project_silhouette", {
+            "projection": [[0, 1750, 0, 408], [0, 0, -1750, 1480], [0, 0, 0, 1]],
+            "resolution": [448, 640], "output": str(root / f"{name}.png"), **props,
+        })[0]
+
+    scores = []
+    for t in (1, 6.5, 19, 30.5, 43.5):
+        clip = int(t > 25)
+        reference = mask(f"usd-{t}", usd_path=str(package), usd_time_code=t)
+        actual = mask(f"glb-{t}", gltf_path=str(asset), gltf_animation=clip, gltf_seconds=(t - 1 - 24 * clip) / 24,
+                      reference_path=reference["output"])
+        scores.append(actual["metrics"]["silhouette_iou"])
+    wrong = mask("early", usd_path=str(package), usd_time_code=1, reference_path=str(root / "glb-19.png"))
+    print("Coat silhouette IoU:", scores, "wrong time:", wrong["metrics"]["silhouette_iou"])
+    assert min(scores) > .999 and wrong["metrics"]["silhouette_iou"] < .75
+
+
 def publish(args, root):
     kit = Path(args.binary).resolve().parent / "agent-kit/courier.py" if args.installed else GENERATOR
     source = root / "sable.blinder.json"
@@ -237,6 +288,7 @@ def publish(args, root):
         assert [clip["name"] for clip in doc["animations"]] == ["Walk", "Wave"]
         assert all(any(c["target"]["path"] == "weights" for c in clip["channels"]) for clip in doc["animations"])
         package = publish_usd(client, root / "usd")
+        check_usd_poses(client, package, asset, root)
         print("Sable: 4916 triangles, 52 → 10 draws; coat depth at sampled keys (m):", depth)
 
         mobile = root / "mobile.blinder.json"
