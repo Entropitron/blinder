@@ -87,6 +87,10 @@ CHECKS = (
     Check("gltf_texture_transform", "KHR_texture_transform: GLB and separate glTF, five core slots, UV matrices only",
           "read inspect create edit write preserve", {"gltf-validator": "validate", "three": "read"},
           feature="KHR_texture_transform"),
+    Check("uv_layers", "GLB: two face-corner UV sets, seam and V conversion before and after recipe restart",
+          "create write", {}, feature="gltf.mesh.primitive"),
+    Check("uv_layers", "USDA and USDC: two named indexed faceVarying texture-coordinate sets and a narrow seam",
+          "create write", {"usd-core": "read"}, feature="usd.PrimvarsAPI"),
     Check("gltf_animation", "glTF 2.0: STEP scale, CUBICSPLINE translation, LINEAR quaternion and morph weights",
           "read create write playback", {"gltf-validator": "validate", "@babylonjs/core": "playback"},
           feature="gltf.animation"),
@@ -332,7 +336,7 @@ def _readers(result, suite, consumer, versions):
     if consumer == "usd-core":
         readers = _values(flags, "--usd-python")
         # Only parsers with argparse's append action exercise every supplied reader.
-        if suite not in {"usd_clips", "usd_curves", "usd_reference"}:
+        if suite not in {"usd_clips", "usd_curves", "usd_reference", "uv_layers"}:
             readers = readers[-1:]
         for python in readers:
             yield _probe(versions, (consumer, python), [
