@@ -1350,6 +1350,44 @@ or uniform multi-key attributes. Segment the animation first and compose
 materials and other layers over the result. A stronger default can hide
 a weaker animation.
 
+## Rig an existing USD asset
+
+`blinder_bind_usd_skin` adds a new skeleton and binds meshes without
+importing or copying their geometry. For example, given an `Xform`
+named `/Asset`, a triangular fin and a separate rigid badge:
+
+```json
+{
+  "filepath": "/work/prop.usda",
+  "output_layer": "/work/rig.usdc",
+  "skeleton_path": "/Asset/Rig",
+  "joints": [
+    {"joint": "Base", "translation": [1, 0, 0]},
+    {"joint": "Base/Tip", "translation": [2, 0, 0]}
+  ],
+  "bindings": [
+    {"mesh_path": "/Asset/Fin", "weights": [
+      [{"joint": "Base", "weight": 1}],
+      [{"joint": "Base", "weight": 0.25}, {"joint": "Base/Tip", "weight": 0.75}],
+      [{"joint": "Base/Tip", "weight": 1}]
+    ]},
+    {"mesh_path": "/Asset/Badge", "rigid_joint": "Base/Tip"}
+  ]
+}
+```
+
+The parent becomes a `SkelRoot` in the output layer only. Supply joint
+paths parent first. Rest translation is relative to the parent joint in
+stage units, so the tip above pivots at `(3,0,0)` in skeleton space.
+Optional `rotation_xyzw` and positive `scale` default to identity.
+Use one row per mesh **point**, with one to eight distinct positive
+influences summing to one. A rigid binding uses a single constant index
+and weight irrespective of mesh size. The tool computes bind matrices
+from the rest poses and the transforms below the root. Use static
+meshes without existing skin bindings, animated local transforms or
+transform-stack resets. To animate the result, pass `rig.usdc` as the
+input to `blinder_edit_usd_motion` with `new_takes` as below.
+
 ## Revise a native UsdSkel take
 
 Use `blinder_inspect_stage` to find the `SkelAnimation` prim. Read its
