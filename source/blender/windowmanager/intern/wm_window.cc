@@ -3714,18 +3714,27 @@ GHOST_IContext *WM_system_gpu_context_create()
 
 void WM_system_gpu_context_dispose(GHOST_IContext *context)
 {
+  if (context == nullptr) {
+    return;
+  }
   BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   g_system->disposeContext(context);
 }
 
 void WM_system_gpu_context_activate(GHOST_IContext *context)
 {
+  if (context == nullptr) {
+    return;
+  }
   BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   context->activateDrawingContext();
 }
 
 void WM_system_gpu_context_release(GHOST_IContext *context)
 {
+  if (context == nullptr) {
+    return;
+  }
   BLD_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   context->releaseDrawingContext();
 }
