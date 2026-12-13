@@ -683,6 +683,15 @@ Omit the option to keep transmission.
   scene's triangle lists (up to four million triangles including instances),
   not material transparency, skins, animation or morphs. Optional geometry
   codecs with ambiguous fallback geometry are refused.
+  For a composed `.usd`, `.usda`, `.usdc` or `.usdz`, use `usd_path`.
+  This projects visible default/render polygon meshes, including native
+  scene instances, after applying transforms, stage units and up axis.
+  Supply `usd_time_code` in stage time codes (not seconds) to sample
+  transform and point animation. Omitting it requests USD default values,
+  not the first key. Bake skinned meshes and blend shapes to points,
+  tessellate subdivision surfaces and expand point instancers first.
+  The same triangle limit applies; each face may have up to 4096 corners.
+  Material opacity and displacement are not evaluated.
   Silhouettes cannot recover hidden concavities or determine physical scale.
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.

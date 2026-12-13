@@ -209,10 +209,18 @@ views. With a supplied 363 mm baseline the largest fitted dimension error
 was 0.160 mm. In a sixth, higher view, median/max reprojection error for
 all eight known centers (including hidden points) was 0.328/0.487 px.
 With the unfitted control live, `blinder_project_silhouette` read the
-actual files. At 1024², silhouette IoU was 0.99895 for GLB and 0.99891
-for Draco, versus 0.88010 for the control. Median outline-extrema error
-was 1 px for both files. This tests calibrated fitting and compression,
+actual files. At 1024², silhouette IoU was 0.99895 for GLB, USDA, USDC
+and USDZ and 0.99891 for Draco, versus 0.88010 for the control. Median
+outline-extrema error was 1 px for all five files. This tests calibrated fitting and compression,
 not automatic detection or recovery of unseen geometry from photographs.
+
+The same test checks every pixel of two USD reference instances in a
+centimetre Z-up stage. A moving concave panel with one excluded face
+and a stationary copy cover 40 pixels at each of three sampled times.
+A separate millimetre Y-up point cache covers 24, 30 and 48 pixels at
+time codes 10, 10.5 and 12. No default points are authored. A missing
+reference, invalid hole-face index, unconverted subdivision surface and
+unsupported visible sphere must each prevent writing a partial mask.
 
 `draco_budget_test.py` checks two transformed panels: four visible
 triangles pass a limit of four but not three. An axis-aligned projection
