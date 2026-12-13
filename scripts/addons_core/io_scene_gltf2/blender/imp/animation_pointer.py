@@ -73,8 +73,11 @@ class BlenderPointerAnim():
         keys = BinaryData.get_data_from_accessor(gltf, animation.samplers[channel.sampler].input)
         values = BinaryData.get_data_from_accessor(gltf, animation.samplers[channel.sampler].output)
 
-        if animation.samplers[channel.sampler].interpolation == "CUBICSPLINE":
-            # TODO manage tangent?
+        interpolation = animation.samplers[channel.sampler].interpolation
+        slopes = None
+        factor = 1.0
+        if interpolation == "CUBICSPLINE":
+            slopes = list(zip(values[::3], values[2::3], strict=True))
             values = values[1::3]
 
         # Convert the curve from glTF to Blinder.
@@ -100,16 +103,19 @@ class BlenderPointerAnim():
             group_name = 'Camera'
             num_components = 1
 
-            old_values = values.copy()
             sensor = asset.blender_object_data.sensor_height
-            for idx, i in enumerate(old_values):
-                values[idx] = [BlenderCamera.calc_lens_from_fov(gltf, i[0], sensor)]
+            if interpolation == "STEP" or len(keys) == 1:
+                values = [[BlenderCamera.calc_lens_from_fov(gltf, v[0], sensor)] for v in values]
+            else:
+                keys, values, slopes = BlenderCamera.lens_curve(gltf, sensor, keys, values, slopes)
+                interpolation = "CUBICSPLINE"
 
         if len(pointer_tab) == 5 and pointer_tab[1] == "cameras" and \
                 pointer_tab[3] in ["orthographic"] and \
                 pointer_tab[4] in ["ymag", "xmag"]:
 
             if len(asset.multiple_channels_mag) != 0:
+                slopes = None  # A maximum of two independently animated magnitudes.
 
                 # We need to calculate the value, based on ymag and xmag
                 if "xmag" in asset.multiple_channels_mag.keys():
@@ -162,14 +168,13 @@ class BlenderPointerAnim():
             group_name = 'Light'
             num_components = 3 if blender_path == "color" else 1
 
-            # TODO perf, using numpy
             if blender_path == "energy":
-                old_values = values.copy()
-                for idx, i in enumerate(old_values):
-                    if asset['type'] in ["SPOT", "POINT"]:
-                        values[idx] = [BlenderLight.calc_energy_pointlike(gltf, i[0])]
-                    else:
-                        values[idx] = [BlenderLight.calc_energy_directional(gltf, i[0])]
+                # glTF light types are lowercase. Both values and derivatives
+                # need the same candela (point/spot) or lux (sun) conversion.
+                convert = (BlenderLight.calc_energy_pointlike if asset['type'] in ("spot", "point")
+                           else BlenderLight.calc_energy_directional)
+                factor = convert(gltf, 1.0)
+                values = [[v[0] * factor] for v in values]
 
             # TODO range, not implemented (even not in static import)
 
@@ -183,11 +188,11 @@ class BlenderPointerAnim():
                 group_name = 'Light'
                 num_components = 1
 
-                old_values = values.copy()
-                for idx, i in enumerate(old_values):
-                    values[idx] = [values[idx][0] * 2]
+                factor = 2.0
+                values = [[v[0] * factor] for v in values]
 
             if pointer_tab[5] == "spot.innerConeAngle":
+                slopes = None  # Ratio of two cone angles.
                 if "spot.outerConeAngle" in asset["multiple_channels"].keys():
                     outer_animation = gltf.data.animations[asset['multiple_channels']['spot.outerConeAngle'][0]]
                     outer_channel = outer_animation.channels[asset['multiple_channels']['spot.outerConeAngle'][1]]
@@ -385,6 +390,7 @@ class BlenderPointerAnim():
             elif pointer_tab[-1] == "scale":
                 pass  # No conversion needed
             elif pointer_tab[-1] == "offset":
+                slopes = None  # The converted offset also depends on rotation and scale.
                 # This need scale and rotation
                 if 'rotation' in asset['multiple_channels'].keys():
                     animation_rotation = gltf.data.animations[asset['multiple_channels']['rotation'][0]]
@@ -438,6 +444,7 @@ class BlenderPointerAnim():
                 num_components = 1
 
             if pointer_tab[5] == "attenuationDistance":
+                slopes = None  # Reciprocal, not a direct socket mapping.
                 density_socket = NodeSocket(gltf.socket_infos[asset_idx]['Volume Density'], [asset['blender_nodetree']])
                 blender_path = density_socket.socket.path_from_id() + ".default_value"
                 group_name = 'Material'
@@ -542,9 +549,8 @@ class BlenderPointerAnim():
             group_name = 'Material'
             num_components = 1
 
-            old_values = values.copy()
-            for idx, i in enumerate(old_values):
-                values[idx] = [i[0] / 2.0]
+            factor = 0.5
+            values = [[v[0] * factor] for v in values]
 
         if len(pointer_tab) == 6 and pointer_tab[1] == "materials" and \
                 pointer_tab[3] == "extensions" and \
@@ -691,6 +697,12 @@ class BlenderPointerAnim():
         coords = [0] * (2 * len(keys))
         coords[::2] = (key[0] * fps for key in keys)
 
+        def tangents(component):
+            if slopes is None:
+                return None
+            return [(left[component] * factor / fps, right[component] * factor / fps)
+                    for left, right in slopes]
+
         for i in range(0, num_components):
             coords[1::2] = (vals[i] for vals in values)
             make_fcurve(
@@ -700,13 +712,14 @@ class BlenderPointerAnim():
                 data_path=blender_path,
                 index=i,
                 group_name=group_name,
-                interpolation=animation.samplers[channel.sampler].interpolation,
+                interpolation=interpolation,
+                tangents=tangents(i),
             )
 
         # For baseColorFactor, we also need to add keyframes to alpha socket
         if len(pointer_tab) == 5 and pointer_tab[1] == "materials" and \
                 pointer_tab[3] == "pbrMetallicRoughness" and \
-                pointer_tab[4] == "baseColorFactor":
+                pointer_tab[4] == "baseColorFactor" and gltf.data.materials[asset_idx].alpha_mode in ("MASK", "BLEND"):
 
             if is_unlit is False:
                 alpha_socket = NodeSocket(gltf.socket_infos[asset_idx]['Base Color Alpha'], [asset.blender_nodetree])
@@ -725,7 +738,8 @@ class BlenderPointerAnim():
                 data_path=blender_path,
                 index=0,
                 group_name=group_name,
-                interpolation=animation.samplers[channel.sampler].interpolation,
+                interpolation=interpolation,
+                tangents=tangents(3),
             )
 
     @staticmethod
