@@ -1,0 +1,90 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Recover isotropic dielectric roughness from separated specular exposures."""
+
+import numpy as np
+
+from .worker import check_request_timeout
+
+
+class _Response:
+    """GGX with separable Smith masking, Schlick Fresnel and a fixed +Z view."""
+
+    def __init__(self, normals, lights):
+        half = lights.copy()
+        half[:, 2] += 1
+        half /= np.linalg.norm(half, axis=1, keepdims=True)
+        self.nh2 = np.clip(normals @ half.T, 0, 1) ** 2
+        self.nl = np.maximum(normals @ lights.T, 0)
+        self.nv = normals[:, 2:]
+        self.fresnel = .04 + .96 * (1 - half[:, 2]) ** 5
+
+    def __call__(self, roughness):
+        # Intensities are relative to a white Lambertian at normal incidence.
+        # The pi in D and the incidence cosine in the BRDF thus cancel.
+        a2 = roughness ** 4
+        distribution = a2 / (1 + (a2 - 1) * self.nh2) ** 2
+
+        def denominator(cosine):
+            return cosine + np.sqrt(a2 + (1 - a2) * cosine ** 2)
+
+        return distribution * self.fresnel * self.nl / (denominator(self.nl) * denominator(self.nv))
+
+
+def predict(normal, direction, roughness, valid):
+    result = np.zeros((*valid.shape, 1))
+    result[valid] = _Response(normal[valid], direction)(roughness[valid, None])
+    return result
+
+
+def _fit(normal, lights, pixels):
+    response = _Response(normal, lights)
+    measured = pixels.mean(axis=2, dtype=np.float64)
+    usable = (measured > 0) & (response.nl > 0)
+    # Relative error with a dark floor: a single bright glint shouldn't
+    # dominate the fit, nor should a near-black quantization step.
+    weight = usable / (measured + .005)
+
+    def loss(r):
+        return np.sum(((response(r) - measured) * weight) ** 2, axis=1)
+
+    # Off-axis response is not monotonic in roughness. Find the best basin
+    # first, then refine locally. Keep competing minima for ambiguity checks.
+    grid = np.linspace(.12, 1., 23)
+    costs = np.stack([loss(r) for r in grid], axis=1)
+    best = grid[costs.argmin(axis=1)]
+    lo = np.maximum(.12, best - .04)[:, None]
+    hi = np.minimum(1., best + .04)[:, None]
+    for _ in range(10):
+        left = lo + (hi - lo) / 3
+        right = hi - (hi - lo) / 3
+        lower = (loss(left) <= loss(right))[:, None]
+        lo, hi = np.where(lower, lo, left), np.where(lower, right, hi)
+    fitted = (lo + hi) / 2
+    alternate = np.min(np.where(np.abs(grid - fitted) >= .08, costs, np.inf), axis=1)
+    count = usable.sum(axis=1)
+    error = loss(fitted)
+    # Reject colored reflection, poor agreement, or a second explanation
+    # within 3% weighted RMS. The caller supplies the unmeasured fallback.
+    neutral = np.all(np.ptp(pixels, axis=2) * weight <= .1, axis=1)
+    valid = neutral & (count >= 4) & (error <= .12 ** 2 * count) & (alternate > error + .03 ** 2 * count)
+    return fitted[:, 0], valid
+
+
+def estimate(images, lights, normal, valid, fallback):
+    """Fit in blocks so candidate costs do not scale with the image area."""
+    result = np.full(valid.shape, fallback, dtype=float)
+    supported = np.zeros_like(valid)
+    pixels = images.reshape(-1, len(lights), 3)
+    normals = normal.reshape(-1, 3)
+    for start in range(0, len(pixels), 8192):
+        check_request_timeout()
+        rows = np.flatnonzero(valid.ravel()[start:start + 8192]) + start
+        if len(rows):
+            fitted, ok = _fit(normals[rows], lights, pixels[rows])
+            result.ravel()[rows[ok]] = fitted[ok]
+            supported.ravel()[rows[ok]] = True
+    if not supported.any():
+        raise ValueError("No supported roughness texels; check highlight coverage, exposure and light calibration")
+    return result, supported
