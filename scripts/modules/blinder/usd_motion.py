@@ -34,6 +34,57 @@ def _value(field, value):
     return Gf.Vec3f(*value) if field == "translation" else float(value)
 
 
+def _new_takes(stage, takes, edits, time_range):
+    """Bind alternate actions to existing rigs without changing their original actions."""
+    from pxr import Gf, Usd, UsdSkel, Vt
+
+    edited = {edit["animation_path"] for edit in edits}
+    if time_range is not None:
+        if not takes or not np.isfinite(time_range).all() or time_range[0] >= time_range[1]:
+            raise ValueError("Set an increasing time_range only when creating takes")
+        stage.SetStartTimeCode(time_range[0])
+        stage.SetEndTimeCode(time_range[1])
+    if takes and not stage.HasAuthoredTimeCodeRange():
+        raise ValueError("Provide a time_range for a stage without a playback range")
+    bindings = {}
+    for spec in takes:
+        check_request_timeout()
+        target = stage_edits._canonical_prim(spec["skeleton_path"], "skeleton_path")
+        path = stage_edits._canonical_prim(spec["animation_path"], "animation_path")
+        skeleton = UsdSkel.Skeleton.Get(stage, target)
+        if not skeleton or skeleton.GetPrim().IsInstanceProxy() or target in bindings:
+            raise ValueError(f"Expected one new take per editable skeleton: {target}")
+        if path not in edited or stage.GetPrimAtPath(path) or path.rsplit("/", 1)[0] != target:
+            raise ValueError(f"Expected a new keyed action directly under {target}: {path}")
+        root = UsdSkel.Root.Find(skeleton.GetPrim())
+        cache = UsdSkel.Cache()
+        if not root or not cache.Populate(root, Usd.PrimDefaultPredicate):
+            raise ValueError(f"Expected a SkelRoot for {target}")
+        names = skeleton.GetJointsAttr().Get()
+        rest = skeleton.GetRestTransformsAttr().Get()
+        if not names or not rest or len(rest) != len(names) or not np.isfinite(rest).all():
+            raise ValueError(f"Missing or invalid rest transforms on {target}")
+        translations, rotations, scales = UsdSkel.DecomposeTransforms(rest)
+        rebuilt = UsdSkel.MakeTransforms(translations, rotations, scales)
+        if len(rebuilt) != len(rest) or not all(Gf.IsClose(a, b, 1e-5) for a, b in zip(rest, rebuilt)):
+            raise ValueError(f"Rest transforms cannot be represented by UsdSkel TRS on {target}")
+        targets = cache.ComputeSkelBinding(root, skeleton, Usd.PrimDefaultPredicate).GetSkinningTargets()
+        shapes = sorted({token for mesh in targets for token in mesh.GetBlendShapeOrder() or ()})
+        action = UsdSkel.Animation.Define(stage, path)
+        action.CreateJointsAttr(names)
+        action.CreateTranslationsAttr(translations)
+        action.CreateRotationsAttr(rotations)
+        action.CreateScalesAttr(scales)
+        if shapes:
+            action.CreateBlendShapesAttr(shapes)
+            action.CreateBlendShapeWeightsAttr(Vt.FloatArray(len(shapes), 0))
+        link = UsdSkel.BindingAPI.Apply(skeleton.GetPrim()).CreateAnimationSourceRel()
+        if not link.SetTargets([action.GetPath()]) or link.GetForwardedTargets() != [action.GetPath()]:
+            raise ValueError(f"Unable to bind {path} to {target}")
+        bindings[target] = path
+    return bindings
+
+
 def _group(stage, edits):
     from pxr import UsdSkel
 
@@ -133,7 +184,7 @@ def _patch(stage, attr, indices, channels, remaining):
                   "edited_keys": sum(map(len, channels.values()))}
 
 
-def edit_motion(filepath, output_layer, edits):
+def edit_motion(filepath, output_layer, edits, *, new_takes=(), time_range=None):
     """Keep weaker layers intact; publish only once the entire take composes."""
     src = stage_edits._existing_stage_path(filepath)
     dst = Path(stage_edits._prepare_output(output_layer, create_dirs=True))
@@ -149,6 +200,7 @@ def edit_motion(filepath, output_layer, edits):
         stage, layer, _ = stage_edits._open_edit_stage(src, tmp, create_dirs=False, relative_paths=True)
         if stage.GetCompositionErrors():
             raise ValueError("Resolve composition errors before editing motion")
+        bindings = _new_takes(stage, new_takes, edits, time_range)
         groups = _group(stage, edits)
         remaining = 1_000_000
         properties = []
@@ -162,6 +214,8 @@ def edit_motion(filepath, output_layer, edits):
         check_request_timeout()
         os.link(tmp, dst)
         return {"filepath": str(dst), "sha256": digest, "flattened": False,
-                "properties": properties, "time_codes_per_second": stage.GetTimeCodesPerSecond()}
+                "properties": properties, "new_bindings": bindings,
+                "time_codes_per_second": stage.GetTimeCodesPerSecond(),
+                "limitations": "Recheck baked extents and runtime metadata separately after changing motion."}
     finally:
         Path(tmp).unlink(missing_ok=True)

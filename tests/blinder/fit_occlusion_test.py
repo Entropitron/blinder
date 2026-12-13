@@ -179,6 +179,32 @@ def SkelRoot "Rig" (prepend apiSchemas = ["SkelBindingAPI"]) {
     for change in ({"prim_path": "/Rig/Bones"}, {"prim_path": "Panel"}, {"vertices": [4]},
                    {"time_codes": list(range(256)), "vertices": [0] * 65}):
         reject(client, "sample_usd_vertices", **dict(probe, **change))
+    # Replace the binding, not the source action. Use a different clock,
+    # reverse the turn and combine a blend shape with nonuniform scale.
+    action = "/Rig/Bones/Reverse"
+    destination = root / "reverse.usda"
+    take = {"animation_path": action, "skeleton_path": "/Rig/Bones"}
+    endpoint = {"animation_path": action, "time": 3.5, "joint": "Pivot", "translation": [2, 0, 0],
+                "rotation_xyzw": [0, 0, -math.sqrt(.5), math.sqrt(.5)], "scale": [1.5, 1, 1]}
+    edit = {"filepath": str(rig), "output_layer": str(destination), "new_takes": [take],
+            "edits": [endpoint, {"animation_path": action, "time": 3.5, "blend_shape": "Push", "weight": .5}]}
+    reject(client, "edit_usd_motion", **edit)  # no playback range on the input
+    edit["time_range"] = [-.5, 3.5]
+    reject(client, "edit_usd_motion", **dict(edit, new_takes=[take, take]))
+    reject(client, "edit_usd_motion", **dict(edit, edits=[dict(endpoint, joint="Missing")]))
+    assert not destination.exists()
+    report = client.tool("blinder_edit_usd_motion", edit)[0]
+    assert report["new_bindings"] == {"/Rig/Bones": action}
+    times = [-.5, .5, 1.5, 2.5, 3.5]
+    poses = client.tool("blinder_sample_usd_vertices", dict(probe, filepath=str(destination), time_codes=times))[0]
+    for t, row in zip(times, poses["positions"], strict=True):
+        f = (t + .5) / 4
+        c, s = math.cos(-math.pi * f / 2), math.sin(-math.pi * f / 2)
+        for d, point in zip((2, -2, 2), row, strict=True):
+            x = (d + 2 + 2 * f) * (1 + .5 * f)
+            expected = [10 + 2 * f + c * x - s * d, 0, -(10 + s * x + c * d)]
+            assert math.dist(point, expected) < 1e-5, (t, point, expected)
+    assert client.tool("blinder_sample_usd_vertices", probe)[0]["positions"] == result["positions"]
     assert rig.read_text() == source
     faults = (source.replace("def SkelRoot", "def Xform"),
               source.replace("</Rig/Bones>", "</Rig/Absent>"),
