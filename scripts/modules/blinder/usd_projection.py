@@ -205,9 +205,12 @@ def _placements(prim, time, transforms, basis):
         return
     matrices = np.asarray(instancer.ComputeInstanceTransformsAtTime(
         time, time, instancer.IncludeProtoXform, instancer.ApplyMask))
-    if matrices.shape != (len(indices), 4, 4) or not np.isfinite(matrices).all():
+    if (matrices.shape != (len(indices), 4, 4) or not np.isfinite(matrices).all()
+            or not np.all(matrices[:, :, 3] == [0, 0, 0, 1])):
         raise ValueError(f"Incomplete USD instance transforms at {prim.GetPath()}")
     world = basis @ np.asarray(transforms.GetLocalToWorldTransform(prim)).T
+    if not np.isfinite(world).all() or not np.array_equal(world[3], [0, 0, 0, 1]):
+        raise ValueError(f"Expected finite affine transform: {prim.GetPath()}")
     order = np.argsort(indices)
     ids, counts = np.unique(indices, return_counts=True)
     start = 0
@@ -271,6 +274,12 @@ def draws(filepath, time_code):
         if prototype is None:
             yield points, faces, matrix
         elif len(faces):
+            # Sparse index buffers may reference only a few points of a
+            # large prototype. Don't multiply unused data by the copy count.
+            if len(points) > faces.size:
+                used, inverse = np.unique(faces.ravel(), return_inverse=True)
+                points = points[used]
+                faces = inverse.reshape(faces.shape)
             # Batch small placements so the rasterizer runs per block, not per copy.
             block = max(1, min(65536 // len(points), 65536 // len(faces)))
             for start in range(0, copies, block):
