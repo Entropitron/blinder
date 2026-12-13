@@ -31,9 +31,20 @@ static func _placement(item: Dictionary) -> Transform3D:
     return Transform3D(Basis(Vector3.UP, yaw), _vec(item.position))
 
 
+## Yaw and uniform scale are identical for every mesh of one prototype group.
+static func _placements(copies: Array) -> Array[Transform3D]:
+    var poses: Array[Transform3D] = []
+    poses.resize(copies.size())
+    for i in copies.size():
+        var transform := _placement(copies[i])
+        transform.basis = transform.basis.scaled(Vector3.ONE * copies[i].get("scale", 1.0))
+        poses[i] = transform
+    return poses
+
+
 ## Only flatten opaque static meshes. Never silently drop lights, animation,
 ## cameras, alpha sorting, overrides or nested non-mesh features.
-static func _batch(cell: Node3D, node: Node, parent: Transform3D, copies: Array) -> bool:
+static func _batch(cell: Node3D, node: Node, parent: Transform3D, copies: Array, placements: Array[Transform3D]) -> bool:
     if node.get_class() not in ["Node3D", "MeshInstance3D"] or node.top_level or not node.visible:
         return false
     var local: Transform3D = parent * node.transform
@@ -52,16 +63,14 @@ static func _batch(cell: Node3D, node: Node, parent: Transform3D, copies: Array)
         draws.mesh = source.mesh
         draws.instance_count = copies.size()
         for i in copies.size():
-            var transform := _placement(copies[i])
-            transform.basis = transform.basis.scaled(Vector3.ONE * copies[i].get("scale", 1.0))
-            draws.set_instance_transform(i, transform * local)
+            draws.set_instance_transform(i, placements[i] * local)
         var batch := MultiMeshInstance3D.new()
         batch.multimesh = draws
         batch.set_meta("blinder_instances", copies)
         batch.set_meta("blinder_part", node.name)
         cell.add_child(batch)
     for child in node.get_children():
-        if not _batch(cell, child, local, copies):
+        if not _batch(cell, child, local, copies, placements):
             return false
     return true
 
@@ -80,7 +89,8 @@ static func _points(directory: String, cell: Node3D, data: Dictionary) -> bool:
         if not model:
             return false
         var before := cell.get_child_count()
-        var ok := _batch(cell, model, Transform3D.IDENTITY, groups[name])
+        var placements := _placements(groups[name])
+        var ok := _batch(cell, model, Transform3D.IDENTITY, groups[name], placements)
         model.free()
         if not ok or before == cell.get_child_count():
             return false
