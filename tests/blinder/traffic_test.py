@@ -155,6 +155,35 @@ def check_conflicts(client, request, root):
     assert abs(hit["enter_s"] - (2 - .85) / .88) < 1e-7
 
 
+def check_path(client, root, estimates):
+    tool = "blinder_analyze_world_path"
+    block = [[0, 0, -4], [18, 5, 13]]
+    empty = [[80, 0, 0], [81, 5, 1]]
+    args = {"world_dir": str(root / "world"), "load_aabbs": [block, empty, block], "batch_points": True}
+    baseline = client.tool(tool, args)[0]
+    manifest = root / "traffic/actors.json"
+    pin = {"directory": str(manifest.parent), "manifest_sha256": digest(manifest)}
+    first_load = manifest.stat().st_size + estimates["glb_bytes"]
+    combined = client.tool(tool, {**args, "actors": pin})[0]
+    assert combined["ok"] and combined["unique_glbs"] == baseline["unique_glbs"] + 2
+    assert combined["total_load_bytes"] == baseline["total_load_bytes"] + first_load
+    assert combined["steps"][1]["cells"] == 0 and combined["steps"][1]["instances"] == 14
+    for i, (before, after) in enumerate(zip(baseline["steps"], combined["steps"])):
+        for key in ("load", "unload", "prior_sha256", "cells", "collision_boxes"):
+            assert before[key] == after[key], key
+        for key in ("draws", "triangles", "resident_bytes"):
+            assert after[key] == before[key] + estimates[key], key
+        assert after["staging_bytes"] == before["staging_bytes"] + estimates["resident_bytes"]
+        assert after["load_bytes"] == before["load_bytes"] + (0 if i else first_load)
+    limited = client.tool(tool, {**args, "actors": pin, "budgets": {"max_draws": combined["peak"]["draws"] - 1}})[0]
+    assert not limited["ok"] and [e["step"] for e in limited["budget_errors"]] == [0, 2]
+    for change, reason in (({"manifest_sha256": "0" * 64}, "Stale actor manifest"),
+                           ({"directory": str(root / "stale")}, "stale world GLB")):
+        response = client.call("tools/call", {"name": tool, "arguments": {**args, "actors": {**pin, **change}}})
+        assert response["result"]["isError"] and reason in response["result"]["content"][0]["text"], response
+    print("Combined peak:", combined["peak"])
+
+
 def compile_layer(client, root):
     request = layout(root)
     check_conflicts(client, request, root)
@@ -190,6 +219,7 @@ def compile_layer(client, root):
     stale = staged.rename(root / "stale")
     van = stale / data["prototypes"][1]["file"]
     van.write_bytes(van.read_bytes() + b"stale")
+    check_path(client, root, estimates)
     print("Traffic:", result)
 
 

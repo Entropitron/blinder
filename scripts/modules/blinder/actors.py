@@ -3,7 +3,6 @@
 
 """Compile independent locomotion clocks and check a finite interval of straight-line motion."""
 
-from collections import Counter
 import hashlib
 import math
 from pathlib import Path
@@ -129,10 +128,10 @@ def compile_actors(prototypes, instances, horizon_s, *, output_dir=None, world_d
     target = Path(output_dir).absolute() if output_dir is not None else None
     if target and target.exists():
         raise ValueError("Choose a new actor output directory")
-    counts = Counter(entry["prototype"] for entry in instances)
+    used = {entry["prototype"] for entry in instances}
     if len({entry["id"] for entry in instances}) != len(instances):
         raise ValueError("Duplicate actor ID")
-    if len(counts) != len(prototypes) or set(counts) != {p["id"] for p in prototypes}:
+    if len(used) != len(prototypes) or used != {p["id"] for p in prototypes}:
         raise ValueError("Expected exactly one definition for each used prototype")
     actors = []
     for entry in sorted(instances, key=lambda e: e["id"]):
@@ -154,12 +153,7 @@ def compile_actors(prototypes, instances, horizon_s, *, output_dir=None, world_d
         definitions[name] = {"id": name, "file": digest + ".glb", "sha256": digest, "size": spec["size"],
                              "clip": spec["clip"], "translation_m_yup": stride, "duration_s": duration}
 
-    metrics = {"glb_bytes": sum(cost["bytes"] for _, cost in assets.values())}
-    for key in ("draws", "triangles", "resident_bytes"):
-        # Texture residency assumes reuse within each imported prototype. Draws are per actor.
-        metrics[key] = world_path._sum(
-            assets[p["sha256"]][1][key] for p in definitions.values()
-            for _ in range(1 if key == "resident_bytes" else counts[p["id"]]))
+    metrics = world_path.actor_costs(actors, definitions.values(), {d: cost for d, (_, cost) in assets.items()})
     exceeded = []
     for key, limit in (budgets or {}).items():
         value = metrics[key.removeprefix("max_")]

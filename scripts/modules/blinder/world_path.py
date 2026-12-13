@@ -48,6 +48,40 @@ def _sum(values):
     return total
 
 
+def actor_costs(instances, prototypes, assets):
+    """Layers reuse textures per imported prototype but submit geometry per instance."""
+    costs = {p["id"]: assets[p["sha256"]] for p in prototypes}
+    return {
+        "glb_bytes": sum(asset["bytes"] for asset in assets.values()),
+        "resident_bytes": _sum(asset["resident_bytes"] for asset in costs.values()),
+        **{key: _sum(costs[i["prototype"]][key] for i in instances) for key in ("draws", "triangles")},
+    }
+
+
+def _actor_layer(directory, manifest_sha256):
+    root = Path(directory)
+    raw = (root / "actors.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != manifest_sha256:
+        raise ValueError("Stale actor manifest")
+    data = json.loads(raw)
+    if data.get("schema") != "blinder.actors.v1":
+        raise ValueError("Unknown actor layer schema")
+    actors, prototypes = data["instances"], data["prototypes"]
+    used = {actor["prototype"] for actor in actors}
+    if (not 1 <= len(actors) <= 512 or len({actor["id"] for actor in actors}) != len(actors)
+            or len(used) != len(prototypes) or used != {p["id"] for p in prototypes}):
+        raise ValueError("Invalid actor layer references")
+    assets = {}
+    for p in prototypes:
+        digest = p["sha256"]
+        if p["file"] != digest + ".glb":
+            raise ValueError("Actor filename and digest disagree")
+        if digest not in assets:
+            assets[digest] = _asset(root, p["file"])
+    return {**actor_costs(actors, prototypes, assets), "instances": len(actors), "json_bytes": len(raw),
+            "manifest_sha256": manifest_sha256}, {d + ".glb" for d in assets}
+
+
 def _cell(root, entry, data, assets, batch_points):
     counts = Counter()
     boxes = 0
@@ -113,12 +147,13 @@ def _cache(cells, bakes, selected, far, scope):
             for key in selected for name in (bakes if key in far else cells)[key]["assets"]}
 
 
-def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_scope="world", lod=None):
+def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_scope="world", lod=None, actors=None):
     """Scan each cell once and analyze only GLBs reached by at least one load box."""
     root, manifest = world._load_manifest(world_dir)
     loads = [world._load_box(box) for box in load_aabbs]
     selections = [set() for _ in loads]
     cells, assets, bounds, bakes = {}, {}, {}, {}
+    layer, actor_files = _actor_layer(**actors) if actors else (None, set())
     if lod is not None:
         if len(lod["viewers"]) != len(loads) or not all(map(world._point3, lod["viewers"])):
             raise ValueError("Expected one finite LOD viewer per load box")
@@ -179,6 +214,13 @@ def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_sc
             resident_bytes=_sum(assets[name]["resident_bytes"] for _, name in current),
             staging_bytes=staging, load_bytes=load_bytes,
         )
+        if layer:
+            # The separate actor loader survives even an empty cell selection.
+            if index == 0:
+                step["load_bytes"] += layer["json_bytes"] + layer["glb_bytes"]
+            for metric in ("instances", "draws", "triangles", "resident_bytes"):
+                step[metric] = _sum((step[metric], layer[metric]))
+            step["staging_bytes"] = _sum((staging, layer["resident_bytes"]))
         for metric in METRICS:
             value = step[metric]
             peak[metric] = None if value is None or peak[metric] is None else max(peak[metric], value)
@@ -191,7 +233,8 @@ def analyze(world_dir, load_aabbs, *, budgets=None, batch_points=False, cache_sc
         previous, cached = selected, current
     return {
         "ok": not errors, "steps": steps, "peak": peak, "budget_errors": errors,
-        "batch_points": batch_points, "cache_scope": cache_scope, "unique_glbs": len(assets),
+        "batch_points": batch_points, "cache_scope": cache_scope, "unique_glbs": len(assets.keys() | actor_files),
+        **({"actors": layer} if layer else {}),
         "total_load_bytes": sum(step["load_bytes"] for step in steps),
         "limitations": "Estimates for all resident placements, no visibility culling or extra passes. "
                        "Batching assumes compatible point-cell prototypes. Residency counts mipmapped textures "

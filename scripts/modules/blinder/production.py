@@ -616,10 +616,14 @@ TOOLS = {
         "batch_points assumes compatible opaque point cells only. Stale cells or reached GLBs block analysis. "
         "Optional lod models apply_delta then update_lod: one viewer xyz per box, 0 <= near_m < far_m, "
         "tiers keyed by cell content key with each bake's directory and returned manifest_sha256. "
+        "Optional actors pins a separately loaded moving layer. Count its files once on step zero and its "
+        "instances, draws, triangles and texture residency on every step; no actor physics bodies. "
         "Not a device measurement or frustum test.",
         {"world_dir": _STRING, "load_aabbs": {"type": "array", "minItems": 1, "maxItems": 256,
              "items": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2}},
          "batch_points": _BOOL, "cache_scope": {"type": "string", "enum": ["world", "cell"]},
+         "actors": {"type": "object", "additionalProperties": False, "required": ["directory", "manifest_sha256"],
+                    "properties": {"directory": _STRING, "manifest_sha256": _STRING}},
          "lod": {"type": "object", "additionalProperties": False,
                  "required": ["viewers", "near_m", "far_m", "tiers"], "properties": {
                      "viewers": {"type": "array", "items": _vector(3), "minItems": 1, "maxItems": 256},
