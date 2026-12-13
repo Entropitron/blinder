@@ -720,6 +720,7 @@ _PBR_IMAGE_KEYS = (
 def _validate_pbr_material(mat_name: str, pbr: Any) -> None:
     if not isinstance(pbr, dict):
         raise TypeError(f"Material {mat_name!r} 'pbr' must be a dict")
+    api._validate_uv_bindings(pbr.get("uv_bindings"), pbr)
     shared = None
     if "udim" in pbr and pbr["udim"] is not None:
         shared = api._udim_numbers(pbr["udim"], label=f"Material {mat_name!r} pbr.udim")
@@ -1469,6 +1470,20 @@ def compile_scene_ir(
                 density=normalized["lightmap"]["density"],
                 texture_size=normalized["lightmap"]["texture_size"],
             )
+
+        # Check actual assignments after atlas generation. Missing UV Map inputs
+        # can otherwise silently fall back to another coordinate set on export.
+        bindings = {materials_map[name]: mat["pbr"]["uv_bindings"]
+                    for name, mat in normalized["materials"].items()
+                    if mat.get("pbr", {}).get("uv_bindings")}
+        if bindings:
+            for obj in created_objs:
+                if obj.type != "MESH":
+                    continue
+                for slot in obj.material_slots:
+                    for field, layer in bindings.get(slot.material, {}).items():
+                        if layer not in obj.data.uv_layers:
+                            raise ValueError(f"{obj.name}: {slot.name}.{field} needs UV layer {layer!r}")
 
         constraints_applied: list[dict[str, Any]] = []
         for c in normalized["constraints"]:
