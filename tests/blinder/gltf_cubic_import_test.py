@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 
 from agent_e2e_test import McpClient
-from gltf_animation_test import _hermite
+from gltf_animation_test import _hermite, fixture
 from gltf_core_test import glb
 
 
@@ -204,6 +204,44 @@ def rotation_curves(client, path, doc):
     return curves
 
 
+def check_time_scales(binary, root):
+    # A small per-frame angular slope accumulates over two minutes. Two
+    # translation keys 2 ms apart used to collapse to the same meshopt time.
+    base, source, dest = (root / (name + ".glb") for name in ("base", "slow", "packed"))
+    base.write_bytes(fixture())
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        revision = client.tool("blinder_inspect_gltf", {"filepath": str(base)})[0]["sha256"]
+        channels = [
+            {"path": "/nodes/0/rotation", "times": [0, 120], "interpolation": "CUBICSPLINE",
+             "values": [[0]*4, [.5]*4, [.004, .005, -.003, .002],
+                        [-.001, .001, .002, .004], [.5, -.5, .5, -.5], [0]*4]},
+            {"path": "/nodes/0/translation", "times": [0, 8, 8.002, 120],
+             "values": [[0]*3, [0]*3, [1, 0, 0], [1, 0, 0]]},
+        ]
+        client.tool("blinder_derive_gltf", {
+            "filepath": str(base), "output": str(source), "expected_sha256": revision,
+            "add_animation": {"name": "Turn", "channels": channels},
+        })
+        client.tool("blinder_import_asset", {"filepath": str(source)})
+        client.tool("blinder_export_asset", {
+            "filepath": str(dest), "profile": "gltf_meshopt",
+            "options": {"export_animation_mode": "ACTIONS", "export_force_sampling": False, "export_apply": False},
+        })
+        samples = {"animation": 0, "node": 0, "vertices": [1, 2], "seconds": [0, 8, 8.001, 8.002, 30, 60, 90, 120]}
+        before, after = [client.tool("blinder_sample_gltf_vertices", {
+            **samples, "filepath": str(path),
+        })[0]["positions"] for path in (source, dest)]
+        assert .49 < math.dist(before[1][0], before[2][0]) < .51
+        peak = max(math.dist(a, b) for row, ref in zip(after, before, strict=True)
+                   for a, b in zip(row, ref, strict=True))
+        assert peak < 1e-6, peak
+        print("Slow turn and closely spaced translation keys, peak", peak, "m")
+    finally:
+        client.close()
+
+
 def check(binary, root, consumers, linear):
     path = root / "cubic.glb"
     path.write_bytes(cubic_clip(linear=linear))
@@ -281,5 +319,6 @@ if __name__ == "__main__":
     parser.add_argument("--consumers", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
+        check_time_scales(args.binary, Path(tmp))
         for linear in (False, True):
             check(args.binary, Path(tmp), args.consumers, linear)
