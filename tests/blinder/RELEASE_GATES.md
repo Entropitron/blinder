@@ -680,8 +680,8 @@ Pipit parcel vans from two hash-named GLBs. Godot 4.8 Compatibility checked
 Across 4, 4, 4 and 3 resident cells, instances of each model shared mesh
 and animation resources but kept separate skeletons and players. Maximum
 wheel angle error was 0.040° (rounded). A stale manifest pin and a damaged
-second GLB both left the live carriers intact. Use a real rendering
-backend for this check, not the dummy headless renderer.
+second GLB both left the live carriers intact. A separate Godot 4.8
+`--headless` run matched the pose checks without capturing pixels.
 
 Three.js at 96 Hz checked skinned tire vertices on all four wheels.
 The 30 cm wheels turned once per 1.885 m (rounded) with up to 0.645 mm
