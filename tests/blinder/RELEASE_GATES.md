@@ -1345,6 +1345,16 @@ token, duplicate key or invalid quaternion prevented publication.
 at rest, checking a reverse turn, nonuniform scale, translation and facial
 weight together against analytic points at five times.
 
+OpenUSD 26.08 and 26.11 compared the edited USDZ against its original
+animation defaults and every key. Both reproduced the expected coat
+and eyelid positions at all 97 times within 0.001 mm. In a separate
+relocated fixture, `blinder_bind_usd_skin` attached a weighted strip
+and rigid badge to a newly authored two-joint skeleton. The largest
+point error against the analytic turn and lift across five times was
+0.00024 mm (rounded up). Both readers also baked a shared shape at
+half weight and checked all seven points after a 90° turn. These checks
+cover explicit weights, not automatic weight fitting or updated bounds.
+
 The deformation fixture also binds a six-map finish above the clips.
 Reading `st` opened the manifest and originally triggered a false
 source-change error. The binder now snapshots its inputs after UV
