@@ -86,8 +86,48 @@ func _run() -> void:
     if not adapter.apply_delta(parent, world, spec["unload_step"], false) or parent.get_child_count() != 0:
         _fail("final apply_delta did not unload both cells")
         return
+    if not _shared(adapter, parent, spec, only_subject, box):
+        _fail("point meshes were not shared, evicted or revalidated across LOD changes")
+        return
     print("PASS: lod tiers")
     quit(0)
+
+
+func _shared(adapter, parent, spec, tiers, box: AABB) -> bool:
+    var world: String = spec.world
+    if adapter.apply_delta(parent, world, spec.load_step, false, true):
+        return false
+    if not adapter.apply_delta(parent, world, spec.load_step, true, true):
+        return false
+    var a: MultiMesh = _cell(parent, spec.subject).get_child(0).multimesh
+    var b: MultiMesh = _cell(parent, spec.other).get_child(0).multimesh
+    if a == b or a.mesh != b.mesh:
+        return false
+    # Keep only the neighbor's copy live. Restoring detail must borrow
+    # it without importing the on-disk prototype again.
+    if not adapter.update_lod(parent, world, tiers, _place(box, spec.far_m), spec.near_m, spec.far_m, true, true):
+        return false
+    if not _cell(parent, spec.subject).has_meta("blinder_hlod"):
+        return false
+    var cell = JSON.parse_string(FileAccess.get_file_as_string(world.path_join(spec.subject + ".json")))
+    var glb := world.path_join(cell.prototypes.block.glb)
+    if DirAccess.rename_absolute(glb, glb + ".offline") != OK:
+        return false
+    if not adapter.update_lod(parent, world, tiers, box.position, spec.near_m, spec.far_m, true, true):
+        return false
+    if _cell(parent, spec.subject).get_child(0).multimesh.mesh != b.mesh:
+        return false
+    if not adapter.apply_delta(parent, world, spec.unload_step, true, true):
+        return false
+    if adapter.apply_delta(parent, world, spec.load_step, true, true) or parent.get_child_count():
+        return false
+    if DirAccess.rename_absolute(glb + ".offline", glb) != OK:
+        return false
+    if not adapter.apply_delta(parent, world, spec.load_step, true, true):
+        return false
+    if _cell(parent, spec.subject).get_child(0).multimesh.mesh == b.mesh:
+        return false
+    return adapter.apply_delta(parent, world, spec.unload_step, true, true)
 
 
 func _reject(adapter, parent: Node3D, world: String, base: Dictionary, tier: Dictionary, key: String, near_m: float, far_m: float) -> bool:
