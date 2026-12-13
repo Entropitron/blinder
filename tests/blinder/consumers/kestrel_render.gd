@@ -53,7 +53,8 @@ func _measure() -> void:
     var clock: Dictionary = state.json.animations[0].extras.blinder_timing
     var scene := doc.generate_scene(state, float(clock.fps) / float(clock.fps_base))
     view.add_child(scene)
-    if args.size() == 3:
+    var measure_light := args.size() == 3 and args[2] == "--measure-light"
+    if args.size() == 3 and not measure_light:
         var adapter = load("res://blinder_styles.gd")
         if not adapter or adapter.apply(scene, args[2]) != 4:
             push_error("Expected all four Kestrel material bindings")
@@ -63,9 +64,19 @@ func _measure() -> void:
     var player := scene.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
     player.play("Reach")
     player.pause()
-    # Vulkan Mobile can still be using a fallback lighting pipeline six
-    # frames into a cold launch. Warm up a full second of authored poses
-    # before measuring. Check the original lighting again at the loop seam.
+    # Compare the measured opening pose to the same pose with no direct
+    # light. Keep this readback outside import, warm-up and timing samples.
+    if measure_light:
+        player.seek(0.0, true)
+        var energy := light.light_energy
+        light.light_energy = 0.0
+        for i in range(2):
+            await RenderingServer.frame_post_draw
+        if view.get_texture().get_image().save_png(args[1].path_join("ambient.png")) != OK:
+            quit(1)
+            return
+        light.light_energy = energy
+    # Warm up a full second of authored poses with the original lighting.
     for i in range(24):
         player.seek(i / 24.0, true)
         await RenderingServer.frame_post_draw
