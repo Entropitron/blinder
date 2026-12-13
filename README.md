@@ -174,7 +174,7 @@ repository root.
 Blinder separates fixture assertions, clean-host install tests, and physical
 GPU runs rather than extrapolating from one to another:
 
-- **Automated test suite.** 155 suites via `tests/blinder/run_suite.py --include-all`
+- **Automated test suite.** 156 suites via `tests/blinder/run_suite.py --include-all`
   and 58 isolated installed-archive suites via `tests/blinder/verify_install.py`
   (unpacking the verified `.tar.gz` to a path with spaces under a fresh
   `HOME` and stripped `env -i` environment).
