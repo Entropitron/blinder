@@ -90,10 +90,14 @@ SHA-256) passed all 32 workflows with only the test drivers and fixtures
 checked out. This is a local packaging result, not an independent
 clean-host run or a published release.
 
-With the same native build and the moving actor kit at `7edbc8a6`, the
-215,984,299-byte archive (`54042452bd54b94c447b9ad345dcae1e7a2e479515a4319c4b4949d408535237`,
-SHA-256) reported 116 MCP tools. All 33 local isolated workflows passed.
-The isolated traffic workflow compiles the layer without external readers.
+With the same native build and the moving actor kit at `7edbc8a6`, all
+143 local integration invocations and 33 isolated workflows passed.
+After correcting Pipit's rear panel at `f567fa90`, the 215,985,037-byte
+archive (`bc153cd17b9076fe38964068d0254fdf5c8441118229706a4805cdeecca7fc32`,
+SHA-256) reported 116 MCP tools and passed all 33 isolated workflows
+again. Rebuilding from the relocated kit matched the corrected van GLB
+and actor manifest byte for byte. The isolated traffic workflow compiles
+the layer without external readers.
 
 ## 3. Reference and realtime fidelity
 
@@ -688,8 +692,11 @@ The 30 cm wheels turned once per 1.885 m (rounded) with up to 0.645 mm
 of sampled clearance over the road plane and less than 0.005 mm/s
 of speed error. Reversing rotation, reversing travel and scaling a wheel
 by 1.1 all failed independent fault runs. Khronos Validator reported
-no errors or warnings. This measures in-place animation against declared
-travel, not tire physics.
+no errors or warnings. A separate vertex check caught a 5 mm intrusion
+by each rear body panel. After shortening the panels, clipping the coach
+faces to each tire's axial span and measuring the nearest projected edge
+gave 5 mm of clearance for all four tires. These are geometric and
+in-place animation checks, not tire physics.
 
 The layer added 116 estimated draws and 65,248 triangles, including when
 all static cells unloaded. With the full block and point batching the
