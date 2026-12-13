@@ -557,51 +557,66 @@ def prettify_bones(gltf):
     visit('root')
 
 
+def _scale_samplers(gltf, bone_id):
+    if not isinstance(bone_id, int) or not gltf.data.animations:
+        return
+    for anim_idx, channels in gltf.data.nodes[bone_id].animations.items():
+        animation = gltf.data.animations[anim_idx]
+        for index in channels:
+            channel = animation.channels[index]
+            target = channel.target
+            if target.path == 'pointer':
+                pointer = (target.extensions or {}).get('KHR_animation_pointer', {}).get('pointer')
+                if pointer != f'/nodes/{bone_id}/scale':
+                    continue
+            elif target.path != 'scale':
+                continue
+            yield animation.samplers[channel.sampler]
+
+
 def scale_safe_rotation(gltf, bone_id, rot, scale_outputs):
-    """Keep the proposed aim only if local_rotation can preserve the joint's scale."""
+    """Keep the proposed aim if local_rotation can preserve this joint's scale."""
     vnode = gltf.vnodes[bone_id]
     snapped = nearby_signed_perm_matrix(rot)
-    if rot.to_matrix() == snapped:
+    # A column of R may mix axes only if they scale identically, so that
+    # S R = R S' with S' the permuted diagonal from scale_rot_swap_matrix.
+    # Ignore float32 roundoff on exact quarter turns.
+    pairs = set()
+    for column, axis in zip(rot.to_matrix().col, snapped.col):
+        source = next(i for i, value in enumerate(axis) if value)
+        for i, value in enumerate(column):
+            if i != source and abs(value) > 1e-7:
+                pairs.add((min(i, source), max(i, source)))
+    if not pairs:
         return rot
 
-    # The parent's correction cancels *before* this joint's TRS. Check the
-    # local scale even for a leaf that inherited the parent's aim, but don't
-    # force a uniform parent or sibling to use the leaf's axis correction.
-    x, y, z = vnode.base_trs[2]
-    nonuniform = not (x == y == z)
-    if not nonuniform and isinstance(bone_id, int) and gltf.data.animations:
-        for anim_idx, channels in gltf.data.nodes[bone_id].animations.items():
-            animation = gltf.data.animations[anim_idx]
-            for index in channels:
-                channel = animation.channels[index]
-                target = channel.target
-                if target.path == 'pointer':
-                    pointer = target.extensions['KHR_animation_pointer']['pointer']
-                    if pointer != f'/nodes/{bone_id}/scale':
-                        continue
-                elif target.path != 'scale':
-                    continue
-                sampler = animation.samplers[channel.sampler]
-                cubic = sampler.interpolation == 'CUBICSPLINE'
-                key = (sampler.output, cubic)
-                if key not in scale_outputs:
-                    values = BinaryData.decode_accessor(gltf, sampler.output)
-                    # Even equal XYZ keys can diverge between keys. Only the
-                    # first incoming and last outgoing derivatives are unused.
-                    if cubic:
-                        values = values[1:-1]
-                    scale_outputs[key] = (values[:, :1] != values[:, 1:]).any()
-                if scale_outputs[key]:
-                    nonuniform = True
-                    break
-            if nonuniform:
+    # Parent corrections cancel before the local TRS. Check inherited
+    # aims here, without changing a uniform parent or its other children.
+    scale = vnode.base_trs[2]
+    if all(scale[i] == scale[j] for i, j in pairs):
+        for sampler in _scale_samplers(gltf, bone_id):
+            cubic = sampler.interpolation == 'CUBICSPLINE'
+            key = (sampler.output, cubic)
+            if key not in scale_outputs:
+                values = BinaryData.decode_accessor(gltf, sampler.output)
+                # Even equal XYZ keys can diverge between keys. Only the
+                # first incoming and last outgoing derivatives are unused.
+                if cubic:
+                    values = values[1:-1]
+                # Match scale_gltf_to_blender's Y-up to Z-up permutation
+                # without copying or mutating the shared accessor.
+                x, y, z = values.T
+                axes = (x, z, y)
+                scale_outputs[key] = {
+                    (i, j) for i, j in ((0, 1), (1, 2), (0, 2)) if (axes[i] != axes[j]).any()
+                }
+            if not pairs.isdisjoint(scale_outputs[key]):
                 break
-
-    if not nonuniform:
-        return rot
+        else:
+            return rot
     gltf.log.warning(
         f"FORTUNE bone '{vnode.name or vnode.default_name}' snapped to a signed permutation "
-        "to preserve non-uniform scale")
+        "to preserve non-uniform scale", popup=True)
     return snapped.to_quaternion()
 
 
