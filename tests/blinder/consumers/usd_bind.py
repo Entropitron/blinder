@@ -6,7 +6,7 @@
 Skinning is evaluated with UsdSkel queries at each time code. That keeps
 subframes on the joint rotation instead of a chord between baked points.
 
-    python usd_bind.py relocated/asset.usdz relocated/flex.usdc
+    python usd_bind.py relocated/asset.usdz relocated/flex.usdz
 """
 
 import math
@@ -20,10 +20,10 @@ TIMES = (0, .5, 1, 1.5, 2)
 PIVOT = Gf.Vec3d(3, 0, 0)
 ROOT = Gf.Vec3d(10, 20, 0)
 # Mesh-local points, the mesh translation, and the Tip weight of each point.
-# Base holds the remaining weight. Badge is rigid on Tip; only its first point is checked.
+# Base holds the remaining weight. Badge is rigid on Tip.
 MESHES = (
     ("/Asset/Strip", ((0, 0, 0), (1, 0, 0), (2, 0, 0), (2, 1, 0)), (2, 0, 0), (0, .25, 1, .75)),
-    ("/Asset/Badge", ((0, 0, 0),), (4, 0, 0), (1,)),
+    ("/Asset/Badge", ((0, 0, 0), (1, 0, 0), (0, 1, 0)), (4, 0, 0), (1, 1, 1)),
 )
 
 
@@ -44,7 +44,7 @@ def expected(point, translation, tip_weight, time):
     return bind * (1 - tip_weight) + turned * tip_weight + ROOT + Gf.Vec3d(0, time, 0)
 
 
-assert len(sys.argv) == 3, "usage: usd_bind.py relocated/asset.usdz relocated/flex.usdc"
+assert len(sys.argv) == 3, "usage: usd_bind.py relocated/asset.usdz relocated/flex.usdz"
 stage = Usd.Stage.Open(sys.argv[1])
 assert stage and not stage.GetCompositionErrors(), stage.GetCompositionErrors() if stage else sys.argv[1]
 root = UsdSkel.Root.Get(stage, "/Asset")
@@ -74,10 +74,32 @@ for time in TIMES:
 assert worst < TOLERANCE, worst
 print(f"usd bind: {len(TIMES)} times, max error {worst:.3g}")
 
-# Use OpenUSD's baker for the expression pose. Rigid attachments may
-# animate the transform instead of baking the rotation into the points.
 flex = Usd.Stage.Open(sys.argv[2])
 assert flex and not flex.GetCompositionErrors()
+updated = UsdSkel.Root.Get(flex, "/Asset")
+assert root.GetExtentAttr().GetTimeSamples() == [0, 2]
+assert not updated.GetExtentAttr().GetTimeSamples()
+# The expression shifts each affected point by 2 * time/4 before
+# skinning. The default pose is identical to the opening pose.
+envelope = Gf.Range3d()
+for time in TIMES:
+    for path, points, translation, weights in MESHES:
+        for i, (point, weight) in enumerate(zip(points, weights, strict=True)):
+            offset = time / 2 if path == "/Asset/Badge" or i == 2 else 0
+            shaped = Gf.Vec3d(point) + Gf.Vec3d(offset, 0, 0)
+            envelope.UnionWith(expected(shaped, translation, weight, time))
+padding = Gf.Vec3d(.125)
+low, high = envelope.GetMin() - padding, envelope.GetMax() + padding
+assert high[0] > ROOT[0] + 5.2  # Endpoint boxes alone miss the swinging badge.
+for time in (Usd.TimeCode.Default(), *map(Usd.TimeCode, TIMES)):
+    a, b = updated.GetExtentAttr().Get(time)
+    assert Gf.IsClose(Gf.Vec3d(a), low - ROOT, TOLERANCE) and Gf.IsClose(Gf.Vec3d(b), high - ROOT, TOLERANCE)
+    cache = UsdGeom.BBoxCache(time, ["default", "render"])
+    box = cache.ComputeWorldBound(updated.GetPrim()).ComputeAlignedRange()
+    assert Gf.IsClose(box.GetMin(), low, TOLERANCE) and Gf.IsClose(box.GetMax(), high, TOLERANCE), box
+
+# Use OpenUSD's baker for the expression pose. Rigid attachments may
+# animate the transform instead of baking the rotation into the points.
 flex.SetEditTarget(flex.GetSessionLayer())
 assert UsdSkel.BakeSkinning(UsdSkel.Root.Get(flex, "/Asset"))
 for name, goals in (
