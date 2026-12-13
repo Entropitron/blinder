@@ -322,14 +322,21 @@ def build(binary, root):
         (root / "edited").rename(root / "relocated-points")
         check_instance_masks(client, root)
         path = [(-10, -10), (7, 7), (15, 7), (15, 15), (22, 15), (22, 22), (50, 50)]
-        route, _ = client.tool("blinder_analyze_world_path", {
-            "world_dir": str(root / "original"), "cache_scope": "cell", "batch_points": True,
+        request = {
+            "world_dir": str(root / "original"), "batch_points": True,
             "load_aabbs": [[[x, 0, z], [x+1, 5, z+1]] for x, z in path], "budgets": {"max_draws": 6},
-        })
+        }
+        route, _ = client.tool("blinder_analyze_world_path", dict(request, cache_scope="cell"))
+        shared, _ = client.tool("blinder_analyze_world_path", dict(request, cache_scope="world"))
         assert [step["cells"] for step in route["steps"]] == [0, 1, 2, 4, 2, 1, 0]
         assert not route["ok"] and route["budget_errors"] == [
             {"step": 3, "code": "over_budget", "budget": "max_draws", "limit": 6, "actual": 12}]
-        (root / "original/route.json").write_text(json.dumps({"path": path, "steps": route["steps"]}))
+        size = (root / "gltf_game/asset.glb").stat().st_size
+        for a, b, saved in zip(route["steps"], shared["steps"], (0, 0, 1, 2, 0, 0, 0), strict=True):
+            assert dict(b, load_bytes=b["load_bytes"] + saved * size) == a, (a, b)
+        (root / "original/route.json").write_text(json.dumps({
+            "path": path, "steps": route["steps"], "shared_steps": shared["steps"],
+        }))
         street = (root / "street").rename(root / "relocated")
         steps = []
         prior = []
@@ -470,12 +477,14 @@ def device_profile(stdout, directory, renderer, adapter):
     report["adapter_sha256"] = hashlib.sha256(adapter.read_bytes()).hexdigest()
     report["inputs_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                for path in sorted(directory.iterdir()) if path.is_file()}
+    planned = route["shared_steps" if report["share_points"] else "steps"]
     baseline = report["steps"][0]
     complete = True
-    for i, (row, step) in enumerate(zip(report["steps"], route["steps"], strict=True)):
+    for i, (row, step) in enumerate(zip(report["steps"], planned, strict=True)):
         if (row["step"] != i or row["target"] != route["path"][i]
                 or any(row[key] != step[key] for key in ("cells", "draws", "triangles"))):
             raise ValueError(f"Device submissions diverged from the planned route at step {i}")
+        row["planned_load_bytes"] = step["load_bytes"]
         warm = sorted(row["warm_apply_us"])
         if len(warm) != 20 or not all(math.isfinite(value) and value >= 0 for value in warm):
             raise ValueError(f"Incomplete residency transition measurements at step {i}")
@@ -510,11 +519,12 @@ if __name__ == "__main__":
     parser.add_argument("--renderer", choices=["gl_compatibility", "mobile"], default="gl_compatibility")
     parser.add_argument("--device-report", type=Path, help="Collect warm viewport counters at each route stop")
     parser.add_argument("--compare-adapter", type=Path, help="Profile a second trusted blinder_cell.gd on the same files")
+    parser.add_argument("--share-points", action="store_true", help="Share resident point meshes on the primary run")
     parser.add_argument("--require-hardware", action="store_true")
     args = parser.parse_args()
     if args.render and not args.godot:
         parser.error("--render requires --godot")
-    if not args.render and (args.device_report or args.renderer != "gl_compatibility"):
+    if not args.render and (args.device_report or args.renderer != "gl_compatibility" or args.share_points):
         parser.error("renderer selection and profiling require --render")
     if args.require_hardware and not args.device_report:
         parser.error("--require-hardware requires --device-report")
@@ -540,12 +550,13 @@ if __name__ == "__main__":
                 glb.write_bytes(b"changed asset")
             driver = ["--rendering-method", args.renderer, "--audio-driver", "Dummy"] if args.render else [
                 "--headless"]
-            def run(script):
+
+            def run(script, share=False):
                 result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after",
                                          "900" if args.device_report else "100", "--script",
                                          here / "consumers/world.gd", "--", script, Path(tmp) / "doors", stale,
                                          Path(tmp) / "original", *(["render"] if args.render else []),
-                                         *(["profile"] if args.device_report else [])],
+                                         *(["profile"] if args.device_report else []), *(["share"] if share else [])],
                                         text=True, capture_output=True, timeout=120 if args.device_report else 45)
                 assert not result.returncode and "ERROR:" not in result.stderr + result.stdout, result
                 assert "PASS: two entrances" in result.stdout, result
@@ -556,7 +567,7 @@ if __name__ == "__main__":
                 if args.device_report:
                     return device_profile(result.stdout, Path(tmp) / "original", args.renderer, script)
 
-            report = run(adapter)
+            report = run(adapter, args.share_points)
             if args.device_report:
                 if args.compare_adapter:
                     baseline = run(args.compare_adapter.resolve())
