@@ -272,6 +272,15 @@ TOOLS = {
          "samples_per_clip": {"type": "integer", "minimum": 1, "default": 24}},
         ("filepath", "output_dir"),
     ),
+    "blinder_sample_usd_motion": Operation(
+        "usd_motion.sample_motion",
+        "Read local joint translation (stage units), rotation_xyzw, scale and expression weight arrays "
+        "in requested token order at stage time_codes. Omit both selectors for all animation channels. "
+        "At most 16384 channel-time pairs. For posed world points use blinder_sample_usd_vertices.",
+        {"filepath": _STRING, "animation_path": _STRING, "joints": _NAMES, "blend_shapes": _NAMES,
+         "time_codes": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
+        ("filepath", "animation_path", "time_codes"), read_only=True,
+    ),
     "blinder_edit_usd_motion": Operation(
         "usd_motion.edit_motion",
         "Patch named SkelAnimation keys into a new stronger USD layer. Supply an animation prim path, "

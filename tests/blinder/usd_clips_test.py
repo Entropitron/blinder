@@ -231,6 +231,22 @@ def check_edit(client, root, source, archive, original):
     assert abs(scale[1][0][0] - (1 + 5.5 / 12)) < .001 and scale[1][1] == [1, 1.5, 1]
     assert scale[2][0] == [2, 1, 1] and abs(scale[2][1][1] - (1 + .5 * 36 / 42.5)) < .001
     assert rotation[1][1] == [0, 0, 1, 0] and rotation[2][0] == [1, 0, 0, 0]  # USD real-first
+    probes = {"filepath": str(changed), "animation_path": coat,
+              "joints": ["Waist/Hem", "Waist"], "time_codes": [13, 6.5, 13]}
+    sampled = client.tool("blinder_sample_usd_motion", probes)[0]
+    assert sampled["joints"] == probes["joints"] and sampled["blend_shapes"] == []
+    end, middle, again = sampled["samples"]
+    assert end == again and middle["rotation_xyzw"][0] == [0, 1, 0, 0]
+    assert end["rotation_xyzw"][1] == [0, 0, 0, 1]
+    assert middle["scale"] == scale[1][:2][::-1] and end["scale"] == scale[2][:2][::-1]
+    face = client.tool("blinder_sample_usd_motion", {
+        "filepath": str(layer), "animation_path": eyes, "time_codes": [7, 31],
+    })[0]
+    assert face["joints"] == [] and face["blend_shapes"] == ["Blink", "Glance"]
+    assert [s["weight"] for s in face["samples"]] == [[1, 0], [.5, 1]]
+    for names in (["Hem"], ["Waist", "Waist"]):
+        assert client.call("tools/call", {"name": "blinder_sample_usd_motion",
+                                          "arguments": dict(probes, joints=names)})["result"]["isError"]
 
     output = root / "revision"
     package, _ = client.tool("blinder_package_usdz", {"filepath": str(layer), "output_dir": str(output)})
