@@ -882,8 +882,28 @@ The same test splits Sable's USDZ take into seven USDC segments. Both
 readers verified the skeleton translations, rotations and morph weights
 resolve from clips, then evaluated both meshes and five joints at 97
 times. Maximum world-space vertex difference was below 0.00001 mm.
-The moved root retained 39 runtime node identities. These checks do not
-certify device playback, arbitrary composed inputs or texture packaging.
+The moved root retained 39 runtime node identities. Packing this stage
+as a ten-member USDZ and repeating the comparison gave the same result.
+Using that archive as a nested payload retained its bytes and animated
+the pelvis after the external payload was hidden.
+
+The deformation fixture also binds a six-map finish above the clips.
+Reading `st` opened the manifest and originally triggered a false
+source-change error. The binder now snapshots its inputs after UV
+lookup. After moving the 12-member USDZ and removing access to the
+original paths, both readers resolved the six expected map digests,
+channels and color spaces inside the archive, and clip-backed positions
+at 1.625. Missing map and missing clip controls both prevented delivery.
+These tests do not certify Quick Look, arbitrary composition graphs
+or rendered material appearance.
+
+In a separate synthetic 128 × 128 wave cache with 192 samples, positions,
+velocities and extents, the isolated seek at time 48 loaded segment 4
+of 16 and the manifest. OpenUSD 26.11 matched all stored values at that
+time and 11 other integer seeks. The segmented files totaled 81,422,229
+bytes versus 37,757,498 for one USDC. Repeated values can share storage
+within one crate; splitting this periodic take cost space. Layer counts
+do not measure bytes read or memory residency.
 
 `usd_curves_test.py --usd-python <python>` authors open and periodic
 Bezier, B-spline and Catmull-Rom strands in USDA and USDC. Both files

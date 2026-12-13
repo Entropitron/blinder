@@ -23,6 +23,7 @@ The examples describe the development branch, not the older packaged release.
 - [Stream a world](#stream-a-world)
 - [Author native USD without a scene conversion](#author-native-usd-without-a-scene-conversion)
 - [Stream a USD animation](#stream-a-usd-animation)
+- [Package a composed USD stage](#package-a-composed-usd-stage)
 - [Edit glTF without a scene conversion](#edit-gltf-without-a-scene-conversion)
 - [Publish a stylized mesh](#publish-a-stylized-mesh)
 - [Make a custom surface](#make-a-custom-surface)
@@ -1120,6 +1121,37 @@ assets, texture paths, sublayers, variants, existing clips, blocked keys
 or uniform multi-key attributes. Segment the animation first and compose
 materials and other layers over the result. A stronger default can hide
 a weaker animation.
+
+## Package a composed USD stage
+
+Call `blinder_package_usdz` on the strongest `.usd`, `.usda` or `.usdc`
+layer. For example, bind a finish above a value-clip stage, then package
+the look layer with the sibling `maps/` and `clips/` directories:
+
+```json
+{"filepath":"/work/shot/looks/copper.usda",
+ "project_root":"/work/shot","output_dir":"/work/publish/shot-01"}
+```
+
+Open `asset.usdz` in the new directory. Blinder follows USD dependencies,
+not everything under `project_root`. The root defaults to the input's
+parent. Use trusted local projects: OpenUSD resolves dependencies before
+Blinder checks their inclusion. This is not a filesystem sandbox.
+
+The archive keeps the layer structure; OpenUSD may rewrite paths and
+member names. Blinder reopens it and checks resolution inside the archive,
+the member list, uncompressed 64-byte alignment, non-layer file hashes
+and installed validators. Missing dependencies, files outside the project,
+failed checks or an existing destination stop publication. If the **input
+root** has a verified `.runtime.json`, the new sidecar covers the entire
+archive. Save the returned `sha256` separately.
+
+Use loose files for incremental editing and a generic USDZ for handoff.
+The [animated mesh test](tests/blinder/usd_deform_test.py) checks six
+texture maps and clip-backed positions after relocation. The
+[courier test](tests/blinder/usd_clips_test.py) also packages a nested
+USDZ payload. This tool neither converts to an ARKit profile nor certifies
+Quick Look playback. Use `blinder_publish_asset` for scene-based delivery.
 
 ## Edit glTF without a scene conversion
 
