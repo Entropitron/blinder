@@ -220,9 +220,10 @@ def __convert_keyframes(
                 if is_yup and bone_name is None:
                     decomposed = gltf2_blender_math.swizzle_yup_rotation(decomposed)
                 value = -decomposed if decomposed.dot(value) < 0 else decomposed
-            values += gltf2_blender_math.mathutils_to_gltf(rotate(keyframe.in_tangent - key) * fps)
+            incoming, outgoing = keyframe.quaternion_slopes()
+            values += gltf2_blender_math.mathutils_to_gltf(rotate(incoming))
             values += gltf2_blender_math.mathutils_to_gltf(value)
-            values += gltf2_blender_math.mathutils_to_gltf(rotate(keyframe.out_tangent - key) * fps)
+            values += gltf2_blender_math.mathutils_to_gltf(rotate(outgoing))
             continue
 
         # Transform the data and build gltf control points

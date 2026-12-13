@@ -102,6 +102,14 @@ class Keyframe:
     def set_last_tangent(self):
         self.__out_tangent = self.__value
 
+    def quaternion_slopes(self):
+        # Subtract the key before conversion to float32. Rounding a carrier
+        # close to the key first can erase a slow turn's per-frame motion.
+        def slope(carrier):
+            return mathutils.Quaternion(tuple((a - b) * self.fps for a, b in zip(carrier, self.__value)))
+
+        return slope(self.__in_tangent), slope(self.__out_tangent)
+
     @property
     def value(self) -> typing.Union[mathutils.Vector, mathutils.Euler, mathutils.Quaternion, typing.List[float]]:
         if self.target == "value":
