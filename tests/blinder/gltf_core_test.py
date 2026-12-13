@@ -7,6 +7,7 @@
 import argparse
 import base64
 import json
+import math
 from pathlib import Path
 import struct
 import subprocess
@@ -108,6 +109,15 @@ def check_layouts(client, root):
         assert read(path, 3, start=2, limit=2)["values"] == [[0, 1], [1, 1]]
         assert read(path, 4, limit=1)["next"] == 1 and read(path, 4, start=1)["next"] is None
         assert read(path, 7)["values"][4] == [0, 2, 0]
+        probe = {"filepath": str(path), "node": 2, "vertices": [4, 1, 2, 1], "seconds": [.25, -1, 2, .25]}
+        result = client.tool("blinder_sample_gltf_vertices", {**probe, "animation": 0})[0]
+        assert result["vertices"] == probe["vertices"] and result["seconds"] == probe["seconds"]
+        assert result["positions"] == [[[0, 1+y, 2], [1, y, 0], [0, 1+y, 2], [1, y, 0]]
+                                      for y in (.3125, 0, 2, .3125)]
+        assert client.tool("blinder_sample_gltf_vertices", probe)[0]["positions"] == [result["positions"][1]] * 4
+        for invalid in ({"node": 7}, {"primitive": 1}, {"vertices": [6]}, {"vertices": []},
+                        {"instance": 0}, {"animation": 1}, {"seconds": [0]*256, "vertices": [0]*65}):
+            reject(client, "sample_gltf_vertices", **{**probe, **invalid})
         assert report["sparse_interleaved"] == [0]
         target = root / ("dense-" + name)
         result, _ = client.tool("blinder_derive_gltf", {
@@ -251,6 +261,13 @@ def check_instances(client, root):
     report = client.tool("blinder_analyze_realtime", {"filepath": str(target)})[0]
     assert report["geometry"]["draws"] == 1 and report["geometry"]["triangles"] == 4097
     assert report["instancing"]["gpu_instances"] == 4097
+    probe = {"filepath": str(target), "node": 1, "vertices": [2, 1, 0], "seconds": [0]}
+    reject(client, "sample_gltf_vertices", **probe)
+    reject(client, "sample_gltf_vertices", **probe, instance=4097)
+    edge = client.tool("blinder_sample_gltf_vertices", {**probe, "instance": 4096})[0]
+    assert edge["space"] == "gltf_world" and edge["up_axis"] == "Y" and edge["unit"] == "m"
+    for point, expected in zip(edge["positions"][0], [[107, 4, 87], [95, 7, 85], [95, 1, 87]], strict=True):
+        assert math.dist(point, expected) < 1e-6, point
 
 
 def main():
