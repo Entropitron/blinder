@@ -312,6 +312,31 @@ vertices and triangle centers in local units on the specified frames only.
 Check intermediate poses after export. This path requires a raw mesh with
 one armature and no morphs or other modifiers.
 
+Use `blinder_compare_gltf_lod` on the exported files to check a reduction
+in motion. For example, compare Sable's wool panel during Walk:
+
+```json
+{
+  "reference": {"filepath": "/work/game/asset.glb", "node": 42, "primitive": 0, "animation": 0},
+  "candidate": {"filepath": "/work/compact/asset.glb", "node": 42, "primitive": 0, "animation": 0},
+  "seconds": [0, 0.25, 0.5, 0.75, 1],
+  "max_distance": 0.001
+}
+```
+
+Select each default-scene node independently. `primitive` defaults to 0
+and must be a triangle list. Omit `animation` for the default pose; supply
+`instance` for GPU copies. The tool applies morphs, skinning and world
+transforms without aligning the meshes. It tests referenced vertices,
+edge midpoints and face centers against the opposite surface in both
+directions, skipping collapsed faces. `passed` compares the largest
+sampled gap in metres with the inclusive limit. Inspect `frames` for the
+two peaks per pose and `worst` for the probe, nearest point and opposite
+triangle in glTF coordinates. This does not guarantee clearance between
+samples or check UVs, normals, material identity or vertex correspondence.
+Check each panel separately. Batch at most 256 times, one million vertex
+poses and 500,000 triangle poses per side.
+
 For editable expressions, add `morph_targets` to a `kind: "mesh"` object:
 
 ```json

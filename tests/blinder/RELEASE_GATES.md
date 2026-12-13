@@ -650,7 +650,7 @@ a tip that moved over 40 mm. A point on the changed outer panel reached
 1.34 mm separation and failed the 1 mm gate. In a separate two-sided
 grid check, the worst of 110 interior hits reached 3.965 mm and the
 largest normal error was 6.183°. These measurements are not a bound on
-the entire coat. The published mobile fixture keeps the full coat.
+the entire coat. The first mobile tier keeps the full coat.
 
 `morph_clips_test.py --consumers --usd-python <python>` verifies two shapes
 on a moving head, including a save/restart through Python-disabled MCP.
@@ -715,6 +715,16 @@ preserve the attachment. Protecting the four corners under the yoke
 reduced the maximum gap to 0.000014 mm in Three.js without increasing
 the 2,972-triangle total. Both tiers produced identical coat positions
 over 49 poses and passed the heel and toe checks at 96 Hz.
+
+The compact tier keeps that body but reduces the coat from 72 triangles
+to 52 (34 wool, 18 lining), for 2,952 overall. On an 8 mm grid, each
+side retained 359 attachments through 49 Walk poses within 0.0001 mm
+and the 5° normal limit. On the delivered GLBs, `blinder_compare_gltf_lod`
+and Three.js sampled each panel in both directions at 49 times per clip.
+Both measured gaps below 0.00005 mm for Walk and Wave and caught a
+76.262 mm wool mismatch when playing different clips that agree at rest.
+The compact tier also passed the Three.js yoke and 96 Hz shoe checks.
+The OpenUSD and Godot comparisons above cover the full-detail coat.
 
 `rigid_lod_test.py` checks named face groups, material islands, authored
 UVs, sharp edges, protected vertices and sparse morphs. A 1 mm sampled
