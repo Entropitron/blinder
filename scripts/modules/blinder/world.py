@@ -289,13 +289,13 @@ def _scene_roots(document):
     return roots
 
 
-def _mesh_draws(meshes, index, world, instances, required):
+def _mesh_draws(meshes, index, world, instances, required, *, posed=False):
     if not isinstance(index, int) or not 0 <= index < len(meshes):
         raise _Unknown("unreadable")
     mesh = meshes[index]
     if not isinstance(mesh, dict):
         raise _Unknown("unreadable")
-    if mesh.get("weights"):
+    if mesh.get("weights") and not posed:
         raise _Unknown("morph")
     primitives = mesh.get("primitives") or []
     if not isinstance(primitives, list):
@@ -304,7 +304,7 @@ def _mesh_draws(meshes, index, world, instances, required):
     for primitive in primitives:
         if not isinstance(primitive, dict):
             raise _Unknown("unreadable")
-        if primitive.get("targets"):
+        if primitive.get("targets") and not posed:
             raise _Unknown("morph")
         extensions = primitive.get("extensions") or {}
         if "EXT_meshopt_compression" in extensions or "KHR_meshopt_compression" in extensions:

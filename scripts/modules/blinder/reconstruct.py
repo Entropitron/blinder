@@ -58,23 +58,48 @@ def _rasterize(spans, triangles):
             np.add.at(spans, (rows, cols), delta)
 
 
-def _raster_gltf(spans, filepath, projection):
+def _projection_draws(asset, animation, seconds):
+    from . import gltf_instances, gltf_vertices, world
+
+    doc = asset.doc
+    reason = world._document_blocker(doc)
+    if reason and not (animation is not None and reason in ("animation", "skin")):
+        raise ValueError(f"Provide static geometry or a glTF animation and time: {reason}")
+    if animation is None:
+        return None, [(None, *draw) for draw in world._scene_draws(doc)]
+    pose = gltf_vertices.scene_pose(asset, world._scene_roots(doc), animation, seconds)
+    required = doc.get("extensionsRequired", [])
+    draws = []
+    for index, matrix in pose[1].items():
+        node = doc["nodes"][index]
+        if "mesh" not in node:
+            continue
+        copies = node.get("extensions", {}).get(gltf_instances.EXTENSION)
+        instances = None
+        if copies is not None:
+            if gltf_instances.EXTENSION not in required or "skin" in node or not copies.get("attributes"):
+                raise ValueError("Expected required GPU instances on a non-skinned node")
+            instances = copies["attributes"]
+        transform = np.eye(4) if "skin" in node else matrix[0]
+        parts = world._mesh_draws(doc["meshes"], node["mesh"], transform, instances, required, posed=True)
+        draws.extend((index, *part) for part in parts)
+    return pose, draws
+
+
+def _raster_gltf(spans, filepath, projection, animation, seconds):
     """Project shipped geometry without loading it into the working scene."""
-    from . import gltf_instances, world
+    from . import gltf_instances, gltf_vertices, world
     from .gltf_data import open_asset, triangle_chunks
 
     # Blinder recipes and reference cameras are Z-up. Undo glTF's Y-up transform.
     camera = projection @ np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])
     remaining = 4_000_000
     with open_asset(filepath) as asset:
-        reason = world._document_blocker(asset.doc)
-        if reason:
-            raise ValueError(f"Expected a static glTF with unambiguous geometry: {reason}")
         try:
-            draws = world._scene_draws(asset.doc)
+            pose, draws = _projection_draws(asset, animation, seconds)
         except world._Unknown as exc:
             raise ValueError(f"Cannot project glTF geometry: {exc}") from exc
-        for transform, primitive, instances in draws:
+        for node, transform, primitive, instances in draws:
             if primitive.get("mode", 4) != 4:
                 raise ValueError("Silhouette projection requires TRIANGLES")
             positions = asset.accessor(primitive["attributes"]["POSITION"], primitive)
@@ -90,7 +115,8 @@ def _raster_gltf(spans, filepath, projection):
             chunks = triangle_chunks(asset, primitive, positions.count)
             if count > 1:
                 chunks = list(chunks)
-            points = positions.read(0, positions.count)
+            points = (positions.read(0, positions.count) if pose is None else
+                      gltf_vertices.posed_points(asset, pose, node, primitive, positions.count))
             for start in range(0, count, 256):
                 batch = gltf_instances._matrices(channels, start, min(256, count - start)) if instances else [np.eye(4)]
                 for instance in batch:
@@ -102,7 +128,8 @@ def _raster_gltf(spans, filepath, projection):
 
 
 def project_silhouette(targets=None, projection=None, resolution=None, output=None, *,
-                       reference_path=None, gltf_path=None, usd_path=None, usd_time_code=None):
+                       reference_path=None, gltf_path=None, gltf_animation=None, gltf_seconds=None,
+                       usd_path=None, usd_time_code=None):
     """Rasterize live meshes or a delivery under the same reference camera."""
     from pathlib import Path
     from .textures import _write_png
@@ -120,9 +147,11 @@ def project_silhouette(targets=None, projection=None, resolution=None, output=No
         raise ValueError("Supply exactly one of targets, gltf_path or usd_path")
     if usd_time_code is not None and (usd_path is None or not np.isfinite(usd_time_code)):
         raise ValueError("usd_time_code requires a USD file and a finite time code")
+    if (gltf_animation is None) != (gltf_seconds is None) or (gltf_animation is not None and gltf_path is None):
+        raise ValueError("Supply gltf_animation and gltf_seconds together with gltf_path")
     spans = np.zeros((height, width + 1), dtype=np.int32)
     if gltf_path is not None:
-        _raster_gltf(spans, gltf_path, matrix)
+        _raster_gltf(spans, gltf_path, matrix, gltf_animation, gltf_seconds)
     elif usd_path is not None:
         from . import usd_projection
         for points, faces, transform in usd_projection.draws(usd_path, usd_time_code):
