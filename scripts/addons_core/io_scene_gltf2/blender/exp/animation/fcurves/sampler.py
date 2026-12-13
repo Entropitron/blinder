@@ -270,39 +270,22 @@ def __convert_keyframes(
 
     if export_settings['gltf_meshopt_compression']:
 
-        compressed_type = {
-            'location': 'POSITION',
-            'rotation_quaternion': 'ROTATION',
-            'rotation_euler': 'ROTATION',
-            'scale': 'SCALE',
-        }.get(target_datapath, None)
+        target = (get_target_property_name(target_datapath)
+                  if target_datapath.startswith('pose.bones') else target_datapath)
+        compressed_type, byteStride = {
+            'location': ('POSITION', 12),
+            'rotation_quaternion': ('ROTATION', 8),
+            'rotation_euler': ('ROTATION', 8),
+            'scale': ('SCALE', 12),
+        }.get(target, (None, None))
 
-        if compressed_type is not None:
-            target = target_datapath
-
-        if compressed_type is None and target_datapath.startswith('key_blocks'):
-            compressed_type = 'SK_ANIM'
-
-        if compressed_type is None and target_datapath.startswith('pose.bones'):
-            compressed_type = {
-                'location': 'POSITION',
-                'rotation_quaternion': 'ROTATION',
-                'rotation_euler': 'ROTATION',
-                'scale': 'SCALE',
-            }.get(get_target_property_name(target_datapath), None)
-
-            if compressed_type is not None:
-                target = get_target_property_name(target_datapath)
-
-        byteStride = {
-            'location': 12,
-            'rotation_quaternion': 8,
-            'rotation_euler': 8,
-            'scale': 12,
-        }.get(target, None)
-
-        if compressed_type is not None and byteStride is None:
-            byteStride = 4  # SK_ANIM
+        if target_datapath.startswith('key_blocks'):
+            compressed_type, byteStride = 'SK_ANIM', 4
+        elif compressed_type == 'ROTATION' and keyframes[0].in_tangent is not None:
+            # QUATERNION assumes unit length and can change the sign. Cubic
+            # triples contain signed keys and arbitrary derivatives. Keep
+            # all four floats and apply only lossless buffer compression.
+            compressed_type, byteStride = 'CUBIC_ROTATION', 16
 
         if compressed_type is not None:
             num_components = gltf2_io_constants.DataType.num_elements(data_type)
