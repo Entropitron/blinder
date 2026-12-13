@@ -15,6 +15,20 @@ from .relief import integrate_slopes
 from .worker import check_request_timeout
 
 
+def _exposure(filename, size):
+    path = Path(filename)
+    data = path.read_bytes()
+    width = int.from_bytes(data[16:20], "big")
+    if not 16 <= width <= 2048 or data[16:20] != data[20:24] or (size and width != size):
+        raise ValueError("Use matching square 16–2048 pixel RGB PNGs")
+    rgb = textures._decode_png(data, path.name)
+    if rgb.shape[:2] != (width, width) or rgb.shape[2] < 3 or (rgb.shape[2] == 4 and (rgb[..., 3] < 1).any()):
+        raise ValueError("Use opaque sRGB captures")
+    rgb = rgb[:, :, :3]
+    linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+    return linear, rgb.max(axis=-1), hashlib.sha256(data).hexdigest()
+
+
 def _captures(views, *, holdout=False):
     lights = np.array([v["direction"] for v in views], dtype=float)
     gains = np.array([v.get("intensity", 1) for v in views], dtype=float)
@@ -29,35 +43,33 @@ def _captures(views, *, holdout=False):
     records = []
     for i, view in enumerate(views):
         check_request_timeout()
-        path = Path(view["image"])
-        data = path.read_bytes()
-        size = int.from_bytes(data[16:20], "big")
-        if not 16 <= size <= 2048 or data[16:20] != data[20:24] or (i and size != len(pixels)):
-            raise ValueError("Use matching square 16–2048 pixel RGB PNGs")
-        rgb = textures._decode_png(data, path.name)
-        if rgb.shape[:2] != (size, size) or rgb.shape[2] < 3 or (rgb.shape[2] == 4 and (rgb[..., 3] < 1).any()):
-            raise ValueError("Use opaque sRGB captures")
+        linear, peak, digest = _exposure(view["image"], len(pixels) if i else None)
         if not i:
-            pixels = np.empty((size, size, len(views), 3), dtype=np.float32)
-        rgb = rgb[:, :, :3]
-        peak = rgb.max(axis=-1)
-        linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+            pixels = np.empty((*linear.shape[:2], len(views), 3), dtype=np.float32)
+        record = {"sha256": digest, "direction": lights[i].tolist(), "intensity": float(gains[i])}
+        clipped = peak >= 1
+        if "diffuse_image" in view:
+            # Both exposures must have identical radiometric calibration.
+            # Subtract before correcting the shared gain, never in sRGB.
+            diffuse, background, record["diffuse_sha256"] = _exposure(view["diffuse_image"], len(pixels))
+            clipped |= background >= 1
+            linear -= diffuse
         # A clipped channel invalidates the entire RGB observation. Keep
         # black pixels in the holdout so unexpected shadows count as error.
         if holdout:
-            linear[peak >= 1] = np.nan
+            linear[clipped] = np.nan
         else:
-            linear[(peak >= 1) | (peak <= .01)] = 0
+            linear[clipped | (peak <= .01) | (linear.min(axis=-1) < 0)] = 0
         pixels[:, :, i] = linear / gains[i]
-        records.append({"sha256": hashlib.sha256(data).hexdigest(), "direction": lights[i].tolist(),
-                        "intensity": float(gains[i])})
+        records.append(record)
     return pixels, lights, records
 
 
 def _compare(view, records, lights, color, normal, valid, stage, *, roughness=None):
     image, direction, (capture,) = _captures([view], holdout=True)
+    training = {r[key] for r in records for key in ("sha256", "diffuse_sha256") if key in r}
     if (image.shape[:2] != valid.shape or (lights @ direction[0] > .99999).any()
-            or any(r["sha256"] == capture["sha256"] for r in records)):
+            or capture["sha256"] in training or capture.get("diffuse_sha256") in training):
         raise ValueError("Use a matching holdout crop under a different light, not a training capture")
     actual = image[:, :, 0]
     measured = valid & np.isfinite(actual[..., 0])
