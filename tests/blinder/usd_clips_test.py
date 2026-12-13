@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -359,6 +360,39 @@ def Xform "Asset" {
     return archive, flexed
 
 
+def check_field_glb(client, root, points, corners, locks, expected):
+    # Use Z-up recipe coordinates for the same Y-up strip and motion.
+    spec = {"schema_version": "1.0", "units": "meters", "objects": [{
+        "name": "Strip", "kind": "mesh", "verts": [[x, 0, -y] for x, y, _ in points],
+        "faces": [corners[i:i+4] for i in range(0, len(corners), 4)],
+    }], "rigs": [{"name": "Bones", "bones": [
+        {"name": name, "head": [x, 0, 0], "tail": [x, 1, 0]} for name, x in (("Left", 0), ("Right", 10))
+    ], "bindings": [{"mesh": "Strip", "method": "harmonic", "weight_locks": locks, "max_influences": 2}]}]}
+    client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+    recipe = root / "strip.blinder.json"
+    client.tool("blinder_save_scene", {"filepath": str(recipe)})
+    assert json.loads(recipe.read_bytes())["rigs"][0]["bindings"][0]["weight_locks"] == locks
+    client.tool("blinder_load_scene", {"filepath": str(recipe)})
+    for frame, shift in ((1, 0), (25, -1)):
+        client.tool("blinder_rig", {"action": "set_pose", "armature": "Bones", "frame": frame,
+                                    "poses": {"Right": {"location": [0, shift, 0]}}})
+    glb = root / "strip.glb"
+    client.tool("blinder_export_asset", {"filepath": str(glb), "profile": "gltf_glb",
+                                         "targets": ["Bones", "Strip"], "qa_enabled": False})
+    data = glb.read_bytes()
+    doc = json.loads(data[20:20 + struct.unpack_from("<I", data, 12)[0]])
+    node, = [i for i, n in enumerate(doc["nodes"]) if "skin" in n]
+    primitive, = doc["meshes"][doc["nodes"][node]["mesh"]]["primitives"]
+    count = doc["accessors"][primitive["attributes"]["POSITION"]]["count"]
+    pose, = client.tool("blinder_sample_gltf_vertices", {
+        "filepath": str(glb), "node": node, "vertices": list(range(count)), "seconds": [2], "animation": 0,
+    })[0]["positions"]
+    # Match the unordered multiset, including the two coincident sheets.
+    def quantized(rows):
+        return sorted(tuple(round(x, 5) for x in p) for p in rows)
+    assert quantized(pose) == quantized(expected), (pose, expected)
+
+
 def check_fields(client, root):
     # Two overlapping strips with identical positions but opposite locks.
     # Horizontal resistances 1,2,3,4 give an analytic weight ramp.
@@ -413,6 +447,7 @@ def Xform "Rig" {{
         for i, ((x, y, _), actual) in enumerate(zip(points, pose, strict=True)):
             expected = x / 10 if i < 10 else 1 - x / 10
             assert math.dist(actual, [x, y, time * expected]) < 1e-6, (i, actual)
+    check_field_glb(client, root, points, corners, locks, result["positions"][-1])
     return archive
 
 
