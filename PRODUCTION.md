@@ -1388,6 +1388,13 @@ meshes without existing skin bindings, animated local transforms or
 transform-stack resets. To animate the result, pass `rig.usdc` as the
 input to `blinder_edit_usd_motion` with `new_takes` as below.
 
+For expressions, a binding can include e.g.
+`"blend_shapes": [{"name": "Flex", "point_indices": [2], "offsets": [[0.1, 0, 0]]}]`.
+Offsets are local displacements before skinning. Supply strictly increasing
+point indices or omit them and give one offset per point. Each name must
+be a free child identifier of its mesh. Reuse it on several meshes to
+drive their targets with one weight. These are position deltas only.
+
 ## Revise a native UsdSkel take
 
 Use `blinder_inspect_stage` to find the `SkelAnimation` prim. Read its
