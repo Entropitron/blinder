@@ -316,7 +316,7 @@ def _mesh_draws(meshes, index, world, instances, required):
         attributes = primitive.get("attributes") or {}
         if not isinstance(attributes, dict) or "POSITION" not in attributes:
             continue
-        draws.append((world, attributes["POSITION"], instances))
+        draws.append((world, primitive, instances))
     return draws
 
 
@@ -416,8 +416,8 @@ def _measure_file(path):
             blocker = _document_blocker(asset.doc)
             if blocker:
                 raise _Unknown(blocker)
-            for matrix, accessor_index, instances in _scene_draws(asset.doc):
-                positions = asset.accessor(accessor_index)
+            for matrix, primitive, instances in _scene_draws(asset.doc):
+                positions = asset.accessor(primitive["attributes"]["POSITION"])
                 if positions.kind != "VEC3":
                     raise _Unknown("unreadable")
                 if instances is not None:
