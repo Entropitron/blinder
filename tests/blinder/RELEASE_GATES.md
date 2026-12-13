@@ -99,6 +99,14 @@ again. Rebuilding from the relocated kit matched the corrected van GLB
 and actor manifest byte for byte. The isolated traffic workflow compiles
 the layer without external readers.
 
+The Linux x64 development archive at `e2729441` reused that native
+build and exposed 119 MCP tools, including composed USDZ packaging.
+The 215,993,921-byte archive
+(`5095b9f03a5cd9ca41d5cc527c6b480fdbedad603adda00b49bad0a437cf5e2c`,
+SHA-256) passed 147 local integration invocations after extraction and
+35 isolated install workflows. These counts include overlapping tests;
+neither run substitutes for an independent clean-host build.
+
 ## 3. Reference and realtime fidelity
 
 Begin with [reconstruct_test.py](reconstruct_test.py). Hold back a camera
