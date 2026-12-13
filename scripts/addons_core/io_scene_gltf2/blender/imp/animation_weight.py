@@ -16,7 +16,9 @@ _SLIDER_LIMIT = 10.0
 def _cover_slider(gltf, keyblock, low, high):
     """Expand the shape key range to the curve, staying inside the kernel limits."""
     if low < -_SLIDER_LIMIT or high > _SLIDER_LIMIT:
-        gltf.log.warning(f"Morph {keyblock.name} spans [{low:g}, {high:g}]; scene playback clips to [-10, 10]")
+        # Route this through the import operator's reports so MCP clients see it.
+        gltf.log.warning(f"Morph {keyblock.name} spans [{low:g}, {high:g}]; scene playback clips to [-10, 10]",
+                         popup=True)
     low = max(min(keyblock.slider_min, low), -_SLIDER_LIMIT)
     high = min(max(keyblock.slider_max, high), _SLIDER_LIMIT)
     if high > keyblock.slider_max:

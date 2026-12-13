@@ -22,7 +22,7 @@ TALL = [(0, 0, 1), (1, 0, 0), (0, 1, 0)]
 RAIL = WIDE
 
 
-def cubic_clip():
+def cubic_clip(slope=4):
     """Hand-pack the GLB independently of the clip writer."""
     data, views, accessors = bytearray(), [], []
 
@@ -47,7 +47,7 @@ def cubic_clip():
         zero = [0] * len(value)
         return add([zero, value, zero, zero, value, outgoing, incoming, value, zero], kind)
 
-    weights = curve("SCALAR", [0, 0], [4, 0], [0, 4])
+    weights = curve("SCALAR", [0, 0], [slope, 0], [0, slope])
     translation = curve("VEC3", [0]*3, [2, -.5, 1], [-1, 1, .5])
     scale = curve("VEC3", [1]*3, [-.5, .25, -.25], [.25, -.25, .5])
     return glb({
@@ -96,7 +96,8 @@ def check(binary, root, consumers):
     client = McpClient(binary)
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
-        client.tool("blinder_import_asset", {"filepath": str(path)})
+        report = client.tool("blinder_import_asset", {"filepath": str(path)})[0]
+        assert not report["reports"], report
         payload = client.tool("blinder_run_python", {"code": """
 scene = blinder.context.scene
 graph = blinder.context.evaluated_depsgraph_get()
@@ -121,6 +122,13 @@ for i in range(121):
                     assert gap < 1e-5, (name, ref["seconds"], got, want)
                     peak = max(peak, gap)
         print("Blinder: 121 cubic morph and TRS poses, peak", peak, "m")
+        # These zero-valued keys reach ±11.85 between keys. A successful
+        # import must report the scene kernel's narrower playback range.
+        extreme = root / "overshoot.glb"
+        extreme.write_bytes(cubic_clip(slope=40))
+        report = client.tool("blinder_import_asset", {"filepath": str(extreme)})[0]
+        warnings = [entry["message"] for entry in report["reports"] if entry["type"] == "WARNING"]
+        assert len(warnings) == 2 and all("clips to [-10, 10]" in message for message in warnings), report
     finally:
         client.close()
 
