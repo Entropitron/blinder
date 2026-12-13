@@ -8,9 +8,11 @@ import {validateBytes} from 'gltf-validator';
 
 const data = await readFile(process.argv[2]);
 const {issues} = await validateBytes(data);
-assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
+assert.equal(issues.numErrors, 0);
+assert.equal(issues.truncated, false);
 const skipped = issues.messages.filter(item => item.code === 'UNSUPPORTED_EXTENSION');
-console.log('Validator did not interpret:', skipped.map(item => item.message));
+console.log(JSON.stringify({unsupported: skipped.map(item => item.pointer)}));
+if (!process.argv.includes('--factors')) process.exit(0);
 const {scene} = await new GLTFLoader().parseAsync(
   data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '');
 const mat = scene.getObjectByName('Flag').material;
