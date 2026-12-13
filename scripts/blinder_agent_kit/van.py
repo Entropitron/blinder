@@ -74,7 +74,8 @@ def _body():
             m.add(material, verts[:20], [tuple(reversed(range(20)))])
     m.add("Ivory", verts[20:], [tuple(range(20))])
     m.box("Ink", (0, 0, .45), (1.13, 3.24, .38))
-    for y, length in ((-1.50, .31), (0, 1.42), (1.50, .29)):
+    # Leave a 5 mm radial gap to the tires at both ends.
+    for y, length in ((-1.50, .29), (0, 1.42), (1.50, .29)):
         m.box("Teal", (0, y, .47), (1.47, length, .34))
     for side in (-1, 1):
         for y in (-AXLE, AXLE):

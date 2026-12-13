@@ -45,7 +45,7 @@ const meshes = [];
 gltf.scene.traverse(obj => { if (obj.isSkinnedMesh) meshes.push(obj); });
 assert.ok(meshes.length);
 
-function tire(name) {
+function vertices(name) {
   const rows = [];
   for (const mesh of meshes) {
     const id = mesh.skeleton.bones.findIndex(bone => bone.name === name);
@@ -54,7 +54,7 @@ function tire(name) {
     const weight = mesh.geometry.attributes.skinWeight;
     for (let i = 0; i < weight.count; i++) {
       for (let slot = 0; slot < 4; slot++) {
-        if (index.getComponent(i, slot) !== id) continue;
+        if (index.getComponent(i, slot) !== id || weight.getComponent(i, slot) === 0) continue;
         assert.equal(weight.getComponent(i, slot), 1, name);
         rows.push([mesh, i]);
         break;
@@ -69,7 +69,7 @@ gltf.scene.updateMatrixWorld(true);
 const wheels = WHEELS.map(name => {
   const node = gltf.scene.getObjectByName(name);
   assert.ok(node, name);
-  const verts = tire(name);
+  const verts = vertices(name);
   node.getWorldPosition(hub);
   node.getWorldQuaternion(quat);
   axle.set(1, 0, 0).transformDirection(node.matrixWorld);
@@ -99,6 +99,17 @@ assert.ok(Math.abs(at.Wheel_FL.hub.x - at.Wheel_RL.hub.x) < 1e-3);
 assert.ok(Math.abs(at.Wheel_FR.hub.x - at.Wheel_RR.hub.x) < 1e-3);
 assert.ok(Math.abs(Math.abs(at.Wheel_FR.hub.z - at.Wheel_RR.hub.z) - wheelbase) < 1e-3);
 assert.ok(track > .2 && wheelbase > .2);
+
+// Check the rocker corners and arch vertices within the tire's axial span.
+// This catches a panel that clips the tread despite correct spin and ground contact.
+for (const [mesh, index] of vertices('Coach')) {
+  place(mesh, index);
+  for (const wheel of wheels) {
+    if (Math.abs(point.x - wheel.hub.x) > .08) continue;
+    const gap = Math.hypot(point.y - wheel.hub.y, point.z - wheel.hub.z) - RADIUS;
+    assert.ok(gap >= .004, `${wheel.name} body vertex clearance ${gap} m`);
+  }
+}
 
 const mixer = new AnimationMixer(gltf.scene);
 const action = mixer.clipAction(clip).setLoop(LoopOnce, 1);
