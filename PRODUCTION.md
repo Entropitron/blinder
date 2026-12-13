@@ -1716,6 +1716,34 @@ This retains existing texture bindings and required flags. New layers are
 optional; design the core PBR fallback for engines that ignore them. Supply
 transmission with volume, and volume with dispersion. `KHR_materials_diffuse_transmission`
 accepts `diffuseTransmissionFactor` and `diffuseTransmissionColorFactor`.
+`KHR_materials_retroreflection` accepts `retroreflectionFactor`, optional
+`retroreflectionRoughnessFactor`, and `retroreflectionTexture` (`index`, optional
+`texCoord`). The pinned Khronos schema defines the factor and the texture;
+roughness is stored when supplied so a later strict edit does not drop it.
+Archived `KHR_materials_pbrSpecularGlossiness` accepts `diffuseFactor`,
+`specularFactor`, `glossinessFactor`, and their texture infos on a material that
+is not also using metallic-roughness extension layers.
+
+`extension_edits` merges vendor payloads (`ADOBE_materials_*`, `AGI_*`,
+`CESIUM_primitive_outline`, `EXT_lights_ies`, `EXT_lights_image_based`,
+`EXT_mesh_manifold`, `EXT_mesh_primitive_edge_visibility`,
+`EXT_mesh_primitive_restart`, `EXT_texture_astc`, `FB_geometry_metadata`,
+`GODOT_single_root`, `GRIFFEL_bim_data`, `MPEG_*`, `MSFT_lod`, `MSFT_packing_*`,
+`MSFT_texture_dds`, `NV_materials_mdl`) at the root, scene, node, mesh, primitive,
+material, texture, image, buffer, bufferView, accessor, or animation. Named fields
+replace that field and leave the rest of the object, `extensionsUsed`,
+`extensionsRequired`, and extra accessors in place. `GODOT_single_root` is only a
+flag on `extensionsUsed`. `splats` writes `KHR_gaussian_splatting` on a `POINTS`
+primitive (`kernel`, `colorSpace`, `sortingMethod`, `projection`, and
+`KHR_gaussian_splatting:` or underscore `_ROTATION`, `_SCALE`, `_OPACITY`,
+`SH_DEGREE_*_COEF_*` attributes). `interactivity` appends or edits
+`KHR_interactivity` graphs, including `declarations`, `nodes`, `variables`,
+`events`, `types`, and the selected `graph` index. `migrate_xmp` copies legacy
+`KHR_xmp` packets into `KHR_xmp_json_ld` and retargets packet indices. Archived
+`KHR_techniques_webgl` is reported and kept through unrelated edits; Blinder does
+not author technique programs. `blinder_inspect_gltf` reports these objects in
+`extension_report`, including a flag that exists only in `extensionsUsed`.
+
 Node edits also accept optional `KHR_node_visibility`, `KHR_node_selectability`,
 and `KHR_node_hoverability` boolean flags under `nodes[].extensions`, and
 top-level `xmp` appends a `KHR_xmp_json_ld` packet targeting `asset`, `scene`,

@@ -15,6 +15,10 @@ from . import export
 from .gltf_animation import append_clip, target_path
 from .gltf_data import expand_sparse, item, local_resource, open_asset
 from .gltf_instances import EXTENSION as INSTANCING, append_instances
+from .gltf_extensions import (
+    UNDERSTOOD as _KNOWN_EXTENSIONS, apply_extension, apply_interactivity, apply_splats, extension_report,
+    migrate_legacy_xmp,
+)
 from .gltf_materials import EXTENSION as TEXTURE_TRANSFORM, FACTORS, apply_factors, apply_texture_transforms
 from .gltf_optics import EXTENSION as PUNCTUAL, apply_camera, apply_light, punctual_lights
 from .scene_ir_schema import validate_instance
@@ -64,7 +68,7 @@ XMP = {
 def _opaque(document):
     # This is the edit policy, not a claim that the scene importer or a player supports these.
     understood = {"KHR_animation_pointer", "KHR_materials_variants", "KHR_materials_unlit", PUNCTUAL,
-                  INSTANCING, TEXTURE_TRANSFORM, _XMP, *_NODE_FLAGS, *FACTORS}
+                  INSTANCING, TEXTURE_TRANSFORM, _XMP, *_NODE_FLAGS, *FACTORS, *_KNOWN_EXTENSIONS}
     return sorted((set(document.get("extensionsUsed", [])) | set(document.get("extensionsRequired", [])))
                   - understood)
 
@@ -111,6 +115,7 @@ def inspect(filepath, *, section=None, start=0, limit=16, resources=False):
             for i, clip in enumerate(document.get("animations", []))
         ],
         "variants": document.get("extensions", {}).get("KHR_materials_variants", {}).get("variants", []),
+        "extension_report": extension_report(document),
     }
     if resources:
         report["resource_sha256"] = _hash_resources(document, Path(filepath).parent.resolve())
@@ -358,7 +363,8 @@ def _apply_xmp(document, spec):
     return [f"/extensions/{_XMP}/packets/{packet_index}", pointer]
 
 
-def _edit_properties(document, nodes, materials, cameras=(), lights=(), xmp=None):
+def _edit_properties(document, nodes, materials, cameras=(), lights=(), xmp=None, extension_edits=(),
+                     splats=None, interactivity=None, migrate_xmp=False):
     animated = set(_animated_paths(document))
     paths = set()
 
@@ -416,20 +422,34 @@ def _edit_properties(document, nodes, materials, cameras=(), lights=(), xmp=None
     if xmp:
         for field in _apply_xmp(document, xmp):
             record(field)
+    for edit in extension_edits or ():
+        for field in apply_extension(document, edit):
+            record(field)
+    if splats:
+        for field in apply_splats(document, splats):
+            record(field)
+    if interactivity:
+        for field in apply_interactivity(document, interactivity):
+            record(field)
+    if migrate_xmp:
+        for field in migrate_legacy_xmp(document):
+            record(field)
     return sorted(paths)
 
 
 def derive(filepath, output, *, expected_sha256, materials=None, variant=None, dense_sparse=False,
            nodes=None, strict=False, expected_resources=None, add_animation=None, cameras=None, lights=None,
-           variants=None, xmp=None):
+           variants=None, xmp=None, extension_edits=None, splats=None, interactivity=None, migrate_xmp=False):
     """Produce a sibling file, keeping every URI, index, extension, variant entry and binary chunk in place."""
     source, target = Path(filepath).absolute(), Path(output).absolute()
     if source.parent != target.parent or source.suffix.lower() != target.suffix.lower():
         raise ValueError("Output must use the same directory and format to preserve relative URIs")
     if variants and variant is not None:
         raise ValueError("Conflicting variant selection and authoring")
-    if not any((nodes, materials, cameras, lights, dense_sparse, add_animation, variants, xmp)) and variant is None:
-        raise ValueError("Specify a transform, material change, variant, sparse expansion, animation, camera, light or metadata")
+    if not any((nodes, materials, cameras, lights, dense_sparse, add_animation, variants, xmp, extension_edits,
+                splats, interactivity, migrate_xmp)) and variant is None:
+        raise ValueError("Specify a transform, material change, variant, sparse expansion, animation, camera, light, "
+                         "extension, or metadata edit")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / target.name
         shutil.copyfile(source, staged)
@@ -447,7 +467,8 @@ def derive(filepath, output, *, expected_sha256, materials=None, variant=None, d
                 raise ValueError("Source dependencies changed; inspect again before deriving")
             expanded = expand_sparse(asset) if dense_sparse else []
         bindings = _variants(document, variant, variants) if variants or variant is not None else 0
-        paths = _edit_properties(document, nodes or (), materials or (), cameras or (), lights or (), xmp)
+        paths = _edit_properties(document, nodes or (), materials or (), cameras or (), lights or (), xmp,
+                                 extension_edits, splats, interactivity, migrate_xmp)
         clip = append_clip(document, add_animation) if add_animation else None
         if target.suffix.lower() == ".glb":
             export._replace_glb_json(str(staged), document)
