@@ -38,31 +38,10 @@ def predict(normal, direction, roughness, valid):
     return result
 
 
-def _fit(normal, lights, pixels):
-    response = _Response(normal, lights)
-    measured = pixels.mean(axis=2, dtype=np.float64)
-    usable = (measured > 0) & (response.nl > 0)
-    # Relative error with a dark floor: a single bright glint shouldn't
-    # dominate the fit, nor should a near-black quantization step.
-    weight = usable / (measured + .005)
-
+def _refine(response, measured, weight, best):
     def loss(r):
         return np.sum(((response(r) - measured) * weight) ** 2, axis=1)
 
-    # Rotating a light around a flat patch at constant elevation samples
-    # only one point on the lobe. Both glossy and matte fits can be exact.
-    spread = (np.max(response.nh2, where=usable, initial=0, axis=1)
-              - np.min(response.nh2, where=usable, initial=1, axis=1))
-    count = usable.sum(axis=1)
-    supported = (count >= 4) & (spread >= .01)
-    if not supported.any():
-        return np.zeros(len(normal)), supported
-
-    # Off-axis response is not monotonic in roughness. Find the best basin
-    # first, then refine locally. Keep competing minima for ambiguity checks.
-    grid = np.linspace(.12, 1., 23)
-    costs = np.stack([loss(r) for r in grid], axis=1)
-    best = grid[costs.argmin(axis=1)]
     lo = np.maximum(.12, best - .04)[:, None]
     hi = np.minimum(1., best + .04)[:, None]
     for _ in range(10):
@@ -71,13 +50,54 @@ def _fit(normal, lights, pixels):
         lower = (loss(left) <= loss(right))[:, None]
         lo, hi = np.where(lower, lo, left), np.where(lower, right, hi)
     fitted = (lo + hi) / 2
-    alternate = np.min(np.where(np.abs(grid - fitted) >= .08, costs, np.inf), axis=1)
-    error = loss(fitted)
+    return fitted[:, 0], loss(fitted)
+
+
+def _fit(normal, lights, pixels):
+    response = _Response(normal, lights)
+    measured = pixels.mean(axis=2, dtype=np.float64)
+    usable = (measured > 0) & (response.nl > 0)
+    # Relative error with a dark floor: a single bright glint shouldn't
+    # dominate the fit, nor should a near-black quantization step.
+    weight = usable / (measured + .005)
+
+    # Rotating a light around a flat patch at constant elevation samples
+    # only one point on the lobe. Both glossy and matte fits can be exact.
+    spread = (np.max(response.nh2, where=usable, initial=0, axis=1)
+              - np.min(response.nh2, where=usable, initial=1, axis=1))
+    count = usable.sum(axis=1)
+    # Require a span equivalent to a frontal light and one at least
+    # 23 degrees off axis on a flat patch, even after masking clipping.
+    supported = (count >= 4) & (spread >= .04)
+    if not supported.any():
+        return np.zeros(len(normal)), supported
+
+    # Off-axis response is not monotonic. A narrow glossy minimum between
+    # grid points can be better than a broad matte minimum on the grid.
+    grid = np.linspace(.12, 1., 23)
+    costs = np.stack([np.sum(((response(r) - measured) * weight) ** 2, axis=1) for r in grid], axis=1)
+    best = costs.argmin(axis=1)
+    fitted, error = _refine(response, measured, weight, grid[best])
+    alternate = np.min(np.where(np.abs(grid - fitted[:, None]) >= .08, costs, np.inf), axis=1)
+    minima = np.ones_like(costs, dtype=bool)
+    minima[:, 1:] &= costs[:, 1:] < costs[:, :-1]
+    minima[:, :-1] &= costs[:, :-1] <= costs[:, 1:]
+    minima[np.arange(len(best)), best] = False
+    rows = np.flatnonzero(minima.any(axis=1) & supported)
+    if len(rows):
+        other = np.where(minima[rows], costs[rows], np.inf).argmin(axis=1)
+        candidate, loss = _refine(_Response(normal[rows], lights), measured[rows], weight[rows], grid[other])
+        separate = np.abs(candidate - fitted[rows]) >= .08
+        rival = np.maximum(error[rows], loss)
+        alternate[rows] = np.where(separate, rival, alternate[rows])
+        better = loss < error[rows]
+        fitted[rows[better]] = candidate[better]
+        error[rows[better]] = loss[better]
     # Reject colored reflection, poor agreement, or a second explanation
     # within 3% weighted RMS. The caller supplies the unmeasured fallback.
     neutral = np.all(np.ptp(pixels, axis=2) * weight <= .1, axis=1)
     valid = neutral & supported & (error <= .12 ** 2 * count) & (alternate > error + .03 ** 2 * count)
-    return fitted[:, 0], valid
+    return fitted, valid
 
 
 def estimate(images, lights, normal, valid, fallback):
