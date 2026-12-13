@@ -83,7 +83,7 @@ func _run() -> void:
 	var angle_error := 0.0
 	var spread := 0.0
 	# Include two non-monotonic seeks after four seconds of continuous playback.
-	for frame in range(97) + [0, 48]:
+	for frame: int in range(97) + [0, 48]:
 		if frame % 24 == 0 and counts.size() < 4:
 			var step: Dictionary = estimate.steps[counts.size()]
 			if not adapter.apply_delta(cells, folder.path_join("world"), step, estimate.batch_points):
