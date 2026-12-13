@@ -25,7 +25,7 @@ def gather_image(
     if not __filter_image(blender_shader_sockets, export_settings):
         return None, None, None, None
 
-    is_data = kind in ('NORMAL', 'OCCLUSION', 'DATA')
+    is_data = kind in ('NORMAL', 'DATA')
     export_image, udim_image = __get_image_data(blender_shader_sockets, use_tile, is_data, export_settings)
 
     if udim_image is not None:
