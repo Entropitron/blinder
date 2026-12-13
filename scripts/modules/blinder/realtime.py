@@ -2216,7 +2216,8 @@ def _analyze_measured(
     nodes = _list_of(doc, "nodes", issues)
     meshes = _list_of(doc, "meshes", issues)
     draco_counts = {}
-    if __package__ and "KHR_draco_mesh_compression" in (doc.get("extensionsRequired") or []):
+    required = doc.get("extensionsRequired", [])
+    if __package__ and isinstance(required, list) and "KHR_draco_mesh_compression" in required:
         mesh_ids = {nodes[i].get("mesh") for i in order if 0 <= i < len(nodes)
                     and isinstance(nodes[i], dict) and _is_int(nodes[i].get("mesh"))
                     and 0 <= nodes[i]["mesh"] < len(meshes)}

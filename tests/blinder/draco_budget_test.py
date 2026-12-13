@@ -6,6 +6,7 @@
 
 import copy
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -68,6 +69,27 @@ def check(binary, root):
         reject(client, "project_silhouette", targets=["Panel"], **projection)
         mask, _ = client.tool("blinder_project_silhouette", projection)
         assert mask["foreground_pixels"] == 200, mask
+        # Replace the translated node with two GPU instances. The first
+        # instance must compose with its parent, not erase its translation.
+        copies = copy.deepcopy(doc)
+        extension = "EXT_mesh_gpu_instancing"
+        for key in ("extensionsUsed", "extensionsRequired"):
+            copies[key].append(extension)
+        copies["nodes"][-1]["extensions"] = {
+            extension: {"attributes": {"TRANSLATION": len(copies["accessors"])}},
+        }
+        translations = struct.pack("<6f", -5, 0, 0, 0, 0, 0)
+        copies["accessors"].append({"bufferView": len(copies["bufferViews"]), "componentType": 5126,
+                                    "type": "VEC3", "count": 2})
+        copies["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(translations)})
+        copies["buffers"][0]["byteLength"] = len(data) + len(translations)
+        path.write_bytes(glb(copies, data + translations))
+        assert client.tool("blinder_project_silhouette", projection)[0]["foreground_pixels"] == 300
+        assert analyze(6)["geometry"]["visible_triangles"] == 6 and not analyze(5)["ok"]
+        copies["meshes"][0]["primitives"].append({"attributes": {"NORMAL": position}})
+        path.write_bytes(glb(copies, data + translations))
+        reject(client, "project_silhouette", **projection)
+        path.write_bytes(glb(doc, data))
         optional = root / "optional.glb"
         optional.write_bytes(glb(dict(doc, extensionsRequired=[]), data))
         subprocess.run([binary, "--python-exit-code", "1", "--python-expr",

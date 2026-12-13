@@ -254,12 +254,13 @@ def _node_matrix(node):
 
 
 def _document_blocker(document):
-    required = document.get("extensionsRequired") or []
-    if not isinstance(required, list):
+    required = document.get("extensionsRequired", [])
+    used = document.get("extensionsUsed", [])
+    if not isinstance(required, list) or not isinstance(used, list):
         return "unreadable"
     # A loader may choose a different, uncompressed fallback for an optional codec.
     for codec in ("EXT_meshopt_compression", "KHR_meshopt_compression", "KHR_draco_mesh_compression"):
-        if codec in document.get("extensionsUsed", []) and codec not in required:
+        if codec in used and codec not in required:
             return "compression"
     animations = document.get("animations") or []
     if not isinstance(animations, list):
@@ -310,12 +311,12 @@ def _mesh_draws(meshes, index, world, instances, required):
             raise _Unknown("compression")
         if "KHR_draco_mesh_compression" in extensions:
             draco = extensions["KHR_draco_mesh_compression"]
-            if ("KHR_draco_mesh_compression" not in required or "indices" not in primitive
+            if (not isinstance(draco, dict) or "KHR_draco_mesh_compression" not in required or "indices" not in primitive
                     or primitive.get("mode", 4) != 4 or "POSITION" not in draco.get("attributes", {})):
                 raise _Unknown("compression")
         attributes = primitive.get("attributes") or {}
         if not isinstance(attributes, dict) or "POSITION" not in attributes:
-            continue
+            raise _Unknown("unreadable")
         draws.append((world, primitive, instances))
     return draws
 

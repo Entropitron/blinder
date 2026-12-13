@@ -81,6 +81,8 @@ def _raster_gltf(spans, filepath, projection):
             if positions.kind != "VEC3" or positions.count > 4_000_000:
                 raise ValueError("Expected at most four million VEC3 positions per primitive")
             n = asset.accessor(primitive["indices"], primitive).count if "indices" in primitive else positions.count
+            if n % 3:
+                raise ValueError("Expected complete triangles for silhouette projection")
             channels, count = gltf_instances._channels(asset, instances) if instances else ({}, 1)
             remaining -= (n // 3) * count
             if remaining < 0:
