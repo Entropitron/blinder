@@ -10,6 +10,8 @@ import {validateBytes} from 'gltf-validator';
 const data = await readFile(process.argv[2]);
 const {issues} = await validateBytes(data);
 assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
+assert.equal(issues.truncated, false);
+assert.deepEqual(issues.messages.filter(item => item.code === 'UNSUPPORTED_EXTENSION'), []);
 const warnings = issues.messages.filter(item => item.severity === 1).map(item => item.code);
 assert.deepEqual(warnings, ['GLB_UNKNOWN_CHUNK_TYPE']);
 const {scene} = await new GLTFLoader().parseAsync(

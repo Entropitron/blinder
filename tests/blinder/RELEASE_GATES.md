@@ -532,7 +532,6 @@ median increase. On Godot 4.8 llvmpipe, the increase was 0.04978 over
 shared or fresh caches passed all six image comparisons per pair (peak
 0.001496 or less). This detects the captured failure; it does not prove
 the underlying renderer problem is fixed or qualify a physical GPU.
-
 ## 4. Character and style
 
 Use an original courier with face, hair, clothing and a bag, then a quadruped
@@ -963,9 +962,49 @@ Quick Look support. A preserved extension or a valid file does not prove
 rendering support. Do not tag 1.0 while required coverage is missing.
 
 `run_suite.py --evidence-out <file>` records selected fixture results by
-operation. An empty entry is unverified, not a pass. The catalog in
-`interchange_evidence.py` is incomplete; it is not an extension registry.
-The CI job summary includes the report even if a suite fails.
+operation, including failures. Linux CI retains that report and the
+[feature index](../../PRODUCTION.md#read-the-interchange-report) as
+`blinder-interchange`. The index joins only explicit `Check.feature`
+declarations with the matching suite, scope, operation and reader. Tests
+without a feature ID remain in the raw report. Failures are suite-level:
+an unsuccessful invocation gives no credit for earlier assertions.
+
+The offline inventory pins the KhronosGroup/glTF tree at
+`5fee79829eb718a9a62c5913de82ef0b02f81f05` (33 core schema files;
+27 Khronos, 32 vendor and 3 archived extension directories). These
+groups do not establish ratification or conformance to a particular
+revision. `KHR_materials_diffuse_roughness` is tested separately; it
+is absent from that tree. Standalone `usd-core` 26.08 and 26.11 report
+133 and 135 registered schema identifiers respectively, including API
+and abstract types. `AuthorshipAPI` and `HydraPrimAPI` appear only in
+the newer snapshot. These are reference plugins, not the set built
+into Blinder. The index also lists selected non-schema behaviors such
+as payloads, layer offsets, and USDZ packaging.
+
+To refresh the inventory, save the untruncated GitHub response for
+`KhronosGroup/glTF` at `git/trees/<revision>?recursive=1` and supply
+two isolated Python environments with the corresponding `usd-core`
+wheels. Review additions, removals and moved identifiers before updating
+the snapshot and rerunning the tests:
+
+```bash
+python3 -S tests/blinder/interchange_inventory.py --gltf-tree /tmp/gltf-tree.json \
+  --usd-python "$USD_A" --usd-python "$USD_B" --out /tmp/inventory.json
+diff -u tests/blinder/interchange_inventory.json /tmp/inventory.json
+```
+
+The initial local run (156 passing invocations on the relocated Linux
+build, including both OpenUSD readers) recorded 229 feature/operation
+pairs across 51 of 243 subjects. In a separate tests-only checkout with
+no Node modules, the cubic importer passed but sampler playback remained
+`partial` without Three.js, and validation remained `missing`. The
+installed courier clip test recorded both OpenUSD versions in one run.
+
+The 192 unmapped subjects include `KHR_texture_basisu`,
+`KHR_mesh_quantization` and USD references. An absent mapping identifies a testing gap, not
+necessarily an implementation gap. Counts include inapplicable operations;
+they are not a percentage of format support. Full revision-specific
+coverage, including independent fixtures for untested paths, remains open.
 
 - `gltf_core_test.py --consumers` hand-packs sparse interleaved positions
   and normalized colors and UVs. Khronos Validator accepted GLB, data URI

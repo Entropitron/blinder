@@ -54,6 +54,8 @@ for (const file of process.argv.slice(2)) {
     externalResourceFunction: uri => readFile(join(dir, decodeURIComponent(uri))),
   });
   assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
+  assert.equal(issues.truncated, false);
+  assert.deepEqual(issues.messages.filter(item => item.code === 'UNSUPPORTED_EXTENSION'), []);
   const manager = new LoadingManager();
   if (file.endsWith('.gltf')) {
     const resources = new Map();

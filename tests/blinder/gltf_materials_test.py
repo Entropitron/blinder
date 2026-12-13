@@ -104,4 +104,19 @@ if __name__ == "__main__":
         finally:
             client.close()
         if options.consumers:
-            subprocess.run(["node", Path(__file__).parent / "consumers/gltf_materials.mjs", path], check=True)
+            script = Path(__file__).parent / "consumers/gltf_materials.mjs"
+            subprocess.run(["node", script, path], check=True)
+            # Both a missing and an additional skip must fail before the loader runs.
+            for label in ("missing", "extra"):
+                doc, chunk = unpack(path.read_bytes())
+                layers = doc["materials"][0]["extensions"]
+                if label == "missing":
+                    doc["extensionsUsed"].remove("KHR_materials_diffuse_roughness")
+                    del layers["KHR_materials_diffuse_roughness"]
+                else:
+                    doc["extensionsUsed"].append("KHR_materials_not_real")
+                    layers["KHR_materials_not_real"] = {"factor": 1}
+                target = path.with_name(label + ".glb")
+                target.write_bytes(glb(doc, chunk[8:]))
+                result = subprocess.run(["node", script, target], capture_output=True, text=True)
+                assert result.returncode and "Unexpected validator skips:" in result.stderr, result.stderr

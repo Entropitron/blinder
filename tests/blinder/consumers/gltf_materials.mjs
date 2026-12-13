@@ -9,8 +9,15 @@ import {validateBytes} from 'gltf-validator';
 const data = await readFile(process.argv[2]);
 const {issues} = await validateBytes(data);
 assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
+assert.equal(issues.truncated, false);
 const skipped = issues.messages.filter(item => item.code === 'UNSUPPORTED_EXTENSION');
-console.log('Validator did not interpret:', skipped.map(item => item.message));
+const {extensionsUsed} = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString());
+const names = skipped.map(({pointer}) => {
+  assert.match(pointer, /^\/extensionsUsed\/\d+$/);
+  return extensionsUsed[Number(pointer.split('/')[2])];
+});
+assert.deepEqual(names, ['KHR_materials_diffuse_roughness'], `Unexpected validator skips: ${names}`);
+console.log('Validator did not interpret:', names);
 const {scene} = await new GLTFLoader().parseAsync(
   data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '');
 const mat = scene.getObjectByName('Flag').material;

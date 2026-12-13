@@ -1614,6 +1614,8 @@ npm ci --prefix tests/blinder/consumers --ignore-scripts
 python3 tests/blinder/run_suite.py --blinder "$bin" --evidence-out /tmp/interchange.json \
   tests/blinder/gltf_core_test.py:--consumers tests/blinder/gltf_animation_test.py:--consumers \
   tests/blinder/gltf_texture_transform_test.py:--consumers tests/blinder/meshopt_test.py:--consumers
+python3 tests/blinder/coverage_registry.py /tmp/interchange.json --out /tmp/coverage.json
+python3 tests/blinder/coverage_registry.py /tmp/interchange.json --feature KHR_animation_pointer
 python3 tests/blinder/leather_test.py --require-native "$bin"
 python3 tests/blinder/usd_subset_test.py --usd-python /path/to/usd-venv/bin/python "$bin"
 python3 tests/blinder/delivery_test.py --consumers "$bin"
@@ -1629,6 +1631,40 @@ Add `--include-all` to `run_suite.py` to run every other adjacent
 `*_test.py` and `benchmark_suite.py` with default settings. Explicit
 entries keep their flags. For the independent reader and validation
 options used in CI, see the [Linux workflow](.github/workflows/blinder-agent.yml).
+
+### Read the interchange report
+
+The Linux job saves both JSON files in `blinder-interchange`. Run
+`python3 tests/blinder/coverage_registry.py --feature usd.ClipsAPI` without
+an evidence file to see just the declared tests, readers and required flags.
+This works offline, without Blinder, Node, or USD installed. To collect results
+from two OpenUSD installations in one run:
+
+```bash
+python3 tests/blinder/run_suite.py --blinder "$bin" --evidence-out /tmp/clips.json \
+  "tests/blinder/usd_clips_test.py:--usd-python $USD_A --usd-python $USD_B"
+python3 tests/blinder/coverage_registry.py /tmp/clips.json --feature usd.ClipsAPI
+```
+
+Set `USD_A` and `USD_B` to independent Python executables with `usd-core`.
+Read the `sources` for each operation. `recorded` means every declared
+fixture and reader for **that operation** passed. Check the actual reader
+versions, the fixture scope and the top-level `suites_passed` separately.
+For example, successful validation does not establish playback or pixel fidelity.
+
+- `missing`: no passing result and at least one required check absent.
+  `skipped` means all results were explicitly skipped.
+- `partial`: some passed, others are absent or skipped.
+  `failed` means failures without passes; `mixed` includes both.
+- `unclaimed`: no fixture is mapped here. The operation may not apply.
+  `declared` appears only in the offline catalog, never as a test result.
+
+Regenerate evidence after a catalog change. The report checks the digest
+of the inventory and declarations, not the authenticity of the run. The
+binary digest excludes scripts and libraries. Keep the CI revision and
+build artifact with the reports for reproducibility.
+
+### Verify playback
 
 Add `--godot /path/to/godot` to either lamp test for headless Godot 4
 playback. To measure draws and compare rendered frames using OpenGL:
