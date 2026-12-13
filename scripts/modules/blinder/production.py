@@ -71,6 +71,7 @@ _SCAN_VIEW = {
     "properties": {"image": _STRING, "direction": _vector(3),
                    "intensity": {"type": "number", "minimum": .01, "maximum": 100, "default": 1}},
 }
+_SPECULAR_VIEW = {**_SCAN_VIEW, "properties": {**_SCAN_VIEW["properties"], "diffuse_image": _STRING}}
 _VIEW = {
     "type": "object", "required": ["mask", "projection"], "additionalProperties": False,
     "properties": {
@@ -532,8 +533,9 @@ TOOLS = {
         "sRGB PNGs (16–2048). Fixed orthographic camera, one calibrated distant light per image, "
         "no ambient. Unit direction toward light: +X right, +Y image up, +Z toward camera. Intensity "
         "is linear response of unit white at normal incidence. span_m is full crop width (pitch span_m/N). "
-        "Optional specular_views: 4–16 registered isolated specular captures, NOT mixed lighting, "
-        "to fit dielectric GGX roughness (0.12–1, F0=0.04). roughness supplies the fallback. "
+        "Optional specular_views: 4–16 registered highlights at varied elevations to fit dielectric GGX "
+        "roughness (0.12–1, F0=0.04). Supply isolated reflections or a combined image with a matched "
+        "diffuse_image for linear subtraction. roughness supplies the fallback. "
         "Inspect roughness_coverage and roughness_observed. specular_holdout scores an unseen light. "
         "Metallic zero, AO approximate. Inspect coverage and observed mask before "
         "using the returned pbr; unsupported texels have black color and flat normals. Supply a holdout "
@@ -544,8 +546,8 @@ TOOLS = {
          "pack": {"type": "string", "enum": ["orm", "mrao"]},
          "views": {"type": "array", "minItems": 4, "maxItems": 16, "items": _SCAN_VIEW},
          "holdout": _SCAN_VIEW,
-         "specular_views": {"type": "array", "minItems": 4, "maxItems": 16, "items": _SCAN_VIEW},
-         "specular_holdout": _SCAN_VIEW}, ("output_dir", "views", "span_m", "roughness"),
+         "specular_views": {"type": "array", "minItems": 4, "maxItems": 16, "items": _SPECULAR_VIEW},
+         "specular_holdout": _SPECULAR_VIEW}, ("output_dir", "views", "span_m", "roughness"),
     ),
     "blinder_compose_surface": Operation(
         "surfaces.compose_surface",
