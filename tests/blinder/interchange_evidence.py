@@ -108,6 +108,8 @@ CHECKS = (
           "read playback", {"gltf-validator": "validate", "three": "playback"}, feature="gltf.skin"),
     Check("gltf_bone_scale", "GLB: off-axis parent and leaf scale, including anisotropic cubic slopes",
           "read playback", {"gltf-validator": "validate", "three": "playback"}, feature="gltf.skin"),
+    Check("gltf_quantization", "KHR_mesh_quantization: normalized BYTE/SHORT positions and normals, UVs and BYTE morph",
+          "read", {"gltf-validator": "validate", "three": "read"}, feature="KHR_mesh_quantization"),
     Check("gltf_basisu", "KHR_texture_basisu: ETC1S color, GLB, data URI, external image and PNG fallback",
           "read create write", {}, feature="KHR_texture_basisu"),
     Check("gltf_basisu", "KHR_texture_basisu: Three.js bundled Basis WASM RGBA8 pixels; BC7 block size only",

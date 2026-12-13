@@ -602,6 +602,7 @@ jobs:
             tests/blinder/gltf_cubic_import_test.py:--consumers \
             tests/blinder/gltf_vertex_skin_test.py:--consumers \
             tests/blinder/gltf_bone_scale_test.py:--consumers \
+            tests/blinder/gltf_quantization_test.py:--consumers \
             tests/blinder/gltf_basisu_test.py:--consumers \
             tests/blinder/gltf_materials_test.py:--consumers \
             tests/blinder/gltf_texture_transform_test.py:--consumers \
