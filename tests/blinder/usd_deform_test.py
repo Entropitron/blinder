@@ -9,9 +9,6 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from agent_e2e_test import McpClient
-
-
 def fixture():
     mesh = {"path": "/Shot/Sheet", "type": "Mesh", "points": [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
             "face_vertex_counts": [3], "face_vertex_indices": [0, 1, 2], "subdivision_scheme": "none"}
@@ -57,6 +54,8 @@ def read_back(source, streamed):
 
 
 def check(args, root):
+    from agent_e2e_test import McpClient
+
     client = McpClient(args.binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
