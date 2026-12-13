@@ -108,6 +108,12 @@ CHECKS = (
           "read playback", {"gltf-validator": "validate", "three": "playback"}, feature="gltf.skin"),
     Check("gltf_bone_scale", "GLB: off-axis parent and leaf scale, including anisotropic cubic slopes",
           "read playback", {"gltf-validator": "validate", "three": "playback"}, feature="gltf.skin"),
+    Check("gltf_quantization", "KHR_mesh_quantization: normalized BYTE/SHORT positions and normals, UVs and BYTE morph",
+          "read", {"gltf-validator": "validate", "three": "read"}, feature="KHR_mesh_quantization"),
+    Check("gltf_basisu", "KHR_texture_basisu: ETC1S color, GLB, data URI, external image and PNG fallback",
+          "read create write", {}, feature="KHR_texture_basisu"),
+    Check("gltf_basisu", "KHR_texture_basisu: Three.js bundled Basis WASM RGBA8 pixels; BC7 block size only",
+          "", {"three": "read"}, feature="KHR_texture_basisu"),
     Check("meshopt", "EXT_meshopt_compression: native sphere, positions and triangle count",
           "read inspect create write", {}, feature="EXT_meshopt_compression"),
     Check("meshopt", "EXT_meshopt_compression: compare decoded sphere positions and indices with Three.js",
@@ -124,6 +130,11 @@ CHECKS = (
           "read inspect edit write preserve", {}, feature="usd.variant-selection"),
     Check("usd_author", "USD: mixed-rate sublayers, distinct display rate, reversed strength and composed sample times",
           "read inspect create write preserve", {"usd-core": "playback"}, feature="usd.sublayers"),
+    *(Check("usd_reference", f"USD: {scope}", "read inspect create write playback",
+            {"usd-core": "read playback"}, feature=f"usd.{name}")
+      for name, scope in (("references", "relative USDA reference with stronger local custom attributes"),
+                          ("payloads", "relocated USDC payload targeting the default prim, unloaded then loaded in OpenUSD"),
+                          ("layer-offsets", "nested rate conversions, authored and effective offsets and eight seeks"))),
     Check("usd_author", "USDA: indexed UVs, colors, points, linear curves, lights, camera, relationships, sampled transforms",
           "read inspect create write", {"usd-core": "playback validate"}),
     *(Check("usd_author", f"USDA: {kind} {scope}", "create write",
@@ -316,8 +327,8 @@ def _readers(result, suite, consumer, versions):
     flags = result.spec.extra_args
     if consumer == "usd-core":
         readers = _values(flags, "--usd-python")
-        # Only these two parsers use argparse's append action. Others use the last option.
-        if suite not in {"usd_clips", "usd_curves"}:
+        # Only parsers with argparse's append action exercise every supplied reader.
+        if suite not in {"usd_clips", "usd_curves", "usd_reference"}:
             readers = readers[-1:]
         for python in readers:
             yield _probe(versions, (consumer, python), [

@@ -352,6 +352,12 @@ def _profile_availability(cfg: dict[str, Any]) -> tuple[bool, str | None]:
     if cfg.get("options", {}).get("export_meshopt_compression_enable"):
         if not _meshopt_available():
             return False, "Meshopt glTF compression is disabled in this Blinder build (WITH_MESHOPTIMIZER=OFF)"
+    if cfg.get("options", {}).get("export_compressed_images_type") == "KTX2":
+        try:
+            from io_scene_gltf2.io.exp.ktx import KtxEncoder
+            KtxEncoder.load_library({})
+        except (ImportError, RuntimeError, OSError, AttributeError) as exc:
+            return False, f"KTX2 compression needs a working libktx bridge (WITH_KTX): {exc}"
     return True, None
 
 

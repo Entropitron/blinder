@@ -602,6 +602,8 @@ jobs:
             tests/blinder/gltf_cubic_import_test.py:--consumers \
             tests/blinder/gltf_vertex_skin_test.py:--consumers \
             tests/blinder/gltf_bone_scale_test.py:--consumers \
+            tests/blinder/gltf_quantization_test.py:--consumers \
+            tests/blinder/gltf_basisu_test.py:--consumers \
             tests/blinder/gltf_materials_test.py:--consumers \
             tests/blinder/gltf_texture_transform_test.py:--consumers \
             tests/blinder/gltf_variants_test.py:--consumers \
@@ -631,6 +633,7 @@ jobs:
             "tests/blinder/traffic_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/impostor_godot_test.py:--godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/usd_author_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_reference_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_clips_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_deform_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_morph_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \

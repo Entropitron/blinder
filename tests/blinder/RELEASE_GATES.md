@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 45 suites outside
+checks the digest, unpacks to a path with spaces and runs 48 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -175,6 +175,14 @@ precision correction the repackaged archive (runtime `87e16845`, same
 native build, 123 tools, 216,019,797 bytes, SHA-256
 `8bdfd15c4d129e8b4235ce9b9f857302de5259bb99288fddec820faee6249e02`)
 passed all 45 isolated workflows, smoke tests and seven focused suites.
+
+The timed USD composition and compressed texture archive (runtime
+`b1aa0b50`, 216,027,257 bytes, SHA-256
+`e27a200be9e9f170f9c8deaaa78e66e348b3a16e333ee94432bddf83cd980231`)
+passed smoke and 161 local integration invocations, including both
+software Vulkan renderers. The registry recorded 249 operation pairs
+on 55 of 243 subjects. The subsequent UASTC test extension passed
+separately with the WASM reader and in the 48-suite isolated archive run.
 
 ## 3. Reference and realtime fidelity
 
@@ -1018,12 +1026,33 @@ no Node modules, the cubic importer passed but sampler playback remained
 `partial` without Three.js, and validation remained `missing`. The
 installed courier clip test recorded both OpenUSD versions in one run.
 
-The 192 unmapped subjects include `KHR_texture_basisu`,
-`KHR_mesh_quantization` and USD references. An absent mapping identifies a testing gap, not
+An absent mapping identifies a testing gap, not
 necessarily an implementation gap. Counts include inapplicable operations;
 they are not a percentage of format support. Full revision-specific
 coverage, including independent fixtures for untested paths, remains open.
 
+- `usd_reference_test.py` creates a 24-time-code/second shot referencing
+  a 48-code/second reel, then a 60-code/second USDC payload of the shot.
+  Source knots 0 and 48 map to 6 and 18 in the shot and 33 and 93 in the
+  outer layer. Python-disabled MCP checked eight seeks in each stage before
+  and after relocation, including stronger local attributes. OpenUSD 26.08
+  and 26.11 checked authored offsets, deferred payload loading and playback.
+- `gltf_quantization_test.py --consumers` checks signed normalized BYTE
+  and SHORT positions and normals, unsigned UVs and a weighted BYTE morph.
+  Khronos Validator reported no errors or warnings. The MCP vertex probe
+  and Three.js matched the analytic world positions exactly; evaluated
+  scene vertices differed by at most 0.00021 mm. This is a static read
+  check, not a quantizing writer or an animation benchmark.
+- `gltf_basisu_test.py --consumers` compares an asymmetric 8 × 8 ETC1S
+  color texture through GLB, external and data URI paths, including
+  mandatory Basis and PNG fallback selection. All 256 RGBA8 bytes matched
+  the Basis WASM transcoder shipped with Three.js; the normalized error
+  versus the uncompressed ramp averaged 0.0626 (flipped: 0.4162).
+  UASTC data with varying alpha, with and without Zstandard, matched
+  the transcoder byte for byte and imported as Non-Color. Average error
+  versus the original data was 0.0196. These are single-mip fixtures.
+  A corrupt mandatory image failed import. BC7 was checked only for
+  block count, not pixel accuracy or rendering on hardware.
 - `gltf_core_test.py --consumers` hand-packs sparse interleaved positions
   and normalized colors and UVs. Khronos Validator accepted GLB, data URI
   and separate-buffer sources. Three.js 0.187.0 reported 16 positions

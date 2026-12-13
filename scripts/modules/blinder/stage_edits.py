@@ -1187,15 +1187,23 @@ def _composition(prim: Any) -> dict[str, Any]:
             continue
         intro = arc.GetIntroducingLayer()
         target = arc.GetTargetLayer()
-        arcs.append(
-            {
-                "type": arc_type,
-                "introducing_layer": None if intro is None else intro.identifier,
-                "introducing_prim": str(arc.GetIntroducingPrimPath()),
-                "target_layer": None if target is None else target.identifier,
-                "target_prim": str(arc.GetTargetPrimPath()),
-            }
-        )
+        entry = {
+            "type": arc_type,
+            "introducing_layer": None if intro is None else intro.identifier,
+            "introducing_prim": str(arc.GetIntroducingPrimPath()),
+            "target_layer": None if target is None else target.identifier,
+            "target_prim": str(arc.GetTargetPrimPath()),
+        }
+        if arc_type in {"reference", "payload"}:
+            # The map includes time-code rate conversion and all ancestor
+            # arcs. An authored scale alone cannot predict a stage seek.
+            timing = arc.GetTargetNode().mapToRoot.timeOffset
+            entry["time_to_stage"] = {"offset": timing.offset, "scale": timing.scale}
+            _, item = arc.GetIntroducingListEditor()
+            if item is not None:
+                entry["asset_path"] = item.assetPath
+                entry["layer_offset"] = {"offset": item.layerOffset.offset, "scale": item.layerOffset.scale}
+        arcs.append(entry)
         if len(arcs) >= 32:
             break
     return {
