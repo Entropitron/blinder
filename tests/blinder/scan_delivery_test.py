@@ -124,6 +124,19 @@ def check_gloss(client, root):
         assert reply["result"]["isError"] and not Path(args["output_dir"]).exists()
     scan, _ = client.tool("blinder_scan_surface", dict(args, specular_views=lights))
     assert scan["roughness_coverage"] == 1
+    # Reserve the frontal exposure for a strict highlight prediction.
+    # A darkened evaluation must raise error without changing any map.
+    held = dict(args, specular_views=lights[1:], specular_holdout=lights[0])
+    prediction, _ = client.tool("blinder_scan_surface", dict(held, output_dir=str(root / "prediction")))
+    black = png(root / "dark.png", lambda u, v: (0, 0, 0))
+    fault, _ = client.tool("blinder_scan_surface", dict(held, output_dir=str(root / "dark"),
+                                                       specular_holdout=dict(lights[0], image=black)))
+    assert prediction["specular_holdout"]["coverage"] == 1
+    assert prediction["specular_holdout"]["linear_rgb_mae"] < .01, prediction["specular_holdout"]
+    assert fault["specular_holdout"]["linear_rgb_mae"] > .4
+    for key, path in prediction["files"].items():
+        assert Path(path).read_bytes() == Path(fault["files"][key]).read_bytes()
+    print("Frontal highlight MAE:", prediction["specular_holdout"]["linear_rgb_mae"])
     # The same signal plus an sRGB 30 background, summed in linear light
     # and then re-encoded. Clip only the subtracted image in the first strip.
     background = png(root / "background.png", lambda u, v: (255, 30, 30) if u < 8 else (30,) * 3)
@@ -134,7 +147,8 @@ def check_gloss(client, root):
         pairs.append(dict(lights[i], image=image, diffuse_image=background))
     paired, _ = client.tool("blinder_scan_surface", dict(args, specular_views=pairs, output_dir=str(root / "pair")))
     assert paired["coverage"] == 1 and paired["roughness_coverage"] == 7 / 8
-    assert paired["options"]["specular_views"][0]["diffuse_sha256"] == hashlib.sha256(Path(background).read_bytes()).hexdigest()
+    background_digest = hashlib.sha256(Path(background).read_bytes()).hexdigest()
+    assert paired["options"]["specular_views"][0]["diffuse_sha256"] == background_digest
     for i, pixel in enumerate(read_png(paired["files"]["roughness"])[-1]):
         expected = .55 if i % 64 < 8 else .32 if i % 64 < 32 else .72
         assert abs(pixel[0] / 65535 - expected) < .01, (i, pixel, expected)
