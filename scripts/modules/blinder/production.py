@@ -327,8 +327,15 @@ TOOLS = {
         "Rewrites the composed samples of touched array properties, including value clips, preserving "
         "other channels and original knots. Use new_takes to bind a new action directly below each selected "
         "skeleton, initialized from rest transforms and zero blend weights. Optional time_range changes "
-        "the stage playback range for new takes. Other properties stay layered. Does not update baked extents.",
+        "the stage playback range for new takes. Optional bounds replaces each named SkelRoot extent "
+        "with a local union of mesh poses at default, keys and substeps across the playback range. "
+        "max_step is in time codes (default 0.5), padding in stage units. Not a continuous bound.",
         {"filepath": _STRING, "output_layer": _STRING, "time_range": _vector(2),
+         "bounds": {"type": "object", "additionalProperties": False, "required": ["root_paths"],
+                    "properties": {"root_paths": {"type": "array", "minItems": 1, "maxItems": 64,
+                                                  "items": _STRING},
+                                   "max_step": {**_NUMBER, "exclusiveMinimum": 0},
+                                   "padding": {**_NUMBER, "minimum": 0}}},
          "new_takes": {"type": "array", "minItems": 1, "maxItems": 64, "items": {
              "type": "object", "additionalProperties": False, "required": ["animation_path", "skeleton_path"],
              "properties": {"animation_path": _STRING, "skeleton_path": _STRING}}},
