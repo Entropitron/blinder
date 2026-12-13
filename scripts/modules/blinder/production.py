@@ -272,6 +272,22 @@ TOOLS = {
          "samples_per_clip": {"type": "integer", "minimum": 1, "default": 24}},
         ("filepath", "output_dir"),
     ),
+    "blinder_edit_usd_motion": Operation(
+        "usd_motion.edit_motion",
+        "Patch named SkelAnimation keys into a new stronger USD layer. Supply an animation prim path, "
+        "stage time code and either an exact joint token with local translation (stage units), unit "
+        "rotation_xyzw or scale, or a blend_shape token and weight. Values replace, not offset. "
+        "Rewrites the composed samples of touched array properties, including value clips, preserving "
+        "other channels and original knots. Other properties stay layered. Does not update baked extents.",
+        {"filepath": _STRING, "output_layer": _STRING,
+         "edits": {"type": "array", "minItems": 1, "maxItems": 4096, "items": {
+             "type": "object", "additionalProperties": False, "required": ["animation_path", "time"],
+             "properties": {"animation_path": _STRING, "time": _NUMBER, "joint": _STRING,
+                            "translation": _vector(3), "rotation_xyzw": _vector(4), "scale": _vector(3),
+                            "blend_shape": _STRING, "weight": _NUMBER},
+         }}},
+        ("filepath", "output_layer", "edits"),
+    ),
     "blinder_package_usdz": Operation(
         "usd_package.package_usdz",
         "Pack an existing local USD, USDA or USDC stage, its layers, value clips and textures into "

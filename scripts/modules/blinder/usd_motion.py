@@ -1,0 +1,160 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Edit named UsdSkel animation components in a stronger, non-flattened layer."""
+
+from bisect import bisect_left
+import math
+import os
+from pathlib import Path
+import tempfile
+
+import numpy as np
+
+from . import stage_edits
+from .worker import check_request_timeout
+
+
+def _value(field, value):
+    from pxr import Gf
+
+    if not np.isfinite(value).all():
+        raise ValueError(f"Nonfinite {field}")
+    if field == "rotation_xyzw":
+        if abs(math.hypot(*value) - 1) > 1e-5:
+            raise ValueError("Expected a unit XYZW quaternion")
+        x, y, z, w = value
+        return Gf.Quatf(w, x, y, z).GetNormalized()
+    if field == "scale":
+        if max(map(abs, value)) > 65504:
+            raise ValueError("Scale exceeds USD half precision")
+        return Gf.Vec3h(*value)
+    if np.max(np.abs(value)) > np.finfo(np.float32).max:
+        raise ValueError(f"{field} exceeds USD float precision")
+    return Gf.Vec3f(*value) if field == "translation" else float(value)
+
+
+def _group(stage, edits):
+    from pxr import UsdSkel
+
+    groups = {}
+    fields = {"translation": "translations", "rotation_xyzw": "rotations",
+              "scale": "scales", "weight": "blendShapeWeights"}
+    for edit in edits:
+        path = stage_edits._canonical_prim(edit["animation_path"], "animation_path")
+        anim = UsdSkel.Animation.Get(stage, path)
+        if not anim or anim.GetPrim().IsInstanceProxy():
+            raise ValueError(f"Expected an editable SkelAnimation at {path}")
+        time = edit["time"]
+        if not math.isfinite(time) or (stage.HasAuthoredTimeCodeRange()
+                                      and not stage.GetStartTimeCode() <= time <= stage.GetEndTimeCode()):
+            raise ValueError(f"Time {time} outside the stage playback range")
+        joint = "joint" in edit
+        if (joint == ("blend_shape" in edit) or joint == ("weight" in edit)
+                or joint != bool({"translation", "rotation_xyzw", "scale"}.intersection(edit))):
+            raise ValueError("Supply a joint with local TRS fields or a blend_shape with weight")
+        name = edit["joint"] if joint else edit["blend_shape"]
+        for field, attr_name in fields.items():
+            if field not in edit:
+                continue
+            attr = anim.GetPrim().GetAttribute(attr_name)
+            if attr not in groups:
+                order = anim.GetJointsAttr() if joint else anim.GetBlendShapesAttr()
+                names = list(order.Get() or [])
+                if not names or order.GetNumTimeSamples() or len(set(names)) != len(names):
+                    raise ValueError(f"Expected unique static tokens in {order.GetPath()}")
+                groups[attr] = ({token: i for i, token in enumerate(names)}, {})
+            indices, channels = groups[attr]
+            if name not in indices:
+                raise ValueError(f"Unknown channel {name} in {attr.GetPath()}")
+            keys = channels.setdefault(indices[name], {})
+            if time in keys:
+                raise ValueError(f"Duplicate edit at {time} for {name} in {attr.GetPath()}")
+            keys[time] = _value(field, edit[field])
+    return groups
+
+
+def _interpolate(knots, values, time):
+    from pxr import Gf
+
+    i = bisect_left(knots, time)
+    if i == 0 or i == len(knots) or knots[i] == time:
+        return values[knots[min(i, len(knots) - 1)]]
+    left, right = knots[i - 1:i + 1]
+    f = (time - left) / (right - left)
+    a, b = values[left], values[right]
+    if isinstance(a, Gf.Quatf):
+        return Gf.Slerp(f, a, b)
+    if isinstance(a, Gf.Vec3h):
+        return Gf.Vec3h(*(x + (y - x) * f for x, y in zip(a, b)))
+    return a + (b - a) * f
+
+
+def _patch(stage, attr, indices, channels, remaining):
+    # A single strong key hides *all* weaker samples for an array, including
+    # other joints. Read the whole composed property before the first write.
+    if attr.HasSpline() or attr.GetNumTimeSamples() > 65536:
+        raise ValueError(f"Expected a sampled array with at most 65536 keys: {attr.GetPath()}")
+    original = attr.GetTimeSamples()
+    base = original
+    if not base and stage.HasAuthoredTimeCodeRange():
+        base = sorted({stage.GetStartTimeCode(), stage.GetEndTimeCode()})
+    times = sorted(set(base).union(*channels.values()))
+    cost = len(times) * len(indices)
+    if cost > remaining:
+        raise ValueError("Split the take: at most one million array elements across edited samples")
+    rows = {}
+    for i, time in enumerate(times):
+        if i % 128 == 0:
+            check_request_timeout()
+        row = attr.Get(time)
+        if row is None or len(row) != len(indices) or not np.isfinite(row).all():
+            raise ValueError(f"Missing, blocked or malformed {attr.GetPath()} at {time}")
+        rows[time] = row
+    for index, changes in channels.items():
+        # Keys inserted for one joint must not pin another edited joint to
+        # the unmodified curve. Evaluate each track on its own knot grid.
+        values = {t: rows[t][index] for t in base}
+        values.update(changes)
+        knots = sorted(values)
+        for time in times:
+            rows[time][index] = _interpolate(knots, values, time)
+    for i, (time, row) in enumerate(rows.items()):
+        if i % 128 == 0:
+            check_request_timeout()
+        if not np.isfinite(row).all() or not attr.Set(row, time):
+            raise ValueError(f"Could not author {attr.GetPath()} at {time}")
+    return cost, {"path": str(attr.GetPath()), "source_samples": len(original), "written_samples": len(times),
+                  "channels": [name for name, index in indices.items() if index in channels],
+                  "edited_keys": sum(map(len, channels.values()))}
+
+
+def edit_motion(filepath, output_layer, edits):
+    """Keep weaker layers intact; publish only once the entire take composes."""
+    src = stage_edits._existing_stage_path(filepath)
+    dst = Path(stage_edits._prepare_output(output_layer, create_dirs=True))
+    if dst.exists():
+        raise FileExistsError(f"USD layer already exists: {dst}")
+    fd, tmp = tempfile.mkstemp(dir=dst.parent, suffix=dst.suffix)
+    os.close(fd)
+    os.unlink(tmp)
+    try:
+        stage, layer, _ = stage_edits._open_edit_stage(src, tmp, create_dirs=False, relative_paths=True)
+        if stage.GetCompositionErrors():
+            raise ValueError("Resolve composition errors before editing motion")
+        groups = _group(stage, edits)
+        remaining = 1_000_000
+        properties = []
+        for attr, (indices, channels) in groups.items():
+            cost, report = _patch(stage, attr, indices, channels, remaining)
+            remaining -= cost
+            properties.append(report)
+        if not layer.Save() or stage.GetCompositionErrors():
+            raise ValueError("Failed to compose the new motion layer")
+        digest = stage_edits._file_sha256(tmp)
+        check_request_timeout()
+        os.link(tmp, dst)
+        return {"filepath": str(dst), "sha256": digest, "flattened": False,
+                "properties": properties, "time_codes_per_second": stage.GetTimeCodesPerSecond()}
+    finally:
+        Path(tmp).unlink(missing_ok=True)
