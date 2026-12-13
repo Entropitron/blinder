@@ -227,6 +227,8 @@ CHECKS = (
           "create write", {"usd-core": "playback"}, feature="usd.payloads"),
     Check("world_playback", "OpenUSD: PointInstancer, stable identifiers, collections and incremental cell edits",
           "read create write", {"usd-core": "playback validate"}, feature="usd.PointInstancer"),
+    Check("world_playback", "USD: moving masked copies and analytic footprints of 1024 point-instanced arches",
+          "read playback", {}, feature="usd.PointInstancer"),
     Check("world_playback", "OpenUSD: static box collision bindings and placement transforms, no simulation",
           "create write", {"usd-core": "read validate"}, feature="usd.PhysicsCollisionAPI"),
     Check("world_playback", "Godot: six meshes, eight static bodies, physics rays, swept boxes, unload and a rejected stale GLB",
