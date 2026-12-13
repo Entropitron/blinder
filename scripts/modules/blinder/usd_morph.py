@@ -156,6 +156,30 @@ def _game_data(prim):
     return extras
 
 
+def _tangents(positions, normals, indices, uv):
+    """Build orthogonal +U tangents and the sign of +V on the split GLB mesh."""
+    a, b, c = indices.T
+    u, v = (uv[b] - uv[a]).T
+    s, t = (uv[c] - uv[a]).T
+    det = u * t - v * s
+    if np.any(det == 0):
+        raise ValueError("Degenerate st triangle on normal-mapped mesh")
+    p, q = positions[b] - positions[a], positions[c] - positions[a]
+    direction = (p * t[:, None] - q * v[:, None]) / det[:, None]
+    tangent = np.zeros_like(positions, dtype=float)
+    sign = np.zeros(len(uv))
+    for corner in indices.T:
+        np.add.at(tangent, corner, direction)
+        sign[corner] = np.sign(det)
+    if not np.all(sign[indices] == np.sign(det)[:, None]):
+        raise ValueError("Split mirrored st charts before compiling a normal-mapped mesh")
+    tangent -= normals * np.sum(normals * tangent, axis=1, keepdims=True)
+    length = np.linalg.norm(tangent, axis=1, keepdims=True)
+    if np.any(length == 0) or not np.isfinite(length).all():
+        raise ValueError("Undefined smooth tangent on normal-mapped mesh")
+    return np.column_stack((tangent / length, sign)).astype("<f4")
+
+
 def _pack(prim, times, fit, topology, maps):
     _, indices, gather, uv = topology
     material = {"doubleSided": prim.GetAttribute("doubleSided").Get()}
@@ -184,6 +208,17 @@ def _pack(prim, times, fit, topology, maps):
     if uv is not None:
         attrs["TEXCOORD_0"] = vertex(uv)
     targets = [attributes(p, n) for p, n in zip(fit["position_deltas"], fit["normal_deltas"], strict=True)]
+    if maps:
+        if uv is None:
+            raise ValueError("Textured cache has no st coordinates")
+        base_p = fit["positions"][gather]
+        base_n = fit["normals"][gather]
+        tangent = _tangents(base_p, base_n, indices, uv)
+        attrs["TANGENT"] = vertex(tangent)
+        # glTF morphs XYZ only. Handedness remains on the base tangent.
+        for target, dp, dn in zip(targets, fit["position_deltas"], fit["normal_deltas"], strict=True):
+            posed = _tangents(base_p + dp[gather], base_n + dn[gather], indices, uv)
+            target["TANGENT"] = vertex(posed[:, :3] - tangent[:, :3])
     seconds = streams.add(times[:, None], time=True)
     weights = streams.add(fit["weights"].reshape(-1, 1))
     dtype, component = ("<u2", 5123) if len(gather) <= 65535 else ("<u4", 5125)
@@ -197,8 +232,6 @@ def _pack(prim, times, fit, topology, maps):
         "channels": [{"sampler": 0, "target": {"node": 0, "path": "weights"}}],
     }]
     if maps:
-        if uv is None:
-            raise ValueError("Textured cache has no st coordinates")
         doc["images"] = [{"bufferView": view(maps[key]), "mimeType": "image/png"}
                          for key in ("base_color", "normal", "orm")]
         doc["textures"] = [{"source": i} for i in range(3)]
