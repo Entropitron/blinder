@@ -599,6 +599,7 @@ jobs:
             "tests/blinder/delivery_test.py:--consumers --godot $RUNNER_TEMP/godot-playback --render" \
             tests/blinder/gltf_core_test.py:--consumers \
             tests/blinder/gltf_animation_test.py:--consumers \
+            tests/blinder/gltf_cubic_import_test.py:--consumers \
             tests/blinder/gltf_materials_test.py:--consumers \
             tests/blinder/gltf_texture_transform_test.py:--consumers \
             tests/blinder/gltf_variants_test.py:--consumers \

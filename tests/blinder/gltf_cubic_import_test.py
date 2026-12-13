@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Evaluate two neutral-key morphs with signed interior extrema, translation and scale."""
+
+import argparse
+import json
+import math
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+
+from agent_e2e_test import McpClient
+from gltf_core_test import glb
+
+
+SHAPE = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+WIDE = [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+TALL = [(0, 0, 1), (1, 0, 0), (0, 1, 0)]
+RAIL = WIDE
+
+
+def cubic_clip():
+    """Hand-pack the GLB independently of the clip writer."""
+    data, views, accessors = bytearray(), [], []
+
+    def add(rows, kind, vertex=False, bounds=False):
+        values = [x for row in rows for x in row]
+        view = {"buffer": 0, "byteOffset": len(data), "byteLength": len(values) * 4}
+        if vertex:
+            view["target"] = 34962
+        views.append(view)
+        data.extend(struct.pack(f"<{len(values)}f", *values))
+        accessor = {"bufferView": len(views)-1, "componentType": 5126, "type": kind,
+                    "count": len(values) if kind == "SCALAR" else len(rows)}
+        if vertex or bounds:
+            accessor.update(min=list(map(min, zip(*rows))), max=list(map(max, zip(*rows))))
+        accessors.append(accessor)
+        return len(accessors)-1
+
+    positions, wide, tall, rail = [add(rows, "VEC3", vertex=True) for rows in (SHAPE, WIDE, TALL, RAIL)]
+    times = add([[0], [.5], [2.5]], "SCALAR", bounds=True)
+    # A flat half second, then a two-second arc entirely due to tangents.
+    def curve(kind, value, outgoing, incoming):
+        zero = [0] * len(value)
+        return add([zero, value, zero, zero, value, outgoing, incoming, value, zero], kind)
+
+    weights = curve("SCALAR", [0, 0], [4, 0], [0, 4])
+    translation = curve("VEC3", [0]*3, [2, -.5, 1], [-1, 1, .5])
+    scale = curve("VEC3", [1]*3, [-.5, .25, -.25], [.25, -.25, .5])
+    return glb({
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1]}],
+        "nodes": [{"name": "Shape", "mesh": 0}, {"name": "Rail", "mesh": 1}],
+        "meshes": [
+            {"weights": [0, 0], "primitives": [{"attributes": {"POSITION": positions},
+                                                "targets": [{"POSITION": wide}, {"POSITION": tall}]}]},
+            {"primitives": [{"attributes": {"POSITION": rail}}]},
+        ],
+        "animations": [{
+            "samplers": [{"input": times, "interpolation": "CUBICSPLINE", "output": output}
+                         for output in (weights, translation, scale)],
+            "channels": [{"sampler": i, "target": {"node": node, "path": path}}
+                         for node in (0, 1) for i, path in enumerate(("weights", "translation", "scale"))
+                         if node == 0 or path != "weights"],
+        }],
+        "buffers": [{"byteLength": len(data)}], "bufferViews": views, "accessors": accessors,
+    }, bytes(data))
+
+
+def expected(seconds):
+    u = max(0, (seconds - .5) / 2)
+    a, b = 2*u*(1-u)**2, -2*u*u*(1-u)
+    weights = [4*a, 4*b]
+    scale = [1-.5*a+.25*b, 1+.25*a-.25*b, 1-.25*a+.5*b]
+    origin = [2*a-b, -.5*a+b, a+.5*b]
+
+    def world(local):
+        x, y, z = [s*v+t for s, v, t in zip(scale, local, origin)]
+        return [x, -z, y]
+
+    shape = [world([p + 4*a*w + 4*b*t for p, w, t in zip(base, wide, tall)])
+             for base, wide, tall in zip(SHAPE, WIDE, TALL)]
+    return {"seconds": seconds, "weights": weights, "Shape": shape, "Rail": list(map(world, RAIL))}
+
+
+def check(binary, root, consumers):
+    path = root / "cubic.glb"
+    path.write_bytes(cubic_clip())
+    samples = [expected(i / 48) for i in range(121)]
+    if consumers:
+        oracle = root / "expected.json"
+        oracle.write_text(json.dumps(samples))
+        subprocess.run(["node", Path(__file__).parent / "consumers/gltf_cubic_import.mjs", path, oracle], check=True)
+    client = McpClient(binary)
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_import_asset", {"filepath": str(path)})
+        payload = client.tool("blinder_run_python", {"code": """
+scene = blinder.context.scene
+graph = blinder.context.evaluated_depsgraph_get()
+result = []
+for i in range(121):
+    frame = i * scene.render.fps / (48 * scene.render.fps_base)
+    scene.frame_set(int(frame), subframe=frame % 1)
+    row = {}
+    for name in ("Shape", "Rail"):
+        obj = blinder.data.objects[name].evaluated_get(graph)
+        row[name] = [list(obj.matrix_world @ v.co) for v in obj.data.vertices]
+    row["weights"] = [key.value for key in blinder.data.objects["Shape"].data.shape_keys.key_blocks[1:]]
+    result.append(row)
+"""})[0]
+        assert payload["ok"], payload
+        peak = 0.
+        for row, ref in zip(payload["result"], samples, strict=True):
+            assert math.dist(row["weights"], ref["weights"]) < 1e-5, (row["weights"], ref)
+            for name in ("Shape", "Rail"):
+                for got, want in zip(row[name], ref[name], strict=True):
+                    gap = math.dist(got, want)
+                    assert gap < 1e-5, (name, ref["seconds"], got, want)
+                    peak = max(peak, gap)
+        print("Blinder: 121 cubic morph and TRS poses, peak", peak, "m")
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary")
+    parser.add_argument("--consumers", action="store_true")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        check(args.binary, Path(tmp), args.consumers)
