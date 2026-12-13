@@ -625,6 +625,7 @@ jobs:
             "tests/blinder/street_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/bookshop_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/street_actor_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/traffic_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/impostor_godot_test.py:--godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/usd_author_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_curves_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
