@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 48 suites outside
+checks the digest, unpacks to a path with spaces and runs 49 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -221,6 +221,25 @@ against a separate render at that pose with the marks hidden. Neither
 the fourth lamp silhouette nor its extrinsics were used to fit the pose.
 
 ### Surface identity and edit checks
+
+`uv_layers_test.py` uses Python-disabled MCP sessions. It checks both UV
+sets and the embedded stripe image in a GLB, with two corners of one
+vertex on opposite sides of the boundary between columns 31 and 32.
+OpenUSD 26.08 and 26.11 both recovered the two distinct indices in
+USDA and USDC, while the identical corners at another vertex shared
+one index. Previously the native writer welded the narrow seam. Also
+check that colliding `st` aliases and sanitized names report errors.
+The same suite freezes a two-object lightmap, then reloads it without
+repacking, and compares two textured, two-clip Kestrel GLBs byte for
+byte across a local restart.
+
+In a separate two-host comparison of the same untextured Kestrel recipe
+and Linux kit, only the UV and tangent streams differed. Across 11,940
+rows, hashes of integer UV texel coordinates matched at 256 and 1024
+but differed at 4096. Tangents rounded to hundredths matched; rounded
+to thousandths they differed. These are vertex tests, not rendered
+pixels. Local frozen-recipe replay does not establish cross-host render
+equivalence or deterministic fresh UV generation.
 
 `pixel_probe_test.py` reopens a recipe in a second MCP process. Only
 the anchor with a runtime scene and node ID survives. A duplicate node
