@@ -70,17 +70,24 @@ def sheets(call):
     spec = {"name": "Sheets", "schema_version": "1.0", "objects": [
         dict(sheet, name="Source"), dict(sheet, name="Flat"),
         dict(sheet, name="Seam", uvs=uvs[:3] + [[.5, 0], [1, .5], [0, 1]]),
-        dict(stacked, name="Double"), dict(sheet, name="Flipped", faces=[f[::-1] for f in faces]),
+        dict(stacked, name="Double"),
+        dict(sheet, name="Flipped", faces=[f[::-1] for f in faces], uvs=uvs[:3][::-1] + uvs[3:][::-1]),
+        dict(sheet, name="Split", material_slots=["Red", "Blue"], face_materials=[0, 1]),
     ]}
+    spec["materials"] = {name: {"pbr": {"roughness": v}} for name, v in (("Red", .3), ("Blue", .8))}
     call("blinder_compile_scene", spec=spec, clear=True)
     hits = call("blinder_probe_pixels", pixels=[[100, 100], [151, 100]], targets=["Source"],
                 projection=[[100, 0, 0, 100], [0, 100, 0, 100], [0, 0, 0, 1]], direction=[0, 0, -1])["hits"]
-    for target, wanted in (("Flat", ["ok", "ok"]), ("Seam", ["ambiguous", "ok"]),
+    for target, wanted in (("Flat", ["ok", "ok"]), ("Seam", ["ambiguous", "ok"]), ("Split", ["ambiguous", "ok"]),
                            ("Double", ["ambiguous", "ambiguous"]), ("Flipped", ["lost", "lost"])):
         results = call("blinder_transfer_anchors", target=target, anchors=[h["anchor"] for h in hits],
                        max_distance=.001, ambiguity_distance=.0002)["results"]
         assert [r["status"] for r in results] == wanted, (target, results)
         assert all(("anchor" in r) == (r["status"] == "ok") for r in results)
+    for target, status in (("Flat", "ok"), ("Double", "ok"), ("Seam", "ambiguous"), ("Split", "ambiguous")):
+        row, = call("blinder_transfer_anchors", target=target, anchors=[hits[0]["anchor"]],
+                    max_distance=.001, ambiguity_distance=0)["results"]
+        assert row["status"] == status, (target, row)
 
 
 if __name__ == "__main__":
