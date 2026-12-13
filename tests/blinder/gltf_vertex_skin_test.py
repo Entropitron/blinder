@@ -25,7 +25,8 @@ import tempfile
 from pathlib import Path
 
 from agent_e2e_test import McpClient
-from gltf_core_test import glb
+from gltf_core_test import glb, reject
+from leather_test import decode_png
 
 ORDER = (2, 0, 2, 1)
 SECONDS = (0.0, 0.5, 1.0)
@@ -112,6 +113,25 @@ def check(client, path):
     assert animated["space"] == "gltf_world" and animated["up_axis"] == "Y" and animated["unit"] == "m"
     close(animated["positions"], track(SECONDS, True))
     close(static["positions"], track(SECONDS, False))
+    # Project X and glTF Z after undoing the file's Y-up convention. Use
+    # direct half-plane tests at pixel centers, independent of scanline spans.
+    projection = {"gltf_path": str(path), "resolution": [104, 36],
+                  "projection": [[32, 0, 0, 2.13], [0, -32, 0, 30.17], [0, 0, 0, 1]],
+                  "output": str(path.parent / "rejected.png")}
+    for incomplete in ({}, {"gltf_seconds": .25}, {"gltf_animation": 0},
+                       {"gltf_animation": 1, "gltf_seconds": .25}):
+        reject(client, "project_silhouette", **projection, **incomplete)
+    for t in (0, .275, .5, 1, 1.5):
+        output = path.parent / f"pose-{t}.png"
+        client.tool("blinder_project_silhouette", dict(projection, gltf_animation=0, gltf_seconds=t,
+                                                       output=str(output)))
+        corners = [(32*x + 2.13, 32*z + 30.17) for x, _, z in (vertex(i, min(1, t)) for i in range(3))]
+        rows = decode_png(output)[-1]
+        for y, row in enumerate(rows):
+            for x, pixel in enumerate(row):
+                side = [(u - a)*(y + .5 - b) - (v - b)*(x + .5 - a)
+                        for (a, b), (u, v) in zip(corners, corners[1:] + corners[:1])]
+                assert bool(pixel) == (min(side) > 0 or max(side) < 0), (t, x, y, side)
 
 
 def main():
