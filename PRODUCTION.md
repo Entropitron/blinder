@@ -513,18 +513,36 @@ Probing the original pixel again would ask what is there **now**.
 
 ### Protect a trajectory during an edit
 
-For `blinder_revise_motion`, add `surface_lock` with `anchors`, `frames`,
-`max_distance` in world units and `max_normal_degrees`. For example, use
-the shade anchor, `[1,13,25]`, `0.001` and `1` respectively. Preview
-replacing `Hinge`'s last Y rotation with 45° instead of 60°:
+Preview replacing `Hinge`'s last Y rotation with 45° instead of 60°.
+This compact request uses the shade anchor from the task lamp. Use the
+actual `hits[0].anchor` from your own probe when adapting it. Distances
+are in world units (metres here).
 
 ```json
-{"tracks":{"Hinge":{"keyframes":[{"frame":1,"rotation_degrees":[0,0,0]},{"frame":25,"rotation_degrees":[0,45,0]}]}},"preview":true}
+{
+  "operation": "blinder_revise_motion",
+  "arguments": {
+    "preview": true,
+    "tracks": {"Hinge": {"keyframes": [
+      {"frame": 1, "rotation_degrees": [0,0,0]},
+      {"frame": 25, "rotation_degrees": [0,45,0]}
+    ]}},
+    "surface_lock": {
+      "frames": [1,13,25], "max_distance": 0.001, "max_normal_degrees": 1,
+      "anchors": [{
+        "version": 1, "scope": "scene:lamp", "id": "lamp.head", "object": "Shade",
+        "topology": "5109e382a3d0bcf29ef1f934d671297099fcb4c23f5f13887555b0639416b7a1",
+        "face": 14, "triangle": 28, "loops": [56,57,58], "vertices": [28,29,31],
+        "barycentric": [0.42083337903022766,0.5280277729034424,0.05113885551691055]
+      }]
+    }
+  }
+}
 ```
 
-Add the lock **before** sending those arguments. The staged motion
-exceeds both limits at frame 13. Inspect `surface_lock.ok`, the peak
-deviations and `first_violation`. A preview restores the original actions.
+The first violation is at frame 13. `surface_lock.ok` is false and
+the peak deviations are about 24.8 mm and 6.26°. A preview restores
+the original actions.
 For an acceptable change, repeat the same lock on apply with `preview:false`
 and `expected_revision` set to `before`. A violation rolls back the tracks
 and runtime components together. Locks apply only to the submitted edit
