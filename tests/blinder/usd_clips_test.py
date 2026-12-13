@@ -5,6 +5,7 @@
 """Move native value clips away from their source and seek sparse and skinned animation."""
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -166,6 +167,81 @@ def Xform "Shot" {
     hidden.rename(archive)
 
 
+def check_edit(client, root, source, archive, original):
+    coat = "/root/SableCoat/SableCoat/SableCoatAction"
+    eyes = "/root/Pelvis/Spine/Chest/Neck/Head/Eyes/Skel/Anim"
+    lift = {"animation_path": coat, "time": 7, "joint": "Waist", "translation": [0, 0, .794]}
+    blink = {"animation_path": eyes, "time": 7, "blend_shape": "Blink", "weight": 1}
+    layer = source.parent / "revision.usdc"
+    request = {"filepath": str(source), "output_layer": str(layer), "edits": [lift, blink]}
+    tool = "blinder_edit_usd_motion"
+
+    def refuse(**changes):
+        response = client.call("tools/call", {"name": tool, "arguments": {**request, **changes}})["result"]
+        assert response["isError"], response
+        return response["content"][0]["text"]
+
+    before = {p: p.read_bytes() for p in source.parent.iterdir()}
+    for invalid in (lift, dict(lift, joint="Hem"), dict(lift, time=50), dict(lift, scale=[1, 65536, 1]),
+                    dict(lift, rotation_xyzw=[0, 0, 0, 0]), dict(blink, weight=.9, joint="Waist"),
+                    dict(blink, animation_path="/root"), dict(blink, blend_shape="Missing")):
+        refuse(edits=[lift, invalid])
+    segment = source.parent / "clip-0005.usdc"
+    hidden = segment.rename(segment.with_suffix(".missing"))
+    assert "Unresolved" in refuse()
+    hidden.rename(segment)
+    assert set(source.parent.iterdir()) == set(before)
+    report, _ = client.tool(tool, request)
+    assert report["time_codes_per_second"] == 24 and not report["flattened"]
+    assert report["sha256"] == hashlib.sha256(layer.read_bytes()).hexdigest()
+    assert {p["path"] for p in report["properties"]} == {coat + ".translations", eyes + ".blendShapeWeights"}
+    assert all(p["source_samples"] == p["written_samples"] for p in report["properties"])
+    assert "exists" in refuse() and hashlib.sha256(layer.read_bytes()).hexdigest() == report["sha256"]
+    assert all(p.read_bytes() == b for p, b in before.items())
+
+    expected = []
+    for i, points in enumerate(original):
+        # Waist local +Z is Y-up world vertical in this particular rig.
+        rise = max(0, 1 - abs(i / 2 - 6)) * .02
+        expected.append([[x, y + rise, z] for x, y, z in points])
+    coat_poses(client, layer, "/root", expected)
+    sample, _ = client.tool("blinder_sample_usd_attributes", {
+        "filepath": str(layer), "paths": [coat + ".translations", coat + ".rotations", eyes + ".blendShapeWeights"],
+        "time_codes": [6.5, 7, 7.5, 31],
+    })
+    trans, rot, weights = [a["samples"] for a in sample["attributes"]]
+    assert all(s["source"] == "timeSamples" for s in trans + weights)
+    assert all(s["source"] == "valueClips" for s in rot)
+    assert [s["value"][0] for s in weights] == [.5, 1, .5, .5]
+    assert weights[-1]["value"][1] == 1
+
+    # Author onto a USDZ too. Two different knot grids must not pin each
+    # other's curves. The source scale was default-only; preserve both ends.
+    changed = archive.parent / "pose.usda"
+    first = {"animation_path": coat, "joint": "Waist", "time": 13, "scale": [2, 1, 1],
+             "rotation_xyzw": [0, 0, 0, 1]}
+    second = {"animation_path": coat, "joint": "Waist/Hem", "time": 6.5,
+              "scale": [1, 1.5, 1], "rotation_xyzw": [0, 1, 0, 0]}
+    client.tool(tool, {"filepath": str(archive), "output_layer": str(changed), "edits": [second, first]})
+    attrs = client.tool("blinder_sample_usd_attributes", {
+        "filepath": str(changed), "paths": [coat + ".scales", coat + ".rotations"], "time_codes": [1, 6.5, 13, 49],
+    })[0]["attributes"]
+    scale, rotation = [[s["value"] for s in a["samples"]] for a in attrs]
+    assert scale[0] == scale[-1] == [[1, 1, 1]] * 4
+    assert abs(scale[1][0][0] - (1 + 5.5 / 12)) < .001 and scale[1][1] == [1, 1.5, 1]
+    assert scale[2][0] == [2, 1, 1] and abs(scale[2][1][1] - (1 + .5 * 36 / 42.5)) < .001
+    assert rotation[1][1] == [0, 0, 1, 0] and rotation[2][0] == [1, 0, 0, 0]  # USD real-first
+
+    output = root / "revision"
+    package, _ = client.tool("blinder_package_usdz", {"filepath": str(layer), "output_dir": str(output)})
+    assert not package["flattened"] and package["members"] == 11
+    edited = output.rename(root / "moved edit") / "asset.usdz"
+    hidden = source.parent.rename(root / "offline")
+    coat_poses(client, edited, "/root", expected)
+    hidden.rename(source.parent)
+    return edited
+
+
 def exercise(args, root):
     client = McpClient(args.binary, "--no-python")
     (root / "moved").mkdir()
@@ -203,9 +279,11 @@ def exercise(args, root):
         coat_poses(client, coat, "/root", expected)
         coat_poses(client, archive, "/root", expected)
         check_payload(client, archive, expected)
+        edited = check_edit(client, root, coat, archive, expected)
     finally:
         client.close()
     for reader in args.usd_python:
+        subprocess.run([reader, HERE / "consumers/usd_motion.py", archive, edited], check=True, timeout=60)
         for test, src, moved in (("geometry", points, cache), ("skin", package, coat), ("skin", package, archive)):
             subprocess.run([reader, HERE / f"consumers/usd_clip_{test}.py", root / "originals" / src.name, moved],
                            check=True, timeout=120)
