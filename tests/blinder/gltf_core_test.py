@@ -177,6 +177,48 @@ def check_layouts(client, root):
         reject(client, "read_gltf_accessor", filepath=str(path), index=0)
 
 
+def check_vertex_probes(client, root):
+    """A sparse position with five active joints, two sets and an off-axis parent."""
+    path = root / "probes.glb"
+    doc, blob = pack_scene()
+    doc.pop("animations")
+    doc["scenes"] = [{"nodes": [0, 1]}]
+    doc["nodes"] = [{"mesh": 0, "skin": 0}, {
+        "matrix": [0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 8, 2, 0, 1],
+        "children": [2, 3, 4, 5, 6],
+    }] + [{"translation": [i, 0, 0]} for i in range(5)]
+    doc["meshes"] = doc["meshes"][:1]
+    doc["skins"] = [{"joints": [2, 3, 4, 5, 6]}]
+    attrs = doc["meshes"][0]["primitives"][0]["attributes"]
+    # All five joint influences have equal normalized weight (51 / 255).
+    for key, values in (("JOINTS_0", [0, 1, 2, 3]), ("WEIGHTS_0", [51]*4),
+                        ("JOINTS_1", [4, 0, 0, 0]), ("WEIGHTS_1", [51, 0, 0, 0])):
+        attrs[key] = len(doc["accessors"])
+        doc["accessors"].append({"type": "VEC4", "componentType": 5121, "count": 6,
+                                 "normalized": key.startswith("WEIGHTS"), "bufferView": len(doc["bufferViews"])})
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": 24, "target": 34962})
+        blob += bytes(values * 6)
+    doc["buffers"][0]["byteLength"] = len(blob)
+    path.write_bytes(glb(doc, blob))
+    args = {"filepath": str(path), "node": 0, "vertices": [2, 0], "seconds": [0]}
+    result = client.tool("blinder_sample_gltf_vertices", args)[0]
+    assert result["positions"] == [[[7, 4, 2], [8, 4, 0]]], result
+    for invalid in (blob[:-48] + bytes([5]) + blob[-47:], blob[:-72] + bytes(24) + blob[-48:-24] + bytes(24)):
+        path.write_bytes(glb(doc, invalid))
+        reject(client, "sample_gltf_vertices", **args)
+    for change in ({"children": [1]}, {"children": [3]}, {"rotation": [0, 0, 0, 0]}):
+        doc["nodes"][2] = change
+        path.write_bytes(glb(doc, blob))
+        reject(client, "sample_gltf_vertices", **args)
+    doc["nodes"][2] = {}
+    doc["skins"][0]["inverseBindMatrices"] = 0
+    path.write_bytes(glb(doc, blob))
+    reject(client, "sample_gltf_vertices", **args)
+    del doc["skins"][0]["inverseBindMatrices"], attrs["JOINTS_1"]
+    path.write_bytes(glb(doc, blob))
+    reject(client, "sample_gltf_vertices", **args)
+
+
 def check_edits(client, root):
     source = root / "external.gltf"
     target = root / "copy.gltf"
@@ -282,6 +324,7 @@ def main():
         try:
             client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
             check_layouts(client, root)
+            check_vertex_probes(client, root)
             check_edits(client, root)
             check_instances(client, root)
         finally:

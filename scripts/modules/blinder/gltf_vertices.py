@@ -52,6 +52,8 @@ def _influences(asset, skin, attributes, vertices, count):
     rows, columns = np.nonzero(weights)
     used, slots = np.unique(ids[rows, columns], return_inverse=True)
     nodes = [skin["joints"][i] for i in used]
+    for joint in nodes:
+        item(asset.doc, "nodes", joint)
     inverse = np.eye(4)
     if "inverseBindMatrices" in skin:
         stream = asset.accessor(skin["inverseBindMatrices"])
@@ -95,8 +97,15 @@ def _tracks(asset, animation, seconds, hierarchy, node):
     for channel in item(asset.doc, "animations", animation)["channels"]:
         path = gltf_animation.target_path(channel["target"])
         match = gltf_animation._NODE.fullmatch(path or "")
-        if match and (int(match[1]) == node if match[2] == "weights" else int(match[1]) in hierarchy):
-            paths.add(path)
+        if not match:
+            continue
+        target = int(match[1])
+        if match[2] == "weights":
+            if target != node:
+                continue
+        elif target not in hierarchy:
+            continue
+        paths.add(path)
     # Unrelated tracks (including unsupported material pointers) need no decoding.
     return gltf_animation.sample(None, animation, seconds, paths=paths, asset=asset)["channels"]
 
@@ -106,6 +115,8 @@ def _world(doc, hierarchy, tracks, samples):
     for index, parent in hierarchy.items():
         node = doc["nodes"][index]
         if "matrix" in node:
+            if any(name in node for name in ("translation", "rotation", "scale")):
+                raise ValueError("Cannot combine matrix with TRS")
             local = np.asarray(node["matrix"], dtype=float).reshape(4, 4).T
             if np.any(local[3] != [0, 0, 0, 1]):
                 raise ValueError("Non-affine node transform")
@@ -158,8 +169,10 @@ def sample(filepath, node, vertices, seconds, *, primitive=0, animation=None, in
         if min(vertices) < 0 or max(vertices) >= count:
             raise ValueError("Vertex outside POSITION accessor")
         copies = obj.get("extensions", {}).get(gltf_instances.EXTENSION)
-        if (copies is not None) != (instance is not None) or (copies is not None and "skin" in obj):
-            raise ValueError("Specify instance only and always for an unskinned GPU-instanced node")
+        if copies is not None and "skin" in obj:
+            raise ValueError("GPU-instanced skinning is not supported")
+        if (copies is not None) != (instance is not None):
+            raise ValueError("An instance index is required for GPU-instanced nodes only")
         if "skin" in obj:
             skin = item(doc, "skins", obj["skin"])
             leaves, inverse, rows, slots, weights = _influences(asset, skin, attrs, vertices, count)
