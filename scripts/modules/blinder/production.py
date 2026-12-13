@@ -261,7 +261,11 @@ TOOLS = {
         "target_prim and overriding matching custom attributes. Scale multiplies the destination/source "
         "time-code rate ratio; offset is added last. time_codes_per_second defaults to fps. "
         "On Mesh, Points and BasisCurves add ordered point_samples to default points for fixed-count "
-        "deformation with sampled extents. Omit explicit normals on a deforming mesh. "
+        "deformation with sampled extents. For Cube, Sphere, Cone, Plane, Cylinder, Capsule, Cylinder_1 "
+        "and Capsule_1, set positive dimensions in stage units. Optional dimension_samples supply time "
+        "and all dimensions at each key. Axis is fixed. CylinderLight, DomeLight and DomeLight_1 extend "
+        "UsdLux lighting; Class prims with inherits and specializes compose LIVRPS overrides. "
+        "Omit explicit normals on a deforming mesh. "
         "Mesh face subsets use the materialBind family as partition or nonOverlapping and stay "
         "unbound until a finish targets those subset paths. "
         "Define parents before children. Use indexed mesh primvars for UVs, typed custom attributes "
@@ -441,12 +445,14 @@ TOOLS = {
     "blinder_override_stage": Operation(
         "stage_edits.apply_sparse_overrides",
         "Author sparse overrides in a NEW USD layer that sublayers the source. A stronger attribute "
-        "default masks weaker time samples. Use existing prim paths. Edits never flatten the stage.",
+        "default masks weaker time samples. Set refresh_shape_extent on analytic shape edits to update "
+        "local bounds at all composed dimension keys. Use existing prim paths. Edits never flatten the stage.",
         {"filepath": _STRING, "output_layer": _STRING, "relative_paths": _BOOL,
          "edits": {"type": "array", "minItems": 1, "items": {
              "type": "object", "required": ["prim_path"], "additionalProperties": False,
              "properties": {
                  "prim_path": _STRING, "metadata": {"type": "object"}, "xform": {"type": "object"},
+                 "refresh_shape_extent": _BOOL,
                  "variant_selections": {"type": "object", "additionalProperties": _STRING},
                  "attributes": {"type": "array", "items": {
                      "type": "object", "required": ["name"],
