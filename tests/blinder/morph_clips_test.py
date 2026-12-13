@@ -136,7 +136,85 @@ def recipe_replay(binary, root, request):
         client.close()
 
 
+def project_moving_head(binary, root):
+    """Compare direct UsdSkel blend shapes on a moving head with glTF runtime masks."""
+    # The face rests on the crown, so blink and smile change the outline while
+    # the head's translation moves that same silhouette.
+    mask = {
+        "kind": "mesh", "name": "Mask", "material": "Porcelain", "parent": "Head",
+        "verts": [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], "faces": [[0, 1, 2, 3]],
+        "morph_targets": [
+            {"name": name, "deltas": [{"vertex": vertex, "offset": [0, 0, .5]}],
+             "keyframes": [{"frame": frame, "value": value} for frame, value in track]}
+            for vertex, (name, track) in enumerate([
+                ("Blink", [(1, 0), (13, 1)]), ("Smile", [(1, 1), (7, 0), (13, 1)]),
+            ])
+        ],
+    }
+    spec = {
+        "schema_version": "1.0", "name": "Expressions", "units": "meters",
+        "frame_rate": {"fps": 30000, "fps_base": 1001},
+        "materials": {"Porcelain": {"pbr": {"base_color": [1, 1, 1, 1]}}},
+        "objects": [mask, {"kind": "cube", "name": "Head", "material": "Porcelain"}],
+        "animation": [
+            {"type": "keyframes", "target": "Head", "frame_start": 1, "frame_end": 13,
+             "keyframes": [{"frame": 1, "location": [0, 0, 2]}, {"frame": 13, "location": [0, 0, 2.24]}]},
+            {"type": "keyframes", "target": "Mask", "frame_start": 1, "frame_end": 13,
+             "keyframes": [{"frame": 1, "location": [0, 0, 1]}, {"frame": 13, "location": [.12, 0, 1]}]},
+        ],
+    }
+    clips = [{"name": "Take", "frame_start": 1, "frame_end": 13}]
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+        client.tool("blinder_publish_asset", {
+            "profile": "gltf_game", "clips": clips, "required": ["morphs"], "output_dir": str(root / "glb"),
+        })
+        client.tool("blinder_publish_asset", {
+            "profile": "usd_arkit", "output_dir": str(root / "usd"), "required": ["animation", "morphs"],
+            "options": {"export_animation": True},
+        })
+        glb, usd = root / "glb/asset.glb", root / "usd/asset.usdz"
+        original = glb.read_bytes(), usd.read_bytes()
+        timing = read_glb(glb)[0]["animations"][0]["extras"]["blinder_timing"]
+        assert (timing["frame_start"], timing["frame_end"], timing["fps"]) == (1, 13, 30000)
+        assert abs(timing["fps_base"] - 1001) < 1e-3, timing
+        span = ((-1.4, 1.4), (-1.2, 1.2), (.8, 4.))
+        world = [[x, y, z] for x in span[0] for y in span[1] for z in span[2]]
+        focal, origin, distance = 480, (160, 30), 6
+        pixels = [[focal * x / (y + distance) + origin[0], focal * z / (y + distance) + origin[1]]
+                  for x, y, z in world]
+        fit, _ = client.tool("blinder_calibrate_camera", {"world": world, "pixels": pixels})
+        assert fit["rms_px"] < 1e-5, fit["rms_px"]
+        view = {"projection": fit["projection"], "resolution": [320, 450]}
+
+        def project(name, **props):
+            return client.tool("blinder_project_silhouette", {**view, "output": str(root / name), **props})[0]
+
+        def seconds(frame):
+            return (frame - 1) * timing["fps_base"] / timing["fps"]
+
+        scores, counts = [], []
+        for frame in (1, 4.25, 6.5, 12.5):
+            reference = project(f"usd-{frame}.png", usd_path=str(usd), usd_time_code=frame)
+            match = project(f"glb-{frame}.png", gltf_path=str(glb), gltf_animation=0,
+                            gltf_seconds=seconds(frame), reference_path=reference["output"])
+            scores.append(match["metrics"]["silhouette_iou"])
+            counts.append(reference["foreground_pixels"])
+        displaced = project("displaced.png", gltf_path=str(glb), gltf_animation=0, gltf_seconds=seconds(1),
+                            reference_path=str(root / "usd-6.5.png"))
+        control = displaced["metrics"]["silhouette_iou"]
+        print("Moving-head silhouette IoU:", scores, "displaced:", control, "pixels:", counts)
+        assert min(scores) >= .999 and control < .93, (scores, control)
+        assert max(counts) - min(counts) > 1000, counts
+        assert (glb.read_bytes(), usd.read_bytes()) == original
+    finally:
+        client.close()
+
+
 def check(binary, root, consumers, usd_python=None):
+    project_moving_head(binary, root / "head")
     client = McpClient(binary)
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
