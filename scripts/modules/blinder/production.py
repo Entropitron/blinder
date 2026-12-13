@@ -770,10 +770,21 @@ TOOLS = {
         "gltf_animation.sample",
         "Sample native glTF local animation channels at seconds, clamped to each track. Optional paths "
         "select JSON pointers, e.g. /nodes/0/rotation or /cameras/0/perspective/yfov. "
-        "Returns XYZW for rotations, not evaluated skinning.",
+        "Returns XYZW for rotations. Use blinder_sample_gltf_vertices for evaluated skinning.",
         {"filepath": _STRING, "animation": _INT, "paths": _NAMES,
          "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
         ("filepath", "animation", "seconds"), read_only=True,
+    ),
+    "blinder_sample_gltf_vertices": Operation(
+        "gltf_vertices.sample",
+        "Probe selected glTF POSITION accessor rows in world metres (Y up) without importing a scene. "
+        "Returns positions[time][vertex][xyz] in request order after morphs, skinning and parent motion. "
+        "Use node and primitive indices, not triangle offsets. Omit animation for static defaults. "
+        "Supply instance for EXT_mesh_gpu_instancing. At most 16384 vertex-time pairs. No Draco.",
+        {"filepath": _STRING, "node": _INDEX, "primitive": _INDEX, "animation": _INDEX, "instance": _INDEX,
+         "vertices": {"type": "array", "items": _INDEX, "minItems": 1, "maxItems": 1024},
+         "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
+        ("filepath", "node", "vertices", "seconds"), read_only=True,
     ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
