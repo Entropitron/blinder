@@ -114,6 +114,8 @@ CHECKS = (
           "read create write", {}, feature="KHR_texture_basisu"),
     Check("gltf_basisu", "KHR_texture_basisu: ETC1S and UASTC stored mip costs in actor and world budgets",
           "inspect", {}, feature="KHR_texture_basisu"),
+    Check("gltf_basisu", "KHR_texture_basisu: generated ETC1S color/alpha and UASTC normal pyramids through 1x1",
+          "create write", {"three": "read"}, feature="KHR_texture_basisu"),
     Check("gltf_basisu", "KHR_texture_basisu: Basis WASM RGBA8 pixels and BC7/ETC2/ASTC 4x4/RGBA8 mip byte counts",
           "", {"three": "read"}, feature="KHR_texture_basisu"),
     Check("meshopt", "EXT_meshopt_compression: native sphere, positions and triangle count",

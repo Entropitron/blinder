@@ -5,12 +5,14 @@
 // Rows are bottom-up, with no color transform, so Python can compare bytes.
 // BC7 is checked by compressed block size only.
 //
-//   node gltf_basisu.cjs FILE.glb OUT.rgba [OUT.json]
+//   node gltf_basisu.cjs FILE.glb OUT.rgba [OUT.json [OUT.mips.rgba]]
 //
 // OUT.json is optional. It is a compact object of exact transcoded byte lengths
 // from Three's pinned Basis WASM, one entry per stored mip (layer 0, face 0):
 // bc7_rgba, etc2_rgba, astc_4x4_rgba, rgba8. Each length is the buffer
 // transcodeImage filled, not a block-size estimate.
+// OUT.mips.rgba, with OUT.json, is those RGBA32 levels concatenated bottom-up
+// at the original mip size, level 0 first.
 
 const fs = require('fs');
 const os = require('os');
@@ -101,7 +103,7 @@ function bottomUp(data, width, height) {
   return out;
 }
 
-function transcodedLevelLengths(mod, payload, format) {
+function transcodedLevelLengths(mod, payload, format, rgbaParts) {
   const file = new mod.KTX2File(new Uint8Array(payload));
   try {
     if (!file.isValid()) throw new Error('KTX2 transcode failed');
@@ -122,6 +124,16 @@ function transcodedLevelLengths(mod, payload, format) {
       if (!file.transcodeImage(dst, level, 0, 0, format, 0, -1, -1)) {
         throw new Error(`transcodeImage failed at level ${level}`);
       }
+      if (rgbaParts) {
+        const info = file.getImageLevelInfo(level, 0, 0);
+        const width = info.origWidth;
+        const height = info.origHeight;
+        const expect = width * height * 4;
+        if (!width || !height || dst.byteLength !== expect) {
+          throw new Error(`RGBA32 level ${level} is ${dst.byteLength} bytes, expected ${width}x${height}`);
+        }
+        rgbaParts.push(bottomUp(Buffer.from(dst), width, height));
+      }
       lengths.push(dst.byteLength);
     }
     return lengths;
@@ -132,9 +144,9 @@ function transcodedLevelLengths(mod, payload, format) {
 }
 
 async function main() {
-  const [input, output, oraclePath] = process.argv.slice(2);
-  if (!input || !output) {
-    console.error('usage: node gltf_basisu.cjs FILE.glb OUT.rgba [OUT.json]');
+  const [input, output, oraclePath, mipsPath] = process.argv.slice(2);
+  if (!input || !output || (mipsPath && !oraclePath)) {
+    console.error('usage: node gltf_basisu.cjs FILE.glb OUT.rgba [OUT.json [OUT.mips.rgba]]');
     process.exit(1);
   }
   const {doc, bin} = readGlb(input);
@@ -153,13 +165,26 @@ async function main() {
   if (bc7.data.length !== expected) throw new Error(`BC7_M5 is ${bc7.data.length} bytes, expected ${expected}`);
   if (oraclePath) {
     const oracle = {};
-    for (const [key, format] of ORACLE_FORMATS) oracle[key] = transcodedLevelLengths(mod, image.bytes, format);
+    const rgbaParts = mipsPath ? [] : null;
+    for (const [key, format] of ORACLE_FORMATS) {
+      oracle[key] = transcodedLevelLengths(mod, image.bytes, format, format === RGBA32 ? rgbaParts : null);
+    }
     const count = oracle.rgba8.length;
     for (const key of Object.keys(oracle)) {
       if (oracle[key].length !== count) throw new Error(`${key} mip count differs from rgba8`);
     }
     if (oracle.rgba8[0] !== rgba.data.length || oracle.bc7_rgba[0] !== bc7.data.length) {
       throw new Error('level 0 transcoded length does not match the base transcode');
+    }
+    if (rgbaParts) {
+      if (rgbaParts.length !== count || !rgbaParts[0].equals(raw)) {
+        throw new Error('RGBA mip chain does not match the base image');
+      }
+      const packed = Buffer.concat(rgbaParts);
+      if (packed.length !== oracle.rgba8.reduce((sum, n) => sum + n, 0)) {
+        throw new Error('packed RGBA mip length does not match rgba8');
+      }
+      fs.writeFileSync(mipsPath, packed);
     }
     fs.writeFileSync(oraclePath, JSON.stringify(oracle));
   }

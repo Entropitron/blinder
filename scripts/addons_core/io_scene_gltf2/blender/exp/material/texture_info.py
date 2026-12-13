@@ -67,11 +67,7 @@ def __gather_texture_info_helper(
 
     tex_transform, uvmap_info = __gather_texture_transform_and_tex_coord(primary_socket, export_settings)
 
-    is_data = False
-    if kind in ['NORMAL', 'OCCLUSION', 'DATA']:
-        is_data = True
-
-    index, factor, udim_image = __gather_index(blender_shader_sockets, None, is_data, export_settings)
+    index, factor, udim_image = __gather_index(blender_shader_sockets, None, kind, export_settings)
     if udim_image is not None:
         udim_info = {'udim': udim_image is not None, 'image': udim_image, 'sockets': blender_shader_sockets}
     else:
@@ -114,15 +110,15 @@ def gather_udim_texture_info(
         export_settings,
         kind='DEFAULT'):
 
-    if kind == 'DATA':
-        is_data = True
-    else:
-        is_data = False
+    if tex in ("normalTexture", "clearcoatNormalTexture"):
+        kind = 'NORMAL'
+    elif tex == "occlusionTexture":
+        kind = 'OCCLUSION'
 
     tex_transform, _ = __gather_texture_transform_and_tex_coord(primary_socket, export_settings)
     export_settings['current_udim_info'] = udim_info
     index, _, _ = __gather_index(blender_shader_sockets,
-                                 udim_info['image'].name + str(udim_info['tile']), is_data, export_settings)
+                                 udim_info['image'].name + str(udim_info['tile']), kind, export_settings)
     export_settings['current_udim_info'] = {}
 
     fields = {
@@ -236,9 +232,13 @@ def __gather_occlusion_strength(primary_socket, export_settings):
     return strength
 
 
-def __gather_index(blender_shader_sockets, use_tile, is_data, export_settings):
-    # We just put the actual shader into the 'index' member
-    return gltf2_blender_gather_texture.gather_texture(blender_shader_sockets, use_tile, is_data, export_settings)
+def __gather_index(blender_shader_sockets, use_tile, kind, export_settings):
+    # Cache by filtering behavior, not slot. Occlusion and metallic-roughness
+    # must share a single packed ORM texture even though their slot kinds differ.
+    role = 'DATA' if kind in ('DATA', 'OCCLUSION', 'NORMAL') else 'COLOR'
+    if kind == 'NORMAL' and export_settings['gltf_ktx_mipmaps']:
+        role = 'NORMAL'
+    return gltf2_blender_gather_texture.gather_texture(blender_shader_sockets, use_tile, role, export_settings)
 
 
 def __gather_texture_transform_and_tex_coord(primary_socket, export_settings):

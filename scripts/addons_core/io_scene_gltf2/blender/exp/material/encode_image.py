@@ -116,6 +116,7 @@ class ExportImage:
 
         # Used for KTX export
         self.is_data = False
+        self.is_normal = False
 
     def set_calc(self, numpy_calc):
         self.numpy_calc = numpy_calc  # In case of numpy calculation (no direct channel mapping)
@@ -388,7 +389,7 @@ class ExportImage:
 
             tmp_image.pixels.foreach_set(pixels)
 
-            return _encode_temp_image(tmp_image, self.file_format, self.is_data, export_settings)
+            return _encode_temp_image(tmp_image, self.file_format, self.is_data, self.is_normal, export_settings)
 
     def __encode_from_image(self, image: blinder.types.Image, export_settings) -> bytes:
         # See if there is an existing file we can use.
@@ -422,7 +423,7 @@ class ExportImage:
         with TmpImageGuard() as guard:
             make_temp_image_copy(guard, src_image=image)
             tmp_image = guard.image
-            return _encode_temp_image(tmp_image, self.file_format, self.is_data, export_settings)
+            return _encode_temp_image(tmp_image, self.file_format, self.is_data, self.is_normal, export_settings)
 
     def __encode_from_image_tile(self, udim_image, tile, export_settings):
         data = None
@@ -452,7 +453,8 @@ class ExportImage:
         return b''
 
 
-def _encode_temp_image(tmp_image: blinder.types.Image, file_format: str, is_data: bool, export_settings) -> bytes:
+def _encode_temp_image(tmp_image: blinder.types.Image, file_format: str, is_data: bool,
+                       is_normal: bool, export_settings) -> bytes:
 
     if file_format != "KTX2":
 
@@ -485,25 +487,30 @@ def _encode_temp_image(tmp_image: blinder.types.Image, file_format: str, is_data
                 compress_level = export_settings['gltf_ktx_zstd_level']
 
             try:
+                pixels = np.empty(tmp_image.size[0] * tmp_image.size[1] * 4, dtype=np.float32)
+                tmp_image.pixels.foreach_get(pixels)
                 res = KtxEncoder.encode_file(
                     export_settings,
                     tmpfilename,
-                    tmp_image.pixels[:],
+                    pixels,
                     tmp_image.size[0],
                     tmp_image.size[1],
                     4,
                     quality=quality,
                     is_data=is_data,
+                    is_normal=is_normal,
+                    mipmaps=export_settings['gltf_ktx_mipmaps'],
                     use_uastc=None,  # Keep default behavior based on is_data
                     compress=compress_level)
 
                 if res != 0:
-                    export_settings['log'].error("Error while encoding KTX2 image: %s" % res)
-                    return b''
+                    raise RuntimeError("libktx returned %s" % res)
 
                 with open(tmpfilename, "rb") as f:
                     return f.read()
             except Exception as e:
+                if export_settings['gltf_ktx_mipmaps']:
+                    raise RuntimeError("Cannot encode KTX2 mip chain: %s" % e) from e
                 export_settings['log'].error("Error while encoding KTX2 image: %s" % e)
                 return b''
 

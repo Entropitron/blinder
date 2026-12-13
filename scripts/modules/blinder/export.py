@@ -179,8 +179,8 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
         "extension": ".glb",
         "allowed_extensions": [".glb"],
         "description": (
-            "Binary glTF 2.0 (.glb). Textures stay PNG and a KTX2 sibling is added "
-            "through KHR_texture_basisu. Needs the libktx bridge (WITH_KTX)."
+            "Binary glTF 2.0 (.glb). Keep fallback textures and add KHR_texture_basisu "
+            "with stored mip levels. Set export_ktx_mipmaps=false for base only. Needs WITH_KTX."
         ),
         "coordinate_system": {"up": "+Y", "forward": "-Z", "units": "meters"},
         "default_qa_preset": "web_gltf",
@@ -198,6 +198,7 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
             "export_image_add_compressed_images": True,
             "export_compressed_images_type": "KTX2",
             "export_compressed_images_fallback": True,
+            "export_ktx_mipmaps": True,
             "export_cameras": False,
             "export_lights": False,
             "export_animations": True,
@@ -355,7 +356,10 @@ def _profile_availability(cfg: dict[str, Any]) -> tuple[bool, str | None]:
     if cfg.get("options", {}).get("export_compressed_images_type") == "KTX2":
         try:
             from io_scene_gltf2.io.exp.ktx import KtxEncoder
-            KtxEncoder.load_library({})
+            settings = {}
+            KtxEncoder.load_library(settings)
+            if cfg["options"].get("export_ktx_mipmaps") and not hasattr(settings["ktx_encoder"], "encodeMipChainToFile"):
+                return False, "KTX2 mip export needs an updated libktx bridge"
         except (ImportError, RuntimeError, OSError, AttributeError) as exc:
             return False, f"KTX2 compression needs a working libktx bridge (WITH_KTX): {exc}"
     return True, None

@@ -175,12 +175,59 @@ def export_scene(root):
     tex.image = image
     tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     mesh.materials.append(material)
-    export_asset(str(root / "mark.glb"), profile="gltf_ktx2", targets=[obj], qa_enabled=False)
+    export_asset(str(root / "mark.glb"), profile="gltf_ktx2", targets=[obj], qa_enabled=False,
+                 options={"export_ktx_mipmaps": False})
     export_asset(str(root / "mark.usdz"), profile="usd_arkit", targets=[obj], qa_enabled=False)
     for level in (0, 3):
         status = KtxEncoder.encode_file({}, str(root / f"orm{level}.ktx2"), pattern(data=True),
                                         WIDTH, WIDTH, 4, is_data=True, compress=level)
         assert status == 0, status
+    # The last mip must retain the final third of the image when 3 columns
+    # collapse to 1, without bleeding the transparent red into black or white.
+    color = blinder.data.images.new("Glass", 12, 8, alpha=True)
+    color.pixels = [c for y in range(8) for x in range(12)
+                    for c in ((1, 0, 0, 0) if x >= 8 else (int(y >= 4),) * 3 + (1,))]
+    tex.image = color
+    tree.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+    export_asset(str(root / "glass.glb"), profile="gltf_ktx2", targets=[obj], qa_enabled=False)
+
+    tree.nodes.remove(tex)
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = normal = blinder.data.images.new("Slope", 12, 8, alpha=True)
+    normal.colorspace_settings.name = "Non-Color"
+    normal.pixels = [c for y in range(8) for x in range(12) for c in (.9 if x < 8 else .1, .5, .8, 1)]
+    mapping = tree.nodes.new("ShaderNodeNormalMap")
+    tree.links.new(tex.outputs["Color"], mapping.inputs["Color"])
+    tree.links.new(mapping.outputs["Normal"], bsdf.inputs["Normal"])
+    export_asset(str(root / "slope.glb"), profile="gltf_ktx2", targets=[obj], qa_enabled=False,
+                 options={"export_use_ktx_compression": True})
+    check_rgb_chain(root)
+
+
+def check_rgb_chain(root):
+    import ctypes
+    import numpy as np
+    from io_scene_gltf2.io.exp.ktx import KtxEncoder
+    from io_scene_gltf2.io.exp.mipmaps import mip_chain
+
+    # Exercise unequal odd footprints (5 -> 2), one-dimensional tails and
+    # RGB row lengths that are not multiples of four in libktx storage.
+    base = np.zeros((4, 20, 3), dtype=np.uint8)
+    base[:, -4:, 0] = 255
+    base[:, :, 1] = 100
+    packed = mip_chain(base, True, False)
+    assert len(packed) == 3 * (80 + 20 + 5 + 2 + 1)
+    assert packed[-9:].tolist() == [0, 100, 0, 102, 100, 0, 51, 100, 0]
+    settings = {}
+    KtxEncoder.load_library(settings)
+    write = settings["ktx_encoder"].encodeMipChainToFile
+    path = root / "rgb.ktx2"
+    ptr = packed.ctypes.data_as(ctypes.POINTER(ctypes.c_ubyte))
+    args = (str(path).encode(), ptr, 20, 4, 3, 80, 1, 1, 0)
+    for wrong in (0, packed.nbytes - 1, packed.nbytes + 1):
+        assert write(*args, wrong) != 0 and not path.exists()
+    assert write(*args, packed.nbytes) == 0
+    assert struct.unpack_from("<I", path.read_bytes(), 40)[0] == 5
 
 
 def import_cases(manifest_path, report_path):
@@ -239,12 +286,24 @@ def compare_consumer(glb, pixels, estimates):
     out = glb.with_suffix(".rgba")
     consumer = Path(__file__).resolve().parent / "consumers" / "gltf_basisu.cjs"
     sizes = glb.with_suffix(".sizes.json")
-    subprocess.run(["node", str(consumer), str(glb), str(out), str(sizes)], check=True, timeout=60)
+    chain = glb.with_suffix(".mips.rgba")
+    subprocess.run(["node", str(consumer), str(glb), str(out), str(sizes), str(chain)], check=True, timeout=60)
     measured = json.loads(sizes.read_text())
     assert set(measured) == set(estimates)
     for target, levels in measured.items():
         assert (levels[0], sum(levels), len(levels)) == estimates[target], (glb, target, levels, estimates)
     print(glb.name, "transcoded bytes per level", measured)
+    if glb.stem in ("glass", "slope"):
+        packed = chain.read_bytes()
+        assert measured["rgba8"] == [384, 96, 24, 4]
+        # Linear 50% gray encodes to 188 sRGB. The mean tangent vector is
+        # (0.8/3, 0, 0.6), which must be unit length after filtering.
+        expected = (188, 188, 188, 170) if glb.stem == "glass" else (179, 128, 244, 255)
+        print(glb.name, "1x1", list(packed[-4:]))
+        assert max(abs(a - b) for a, b in zip(packed[-4:], expected)) <= 12
+        if glb.stem == "glass":
+            for start, width, height in ((0, 12, 8), (384, 6, 4), (480, 3, 2)):
+                assert packed[start] < 24 and packed[start + 4 * width * (height - 1)] > 231
     if pixels is None:
         return
     raw = out.read_bytes()
@@ -263,7 +322,8 @@ def check_residency(binary, root):
     estimates = {}
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
-        for name in ("mark.glb", "orm0.glb", "orm3.glb", "mips.glb", "external.gltf", "data.gltf"):
+        for name in ("mark.glb", "orm0.glb", "orm3.glb", "mips.glb", "external.gltf", "data.gltf",
+                     "glass.glb", "slope.glb"):
             estimates[name] = {}
             for target in ("bc7_rgba", "etc2_rgba", "astc_4x4_rgba", "rgba8"):
                 report, _ = client.tool("blinder_analyze_realtime", {
@@ -274,12 +334,15 @@ def check_residency(binary, root):
                 image, = [row for row in textures["images"] if "selected" in row["roles"]]
                 assert image["pixel_format_source"] == "basis_target" and not image["pixel_format_explicit"]
                 assert image["ktx2"]["basis_target"] == target and not image["mips_generated"]
-                color = name in ("mark.glb", "external.gltf", "data.gltf")
+                color = name in ("mark.glb", "external.gltf", "data.gltf", "glass.glb")
+                if name == "slope.glb":
+                    assert image["ktx2"]["supercompression"] == "Zstandard"
                 assert image["ktx2"]["basis_codec"] == ("ETC1S" if color else "UASTC")
                 assert ("SRGB" in image["pixel_format"]) == color
                 assert textures["resident_bytes"] == image["resident_mip_bytes"]
                 estimates[name][target] = (image["resident_base_bytes"], image["resident_mip_bytes"], image["mip_levels"])
         assert estimates["external.gltf"] == estimates["data.gltf"] == estimates["mark.glb"]
+        assert estimates["glass.glb"] == estimates["slope.glb"] == estimates["mips.glb"]
         # A target does not turn an ordinary PNG into a block texture.
         png, _ = client.tool("blinder_analyze_realtime", {
             "filepath": str(root / "absent.gltf"), "basis_target": "bc7_rgba",
@@ -302,27 +365,28 @@ def check_residency(binary, root):
 def check_delivery(client, root):
     client.tool("blinder_import_asset", {"filepath": str(root / "mark.glb")})
     package = root / "delivery"
-    request = {"profile": "gltf_ktx2", "budgets": {"max_resident_bytes": 64}}
+    request = {"profile": "gltf_ktx2", "budgets": {"max_resident_bytes": 112}}
     plan, _ = client.tool("blinder_plan_delivery", request)
     assert any("basis_target" in warning for warning in plan["warnings"])
     request["output_dir"] = str(package)
-    for override, reason in (({}, "missing_metric"), ({"basis_target": "rgba8"}, "256")):
+    for override, reason in (({}, "missing_metric"), ({"basis_target": "rgba8"}, "340"),
+                             ({"basis_target": "bc7_rgba", "budgets": {"max_resident_bytes": 64}}, "112")):
         reply = client.call("tools/call", {
             "name": "blinder_publish_asset", "arguments": {**request, **override},
         })["result"]
         assert reply["isError"] and reason in reply["content"][0]["text"], reply
         assert not package.exists()
     published, _ = client.tool("blinder_publish_asset", dict(request, basis_target="bc7_rgba"))
-    assert published["realtime"]["textures"]["resident_bytes"] == 64
+    assert published["realtime"]["textures"]["resident_bytes"] == 112
     moved = package.rename(root / "moved delivery")
     assert json.loads((moved / "delivery.json").read_text())["basis_target"] == "bc7_rgba"
-    for limit in (64, 63):
+    for limit in (112, 111):
         checked, _ = client.tool("blinder_verify_delivery", {
             "output_dir": str(moved), "expected_manifest_sha256": published["manifest_sha256"],
             "budgets": {"max_resident_bytes": limit},
         })
         assert checked["budgets"]["basis_target"] == "bc7_rgba"
-        assert checked["ok"] == checked["budgets"]["ok"] == (limit == 64), checked
+        assert checked["ok"] == checked["budgets"]["ok"] == (limit == 112), checked
 
 
 def check_streaming(client, root):
@@ -411,6 +475,10 @@ def main():
         root = Path(tmp)
         launch(args.binary, "--export", str(root))
         doc, blob = parse_glb(root / "mark.glb")
+        assert doc["samplers"][0]["minFilter"] == 9729
+        for name in ("glass.glb", "slope.glb"):
+            exported, _ = parse_glb(root / name)
+            assert exported["samplers"][0]["minFilter"] == 9987
         variants(root, doc, blob)
         cases = [
             ("glb-default", root / "mark.glb", None, "png"),
@@ -444,7 +512,8 @@ def main():
         estimates = check_residency(args.binary, root)
         if args.consumers:
             for name, pixels in (("mark.glb", routes["ktx"]), ("orm0.glb", routes["uastc"]),
-                                 ("orm3.glb", routes["uastc"]), ("mips.glb", None)):
+                                 ("orm3.glb", routes["uastc"]), ("mips.glb", None),
+                                 ("glass.glb", None), ("slope.glb", None)):
                 compare_consumer(root / name, pixels, estimates[name])
     print("gltf basisu ok")
 

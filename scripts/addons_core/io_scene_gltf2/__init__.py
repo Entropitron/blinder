@@ -398,6 +398,12 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         default='WEBP'
     )
 
+    export_ktx_mipmaps: BoolProperty(
+        name='KTX2 Mipmaps',
+        description='Store all filtered texture levels down to 1x1 in generated Basis images',
+        default=False
+    )
+
     export_use_ktx_compression: BoolProperty(
         name='Zstandard Compression',
         description='Enable Zstandard compression for (UASTC) non-color KTX2 textures',
@@ -1213,6 +1219,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         export_settings['gltf_add_compressed_images'] = self.export_image_add_compressed_images
         export_settings['gltf_compressed_images_fallback'] = self.export_compressed_images_fallback
         export_settings['gltf_compressed_images_type'] = self.export_compressed_images_type
+        export_settings['gltf_ktx_mipmaps'] = self.export_ktx_mipmaps
         export_settings['gltf_use_zstd'] = self.export_use_ktx_compression
         export_settings['gltf_ktx_zstd_level'] = self.export_ktx_zstd_level
         export_settings['gltf_image_quality'] = self.export_image_quality

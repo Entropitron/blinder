@@ -84,6 +84,11 @@ def __gather_mag_filter(blender_shader_node, export_settings):
 
 
 def __gather_min_filter(blender_shader_node, export_settings):
+    if not export_settings['gltf_ktx_mipmaps'] and (
+        export_settings['gltf_image_format'] == 'KTX2' or
+        (export_settings['gltf_add_compressed_images'] and export_settings['gltf_compressed_images_type'] == 'KTX2')
+    ):
+        return __gather_mag_filter(blender_shader_node, export_settings)
     if blender_shader_node.interpolation == 'Closest':
         return TextureFilter.NearestMipmapNearest
     return TextureFilter.LinearMipmapLinear

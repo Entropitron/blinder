@@ -1058,9 +1058,15 @@ coverage, including independent fixtures for untested paths, remains open.
   and 384+96+24+4 bytes in RGBA8. Nine damaged layouts failed the budget.
   Two actors shared 160 bytes; moving between two cells using the same
   64-byte static texture peaked at 224 bytes with world caching and 288
-  bytes with per-cell staging. No target left the peak unknown. These
-  checks do not measure driver allocations, mip filtering or compressed
-  pixel accuracy on hardware.
+  bytes with per-cell staging. No target left the peak unknown.
+  For newly generated 12×8 chains the WASM reader decoded every level.
+  The 1×1 ETC1S color was `[187,187,187,170]` versus `[188,188,188,170]`
+  expected for equal areas of white, black and transparent red. The
+  Zstandard UASTC normal was `[180,128,244,255]` versus `[179,128,244,255]`.
+  A 20×4 RGB control checks the 5→2 area filter and tight single-row
+  levels. `surfaces_test.py` publishes the animated lamp with eight levels
+  each of color, normal and shared ORM, totaling 65,616 bytes for BC7.
+  These checks do not measure driver allocations or GPU filtering.
 - `gltf_core_test.py --consumers` hand-packs sparse interleaved positions
   and normalized colors and UVs. Khronos Validator accepted GLB, data URI
   and separate-buffer sources. Three.js 0.187.0 reported 16 positions
