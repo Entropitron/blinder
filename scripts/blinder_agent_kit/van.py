@@ -108,7 +108,7 @@ def _body():
         m.add(color, [(u, 1.65 - (z-1.10)*.22/.62 + offset, z)
                       for u, z in ((-x, z0), (-x, z1), (x, z1), (x, z0))], [(0, 1, 2, 3)])
     for sign in (-1, 1):
-        m.box("Ivory", (0, sign*1.666, .414), (1.47, .135, .124))
+        m.box("Ivory", (0, sign*1.666, .414), (1.51, .135, .124))
         m.box("Ink", (sign*.42, 1.731, .414), (.086, .064, .156))
         for color, y, r in (("Ink", 1.65, .134), ("Ivory", 1.669, .113), ("Gold", 1.687, .083)):
             _lathe(m, color, (sign*.49, y, .808), [(0, r), (.023, r-.008), (.023, 0)], front=True, steps=20)
