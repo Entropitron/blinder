@@ -1350,6 +1350,83 @@ or uniform multi-key attributes. Segment the animation first and compose
 materials and other layers over the result. A stronger default can hide
 a weaker animation.
 
+## Revise a native UsdSkel take
+
+Use `blinder_inspect_stage` to find the `SkelAnimation` prim. Read its
+**local** channels with `blinder_sample_usd_motion` before editing:
+
+```json
+{
+  "filepath": "/work/coat/stage.usda",
+  "animation_path": "/root/SableCoat/SableCoat/SableCoatAction",
+  "joints": ["Waist/Hem", "Waist"],
+  "time_codes": [6.5, 7, 7.5]
+}
+```
+
+Each sample gives `translation`, `rotation_xyzw` and `scale` arrays in
+the requested joint order, and `weight` in `blend_shapes` order. Omit
+both selectors to discover all channels. Times are stage codes, not
+seconds. Use full joint tokens, not leaf names or indices into a mesh's
+skin. Rotations here are **XYZW** for direct reuse in the editor; the
+generic USD attribute inspector reports the USD real component first.
+Request up to 256 times and 16,384 channel-time pairs.
+
+For example, to raise Sable's coat at code 7 by 20 mm and close the
+eyes at the same instant, call `blinder_edit_usd_motion`:
+
+```json
+{
+  "filepath": "/work/coat/stage.usda",
+  "output_layer": "/work/coat/revision.usdc",
+  "edits": [
+    {"animation_path": "/root/SableCoat/SableCoat/SableCoatAction",
+     "time": 7, "joint": "Waist", "translation": [0, 0, 0.794]},
+    {"animation_path": "/root/Pelvis/Spine/Chest/Neck/Head/Eyes/Skel/Anim",
+     "time": 7, "blend_shape": "Blink", "weight": 1}
+  ]
+}
+```
+
+Values **replace** local components. The original translation here was
+`[0, 0, 0.774]` in this rig's joint space. Translation uses stage units,
+`rotation_xyzw` must be a unit quaternion and `scale` uses USD half
+precision. The output is a new stronger layer referencing the input.
+USD does not merge individual keys across layers: the editor writes all
+composed samples of each touched array, keeping its other channels.
+Untouched properties still resolve from the original layers and clips.
+New knots for different joints are interpolated on each track's own
+timeline. Default-only arrays use the authored playback endpoints as
+anchors when available. For an isolated change, also supply the original
+values at either side if they are not already keyed there.
+
+To start a **different** action instead of modifying existing keys, use
+`new_takes` in the same operation. Bind one new child action per skeleton:
+
+```json
+{
+  "filepath": "/work/coat/stage.usda",
+  "output_layer": "/work/coat/lift.usda",
+  "time_range": [1, 9],
+  "new_takes": [{"skeleton_path": "/root/SableCoat/SableCoat",
+                 "animation_path": "/root/SableCoat/SableCoat/Lift"}],
+  "edits": [{"animation_path": "/root/SableCoat/SableCoat/Lift",
+             "time": 5, "joint": "Waist", "translation": [0, 0, 0.788]}]
+}
+```
+
+The new binding starts with joint rest transforms and zero expression
+weights, not a copy of the prior animation. Rest transforms must be
+representable by UsdSkel TRS. The original action remains in the source.
+`time_range` sets the output stage's playback range for **all** prims;
+omit it to inherit an existing range. It is required for new takes on
+stages with no authored range. The editor rejects unresolved dependencies,
+instance-proxy edits, duplicate component keys and unknown tokens. Limit
+each call to 4,096 edits, 65,536 source keys per touched property and
+one million array elements across written samples. Verify posed points
+with `blinder_sample_usd_vertices`. Check culling bounds and runtime
+sidecars separately: this operation doesn't regenerate either.
+
 ## Package a composed USD stage
 
 Call `blinder_package_usdz` on the strongest `.usd`, `.usda` or `.usdc`
