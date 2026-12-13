@@ -83,6 +83,8 @@ CHECKS = (
      "read playback", {"gltf-validator": "validate", "three": "playback"}),
     ("gltf_cubic_import", "GLB: LINEAR half-turn, hold and reversal, native and imported rigid and skinned vertices",
      "read playback", {"gltf-validator": "validate", "three": "playback"}),
+    ("gltf_vertex_skin", "GLB: node morph override before two-joint skinning with inverse binds and a moving parent",
+     "read playback", {"gltf-validator": "validate", "three": "playback"}),
     ("meshopt", "EXT_meshopt_compression: native sphere, positions and triangle indices",
      "read inspect create write", {"three": "playback"}),
     ("meshopt", "KHR_meshopt_compression: encoded attribute and index streams including COLOR",
