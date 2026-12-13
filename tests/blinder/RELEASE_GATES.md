@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 33 suites outside
+checks the digest, unpacks to a path with spaces and runs 35 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -866,6 +866,24 @@ sublayers at 24 and 48 time codes per second, reversing strength changed
 the root range from [−24, 48] to [−48, 96]. Both readers kept samples at
 the same times in seconds, including negative pre-roll, even with a separate
 30 fps display rate. These are not render checks.
+
+`usd_deform_test.py --usd-python <python>` checks fixed-count mesh, particle
+and Catmull-Rom point keys and bounds in USDC and two value clips.
+`usd_clips_test.py --usd-python <python>` moves a sparse cache away from
+its original file. OpenUSD 26.08 and 26.11 compared eight attributes,
+relationships and transforms under both held and linear interpolation,
+including negative and fractional times. The moved stage passed 28 and
+30 registered checks respectively. A seek to 1.625 for positions, IDs
+and the seed opened the manifest and one of four segments. Removing a
+different segment failed full validation. A late blocked key, stale
+runtime sidecar and existing destination prevented publication.
+
+The same test splits Sable's USDZ take into seven USDC segments. Both
+readers verified the skeleton translations, rotations and morph weights
+resolve from clips, then evaluated both meshes and five joints at 97
+times. Maximum world-space vertex difference was below 0.00001 mm.
+The moved root retained 39 runtime node identities. These checks do not
+certify device playback, arbitrary composed inputs or texture packaging.
 
 `usd_curves_test.py --usd-python <python>` authors open and periodic
 Bezier, B-spline and Catmull-Rom strands in USDA and USDC. Both files
