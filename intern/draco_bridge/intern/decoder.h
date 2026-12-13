@@ -39,6 +39,21 @@ decoderAttributeIsNormalized(Decoder *decoder, uint32_t id);
 API(bool)
 decoderReadAttribute(Decoder *decoder, uint32_t id, size_t componentType, char *dataType);
 
+/** Convert a page directly into caller-owned storage, without caching a second mesh. */
+API(bool)
+decoderReadAttributeRange(Decoder *decoder,
+                          uint32_t id,
+                          size_t componentType,
+                          char *dataType,
+                          uint32_t start,
+                          uint32_t count,
+                          void *output,
+                          size_t outputSize);
+
+/** Offsets count individual triangle indices, not faces. */
+API(bool)
+decoderReadIndexRange(Decoder *decoder, uint32_t start, uint32_t count, uint32_t *output);
+
 API(size_t)
 decoderGetAttributeByteLength(Decoder *decoder, size_t id);
 
