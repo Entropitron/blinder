@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 53 suites outside
+checks the digest, unpacks to a path with spaces and runs 54 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -536,6 +536,28 @@ the larger of the two 16 × 16 patch-mean linear RGB errors was 0.003793,
 increased the error on both patches at every angle (0.2933 and 0.5046
 at 5°). This was one device run, not a cross-driver guarantee.
 GLB SHA-256: `910dc70ae1d58e0468ab2dad987bcbf5c015231234ef0c64639fa058bc93c4cc`.
+
+Packaged Cycles GPU verification ran on the same GeForce RTX 5070 (SM 12.0,
+driver/KMD 620.85.02, CUDA UMD 13.5) using the CI Linux x64 archive from
+run `49067762020` (`a09c6bd5`, tarball SHA-256
+`be570e97cfea536d0fc1a13e18bdcc9ab14503a1b37f834038acbd95b1ceec70`) under a
+clean `env -i PATH=/usr/bin:/bin HOME=...` environment with no
+`LD_LIBRARY_PATH` or CUDA toolkit path. `libcuda.so.1` and `libnvoptix.so.1`
+resolved from `/usr/lib`. At 256 × 256 (32 samples, seed 42, Standard view),
+Cycles traced on CPU (0.238 s), CUDA (0.279 s; MAE 7.18e-7 / 85.50 dB PSNR
+vs CPU), OptiX (0.328 s; MAE 8.58e-7 / 83.82 dB PSNR vs CPU; 88.76 dB vs
+CUDA), and OptiX with CPU OpenImageDenoise (0.471 s; MAE 0.00377 / 40.48 dB
+vs CPU). Through MCP, `blinder_render_probe(prefer_gpu=true)` selected
+`GPU`/`OPTIX` (`cpu_fallback: false`), and `blinder_render_view(device="GPU")`
+path-traced directly on the RTX 5070 OptiX backend with hardware ray tracing.
+
+`gltf_extensions_test.py --consumers` derives `KHR_materials_diffuse_transmission`,
+`KHR_node_visibility`, `KHR_node_selectability`, `KHR_node_hoverability`, and
+`KHR_xmp_json_ld` in strict mode (checking duplicate and animation-pointer
+conflict rejection plus extras preservation), exports an `EXT_texture_webp`
+deliverable via `profile="gltf_webp"`, validates both GLBs with Khronos
+`gltf-validator` (0 errors), and verifies the five Khronos extensions' runtime
+fields in Babylon.js 9.39.0 `NullEngine`.
 
 `leather_light_test.py` wraps one 40 mm tile around a cylinder. Under
 0°, 55° and 80° direct light in Cycles, mean linear luminance at the

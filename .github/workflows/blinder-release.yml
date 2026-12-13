@@ -61,12 +61,18 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-1
+          key: blinder-lib-linux-x64-v5.3-10
+          restore-keys: |
+            blinder-lib-linux-x64-v5.3-
 
       - name: Fetch precompiled Linux x64 libraries (if not cached)
         if: steps.cache-linux-libs.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
+          if [ -d lib/linux_x64 ] && [ -n "$(ls -A lib/linux_x64)" ]; then
+            echo "Restored an earlier library cache; leaving it for the prune step."
+            exit 0
+          fi
           rm -rf lib/linux_x64
           git clone --depth 1 --branch blender-v5.3-release \
             https://projects.blender.org/blender/lib-linux_x64.git lib/linux_x64 || \
@@ -74,12 +80,93 @@ jobs:
             https://projects.blender.org/blender/lib-linux_x64.git lib/linux_x64
           rm -rf lib/linux_x64/.git/lfs/objects
 
+      - name: Prune precompiled libraries the agent build does not find
+        run: |
+          set -euo pipefail
+          if [ ! -d lib/linux_x64 ]; then
+            echo "lib/linux_x64 is absent; nothing to prune"
+            exit 0
+          fi
+          prune=(
+            alembic ffmpeg fribidi harfbuzz haru openal openpgl potrace rubberband
+            shaderc sndfile spnav thorvg tracy wayland wayland-protocols wayland_weston
+            xml2 abseil ceres hiprt jolt llvm opentimelineio osl sdl vulkan
+            xr_openxr_sdk dpcpp level-zero openjpeg
+          )
+          for name in "${prune[@]}"; do
+            rm -rf "lib/linux_x64/${name}"
+          done
+
+      - name: Fetch libktx when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -d lib/linux_x64/ktx/lib ]; then
+            exit 0
+          fi
+          rm -rf /tmp/libktx-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/libktx-src
+          git -C /tmp/libktx-src sparse-checkout set ktx
+          git -C /tmp/libktx-src lfs pull --include="ktx/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/ktx
+          mv /tmp/libktx-src/ktx lib/linux_x64/ktx
+          test -d lib/linux_x64/ktx/lib
+
+      - name: Fetch Manifold when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/manifold/include/manifold/manifold.h ]; then
+            exit 0
+          fi
+          rm -rf /tmp/manifold-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/manifold-src
+          git -C /tmp/manifold-src sparse-checkout set manifold
+          git -C /tmp/manifold-src lfs pull --include="manifold/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/manifold
+          mv /tmp/manifold-src/manifold lib/linux_x64/manifold
+          test -f lib/linux_x64/manifold/include/manifold/manifold.h
+
+      - name: Fetch OpenVDB when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/openvdb/include/openvdb/openvdb.h ]; then
+            exit 0
+          fi
+          rm -rf /tmp/openvdb-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/openvdb-src
+          git -C /tmp/openvdb-src sparse-checkout set openvdb
+          git -C /tmp/openvdb-src lfs pull --include="openvdb/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/openvdb
+          mv /tmp/openvdb-src/openvdb lib/linux_x64/openvdb
+          test -f lib/linux_x64/openvdb/include/openvdb/openvdb.h
+
+      - name: Fetch FFTW3 when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/fftw3/include/fftw3.h ]; then
+            exit 0
+          fi
+          rm -rf /tmp/fftw3-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/fftw3-src
+          git -C /tmp/fftw3-src sparse-checkout set fftw3
+          git -C /tmp/fftw3-src lfs pull --include="fftw3/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/fftw3
+          mv /tmp/fftw3-src/fftw3 lib/linux_x64/fftw3
+          test -f lib/linux_x64/fftw3/include/fftw3.h
+
       - name: Save precompiled Linux x64 libraries cache
         if: steps.cache-linux-libs.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-1
+          key: blinder-lib-linux-x64-v5.3-10
 
       - name: Restore USD built without volumes
         id: cache-usd

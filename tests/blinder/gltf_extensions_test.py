@@ -146,7 +146,51 @@ def authored(client, root):
     reject(client, "derive_gltf", **request(conflict_src, conflict),
            nodes=[{"index": 0, "extensions": {VISIBILITY: {"visible": True}}}])
     assert not conflict.exists()
-    return output
+    webp = _webp_export(client, root)
+    return output, webp
+
+
+def _webp_export(client, root):
+    import zlib
+
+    def chunk(tag, payload):
+        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
+
+    rows = b"".join(b"\x00" + bytes((40, 140, 220, 255)) * 16 for _ in range(16))
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"")
+    )
+    tex = root / "albedo.png"
+    tex.write_bytes(png)
+    client.tool("blinder_compile_scene", {
+        "clear": True,
+        "spec": {
+            "schema_version": "1.0",
+            "materials": {
+                "WebPMat": {
+                    "pbr": {
+                        "base_color_image": str(tex),
+                        "metallic": 0.0,
+                        "roughness": 0.6,
+                    }
+                }
+            },
+            "objects": [{"name": "Tile", "kind": "cube", "params": {"size": 1.0}, "material": "WebPMat"}],
+        },
+    })
+    out = root / "tile_webp.glb"
+    client.tool("blinder_export_asset", {"filepath": str(out), "profile": "gltf_webp", "qa_enabled": False})
+    doc, _binary = unpack(out.read_bytes())
+    assert "EXT_texture_webp" in doc.get("extensionsUsed", [])
+    assert any(img.get("mimeType") == "image/webp" for img in doc.get("images", []))
+    assert any("EXT_texture_webp" in tex_obj.get("extensions", {}) for tex_obj in doc.get("textures", []))
+    analyzed = client.tool("blinder_analyze_realtime", {"filepath": str(out)})[0]
+    assert analyzed["textures"]["encoded_bytes"] > 0
+    assert analyzed["textures"]["images"][0]["width"] == 16 and analyzed["textures"]["images"][0]["height"] == 16
+    return out
 
 
 if __name__ == "__main__":
@@ -158,9 +202,9 @@ if __name__ == "__main__":
         client = McpClient(options.binary, "--no-python")
         try:
             client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
-            path = authored(client, Path(temp))
+            path, webp = authored(client, Path(temp))
         finally:
             client.close()
         if options.consumers:
             script = Path(__file__).parent / "consumers/gltf_extensions.mjs"
-            subprocess.run(["node", script, path], check=True)
+            subprocess.run(["node", script, path, webp], check=True)
