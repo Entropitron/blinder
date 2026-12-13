@@ -32,7 +32,8 @@ assert uv.GetInterpolation() == "faceVarying" and len(indices) == 6
 for vertex, st in zip(indices, uv.ComputeFlattened(), strict=True):
     assert all(abs(points[vertex][i] / .064 - st[i]) < 1e-6 for i in (0, 1))
 path = texture.GetInput("file").Get().resolvedPath
-assert path.startswith(str(package.resolve()) + "[") and path.endswith("]"), path
+package_path, sep, _member = path.partition("[")
+assert sep == "[" and path.endswith("]") and Path(package_path).resolve() == package.resolve(), path
 asset = Ar.GetResolver().OpenAsset(Ar.ResolvedPath(path))
 assert asset.GetBuffer() == expected.read_bytes()
 print("OpenUSD", Usd.GetVersion(), "bound the packaged scan roughness through raw red and st")

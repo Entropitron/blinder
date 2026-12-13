@@ -76,7 +76,7 @@ def require_reference(stage, shot):
         if composed is not None:
             fail("more than one reference arc")
         target = arc.GetTargetLayer()
-        if Path(target.realPath) != (shot.parent / "reel.usda").resolve():
+        if Path(target.realPath).resolve() != (shot.parent / "reel.usda").resolve():
             fail(f"reference resolved outside the shot directory: {target.realPath}")
         if target.timeCodesPerSecond != LAYER_CODES or target.framesPerSecond != 24:
             fail(f"referenced clocks are {target.timeCodesPerSecond} tcps / {target.framesPerSecond} fps")

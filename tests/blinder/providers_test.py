@@ -281,7 +281,7 @@ def run(binary, root, *, installed=False):
         assert moved_finish["cached"] and moved_finish["result"] == result["result"]
         assert moved_mesh["cached"] and artifact_sha(moved_mesh) == (mesh_sha, mesh_bytes)
         assert moved_motion["cached"] and artifact_sha(moved_motion) == (motion_sha, motion_bytes)
-        assert Path(moved_mesh["directory"]).is_relative_to(moved)
+        assert Path(moved_mesh["directory"]).resolve().is_relative_to(moved.resolve())
         moved_recorded = finish(launch("recorded"))
         assert moved_recorded["result"] == result["result"] and moved_recorded["job_id"] != job
 
