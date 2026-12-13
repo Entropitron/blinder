@@ -15,6 +15,7 @@ import tempfile
 import zipfile
 
 from agent_e2e_test import McpClient
+from phase4_test import read_png
 from quadruped_test import read_glb
 from reference_project_test import png, read
 
@@ -98,6 +99,54 @@ def check(client, root):
     print(f"Scan: clipped coverage {masked['coverage']}, relief {scale * 1000:.3f} mm; GLB and USDZ maps matched")
 
 
+def check_gloss(client, root):
+    """A flat panel with two dielectric finishes, before and after game export."""
+    ring = [[.6, 0, .8], [-.6, 0, .8], [0, .6, .8], [0, -.6, .8]]
+    flat = png(root / "flat.png", lambda x, y: (116, 125, 143))
+    args = {"views": [{"image": flat, "direction": light} for light in ring],
+            "roughness": .55, "span_m": .064, "output_dir": str(root / "gloss")}
+    # sRGB codes for GGX perceptual roughness 0.32 and 0.72, F0=0.04.
+    readings = [(1., .2, 121, 21), (.98, .4, 89, 31), (.92, 1., 58, 48),
+                (.8, 1., 23, 41), (.6, 2., 15, 47), (.4, 4., 14, 53)]
+    lights = []
+    for i, (z, gain, left, right) in enumerate(readings):
+        x, y, _ = ring[i % 4]
+        radius = math.sqrt(1 - z*z) / .6
+        image = png(root / f"spec{i}.png", lambda u, v: (left if u < 32 else right,) * 3)
+        lights.append({"image": image, "intensity": gain, "direction": [radius*x, radius*y, z]})
+    # Changing azimuth alone on a flat surface gives the same highlight
+    # at every light. It cannot resolve both sides of the GGX response.
+    single_angle = [dict(lights[3], direction=light) for light in ring]
+    for change in ({"specular_views": single_angle}, {"specular_holdout": lights[0]},
+                   {"specular_views": lights, "specular_holdout": lights[1]},
+                   {"specular_views": lights, "holdout": lights[0]}):
+        reply = client.call("tools/call", {"name": "blinder_scan_surface", "arguments": {**args, **change}})
+        assert reply["result"]["isError"] and not Path(args["output_dir"]).exists()
+    scan, _ = client.tool("blinder_scan_surface", dict(args, specular_views=lights))
+    assert scan["roughness_coverage"] == 1
+    tier, _ = client.tool("blinder_downsample_surface", {
+        "output_dir": str(root / "gloss-tier"), "files": scan["files"], "depth": 8,
+    })
+    client.tool("blinder_revise_materials", {"materials": {"Stone": {"pbr": tier["pbr"]}}})
+    for profile in ("gltf_game", "usd_arkit"):
+        client.tool("blinder_publish_asset", {"profile": profile, "output_dir": str(root / ("gloss-" + profile))})
+    doc, blob = read_glb(root / "gloss-gltf_game/asset.glb")
+    pbr = doc["materials"][0]["pbrMetallicRoughness"]
+    assert pbr.get("roughnessFactor", 1) == 1, pbr
+    image = doc["images"][doc["textures"][pbr["metallicRoughnessTexture"]["index"]]["source"]]
+    view = doc["bufferViews"][image["bufferView"]]
+    start = view.get("byteOffset", 0)
+    path = root / "embedded.png"
+    path.write_bytes(blob[start:start + view["byteLength"]])
+    samples = read_png(path)[-1]
+    source = Path(tier["files"]["roughness"])
+    assert [p[1] for p in samples] == [p[0] for p in read_png(source)[-1]]
+    assert all(abs(p[1] / 255 - (.32 if i % 32 < 16 else .72)) < .01 for i, p in enumerate(samples))
+    with zipfile.ZipFile(root / "gloss-usd_arkit/asset.usdz") as archive:
+        assert any(archive.read(p) == source.read_bytes() for p in archive.namelist() if p.endswith(".png"))
+    print("Delivered roughness codes:", sorted({p[1] for p in samples}))
+
+
 def relight(godot, root):
     (root / "project.godot").write_text("config_version=5\n")
     script = Path(__file__).resolve().parent / "consumers/scan_delivery.gd"
@@ -124,6 +173,7 @@ if __name__ == "__main__":
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         with tempfile.TemporaryDirectory() as tmp:
             check(client, Path(tmp))
+            check_gloss(client, Path(tmp))
             if args.godot:
                 relight(args.godot, Path(tmp))
     finally:
