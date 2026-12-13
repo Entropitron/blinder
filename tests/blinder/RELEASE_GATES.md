@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 42 suites outside
+checks the digest, unpacks to a path with spaces and runs 43 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -908,12 +908,27 @@ The CI job summary includes the report even if a suite fails.
   9.39.0 NullEngine, including a nonzero tangent over two seconds, shortest
   quaternion arc, stepped scale, two morph weights and roughness animated
   through `KHR_animation_pointer`. A second clip checks perspective field
-  of view, light color and stepped intensity at five times against the
-  actual camera and light in Babylon.js. A third clip checks a two-second
-  cubic roughness track at five times. The writer rejects out-of-range
-  spline extrema, including peaks missed by a midpoint test, and accepts
-  an emissive component touching 1 at one-third of a second. These are
-  playback values and authoring checks, not pixels.
+  of view, light color and stepped intensity at five times in Babylon.js.
+  A third checks 97 cubic states in Babylon.js, including base RGBA,
+  metallic, roughness, emission, point color and intensity, and a vertical
+  angle peaking at 3.075 radians between keys. Without explicit holds
+  Babylon.js extended an endpoint tangent, taking red from 0.25 to −19.72.
+  The writer rejects out-of-range spline extrema, including peaks missed
+  by a midpoint test, and accepts emission touching 1 at 1/3 second.
+  After scene import at 30/1.001 fps, 97 samples of each of the last two
+  clips matched the source within 0.000005 in each property's units.
+  A separate local check sampled five lens curves 1,001 times each,
+  including a sweep from 0.01 to 3.1 radians. Peak angular error was
+  below 0.000001 radian. These are playback values, not pixels.
+- `gltf_cubic_import_test.py --consumers` hand-packs a GLB with two
+  neutral-key morphs reaching ±32/27, nonuniform scale, translation and
+  a skinned triangle. Both successive pairs of joint quaternions have
+  negative dot products. On the earlier importer the joint's keys matched
+  but one vertex missed by 0.946 m at 0.125 s. Across 121 poses, the
+  corrected importer and Three.js matched analytic world positions within
+  0.00079 mm and 0.000032 mm respectively. Khronos Validator reported no
+  errors or warnings. A separate control checks for two MCP warnings when
+  larger slopes put the morphs outside the scene's ±10 playback range.
 - `gltf_materials_test.py --consumers` checks 11 physical extension groups
   in Three.js 0.187.0. It tests loaded factors, not rendered pixels or
   texture interpretation. Khronos Validator 2.0.0-dev.3.10 reported zero
