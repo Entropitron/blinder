@@ -95,13 +95,13 @@ def capture(path, truth, light, gain, gloss, clip):
     return {"image": str(path), "direction": light, "intensity": gain}
 
 
-def relight_mae(truth, light, gain, image, rough_at):
+def relight_mae(surface, light, gain, image):
     target = read_png(image)[-1]
     errors = []
-    for index, (_pigment, normal, rough) in enumerate(truth):
+    for index, (normal, rough) in enumerate(surface):
         if index % N < STRIP:
             continue
-        predicted = rough_at(normal, rough)
+        predicted = specular(normal, light, rough)
         errors.extend(abs(predicted - channel / gain) for channel in rgb(target[index]))
     return sum(errors) / len(errors)
 
@@ -131,6 +131,7 @@ def check(client, root):
     assert all(row == bytes([0] * STRIP + [255] * (N - STRIP)) for row in rows)
     maps = {}
     for role, path in (("roughness", result["files"]["roughness"]), ("ao", result["files"]["ao"]),
+                       ("normal", result["files"]["normal"]),
                        ("orm", result["packed"]["path"])):
         w, h, bits, mode, maps[role] = read_png(path)
         assert (w, h, bits, mode) == (N, N, 16, 2)
@@ -145,13 +146,13 @@ def check(client, root):
             gaps.append(abs(rough - FALLBACK))
         else:
             errors.append(abs(code / 65535 - rough))
-    oracle = relight_mae(truth, held["direction"], gain, held["image"],
-                         lambda normal, rough: specular(normal, held["direction"], rough))
-    control = relight_mae(truth, held["direction"], gain, held["image"],
-                          lambda normal, _rough: specular(normal, held["direction"], FALLBACK))
+    written = [(unit(tuple(2*c/65535 - 1 for c in normal)), packed[1] / 65535)
+               for normal, packed in zip(maps["normal"], maps["orm"], strict=True)]
+    oracle = relight_mae(written, held["direction"], gain, held["image"])
+    control = relight_mae([(n, FALLBACK) for n, _ in written], held["direction"], gain, held["image"])
     reported = result["specular_holdout"]["linear_rgb_mae"]
     assert min(gaps) > .3 and max(errors) < .01
-    assert reported < .005 and abs(reported - oracle) < .003 and control > .03 and reported * 8 < control
+    assert reported < .005 and abs(reported - oracle) < .00005 and control > .03 and reported * 8 < control
     flat = root / "flat.png"
     write_png(flat, N, N, [(128, 128, 128)] * (N * N), color_type=2)
     other, _ = client.tool("blinder_scan_surface", dict(
@@ -160,7 +161,7 @@ def check(client, root):
     assert Path(result["packed"]["path"]).read_bytes() == Path(other["packed"]["path"]).read_bytes()
     assert Path(result["roughness_observed"]).read_bytes() == Path(other["roughness_observed"]).read_bytes()
     assert other["specular_holdout"]["linear_rgb_mae"] > .2
-    print("Roughness max abs, held-out MAE, uniform .72 MAE:", max(errors), reported, control)
+    print("Roughness max abs, held-out MAE, decoded maps, uniform .72 MAE:", max(errors), reported, oracle, control)
 
 
 if __name__ == "__main__":

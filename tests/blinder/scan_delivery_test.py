@@ -180,21 +180,29 @@ def relight(godot, root):
     script = Path(__file__).resolve().parent / "consumers/scan_delivery.gd"
     run = subprocess.run(
         [godot, "--path", root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-         "--quit-after", "120", "--script", script, "--", root / "gltf_game/asset.glb"],
+         "--quit-after", "120", "--script", script, "--", root / "gltf_game/asset.glb",
+         root / "gloss-gltf_game/asset.glb"],
         capture_output=True, text=True, timeout=120,
         env={**os.environ, "LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe"})
     rows = [line for line in run.stdout.splitlines() if line.startswith("SCAN ")]
     assert run.returncode == 0 and len(rows) == 1 and "SCRIPT ERROR:" not in run.stderr, run.stdout + run.stderr
-    errors, controls = json.loads(rows[0][5:])
+    errors, controls, gloss = json.loads(rows[0][5:])
     print("Godot, four lights vs geometry (linear MAE), measured normals / flat:", errors, controls)
     assert len(errors) == len(controls) == 4 and max(errors) < .015
     assert sum(controls) > .04 and sum(errors) < sum(controls) / 4
+    assert len(gloss) == 3 and all(len(row) == 4 for row in gloss)
+    for side in (0, 2):
+        correct = [row[side] for row in gloss]
+        swapped = [row[side + 1] for row in gloss]
+        print("Godot, three lights, measured roughness vs intended / swapped:", correct, swapped)
+        assert max(correct) < .015 and sum(swapped) > .04 and sum(correct) < sum(swapped) / 4
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--godot")
+    parser.add_argument("--usd-python", action="append", default=[])
     args = parser.parse_args()
     client = McpClient(args.binary, "--no-python")
     try:
@@ -202,6 +210,14 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as tmp:
             check(client, Path(tmp))
             check_gloss(client, Path(tmp))
+            if args.usd_python:
+                root = Path(tmp)
+                moved = root / "new location" / "sample.usdz"
+                moved.parent.mkdir()
+                (root / "gloss-usd_arkit/asset.usdz").rename(moved)
+                for python in args.usd_python:
+                    subprocess.run([python, Path(__file__).parent / "consumers/scan_delivery.py",
+                                    moved, root / "gloss-tier/roughness.png"], check=True, timeout=60)
             if args.godot:
                 relight(args.godot, Path(tmp))
     finally:
