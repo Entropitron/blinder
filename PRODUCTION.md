@@ -1714,8 +1714,14 @@ merge. For example:
 
 This retains existing texture bindings and required flags. New layers are
 optional; design the core PBR fallback for engines that ignore them. Supply
-transmission with volume, and volume with dispersion. Inspect `materials`
-again after writing. A loader can expose factors without rendering them.
+transmission with volume, and volume with dispersion. `KHR_materials_diffuse_transmission`
+accepts `diffuseTransmissionFactor` and `diffuseTransmissionColorFactor`.
+Node edits also accept optional `KHR_node_visibility`, `KHR_node_selectability`,
+and `KHR_node_hoverability` boolean flags under `nodes[].extensions`, and
+top-level `xmp` appends a `KHR_xmp_json_ld` packet targeting `asset`, `scene`,
+`node`, `material`, or `mesh`. Use `blinder_export_asset` with
+`profile: "gltf_webp"` for `EXT_texture_webp` deliverables. Inspect `materials`
+or `nodes` again after writing. A loader can expose factors without rendering them.
 
 For example, include this field in a derivation to animate a node's local
 translation in glTF metres, without changing the other clips:

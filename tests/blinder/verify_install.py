@@ -49,6 +49,7 @@ def verify(archive):
             "courier_style_test.py:--installed", "courier_coat_test.py:--installed",
             "morph_clips_test.py", "bookshop_test.py:--installed",
             "leather_test.py:--require-native", "usd_subset_test.py", "gltf_texture_transform_test.py",
+            "gltf_extensions_test.py",
             "traffic_test.py:--installed", "usd_clips_test.py:--installed", "usd_deform_test.py",
             "usd_morph_test.py", "usd_morph_topology_test.py", "gale_test.py",
             "pixel_probe_test.py", "surface_anchor_test.py", "anchor_lock_test.py", "anchor_transfer_test.py",

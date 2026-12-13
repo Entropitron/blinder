@@ -80,4 +80,10 @@ assert.deepEqual(root.metadata.xmp, {
 });
 scene.dispose();
 engine.dispose();
+if (process.argv[3]) {
+  const webpBytes = new Uint8Array(await readFile(process.argv[3]));
+  const webpCheck = await validateBytes(webpBytes);
+  assert.equal(webpCheck.issues.numErrors, 0, JSON.stringify(webpCheck.issues.messages));
+  assert.equal(webpCheck.issues.truncated, false);
+}
 console.log('Babylon.js 9.39.0 loaded diffuse transmission, node flags, and XMP');
