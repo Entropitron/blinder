@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 35 suites outside
+checks the digest, unpacks to a path with spaces and runs 37 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -99,6 +99,12 @@ again. Rebuilding from the relocated kit matched the corrected van GLB
 and actor manifest byte for byte. The isolated traffic workflow compiles
 the layer without external readers.
 
+The frozen `e9db92dc` baseline passed the independent
+[Linux x64 build](https://github.com/Entropitron/blinder/actions/runs/49044940789/job/150859934498)
+and [clean-host check](https://github.com/Entropitron/blinder/actions/runs/49044940789/job/150866183546).
+Those results precede the USD streaming and morph tools and do not
+qualify a later candidate.
+
 The Linux x64 development archive at `e2729441` reused that native
 build and exposed 119 MCP tools, including composed USDZ packaging.
 The 215,993,921-byte archive
@@ -106,6 +112,13 @@ The 215,993,921-byte archive
 SHA-256) passed 147 local integration invocations after extraction and
 35 isolated install workflows. These counts include overlapping tests;
 neither run substitutes for an independent clean-host build.
+
+Repackaging the same native build at `ac86f5c7` with the USD morph
+compiler gave 120 MCP tools and a 216,001,013-byte archive
+(`a5d4e8d01b5df49e373340a4401c196ed2c88e0d01a2c5907eb6ac79c8fd81c5`,
+SHA-256). All 149 local integration invocations and 37 isolated install
+workflows passed. Both compact invocation and the production guide's
+direct MCP request generated the same Gale GLB byte for byte.
 
 ## 3. Reference and realtime fidelity
 
@@ -904,6 +917,30 @@ channels and color spaces inside the archive, and clip-backed positions
 at 1.625. Missing map and missing clip controls both prevented delivery.
 These tests do not certify Quick Look, arbitrary composition graphs
 or rendered material appearance.
+
+`usd_morph_test.py --consumers --godot <godot>` converts a clipped,
+textured USDZ grid in Z-up centimetres after hiding the original files.
+Three.js and Godot checked the resulting two-target GLB at 13 keys and
+12 midpoints. The test also checks texture bytes, packed channels,
+UVs, node extras, and rollback on insufficient targets, triangle budget
+failure or unapproved displacement loss. `usd_morph_topology_test.py`
+covers reflection, indexed face-varying seams and midpoint failures.
+
+In a separate two-second twill flag example (Gale), both OpenUSD readers
+matched the 1,225 points at 49 keys and 48 midpoints. An initial fit
+using principal directions gave a 16.09° normal error in Godot because
+the importer normalized individual targets. Choosing actual poses
+instead required nine targets for a 3° budget; eight failed. Three.js
+0.187.0 and Godot 4.8 both stayed below 0.0032 mm and 2.57° at the 97
+sample times. These comparisons use imported arrays and player weights,
+not rendered normals. Weights ranged from −0.7534 to 1.2450. Godot's
+Compatibility renderer on llvmpipe produced identical first and last
+frames. The player held the final pose after two seconds; enabling
+linear looping repeated the first midpoint after the seam.
+The GLB used 398,860 bytes for morph deltas, times and weights and
+4,162,810 bytes for embedded PNGs, out of 4,641,684 bytes total.
+Khronos validation reported no errors or warnings. The static `game:`
+fields survived; the GLB omits height displacement by explicit request.
 
 In a separate synthetic 128 × 128 wave cache with 192 samples, positions,
 velocities and extents, the isolated seek at time 48 loaded segment 4
