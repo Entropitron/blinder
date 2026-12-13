@@ -70,7 +70,7 @@ def _surface(obj, triangle, position, normal, bary):
     material = obj.material_slots[slot].material if slot < len(obj.material_slots) else None
     return {
         "object": obj.name, "id": obj.original.get(scene_ir._RUNTIME_ID),
-        "location": list(position), "normal": list(normal), "face": face.index,
+        "location": list(map(float, position)), "normal": list(map(float, normal)), "face": face.index,
         "vertices": list(triangle.vertices), "barycentric": bary.tolist(),
         "uv": uv, "uv_layer": uv_layer.name if uv_layer else None,
         "material": material.name if material else None, "material_slot": slot,

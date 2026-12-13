@@ -51,18 +51,44 @@ def check(client):
     repair, _ = client.tool("blinder_revise_materials", change)
     assert repair["objects"] == ["Front"] and repair["revision"] != result["revision"]
     assert probe(perspective)["revision"] == repair["revision"]
+    back = probe(ortho, direction=[0, 0, -1], targets=["Back"])["hits"][0]
+    anchors = [result["hits"][0]["anchor"], back["anchor"]]
+    live, _ = client.tool("blinder_track_anchors", {"anchors": anchors})
+    assert live["revision"] == repair["revision"]
+    assert [p["status"] for p in live["samples"][0]["points"]] == ["ok", "ok"]
     stale = client.call("tools/call", {"name": "blinder_revise_materials", "arguments": change})
     assert stale["result"]["isError"]
     for options in ({}, {"direction": [1, 0, 0]}):
         bad = client.call("tools/call", {"name": "blinder_probe_pixels",
                           "arguments": {"projection": ortho, "pixels": [[100, 100]], **options}})
         assert bad["result"]["isError"]
+    return spec, anchors
+
+
+def restart(client, spec, anchors):
+    client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+    points = client.tool("blinder_track_anchors", {"anchors": anchors})[0]["samples"][0]["points"]
+    assert points[0]["status"] == "ok" and math.dist(points[0]["normal"], [0, 0, 1]) < 1e-6
+    assert points[1]["status"] == "lost"  # Same name and connectivity, no runtime ID.
+    # Arbitrary edits can bypass the recipe's uniqueness constraints.
+    assert client.tool("blinder_run_python", {"code": (
+        "copy = blinder.data.objects['Front'].copy()\n"
+        "blinder.context.collection.objects.link(copy)"
+    )})[0]["ok"]
+    points = client.tool("blinder_track_anchors", {"anchors": anchors})[0]["samples"][0]["points"]
+    assert points[0]["status"] == "ambiguous"
 
 
 if __name__ == "__main__":
     client = McpClient(sys.argv[1], "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
-        check(client)
+        spec, anchors = check(client)
+    finally:
+        client.close()
+    client = McpClient(sys.argv[1])
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        restart(client, spec, anchors)
     finally:
         client.close()

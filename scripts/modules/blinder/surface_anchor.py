@@ -41,7 +41,7 @@ def _seek(scene, frame):
     return scene.frame_current + scene.frame_subframe
 
 
-def _point(obj, points, anchor):
+def _point(obj, transform, anchor):
     triangles = obj.data.loop_triangles
     index = anchor["triangle"]
     if index >= len(triangles):
@@ -50,7 +50,10 @@ def _point(obj, points, anchor):
     if (triangle.polygon_index != anchor["face"] or list(triangle.vertices) != anchor["vertices"]
             or list(triangle.loops) != anchor["loops"]):
         return {"status": "lost", "reason": "triangle corners changed"}
-    vertices = points[anchor["vertices"]]
+    # Read just three vertices for a pin, not a second copy of the entire
+    # deformed surface. Evaluate the world-space normal after nonuniform scale.
+    local = np.array([obj.data.vertices[i].co for i in anchor["vertices"]], dtype=float)
+    vertices = local @ transform[:3, :3].T + transform[:3, 3]
     a, b, c = vertices
     cross = np.cross(b - a, c - a)
     length = np.linalg.norm(cross)
@@ -84,12 +87,12 @@ def _resolve(anchors, scene_id):
             continue
         obj = candidates[0].evaluated_get(graph)
         topology = pixel_probe._topology(obj.data)
-        points, _ = pixel_probe._world_triangles(obj)
+        transform = np.asarray(obj.matrix_world, dtype=float)
         for i in indices:
             if anchors[i]["topology"] != topology:
                 results[i] = {"status": "lost", "reason": "evaluated topology changed"}
             else:
-                results[i] = _point(obj, points, anchors[i])
+                results[i] = _point(obj, transform, anchors[i])
     return results
 
 
