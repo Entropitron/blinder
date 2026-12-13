@@ -5,13 +5,19 @@
 """Exercise native point keys and conservative extents before and after segmentation."""
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import subprocess
 import tempfile
+import zipfile
+
 
 def fixture():
     mesh = {"path": "/Shot/Sheet", "type": "Mesh", "points": [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
-            "face_vertex_counts": [3], "face_vertex_indices": [0, 1, 2], "subdivision_scheme": "none"}
+            "face_vertex_counts": [3], "face_vertex_indices": [0, 1, 2], "subdivision_scheme": "none",
+            "primvars": [{"name": "st", "type": "texCoord2f", "interpolation": "vertex",
+                          "values": [[0, 0], [1, 0], [0, 1]]}]}
     cloud = {"path": "/Shot/Spray", "type": "Points", "points": [[0, 0, 0], [1, 0, 0]],
              "ids": [71, 93], "widths": [0.25, 0.5]}
     curve = {"path": "/Shot/Wire", "type": "BasisCurves", "curve_type": "cubic", "basis": "catmullRom",
@@ -53,6 +59,46 @@ def read_back(source, streamed):
                         assert attr.GetResolveInfo(time).GetSource() == Usd.ResolveInfoSourceValueClips
 
 
+def pack_finish(client, root, streamed):
+    maps = root / "maps"
+    finish = root / "looks" / "copper.usda"
+    surface, _ = client.tool("blinder_generate_surface", {
+        "preset": "brushed_metal", "resolution": 64, "output_dir": str(maps),
+    })
+    before = {f: f.read_bytes() for f in Path(streamed).parent.iterdir()}
+    client.tool("blinder_bind_usd_finish", {
+        "filepath": streamed, "output_layer": str(finish), "targets": ["/Shot/Sheet"],
+        "material_path": "/Shot/Looks/Copper", "pbr": surface["pbr"], "height_scale": .001,
+    })
+    assert all(f.read_bytes() == data for f, data in before.items())
+    output = root.parent / "pack"
+    request = {"filepath": str(finish), "output_dir": str(output)}
+
+    def refuse(reason):
+        result = client.call("tools/call", {"name": "blinder_package_usdz", "arguments": request})["result"]
+        assert result["isError"] and reason in result["content"][0]["text"], result
+        assert not list(output.parent.glob(".usdz-*"))
+
+    refuse("project_root")
+    request["project_root"] = str(root)
+    for missing in (maps / "normal.png", root / "clips/clip-0000.usdc"):
+        hidden = missing.rename(missing.with_suffix(".bak"))
+        refuse("Unresolved")
+        assert not output.exists()
+        hidden.rename(missing)
+    report, _ = client.tool("blinder_package_usdz", request)
+    assert report["members"] == 12 and not report["flattened"] and not report["runtime_sidecar"]
+    refuse("exists")
+    package = output.rename(root.parent / "moved package") / "asset.usdz"
+    assert hashlib.sha256(package.read_bytes()).hexdigest() == report["sha256"]
+    with zipfile.ZipFile(package) as archive:
+        assert archive.testzip() is None and len(archive.namelist()) == 12
+        assert all(item.compress_type == zipfile.ZIP_STORED for item in archive.infolist())
+    hashes = root.parent / "hashes.json"
+    hashes.write_text(json.dumps({p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in maps.glob("*.png")}))
+    return package, hashes
+
+
 def check(args, root):
     from agent_e2e_test import McpClient
 
@@ -81,11 +127,27 @@ def check(args, root):
         })
         mesh, cloud, wire = [a["samples"][0]["value"] for a in sample["attributes"]]
         assert mesh[1] == [1, 0, 1] and cloud[1] == [1.25, 0.25, 1.25] and wire[0][1] <= -0.3125
+        package, hashes = pack_finish(client, root, streamed)
     finally:
         client.close()
     if args.usd_python:
         code = "import sys, runpy; runpy.run_path(sys.argv[1])['read_back'](*sys.argv[2:])"
         subprocess.run([args.usd_python, "-c", code, __file__, source, streamed], check=True, timeout=60)
+    root.rename(root.with_name("unavailable at original paths"))
+    client = McpClient(args.binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        validation, _ = client.tool("blinder_validate_stage", {"filepath": str(package)})
+        assert validation["ok"], validation["issues"]
+        sample, _ = client.tool("blinder_sample_usd_attributes", {
+            "filepath": str(package), "paths": ["/Shot/Sheet.points"], "time_codes": [1.625],
+        })
+        assert sample["attributes"][0]["samples"][0]["value"] == mesh
+    finally:
+        client.close()
+    if args.usd_python:
+        reader = Path(__file__).parent / "consumers/usdz_finish.py"
+        subprocess.run([args.usd_python, reader, package, hashes], check=True, timeout=60)
 
 
 if __name__ == "__main__":
@@ -93,4 +155,6 @@ if __name__ == "__main__":
     parser.add_argument("binary")
     parser.add_argument("--usd-python")
     with tempfile.TemporaryDirectory() as temp:
-        check(parser.parse_args(), Path(temp))
+        project = Path(temp) / "source files"
+        project.mkdir()
+        check(parser.parse_args(), project)

@@ -147,10 +147,17 @@ def exercise(args, root):
         coat = compile_take(client, root, package, "coat", 7, 7)
         moved, _ = client.tool("blinder_verify_runtime", {"filepath": str(coat)})
         assert moved["ok"] and moved["metadata"] == original["metadata"]
+        result, _ = client.tool("blinder_package_usdz", {"filepath": str(coat), "output_dir": str(root / "pack")})
+        assert result["members"] == 10 and result["runtime_sidecar"] and not result["flattened"]
+        archive = (root / "pack").rename(root / "standalone") / "asset.usdz"
+        coat = coat.parent.rename(root / "loose") / "stage.usda"
+        verified, _ = client.tool("blinder_verify_runtime", {"filepath": str(archive)})
+        assert verified["ok"] and verified["metadata"] == original["metadata"]
+        assert result["sha256"] == verified["sha256"]
     finally:
         client.close()
     for reader in args.usd_python:
-        for test, src, moved in (("geometry", points, cache), ("skin", package, coat)):
+        for test, src, moved in (("geometry", points, cache), ("skin", package, coat), ("skin", package, archive)):
             subprocess.run([reader, HERE / f"consumers/usd_clip_{test}.py", root / "originals" / src.name, moved],
                            check=True, timeout=120)
 
