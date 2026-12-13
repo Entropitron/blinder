@@ -21,7 +21,8 @@ from reference_project_test import png
 # Shared point zero straddles a texel boundary in the first set. Five-place
 # rounding would change which texel is sampled, even on a 2x2 texture.
 PAINT = [[.499999, .25], [1.25, .25], [1.25, 1], [.500001, .25], [1.25, 1], [-.25, 1]]
-LIGHT = [[.05, .05], [.45, .05], [.45, .45], [.55, .55], [.95, .95], [.55, .95]]
+# Rotated 90 degrees: its tangent is +Y (−Z in glTF) instead of +X.
+LIGHT = [[.05, .95], [.05, .55], [.45, .55], [.55, .45], [.95, .05], [.95, .45]]
 LAYERS = [{"name": "Paint", "uvs": PAINT, "active": False, "active_render": True},
           {"name": "Lightmap", "uvs": LIGHT, "active": True, "active_render": False}]
 PANEL = {"name": "Panel", "kind": "mesh", "verts": [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]],
@@ -32,11 +33,12 @@ def pairs(values):
     return struct.pack("<12f", *(x for pair in values for x in pair))
 
 
-def check_glb(path, image):
+def check_glb(path, image, normal_set=0):
     doc, binary = parse_glb(path)
     primitive, = doc["meshes"][0]["primitives"]
     material = doc["materials"][primitive["material"]]
     assert material["emissiveTexture"]["texCoord"] == 1, material
+    assert material["normalTexture"].get("texCoord", 0) == normal_set, material
     info = material["pbrMetallicRoughness"]["baseColorTexture"]
     assert info.get("texCoord", 0) == 0, info
     texture = doc["textures"][info["index"]]
@@ -48,11 +50,13 @@ def check_glb(path, image):
         acc = doc["accessors"][index]
         view = doc["bufferViews"][acc["bufferView"]]
         start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
-        code = {5121: "B", 5123: "H", 5125: "I", 5126: "2f"}[acc["componentType"]]
+        code = {5121: "B", 5123: "H", 5125: "I", 5126: "4f" if acc["type"] == "VEC4" else "2f"}[acc["componentType"]]
         step = view.get("byteStride", struct.calcsize("<" + code))
         return [struct.unpack_from("<" + code, binary, start + i * step) for i in range(acc["count"])]
 
     corners = rows(primitive["indices"])
+    for tangent in rows(primitive["attributes"]["TANGENT"]):
+        assert (tangent[0] if not normal_set else -tangent[2]) > .9999, (normal_set, tangent)
     for index, source in enumerate((PAINT, LIGHT)):
         coords = rows(primitive["attributes"][f"TEXCOORD_{index}"])
         actual = [coords[i] for i, in corners]
@@ -111,9 +115,10 @@ def run(binary, root, readers):
     image = root / "stripe.png"
     png(image, lambda x, y: (255, 0, 0) if x < 32 else (0, 0, 255))
     glow = png(root / "glow.png", lambda x, y: (0, y * 4, 0))
+    normal = png(root / "normal.png", lambda x, y: (180, 128, 244))
 
     def request(obj):
-        pbr = {"base_color_image": str(image), "emission_image": glow, "emission_strength": 1,
+        pbr = {"base_color_image": str(image), "emission_image": glow, "emission_strength": 1, "normal_image": normal,
                "uv_bindings": {"base_color_image": "Paint", "emission_image": "Lightmap"}}
         return {"spec": {"schema_version": "1.0", "objects": [obj],
                          "materials": {"Stripe": {"pbr": pbr}}}, "clear": True}
@@ -138,7 +143,7 @@ def run(binary, root, readers):
                     reply = client.call("tools/call", {"name": "blinder_compile_scene",
                                                        "arguments": request(dict(PANEL, name="Bad", **change))})
                     assert reply["result"]["isError"], change
-                for patch, reason in (({"uv_bindings": {"normal_image": "Paint"}}, "corresponding image"),
+                for patch, reason in (({"uv_bindings": {"ao_image": "Paint"}}, "corresponding image"),
                                       ({"uv_bindings": {"base_color_image": "Missing"}}, "needs UV layer"),
                                       ({"opacity_image": str(image)}, "same UV layer")):
                     invalid = request(PANEL)
@@ -152,7 +157,9 @@ def run(binary, root, readers):
                 assert pairs(saved.pop("uvs")) == pairs(original["uvs"])
                 assert saved == {k: v for k, v in original.items() if k != "uvs"}
             path = root / f"panel{attempt}.glb"
-            client.tool("blinder_export_asset", {"filepath": str(path), "profile": "gltf_glb", "qa_enabled": False})
+            export_args = {"filepath": str(path), "profile": "gltf_glb", "qa_enabled": False,
+                           "options": {"export_tangents": True}}
+            client.tool("blinder_export_asset", export_args)
             check_glb(path, image)
             if attempt:
                 for profile, suffix in (("usd_ascii", "usda"), ("usd_standard", "usdc")):
@@ -174,6 +181,11 @@ def run(binary, root, readers):
                 client.tool("blinder_save_scene", {"filepath": str(frozen)})
                 assert {o["name"]: o["uv_layers"] for o in json.loads(frozen.read_text())["objects"]} == atlas
             else:
+                alternate = request(PANEL)
+                alternate["spec"]["materials"]["Stripe"]["pbr"]["uv_bindings"]["normal_image"] = "Lightmap"
+                client.tool("blinder_compile_scene", alternate)
+                client.tool("blinder_export_asset", export_args)
+                check_glb(path, image, normal_set=1)
                 frozen, atlas = check_atlas(client, root, request(PANEL)["spec"])
 
             # Unlike an untextured preview, this package exercises the UVs of
