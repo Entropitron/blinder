@@ -396,12 +396,14 @@ TOOLS = {
     ),
     "blinder_project_silhouette": Operation(
         "reconstruct.project_silhouette",
-        "Rasterize either live mesh targets or a static gltf_path (.gltf or .glb, TRIANGLES, up to 4M "
-        "triangles including instances) to a new silhouette PNG at [width,height]. File geometry is "
-        "converted from glTF Y-up to scene Z-up, without import. Use the same 3x4 projection "
+        "Rasterize live targets, static gltf_path (TRIANGLES), or usd_path (visible default/render polygon "
+        "meshes, optional usd_time_code, otherwise USD default values) to a new silhouette PNG at [width,height]. "
+        "File geometry is converted to Z-up metres without import, up to 4M triangles including instances. "
+        "Bake USD deformation to points and tessellate subdivisions first. Use the same 3x4 projection "
         "convention as visual_hull. Optional reference_path scores an unseen view without aligning it. "
         "All vertices must be in front of the camera. Ignores material transparency.",
-        {"targets": _NAMES, "gltf_path": _STRING, "projection": _VIEW["properties"]["projection"], "output": _STRING,
+        {"targets": _NAMES, "gltf_path": _STRING, "usd_path": _STRING, "usd_time_code": {"type": "number"},
+         "projection": _VIEW["properties"]["projection"], "output": _STRING,
          "resolution": {"type": "array", "items": _INT, "minItems": 2, "maxItems": 2},
          "reference_path": _STRING}, ("projection", "resolution", "output"),
     ),

@@ -172,8 +172,10 @@ def check(binary, root):
         assert reference["foreground_pixels"] > 20000
         fitted = silhouette(client, root, sonde.recipe(*size), "fitted", held,
                             reference["output"])
-        for profile in ("gltf_glb", "gltf_draco"):
-            client.tool("blinder_export_asset", {"filepath": str(root / f"{profile}.glb"),
+        deliveries = {"gltf_glb": "glb", "gltf_draco": "glb", "usd_ascii": "usda",
+                      "usd_standard": "usdc", "usd_arkit": "usdz"}
+        for profile, suffix in deliveries.items():
+            client.tool("blinder_export_asset", {"filepath": str(root / f"{profile}.{suffix}"),
                                                 "profile": profile, "qa_enabled": False})
         control = silhouette(client, root, sonde.recipe(), "control", held,
                              reference["output"])
@@ -187,9 +189,10 @@ def check(binary, root):
         assert control_iou < 0.95, control_iou
         # Keep the wrong-sized control live to catch accidentally scoring
         # working meshes instead of the geometry decoded from the file.
-        for profile in ("gltf_glb", "gltf_draco"):
+        for profile, suffix in deliveries.items():
+            source = "gltf_path" if suffix == "glb" else "usd_path"
             result, _ = client.tool("blinder_project_silhouette", {
-                "gltf_path": str(root / f"{profile}.glb"), "projection": held,
+                source: str(root / f"{profile}.{suffix}"), "projection": held,
                 "resolution": [RESOLUTION, RESOLUTION], "output": str(root / f"{profile}.png"),
                 "reference_path": reference["output"],
             })

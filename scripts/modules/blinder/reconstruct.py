@@ -102,8 +102,8 @@ def _raster_gltf(spans, filepath, projection):
 
 
 def project_silhouette(targets=None, projection=None, resolution=None, output=None, *,
-                       reference_path=None, gltf_path=None):
-    """Rasterize live meshes or a static delivery under the same reference camera."""
+                       reference_path=None, gltf_path=None, usd_path=None, usd_time_code=None):
+    """Rasterize live meshes or a delivery under the same reference camera."""
     from pathlib import Path
     from .textures import _write_png
 
@@ -116,11 +116,21 @@ def project_silhouette(targets=None, projection=None, resolution=None, output=No
     matrix = np.asarray(projection, dtype=float)
     if matrix.shape != (3, 4) or not np.isfinite(matrix).all() or np.linalg.matrix_rank(matrix) != 3:
         raise ValueError("Expected a full-rank 3x4 projection")
-    if (targets is None) == (gltf_path is None):
-        raise ValueError("Supply either targets or gltf_path")
+    if sum(value is not None for value in (targets, gltf_path, usd_path)) != 1:
+        raise ValueError("Supply exactly one of targets, gltf_path or usd_path")
+    if usd_time_code is not None and (usd_path is None or not np.isfinite(usd_time_code)):
+        raise ValueError("usd_time_code requires a USD file and a finite time code")
     spans = np.zeros((height, width + 1), dtype=np.int32)
     if gltf_path is not None:
         _raster_gltf(spans, gltf_path, matrix)
+    elif usd_path is not None:
+        from . import usd_projection
+        for points, faces, transform in usd_projection.draws(usd_path, usd_time_code):
+            uv, front = _project(points, matrix @ transform)
+            if not front.all() or not np.isfinite(uv).all():
+                raise ValueError("USD vertices on or behind the camera plane")
+            for start in range(0, len(faces), 65536):
+                _rasterize(spans, uv[faces[start:start + 65536]])
     else:
         _raster_live(spans, targets, matrix)
     mask = np.cumsum(spans[:, :-1], axis=1, dtype=np.int32) > 0
