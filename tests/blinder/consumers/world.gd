@@ -73,7 +73,34 @@ func check() -> void:
     # The dummy headless renderer does not store MultiMesh transforms.
     if args.size() > 4:
         await points(adapter, args[3], args.has("profile"), args.has("share"))
+    if args.has("primary"):
+        textured(adapter, args[3].get_base_dir().path_join("textured"))
     quit()
+
+
+func textured(adapter, directory: String) -> void:
+    # A disjoint replacement can use a verified mesh from the outgoing
+    # cell, but another world parent must pay for a separate import.
+    var steps = JSON.parse_string(FileAccess.get_file_as_string(directory.path_join("steps.json")))
+    var cells := Node3D.new()
+    var other := Node3D.new()
+    assert(adapter.apply_delta(cells, directory, steps[0], true, true))
+    var first: MultiMesh = cells.get_child(0).get_child(0).multimesh
+    var material: BaseMaterial3D = first.mesh.surface_get_material(0)
+    assert(material.albedo_texture)
+    assert(adapter.apply_delta(other, directory, steps[0], true, true))
+    assert(other.get_child(0).get_child(0).multimesh.mesh != first.mesh)
+    other.free()
+    assert(adapter.apply_delta(cells, directory, steps[1], true, true))
+    var second: MultiMesh = cells.get_child(0).get_child(0).multimesh
+    assert(first != second and first.mesh == second.mesh)
+    assert(second.mesh.surface_get_material(0).albedo_texture == material.albedo_texture)
+    assert(adapter.apply_delta(cells, directory, steps[2], true, true))
+    assert(cells.get_child(0).get_child(0).multimesh == second)
+    assert(adapter.apply_delta(cells, directory, steps[3], true, true))
+    assert(cells.get_child_count() == 0)
+    cells.free()
+    print("PASS: shared textured mesh across disjoint cells, isolated parents")
 
 
 func apply_step(adapter, cells, directory, step, share: bool) -> bool:
