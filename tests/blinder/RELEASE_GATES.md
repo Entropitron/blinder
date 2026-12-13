@@ -995,9 +995,17 @@ coverage, including independent fixtures for untested paths, remains open.
   versus the uncompressed ramp averaged 0.0626 (flipped: 0.4162).
   UASTC data with varying alpha, with and without Zstandard, matched
   the transcoder byte for byte and imported as Non-Color. Average error
-  versus the original data was 0.0196. These are single-mip fixtures.
-  A corrupt mandatory image failed import. BC7 was checked only for
-  block count, not pixel accuracy or rendering on hardware.
+  versus the original data was 0.0196. These pixel comparisons use
+  single-mip fixtures. A corrupt mandatory image failed import.
+  The same test compares MCP estimates with actual Basis WASM transcodes
+  for BC7 RGBA, ETC2 RGBA, ASTC 4×4 RGBA and RGBA8. A hand-packed UASTC
+  chain (12×8, 6×4, 3×2, 1×1) took 96+32+16+16 bytes in each block format
+  and 384+96+24+4 bytes in RGBA8. Nine damaged layouts failed the budget.
+  Two actors shared 160 bytes; moving between two cells using the same
+  64-byte static texture peaked at 224 bytes with world caching and 288
+  bytes with per-cell staging. No target left the peak unknown. These
+  checks do not measure driver allocations, mip filtering or compressed
+  pixel accuracy on hardware.
 - `gltf_core_test.py --consumers` hand-packs sparse interleaved positions
   and normalized colors and UVs. Khronos Validator accepted GLB, data URI
   and separate-buffer sources. Three.js 0.187.0 reported 16 positions
