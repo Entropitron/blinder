@@ -20,12 +20,6 @@ import tempfile
 
 from agent_e2e_test import McpClient
 
-HERE = Path(__file__).resolve().parent
-PACKAGED = Path(sys.argv[1]).resolve().parent / "agent-kit" if len(sys.argv) > 1 else None
-KIT = PACKAGED if PACKAGED and (PACKAGED / "sonde.py").is_file() else HERE.parents[1] / "scripts/blinder_agent_kit"
-sys.path.insert(0, str(KIT))
-import sonde
-
 TRUTH = (391, 251, 227)
 BASELINE_M = 0.363
 RESOLUTION = 1024
@@ -113,6 +107,12 @@ def silhouette(client, root, spec, stem, projection, reference=None):
 
 
 def check(binary, root):
+    kit = Path(binary).resolve().parent / "agent-kit"
+    if not (kit / "sonde.py").is_file():
+        kit = Path(__file__).resolve().parents[2] / "scripts/blinder_agent_kit"
+    sys.path.insert(0, str(kit))
+    import sonde
+
     points = fastener_centers(*TRUTH)
     # Near face only, plus one cap missing from frontB. Rear cameras never see
     # the front, and the held-out camera is not passed to the fitter.

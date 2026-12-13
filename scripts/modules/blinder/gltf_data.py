@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Blinder Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Read glTF 2.0 data without converting a scene, expanding whole meshes or trusting min/max."""
+"""Read glTF 2.0 streams without scene conversion or trusting accessor min/max."""
 
 import base64
 from contextlib import ExitStack, contextmanager
@@ -321,7 +321,8 @@ def triangle_chunks(asset, primitive, vertex_count):
         size = min(3 * 8192, count - start)
         if indices:
             values = indices.read(start, size, raw=True)
-            if values.max() >= vertex_count or values.max() == np.iinfo(indices.dtype).max:
+            maximum = values.max()
+            if maximum >= vertex_count or maximum == np.iinfo(indices.dtype).max:
                 raise ValueError("Triangle index out of range or reserved for primitive restart")
         else:
             values = np.arange(start, start + size)

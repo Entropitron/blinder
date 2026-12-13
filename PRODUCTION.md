@@ -645,6 +645,12 @@ Omit the option to keep transmission.
   requires six foreground votes, allows one background vote and ignores
   out-of-frame samples. `"surface":"nets"` rounds the voxel edges. Check
   topology and score withheld views after export with `blinder_project_silhouette`.
+  Pass `gltf_path` instead of `targets` to measure a delivered static GLB or
+  glTF while leaving the working scene alone. Use the same Z-up projection;
+  the tool converts the file's Y-up coordinates. It projects the default
+  scene's triangle lists (up to four million triangles including instances),
+  not material transparency, skins, animation or morphs. Optional geometry
+  codecs with ambiguous fallback geometry are refused.
   Silhouettes cannot recover hidden concavities or determine physical scale.
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
@@ -806,8 +812,9 @@ and `hlod.json`. Pass `world_dir`, the cell's 64-hex `key`, and a new
 (`usd_layout` `"points"`) with no `collision_boxes`. Stale, unbounded, and
 non-point cells are refused. Source meshes must be opaque untextured
 triangle lists with positions and normals. Material extensions, textures,
-morphs, Draco, unlit, specular-glossiness, and material variants are
-refused. Draws merge when every factor except base color matches; a
+morphs, unlit, specular-glossiness, and material variants are refused.
+Required Draco streams can supply indexed triangle positions and normals.
+Draws merge when every factor except base color matches; a
 differing base color is written to `COLOR_0`. Normals use the inverse
 transpose of the node and placement transform, and a negative determinant
 flips winding. Texture coordinates and tangents are not copied. The bake
@@ -1361,7 +1368,12 @@ displacement slot; keep the USD source and inspect `losses`.
 2. Pass `filepath` and `index` to `blinder_read_gltf_accessor`. Follow `next`
    as the next `start`. Each row is one element, even for scalars. Matrices
    are column-major. `raw: true` skips integer normalization. The reader
-   handles interleaved, sparse and meshopt data; use scene import for Draco.
+   handles interleaved, sparse, meshopt and Draco triangle data. If multiple
+   compressed primitives share an accessor descriptor, pass both `mesh`
+   and `primitive` indices from inspection. Each call decodes the compressed
+   mesh once per buffer view and converts only requested rows. The 256 MiB
+   data budget counts compressed Draco payloads and the declared sizes of
+   requested streams, not the decoder's internal working memory.
    External files must be inside the source directory.
 3. Use `blinder_derive_gltf` to write a **new sibling** with the same suffix.
    Pass `sha256` as `expected_sha256` and `resource_sha256` as
@@ -1648,8 +1660,8 @@ It returns positions, not normals, material displacement or rendered
 pixels. It doesn't simulate a player's limit on active morphs or joints.
 Request at most 1,024 rows, 256 times and 16,384 row-time pairs per call.
 For a large hierarchy or many animated channels, split the times or the
-selection further. Draco and GPU-instanced skins aren't supported by
-this path. Use the scene importer for Draco.
+selection further. Vertex probes automatically resolve the selected
+primitive's Draco stream. GPU-instanced skins aren't supported by this path.
 
 ### Instance repeated meshes
 

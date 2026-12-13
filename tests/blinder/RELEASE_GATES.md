@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 49 suites outside
+checks the digest, unpacks to a path with spaces and runs 52 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -202,6 +202,25 @@ four visible fasteners within 0.168 px. The camera matrices and alignment
 were supplied. The fitting error in this run is not a bound on accuracy
 from photos. `landmarks_test.py` exercises ambiguous matches, missing
 observations, scale uncertainty and near-parallel rays.
+
+`fit_occlusion_test.py` perturbs projected fastener coordinates by fixed
+subpixel offsets and removes one observation from five calibrated training
+views. With a supplied 363 mm baseline the largest fitted dimension error
+was 0.160 mm. In a sixth, higher view, median/max reprojection error for
+all eight known centers (including hidden points) was 0.328/0.487 px.
+With the unfitted control live, `blinder_project_silhouette` read the
+actual files. At 1024², silhouette IoU was 0.99895 for GLB and 0.99891
+for Draco, versus 0.88010 for the control. Median outline-extrema error
+was 1 px for both files. This tests calibrated fitting and compression,
+not automatic detection or recovery of unseen geometry from photographs.
+
+`draco_budget_test.py` checks two transformed panels: four visible
+triangles pass a limit of four but not three. An axis-aligned projection
+must cover exactly 200 pixels. The previous scan conversion left two
+holes where neighboring triangles traversed the same diagonal in opposite
+directions. Invalid layouts, counts and conflicting streams cannot certify
+the geometry. `world_hlod_test.py` bakes a required Draco prototype to one
+draw with 48 triangles and checks all 32 box corners and colors.
 
 `reference_lamp_test.py --consumers` uses three segmented Cycles renders
 and a measured flat target, withholding camera poses and focal length.
