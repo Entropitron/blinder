@@ -359,6 +359,63 @@ def Xform "Asset" {
     return archive, flexed
 
 
+def check_fields(client, root):
+    # Two overlapping strips with identical positions but opposite locks.
+    # Horizontal resistances 1,2,3,4 give an analytic weight ramp.
+    folder = root / "fields"
+    folder.mkdir()
+    source = folder / "strips.usda"
+    points = [(x, y, 0) for y in (0, 1) for x in (0, 1, 3, 6, 10)] * 2
+    corners = [i + d for start in (0, 10) for i in range(start, start + 4) for d in (0, 1, 6, 5)]
+    source.write_text(f"""#usda 1.0
+(
+    defaultPrim = "Rig"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+def Xform "Rig" {{
+    def Mesh "Strip" {{
+        uniform token subdivisionScheme = "none"
+        point3f[] points = {points}
+        int[] faceVertexCounts = {[4] * 8}
+        int[] faceVertexIndices = {corners}
+    }}
+}}
+""")
+    layer = folder / "weighted.usdc"
+    locks = [{"vertices": [0, 5, 14, 19], "weights": {"Left": 1}},
+             {"vertices": [4, 9, 10, 15], "weights": {"Right": 1}}]
+    binding = {"mesh_path": "/Rig/Strip", "weight_locks": locks, "max_influences": 2}
+    request = {"filepath": str(source), "output_layer": str(layer), "skeleton_path": "/Rig/Bones",
+               "joints": [{"joint": name, "translation": [x, 0, 0]} for name, x in (("Left", 0), ("Right", 10))],
+               "bindings": [binding]}
+    for fault in ({"weight_locks": [dict(locks[0], vertices=[0, 5])]}, {"weight_locks": locks * 2},
+                  {"rigid_joint": "Left"}, {"weight_locks": [dict(locks[1], vertices=[20])]}):
+        result = client.call("tools/call", {"name": "blinder_bind_usd_skin",
+                                           "arguments": dict(request, bindings=[dict(binding, **fault)])})["result"]
+        assert result["isError"] and not layer.exists(), result
+    client.tool("blinder_bind_usd_skin", request)
+    action = "/Rig/Bones/Raise"
+    take = folder / "raise.usda"
+    client.tool("blinder_edit_usd_motion", {
+        "filepath": str(layer), "output_layer": str(take), "time_range": [0, 1],
+        "new_takes": [{"skeleton_path": "/Rig/Bones", "animation_path": action}],
+        "edits": [{"animation_path": action, "joint": "Right", "time": 1, "translation": [10, 0, 1]}],
+    })
+    output = root / "fitted"
+    client.tool("blinder_package_usdz", {"filepath": str(take), "output_dir": str(output)})
+    archive = output.rename(root / "moved field") / "asset.usdz"
+    folder.rename(root / "fields-offline")
+    result = client.tool("blinder_sample_usd_vertices", {
+        "filepath": str(archive), "prim_path": "/Rig/Strip", "vertices": list(range(20)), "time_codes": [.5, 1],
+    })[0]
+    for time, pose in zip((.5, 1), result["positions"], strict=True):
+        for i, ((x, y, _), actual) in enumerate(zip(points, pose, strict=True)):
+            expected = x / 10 if i < 10 else 1 - x / 10
+            assert math.dist(actual, [x, y, time * expected]) < 1e-6, (i, actual)
+    return archive
+
+
 def exercise(args, root):
     client = McpClient(args.binary, "--no-python")
     (root / "moved").mkdir()
@@ -366,6 +423,7 @@ def exercise(args, root):
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         bound, flexed = check_binding(client, root)
+        fitted = check_fields(client, root)
         check_errors(client, root)
         points = root / "cache.usda"
         points.write_text(POINTS)
@@ -401,6 +459,7 @@ def exercise(args, root):
     finally:
         client.close()
     for reader in args.usd_python:
+        subprocess.run([reader, HERE / "consumers/harmonic_skin.py", fitted], check=True, timeout=60)
         subprocess.run([reader, HERE / "consumers/usd_bind.py", bound, flexed], check=True, timeout=60)
         subprocess.run([reader, HERE / "consumers/usd_motion.py", archive, edited], check=True, timeout=60)
         for test, src, moved in (("geometry", points, cache), ("skin", package, coat), ("skin", package, archive)):
