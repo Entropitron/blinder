@@ -1032,6 +1032,32 @@ second incoming cell and an out-of-order delta both left the prior
 residency intact. The camera kept all resident cells in view; these are
 submission checks, not measurements of bandwidth, latency or GPU memory.
 
+A Godot 4.8 Mobile submission run on a GeForce RTX 5070 (Vulkan
+1.4.357, driver 620.85.02) at `c506e2fe` checked all 3,072 transforms
+and the same seven draw and triangle counts. The single-cell image
+comparison measured 68.11 dB PSNR for 768 versus three draws at 9,216
+triangles. Separately, on Vulkan llvmpipe two warm-up frames gave
+15.21 dB. Allowing 24 frames for each pipeline gave 68.35 dB on retry.
+The 60 dB threshold is unchanged. This does not prove cold-start parity.
+
+To measure the route separately from the ordinary/instanced comparison:
+
+```sh
+python3 -S tests/blinder/world_playback_test.py /path/to/blinder \
+  --godot /path/to/godot --render --renderer mobile \
+  --device-report plaza.json --require-hardware
+```
+
+The report records adapter, engine, input hashes, the seven camera stops
+and synchronous `apply_delta_us` separately from the warm viewport CPU
+and GPU counters at 768 × 768. Each stop holds for 50 measured frames
+after 18 settling frames. Median deltas and engine buffer/texture byte
+deltas use the initial empty stop as baseline; the final empty stop is
+also measured. A missing counter is not zero work. `--require-hardware`
+rejects software devices and incomplete counters after writing the
+diagnostic report. These are fixed views with warmed filesystem caches,
+not end-to-end frame times, peak VRAM or an I/O throughput measurement.
+
 `world_path_test.py` checks the GLB and cell JSON byte counts against
 the published file sizes for both cache scopes and after eviction.
 `world_playback_test.py` moves between two disjoint cells containing the

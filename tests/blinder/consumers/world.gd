@@ -72,11 +72,11 @@ func check() -> void:
     print("PASS: two entrances, six meshes, eight static bodies, passage, unload and stale GLB")
     # The dummy headless renderer does not store MultiMesh transforms.
     if args.size() > 4:
-        await points(adapter, args[3])
+        await points(adapter, args[3], args.has("profile"))
     quit()
 
 
-func points(adapter, directory: String) -> void:
+func points(adapter, directory: String, profile: bool) -> void:
     var index = JSON.parse_string(FileAccess.get_file_as_string(directory.path_join("world.json")))
     var view := SubViewport.new()
     view.size = Vector2i(768, 768)
@@ -92,6 +92,10 @@ func points(adapter, directory: String) -> void:
     light.rotation_degrees = Vector3(-50, 25, 0)
     view.add_child(light)
     var checked := 0
+    var comparison := {}
+    # MeshInstance and MultiMesh use distinct pipelines. Wait for each
+    # before comparing their lighting, not only the first one drawn.
+    var settle := 2 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 24
     for entry in index.cells:
         var plain: Node3D = adapter.load_cell(directory, entry.key)
         var packed: Node3D = adapter.load_cell(directory, entry.key, true)
@@ -114,20 +118,23 @@ func points(adapter, directory: String) -> void:
         for parts in original.values():
             assert(parts.is_empty())
         if entry.coord == [0.0, 0.0]:
-            await RenderingServer.frame_post_draw
-            await RenderingServer.frame_post_draw
+            for frame in range(settle):
+                await RenderingServer.frame_post_draw
             var before := stats(view)
             var image := view.get_texture().get_image()
             plain.free()
             view.add_child(packed)
-            await RenderingServer.frame_post_draw
-            await RenderingServer.frame_post_draw
+            for frame in range(settle):
+                await RenderingServer.frame_post_draw
             var after := stats(view)
             var metrics := image.compute_image_metrics(view.get_texture().get_image(), false)
             print("GODOT ordinary / instanced (draws, triangles): ", before, " / ", after, " ", metrics)
             assert(before.y == after.y and before.y == 9216 and before.x == 768 and after.x == 3)
             # Godot reports channel differences in byte levels, not [0,1].
             assert(metrics.mean / 255.0 < .0001 and metrics.peak_snr > 60.0)
+            comparison = {"ordinary_draws": before.x, "instanced_draws": after.x,
+                          "triangles": after.y, "mean_rgb_error": metrics.mean / 255.0,
+                          "peak_snr_db": metrics.peak_snr if is_finite(metrics.peak_snr) else null}
         else:
             plain.free()
         packed.free()
@@ -138,6 +145,10 @@ func points(adapter, directory: String) -> void:
     view.add_child(cells)
     camera.size = 55.0
     var measured := []
+    var samples := []
+    var rid := view.get_viewport_rid()
+    if profile:
+        RenderingServer.viewport_set_measure_render_time(rid, true)
     for i in route.steps.size():
         var step: Dictionary = route.steps[i]
         if i == 3:
@@ -152,7 +163,9 @@ func points(adapter, directory: String) -> void:
             assert(cells.get_children() == before)
             # Two cells, but not the two required by the later transition.
             assert(not adapter.apply_delta(cells, directory, route.steps[5], true))
+        var started := Time.get_ticks_usec()
         assert(adapter.apply_delta(cells, directory, step, true))
+        var apply_us := Time.get_ticks_usec() - started
         var target := Vector3(route.path[i][0], 2, route.path[i][1])
         camera.look_at_from_position(target + Vector3(0, 38, 12), target)
         await RenderingServer.frame_post_draw
@@ -160,8 +173,35 @@ func points(adapter, directory: String) -> void:
         var count := stats(view)
         assert(count.x == step.draws and count.y == step.triangles)
         measured.append(count)
+        if profile:
+            # Let delayed GPU counters settle after the previous camera and
+            # collect steady samples separately from synchronous cell loading.
+            for frame in range(16):
+                await RenderingServer.frame_post_draw
+            var cpu := []
+            var gpu := []
+            for frame in range(50):
+                await RenderingServer.frame_post_draw
+                assert(stats(view) == count)
+                cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
+                gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+            samples.append({
+                "step": i, "cells": cells.get_child_count(), "draws": count.x, "triangles": count.y,
+                "apply_delta_us": apply_us, "target": route.path[i], "cpu_ms": cpu, "gpu_ms": gpu,
+                "buffer_bytes": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED),
+                "texture_bytes": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED),
+            })
     assert(cells.get_child_count() == 0)
     print("PASS: 7 route steps (draws, triangles): ", measured)
+    if profile:
+        var adapter_type := RenderingServer.get_video_adapter_type()
+        var gpu_types := [RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU]
+        print("WORLD_PROFILE " + JSON.stringify({
+            "device": RenderingServer.get_video_adapter_name(), "engine": Engine.get_version_info().string,
+            "vendor": RenderingServer.get_video_adapter_vendor(), "gpu_adapter": adapter_type in gpu_types,
+            "api": RenderingServer.get_video_adapter_api_version(), "renderer": RenderingServer.get_current_rendering_method(),
+            "viewport": [view.size.x, view.size.y], "steps": samples, "comparison": comparison,
+        }))
 
 
 func stats(view: SubViewport) -> Vector2i:
