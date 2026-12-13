@@ -138,6 +138,13 @@ def run(binary, root, readers):
                     reply = client.call("tools/call", {"name": "blinder_compile_scene",
                                                        "arguments": request(dict(PANEL, name="Bad", **change))})
                     assert reply["result"]["isError"], change
+                for patch, reason in (({"uv_bindings": {"normal_image": "Paint"}}, "corresponding image"),
+                                      ({"uv_bindings": {"base_color_image": "Missing"}}, "needs UV layer"),
+                                      ({"opacity_image": str(image)}, "same UV layer")):
+                    invalid = request(PANEL)
+                    invalid["spec"]["materials"]["Stripe"]["pbr"].update(patch)
+                    reply = client.call("tools/call", {"name": "blinder_compile_scene", "arguments": invalid})
+                    assert reply["result"].get("isError") and reason in str(reply), reply
             client.tool("blinder_save_scene", {"filepath": str(recipe)})
             panel, = json.loads(recipe.read_text())["objects"]
             assert panel["name"] == "Panel" and "uv_project" not in panel
