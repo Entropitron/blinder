@@ -601,7 +601,11 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "default": "AUTO",
             },
             "collection": {"type": "string", "description": "Optional collection name to place imported objects into."},
-            "options": {"type": "object", "description": "Optional format-specific Blinder importer kwargs."},
+            "options": {
+                "type": "object",
+                "description": "Format-specific importer options. glTF bone_heuristic: BLENDER (default), "
+                "TEMPERANCE (axis-aligned) or FORTUNE (aim at children; reports joint axes adjusted to preserve scale).",
+            },
             "generator": {
                 "type": "string",
                 "enum": ["direct3d"],

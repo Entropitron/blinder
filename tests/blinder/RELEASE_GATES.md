@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 44 suites outside
+checks the digest, unpacks to a path with spaces and runs 45 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -158,6 +158,15 @@ On the mobile Kestrel GLB, vertex probes across all four primitives and
 both clips matched Three.js within 0.000044 mm at six times per clip,
 including off-grid times. The guide's three-point Gale example was
 checked against the textured eight-target GLB with `--no-python`.
+
+The joint-scale archive (runtime `00130444`, same native build, 123 tools,
+216,018,779 bytes, SHA-256
+`12ffe19f52bfdd3de69c0507769040e758c666d0c0de16ea393f13766d996503`)
+passed 45 isolated workflows and the new independent scale comparison.
+Of 156 existing local integration invocations, 155 passed. The extra
+Godot Vulkan Mobile check on llvmpipe measured a `Reach0.png` linear RGB
+error of 0.05703 (limit 0.005). Repeating it alone measured 0.000046
+with identical game and mobile GLB hashes. This remains unresolved.
 
 ## 3. Reference and realtime fidelity
 
@@ -532,6 +541,7 @@ median increase. On Godot 4.8 llvmpipe, the increase was 0.04978 over
 shared or fresh caches passed all six image comparisons per pair (peak
 0.001496 or less). This detects the captured failure; it does not prove
 the underlying renderer problem is fixed or qualify a physical GPU.
+
 ## 4. Character and style
 
 Use an original courier with face, hair, clothing and a bag, then a quadruped
@@ -1058,6 +1068,18 @@ coverage, including independent fixtures for untested paths, remains open.
   The fixture deliberately triggers exactly two validator warnings:
   a non-root skinned mesh and its ignored local transform. Applying
   that transform or counting the shared parent twice fails the test.
+- `gltf_bone_scale_test.py --consumers` checks six vertices over 97
+  samples per case. On the previous `FORTUNE` importer, an off-axis
+  parent stretch missed by 1.039 m. With identical scale keys and
+  unequal cubic slopes, the peak was 355.34 mm on the parent and
+  115.45 mm on a leaf. Correcting just the joint whose axes mix
+  differently scaled components kept all nine cases below 0.00045 mm
+  in the scene, including static scale and a node-scale pointer.
+  The source probe and Three.js each stayed below 0.000081 mm on
+  the six core animated comparison files. Khronos Validator reported
+  no warnings or errors on those files. The pointer is checked in
+  Blinder only. Separate `--no-python` imports checked that only
+  `FORTUNE` reported the axis adjustment, naming the affected joint.
 - `gltf_materials_test.py --consumers` checks 11 physical extension groups
   in Three.js 0.187.0. It tests loaded factors, not rendered pixels or
   texture interpretation. Khronos Validator 2.0.0-dev.3.10 reported zero

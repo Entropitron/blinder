@@ -2026,10 +2026,9 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
                 "Decent all-around strategy. "
                 "A bone with one child has its tip placed on the local axis "
                 "closest to its child"),
-            ("FORTUNE", "Fortune (may look better, less accurate)",
-                "Might look better than Temperance, but also might have errors. "
-                "A bone with one child has its tip placed at its child's root. "
-                "Non-uniform scalings may get messed up though, so beware"),
+            ("FORTUNE", "Fortune (aim at children)",
+                "Aim toward the child bones. Use local axes for joints with "
+                "non-uniform scale so the imported skin follows the authored motion"),
         ),
         description="Heuristic for placing bones. Tries to make bones pretty",
         default="BLENDER",

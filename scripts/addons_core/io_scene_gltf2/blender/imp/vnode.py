@@ -537,6 +537,8 @@ def prettify_bones(gltf):
     """
     Prettify bone lengths/directions.
     """
+    scale_outputs = {}
+
     def visit(vnode_id, parent_rot=None):  # Depth-first walk
         vnode = gltf.vnodes[vnode_id]
         rot = None
@@ -545,12 +547,77 @@ def prettify_bones(gltf):
             vnode.bone_length = pick_bone_length(gltf, vnode_id)
             rot = pick_bone_rotation(gltf, vnode_id, parent_rot)
             if rot is not None:
+                if gltf.import_settings['bone_heuristic'] == 'FORTUNE':
+                    rot = scale_safe_rotation(gltf, vnode_id, rot, scale_outputs)
                 rotate_edit_bone(gltf, vnode_id, rot)
 
         for child in vnode.children:
             visit(child, parent_rot=rot)
 
     visit('root')
+
+
+def _scale_samplers(gltf, bone_id):
+    if not isinstance(bone_id, int) or not gltf.data.animations:
+        return
+    for anim_idx, channels in gltf.data.nodes[bone_id].animations.items():
+        animation = gltf.data.animations[anim_idx]
+        for index in channels:
+            channel = animation.channels[index]
+            target = channel.target
+            if target.path == 'pointer':
+                pointer = (target.extensions or {}).get('KHR_animation_pointer', {}).get('pointer')
+                if pointer != f'/nodes/{bone_id}/scale':
+                    continue
+            elif target.path != 'scale':
+                continue
+            yield animation.samplers[channel.sampler]
+
+
+def scale_safe_rotation(gltf, bone_id, rot, scale_outputs):
+    """Keep the proposed aim if local_rotation can preserve this joint's scale."""
+    vnode = gltf.vnodes[bone_id]
+    snapped = nearby_signed_perm_matrix(rot)
+    # A column of R may mix axes only if they scale identically, so that
+    # S R = R S' with S' the permuted diagonal from scale_rot_swap_matrix.
+    # Ignore float32 roundoff on exact quarter turns.
+    pairs = set()
+    for column, axis in zip(rot.to_matrix().col, snapped.col):
+        source = next(i for i, value in enumerate(axis) if value)
+        for i, value in enumerate(column):
+            if i != source and abs(value) > 1e-7:
+                pairs.add((min(i, source), max(i, source)))
+    if not pairs:
+        return rot
+
+    # Parent corrections cancel before the local TRS. Check inherited
+    # aims here, without changing a uniform parent or its other children.
+    scale = vnode.base_trs[2]
+    if all(scale[i] == scale[j] for i, j in pairs):
+        for sampler in _scale_samplers(gltf, bone_id):
+            cubic = sampler.interpolation == 'CUBICSPLINE'
+            key = (sampler.output, cubic)
+            if key not in scale_outputs:
+                values = BinaryData.decode_accessor(gltf, sampler.output)
+                # Even equal XYZ keys can diverge between keys. Only the
+                # first incoming and last outgoing derivatives are unused.
+                if cubic:
+                    values = values[1:-1]
+                # Match scale_gltf_to_blender's Y-up to Z-up permutation
+                # without copying or mutating the shared accessor.
+                x, y, z = values.T
+                axes = (x, z, y)
+                scale_outputs[key] = {
+                    (i, j) for i, j in ((0, 1), (1, 2), (0, 2)) if (axes[i] != axes[j]).any()
+                }
+            if not pairs.isdisjoint(scale_outputs[key]):
+                break
+        else:
+            return rot
+    gltf.log.warning(
+        f"FORTUNE bone '{vnode.name or vnode.default_name}' snapped to a signed permutation "
+        "to preserve non-uniform scale", popup=True)
+    return snapped.to_quaternion()
 
 
 MIN_BONE_LENGTH = 0.004  # too small and bones get deleted
@@ -608,7 +675,7 @@ def temperance(gltf, bone_id, parent_rot):
         if gltf.import_settings['bone_heuristic'] == 'TEMPERANCE':
             # Snap to the local axes; required for local_rotation to be
             # accurate when vnode has a non-uniform scaling.
-            # FORTUNE skips this, so it may look better, but may have errors.
+            # FORTUNE checks the proposed direction after inheritance.
             rot = nearby_signed_perm_matrix(rot).to_quaternion()
         return rot
 

@@ -101,6 +101,8 @@ CHECKS = (
           "read playback", {"gltf-validator": "validate", "three": "playback"}, feature="gltf.animation.sampler"),
     Check("gltf_vertex_skin", "GLB: node morph override before two-joint skinning with inverse binds and a moving parent",
           "read playback", {"gltf-validator": "validate", "three": "playback"}, feature="gltf.skin"),
+    Check("gltf_bone_scale", "GLB: off-axis parent and leaf scale, including anisotropic cubic slopes",
+          "read playback", {"gltf-validator": "validate", "three": "playback"}, feature="gltf.skin"),
     Check("meshopt", "EXT_meshopt_compression: native sphere, positions and triangle count",
           "read inspect create write", {}, feature="EXT_meshopt_compression"),
     Check("meshopt", "EXT_meshopt_compression: compare decoded sphere positions and indices with Three.js",
