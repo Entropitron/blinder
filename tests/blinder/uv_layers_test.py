@@ -57,11 +57,18 @@ def check_usd(path):
     for layer in LAYERS:
         attr = UsdGeom.PrimvarsAPI(mesh).GetPrimvar(layer["name"])
         assert attr.GetInterpolation() == "faceVarying"
+        indices = attr.GetIndices()
+        assert indices[0] != indices[3]
+        if layer["name"] == "Paint":
+            assert len(attr.Get()) == 5 and indices[2] == indices[4]
         assert pairs(attr.ComputeFlattened()) == pairs(layer["uvs"])
     print("OpenUSD", Usd.GetVersion(), "matched both UV sets")
 
 
 def run(binary, root, readers):
+    def request(obj):
+        return {"spec": {"schema_version": "1.0", "objects": [obj]}, "clear": True}
+
     recipe = root / "panel.blinder.json"
     for attempt in range(2):
         client = McpClient(binary, "--no-python")
@@ -70,9 +77,6 @@ def run(binary, root, readers):
             if attempt:
                 client.tool("blinder_load_scene", {"filepath": str(recipe)})
             else:
-                def request(obj):
-                    return {"spec": {"schema_version": "1.0", "objects": [obj]}, "clear": True}
-
                 client.tool("blinder_compile_scene", request(PANEL))
                 for change in ({"uvs": PAINT}, {"uv_project": "smart"},
                                {"uv_layers": [LAYERS[0], dict(LAYERS[1], name="Paint")]},
@@ -98,6 +102,13 @@ def run(binary, root, readers):
                                                         "options": {"rename_uvmaps": False}, "qa_enabled": False})
                     for reader in readers:
                         subprocess.run([reader, __file__, "--read", str(usd)], check=True, timeout=30)
+                for first, second in (("Paint", "st"), ("Paint map", "Paint_map")):
+                    layers = [dict(LAYERS[0], name=first), dict(LAYERS[1], name=second)]
+                    client.tool("blinder_compile_scene", request(dict(PANEL, uv_layers=layers)))
+                    args = {"filepath": str(root / "collision.usda"), "profile": "usd_ascii",
+                            "options": {"rename_uvmaps": second == "st"}, "qa_enabled": False}
+                    reply = client.call("tools/call", {"name": "blinder_export_asset", "arguments": args})
+                    assert reply["result"].get("isError") and "multiple UV maps" in str(reply), reply
         finally:
             client.close()
 
