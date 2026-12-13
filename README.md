@@ -105,7 +105,9 @@ rebuilds in a fresh process, run `python3 tests/blinder/handoff_test.py
   animation clocks and check their paths before publishing.
 - Edit [glTF documents](PRODUCTION.md#edit-gltf-without-a-scene-conversion)
   or [USD stages](PRODUCTION.md#author-native-usd-without-a-scene-conversion)
-  directly. Support varies by operation. Preserving an extension doesn't
+  directly. [Stream a USD animation](PRODUCTION.md#stream-a-usd-animation)
+  and seek specific attributes without listing every frame.
+  Support varies by operation. Preserving an extension doesn't
   mean Blinder can author it or that a particular engine can render it.
 
 ## Trusted automation
