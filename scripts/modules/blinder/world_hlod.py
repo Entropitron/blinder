@@ -83,8 +83,8 @@ def _triangles(asset, primitive, count):
         if count % 3:
             raise ValueError("Triangle list length is not a multiple of 3")
         return np.arange(count, dtype=np.uint32).reshape(-1, 3)
-    accessor = asset.accessor(primitive["indices"])
-    if accessor.kind != "SCALAR" or accessor.component not in {5121, 5123, 5125}:
+    accessor = asset.accessor(primitive["indices"], primitive)
+    if accessor.kind != "SCALAR" or accessor.normalized or accessor.component not in {5121, 5123, 5125}:
         raise ValueError("Triangle indices must be unsigned scalars")
     values = _rows(accessor, raw=True).ravel().astype(np.uint32)
     if len(values) % 3 or (len(values) and int(values.max()) >= count):

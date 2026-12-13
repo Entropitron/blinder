@@ -417,7 +417,7 @@ def _measure_file(path):
             if blocker:
                 raise _Unknown(blocker)
             for matrix, primitive, instances in _scene_draws(asset.doc):
-                positions = asset.accessor(primitive["attributes"]["POSITION"])
+                positions = asset.accessor(primitive["attributes"]["POSITION"], primitive)
                 if positions.kind != "VEC3":
                     raise _Unknown("unreadable")
                 if instances is not None:

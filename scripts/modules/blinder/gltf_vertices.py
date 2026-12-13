@@ -16,8 +16,8 @@ def _rows(stream, indices):
     return np.concatenate([stream.read(int(group[0]), len(group)) for group in groups])[order]
 
 
-def _positions(asset, index, vertices, count):
-    stream = asset.accessor(index)
+def _positions(asset, index, vertices, count, primitive=None):
+    stream = asset.accessor(index, primitive)
     quantized = "KHR_mesh_quantization" in asset.doc.get("extensionsRequired", [])
     if (stream.kind != "VEC3" or stream.count != count or
             not (stream.component == 5126 or quantized and stream.component in (5120, 5121, 5122, 5123))):
@@ -25,8 +25,9 @@ def _positions(asset, index, vertices, count):
     return _rows(stream, vertices).astype(float)
 
 
-def _influences(asset, skin, attributes, vertices, count):
+def _influences(asset, skin, primitive, vertices, count):
     """Collect every influence set, but retain matrices only for contributing joints."""
+    attributes = primitive["attributes"]
     names = {key for key in attributes if key.startswith(("JOINTS_", "WEIGHTS_"))}
     sets = len(names) // 2
     if not sets or names != {f"{key}_{i}" for i in range(sets) for key in ("JOINTS", "WEIGHTS")}:
@@ -35,8 +36,8 @@ def _influences(asset, skin, attributes, vertices, count):
         raise ValueError("Select fewer vertices for this many influence sets")
     joints, weights = [], []
     for i in range(sets):
-        ids = asset.accessor(attributes[f"JOINTS_{i}"])
-        values = asset.accessor(attributes[f"WEIGHTS_{i}"])
+        ids = asset.accessor(attributes[f"JOINTS_{i}"], primitive)
+        values = asset.accessor(attributes[f"WEIGHTS_{i}"], primitive)
         if (ids.kind != "VEC4" or ids.count != count or ids.normalized or ids.component not in (5121, 5123)
                 or values.kind != "VEC4" or values.count != count or not (
                     values.component == 5126 or values.normalized and values.component in (5121, 5123))):
@@ -136,7 +137,7 @@ def _world(doc, hierarchy, tracks, samples):
 
 
 def _morph(asset, mesh, prim, node, tracks, vertices, count, samples):
-    base = _positions(asset, prim["attributes"]["POSITION"], vertices, count)
+    base = _positions(asset, prim["attributes"]["POSITION"], vertices, count, prim)
     points = np.broadcast_to(base, (samples, *base.shape)).copy()
     targets = prim.get("targets", [])
     if len(targets) * max(len(vertices), samples) > 262144:
@@ -165,7 +166,7 @@ def sample(filepath, node, vertices, seconds, *, primitive=0, animation=None, in
         mesh = item(doc, "meshes", obj.get("mesh"))
         prim = item(mesh, "primitives", primitive)
         attrs = prim["attributes"]
-        count = asset.accessor(attrs["POSITION"]).count
+        count = asset.accessor(attrs["POSITION"], prim).count
         if min(vertices) < 0 or max(vertices) >= count:
             raise ValueError("Vertex outside POSITION accessor")
         copies = obj.get("extensions", {}).get(gltf_instances.EXTENSION)
@@ -175,7 +176,7 @@ def sample(filepath, node, vertices, seconds, *, primitive=0, animation=None, in
             raise ValueError("An instance index is required for GPU-instanced nodes only")
         if "skin" in obj:
             skin = item(doc, "skins", obj["skin"])
-            leaves, inverse, rows, slots, weights = _influences(asset, skin, attrs, vertices, count)
+            leaves, inverse, rows, slots, weights = _influences(asset, skin, prim, vertices, count)
             if len(rows) * samples > 262144:
                 raise ValueError("Select fewer samples for this many joint influences")
         else:

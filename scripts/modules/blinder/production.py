@@ -778,8 +778,10 @@ TOOLS = {
         "gltf_data.read_accessor",
         "Read up to 1024 elements (default 64) by accessor index, one array per element. Matrices are "
         "column-major. raw=true disables normalization. Local resources only. Native meshopt and Draco "
-        "triangle streams share a 256 MiB data budget per request. Draco decodes the mesh before paging.",
-        {"filepath": _STRING, "index": _INT, "start": _INT, "limit": _INT, "raw": _BOOL},
+        "triangle streams share a 256 MiB data budget per request. Draco decodes the mesh before paging. "
+        "Supply mesh and primitive indices to disambiguate shared Draco accessors.",
+        {"filepath": _STRING, "index": _INT, "start": _INT, "limit": _INT, "raw": _BOOL,
+         "mesh": _INDEX, "primitive": _INDEX},
         ("filepath", "index"), read_only=True,
     ),
     "blinder_sample_gltf": Operation(
