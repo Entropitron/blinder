@@ -31,6 +31,38 @@ def xyz(t):
     return [pos(i / (COLS - 1), j / (ROWS - 1)) for j in range(ROWS) for i in range(COLS)]
 
 
+def check_import(client, glb, samples):
+    # A neutral opening pose used to clamp later signed keys to [0, 1]
+    # on import. Check live, evaluated positions against the original cache.
+    client.tool("blinder_import_asset", {"filepath": str(glb)})
+    client.tool("blinder_animate", {"action": "set_frame", "frame": 0})
+    base = 8 * COLS + 10
+    face = [base, base + 1, base + COLS + 1]
+    rest = samples[0]["positions"]
+    pixels = [[sum(rest[v][k] for v in group) / len(group) for k in (0, 1)]
+              for group in (face, [0, COLS])]
+    view = {"projection": [[1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], "direction": [0, -1, 0],
+            "targets": ["Flag"], "pixels": pixels}
+    moving, pin = client.tool("blinder_probe_pixels", view)[0]["hits"]
+    assert moving["vertices"] == face and min(moving["barycentric"]) > .33
+    frames = [s["seconds"] * FPS for s in samples]
+    tracked, _ = client.tool("blinder_track_anchors", {
+        "anchors": [moving["anchor"], pin["anchor"]], "frames": frames,
+    })
+    peak = 0.
+    for sample, row in zip(samples, tracked["samples"], strict=True):
+        point, edge = row["points"]
+        # GLB Y-up metres become (x, -z, y) in the Z-up scene.
+        x, y, z = [sum(w * sample["positions"][i][axis] for w, i in zip(moving["barycentric"], face))
+                   for axis in range(3)]
+        peak = max(peak, math.dist(point["location"], [x, -z, y]))
+        assert math.dist(edge["location"], pin["location"]) < 1e-6
+    assert peak < .0005, peak
+    client.tool("blinder_animate", {"action": "set_frame", "frame": 12})
+    fresh = client.tool("blinder_probe_pixels", view)[0]["hits"][0]
+    assert math.dist(fresh["location"], tracked["samples"][24]["points"][0]["location"]) > .001
+
+
 def check(args, root):
     keys = [xyz(t / (KEYS - 1)) for t in range(KEYS)]
     assert keys[0] == keys[-1] and all(frame[::COLS] == keys[0][::COLS] for frame in keys)
@@ -54,6 +86,8 @@ def check(args, root):
         report, _ = client.tool("blinder_invoke", {"operation": "blinder_compile_usd_morph", "arguments": {
             "filepath": stage["path"], "prim_path": mesh["path"], "output_path": str(glb),
         }})
+        samples = expected_samples(triangles, [(t / FPS, points) for t, points in enumerate(keys)])
+        check_import(client, glb, samples)
     finally:
         client.close()
     assert report["samples"] == KEYS and report["vertices"] == COLS * ROWS
@@ -64,7 +98,6 @@ def check(args, root):
     assert report["normal_fit"] == "refitted" and low < 0 and high > 1
     doc, blob = read_glb(glb)
     assert doc["nodes"][0]["name"] == "Flag" and doc["nodes"][0]["extras"] == META
-    samples = expected_samples(triangles, [(t / FPS, points) for t, points in enumerate(keys)])
     check_motion(doc, blob, report, samples, .0005, 3, pinned=range(0, COLS * ROWS, COLS))
     run_consumers(args, glb, report, samples, .0005, 3)
 
