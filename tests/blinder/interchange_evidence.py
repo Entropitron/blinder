@@ -204,7 +204,7 @@ CHECKS = (
             "create write playback", {"usd-core": "playback"}, feature="usd." + schema)
       for schema in ("SkelRoot", "Skeleton", "SkelBindingAPI")),
     Check("usd_clips", "USDZ: sparse and dense offsets driven by one expression before skinning",
-          "create write playback", {}, feature="usd.BlendShape"),
+          "create write playback", {"usd-core": "playback"}, feature="usd.BlendShape"),
     *(Check("usd_deform", f"USD: fixed-count {kind} animation with sampled extent",
             "create write playback", {"usd-core": "playback"}, feature=f"usd.{kind}")
       for kind in ("Mesh", "Points", "BasisCurves")),

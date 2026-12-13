@@ -356,7 +356,7 @@ def Xform "Asset" {
             "filepath": str(flexed), "prim_path": mesh["mesh_path"], "vertices": vertices, "time_codes": [2],
         })[0]
         assert all(math.dist(a, b) < 1e-5 for a, b in zip(result["positions"][0], expected, strict=True)), result
-    return archive
+    return archive, flexed
 
 
 def exercise(args, root):
@@ -365,7 +365,7 @@ def exercise(args, root):
     (root / "originals").mkdir()
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
-        bound = check_binding(client, root)
+        bound, flexed = check_binding(client, root)
         check_errors(client, root)
         points = root / "cache.usda"
         points.write_text(POINTS)
@@ -401,7 +401,7 @@ def exercise(args, root):
     finally:
         client.close()
     for reader in args.usd_python:
-        subprocess.run([reader, HERE / "consumers/usd_bind.py", bound], check=True, timeout=60)
+        subprocess.run([reader, HERE / "consumers/usd_bind.py", bound, flexed], check=True, timeout=60)
         subprocess.run([reader, HERE / "consumers/usd_motion.py", archive, edited], check=True, timeout=60)
         for test, src, moved in (("geometry", points, cache), ("skin", package, coat), ("skin", package, archive)):
             subprocess.run([reader, HERE / f"consumers/usd_clip_{test}.py", root / "originals" / src.name, moved],
