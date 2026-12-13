@@ -123,7 +123,7 @@ def _clearance(actors, prototypes, horizon, world_dir):
     return hit, unmodeled
 
 
-def compile_actors(prototypes, instances, horizon_s, *, output_dir=None, world_dir=None, budgets=None):
+def compile_actors(prototypes, instances, horizon_s, *, output_dir=None, world_dir=None, budgets=None, basis_target=None):
     """Publish a content-addressed GLB per distinct asset, with an independent clock per instance."""
     target = Path(output_dir).absolute() if output_dir is not None else None
     if target and target.exists():
@@ -149,7 +149,7 @@ def compile_actors(prototypes, instances, horizon_s, *, output_dir=None, world_d
             raise ValueError(f"Stale actor GLB: {name}")
         duration, stride = _loop(source, spec["clip"])
         if digest not in assets:
-            assets[digest] = (source, world_path._measure(source))
+            assets[digest] = (source, world_path._measure(source, basis_target))
         definitions[name] = {"id": name, "file": digest + ".glb", "sha256": digest, "size": spec["size"],
                              "clip": spec["clip"], "translation_m_yup": stride, "duration_s": duration}
 
@@ -164,6 +164,8 @@ def compile_actors(prototypes, instances, horizon_s, *, output_dir=None, world_d
               "static_instances_without_boxes": unmodeled if world_dir else None, "horizon_s": horizon_s,
               "instances": len(actors), "prototypes": len(definitions), "glbs": len(assets),
               "estimates": metrics, "budget_errors": exceeded}
+    if basis_target:
+        result["basis_target"] = basis_target
     if not target or not result["ok"]:
         return result
 

@@ -612,6 +612,7 @@ TOOLS = {
         "for horizon_s against one another and optionally world_dir static proxies. No floor or mesh checks. "
         "Omit output_dir for preview. Conflicts or exceeded budgets block publication; inspect ok and first_hit.",
         {"output_dir": _STRING, "world_dir": _STRING, "horizon_s": {"type": "number", "exclusiveMinimum": 0},
+         "basis_target": _BASIS_TARGET,
          "prototypes": {"type": "array", "minItems": 1, "maxItems": 512, "items": {
              "type": "object", "additionalProperties": False, "required": ["id", "glb", "clip", "size"],
              "properties": {"id": _STRING, "glb": _STRING, "clip": _STRING, "size": _vector(3),
@@ -698,6 +699,7 @@ TOOLS = {
         {"world_dir": _STRING, "load_aabbs": {"type": "array", "minItems": 1, "maxItems": 256,
              "items": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2}},
          "batch_points": _BOOL, "cache_scope": {"type": "string", "enum": ["world", "cell"]},
+         "basis_target": _BASIS_TARGET,
          "actors": {"type": "object", "additionalProperties": False, "required": ["directory", "manifest_sha256"],
                     "properties": {"directory": _STRING, "manifest_sha256": _STRING}},
          "lod": {"type": "object", "additionalProperties": False,
