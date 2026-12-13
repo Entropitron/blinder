@@ -61,7 +61,7 @@ _SCALAR_TYPES = (
 )
 
 _EDIT_KEYS = {"prim_path", "metadata", "variant_selections", "attributes", "relationships", "xform",
-              "refresh_shape_extent"}
+              "refresh_shape_extent", "domain"}
 _METADATA_KEYS = {
     "active",
     "hidden",
@@ -314,7 +314,9 @@ def apply_sparse_overrides(
     into the root layer of ``filepath`` itself (still without flattening).
 
     Each edit targets one absolute prim path and may include ``metadata``,
-    ``variant_selections``, ``attributes``, ``relationships``, and ``xform``.
+    ``variant_selections``, ``attributes``, ``relationships``, ``xform``, and
+    ``domain`` (applied physics, media, UI, LOD, Hydra, RenderMan, semantics,
+    and profile schemas).
     Specs created in a new output layer are ``over`` specs. Variant selections
     switch an existing variant; they do not define variant contents. Attribute
     time samples authored here replace the weaker spline for that attribute
@@ -601,9 +603,16 @@ def _validate_edit_schema(edits: Sequence[Mapping[str, Any]]) -> None:
         _canonical_prim(edit.get("prim_path"), label=f"{label}.prim_path")
         if not isinstance(edit.get("refresh_shape_extent", False), bool):
             raise ValueError(f"{label}.refresh_shape_extent must be a boolean")
-        sections = ("metadata", "variant_selections", "attributes", "relationships", "xform", "refresh_shape_extent")
+        sections = ("metadata", "variant_selections", "attributes", "relationships", "xform",
+                    "refresh_shape_extent", "domain")
         if not any(edit.get(name) for name in sections):
-            raise ValueError(f"{label} must include metadata, variant_selections, attributes, relationships, or xform")
+            raise ValueError(
+                f"{label} must include metadata, variant_selections, attributes, relationships, xform, or domain"
+            )
+        if "domain" in edit:
+            from .usd_domain_schemas import parse_domain
+
+            parse_domain(edit["domain"])
         if "metadata" in edit:
             _validate_metadata(edit["metadata"], f"{label}.metadata")
         if "variant_selections" in edit:
@@ -919,6 +928,10 @@ def _author_edit(stage: Any, edit: Mapping[str, Any]) -> None:
         _author_relationship(prim, rel)
     if edit.get("xform"):
         _author_xform(prim, edit["xform"])
+    if edit.get("domain"):
+        from .usd_domain_schemas import apply_domain, parse_domain
+
+        apply_domain(prim, parse_domain(edit["domain"]))
 
 
 def _author_metadata(prim: Any, metadata: Mapping[str, Any]) -> None:
@@ -1175,10 +1188,14 @@ def _inspect_prim(
     else:
         record["xform"] = None
     from . import usd_geom_lux_shade
+    from .usd_domain_schemas import summarize_prim
 
     schemas = usd_geom_lux_shade.inspect_prim(prim)
     if schemas:
         record["schemas"] = schemas
+    summary = summarize_prim(prim)
+    if summary:
+        record["domain"] = summary
     return record
 
 
