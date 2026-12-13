@@ -6,6 +6,7 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -122,7 +123,21 @@ def check_errors(client, root):
         assert not output.exists() and not list(root.glob(".clips-*"))
 
 
-def check_payload(client, archive):
+def coat_poses(client, path, prefix, expected=None):
+    result, _ = client.tool("blinder_sample_usd_vertices", {
+        "filepath": str(path), "prim_path": prefix + "/SableCoat/CoatTail/CoatTail_Mesh",
+        "time_codes": [1 + i / 2 for i in range(97)], "vertices": list(range(38)),
+    })
+    poses = result["positions"]
+    assert len(poses) == 97 and abs(poses[0][0][2] - poses[36][0][2]) > .05
+    if expected is not None:
+        peak = max(math.dist(a, b) for frame, reference in zip(poses, expected, strict=True)
+                   for a, b in zip(frame, reference, strict=True))
+        assert peak < 1e-6, (path, peak)
+    return poses
+
+
+def check_payload(client, archive, expected):
     scene = archive.parent / "shot.usda"
     scene.write_text("""#usda 1.0
 (
@@ -147,6 +162,7 @@ def Xform "Shot" {
     frames = playback["attributes"][0]["samples"]
     assert all(f["source"] == "valueClips" for f in frames)
     assert frames[0]["value"] != frames[1]["value"]
+    coat_poses(client, nested, "/Shot/Courier", expected)
     hidden.rename(archive)
 
 
@@ -166,6 +182,7 @@ def exercise(args, root):
         scene.write_bytes(subprocess.check_output([sys.executable, kit, "--roll", "--coat"]))
         client.tool("blinder_load_scene", {"filepath": str(scene)})
         package = publish_usd(client, root / "usd")
+        expected = coat_poses(client, package, "/root")
         original, _ = client.tool("blinder_verify_runtime", {"filepath": str(package)})
         sidecar = Path(str(package) + ".runtime.json")
         data = json.loads(sidecar.read_bytes())
@@ -183,7 +200,9 @@ def exercise(args, root):
         verified, _ = client.tool("blinder_verify_runtime", {"filepath": str(archive)})
         assert verified["ok"] and verified["metadata"] == original["metadata"]
         assert result["sha256"] == verified["sha256"]
-        check_payload(client, archive)
+        coat_poses(client, coat, "/root", expected)
+        coat_poses(client, archive, "/root", expected)
+        check_payload(client, archive, expected)
     finally:
         client.close()
     for reader in args.usd_python:

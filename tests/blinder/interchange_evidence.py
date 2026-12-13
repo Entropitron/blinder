@@ -192,6 +192,8 @@ CHECKS = (
           "", {"usd-core": "playback"}, feature="usd.package"),
     Check("usd_clips", "USDZ: packaged value clips as a nested payload, unchanged inner bytes and sampled pelvis",
           "read create write preserve playback", {}, feature="usd.package"),
+    Check("usd_clips", "USDZ: 38 skinned points across 97 poses in loose, packaged and payload-mounted clips",
+          "read playback", {}, feature="usd.SkelRoot"),
     *(Check("usd_deform", f"USD: fixed-count {kind} animation with sampled extent",
             "create write playback", {"usd-core": "playback"}, feature=f"usd.{kind}")
       for kind in ("Mesh", "Points", "BasisCurves")),
