@@ -111,7 +111,7 @@ def check(client):
     near(hidden["location"], shifted(origin, dz=4))
     assert probe(client, PERSPECTIVE)[0]["frame"] == 1
 
-    # Same scene and node id survive a renamed recompile. A nameless mesh does not.
+    # Scene and node IDs survive a renamed recompile. A session-only anchor does not.
     compile_scene(client, scene("Facade", PANEL))
     client.tool("blinder_animate", {"action": "set_frame", "frame": 1})
     renamed, recreated = track(client, [front["anchor"], back["anchor"]])["samples"][0]["points"]
@@ -136,7 +136,8 @@ def check(client):
     assert ambiguous["status"] == "ambiguous" and ambiguous["reason"] == "duplicate runtime ID"
 
     bad = dict(front["anchor"], barycentric=[.2, .2, .2])
-    for arguments in ({"anchors": [bad]}, {"anchors": [front["anchor"]], "direction": [0, 0, -1]}):
+    for arguments in ({"anchors": [bad]}, {"anchors": [front["anchor"]], "direction": [0, 0, -1]},
+                      {"anchors": [front["anchor"]] * 9, "frames": list(range(512))}):
         reply = client.call("tools/call", {"name": "blinder_track_anchors", "arguments": arguments})
         assert reply["result"]["isError"], reply
 

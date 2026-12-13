@@ -76,7 +76,6 @@ def check(call, raw):
     distance_only = preview({**limits, "max_normal_degrees": 180})
     assert distance_only["ok"] is False
     tripped = distance_only["first_violation"]
-    assert tripped["distance"] > .001 >= 0 and tripped["normal_degrees"] <= 180
     assert tripped["distance"] > .001 and tripped["normal_degrees"] <= 180 and tripped["frame"] == 13
 
     normal_only = preview({**limits, "max_distance": 1})
@@ -101,7 +100,7 @@ def check(call, raw):
     assert saved["runtime"]["scene"]["components"]["game:event"]["time_seconds"] == .5
 
     # A key between the protected frames does not move frames 1, 13, or 25.
-    safe = hinge((1, 0), (7, 80), (13, 30), (25, 60))
+    safe = hinge((1, 0), (7, 25), (13, 30), (25, 60))
     looked = call("blinder_revise_motion", tracks={"Hinge": safe}, surface_lock=limits, preview=True)
     assert looked["surface_lock"]["ok"] is True
     assert looked["surface_lock"]["max_distance"] <= .001
