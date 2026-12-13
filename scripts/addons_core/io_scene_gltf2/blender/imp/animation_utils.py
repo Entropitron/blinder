@@ -49,7 +49,25 @@ def restore_animation_on_object(data, anim_name):
     data.animation_data.action = None
 
 
-def make_fcurve(action, slot, co, data_path, index=0, group_name='', interpolation=None):
+def _free_handles(co, tangents):
+    """Place each segment's bezier controls one third of the way across it.
+
+    Slopes are per frame. The first incoming slope and the last outgoing slope
+    are unused. A repeated time has zero width, so those handles stay on the keys.
+    """
+    left, right = co.copy(), co.copy()
+    for i in range(len(tangents) - 1):
+        third = (co[2 * i + 2] - co[2 * i]) / 3.0
+        out_slope = tangents[i][1]
+        in_slope = tangents[i + 1][0]
+        right[2 * i] = co[2 * i] + third
+        right[2 * i + 1] = co[2 * i + 1] + out_slope * third
+        left[2 * i + 2] = co[2 * i + 2] - third
+        left[2 * i + 3] = co[2 * i + 3] - in_slope * third
+    return left, right
+
+
+def make_fcurve(action, slot, co, data_path, index=0, group_name='', interpolation=None, tangents=None):
     import blinder
     channelbag = get_channelbag_for_slot(action, slot)
     try:
@@ -76,13 +94,21 @@ def make_fcurve(action, slot, co, data_path, index=0, group_name='', interpolati
     ipo = blinder.types.Keyframe.bl_rna.properties['interpolation'].enum_items[ipo].value
     fcurve.keyframe_points.foreach_set('interpolation', [ipo] * len(fcurve.keyframe_points))
 
-    # For CUBICSPLINE, also set the handle types to AUTO
-    if interpolation == 'CUBICSPLINE':
+    if tangents is not None:
+        free = blinder.types.Keyframe.bl_rna.properties['handle_left_type'].enum_items['FREE'].value
+        points = fcurve.keyframe_points
+        points.foreach_set('handle_left_type', [free] * len(points))
+        points.foreach_set('handle_right_type', [free] * len(points))
+        left, right = _free_handles(co, tangents)
+        points.foreach_set('handle_left', left)
+        points.foreach_set('handle_right', right)
+    elif interpolation == 'CUBICSPLINE':
+        # Callers that do not supply slopes keep automatic handles.
         ty = blinder.types.Keyframe.bl_rna.properties['handle_left_type'].enum_items['AUTO'].value
         fcurve.keyframe_points.foreach_set('handle_left_type', [ty] * len(fcurve.keyframe_points))
         fcurve.keyframe_points.foreach_set('handle_right_type', [ty] * len(fcurve.keyframe_points))
 
-    fcurve.update()  # force updating tangents (this may change when tangent will be managed)
+    fcurve.update()
 
     return fcurve
 
