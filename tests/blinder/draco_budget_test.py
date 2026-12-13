@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Measure compressed geometry, including repeated draws and unreadable controls."""
+
+import copy
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from agent_e2e_test import McpClient
+from gltf_basisu_test import parse_glb
+from gltf_core_test import glb, reject
+
+
+CODEC = "KHR_draco_mesh_compression"
+
+
+def check(binary, root):
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        source = root / "source.glb"
+        client.tool("blinder_compile_scene", {"clear": True, "spec": {"schema_version": "1.0", "objects": [
+            {"name": "Panel", "kind": "mesh", "verts": [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]],
+             "faces": [[0, 1, 2], [0, 2, 3]]},
+        ]}})
+        client.tool("blinder_export_asset", {"filepath": str(source), "profile": "gltf_draco", "qa_enabled": False})
+        doc, data = parse_glb(source)
+        assert CODEC in doc["extensionsRequired"]
+        prim = doc["meshes"][0]["primitives"][0]
+        position = prim["attributes"]["POSITION"]
+        doc["nodes"].append({"mesh": 0, "translation": [10, 0, 0]})
+        doc["scenes"][0]["nodes"].append(len(doc["nodes"]) - 1)
+        path = root / "pair.glb"
+        path.write_bytes(glb(doc, data))
+
+        def analyze(limit):
+            return client.tool("blinder_analyze_realtime", {
+                "filepath": str(path), "budgets": {"max_visible_triangles": limit},
+            })[0]
+
+        report = analyze(4)
+        assert report["ok"] and report["geometry"]["visible_triangles"] == 4, report
+        assert CODEC not in report["limits"]["undecoded"]
+        assert not analyze(3)["ok"]
+        optional = root / "optional.glb"
+        optional.write_bytes(glb(dict(doc, extensionsRequired=[]), data))
+        subprocess.run([binary, "--python-exit-code", "1", "--python-expr",
+                        "from blinder.world import _measure_file; "
+                        f"box = _measure_file({str(path)!r}); "
+                        "assert box['known'] and abs(box['max'][0]-11)<1e-5 and abs(box['min'][0])<1e-5, box; "
+                        f"assert _measure_file({str(optional)!r})['reason']=='compression'"], check=True)
+        for change in ({"count": 5}, {"type": "VEC2"}, {"count": 100000000}):
+            bad = copy.deepcopy(doc)
+            bad["accessors"][position].update(change)
+            path.write_bytes(glb(bad, data))
+            reject(client, "read_gltf_accessor", filepath=str(path), index=position)
+            failed = analyze(4)
+            assert failed["geometry"]["visible_triangles"] is None and not failed["ok"], failed
+            assert CODEC in failed["limits"]["undecoded"]
+        bad = copy.deepcopy(doc)
+        alias = bad["meshes"][0]["primitives"][0]
+        alias["attributes"]["NORMAL"] = position
+        alias["extensions"][CODEC]["attributes"]["NORMAL"] = 99
+        path.write_bytes(glb(bad, data))
+        reject(client, "read_gltf_accessor", filepath=str(path), index=position)
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        check(sys.argv[1], Path(tmp))
