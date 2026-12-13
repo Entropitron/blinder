@@ -165,14 +165,16 @@ def check_staging(client, root):
     assert size > 0
     world = str(root / "textured")
     client.tool("blinder_compile_world", {
-        "output_dir": world, "cell_size": 8,
+        "output_dir": world, "cell_size": 8, "point_instancing": True,
         "prototypes": {"arch": {"glb": glb, "usdz": str(root / "stone-usd_arkit/asset.usdz")}},
         "instances": [{"id": f"arch.{x}", "position": [x, 0, 0], "prototype": "arch"} for x in (0, 16)],
     })
-    request = {"world_dir": world, "load_aabbs": [[[x, 0, 0], [x, 1, 0]] for x in (0, 16, 16, 32)],
+    request = {"world_dir": world, "batch_points": True,
+               "load_aabbs": [[[x, 0, 0], [x, 1, 0]] for x in (0, 16, 16, 32)],
                "budgets": {"max_resident_bytes": size, "max_staging_bytes": size}}
     shared, _ = client.tool("blinder_analyze_world_path", request)
     assert shared["ok"] and shared["peak"]["staging_bytes"] == size
+    (root / "textured/steps.json").write_text(json.dumps(shared["steps"]))
     separate, _ = client.tool("blinder_analyze_world_path", {**request, "cache_scope": "cell"})
     assert [s["resident_bytes"] for s in separate["steps"]] == [size, size, size, 0]
     assert [s["staging_bytes"] for s in separate["steps"]] == [size, 2 * size, size, size]
@@ -551,23 +553,26 @@ if __name__ == "__main__":
             driver = ["--rendering-method", args.renderer, "--audio-driver", "Dummy"] if args.render else [
                 "--headless"]
 
-            def run(script, share=False):
+            def run(script, share=False, primary=False):
                 result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after",
                                          "900" if args.device_report else "100", "--script",
                                          here / "consumers/world.gd", "--", script, Path(tmp) / "doors", stale,
                                          Path(tmp) / "original", *(["render"] if args.render else []),
-                                         *(["profile"] if args.device_report else []), *(["share"] if share else [])],
+                                         *(["profile"] if args.device_report else []), *(["share"] if share else []),
+                                         *(["primary"] if primary and args.render else [])],
                                         text=True, capture_output=True, timeout=120 if args.device_report else 45)
                 assert not result.returncode and "ERROR:" not in result.stderr + result.stdout, result
                 assert "PASS: two entrances" in result.stdout, result
                 if args.render:
                     assert "GODOT ordinary" in result.stdout and "PASS: 3072" in result.stdout, result
                     assert "PASS: 7 route steps" in result.stdout, result
+                    if primary:
+                        assert "PASS: shared textured mesh" in result.stdout, result
                 print(result.stdout.partition("WORLD_PROFILE ")[0])
                 if args.device_report:
                     return device_profile(result.stdout, Path(tmp) / "original", args.renderer, script)
 
-            report = run(adapter, args.share_points)
+            report = run(adapter, args.share_points, primary=True)
             if args.device_report:
                 if args.compare_adapter:
                     baseline = run(args.compare_adapter.resolve())
