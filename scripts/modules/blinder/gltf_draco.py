@@ -11,6 +11,28 @@ import numpy as np
 from .gltf_data import _uint, item
 
 
+def visible_triangles(asset, primitive):
+    """Count indexed, non-degenerate triangles using the actual decoded coordinates."""
+    draco = primitive["extensions"]["KHR_draco_mesh_compression"]
+    if "indices" not in primitive or "POSITION" not in draco["attributes"]:
+        raise ValueError("Expected indexed Draco positions")
+    positions = asset.accessor(primitive["attributes"]["POSITION"])
+    indices = asset.accessor(primitive["indices"])
+    if positions.kind != "VEC3" or indices.count % 3:
+        raise ValueError("Invalid Draco triangle layout")
+    points = positions.read(0, positions.count)
+    visible = 0
+    # Bound the temporary cross products even for heavily indexed meshes.
+    for start in range(0, indices.count, 3 * 8192):
+        faces = indices.read(start, min(3 * 8192, indices.count - start)).reshape(-1, 3)
+        if faces.max() >= positions.count:
+            raise ValueError("Invalid Draco vertex index")
+        triangles = points[faces].astype(np.float64, copy=False)
+        a, b, c = triangles.transpose(1, 0, 2)
+        visible += int(np.count_nonzero(np.any(np.cross(b - a, c - a) != 0, axis=1)))
+    return visible
+
+
 @cache
 def _library():
     from io_scene_gltf2.blender.imp.draco_compression_extension import decoder_library

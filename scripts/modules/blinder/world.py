@@ -257,10 +257,8 @@ def _document_blocker(document):
     required = document.get("extensionsRequired") or []
     if not isinstance(required, list):
         return "unreadable"
-    if "KHR_draco_mesh_compression" in required:
-        return "compression"
     # A loader may choose a different, uncompressed fallback for an optional codec.
-    for codec in ("EXT_meshopt_compression", "KHR_meshopt_compression"):
+    for codec in ("EXT_meshopt_compression", "KHR_meshopt_compression", "KHR_draco_mesh_compression"):
         if codec in document.get("extensionsUsed", []) and codec not in required:
             return "compression"
     animations = document.get("animations") or []
@@ -290,7 +288,7 @@ def _scene_roots(document):
     return roots
 
 
-def _mesh_draws(meshes, index, world, instances):
+def _mesh_draws(meshes, index, world, instances, required):
     if not isinstance(index, int) or not 0 <= index < len(meshes):
         raise _Unknown("unreadable")
     mesh = meshes[index]
@@ -308,10 +306,13 @@ def _mesh_draws(meshes, index, world, instances):
         if primitive.get("targets"):
             raise _Unknown("morph")
         extensions = primitive.get("extensions") or {}
-        if isinstance(extensions, dict) and (
-            "KHR_draco_mesh_compression" in extensions or "EXT_meshopt_compression" in extensions
-        ):
+        if "EXT_meshopt_compression" in extensions or "KHR_meshopt_compression" in extensions:
             raise _Unknown("compression")
+        if "KHR_draco_mesh_compression" in extensions:
+            draco = extensions["KHR_draco_mesh_compression"]
+            if ("KHR_draco_mesh_compression" not in required or "indices" not in primitive
+                    or primitive.get("mode", 4) != 4 or "POSITION" not in draco.get("attributes", {})):
+                raise _Unknown("compression")
         attributes = primitive.get("attributes") or {}
         if not isinstance(attributes, dict) or "POSITION" not in attributes:
             continue
@@ -345,7 +346,7 @@ def _scene_draws(document):
                 raise _Unknown("instancing")
         world = parent @ _node_matrix(node)
         if "mesh" in node:
-            draws.extend(_mesh_draws(meshes, node["mesh"], world, instances))
+            draws.extend(_mesh_draws(meshes, node["mesh"], world, instances, document.get("extensionsRequired", [])))
         children = node.get("children") or []
         if not isinstance(children, list):
             raise _Unknown("unreadable")
