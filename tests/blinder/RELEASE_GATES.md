@@ -1052,7 +1052,7 @@ python3 -S tests/blinder/world_playback_test.py /path/to/blinder \
   --device-report plaza.json --require-hardware
 ```
 
-The report records adapter, engine, input hashes, the seven camera stops
+The report records adapter, script digest, engine, input hashes, the seven camera stops
 and synchronous `apply_delta_us` separately from the warm viewport CPU
 and GPU counters at 768 × 768. Each stop holds for 50 measured frames
 after 18 settling frames. Median deltas and engine buffer/texture byte
@@ -1061,6 +1061,14 @@ also measured. A missing counter is not zero work. `--require-hardware`
 rejects software devices and incomplete counters after writing the
 diagnostic report. These are fixed views with warmed filesystem caches,
 not end-to-end frame times, peak VRAM or an I/O throughput measurement.
+
+After the viewport pass, the same driver repeats the full route 20
+times. Each lap starts and ends with zero cells, advancing one rendered
+frame per stop. `warm_apply_us` contains the synchronous transition
+times in lap order, with the median and nearest-rank p95 alongside.
+This includes cell reads, digest checks, parsing, GLB generation, instance
+placement and tree changes but excludes the subsequent render wait.
+Compare adapters on the same renderer, machine and asset hashes.
 
 At `57f9e9be` Godot 4.8 Mobile on the same RTX 5070 returned all 350
 CPU and GPU samples. For 0, 1, 2, 4, 2, 1, 0 resident cells, median
@@ -1316,6 +1324,15 @@ Using that archive as a nested payload retained its bytes and animated
 the pelvis after the external payload was hidden. Direct MCP probes
 checked all 38 coat points at the same 97 times in the loose stage,
 standalone package and nested payload against the original (0.001 mm limit).
+
+`usd_clips_test.py` also edits the waist and blink at code 7 above
+the value clips. MCP measured a 20 mm lift at the key and 10 mm at the
+adjacent half-frames, with the rest of the coat trajectory unchanged.
+The rotations still resolved through clips. A missing segment, unknown
+token, duplicate key or invalid quaternion prevented publication.
+`fit_occlusion_test.py` switches a second rig to a new action initialized
+at rest, checking a reverse turn, nonuniform scale, translation and facial
+weight together against analytic points at five times.
 
 The deformation fixture also binds a six-map finish above the clips.
 Reading `st` opened the manifest and originally triggered a false
