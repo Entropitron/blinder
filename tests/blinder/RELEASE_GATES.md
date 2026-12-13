@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 38 suites outside
+checks the digest, unpacks to a path with spaces and runs 42 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -129,6 +129,15 @@ comparison failed as documented below. The full rerun passed all 150
 with the same archive and thresholds. Both runs passed Gale in all
 three players.
 
+The surface anchor package (`2d70a759`, same native build, 122 tools,
+216,010,220 bytes, SHA-256
+`54075024b31781923c9c5939eab35b8b66fa7c2cdbd597ba1f08e95588593e0d`)
+passed 42 isolated workflows and 152 of 153 local integrations. The
+additional Vulkan Mobile comparison failed again, then passed alone.
+The stricter exterior coat test also passed separately with the three
+independent readers and in the isolated suite. These are local results,
+not a clean-host qualification.
+
 ## 3. Reference and realtime fidelity
 
 Begin with [reconstruct_test.py](reconstruct_test.py). Hold back a camera
@@ -164,6 +173,37 @@ only the registration marks in a fourth capture. Mark RMS was 0.062 px.
 The lamp silhouette scored 0.99395 IoU with 1 px median extrema error
 against a separate render at that pose with the marks hidden. Neither
 the fourth lamp silhouette nor its extrinsics were used to fit the pose.
+
+### Surface identity and edit checks
+
+`pixel_probe_test.py` reopens a recipe in a second MCP process. Only
+the anchor with a runtime scene and node ID survives. A duplicate node
+ID is ambiguous. `surface_anchor_test.py` checks a rename, a change
+in connectivity with unchanged counts, an occluder moving away and a
+point moving behind the camera. This requires stable corner ordering;
+the topology hash does not detect reused IDs with identical connectivity.
+
+`drafting_lamp_test.py` follows a point on Kestrel's enamel casing
+against independent forward kinematics at 49 frames (1 µm threshold).
+A separate 97-sample check including half frames compared its position
+with the original local point transformed by the evaluated wrist matrix.
+The maximum difference was below 0.000060 mm. This second check exercises
+attachment, not the correctness of the wrist motion itself.
+
+`anchor_lock_test.py` changes the task lamp's hinge at frame 13 with
+both endpoints fixed. The protected point moved 49.16 mm and its normal
+turned 12.43°. Each limit independently flagged the preview. Applying the violating
+edit restored the original track and switch event. A different edit at
+an unprotected frame passed: this check does **not** bound a whole curve.
+
+`anchor_transfer_test.py` moved a point on the task lamp shade to a
+12-sided replacement. Peak gap was 1.271 mm or less and normal deviation
+under 1.853° across 49 half-frame samples. An inserted slip at frame 13
+passed an endpoints-only check and failed when the middle was included.
+Separate controls distinguish continuous shared edges from UV seams,
+material splits, competing sheets and reversed winding.
+
+### Reference projection
 
 `reference_project_test.py --godot <godot>` separates a UV chart's
 footprint from its observed half. Compositing keeps the authored fallback
@@ -407,6 +447,15 @@ A later parallel run of the Mobile check failed on `Reach0.png` with
 An isolated run of the same archive, with identical game and mobile GLB
 hashes, measured 0.000046 on that pose and at most 0.001496 across all
 six pairs. The warm-up is not proof of repeatability under load.
+Four more sequential pairs with fresh, separate Godot cache directories
+and four with one fresh cache per pair all matched within 0.001496.
+On the 122-tool archive, `Reach0.png` again exceeded the threshold
+(0.05703), then passed alone with the same two GLB hashes. In a preserved
+dark capture, approximating the frame as ambient plus specular (subtracting
+a zero-specular render from the lit frame and adding a light-off render
+in linear RGB) reduced foreground error from 0.05610 to 0.00121. This
+points to a missing direct diffuse contribution, not a proven root cause.
+Neither a passing rerun nor agreement between two dark frames is enough.
 
 ## 4. Character and style
 
@@ -416,6 +465,15 @@ bind matrices, socket attachments, facial morphs, deformation across LODs,
 two imported clips and loop continuity. Compare dynamic shaders and portable
 fallbacks with moving lights and cameras. Track palette drift and flicker;
 keep visual reviews separate from numeric validity.
+
+`courier_coat_test.py` also loads an experimental 44-triangle reduction
+of the 72-triangle tail alongside the original, each with its own rig.
+Four lining pins stayed within 2 mm through 49 walk samples, including
+a tip that moved over 40 mm. A point on the changed outer panel reached
+1.34 mm separation and failed the 1 mm gate. In a separate two-sided
+grid check, the worst of 110 interior hits reached 3.965 mm and the
+largest normal error was 6.183°. These measurements are not a bound on
+the entire coat. The published mobile fixture keeps the full coat.
 
 `morph_clips_test.py --consumers --usd-python <python>` verifies two shapes
 on a moving head, including a save/restart through Python-disabled MCP.
@@ -976,6 +1034,15 @@ No nonzero weights were dropped. Khronos reported no warnings or errors.
 The eight-target GLB used 354,564 bytes for animation and 4,596,808
 bytes overall. Babylon.js NullEngine exercises the manager and material
 weights, not the vertex shader or the device's attribute capacity.
+
+Reopening Gale in Blinder exposed a different failure: the importer
+used only the neutral first key for each shape's range. With the old
+importer, the moving point in `gale_test.py` drifted 16.15 mm. On the
+textured GLB, comparing all 1,225 evaluated positions against the source
+at 97 times, 87 samples exceeded 0.5 mm and peak error was 107.16 mm.
+Using every authored key to expand the range reduced the peak to
+0.00451 mm, with an exact final pose. This covers linear interpolation
+within the kernel's shape key limits, not arbitrary cubic extrema.
 
 For a pixel check, Godot 4.8 Compatibility on llvmpipe rendered the
 eight-target GLB and a static mesh rebuilt at each of 49 keys from
