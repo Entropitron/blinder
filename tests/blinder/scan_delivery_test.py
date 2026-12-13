@@ -124,6 +124,20 @@ def check_gloss(client, root):
         assert reply["result"]["isError"] and not Path(args["output_dir"]).exists()
     scan, _ = client.tool("blinder_scan_surface", dict(args, specular_views=lights))
     assert scan["roughness_coverage"] == 1
+    # The same signal plus an sRGB 30 background, summed in linear light
+    # and then re-encoded. Clip only the subtracted image in the first strip.
+    background = png(root / "background.png", lambda u, v: (255, 30, 30) if u < 8 else (30,) * 3)
+    combined = [(125, 39), (94, 45), (66, 58), (40, 53), (36, 57), (36, 62)]
+    pairs = []
+    for i, (left, right) in enumerate(combined):
+        image = png(root / f"combined{i}.png", lambda u, v: (left if u < 32 else right,) * 3)
+        pairs.append(dict(lights[i], image=image, diffuse_image=background))
+    paired, _ = client.tool("blinder_scan_surface", dict(args, specular_views=pairs, output_dir=str(root / "pair")))
+    assert paired["coverage"] == 1 and paired["roughness_coverage"] == 7 / 8
+    assert paired["options"]["specular_views"][0]["diffuse_sha256"] == hashlib.sha256(Path(background).read_bytes()).hexdigest()
+    for i, pixel in enumerate(read_png(paired["files"]["roughness"])[-1]):
+        expected = .55 if i % 64 < 8 else .32 if i % 64 < 32 else .72
+        assert abs(pixel[0] / 65535 - expected) < .01, (i, pixel, expected)
     tier, _ = client.tool("blinder_downsample_surface", {
         "output_dir": str(root / "gloss-tier"), "files": scan["files"], "depth": 8,
     })
