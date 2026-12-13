@@ -92,8 +92,10 @@ def __convert_keyframes(
 
     binary_data = gltf2_io_binary_data.BinaryData.from_list(times, gltf2_io_constants.ComponentType.Float)
     if export_settings['gltf_meshopt_compression']:
+        # Quantizing authored knot times can change the arc or even merge
+        # adjacent keys. Use lossless buffer compression, not the TIME filter.
         compressed_time, filter = MeshoptEncoder.encode_attribute(
-            'TIME', np.array(times, dtype=np.float32), 4, export_settings)
+            'KEYFRAME_TIME', np.array(times, dtype=np.float32), 4, export_settings)
         binary_data.set_extension(export_settings['gltf_meshopt_extension'], {
             'buffer': compressed_time,  # to be filled in later by the exporter, use data in placeholder for now
             'byteOffset': None,  # to be filled in later by the exporter
@@ -176,6 +178,23 @@ def __convert_keyframes(
     values = []
     render = blinder.context.scene.render
     fps = render.fps / render.fps_base
+    cubic_rotation = (not extra_mode and get_target_property_name(target_datapath) == 'rotation_quaternion'
+                      and keyframes[0].in_tangent is not None)
+    if cubic_rotation:
+        # A matrix round-trip can flip individual quaternion signs. Unlike
+        # SLERP, a cubic evaluates the signed components before normalizing.
+        basis = transform.to_quaternion()
+        rigid = transform.to_3x3().is_orthogonal and transform.to_3x3().determinant() > 0
+        correction = mathutils.Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
+
+        def rotate(q):
+            if need_rotation_correction:
+                q = q @ correction
+            q = basis @ q
+            if is_yup and bone_name is None:
+                q = gltf2_blender_math.swizzle_yup_rotation(q)
+            return q
+
     for keyframe in keyframes:
 
         if extra_mode is True:
@@ -186,6 +205,25 @@ def __convert_keyframes(
             if keyframe.out_tangent is not None:
                 keyframe_value = keyframe_value + keyframe.out_tangent
             values += keyframe_value
+            continue
+
+        if cubic_rotation:
+            # The handle carriers are key + one frame of slope. Only the
+            # key is a rotation; retain the full magnitude of each slope.
+            key = keyframe.value
+            value = rotate(key).normalized()
+            if not rigid:
+                # A scaled or sheared parent inverse cannot be represented
+                # by basis alone. Keep the existing key decomposition, but
+                # choose its sign consistently with the signed curve.
+                decomposed = gltf2_blender_math.transform_rotation(key.copy(), transform, need_rotation_correction)
+                if is_yup and bone_name is None:
+                    decomposed = gltf2_blender_math.swizzle_yup_rotation(decomposed)
+                value = -decomposed if decomposed.dot(value) < 0 else decomposed
+            incoming, outgoing = keyframe.quaternion_slopes()
+            values += gltf2_blender_math.mathutils_to_gltf(rotate(incoming))
+            values += gltf2_blender_math.mathutils_to_gltf(value)
+            values += gltf2_blender_math.mathutils_to_gltf(rotate(outgoing))
             continue
 
         # Transform the data and build gltf control points
@@ -244,39 +282,22 @@ def __convert_keyframes(
 
     if export_settings['gltf_meshopt_compression']:
 
-        compressed_type = {
-            'location': 'POSITION',
-            'rotation_quaternion': 'ROTATION',
-            'rotation_euler': 'ROTATION',
-            'scale': 'SCALE',
-        }.get(target_datapath, None)
+        target = (get_target_property_name(target_datapath)
+                  if target_datapath.startswith('pose.bones') else target_datapath)
+        compressed_type, byteStride = {
+            'location': ('POSITION', 12),
+            'rotation_quaternion': ('ROTATION', 8),
+            'rotation_euler': ('ROTATION', 8),
+            'scale': ('SCALE', 12),
+        }.get(target, (None, None))
 
-        if compressed_type is not None:
-            target = target_datapath
-
-        if compressed_type is None and target_datapath.startswith('key_blocks'):
-            compressed_type = 'SK_ANIM'
-
-        if compressed_type is None and target_datapath.startswith('pose.bones'):
-            compressed_type = {
-                'location': 'POSITION',
-                'rotation_quaternion': 'ROTATION',
-                'rotation_euler': 'ROTATION',
-                'scale': 'SCALE',
-            }.get(get_target_property_name(target_datapath), None)
-
-            if compressed_type is not None:
-                target = get_target_property_name(target_datapath)
-
-        byteStride = {
-            'location': 12,
-            'rotation_quaternion': 8,
-            'rotation_euler': 8,
-            'scale': 12,
-        }.get(target, None)
-
-        if compressed_type is not None and byteStride is None:
-            byteStride = 4  # SK_ANIM
+        if target_datapath.startswith('key_blocks'):
+            compressed_type, byteStride = 'SK_ANIM', 4
+        elif compressed_type == 'ROTATION' and keyframes[0].in_tangent is not None:
+            # QUATERNION assumes unit length and can change the sign. Cubic
+            # triples contain signed keys and arbitrary derivatives. Keep
+            # all four floats and apply only lossless buffer compression.
+            compressed_type, byteStride = 'CUBIC_ROTATION', 16
 
         if compressed_type is not None:
             num_components = gltf2_io_constants.DataType.num_elements(data_type)

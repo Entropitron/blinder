@@ -1457,6 +1457,30 @@ components. Check `reports` for morph ranges outside `[-10, 10]`:
 scene playback clips at these limits even if only the curve between keys
 exceeds them. Sampling the source file does not impose the slider limits.
 
+To re-export editable quaternion curves without baking every frame, use
+`blinder_export_asset` with these options on a compatible rig:
+
+```json
+{
+  "filepath": "/work/motion.glb",
+  "profile": "gltf_glb",
+  "options": {
+    "export_animation_mode": "ACTIONS",
+    "export_force_sampling": false,
+    "export_apply": false
+  }
+}
+```
+
+The exporter preserves the relative signs of cubic keys and transforms
+the slopes without normalizing them. A fitted spherical arc can come
+back as `CUBICSPLINE`. For `gltf_meshopt`, unsampled key times and cubic
+rotation triples use lossless buffer compression. Positions and other
+tracks can still be quantized. Compare world-space vertices between keys
+with `blinder_sample_gltf_vertices` on both files; node indices can change.
+Use sampled export for constraints or curves that require baking. A parent
+transform with shear cannot in general be reproduced by rotation alone.
+
 For a glTF rig, omit `options.bone_heuristic` for the default round-trip
 axes. To aim bones toward their children, call `blinder_import_asset`
 with, for example:
