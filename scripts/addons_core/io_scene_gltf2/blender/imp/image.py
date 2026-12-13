@@ -4,10 +4,12 @@
 
 import blinder
 import os
+import tempfile
 from os.path import dirname, join, basename
 
 from ...io.com.path import uri_to_path
 from ...io.imp.gltf2_io_binary import BinaryData
+from ...io.imp.gltf2_io_gltf import ImportError as GLTFImportError
 from ...io.imp.user_extensions import import_user_extensions
 from ...io.imp.gltf2_io_ktx import KtxDecoder
 
@@ -19,7 +21,7 @@ class BlenderImage():
         raise RuntimeError("%s should not be instantiated" % cls)
 
     @staticmethod
-    def create(gltf, img_idx, use_ktx_loader):
+    def create(gltf, img_idx, use_ktx_loader=None):
         """Image creation."""
         img = gltf.data.images[img_idx]
 
@@ -29,8 +31,12 @@ class BlenderImage():
 
         import_user_extensions('gather_import_image_before_hook', gltf, img)
 
-        if img.uri is not None and not img.uri.startswith('data:'):
-            blender_image = create_from_file(gltf, img_idx, use_ktx_loader)
+        if use_ktx_loader is None:  # Unused images have no texture slot.
+            use_ktx_loader = img.mime_type == 'image/ktx2' or (img.uri or '').lower().endswith('.ktx2')
+        if use_ktx_loader:
+            blender_image = _read_ktx_image(gltf, img_idx)
+        elif img.uri is not None and not img.uri.startswith('data:'):
+            blender_image = create_from_file(gltf, img_idx)
         else:
             blender_image = create_from_data(gltf, img_idx)
 
@@ -41,7 +47,7 @@ class BlenderImage():
         import_user_extensions('gather_import_image_after_hook', gltf, img, blender_image)
 
 
-def create_from_file(gltf, img_idx, use_ktx_loader):
+def create_from_file(gltf, img_idx):
     # Image stored in a file
 
     num_images = len(blinder.data.images)
@@ -50,7 +56,7 @@ def create_from_file(gltf, img_idx, use_ktx_loader):
 
     path = join(dirname(gltf.filename), uri_to_path(img.uri))
     path = os.path.abspath(path)
-    if blinder.data.is_saved and blinder.context.preferences.filepaths.use_relative_paths and use_ktx_loader is False:
+    if blinder.data.is_saved and blinder.context.preferences.filepaths.use_relative_paths:
         try:
             path = blinder.path.relpath(path)
         except Exception as _e:
@@ -61,15 +67,7 @@ def create_from_file(gltf, img_idx, use_ktx_loader):
 
     try:
 
-        if not use_ktx_loader:
-
-            blender_image = blinder.data.images.load(
-                path,
-                check_existing=True,
-            )
-
-        else:
-            blender_image = _read_ktx_image(gltf, path)
+        blender_image = blinder.data.images.load(path, check_existing=True)
 
         needs_pack = gltf.import_settings['import_pack_images']
         if needs_pack:
@@ -109,5 +107,25 @@ def _placeholder_image(name, path):
     return image
 
 
-def _read_ktx_image(gltf, path):
-    return KtxDecoder.read_file(gltf, path)
+def _read_ktx_image(gltf, img_idx):
+    img = gltf.data.images[img_idx]
+    try:
+        if img.uri is not None and not img.uri.startswith('data:'):
+            path = os.path.abspath(join(dirname(gltf.filename), uri_to_path(img.uri)))
+            image = KtxDecoder.read_file(gltf, path)
+            image.name = img.name or basename(path)
+        else:
+            # The native bridge consumes filenames; keep the staging path
+            # private and remove it even if transcoding fails.
+            data = BinaryData.get_image_data(gltf, img_idx)
+            if not data:
+                raise GLTFImportError("Empty KTX2 image")
+            with tempfile.TemporaryDirectory() as directory:
+                path = join(directory, 'image.ktx2')
+                with open(path, 'wb') as handle:
+                    handle.write(data)
+                image = KtxDecoder.read_file(gltf, path)
+            image.name = img.name or 'Image_%d' % img_idx
+        return image
+    except (OSError, GLTFImportError) as exc:
+        raise GLTFImportError(f"Cannot decode KHR_texture_basisu image {img_idx}: {exc}") from exc

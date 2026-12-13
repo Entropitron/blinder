@@ -204,31 +204,20 @@ def texture(
 
 
 def get_source(mh, pytexture):
-    src = pytexture.source
-    use_ktx_loader = False
-    try:
-        webp_src = pytexture.extensions['EXT_texture_webp']['source']
-    except Exception:
-        webp_src = None
-
-    try:
-        ktx_src = pytexture.extensions['KHR_texture_basisu']['source']
-        use_ktx_loader = True
-    except Exception:
-        ktx_src = None
-
-    if mh.gltf.import_settings['import_webp_texture']:
-        return webp_src, use_ktx_loader if webp_src is not None else (src, use_ktx_loader)
-    elif mh.gltf.import_settings['import_ktx_texture']:
-        return ktx_src, use_ktx_loader if ktx_src is not None else (src, use_ktx_loader)
-    else:
-        return (
-            src,
-            use_ktx_loader) if src is not None else (
-            webp_src,
-            use_ktx_loader) if webp_src is not None else (
-            ktx_src,
-            use_ktx_loader)
+    """Choose one image and its decoder, not the decoder of an unused alternative."""
+    extensions = pytexture.extensions or {}
+    webp = extensions.get('EXT_texture_webp', {}).get('source')
+    basis = extensions.get('KHR_texture_basisu', {}).get('source')
+    settings = mh.gltf.import_settings
+    if settings['import_webp_texture'] and webp is not None:
+        return webp, False
+    if settings['import_ktx_texture'] and basis is not None:
+        return basis, True
+    if pytexture.source is not None:
+        return pytexture.source, False
+    if webp is not None:
+        return webp, False
+    return basis, basis is not None
 
 
 def set_filtering(tex_img, pysampler):
