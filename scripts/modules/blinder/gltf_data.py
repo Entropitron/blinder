@@ -179,18 +179,28 @@ class Asset:
                     refs.append((primitive["indices"], None))
                 for index, attribute in refs:
                     _uint(index, "Draco accessor")
-                    binding = (view, attribute, primitive.get("mode", 4))
-                    if bindings.setdefault(index, binding) != binding:
+                    # Exporters may intern identical accessor descriptors even
+                    # when each primitive stores its rows in a different stream.
+                    binding = (view, attribute, _uint(primitive.get("mode", 4), "primitive mode"))
+                    if bindings.setdefault(index, {}).setdefault(id(primitive), binding) != binding:
                         raise ValueError(f"Conflicting Draco bindings for accessor {index}")
         return bindings
 
-    def accessor(self, index):
+    def accessor(self, index, primitive=None):
         _uint(index, "accessor")
         if self.draco is None:
             self.draco = self._draco_bindings()
-        if index not in self.accessors:
-            self.accessors[index] = Accessor(self, index)
-        return self.accessors[index]
+        choices = self.draco.get(index, {})
+        binding = choices.get(id(primitive))
+        if primitive is None and choices:
+            streams = set(choices.values())
+            if len(streams) != 1:
+                raise ValueError(f"Accessor {index} has multiple Draco streams; supply mesh and primitive")
+            binding, = streams
+        key = index, binding
+        if key not in self.accessors:
+            self.accessors[key] = Accessor(self, index, binding)
+        return self.accessors[key]
 
 
 class _Stream:
@@ -237,7 +247,7 @@ class _Stream:
 class Accessor:
     """Decode only the requested rows. Sparse indices are checked once per accessor."""
 
-    def __init__(self, asset, index):
+    def __init__(self, asset, index, draco_binding=None):
         spec = item(asset.doc, "accessors", index)
         self.kind = spec.get("type")
         self.component = spec.get("componentType")
@@ -251,10 +261,10 @@ class Accessor:
         shape = _SHAPES[self.kind]
         self.width = shape[0] * shape[1]
         self.base = None
-        if asset.draco and index in asset.draco:
+        if draco_binding is not None:
             from .gltf_draco import DracoStream
 
-            self.base = DracoStream(asset, self, asset.draco[index])
+            self.base = DracoStream(asset, self, draco_binding)
         elif "bufferView" in spec:
             self.base = _Stream(asset, spec, self.count, self.dtype, shape)
         elif "byteOffset" in spec:
@@ -297,13 +307,20 @@ class Accessor:
             yield self.read(start, min(step, self.count - start))
 
 
-def read_accessor(filepath, index, *, start=0, limit=64, raw=False):
+def read_accessor(filepath, index, *, start=0, limit=64, raw=False, mesh=None, primitive=None):
     """Return rows in file order. Matrix rows here are flattened column-major elements."""
     _uint(start, "start")
     if not 1 <= _uint(limit, "limit") <= 1024:
         raise ValueError("Read between 1 and 1024 elements at a time")
     with open_asset(filepath) as asset:
-        accessor = asset.accessor(index)
+        if (mesh is None) != (primitive is None):
+            raise ValueError("Supply both mesh and primitive or neither")
+        scope = None
+        if mesh is not None:
+            scope = item(item(asset.doc, "meshes", mesh), "primitives", primitive)
+            if index != scope.get("indices") and index not in scope["attributes"].values():
+                raise ValueError("Selected primitive does not reference this index or attribute accessor")
+        accessor = asset.accessor(index, scope)
         end = min(start + limit, accessor.count)
         values = accessor.read(start, end - start, raw=raw)
         return {

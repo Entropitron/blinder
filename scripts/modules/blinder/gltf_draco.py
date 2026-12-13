@@ -16,8 +16,8 @@ def visible_triangles(asset, primitive):
     draco = primitive["extensions"]["KHR_draco_mesh_compression"]
     if "indices" not in primitive or "POSITION" not in draco["attributes"]:
         raise ValueError("Expected indexed Draco positions")
-    positions = asset.accessor(primitive["attributes"]["POSITION"])
-    indices = asset.accessor(primitive["indices"])
+    positions = asset.accessor(primitive["attributes"]["POSITION"], primitive)
+    indices = asset.accessor(primitive["indices"], primitive)
     if positions.kind != "VEC3" or indices.count % 3:
         raise ValueError("Invalid Draco triangle layout")
     points = positions.read(0, positions.count)
