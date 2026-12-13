@@ -99,6 +99,14 @@ Discover geometry, UV, rig, glTF, and USD operations by keyword (`optimize`, `uv
 
 `blinder_create_stage` supports linear `BasisCurves` or `curve_type: "cubic"` with `basis` `bezier`, `bspline` or `catmullRom`. Split `points` by `curve_vertex_counts`. Use `widths_interpolation: "varying"` for segment boundaries. Pass `filepath`, `prim_path`, `curve_index`, optional `time_code` and up to 1,024 normalized `parameters` to `blinder_sample_usd_curve`. Intervals follow segments, not arc length. Points and tangents are in stage world space; widths are local diameters.
 
+For fixed-count `Mesh`, `Points` or `BasisCurves` motion keep default `points` and add ordered `point_samples` entries `{"time":1,"value":[[0,1,2],[1,2,3]]}` matching the point count. Omit explicit mesh normals. Blinder samples the local extent with the positions.
+
+To stream a self-contained animated layer with one default root, call `blinder_build_usd_clips` with `filepath`, a fresh `output_dir` and optional `samples_per_clip` (24 distinct time intervals by default). Move the whole directory and open `stage.usda`. Use `blinder_sample_usd_attributes` with `filepath`, absolute `paths` such as `["/Shot/Spray.points"]`, and `time_codes` for targeted seeks. Full timeline inspection can load every segment. Validate the moved stage separately.
+
+To deliver a composed USD stage as one file, use `blinder_package_usdz` with `filepath` (USD, USDA or USDC), a fresh `output_dir` and `project_root` covering all dependencies (defaults to the input's directory). It writes `asset.usdz` and returns its SHA-256. A verified source runtime sidecar is rebound to the archive. This is generic USDZ, not an ARKit conversion. Use trusted inputs: OpenUSD resolves files before checking what can be included.
+
+To play a smooth USD mesh point cache in a glTF engine, call `blinder_compile_usd_morph` with `filepath`, `prim_path` and a new `.glb` `output_path`. Set `max_targets`, `max_error_m` and `max_normal_degrees`. Check the reported maxima at keys and midpoints and test the actual engine's morph limits. Six-map finishes require `allow_displacement_loss: true` to omit displacement. Keep the original stage.
+
 `blinder_validate_stage` runs the installed OpenUSD validators on the composed stage. A USDZ publish can require those validators with `usd_checks`. A missing validator blocks delivery. `strict` also blocks warnings. That check does not certify player or Quick Look playback.
 
 `blinder_plan_delivery` and publication check that requested features are present. They do not guarantee identical playback. Draw and residency figures are not GPU measurements.

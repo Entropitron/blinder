@@ -22,6 +22,8 @@ The examples describe the development branch, not the older packaged release.
 - [Geometry, materials and runtime data](#geometry-materials-and-runtime-data)
 - [Stream a world](#stream-a-world)
 - [Author native USD without a scene conversion](#author-native-usd-without-a-scene-conversion)
+- [Stream a USD animation](#stream-a-usd-animation)
+- [Package a composed USD stage](#package-a-composed-usd-stage)
 - [Edit glTF without a scene conversion](#edit-gltf-without-a-scene-conversion)
 - [Publish a stylized mesh](#publish-a-stylized-mesh)
 - [Make a custom surface](#make-a-custom-surface)
@@ -991,9 +993,27 @@ Sizes are in local stage units, before transforms. Both emit along local
 −Z. To apply a color temperature, set `enable_color_temperature: true`
 and `color_temperature` in kelvin (1,000–10,000). See the
 [stage example](tests/blinder/usd_author_test.py) for indexed face-varying
-UVs, vertex colors, relationships and typed game attributes. Geometry is
-static; transforms and custom attributes can vary over time. Use
+UVs, vertex colors, relationships and typed game attributes. Transforms,
+custom attributes and point positions can vary over time. Use
 `blinder_override_stage` for edits to existing files.
+
+For a deforming `Mesh`, `Points` or `BasisCurves`, keep `points` as the
+default pose. Add ordered `point_samples` with a fixed number of points.
+For example, this prim moves two particles in opposite directions:
+
+```json
+{"path":"/Shot/Spray","type":"Points","ids":[71,93],"widths":[0.1,0.2],
+ "points":[[0,0,0],[1,0,0]],
+ "point_samples":[
+   {"time":-1.5,"value":[[0,0,0],[1,0,0]]},
+   {"time":0,"value":[[0,1,0],[1,-1,0]]},
+   {"time":3.25,"value":[[0,2,0],[1,-2,0]]}]}
+```
+
+Use stage time codes. Blinder includes the keys in the stage range
+and writes a local `extent` at each sample. A supplied extent must
+enclose the default and the entire motion. Widths, IDs, connectivity
+and primvars are static. Omit explicit mesh normals for deforming meshes.
 
 For cables, paths or hair guides, supply one `points` array and the
 number of controls per strand in `curve_vertex_counts`. For example:
@@ -1047,6 +1067,137 @@ and OpenGL tangent normals. Height is centered at 0.5. The binder converts
 overrides it in **stage units**, including zero to disable displacement.
 If neither is present the USD scale is zero. Keep the source and textures with
 the stronger layer: references are relative, not embedded.
+
+## Stream a USD animation
+
+Use `blinder_build_usd_clips` for a long point cache, rig or other
+time-sampled take. This is temporal paging of **one** animation, not a
+list of independently selectable game clips. For instance:
+
+```json
+{"filepath":"spray.usdc","output_dir":"spray-stream","samples_per_clip":24}
+```
+
+Open `spray-stream/stage.usda`. Move the directory as a unit. The root
+references `topology.usdc`, which keeps the original hierarchy, defaults,
+relationships and single keys. `manifest.usda` declares the animated
+properties so a reader need not scan the segments to discover them.
+`clip-*.usdc` stores the varying values. No dependency on the original
+file remains. Use a new output directory for each revision.
+
+If the source has a `.runtime.json` next to it, Blinder verifies it,
+compares the composed scene and node records, then writes a new
+`stage.usda.runtime.json`. A stale sidecar stops publication. The new
+sidecar hash covers `stage.usda` only, not the contents of every segment.
+
+`samples_per_clip` counts intervals on the sorted union of multi-key
+sample times, not seconds or display frames. Each segment also keeps
+the surrounding keys of every property for interpolation. There can be
+up to 4,096 segments. Sparse channels can gain composed sample times at
+the cuts and interpolation may differ by float rounding. This trades
+some additional storage for selective reads; it isn't compression.
+
+For a bounded seek use `blinder_sample_usd_attributes`:
+
+```json
+{"filepath":"spray-stream/stage.usda",
+ "paths":["/Shot/Spray.points","/Shot/Spray.ids"],
+ "time_codes":[1.625,0,-1.5],"max_array_items":2}
+```
+
+The result keeps request order. Each value reports its source, such as
+`valueClips` or `default`. `clip_layers` shows newly used layer identifiers,
+including the manifest. Interpolation can open neighboring segments.
+Request at most 128 paths and 128 times, with at most 2,048 path/time
+pairs. The requested array preview size (0–256, default 8) times the
+number of pairs must not exceed 32,768. Split larger reads across calls.
+`blinder_inspect_stage` enumerates sample times and can read the whole take.
+Use `blinder_validate_stage` before handoff: a successful isolated seek
+doesn't establish that all the other files exist.
+
+Supply one self-contained USD layer with a single root named by
+`defaultPrim` (a single-layer USDZ also works). Don't supply referenced
+assets, texture paths, sublayers, variants, existing clips, blocked keys
+or uniform multi-key attributes. Segment the animation first and compose
+materials and other layers over the result. A stronger default can hide
+a weaker animation.
+
+## Package a composed USD stage
+
+Call `blinder_package_usdz` on the strongest `.usd`, `.usda` or `.usdc`
+layer. For example, bind a finish above a value-clip stage, then package
+the look layer with the sibling `maps/` and `clips/` directories:
+
+```json
+{"filepath":"/work/shot/looks/copper.usda",
+ "project_root":"/work/shot","output_dir":"/work/publish/shot-01"}
+```
+
+Open `asset.usdz` in the new directory. Blinder follows USD dependencies,
+not everything under `project_root`. The root defaults to the input's
+parent. Use trusted local projects: OpenUSD resolves dependencies before
+Blinder checks their inclusion. This is not a filesystem sandbox.
+
+The archive keeps the layer structure; OpenUSD may rewrite paths and
+member names. Blinder reopens it and checks resolution inside the archive,
+the member list, uncompressed 64-byte alignment, non-layer file hashes
+and installed validators. Missing dependencies, files outside the project,
+failed checks or an existing destination stop publication. If the **input
+root** has a verified `.runtime.json`, the new sidecar covers the entire
+archive. Save the returned `sha256` separately.
+
+Use loose files for incremental editing and a generic USDZ for handoff.
+The [animated mesh test](tests/blinder/usd_deform_test.py) checks six
+texture maps and clip-backed positions after relocation. The
+[courier test](tests/blinder/usd_clips_test.py) also packages a nested
+USDZ payload. This tool neither converts to an ARKit profile nor certifies
+Quick Look playback. Use `blinder_publish_asset` for scene-based delivery.
+
+## Convert a USD point cache to an animated GLB
+
+For engines without a USD value-clip reader, give `blinder_compile_usd_morph`
+one animated mesh from a trusted USD, USDA, USDC or USDZ. For example:
+
+```json
+{
+  "filepath": "/work/gale.usdz",
+  "prim_path": "/Gale/Flag",
+  "output_path": "/work/flag.glb",
+  "max_targets": 12,
+  "max_error_m": 0.0005,
+  "max_normal_degrees": 3,
+  "budgets": {"max_triangles": 2500, "max_draws": 1, "max_textures": 3},
+  "allow_displacement_loss": true
+}
+```
+
+This creates a derivative, not a scene round trip. Blinder picks source
+poses as morph targets so that normalizing an individual target on
+import preserves its intended direction. One LINEAR weight track drives
+positions, smooth normals and, for textures, tangents. Weights can be
+negative or greater than one. Use a player that doesn't clamp them.
+Playback starts at the first point key, in seconds relative
+to it. Static ancestor transforms are baked into Y-up metres. The tool
+checks the encoded tracks against the composed USD at every point key
+and interval midpoint. It rejects an over-budget result or an existing
+output. The maxima are sampled errors, not continuous or GPU guarantees.
+Set `max_targets` from 1 to 32 (default 8). For large changes
+in surface angle between keys, sample the source motion more densely.
+
+Use 2–512 point keys, at most four million point-key pairs, a fixed
+triangle or quad mesh with `subdivisionScheme = "none"`, and no holes,
+authored normals, skinning, animated transforms or material subsets.
+Quads split on the first-to-third diagonal. Smooth normals are computed
+before splitting indexed `st` seams. The GLB carries static scalar
+`game:` attributes as **node extras**, not a new runtime registry.
+Other primvars, scene hierarchy and unrelated prims are outside this
+conversion. Supply either an unbound mesh or the six-map Preview Surface
+from `blinder_bind_usd_finish`. Base color, tangent normals and packed
+occlusion/roughness/metallic travel inside the GLB. Split mirrored UV
+charts first. The generated tangents follow the mesh's U direction;
+they are not a MikkTSpace bake. Check normal maps in the target engine:
+Three.js 0.187.0 does not apply tangent morphs. Core glTF has no
+displacement slot; keep the USD source and inspect `losses`.
 
 ## Edit glTF without a scene conversion
 

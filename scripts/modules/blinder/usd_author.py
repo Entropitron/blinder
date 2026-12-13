@@ -10,8 +10,15 @@ scene. Importing this module does not import pxr or blinder.
 
 ``PROPERTIES`` and ``REQUIRED`` are the MCP argument contract.
 
-Geometry, camera, and light values are single defaults. Time samples belong on
-xform ops and generic attributes. Basis curves default to linear. Cubic curves
+Camera and light values are single defaults. Time samples belong on xform
+ops and generic attributes. Mesh, Points and BasisCurves may also set
+``point_samples``: the same point count at unique, increasing, finite times.
+``points`` stays the required default. Those times join the inferred stage
+range, and each sample is a native time sample on ``points`` and ``extent``.
+Sample extents use the same width, radius and Catmull-Rom bounds as the
+default. An explicit extent must enclose every sample. Mesh normals are
+rejected together with point samples so a fixed normal array cannot go stale.
+Basis curves default to linear. Cubic curves
 take ``curve_type`` ``cubic`` and a ``basis`` of ``bezier``, ``bspline``, or
 ``catmullRom``, with ``wrap`` ``nonperiodic``, ``periodic`` or (for B-spline
 and Catmull-Rom) ``pinned``. ``basis_curve_segments``
@@ -112,6 +119,13 @@ _SAMPLE = {
     "properties": {"time": _NUMBER, "value": {}},
 }
 _SAMPLES = _list_schema(_SAMPLE)
+_POINT_SAMPLE = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["time", "value"],
+    "properties": {"time": _NUMBER, "value": _list_schema(_vec_schema(3))},
+}
+_POINT_SAMPLES = _list_schema(_POINT_SAMPLE)
 _XFORM_OP = {
     "type": "object",
     "additionalProperties": False,
@@ -183,6 +197,7 @@ _SUBSET = {
 _FAMILY = ("partition", "nonOverlapping")
 _MESH_EXTRA = {
     "points": _list_schema(_vec_schema(3)),
+    "point_samples": _POINT_SAMPLES,
     "face_vertex_counts": _list_schema({"type": "integer", "minimum": 3}),
     "face_vertex_indices": _list_schema({"type": "integer", "minimum": 0}, 3),
     "subsets": _list_schema(_SUBSET),
@@ -197,12 +212,14 @@ _MESH_EXTRA = {
 }
 _POINTS_EXTRA = {
     "points": _list_schema(_vec_schema(3)),
+    "point_samples": _POINT_SAMPLES,
     "widths": _list_schema(_NUMBER),
     "ids": _list_schema(_INT),
     "extent": _MESH_EXTRA["extent"],
 }
 _CURVE_EXTRA = {
     "points": _list_schema(_vec_schema(3), 2),
+    "point_samples": _POINT_SAMPLES,
     "curve_vertex_counts": _list_schema({"type": "integer", "minimum": 2}),
     "curve_type": {"type": "string", "enum": list(_CURVE_TYPES)},
     "basis": {"type": "string", "enum": list(_CURVE_VSTEP)},
@@ -285,7 +302,7 @@ PROPERTIES = {
     "prims": {
         "type": "array",
         "minItems": 1,
-        "description": "Parents before children. Time samples belong on xform_ops and attributes.",
+        "description": "Parents before children. Time samples belong on xform_ops, attributes, and point_samples.",
         "items": {"oneOf": [_prim_schema(name) for name in PRIM_TYPES]},
     },
     "default_prim": {**_STRING, "description": "Absolute prim path defined in prims."},
@@ -436,19 +453,19 @@ def _validate_prim(prim: Any, seen: set[str]) -> dict[str, Any]:
         "xform_ops": _xform_ops(prim.get("xform_ops"), times),
         "relationships": _relationships(prim.get("relationships")),
         "attributes": _attributes(prim.get("attributes"), times),
-        "data": _payload(kind, prim),
+        "data": _payload(kind, prim, times),
         "times": times,
     }
     return item
 
 
-def _payload(kind: str, prim: dict[str, Any]) -> dict[str, Any]:
+def _payload(kind: str, prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
     if kind == "Mesh":
-        return _mesh_payload(prim)
+        return _mesh_payload(prim, times)
     if kind == "Points":
-        return _points_payload(prim)
+        return _points_payload(prim, times)
     if kind == "BasisCurves":
-        return _curve_payload(prim)
+        return _curve_payload(prim, times)
     if kind == "Camera":
         return _camera_payload(prim)
     if kind in _LIGHTS:
@@ -456,7 +473,7 @@ def _payload(kind: str, prim: dict[str, Any]) -> dict[str, Any]:
     return {}
 
 
-def _mesh_payload(prim: dict[str, Any]) -> dict[str, Any]:
+def _mesh_payload(prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
     points = _points(prim["points"], "points")
     counts = [_int(value, "face_vertex_counts", 3) for value in _list(prim["face_vertex_counts"], "face_vertex_counts")]
     indices = [_int(value, "face_vertex_indices", 0) for value in _list(prim["face_vertex_indices"], "face_vertex_indices")]
@@ -472,6 +489,8 @@ def _mesh_payload(prim: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("degenerate face")
     normals = None
     interpolation = prim.get("normals_interpolation")
+    if "point_samples" in prim and "normals" in prim:
+        raise ValueError("point animation cannot include normals")
     if interpolation is not None and "normals" not in prim:
         raise ValueError("normals_interpolation requires normals")
     if "normals" in prim:
@@ -490,8 +509,8 @@ def _mesh_payload(prim: dict[str, Any]) -> dict[str, Any]:
         "double_sided": _optional_bool(prim, "double_sided"),
         "normals": normals,
         "normals_interpolation": interpolation,
-        "extent": _extent(prim, points),
         "primvars": _primvars(prim.get("primvars"), len(counts), len(points), len(indices)),
+        **_point_motion(prim, points, times),
         **_subsets(prim, len(counts)),
     }
 
@@ -553,7 +572,7 @@ def _mesh_elements(interpolation: str, faces: int, points: int, corners: int) ->
     return {"constant": 1, "uniform": faces, "vertex": points, "faceVarying": corners}[interpolation]
 
 
-def _points_payload(prim: dict[str, Any]) -> dict[str, Any]:
+def _points_payload(prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
     points = _points(prim["points"], "points")
     ids = None
     if "ids" in prim:
@@ -562,7 +581,12 @@ def _points_payload(prim: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("ids must have one value per point")
         if len(set(ids)) != len(ids):
             raise ValueError("ids must be unique")
-    return {"points": points, "widths": _widths(prim.get("widths"), len(points), None), "ids": ids, "extent": _extent(prim, points)}
+    return {
+        "points": points,
+        "widths": _widths(prim.get("widths"), len(points), None),
+        "ids": ids,
+        **_point_motion(prim, points, times),
+    }
 
 
 def basis_curve_segments(
@@ -623,7 +647,7 @@ def varying_sizes(segments: list[int], curve_type: str, wrap: str) -> tuple[int,
     return (total, total + len(segments)) if curve_type == "linear" else (total,)
 
 
-def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
+def _curve_payload(prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
     curve_type = prim.get("curve_type", "linear")
     if curve_type == "linear" and "basis" in prim:
         raise ValueError("basis is only valid for cubic curves")
@@ -639,13 +663,15 @@ def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
     widths = _widths(prim.get("widths"), len(points), len(counts),
                      interpolation=prim.get("widths_interpolation"),
                      varying=varying_sizes(segments, curve_type, wrap))
-    bounds, radius = points, None
-    if basis == "catmullRom":
-        bounds = _catmull_hull(points, counts, segments, wrap)
-        if widths and widths[0] == "vertex":
-            # Vertex diameters use the same spline and may also overshoot.
-            hull = _catmull_hull([[w] for w in widths[1]], counts, segments, wrap, diameters=True)
-            radius = max(w[0] for w in hull) / 2
+    radius = None
+    if basis == "catmullRom" and widths and widths[0] == "vertex":
+        # Diameters can overshoot, but don't change over time.
+        hull = _catmull_hull([[w] for w in widths[1]], counts, segments, wrap, diameters=True)
+        radius = max(w[0] for w in hull) / 2
+
+    def bounds(values):
+        return _catmull_hull(values, counts, segments, wrap) if basis == "catmullRom" else values
+
     return {
         "points": points,
         "curve_vertex_counts": counts,
@@ -653,8 +679,28 @@ def _curve_payload(prim: dict[str, Any]) -> dict[str, Any]:
         "basis": basis,
         "wrap": wrap,
         "widths": widths,
-        "extent": _extent(prim, bounds, radius),
+        **_point_motion(prim, points, times, bounds, radius),
     }
+
+
+def _point_motion(prim, points, times, bounds=None, radius=None):
+    def extent(values):
+        return _extent(prim, bounds(values) if bounds else values, radius)
+
+    samples = []
+    values = _list(prim["point_samples"], "point_samples") if "point_samples" in prim else []
+    for index, sample in enumerate(values):
+        label = f"point_samples[{index}]"
+        _mapping(sample, ("time", "value"), ("time", "value"), label)
+        time = _num(sample["time"], f"{label}.time")
+        if samples and time <= samples[-1][0]:
+            raise ValueError("point_samples times must be unique and increasing")
+        value = _points(sample["value"], f"{label}.value")
+        if len(value) != len(points):
+            raise ValueError("point_samples must have the same point count")
+        samples.append((time, value, extent(value)))
+        times.append(time)
+    return {"point_samples": samples, "extent": extent(points)}
 
 
 def _catmull_hull(values, counts, segments, wrap, *, diameters=False):
@@ -1038,6 +1084,7 @@ def _define_mesh(stage: Any, path: str, data: dict[str, Any]) -> Any:
     mesh.CreateFaceVertexCountsAttr(Vt.IntArray(data["face_vertex_counts"]))
     mesh.CreateFaceVertexIndicesAttr(Vt.IntArray(data["face_vertex_indices"]))
     mesh.CreateExtentAttr(_vec3f_array(data["extent"]))
+    _author_point_motion(mesh, data)
     if data["orientation"]:
         mesh.CreateOrientationAttr(getattr(UsdGeom.Tokens, data["orientation"]))
     if data["subdivision_scheme"]:
@@ -1076,6 +1123,7 @@ def _define_points(stage: Any, path: str, data: dict[str, Any]) -> Any:
     points = UsdGeom.Points.Define(stage, path)
     points.CreatePointsAttr(_vec3f_array(data["points"]))
     points.CreateExtentAttr(_vec3f_array(data["extent"]))
+    _author_point_motion(points, data)
     _author_widths(points, data["widths"])
     if data["ids"] is not None:
         points.CreateIdsAttr(Vt.Int64Array(data["ids"]))
@@ -1092,6 +1140,7 @@ def _define_curves(stage: Any, path: str, data: dict[str, Any]) -> Any:
         curves.CreateBasisAttr(data["basis"])
     curves.CreateWrapAttr(getattr(UsdGeom.Tokens, data["wrap"]))
     curves.CreateExtentAttr(_vec3f_array(data["extent"]))
+    _author_point_motion(curves, data)
     _author_widths(curves, data["widths"])
     return curves.GetPrim()
 
@@ -1161,6 +1210,17 @@ def _author_radiometry(light: Any, data: dict[str, Any]) -> None:
         light.CreateEnableColorTemperatureAttr(data["enable_color_temperature"])
     if data.get("color_temperature") is not None:
         light.CreateColorTemperatureAttr(data["color_temperature"])
+
+
+def _author_point_motion(schema: Any, data: dict[str, Any]) -> None:
+    if not data["point_samples"]:
+        return
+    _Gf, _Sdf, Usd, _UsdGeom, _Vt = _pxr()
+    points = schema.GetPointsAttr()
+    extent = schema.GetExtentAttr()
+    for time, sample, box in data["point_samples"]:
+        points.Set(_vec3f_array(sample), Usd.TimeCode(time))
+        extent.Set(_vec3f_array(box), Usd.TimeCode(time))
 
 
 def _author_widths(schema: Any, widths: tuple[str, list[float]] | None) -> None:

@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Move native value clips away from their source and seek sparse and skinned animation."""
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+from agent_e2e_test import McpClient
+from courier_test import GENERATOR, HERE, publish_usd
+
+
+# No two channels share a clock. Defaults deliberately differ from the first samples.
+POINTS = """#usda 1.0
+(
+    defaultPrim = "Shot"
+    metersPerUnit = 0.01
+    upAxis = "Z"
+    startTimeCode = -3
+    endTimeCode = 12
+    timeCodesPerSecond = 23.976
+    framesPerSecond = 30
+)
+def Xform "Shot" {
+    double3 xformOp:translate = (1, 2, 3)
+    double3 xformOp:translate.timeSamples = {-2: (0,0,0), 10: (12,6,3)}
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    custom rel game:target = </Shot/Spray>
+    def Points "Spray" {
+        int64[] ids = [71, 93]
+        point3f[] points = [(8,0,0),(9,0,0)]
+        point3f[] points.timeSamples = {
+            -1.5: [(0,0,0),(1,0,0)], 0: [(0,3,0),(1,3,0)],
+            3.25: [(0,3,2),(1,3,2)], 8: [(0,0,1),(1,0,1)]
+        }
+        float[] widths.timeSamples = {-1: [0.1,0.2], 6: [0.8,0.9]}
+        float3[] extent.timeSamples = {
+            -2: [(-1,-1,-1),(2,5,4)], 9: [(-2,-2,-2),(3,6,5)]
+        }
+        custom token game:state.timeSamples = {0: "air", 1.5: "land", 7: "rest"}
+        custom int game:seed.timeSamples = {1: 42}
+    }
+}
+"""
+
+
+def compile_take(client, root, source, name, stride, count):
+    original = source.read_bytes()
+    output = root / name
+    request = {"filepath": str(source), "output_dir": str(output), "samples_per_clip": stride}
+    report, _ = client.tool("blinder_build_usd_clips", request)
+    assert not report["flattened"] and report["clip_count"] == count, report
+    assert report["runtime_sidecar"] == Path(str(source) + ".runtime.json").is_file()
+    assert len(list(output.glob("clip-*.usdc"))) == count
+    assert Path(report["filepath"]) == output / "stage.usda"
+    receipt = (output / "stage.usda").read_bytes()
+    reject(client, request, "exists")
+    assert receipt == (output / "stage.usda").read_bytes() and original == source.read_bytes()
+    source.rename(root / "originals" / source.name)
+    moved = output.rename(root / "moved" / name)
+    path = moved / "stage.usda"
+    checked, _ = client.tool("blinder_validate_stage", {"filepath": str(path)})
+    assert checked["ok"], checked["issues"][:5]
+    return path
+
+
+def reject(client, request, expected):
+    result = client.call("tools/call", {"name": "blinder_build_usd_clips", "arguments": request})["result"]
+    assert result["isError"] and expected in result["content"][0]["text"], result
+
+
+def check_seek(client, path):
+    name = "blinder_sample_usd_attributes"
+    request = {"filepath": str(path), "paths": ["/Shot/Spray." + attr for attr in ("points", "game:seed", "ids")],
+               "time_codes": [1.625], "max_array_items": 1}
+    result, _ = client.tool(name, request)
+    assert [attr["path"] for attr in result["attributes"]] == request["paths"]
+    point, seed, ids = [attr["samples"][0] for attr in result["attributes"]]
+    assert point["value"] == {"items": [[0, 3, 1]], "length": 2, "truncated": True}
+    assert seed["value"] == 42 and ids["value"]["items"] == [71]
+    assert [s["source"] for s in (point, seed, ids)] == ["valueClips", "timeSamples", "default"]
+    assert {Path(p).name for p in result["clip_layers"]} == {"manifest.usda", "clip-0001.usdc"}
+    empty, _ = client.tool(name, {**request, "max_array_items": 0})
+    assert empty["attributes"][0]["samples"][0]["value"] == {"items": [], "length": 2, "truncated": True}
+    times = [7.5, 0, -3, 1.5, 7.5]
+    rewind, _ = client.tool(name, {**request, "paths": ["/Shot/Spray.game:state"], "time_codes": times})
+    samples = rewind["attributes"][0]["samples"]
+    assert [s["time"] for s in samples] == times
+    assert [s["value"] for s in samples] == ["rest", "air", "air", "land", "rest"]
+    for paths in (["/Shot"], ["/Shot/Spray.unknown"], ["Spray.points"], ["/Shot.game:target"]):
+        assert client.call("tools/call", {"name": name, "arguments": {**request, "paths": paths}})["result"]["isError"]
+    for columns, size in ((17, 1), (2, 256)):
+        large = {**request, "paths": ["/Shot/Spray.points"] * columns, "time_codes": list(range(128)),
+                 "max_array_items": size}
+        assert client.call("tools/call", {"name": name, "arguments": large})["result"]["isError"]
+    # A successful seek is not evidence that all other segments are available.
+    segment = path.parent / "clip-0003.usdc"
+    hidden = segment.rename(segment.with_suffix(".missing"))
+    broken, _ = client.tool("blinder_validate_stage", {"filepath": str(path)})
+    assert not broken["ok"] and any(segment.name in issue["message"] for issue in broken["issues"])
+    hidden.rename(segment)
+
+
+def check_errors(client, root):
+    path, output = root / "bad.usda", root / "invalid"
+    for text, error in (
+        (POINTS.replace('defaultPrim = "Shot"', ''), "defaultPrim"),
+        (POINTS.replace('def Xform "Shot" {', 'def Xform "Shot" (references = @gone.usda@) {'), "composition"),
+        (POINTS.replace('def Points', 'custom asset game:texture = @albedo.png@\n    def Points'), "self-contained"),
+        (POINTS.split("    double3")[0] + "}\n", "multiple time samples"),
+        # Failure after earlier segments have been written must leave no partial package.
+        (POINTS.replace('7: "rest"', "7: None"), "blocked time sample"),
+    ):
+        path.write_text(text)
+        reject(client, {"filepath": str(path), "output_dir": str(output), "samples_per_clip": 2}, error)
+        assert not output.exists() and not list(root.glob(".clips-*"))
+
+
+def check_payload(client, archive):
+    scene = archive.parent / "shot.usda"
+    scene.write_text("""#usda 1.0
+(
+    defaultPrim = "Shot"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+def Xform "Shot" {
+    def "Courier" (prepend payload = @./asset.usdz@) {}
+}
+""")
+    output = archive.parent.parent / "nested"
+    result, _ = client.tool("blinder_package_usdz", {"filepath": str(scene), "output_dir": str(output)})
+    assert result["members"] == 2 and not result["runtime_sidecar"]
+    nested = output.rename(output.with_name("moved shot")) / "asset.usdz"
+    with zipfile.ZipFile(nested) as z:
+        assert z.read("asset.usdz") == archive.read_bytes()
+    hidden = archive.rename(archive.with_suffix(".bak"))
+    playback, _ = client.tool("blinder_sample_usd_attributes", {
+        "filepath": str(nested), "paths": ["/Shot/Courier/Pelvis.xformOp:translate"], "time_codes": [1, 7, 13],
+    })
+    frames = playback["attributes"][0]["samples"]
+    assert all(f["source"] == "valueClips" for f in frames)
+    assert frames[0]["value"] != frames[1]["value"]
+    hidden.rename(archive)
+
+
+def exercise(args, root):
+    client = McpClient(args.binary, "--no-python")
+    (root / "moved").mkdir()
+    (root / "originals").mkdir()
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        check_errors(client, root)
+        points = root / "cache.usda"
+        points.write_text(POINTS)
+        cache = compile_take(client, root, points, "spray", 3, 4)
+        check_seek(client, cache)
+        kit = Path(args.binary).resolve().parent / "agent-kit/courier.py" if args.installed else GENERATOR
+        scene = root / "courier.blinder.json"
+        scene.write_bytes(subprocess.check_output([sys.executable, kit, "--roll", "--coat"]))
+        client.tool("blinder_load_scene", {"filepath": str(scene)})
+        package = publish_usd(client, root / "usd")
+        original, _ = client.tool("blinder_verify_runtime", {"filepath": str(package)})
+        sidecar = Path(str(package) + ".runtime.json")
+        data = json.loads(sidecar.read_bytes())
+        sidecar.write_text(json.dumps({**data, "asset": {**data["asset"], "sha256": "0" * 64}}))
+        reject(client, {"filepath": str(package), "output_dir": str(root / "coat")}, "stale")
+        assert not (root / "coat").exists()
+        sidecar.write_text(json.dumps(data))
+        coat = compile_take(client, root, package, "coat", 7, 7)
+        moved, _ = client.tool("blinder_verify_runtime", {"filepath": str(coat)})
+        assert moved["ok"] and moved["metadata"] == original["metadata"]
+        result, _ = client.tool("blinder_package_usdz", {"filepath": str(coat), "output_dir": str(root / "pack")})
+        assert result["members"] == 10 and result["runtime_sidecar"] and not result["flattened"]
+        archive = (root / "pack").rename(root / "standalone") / "asset.usdz"
+        coat = coat.parent.rename(root / "loose") / "stage.usda"
+        verified, _ = client.tool("blinder_verify_runtime", {"filepath": str(archive)})
+        assert verified["ok"] and verified["metadata"] == original["metadata"]
+        assert result["sha256"] == verified["sha256"]
+        check_payload(client, archive)
+    finally:
+        client.close()
+    for reader in args.usd_python:
+        for test, src, moved in (("geometry", points, cache), ("skin", package, coat), ("skin", package, archive)):
+            subprocess.run([reader, HERE / f"consumers/usd_clip_{test}.py", root / "originals" / src.name, moved],
+                           check=True, timeout=120)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary")
+    parser.add_argument("--installed", action="store_true")
+    parser.add_argument("--usd-python", action="append", default=[])
+    with tempfile.TemporaryDirectory() as temp:
+        exercise(parser.parse_args(), Path(temp))
+    print("usd_clips ok")

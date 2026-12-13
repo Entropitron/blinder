@@ -380,6 +380,73 @@ def apply_sparse_overrides(
             os.remove(created)
 
 
+def sample_attributes(
+    filepath: str,
+    paths: Sequence[str],
+    time_codes: Sequence[float],
+    max_array_items: int = 8,
+) -> dict[str, Any]:
+    """Seek composed attribute values at explicit time codes, including value clips.
+
+    Opens the stage and reads only ``paths`` at ``time_codes``. It does not
+    traverse prims or call ``GetTimeSamples``. Each sample ``source`` comes from
+    ``Usd.Attribute.GetResolveInfo``: ``valueClips``, ``timeSamples``,
+    ``default``, ``fallback``, ``none``, or ``spline``.
+
+    ``clip_layers`` lists sorted non-anonymous layer identifiers that
+    ``GetUsedLayers(True)`` gained during those seeks. Opening a value clip can
+    also open its declaration manifest, so that identifier may be included.
+
+    Return a bounded preview in request order, including repeated times.
+    """
+    _require_pxr()
+    _Gf, _Sdf, Usd, _UsdGeom, _Vt = _pxr()
+    for label, values in (("paths", paths), ("time_codes", time_codes)):
+        if not isinstance(values, (list, tuple)) or not 1 <= len(values) <= 128:
+            raise ValueError(f"{label} must contain 1 to 128 entries")
+    if type(max_array_items) is not int or not 0 <= max_array_items <= 256:
+        raise ValueError("max_array_items must be an integer from 0 to 256")
+    pairs = len(paths) * len(time_codes)
+    if pairs > 2048 or pairs * max_array_items > 32768:
+        raise ValueError("Split the request: maximum 2048 path/time pairs and 32768 array preview items")
+    times = [_finite_number(value, "time_codes") for value in time_codes]
+
+    abs_path = _existing_stage_path(filepath)
+    stage = _open_stage(abs_path)
+    attributes = [_require_attribute(stage, path) for path in paths]
+    before = _used_layer_ids(stage)
+    sampled = []
+    for path, attr in zip(paths, attributes):
+        samples = []
+        for time in times:
+            code = Usd.TimeCode(time)
+            label = attr.GetResolveInfo(code).GetSource().name.removeprefix("ResolveInfoSource")
+            samples.append({
+                "time": time, "value": _to_jsonable(attr.Get(code), max_items=max_array_items),
+                "source": label[:1].lower() + label[1:],
+            })
+        sampled.append({"path": path, "type": str(attr.GetTypeName()), "samples": samples})
+    clip_layers = sorted(_used_layer_ids(stage) - before)
+    return {"filepath": abs_path, "attributes": sampled, "clip_layers": clip_layers}
+
+
+def _used_layer_ids(stage: Any) -> set[str]:
+    return {layer.identifier for layer in stage.GetUsedLayers(True) if not layer.anonymous}
+
+
+def _require_attribute(stage: Any, text: Any) -> Any:
+    _Gf, Sdf, _Usd, _UsdGeom, _Vt = _pxr()
+    if not isinstance(text, str) or not text.startswith("/"):
+        raise ValueError(f"Attribute path must be absolute, got {text!r}")
+    path = Sdf.Path(text)
+    if path.isEmpty or not path.IsAbsolutePath() or not path.IsPrimPropertyPath():
+        raise ValueError(f"Expected an absolute attribute path, got {text!r}")
+    attr = stage.GetAttributeAtPath(path)
+    if not attr or not attr.IsValid():
+        raise ValueError(f"Attribute {text} does not exist on the composed stage")
+    return attr
+
+
 def _pxr() -> tuple[Any, Any, Any, Any, Any]:
     global _PXR, _TYPE_NAMES
     if _PXR is None:
@@ -1523,10 +1590,11 @@ def _to_jsonable(value: Any, *, max_items: int = 8) -> Any:
     if mapped is not None:
         return {str(key): _to_jsonable(item, max_items=max_items) for key, item in sorted(mapped, key=lambda pair: str(pair[0]))}
     if isinstance(value, (list, tuple)) or name.endswith("Array"):
-        items = list(value)
-        converted = [_to_jsonable(item, max_items=max_items) for item in items[:max_items]]
-        if len(items) > max_items:
-            return {"length": len(items), "truncated": True, "items": converted}
+        # Vt arrays can hold millions of vertices. Never box the tail into Python.
+        size = len(value)
+        converted = [_to_jsonable(value[i], max_items=max_items) for i in range(min(size, max_items))]
+        if size > max_items:
+            return {"length": size, "truncated": True, "items": converted}
         return converted
     if name.startswith("Vec"):
         return [float(value[index]) for index in range(len(value))]
@@ -1570,5 +1638,6 @@ __all__ = [
     "apply_sparse_overrides",
     "inspect_stage",
     "is_usd_python_available",
+    "sample_attributes",
     "supported_value_types",
 ]

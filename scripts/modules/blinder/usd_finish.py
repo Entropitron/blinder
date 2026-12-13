@@ -15,6 +15,17 @@ import tempfile
 from . import stage_edits
 
 
+def _channels(types):
+    return {
+        "base_color": ("diffuseColor", types.Color3f, "rgb"),
+        "normal": ("normal", types.Normal3f, "rgb"),
+        "roughness": ("roughness", types.Float, "r"),
+        "metallic": ("metallic", types.Float, "r"),
+        "height": ("displacement", types.Float, "r"),
+        "ao": ("occlusion", types.Float, "r"),
+    }
+
+
 def _network(stage, path, pbr, files, uv, height_scale):
     from pxr import Sdf, UsdShade
 
@@ -43,14 +54,7 @@ def _network(stage, path, pbr, files, uv, height_scale):
     reader = shader("UV", "UsdPrimvarReader_float2")
     reader.CreateInput("varname", types.String).Set(uv)
     coords = reader.CreateOutput("result", types.Float2)
-    channels = {
-        "base_color": ("diffuseColor", types.Color3f, "rgb"),
-        "normal": ("normal", types.Normal3f, "rgb"),
-        "roughness": ("roughness", types.Float, "r"),
-        "metallic": ("metallic", types.Float, "r"),
-        "height": ("displacement", types.Float, "r"),
-        "ao": ("occlusion", types.Float, "r"),
-    }
+    channels = _channels(types)
     for name, relative in files.items():
         target, value_type, channel = channels[name]
         image = shader(name, "UsdUVTexture")
@@ -149,7 +153,6 @@ def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height
         stage, layer, _ = stage_edits._open_edit_stage(src, tmp, create_dirs=False, relative_paths=True)
         if stage.GetCompositionErrors() or stage.GetPrimAtPath(path):
             raise ValueError("Fix composition errors and choose a new material path")
-        before = stage_edits._hash_weaker_layers(stage, layer)
         bound = []
         validated = set()
         for target in targets:
@@ -165,6 +168,9 @@ def bind(filepath, output_layer, targets, material_path, pbr, *, uv="st", height
             height_scale = explicit
         if height_scale and not pbr.get("height_image"):
             raise ValueError("A displacement scale requires a height map")
+        # Looking up the UV primvar may load a value-clip manifest. Snapshot
+        # the resolved inputs after those reads, just before the first edit.
+        before = stage_edits._hash_weaker_layers(stage, layer)
         material = _network(stage, path, pbr, files, uv, height_scale)
         for prim in bound:
             binding = UsdShade.MaterialBindingAPI.Apply(prim)

@@ -222,6 +222,8 @@ TOOLS = {
     "blinder_create_stage": Operation(
         "usd_author.create_stage",
         "Create a new native USDA or USDC file directly from ordered prims. No live scene changes. "
+        "On Mesh, Points and BasisCurves add ordered point_samples to default points for fixed-count "
+        "deformation with sampled extents. Omit explicit normals on a deforming mesh. "
         "Mesh face subsets use the materialBind family as partition or nonOverlapping and stay "
         "unbound until a finish targets those subset paths. "
         "Define parents before children. Use indexed mesh primvars for UVs, typed custom attributes "
@@ -229,6 +231,39 @@ TOOLS = {
         "linear; cubic requires a basis (bezier, bspline or catmullRom). Set widths_interpolation for "
         "varying widths at segment boundaries. Use pinned wrap for bspline or catmullRom to reach both ends.",
         usd_author.PROPERTIES, usd_author.REQUIRED,
+    ),
+    "blinder_build_usd_clips": Operation(
+        "usd_clips.build",
+        "Split a self-contained animated USD layer with one default root prim into a new portable "
+        "directory. Open stage.usda; keep its topology, manifest and USDC segments together. "
+        "Each segment spans samples_per_clip distinct source time intervals, plus bracketing keys. "
+        "Single keys and defaults stay in topology. No resampling, flattening or live scene changes.",
+        {"filepath": _STRING, "output_dir": _STRING,
+         "samples_per_clip": {"type": "integer", "minimum": 1, "default": 24}},
+        ("filepath", "output_dir"),
+    ),
+    "blinder_package_usdz": Operation(
+        "usd_package.package_usdz",
+        "Pack an existing local USD, USDA or USDC stage, its layers, value clips and textures into "
+        "asset.usdz in a new output directory without flattening. Supply project_root if inputs "
+        "extend beyond the root layer's directory. Use trusted files: OpenUSD resolves dependencies "
+        "before the inclusion check. Runs the installed validators. Not an ARKit conversion.",
+        {"filepath": _STRING, "output_dir": _STRING, "project_root": _STRING},
+        ("filepath", "output_dir"),
+    ),
+    "blinder_compile_usd_morph": Operation(
+        "usd_morph.compile_morph",
+        "Convert one smooth USD mesh point cache (including USDZ value clips) to a new self-contained "
+        "animated GLB. Fixed triangles/quads, static transforms, optional st and six-map Preview Surface. "
+        "Bound position and smooth normal errors at keys and interval midpoints in Y-up metres. "
+        "Keep scalar game: attributes as node extras. No authored normals, skinning or material subsets. "
+        "Omitting displacement requires approval.",
+        {"filepath": _STRING, "prim_path": _STRING, "output_path": _STRING,
+         "max_targets": {"type": "integer", "minimum": 1, "maximum": 32, "default": 8},
+         "max_error_m": {"type": "number", "exclusiveMinimum": 0, "default": .0005},
+         "max_normal_degrees": {"type": "number", "exclusiveMinimum": 0, "maximum": 180, "default": 3},
+         "allow_displacement_loss": _BOOL, "budgets": _BUDGETS},
+        ("filepath", "prim_path", "output_path"),
     ),
     "blinder_validate_stage": Operation(
         "stage_validation.validate_stage",
@@ -268,6 +303,19 @@ TOOLS = {
          "include_variants": _BOOL, "include_xform": _BOOL, "include_metadata": _BOOL,
          "max_samples": _INT, "max_array_items": _INT},
         ("filepath",), read_only=True,
+    ),
+    "blinder_sample_usd_attributes": Operation(
+        "stage_edits.sample_attributes",
+        "Seek specific USD attributes at stage time codes without enumerating the timeline. "
+        "Pass absolute property paths, e.g. /Shot/Spray.points. Returns values, their resolution "
+        "sources and newly used clip layers, which can include the declaration manifest. "
+        "Limit paths × times to 2048 and paths × times × max_array_items to 32768. "
+        "Use validate_stage separately to check all dependencies.",
+        {"filepath": _STRING,
+         "paths": {**_NAMES, "maxItems": 128},
+         "time_codes": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 128},
+         "max_array_items": {"type": "integer", "minimum": 0, "maximum": 256, "default": 8}},
+        ("filepath", "paths", "time_codes"), read_only=True,
     ),
     "blinder_sample_usd_curve": Operation(
         "usd_curve.sample",
