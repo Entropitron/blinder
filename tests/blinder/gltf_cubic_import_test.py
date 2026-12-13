@@ -156,28 +156,81 @@ def expected(seconds, linear=False):
             "Rail": [world(v, swing(seconds) if linear else 0) for v in RAIL], "Flag": skinned(seconds, linear)}
 
 
+def check_file(client, path, samples, consumers, *, compressed=False):
+    data = path.read_bytes()
+    doc = json.loads(data[20:20 + struct.unpack_from("<I", data, 12)[0]])
+    nodes = {n["name"]: i for i, n in enumerate(doc["nodes"])}
+    if compressed:
+        assert "EXT_meshopt_compression" in doc["extensionsRequired"]
+    peak = 0.
+    for name in ("Shape", "Rail", "Flag"):
+        result = client.tool("blinder_sample_gltf_vertices", {
+            "filepath": str(path), "animation": 0, "node": nodes[name], "vertices": [0, 1, 2],
+            "seconds": [row["seconds"] for row in samples],
+        })[0]
+        for row, ref in zip(result["positions"], samples, strict=True):
+            for (x, y, z), want in zip(row, ref[name], strict=True):
+                error = math.dist([x, -z, y], want)
+                # The compressed skin has quantized positions and translation.
+                limit = .0004 if compressed and name == "Flag" else 1e-6
+                assert error < limit, (path.name, name, ref["seconds"], error)
+                peak = max(peak, error)
+    print(path.name, "native vertex probes, peak", peak, "m")
+    if consumers:
+        oracle = path.with_suffix(".json")
+        oracle.write_text(json.dumps(samples))
+        subprocess.run(["node", Path(__file__).parent / "consumers/gltf_cubic_import.mjs", path, oracle], check=True)
+    return doc
+
+
+def rotation_curves(client, path, doc):
+    clip, = doc["animations"]
+    curves = {}
+    for channel in clip["channels"]:
+        if channel["target"]["path"] != "rotation":
+            continue
+        name = doc["nodes"][channel["target"]["node"]]["name"]
+        sampler = clip["samplers"][channel["sampler"]]
+        assert sampler["interpolation"] == "CUBICSPLINE", sampler
+        if "EXT_meshopt_compression" in doc.get("extensionsRequired", []):
+            for field, stride in (("input", 4), ("output", 16)):
+                accessor = doc["accessors"][sampler[field]]
+                view = doc["bufferViews"][accessor["bufferView"]]
+                codec = view["extensions"]["EXT_meshopt_compression"]
+                assert codec["byteStride"] == stride and codec.get("filter", "NONE") == "NONE", codec
+        curves[name] = [client.tool("blinder_read_gltf_accessor", {
+            "filepath": str(path), "index": sampler[field], "raw": True,
+        })[0]["values"] for field in ("input", "output")]
+    return curves
+
+
 def check(binary, root, consumers, linear):
     path = root / "cubic.glb"
     path.write_bytes(cubic_clip(linear=linear))
     samples = [expected(i / 48, linear) for i in range(121)]
-    if consumers:
-        oracle = root / "expected.json"
-        oracle.write_text(json.dumps(samples))
-        subprocess.run(["node", Path(__file__).parent / "consumers/gltf_cubic_import.mjs", path, oracle], check=True)
     client = McpClient(binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
-        peak = 0.
-        for node, name in ((0, "Shape"), (1, "Rail"), (3, "Flag")):
-            result = client.tool("blinder_sample_gltf_vertices", {
-                "filepath": str(path), "animation": 0, "node": node, "vertices": [0, 1, 2],
-                "seconds": [row["seconds"] for row in samples],
-            })[0]
-            for row, ref in zip(result["positions"], samples, strict=True):
-                for (x, y, z), want in zip(row, ref[name], strict=True):
-                    peak = max(peak, math.dist([x, -z, y], want))
-        assert peak < 1e-6, peak
-        print("Native vertex probes, peak", peak, "m")
+        check_file(client, path, samples, consumers)
+        client.tool("blinder_import_asset", {"filepath": str(path)})
+        for profile in ("gltf_glb", "gltf_meshopt"):
+            dest = root / (profile + ".glb")
+            client.tool("blinder_export_asset", {
+                "filepath": str(dest), "profile": profile, "auto_uv": False, "qa_enabled": False,
+                "options": {"export_force_sampling": False, "export_animation_mode": "ACTIONS",
+                            "export_apply": False, "export_armature_object_remove": True},
+            })
+            compressed = profile == "gltf_meshopt"
+            doc = check_file(client, dest, samples, consumers, compressed=compressed)
+            curves = rotation_curves(client, dest, doc)
+            if not compressed:
+                assert set(curves) == ({"Joint", "Rail"} if linear else {"Joint"})
+                assert all(len(times) == (16 if linear else 3) for times, _ in curves.values())
+                plain = curves
+            else:
+                # Both the knot times and signed (in, key, out) rows must
+                # survive compression, not just the orientations at keys.
+                assert curves == plain
     finally:
         client.close()
     client = McpClient(binary)

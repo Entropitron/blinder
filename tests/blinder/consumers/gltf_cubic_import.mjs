@@ -4,14 +4,21 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {validateBytes} from 'gltf-validator';
+import {MeshoptDecoder} from 'meshoptimizer';
 import {AnimationMixer, LoopOnce, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const bytes = await readFile(process.argv[2]);
 const {issues} = await validateBytes(bytes);
 assert.equal(issues.numErrors + issues.numWarnings, 0, JSON.stringify(issues.messages));
-const {scene, animations} = await new GLTFLoader().parseAsync(
+assert.ok(!issues.truncated);
+await MeshoptDecoder.ready;
+const {scene, animations, parser} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+const compressed = parser.json.extensionsRequired?.includes('EXT_meshopt_compression');
+// The pinned validator cannot inspect compressed contents. Exercise the decoded data below.
+assert.deepEqual(issues.messages.filter(m => m.code === 'UNSUPPORTED_EXTENSION').map(m => m.pointer),
+                 compressed ? ['/extensionsUsed/' + parser.json.extensionsUsed.indexOf('EXT_meshopt_compression')] : []);
 const mixer = new AnimationMixer(scene);
 const action = mixer.clipAction(animations[0]).setLoop(LoopOnce, 1);
 action.clampWhenFinished = true;
@@ -28,9 +35,10 @@ for (const {seconds, Shape, Rail, Flag} of samples) {
     for (const [i, [x, y, z]] of reference.entries()) {
       const point = mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld);
       // Expected coordinates are in the Z-up scene.
-      peak = Math.max(peak, Math.hypot(point.x - x, -point.z - y, point.y - z));
+      const error = Math.hypot(point.x - x, -point.z - y, point.y - z);
+      assert.ok(error < (compressed && name === 'Flag' ? .0004 : 1e-5), `${name} at ${seconds}s: ${error} m`);
+      peak = Math.max(peak, error);
     }
   }
 }
-assert.ok(peak < 1e-5, `Three.js cubic world-space error ${peak} m`);
 console.log(`Three.js: ${samples.length} cubic morph, TRS and skin poses, peak ${peak} m`);
