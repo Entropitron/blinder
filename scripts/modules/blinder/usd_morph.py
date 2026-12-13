@@ -267,10 +267,16 @@ def compile_morph(filepath, prim_path, output_path, max_targets=8, max_error_m=.
     losses = maps["losses"] if maps else []
     if losses and not allow_displacement_loss:
         raise ValueError("Core glTF has no displacement; set allow_displacement_loss to omit it")
-    fit = morph_basis.fit(positions[::2], normals[::2], max_targets, max_error_m, max_normal_degrees)
-    error, angle = _measure(fit, times, positions, normals)
-    if error > max_error_m or angle > max_normal_degrees:
+    for fit in morph_basis.candidates(positions[::2], normals[::2], max_targets, max_error_m, max_normal_degrees):
+        error, angle = _measure(fit, times, positions, normals)
+        if error <= max_error_m and angle <= max_normal_degrees:
+            break
+    else:
         raise ValueError(f"Key/midpoint error {error:g} m, {angle:g} degrees exceeds budget; sample more densely")
+    # A linear blend can activate every target used at either end of an
+    # interval, even when no key itself uses that many targets.
+    weights = fit["weights"]
+    active = np.count_nonzero((weights[:-1] != 0) | (weights[1:] != 0), axis=1)
     data = _pack(prim, times, fit, topology, maps)
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
@@ -285,4 +291,6 @@ def compile_morph(filepath, prim_path, output_path, max_targets=8, max_error_m=.
             "estimated_draws": report["geometry"]["draws"],
             "estimated_texture_bytes": report["textures"]["resident_bytes"],
             "duration_seconds": float(np.float32(times[-1])), "targets": len(fit["position_deltas"]),
+            "max_active_targets": int(active.max()), "normal_fit": fit["normal_fit"],
+            "weight_range": [float(weights.min()), float(weights.max())],
             "max_error_m": error, "max_normal_degrees": angle, "losses": losses}
