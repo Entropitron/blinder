@@ -1069,6 +1069,17 @@ times in lap order, with the median and nearest-rank p95 alongside.
 This includes cell reads, digest checks, parsing, GLB generation, instance
 placement and tree changes but excludes the subsequent render wait.
 Compare adapters on the same renderer, machine and asset hashes.
+Use `--compare-adapter /path/to/previous/blinder_cell.gd` with the above
+command to run the older trusted adapter second on the **same** files.
+The report includes its full results under `baseline`. Separately
+generated packages can contain different USDZ digests and cell keys.
+
+Reusing each placement across the three mesh parts preserved all 3,072
+transforms and identical comparison metrics (68.35 dB) in one paired
+Godot Mobile run on llvmpipe. Median synchronous times for the three
+loading stops changed from 8.090, 3.173 and 5.278 ms to 8.659, 2.983
+and 4.843 ms, respectively. The first load regressed in this run;
+these software measurements do not establish a general speedup.
 
 At `57f9e9be` Godot 4.8 Mobile on the same RTX 5070 returned all 350
 CPU and GPU samples. For 0, 1, 2, 4, 2, 1, 0 resident cells, median
