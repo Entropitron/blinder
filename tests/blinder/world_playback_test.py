@@ -178,6 +178,91 @@ def check_staging(client, root):
         {"step": 1, "code": "over_budget", "budget": "max_staging_bytes", "actual": 2 * size, "limit": size}]
 
 
+def check_instance_masks(client, root):
+    from leather_test import decode_png
+
+    def project(stage, name, camera, resolution, **options):
+        output = root / f"{name}.png"
+        client.tool("blinder_project_silhouette", {
+            "usd_path": str(stage), "projection": camera, "resolution": resolution,
+            "output": str(output), **options,
+        })
+        rows = decode_png(output)[-1]
+        return {(x, y) for y, row in enumerate(rows) for x, v in enumerate(row) if v}
+
+    # Nonsequential IDs, different prototype roots, a moving copy, and
+    # successive invisible IDs. No prototype should appear on its own.
+    stage = root / "copies.usda"
+    stage.write_text("""#usda 1.0
+(
+    metersPerUnit = 0.01
+    upAxis = "Z"
+)
+def PointInstancer "Tiles" {
+    double3 xformOp:translate = (1,1,0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    rel prototypes = [</Tiles/Panel>, </Tiles/Frame>]
+    int[] protoIndices = [0, 1, 0]
+    int64[] ids = [99, 6, 23]
+    int64[] invisibleIds.timeSamples = {0: [6], 2: [99]}
+    point3f[] positions.timeSamples = {
+        0: [(2,0,0),(6,0,0),(10,0,0)],
+        2: [(2,0,0),(6,0,0),(10,4,0)]
+    }
+    def Mesh "Panel" {
+        uniform token subdivisionScheme = "none"
+        double3 xformOp:translate = (1,0,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        point3f[] points = [(0,0,0),(2,0,0),(2,2,0),(0,2,0)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0,1,2,3]
+    }
+    def Xform "Frame" {
+        double3 xformOp:translate = (0,2,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Mesh "Child" {
+            uniform token subdivisionScheme = "none"
+            double3 xformOp:translate = (0,1,0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            point3f[] points = [(0,0,0),(1,0,0),(1,3,0),(0,3,0)]
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0,1,2,3]
+        }
+    }
+}
+""")
+    for t in (0, 1, 2):
+        camera = [[100, 0, 0, 0], [0, 100, 0, 0], [0, 0, 0, 1]]
+        got = project(stage, f"tiles-{t}", camera, [16, 10], usd_time_code=t)
+        fixed = {(4, 1), (4, 2), (5, 1), (5, 2)} if t < 2 else {(7, 4), (7, 5), (7, 6)}
+        assert got == fixed | {(x, y + 2 * t) for x in (12, 13) for y in (1, 2)}, (t, got)
+
+    # A top-down view turns each lintel into a rectangle. Only the last
+    # arch, at (31, 31), grew from scale 1 to 2.5 after relocation.
+    camera = [[12, 0, 0, 64], [0, -12, 0, 64], [0, 0, 0, 1]]
+    before, after = [project(root / name / "world.usda", name, camera, [512, 512])
+                     for name in ("original", "relocated-points")]
+
+    def footprint(i, scale):
+        angle = math.radians(i % 360)
+        c, s = math.cos(angle), math.sin(angle)
+        dx, dy = 64 + 12 * (i % 32), 64 + 12 * (i // 32)
+        half_width, half_depth = 24 * scale, 4.8 * scale
+        rx = math.ceil(abs(c) * half_width + abs(s) * half_depth)
+        ry = math.ceil(abs(s) * half_width + abs(c) * half_depth)
+        for y in range(-ry, ry):
+            for x in range(-rx, rx):
+                if (abs(c * (x + .5) - s * (y + .5)) < half_width
+                        and abs(s * (x + .5) + c * (y + .5)) < half_depth):
+                    yield x + dx, y + dy
+
+    fixed = {p for i in range(1023) for p in footprint(i, 1 + (i % 3) * .25)}
+    for actual, scale in ((before, 1), (after, 2.5)):
+        expected = fixed.union(footprint(1023, scale))
+        assert len(actual ^ expected) <= 4, (scale, len(actual ^ expected))
+    assert len(after - before) > 990
+
+
 def build(binary, root):
     from agent_e2e_test import McpClient
 
@@ -223,6 +308,7 @@ def build(binary, root):
         assert result["point_cells"] == 4 and result["reused"] == 3
         (root / "plaza").rename(root / "original")
         (root / "edited").rename(root / "relocated-points")
+        check_instance_masks(client, root)
         path = [(-10, -10), (7, 7), (15, 7), (15, 15), (22, 15), (22, 22), (50, 50)]
         route, _ = client.tool("blinder_analyze_world_path", {
             "world_dir": str(root / "original"), "cache_scope": "cell", "batch_points": True,

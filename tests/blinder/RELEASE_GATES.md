@@ -956,6 +956,13 @@ misses by the swept bounds filter and no disagreements after the precise
 test. The 512-instance control checks an oblique collision that would be
 missed by testing endpoints alone.
 
+`world_playback_test.py` checks the projected pixels of moving USD
+point instances with time-varying invisible IDs, mesh and hierarchy
+prototypes, and centimetre units. The overhead mask of 1,024 arches in
+four relocated cells covered 168,656 pixels. Enlarging the last arch
+added 1,004 pixels. Each mask is compared against independently rotated
+rectangles at pixel centers (up to four differing pixels at 512 × 512).
+
 `world_lod_test.py --godot <godot>` tests both threshold equalities,
 retention inside the band, missing tiers, invalid distances, unrelated
 receipts and swapped bakes. Corrupting the second incoming GLB preserved

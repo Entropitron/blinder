@@ -722,7 +722,10 @@ Omit the option to keep transmission.
   The tool resolves blend channels in mesh order and applies them before
   joint skinning at the requested time, without baking into the stage.
   Omitting time requests USD default values, not the first key.
-  Tessellate subdivision surfaces and expand point instancers first.
+  Point instancers with descendant prototypes (including compiled world
+  cells) use the composed transforms and active ID mask. Expand nested
+  instancers or external prototype roots and tessellate subdivisions first.
+  Each instancer is limited to one million placements before masking.
   The same triangle limit applies; each face may have up to 4096 corners.
   Material opacity and displacement are not evaluated.
   Silhouettes cannot recover hidden concavities or determine physical scale.

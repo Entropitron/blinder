@@ -404,7 +404,8 @@ TOOLS = {
         "for animated transforms, morphs and skinning), or usd_path (visible default/render polygon "
         "meshes, optional usd_time_code, otherwise USD default values) to a new silhouette PNG at [width,height]. "
         "File geometry is converted to Z-up metres without import, up to 4M triangles including instances. "
-        "USD supports point animation and UsdSkel joints and blend shapes. Tessellate subdivisions first. "
+        "USD supports point animation, UsdSkel and PointInstancer copies with local prototypes. "
+        "Tessellate subdivisions first. "
         "Use the same 3x4 projection "
         "convention as visual_hull. Optional reference_path scores an unseen view without aligning it. "
         "All vertices must be in front of the camera. Ignores material transparency.",

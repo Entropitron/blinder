@@ -113,7 +113,7 @@ def _open(filepath, up):
     return stage, basis
 
 
-def _pose(mesh, time, cache, transforms, basis, limit=4_000_000):
+def _pose(mesh, time, cache, transforms, basis, limit=4_000_000, relative_to=None):
     raw = mesh.GetPointsAttr().Get(time)
     if raw is None or len(raw) > limit or not np.isfinite(raw).all():
         raise ValueError(f"Expected up to {limit} finite points at {mesh.GetPath()}; check usd_time_code")
@@ -121,7 +121,13 @@ def _pose(mesh, time, cache, transforms, basis, limit=4_000_000):
     points = np.asarray(points)
     if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
         raise ValueError(f"Invalid posed positions at {mesh.GetPath()}")
-    matrix = np.asarray(transforms.GetLocalToWorldTransform(space)).T
+    if relative_to is None:
+        transform = transforms.GetLocalToWorldTransform(space)
+    else:
+        transform, resets = transforms.ComputeRelativeTransform(space, relative_to)
+        if resets or not space.GetPath().HasPrefix(relative_to.GetPath()):
+            raise ValueError(f"Expected transforms local to prototype {relative_to.GetPath()}")
+    matrix = np.asarray(transform).T
     if not np.isfinite(matrix).all() or not np.array_equal(matrix[3], [0, 0, 0, 1]):
         raise ValueError(f"Expected finite affine transform: {mesh.GetPath()}")
     return points, basis @ matrix
@@ -172,6 +178,74 @@ def sample(filepath, prim_path, vertices, time_codes):
             "vertices": vertices, "positions": positions, "space": "gltf_world", "up_axis": "Y", "unit": "m"}
 
 
+def _visible(prim, time):
+    from pxr import UsdGeom
+
+    imageable = UsdGeom.Imageable(prim)
+    return (imageable.ComputeVisibility(time) != "invisible"
+            and imageable.ComputePurpose() in ("default", "render"))
+
+
+def _placements(prim, time, transforms, basis):
+    """Group visible copies by prototype. Native matrices include the target root exactly once."""
+    from pxr import UsdGeom
+
+    instancer = UsdGeom.PointInstancer(prim)
+    targets = instancer.GetPrototypesRel().GetForwardedTargets()
+    indices = np.asarray(instancer.GetProtoIndicesAttr().Get(time))
+    if (indices.ndim != 1 or len(indices) > 1_000_000
+            or np.any(indices < 0) or np.any(indices >= len(targets))):
+        raise ValueError(f"Expected up to one million valid USD instance indices at {prim.GetPath()}")
+    mask = np.asarray(instancer.ComputeMaskAtTime(time), dtype=bool)
+    if mask.size:
+        if mask.shape != indices.shape:
+            raise ValueError(f"Invalid point instancer mask at {prim.GetPath()}")
+        indices = indices[mask]
+    if not len(indices):
+        return
+    matrices = np.asarray(instancer.ComputeInstanceTransformsAtTime(
+        time, time, instancer.IncludeProtoXform, instancer.ApplyMask))
+    if matrices.shape != (len(indices), 4, 4) or not np.isfinite(matrices).all():
+        raise ValueError(f"Incomplete USD instance transforms at {prim.GetPath()}")
+    world = basis @ np.asarray(transforms.GetLocalToWorldTransform(prim)).T
+    order = np.argsort(indices)
+    ids, counts = np.unique(indices, return_counts=True)
+    start = 0
+    for idx, count in zip(ids, counts):
+        check_request_timeout()
+        path = targets[idx]
+        target = prim.GetStage().GetPrimAtPath(path)
+        if not target or path == prim.GetPath() or not path.HasPrefix(prim.GetPath()):
+            raise ValueError(f"Expected prototype beneath {prim.GetPath()}: {path}")
+        rows = order[start:start + count]
+        yield target, world @ matrices[rows].transpose(0, 2, 1)
+        start += count
+
+
+def _geometry(stage, time, transforms, basis, cache):
+    from pxr import Usd, UsdGeom, UsdSkel
+
+    traversal = iter(stage.Traverse(Usd.TraverseInstanceProxies()))
+    for prim in traversal:
+        if prim.IsA(UsdSkel.Root):
+            _populate(cache, UsdSkel.Root(prim))
+        elif prim.IsA(UsdGeom.PointInstancer):
+            # Prototype definitions are not extra visible copies at the origin.
+            traversal.PruneChildren()
+            if not _visible(prim, time):
+                continue
+            for target, matrices in _placements(prim, time, transforms, basis):
+                for child in Usd.PrimRange(target, Usd.TraverseInstanceProxies()):
+                    if child.IsA(UsdGeom.PointInstancer):
+                        raise ValueError("Expand nested USD point instancers before projection")
+                    if child.IsA(UsdSkel.Root):
+                        _populate(cache, UsdSkel.Root(child))
+                    elif child.IsA(UsdGeom.Boundable) and not child.IsA(UsdSkel.Skeleton):
+                        yield child, target, matrices
+        elif prim.IsA(UsdGeom.Boundable) and not prim.IsA(UsdSkel.Skeleton):
+            yield prim, None, basis
+
+
 def draws(filepath, time_code):
     """Yield point arrays, face indices and local-to-Z-up transforms."""
     from pxr import Usd, UsdGeom, UsdSkel
@@ -181,25 +255,27 @@ def draws(filepath, time_code):
     transforms = UsdGeom.XformCache(time)
     cache = UsdSkel.Cache()
     remaining = 4_000_000
-    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
-        if prim.IsA(UsdSkel.Root):
-            _populate(cache, UsdSkel.Root(prim))
-            continue
-        if prim.IsA(UsdSkel.Skeleton):
-            continue
-        if not prim.IsA(UsdGeom.Boundable):
-            continue
+    for prim, prototype, placements in _geometry(stage, time, transforms, basis, cache):
         check_request_timeout()
-        imageable = UsdGeom.Imageable(prim)
-        if (imageable.ComputeVisibility(time) == "invisible"
-                or imageable.ComputePurpose() not in ("default", "render")):
+        if not _visible(prim, time):
             continue
         if not prim.IsA(UsdGeom.Mesh):
             raise ValueError(f"Expected polygonal USD meshes, got {prim.GetTypeName()} at {prim.GetPath()}")
         mesh = UsdGeom.Mesh(prim)
         if mesh.GetSubdivisionSchemeAttr().Get(time) != "none":
             raise ValueError(f"Tessellate USD subdivision surfaces before projection: {prim.GetPath()}")
-        points, matrix = _pose(mesh, time, cache, transforms, basis)
-        faces = _triangles(mesh, points, time, remaining)
-        remaining -= len(faces)
-        yield points, faces, matrix
+        copies = 1 if prototype is None else len(placements)
+        points, matrix = _pose(mesh, time, cache, transforms, placements, relative_to=prototype)
+        faces = _triangles(mesh, points, time, remaining // copies)
+        remaining -= len(faces) * copies
+        if prototype is None:
+            yield points, faces, matrix
+        elif len(faces):
+            # Batch small placements so the rasterizer runs per block, not per copy.
+            block = max(1, min(65536 // len(points), 65536 // len(faces)))
+            for start in range(0, copies, block):
+                check_request_timeout()
+                batch = matrix[start:start + block]
+                vertices = points @ batch[:, :3, :3].transpose(0, 2, 1) + batch[:, None, :3, 3]
+                indices = faces + np.arange(len(batch))[:, None, None] * len(points)
+                yield vertices.reshape(-1, 3), indices.reshape(-1, 3), np.eye(4)
