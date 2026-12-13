@@ -201,6 +201,33 @@ def export_scene(root):
     tree.links.new(mapping.outputs["Normal"], bsdf.inputs["Normal"])
     export_asset(str(root / "slope.glb"), profile="gltf_ktx2", targets=[obj], qa_enabled=False,
                  options={"export_use_ktx_compression": True})
+    check_rgb_chain(root)
+
+
+def check_rgb_chain(root):
+    import ctypes
+    import numpy as np
+    from io_scene_gltf2.io.exp.ktx import KtxEncoder
+    from io_scene_gltf2.io.exp.mipmaps import mip_chain
+
+    # Exercise unequal odd footprints (5 -> 2), one-dimensional tails and
+    # RGB row lengths that are not multiples of four in libktx storage.
+    base = np.zeros((4, 20, 3), dtype=np.uint8)
+    base[:, -4:, 0] = 255
+    base[:, :, 1] = 100
+    packed = mip_chain(base, True, False)
+    assert len(packed) == 3 * (80 + 20 + 5 + 2 + 1)
+    assert packed[-9:].tolist() == [0, 100, 0, 102, 100, 0, 51, 100, 0]
+    settings = {}
+    KtxEncoder.load_library(settings)
+    write = settings["ktx_encoder"].encodeMipChainToFile
+    path = root / "rgb.ktx2"
+    ptr = packed.ctypes.data_as(ctypes.POINTER(ctypes.c_ubyte))
+    args = (str(path).encode(), ptr, 20, 4, 3, 80, 1, 1, 0)
+    for wrong in (0, packed.nbytes - 1, packed.nbytes + 1):
+        assert write(*args, wrong) != 0 and not path.exists()
+    assert write(*args, packed.nbytes) == 0
+    assert struct.unpack_from("<I", path.read_bytes(), 40)[0] == 5
 
 
 def import_cases(manifest_path, report_path):
@@ -448,6 +475,10 @@ def main():
         root = Path(tmp)
         launch(args.binary, "--export", str(root))
         doc, blob = parse_glb(root / "mark.glb")
+        assert doc["samplers"][0]["minFilter"] == 9729
+        for name in ("glass.glb", "slope.glb"):
+            exported, _ = parse_glb(root / name)
+            assert exported["samplers"][0]["minFilter"] == 9987
         variants(root, doc, blob)
         cases = [
             ("glb-default", root / "mark.glb", None, "png"),
