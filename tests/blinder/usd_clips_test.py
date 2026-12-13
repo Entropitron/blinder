@@ -307,6 +307,14 @@ def Xform "Asset" {
                 {"bindings": [dict(strip, weights=rows[:3] + [[{"joint": tip, "weight": .5}] * 2])]}):
         result = client.call("tools/call", {"name": tool, "arguments": dict(request, **bad)})["result"]
         assert result["isError"] and not layer.exists(), result
+    for i, (definition, fault) in enumerate((
+            ("xformOp:translate = (4,0,0)", "xformOp:translate.timeSamples = {1: (5,0,0)}"),
+            ('["xformOp:translate"]', '["!resetXformStack!", "xformOp:translate"]'),
+    )):
+        broken = folder / f"fault{i}.usda"
+        broken.write_text(source.read_text().replace(definition, fault))
+        result = client.call("tools/call", {"name": tool, "arguments": dict(request, filepath=str(broken))})["result"]
+        assert result["isError"] and not layer.exists(), result
     result = client.tool(tool, request)[0]
     assert result["joints"] == [base, tip] and source.read_bytes() == original
     assert [b["influences_per_point"] for b in result["bindings"]] == [2, 1]
