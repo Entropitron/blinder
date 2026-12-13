@@ -99,6 +99,7 @@ class Asset:
         self.decoded = {}
         self.decode_budget = 256 * 1024 * 1024
         self.draco = None
+        self.draco_meshes = {}
 
     def buffer(self, index):
         spec = item(self.doc, "buffers", index)
@@ -161,18 +162,32 @@ class Asset:
         # Translate offsets in the logical fallback buffer to this decoded range.
         return self.decoded[index], -base, base + length
 
+    def _draco_bindings(self):
+        bindings = {}
+        for mesh in self.doc.get("meshes", []):
+            for primitive in mesh["primitives"]:
+                draco = primitive.get("extensions", {}).get("KHR_draco_mesh_compression")
+                if draco is None:
+                    continue
+                view = _uint(draco.get("bufferView"), "Draco bufferView")
+                attrs = draco.get("attributes")
+                if not isinstance(attrs, dict) or not attrs or not attrs.keys() <= primitive["attributes"].keys():
+                    raise ValueError("Invalid Draco attribute mapping")
+                refs = [(primitive["attributes"][key], _uint(value, "Draco attribute ID"))
+                        for key, value in attrs.items()]
+                if "indices" in primitive:
+                    refs.append((primitive["indices"], None))
+                for index, attribute in refs:
+                    _uint(index, "Draco accessor")
+                    binding = (view, attribute, primitive.get("mode", 4))
+                    if bindings.setdefault(index, binding) != binding:
+                        raise ValueError(f"Conflicting Draco bindings for accessor {index}")
+        return bindings
+
     def accessor(self, index):
         _uint(index, "accessor")
         if self.draco is None:
-            self.draco = set()
-            for mesh in self.doc.get("meshes", []):
-                for primitive in mesh["primitives"]:
-                    draco = primitive.get("extensions", {}).get("KHR_draco_mesh_compression")
-                    if draco:
-                        self.draco.add(primitive.get("indices"))
-                        self.draco.update(primitive["attributes"][k] for k in draco["attributes"])
-        if index in self.draco:
-            raise ValueError("Compressed accessor requires a Draco decoder")
+            self.draco = self._draco_bindings()
         if index not in self.accessors:
             self.accessors[index] = Accessor(self, index)
         return self.accessors[index]
@@ -236,7 +251,11 @@ class Accessor:
         shape = _SHAPES[self.kind]
         self.width = shape[0] * shape[1]
         self.base = None
-        if "bufferView" in spec:
+        if asset.draco and index in asset.draco:
+            from .gltf_draco import DracoStream
+
+            self.base = DracoStream(asset, self, asset.draco[index])
+        elif "bufferView" in spec:
             self.base = _Stream(asset, spec, self.count, self.dtype, shape)
         elif "byteOffset" in spec:
             raise ValueError("Accessor offset needs a buffer view")
