@@ -638,6 +638,7 @@ jobs:
             "tests/blinder/usd_finish_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_subset_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/leather_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/leather_test.py:--require-native \
             "tests/blinder/stage_validation_test.py:--require-registry --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             tests/blinder/usd_stack_test.py:--require-full
 
@@ -647,6 +648,8 @@ jobs:
           evidence="$RUNNER_TEMP/interchange-evidence.json"
           if test -f "$evidence"; then
             {
+              python3 tests/blinder/coverage_registry.py "$evidence" --out "$RUNNER_TEMP/interchange-coverage.json"
+              echo
               echo '<details><summary>Interchange checks (empty entries are unverified)</summary>'
               echo
               echo '```json'
@@ -655,6 +658,16 @@ jobs:
               echo '</details>'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Save fixture evidence and coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blinder-interchange
+          path: |
+            ${{ runner.temp }}/interchange-evidence.json
+            ${{ runner.temp }}/interchange-coverage.json
+          if-no-files-found: ignore
 
       - name: Run Blinder performance profile
         run: |
