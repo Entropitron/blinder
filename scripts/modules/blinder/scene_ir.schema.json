@@ -164,6 +164,11 @@
         "transmission": {"type": "number"},
         "normal_convention": {"enum": ["OPENGL", "DIRECTX", "opengl", "directx"]},
         "uv_transform": {"type": "object"},
+        "uv_bindings": {
+          "type": "object",
+          "description": "Map PBR image fields to named mesh UV layers. Unspecified images use the default render set. Packed channels must agree.",
+          "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 63}
+        },
         "udim": {
           "type": "array",
           "minItems": 1,

@@ -1747,15 +1747,36 @@ def _directx_normal_copy(filepath: str) -> str:
     return dest
 
 
+def _validate_uv_bindings(bindings, images):
+    if bindings is None:
+        return
+    if not isinstance(bindings, dict):
+        raise TypeError("uv_bindings must map image fields to UV layer names")
+    fields = {field[0] for field in _PBR_IMAGE_FIELDS}
+    for key, layer in bindings.items():
+        if key not in fields or not images.get(key):
+            raise ValueError(f"uv_bindings.{key} requires a corresponding image")
+        if not _valid_uv_name(layer):
+            raise ValueError(f"uv_bindings.{key} has an invalid UV layer name")
+    # Each pair shares a single textureInfo (and therefore a single texCoord) in glTF.
+    for first, second in (("base_color_image", "opacity_image"), ("metallic_image", "roughness_image")):
+        if images.get(first) and images.get(second) and bindings.get(first) != bindings.get(second):
+            raise ValueError(f"uv_bindings: {first} and {second} must use the same UV layer")
+
+
 def _ensure_uv_mapping(
     nt: blinder.types.NodeTree,
     uv_transform: dict[str, Any] | None,
+    layer: str = "",
 ) -> blinder.types.NodeSocket | None:
-    if not uv_transform:
+    if not uv_transform and not layer:
         return None
-    existing = next((node for node in nt.nodes if node.label == "UV Transform"), None)
-    if existing is not None:
-        return _socket(existing, "outputs", "Vector")
+    uv = nt.nodes.new("ShaderNodeUVMap")
+    uv.uv_map = layer
+    uv.location = (-1200, 560)
+    vector = _socket(uv, "outputs", "UV")
+    if not uv_transform:
+        return vector
     mapping = nt.nodes.new("ShaderNodeMapping")
     mapping.label = "UV Transform"
     mapping.name = "UV Transform"
@@ -1770,9 +1791,7 @@ def _ensure_uv_mapping(
     mapping.inputs["Location"].default_value = (location[0], location[1], 0.0)
     mapping.inputs["Rotation"].default_value = (0.0, 0.0, float(rotation))
     mapping.inputs["Scale"].default_value = (scale[0], scale[1], 1.0)
-    uv = nt.nodes.new("ShaderNodeUVMap")
-    uv.location = (-1200, 560)
-    nt.links.new(_socket(uv, "outputs", "UV"), _socket(mapping, "inputs", "Vector"))
+    nt.links.new(vector, _socket(mapping, "inputs", "Vector"))
     return _socket(mapping, "outputs", "Vector")
 
 
@@ -1854,6 +1873,7 @@ def create_pbr_material(
     transmission: float = 0.0,
     normal_convention: str = "OPENGL",
     uv_transform: dict[str, Any] | None = None,
+    uv_bindings: dict[str, str] | None = None,
     udim: Sequence[int] | None = None,
     base_color_image: str | dict[str, Any] | None = None,
     metallic_image: str | dict[str, Any] | None = None,
@@ -1925,6 +1945,7 @@ def create_pbr_material(
         key: _coerce_pbr_image(value, shared_udim, label=key)
         for key, value in raw_images.items()
     }
+    _validate_uv_bindings(uv_bindings, image_args)
     if convention == "DIRECTX" and isinstance(image_args["normal_image"], str) and os.path.isfile(image_args["normal_image"]):
         image_args["normal_image"] = _directx_normal_copy(image_args["normal_image"])
 
@@ -1978,14 +1999,17 @@ def create_pbr_material(
             raise TypeError("emission_strength must be a number")
         bsdf.inputs["Emission Strength"].default_value = float(emission_strength)
 
-    vector = _ensure_uv_mapping(nt, uv_transform)
+    vectors = {}
     opacity_source: blinder.types.NodeSocket | None = None
     for key, colorspace, label, socket_name, kind, location in _PBR_IMAGE_FIELDS:
         path = image_args[key]
         if path is None:
             continue
+        layer = (uv_bindings or {}).get(key, "")
+        if layer not in vectors:
+            vectors[layer] = _ensure_uv_mapping(nt, uv_transform, layer)
         image = _load_pbr_image(path, colorspace=colorspace, datablock_name=f"{mat.name}_{label.replace(' ', '')}")
-        tex = _new_image_node(nt, image, label=label, location=location, vector=vector)
+        tex = _new_image_node(nt, image, label=label, location=location, vector=vectors[layer])
         tex["blinder_expected_colorspace"] = colorspace
         if kind == "color":
             nt.links.new(_socket(tex, "outputs", "Color"), _socket(bsdf, "inputs", socket_name))
@@ -2003,6 +2027,7 @@ def create_pbr_material(
             normal_map = nt.nodes.new("ShaderNodeNormalMap")
             normal_map.location = (location[0] + 280, location[1])
             normal_map.space = "TANGENT"
+            normal_map.uv_map = layer
             nt.links.new(_socket(tex, "outputs", "Color"), _socket(normal_map, "inputs", "Color"))
             nt.links.new(_socket(normal_map, "outputs", "Normal"), _socket(bsdf, "inputs", "Normal"))
         elif kind == "occlusion":

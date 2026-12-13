@@ -35,7 +35,9 @@ def pairs(values):
 def check_glb(path, image):
     doc, binary = parse_glb(path)
     primitive, = doc["meshes"][0]["primitives"]
-    info = doc["materials"][primitive["material"]]["pbrMetallicRoughness"]["baseColorTexture"]
+    material = doc["materials"][primitive["material"]]
+    assert material["emissiveTexture"]["texCoord"] == 1, material
+    info = material["pbrMetallicRoughness"]["baseColorTexture"]
     assert info.get("texCoord", 0) == 0, info
     texture = doc["textures"][info["index"]]
     source_view = doc["bufferViews"][doc["images"][texture["source"]]["bufferView"]]
@@ -61,7 +63,7 @@ def check_glb(path, image):
 
 
 def check_usd(path):
-    from pxr import Usd, UsdGeom
+    from pxr import Usd, UsdGeom, UsdShade
     stage = Usd.Stage.Open(str(path))
     mesh, = [p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh)]
     for layer in LAYERS:
@@ -72,6 +74,16 @@ def check_usd(path):
         if layer["name"] == "Paint":
             assert len(attr.Get()) == 5 and indices[2] == indices[4]
         assert pairs(attr.ComputeFlattened()) == pairs(layer["uvs"])
+    material, _ = UsdShade.MaterialBindingAPI(mesh).ComputeBoundMaterial()
+    shader, _, _ = material.ComputeSurfaceSource()
+    for slot, name in (("diffuseColor", "Paint"), ("emissiveColor", "Lightmap")):
+        texture, _, _ = shader.GetInput(slot).GetConnectedSource()
+        reader, _, _ = texture.GetInput("st").GetConnectedSource()
+        var = reader.GetInput("varname")
+        if var.HasConnectedSource():
+            node, key, _ = var.GetConnectedSource()
+            var = node.GetInput(key)
+        assert var.Get() == name, (slot, var.Get())
     print("OpenUSD", Usd.GetVersion(), "matched both UV sets")
 
 
@@ -98,10 +110,13 @@ def check_atlas(client, root, spec):
 def run(binary, root, readers):
     image = root / "stripe.png"
     png(image, lambda x, y: (255, 0, 0) if x < 32 else (0, 0, 255))
+    glow = png(root / "glow.png", lambda x, y: (0, y * 4, 0))
 
     def request(obj):
-        return {"spec": {"schema_version": "1.0", "objects": [obj], "materials": {
-            "Stripe": {"pbr": {"base_color_image": str(image)}}}}, "clear": True}
+        pbr = {"base_color_image": str(image), "emission_image": glow, "emission_strength": 1,
+               "uv_bindings": {"base_color_image": "Paint", "emission_image": "Lightmap"}}
+        return {"spec": {"schema_version": "1.0", "objects": [obj],
+                         "materials": {"Stripe": {"pbr": pbr}}}, "clear": True}
 
     recipe = root / "panel.blinder.json"
     lamp = root / "lamp.blinder.json"
@@ -141,7 +156,9 @@ def run(binary, root, readers):
                         subprocess.run([reader, __file__, "--read", str(usd)], check=True, timeout=30)
                 for first, second in (("Paint", "st"), ("Paint map", "Paint_map")):
                     layers = [dict(LAYERS[0], name=first), dict(LAYERS[1], name=second)]
-                    client.tool("blinder_compile_scene", request(dict(PANEL, uv_layers=layers)))
+                    collision = request(dict(PANEL, uv_layers=layers))
+                    del collision["spec"]["materials"]["Stripe"]["pbr"]["uv_bindings"]
+                    client.tool("blinder_compile_scene", collision)
                     args = {"filepath": str(root / "collision.usda"), "profile": "usd_ascii",
                             "options": {"rename_uvmaps": second == "st"}, "qa_enabled": False}
                     reply = client.call("tools/call", {"name": "blinder_export_asset", "arguments": args})
