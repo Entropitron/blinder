@@ -49,11 +49,11 @@ def _sum(values):
 
 
 def actor_costs(instances, prototypes, assets):
-    """Layers reuse textures per imported prototype but submit geometry per instance."""
+    """Layers reuse textures per imported digest but submit geometry per instance."""
     costs = {p["id"]: assets[p["sha256"]] for p in prototypes}
     return {
         "glb_bytes": sum(asset["bytes"] for asset in assets.values()),
-        "resident_bytes": _sum(asset["resident_bytes"] for asset in costs.values()),
+        "resident_bytes": _sum(asset["resident_bytes"] for asset in assets.values()),
         **{key: _sum(costs[i["prototype"]][key] for i in instances) for key in ("draws", "triangles")},
     }
 
