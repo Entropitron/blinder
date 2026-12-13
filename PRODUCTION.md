@@ -1472,6 +1472,7 @@ eyes at the same instant, call `blinder_edit_usd_motion`:
 {
   "filepath": "/work/coat/stage.usda",
   "output_layer": "/work/coat/revision.usdc",
+  "bounds": {"root_paths": ["/root/SableCoat", "/root/Pelvis/Spine/Chest/Neck/Head/Eyes"]},
   "edits": [
     {"animation_path": "/root/SableCoat/SableCoat/SableCoatAction",
      "time": 7, "joint": "Waist", "translation": [0, 0, 0.794]},
@@ -1517,8 +1518,25 @@ stages with no authored range. The editor rejects unresolved dependencies,
 instance-proxy edits, duplicate component keys and unknown tokens. Limit
 each call to 4,096 edits, 65,536 source keys per touched property and
 one million array elements across written samples. Verify posed points
-with `blinder_sample_usd_vertices`. Check culling bounds and runtime
-sidecars separately: this operation doesn't regenerate either.
+with `blinder_sample_usd_vertices`. Regenerate runtime sidecars separately.
+
+When motion changes, a viewer using a cached box can cull a visible character.
+Use `bounds` to replace the `extent` on each listed `SkelRoot` in the
+same layer. Each box encloses all the root's polygon meshes, including
+unbound and hidden siblings, in root-local stage units. The editor samples
+the default pose, playback endpoints and in-range joint, shape, transform
+and point keys. It subdivides intervals longer than `max_step` (default
+0.5 time codes). One static union avoids interpolating boxes across a
+rotation. It only covers the **sampled** poses. Reduce `max_step` for fast
+turns and add `padding` on all sides in stage units (default zero) for
+extra clearance. Shader displacement is not evaluated.
+
+This requires an authored playback range, mesh points at default time,
+no nested roots, no reset transforms below the root and no conflicting
+model `extentsHint` on the root or its ancestors. Limits: 4,096 timed poses
+per root, four million points per mesh and 16 million point evaluations
+per call. Unlisted roots and calls without `bounds` keep prior extents;
+include every root affected by a shared action.
 
 ## Package a composed USD stage
 

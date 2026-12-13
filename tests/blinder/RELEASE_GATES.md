@@ -184,6 +184,15 @@ software Vulkan renderers. The registry recorded 249 operation pairs
 on 55 of 243 subjects. The subsequent UASTC test extension passed
 separately with the WASM reader and in the 48-suite isolated archive run.
 
+The local rig-bounds development kit (runtime `c41f5b64`, archive SHA-256
+`90a28862e96e89aa8be6ed995cf28a8bcc5aa1fcb8c5251e79c7b66971158634`)
+passed 53 isolated workflows. The integration batch passed 153 of 159
+invocations, including both extra Vulkan lamp comparisons. Six scene
+tests had Git LFS pointers instead of their source assets. All six
+passed separately after `git lfs checkout 'tests/scenes/**'`. The original
+report retains the failures and records 270 feature/operation pairs on
+58 subjects. This is not a clean-host qualification.
+
 ## 3. Reference and realtime fidelity
 
 Begin with [reconstruct_test.py](reconstruct_test.py). Hold back a camera
@@ -1394,10 +1403,18 @@ animation defaults and every key. Both reproduced the expected coat
 and eyelid positions at all 97 times within 0.001 mm. In a separate
 relocated fixture, `blinder_bind_usd_skin` attached a weighted strip
 and rigid badge to a newly authored two-joint skeleton. The largest
-point error against the analytic turn and lift across five times was
-0.00024 mm (rounded up). Both readers also baked a shared shape at
-half weight and checked all seven points after a 90° turn. These checks
-cover explicit weights, not automatic weight fitting or updated bounds.
+point error against the analytic turn and lift across all seven points
+and five times was below 0.0004 mm. Both readers also baked a shared
+shape at half weight and checked all seven points after a 90° turn.
+
+With `bounds` enabled on the edit, both readers checked the relocated
+USDZ's static `SkelRoot.extent` and `BBoxCache` world range against the
+analytic union plus 0.125 units of padding. The badge swung beyond both
+endpoint boxes at code 0.5. The stronger extent masked deliberately
+undersized time samples. Another control caught an unbound mesh's brief
+excursion at code 0.13. Both readers also found the edited coat and
+eyes inside their respective world boxes at all 97 poses. This does
+not bound unsampled motion, displaced surfaces or renderer-specific culling.
 
 The deformation fixture also binds a six-map finish above the clips.
 Reading `st` opened the manifest and originally triggered a false
