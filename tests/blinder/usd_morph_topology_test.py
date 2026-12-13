@@ -64,13 +64,20 @@ def exercise(client, root):
         normals = values(target["NORMAL"])
         assert normals[:3] == normals[3:6] and any(normals[:3])
 
-    # Each key uses at most one target, but LINEAR interpolation needs two.
+    # Raising the far edge through 0, 0.8 and 1 m fits the three keys
+    # with one target, but its first midpoint misses the 3 degree limit.
     turns = root / "turns.usda"
-    turns.write_text(SOURCE.replace("3: [(0,0,0)", "1: [(0,0,0),(1,0,0.1),(1,1,0),(0,1,0)],\n"
-                                   "            3: [(0,0,0)"))
+    turns.write_text(SOURCE.replace("3: [(0,0,0),(1,0,0),(1,1,0.1),(0,1,0)]",
+                                    "1: [(0,0,0),(1,0,0),(1,1,0.8),(0,1,0.8)],\n"
+                                    "            2: [(0,0,0),(1,0,0),(1,1,1),(0,1,1)]"))
     result_path = root / "turns.glb"
-    report, _ = client.tool(name, {**args, "filepath": str(turns), "output_path": str(result_path)})
+    turn_args = {**args, "filepath": str(turns), "output_path": str(result_path)}
+    failure = client.call("tools/call", {"name": name, "arguments": {**turn_args, "max_targets": 1}})["result"]
+    assert failure["isError"] and "midpoint" in failure["content"][0]["text"] and not result_path.exists()
+    report, _ = client.tool(name, turn_args)
+    assert 2.46 < report["max_normal_degrees"] < 2.49
     assert report["normal_fit"] == "source" and report["weight_range"] == [0, 1]
+    # Each key uses at most one target, but LINEAR interpolation needs two.
     assert report["max_active_targets"] == report["targets"] == 2
     animation, data = read_glb(result_path)
     weights = accessor_values(animation, data, animation["animations"][0]["samplers"][0]["output"])[0]
