@@ -108,6 +108,76 @@ def silhouette(client, root, spec, stem, projection, reference=None):
     return result
 
 
+def check_usd_skin(client, root):
+    # A square turns through 90 degrees. A mesh-local blend channel is
+    # second in animation order, and the mesh inherits its skeleton.
+    source = """#usda 1.0
+(
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+def SkelRoot "Rig" (prepend apiSchemas = ["SkelBindingAPI"]) {
+    rel skel:skeleton = </Rig/Bones>
+    def Skeleton "Bones" (prepend apiSchemas = ["SkelBindingAPI"]) {
+        double3 xformOp:translate = (10, 10, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        uniform token[] joints = ["Pivot"]
+        uniform matrix4d[] bindTransforms = [( (1,0,0,0), (0,1,0,0), (0,0,1,0), (0,0,0,1) )]
+        uniform matrix4d[] restTransforms = [( (1,0,0,0), (0,1,0,0), (0,0,1,0), (0,0,0,1) )]
+        rel skel:animationSource = </Rig/Turn>
+    }
+    def SkelAnimation "Turn" {
+        uniform token[] joints = ["Pivot"]
+        float3[] translations = [(0,0,0)]
+        half3[] scales = [(1,1,1)]
+        quatf[] rotations.timeSamples = {0: [(1,0,0,0)], 1: [(0.70710678,0,0,0.70710678)]}
+        uniform token[] blendShapes = ["Unused", "Push"]
+        float[] blendShapeWeights.timeSamples = {0: [0,0], 1: [0,1]}
+    }
+    def Mesh "Panel" (prepend apiSchemas = ["SkelBindingAPI"]) {
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(-2,-2,0),(2,-2,0),(2,2,0),(-2,2,0)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0,1,2,3]
+        int[] primvars:skel:jointIndices = [0,0,0,0] (interpolation = "vertex")
+        float[] primvars:skel:jointWeights = [1,1,1,1] (interpolation = "vertex")
+        matrix4d primvars:skel:geomBindTransform = ( (1,0,0,0), (0,1,0,0), (0,0,1,0), (2,0,0,1) )
+        uniform token[] skel:blendShapes = ["Push"]
+        rel skel:blendShapeTargets = [</Rig/Push>]
+    }
+    def BlendShape "Push" {
+        uniform vector3f[] offsets = [(4,0,0),(4,0,0),(4,0,0),(4,0,0)]
+    }
+}
+"""
+    rig = root / "turn.usda"
+    rig.write_text(source)
+    request = {"usd_path": str(rig), "resolution": [20, 20],
+               "projection": [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]}
+    for t in (0, .5, 1):
+        output = root / f"turn-{t}.png"
+        client.tool("blinder_project_silhouette", dict(request, output=str(output), usd_time_code=t))
+        rows = decode_png(output)[-1]
+        angle = math.pi * t / 2
+        c, s = math.cos(angle), math.sin(angle)
+        expected = set()
+        for y in range(20):
+            for x in range(20):
+                u, v = x - 9.5, y - 9.5
+                if abs(c * u + s * v - (2 + 4 * t)) < 2 and abs(c * v - s * u) < 2:
+                    expected.add((x, y))
+        actual = {(x, y) for y, row in enumerate(rows) for x, value in enumerate(row) if value}
+        assert actual == expected, (t, actual, expected)
+    assert rig.read_text() == source
+    for index, fault in enumerate((source.replace("def SkelRoot", "def Xform"),
+                                   source.replace("</Rig/Bones>", "</Rig/Absent>"))):
+        bad = root / f"orphan-{index}.usda"
+        bad.write_text(fault)
+        output = root / "orphan.png"
+        reject(client, "project_silhouette", **dict(request, usd_path=str(bad), output=str(output), usd_time_code=.5))
+        assert not output.exists()
+
+
 def check_usd_projection(client, root):
     # A concave L plus a hole face. Its two instances are 10 cm apart;
     # the second moves in Y. Their coordinates are checked, not just area.
@@ -288,6 +358,7 @@ def check(binary, root):
             print(profile, "held-out IoU:", metrics["silhouette_iou"], "median px:", metrics["landmarks"]["median_px"])
             assert metrics["silhouette_iou"] >= .99 and metrics["landmarks"]["median_px"] <= 2, metrics
         check_usd_projection(client, root)
+        check_usd_skin(client, root)
     finally:
         client.close()
 
