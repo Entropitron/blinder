@@ -84,10 +84,12 @@ def check(binary, root):
         copies["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(translations)})
         copies["buffers"][0]["byteLength"] = len(data) + len(translations)
         path.write_bytes(glb(copies, data + translations))
+        projection["output"] = str(root / "instances.png")
         assert client.tool("blinder_project_silhouette", projection)[0]["foreground_pixels"] == 300
         assert analyze(6)["geometry"]["visible_triangles"] == 6 and not analyze(5)["ok"]
         copies["meshes"][0]["primitives"].append({"attributes": {"NORMAL": position}})
         path.write_bytes(glb(copies, data + translations))
+        projection["output"] = str(root / "incomplete.png")
         reject(client, "project_silhouette", **projection)
         path.write_bytes(glb(doc, data))
         optional = root / "optional.glb"
