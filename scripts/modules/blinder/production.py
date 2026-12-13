@@ -395,12 +395,14 @@ TOOLS = {
     ),
     "blinder_project_silhouette": Operation(
         "reconstruct.project_silhouette",
-        "Rasterize evaluated meshes to a new silhouette PNG at [width,height]. Use the same 3x4 projection "
+        "Rasterize either live mesh targets or a static gltf_path (.gltf or .glb, TRIANGLES, up to 4M "
+        "triangles including instances) to a new silhouette PNG at [width,height]. File geometry is "
+        "converted from glTF Y-up to scene Z-up, without import. Use the same 3x4 projection "
         "convention as visual_hull. Optional reference_path scores an unseen view without aligning it. "
         "All vertices must be in front of the camera. Ignores material transparency.",
-        {"targets": _NAMES, "projection": _VIEW["properties"]["projection"], "output": _STRING,
+        {"targets": _NAMES, "gltf_path": _STRING, "projection": _VIEW["properties"]["projection"], "output": _STRING,
          "resolution": {"type": "array", "items": _INT, "minItems": 2, "maxItems": 2},
-         "reference_path": _STRING}, ("targets", "projection", "resolution", "output"),
+         "reference_path": _STRING}, ("projection", "resolution", "output"),
     ),
     "blinder_fit_cameras": Operation(
         "reference_fit.fit_calibrated_cameras",

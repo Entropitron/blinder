@@ -21,7 +21,8 @@ import tempfile
 from agent_e2e_test import McpClient
 
 HERE = Path(__file__).resolve().parent
-KIT = HERE.parents[1] / "scripts/blinder_agent_kit"
+PACKAGED = Path(sys.argv[1]).resolve().parent / "agent-kit" if len(sys.argv) > 1 else None
+KIT = PACKAGED if PACKAGED and (PACKAGED / "sonde.py").is_file() else HERE.parents[1] / "scripts/blinder_agent_kit"
 sys.path.insert(0, str(KIT))
 import sonde
 
@@ -171,6 +172,9 @@ def check(binary, root):
         assert reference["foreground_pixels"] > 20000
         fitted = silhouette(client, root, sonde.recipe(*size), "fitted", held,
                             reference["output"])
+        for profile in ("gltf_glb", "gltf_draco"):
+            client.tool("blinder_export_asset", {"filepath": str(root / f"{profile}.glb"),
+                                                "profile": profile, "qa_enabled": False})
         control = silhouette(client, root, sonde.recipe(), "control", held,
                              reference["output"])
         fitted_iou = fitted["metrics"]["silhouette_iou"]
@@ -181,6 +185,17 @@ def check(binary, root):
         assert fitted_iou >= 0.99, fitted_iou
         assert fitted_extrema <= 2, fitted_extrema
         assert control_iou < 0.95, control_iou
+        # Keep the wrong-sized control live to catch accidentally scoring
+        # working meshes instead of the geometry decoded from the file.
+        for profile in ("gltf_glb", "gltf_draco"):
+            result, _ = client.tool("blinder_project_silhouette", {
+                "gltf_path": str(root / f"{profile}.glb"), "projection": held,
+                "resolution": [RESOLUTION, RESOLUTION], "output": str(root / f"{profile}.png"),
+                "reference_path": reference["output"],
+            })
+            metrics = result["metrics"]
+            print(profile, "held-out IoU:", metrics["silhouette_iou"], "median px:", metrics["landmarks"]["median_px"])
+            assert metrics["silhouette_iou"] >= .99 and metrics["landmarks"]["median_px"] <= 2, metrics
     finally:
         client.close()
 
