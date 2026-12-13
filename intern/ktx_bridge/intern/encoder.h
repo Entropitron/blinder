@@ -27,3 +27,21 @@ encodeToFile(const char *filename,
              int is_data,
              int use_uastc,
              int compress);
+
+/* Same arguments as `encodeToFile`, plus `byte_length`. `pixels` is a contiguous concatenation
+ * of a full tight pyramid, base through 1×1, each level `max(1, dim/2)` of the previous and
+ * already filtered. Rows are bottom-to-top, RGB or RGBA uint8, with no row padding. This does
+ * not generate mip texels. `byte_length` must equal the sum of those level sizes. Each level is
+ * flipped and stored tightly, then compressed with the same Basis path as `encodeToFile`.
+ * Returns a `ktx_error_code_e` (0 = success). */
+API(int)
+encodeMipChainToFile(const char *filename,
+                     const unsigned char *pixels,
+                     unsigned int width,
+                     unsigned int height,
+                     unsigned int channels,
+                     int quality,
+                     int is_data,
+                     int use_uastc,
+                     int compress,
+                     size_t byte_length);
