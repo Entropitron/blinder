@@ -89,10 +89,10 @@ def main(argv=None):
         assert {item["status"] for item in rows(hlod_fail, "world_hlod", "three")} == {"failed"}
         assert rows(hlod_fail, "world_hlod", "gltf-validator")
         optics, _ = report([run("gltf_animation_test.py", ["--consumers"], False)], binary)
-        pointer = [row for row in optics["checks"] if "perspective yfov" in row["scope"]]
-        assert len(pointer) == 1 and any(
-            item["reader"] == "@babylonjs/core" and item["status"] == "failed"
-            for values in pointer[0]["evidence"].values() for item in values)
+        for label in ("perspective yfov", "cubic RGBA"):
+            pointer, = [row for row in optics["checks"] if label in row["scope"]]
+            failed = {item["reader"] for item in pointer["evidence"]["playback"] if item["status"] == "failed"}
+            assert failed == {"blinder", "@babylonjs/core"}
         plain, _ = report([run("gltf_animation_test.py", [])], binary)
         assert not rows(plain, "gltf_animation", "@babylonjs/core")
         proof, _ = report([run("delivery_verify_test.py", [])], binary)

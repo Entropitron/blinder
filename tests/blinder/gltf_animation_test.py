@@ -192,7 +192,9 @@ def cubic_pointer(client, root):
     src, dst = root / "cubic.glb", root / "cubic-change.glb"
     data = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
     doc = _optics_doc(len(data))
-    doc["materials"] = [{"name": "Paint", "emissiveFactor": [0, 0, 0], "pbrMetallicRoughness": {
+    # Like the second light in _optics_doc, this camera has no referring node.
+    doc["cameras"].append({**doc["cameras"][0], "name": "Spare"})
+    doc["materials"] = [{"name": "Paint", "alphaMode": "BLEND", "emissiveFactor": [0, 0, 0], "pbrMetallicRoughness": {
         "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": .25}}]
     doc["meshes"][0]["primitives"][0]["material"] = 0
     raw = glb(doc, data)
@@ -225,12 +227,21 @@ def cubic_pointer(client, root):
         assert not refused.exists()
     # Duration 1/2 keeps the same 6/s slope inside the range. Endpoint tangents are not part of the curve.
     play = _channel(rough, [0, 2], ([0], [.25], [.125]), ([-.125], [.75], [0]))
-    short = _channel(metal, [0, .5], *flat)
+    # Holds at both ends. Duplicating either key WITH its live slope bends the hold.
+    short = _channel(metal, [.25, .75], ([100], [.25], [6]), ([-1], [.25], [-100]))
     touch = _channel(emissive, [0, 1],
                      ([1000, -1000, 1000], [.25, .25, .25], [5.0625, 0, 0]),
                      ([0, 0, 0], [.25, .25, .25], [-1000, 1000, -1000]))
+    tint = _channel("/materials/0/pbrMetallicRoughness/baseColorFactor", [0, 2],
+                    ([0]*4, [.25, .5, .75, .5], [.25, -.5, 0, .25]),
+                    ([0, .25, -.25, -.5], [.75, .5, .25, .5], [0]*4))
+    rgb = _channel(color, [0, 2], ([0]*3, [.5]*3, [.5, 0, -.5]), ([0, -.25, .25], [.5]*3, [0]*3))
+    power = _channel(intensity, [0, 2], ([0], [10], [8]), ([-5], [2], [0]))
+    # The 3.075 rad interior peak would clip at the native 1 mm focal-length
+    # floor if the importer chose a sensor using only the stored keys.
+    zoom = _channel(yfov, [0, .5, 2], ([0], [.8], [2]), ([.5], [2.85], [.6]), ([-.6], [2.85], [0]))
     added = client.tool("blinder_derive_gltf", {
-        **args, "add_animation": {"name": "Cubic", "channels": [play, short, touch]},
+        **args, "add_animation": {"name": "Cubic", "channels": [play, short, touch, tint, rgb, power, zoom]},
     })[0]
     assert added["added_animation"] == 0 and src.read_bytes() == raw
     seconds = [0, .5, 1, 1.5, 2]
@@ -242,6 +253,57 @@ def cubic_pointer(client, root):
     peak = samples[emissive][-1]
     assert abs(peak[0] - 1) < 1e-5 and all(abs(v - .25) < 1e-5 for v in peak[1:])
     return dst
+
+
+def check_pointer_import(binary, path, cubic):
+    """Compare actual animated inputs to native-file samples, not imported keyframes."""
+    client = McpClient(binary)
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        seconds = [i / 48 for i in range(97)]
+        source = client.tool("blinder_sample_gltf", {
+            "filepath": str(path), "animation": 0, "seconds": seconds,
+        })[0]["channels"]
+        setup = client.tool("blinder_run_python", {"code": """
+render = blinder.context.scene.render
+render.fps, render.fps_base = 30, 1.001
+"""})[0]
+        assert setup["ok"], setup
+        report = client.tool("blinder_import_asset", {"filepath": str(path)})[0]
+        assert report["imported_count"] == 4
+        payload = client.tool("blinder_run_python", {"code": """
+import math
+scene = blinder.context.scene
+lamp = blinder.data.lights["Lamp"]
+eye = blinder.data.cameras["Eye"]
+paint = blinder.data.materials.get("Paint")
+if paint:
+    sockets = paint.node_tree.nodes["Principled BSDF"].inputs
+result = []
+for i in range(97):
+    frame = i * scene.render.fps / (48 * scene.render.fps_base)
+    scene.frame_set(int(frame), subframe=frame % 1)
+    # Point intensity in candela, not directional illuminance in lux.
+    row = [eye.angle_y, lamp.energy * 683 / (4 * math.pi), *lamp.color]
+    if paint:
+        row.extend([sockets["Roughness"].default_value, sockets["Metallic"].default_value,
+                    *sockets["Emission Color"].default_value[:3], *sockets["Base Color"].default_value[:3],
+                    sockets["Alpha"].default_value])
+    result.append(row)
+"""})[0]
+        assert payload["ok"], payload
+        values = {key.rsplit("/", 1)[1]: samples for key, samples in source.items()}
+        fields = ["yfov", "intensity", "color"]
+        if cubic:
+            fields.extend(["roughnessFactor", "metallicFactor", "emissiveFactor", "baseColorFactor"])
+        errors = []
+        for i, row in enumerate(payload["result"]):
+            expected = [x for key in fields for x in values[key][i]]
+            errors.append(max(abs(x-y) for x, y in zip(expected, row, strict=True)))
+        assert len(errors) == len(seconds) and max(errors) < 1e-5, (path, max(errors), errors.index(max(errors)))
+        print(path.name, "97 imported states, max absolute error", max(errors))
+    finally:
+        client.close()
 
 
 if __name__ == "__main__":
@@ -259,6 +321,8 @@ if __name__ == "__main__":
             cubic_path = cubic_pointer(client, root)
         finally:
             client.close()
+        check_pointer_import(args.binary, optics_path, False)
+        check_pointer_import(args.binary, cubic_path, True)
         if args.consumers:
             node = Path(__file__).parent / "consumers/gltf_animation.mjs"
             subprocess.run(["node", node, path], check=True)
