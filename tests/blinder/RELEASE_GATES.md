@@ -512,6 +512,14 @@ Swapping the controls at 5° gave errors of 0.294 and 0.504. OpenUSD
 26.08 and 26.11 resolved the relocated USDZ's bound Preview Surface,
 raw red roughness channel, six face-corner UVs and exact texture bytes.
 
+A separate Godot 4.8 Mobile run used Vulkan on a GeForce RTX 5070
+(driver 620.85.02). For the same two-finish fixture from `c506e2fe`,
+the larger of the two 16 × 16 patch-mean linear RGB errors was 0.003793,
+0.000062 and 0 at 5°, 35° and 70° respectively. Swapping the controls
+increased the error on both patches at every angle (0.2933 and 0.5046
+at 5°). This was one device run, not a cross-driver guarantee.
+GLB SHA-256: `910dc70ae1d58e0468ab2dad987bcbf5c015231234ef0c64639fa058bc93c4cc`.
+
 `leather_light_test.py` wraps one 40 mm tile around a cylinder. Under
 0°, 55° and 80° direct light in Cycles, mean linear luminance at the
 crown fell from 0.196 to 0.087 to 0.023. At 80° the 95th percentile on
