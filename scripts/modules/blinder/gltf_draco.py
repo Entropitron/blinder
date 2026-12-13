@@ -8,7 +8,7 @@ from functools import cache
 
 import numpy as np
 
-from .gltf_data import _uint, item
+from .gltf_data import _uint, item, triangle_chunks
 
 
 def visible_triangles(asset, primitive):
@@ -17,16 +17,12 @@ def visible_triangles(asset, primitive):
     if "indices" not in primitive or "POSITION" not in draco["attributes"]:
         raise ValueError("Expected indexed Draco positions")
     positions = asset.accessor(primitive["attributes"]["POSITION"], primitive)
-    indices = asset.accessor(primitive["indices"], primitive)
-    if positions.kind != "VEC3" or indices.count % 3:
+    if positions.kind != "VEC3":
         raise ValueError("Invalid Draco triangle layout")
     points = positions.read(0, positions.count)
     visible = 0
     # Bound the temporary cross products even for heavily indexed meshes.
-    for start in range(0, indices.count, 3 * 8192):
-        faces = indices.read(start, min(3 * 8192, indices.count - start)).reshape(-1, 3)
-        if faces.max() >= positions.count:
-            raise ValueError("Invalid Draco vertex index")
+    for faces in triangle_chunks(asset, primitive, positions.count):
         triangles = points[faces].astype(np.float64, copy=False)
         a, b, c = triangles.transpose(1, 0, 2)
         visible += int(np.count_nonzero(np.any(np.cross(b - a, c - a) != 0, axis=1)))

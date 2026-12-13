@@ -307,6 +307,27 @@ class Accessor:
             yield self.read(start, min(step, self.count - start))
 
 
+def triangle_chunks(asset, primitive, vertex_count):
+    """Yield checked triangle lists, at most 8192 triangles per temporary array."""
+    if primitive.get("mode", 4) != 4:
+        raise ValueError("Expected TRIANGLES")
+    indices = asset.accessor(primitive["indices"], primitive) if "indices" in primitive else None
+    if indices and (indices.kind != "SCALAR" or indices.normalized or indices.component not in (5121, 5123, 5125)):
+        raise ValueError("Expected unsigned triangle indices")
+    count = indices.count if indices else vertex_count
+    if count % 3:
+        raise ValueError("Incomplete triangle list")
+    for start in range(0, count, 3 * 8192):
+        size = min(3 * 8192, count - start)
+        if indices:
+            values = indices.read(start, size, raw=True)
+            if values.max() >= vertex_count or values.max() == np.iinfo(indices.dtype).max:
+                raise ValueError("Triangle index out of range or reserved for primitive restart")
+        else:
+            values = np.arange(start, start + size)
+        yield values.reshape(-1, 3)
+
+
 def read_accessor(filepath, index, *, start=0, limit=64, raw=False, mesh=None, primitive=None):
     """Return rows in file order. Matrix rows here are flattened column-major elements."""
     _uint(start, "start")

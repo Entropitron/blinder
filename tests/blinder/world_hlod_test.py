@@ -252,6 +252,24 @@ def check_arch(client, root):
                 assert math.dist(colors[hit][:3], color) < 1e-4, (color, colors[hit])
                 assert any(s["start"] <= hit // 3 < s["start"] + s["count"] for s in placement["triangles"])
                 samples.append({"position": point, "color": color})
+    compressed = root / "arch.draco.glb"
+    client.tool("blinder_export_asset", {"filepath": str(compressed), "profile": "gltf_draco", "qa_enabled": False})
+    draco_world = root / "compressed"
+    client.tool("blinder_compile_world", {
+        "output_dir": str(draco_world), "point_instancing": True, "cell_size": 32,
+        "prototypes": {"arch": {"glb": str(compressed), "usdz": str(usdz)}}, "instances": instances,
+    })
+    compressed_bake, _ = client.tool("blinder_build_cell_hlod", {
+        "world_dir": str(draco_world), "key": cell_key(draco_world, "points"),
+        "output_dir": str(root / "compressed-hlod"),
+    })
+    assert compressed_bake["comparison"]["output"]["draws"] == 1
+    assert compressed_bake["counts"]["triangles"] == 48
+    packed, _, paint, _ = triangles_of(*glb_parts(root / "compressed-hlod/hlod.glb"))[0]
+    for sample in samples:
+        hit = min(range(len(packed)), key=lambda i: math.dist(packed[i], sample["position"]))
+        assert math.dist(packed[hit], sample["position"]) < 1e-4
+        assert math.dist(paint[hit][:3], sample["color"]) < 1e-4
     plain = root / "references"
     client.tool("blinder_compile_world", {
         "output_dir": str(plain), "cell_size": 32,
