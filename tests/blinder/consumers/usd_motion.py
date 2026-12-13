@@ -5,7 +5,7 @@
 
 import sys
 
-from pxr import Gf, UsdGeom, UsdSkel
+from pxr import Gf, Usd, UsdGeom, UsdSkel
 from usd_clip_skin import View, animations, authored, gap, open_stage
 
 
@@ -39,6 +39,12 @@ for prim in animations(source):
             assert expected == other.Get(time), (attr.GetPath(), time)
 assert changed == {"Waist", "Blink"}
 
+roots = {path: UsdSkel.Root.Find(revision.GetPrimAtPath(path)) for path in (coat, eyes)}
+for root in roots.values():
+    attr = root.GetExtentAttr()
+    assert attr.Get() and not attr.GetTimeSamples(), attr.GetPath()
+    assert not source.GetAttributeAtPath(attr.GetPath()).HasAuthoredValueOpinion()
+
 for time in times:
     influence = max(0, 1 - abs(time - 7))
     raised = [p + Gf.Vec3d(0, .02 * influence, 0) for p in before.points(coat, time)]
@@ -48,4 +54,9 @@ for time in times:
     for index, offset in zip(indices, offsets, strict=True):
         expected[index] += world.TransformDir(Gf.Vec3d(offset)) * influence
     assert gap(expected, after.points(eyes, time)) < 1e-6, time
+    boxes = UsdGeom.BBoxCache(Usd.TimeCode(time), ["default", "render"])
+    for path, root in roots.items():
+        world = boxes.ComputeWorldBound(root.GetPrim()).ComputeAlignedRange()
+        bounds = Gf.Range3d(world.GetMin() - Gf.Vec3d(1e-6), world.GetMax() + Gf.Vec3d(1e-6))
+        assert all(bounds.Contains(point) for point in after.points(path, time)), (path, time, bounds)
 print(f"usd motion: matched all animation keys, coat and eyes at {len(times)} poses")

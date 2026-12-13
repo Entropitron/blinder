@@ -174,7 +174,9 @@ def check_edit(client, root, source, archive, original):
     lift = {"animation_path": coat, "time": 7, "joint": "Waist", "translation": [0, 0, .794]}
     blink = {"animation_path": eyes, "time": 7, "blend_shape": "Blink", "weight": 1}
     layer = source.parent / "revision.usdc"
-    request = {"filepath": str(source), "output_layer": str(layer), "edits": [lift, blink]}
+    roots = ["/root/SableCoat", eyes.split("/Skel/")[0]]
+    request = {"filepath": str(source), "output_layer": str(layer), "edits": [lift, blink],
+               "bounds": {"root_paths": roots}}
     tool = "blinder_edit_usd_motion"
 
     def refuse(**changes):
@@ -191,8 +193,13 @@ def check_edit(client, root, source, archive, original):
     hidden = segment.rename(segment.with_suffix(".missing"))
     assert "Unresolved" in refuse()
     hidden.rename(segment)
+    for invalid in ({"root_paths": roots + ["/root"]}, {"root_paths": roots * 2},
+                    {"root_paths": roots, "max_step": .001}, {"root_paths": roots, "padding": -1}):
+        refuse(bounds=invalid)
     assert set(source.parent.iterdir()) == set(before)
     report, _ = client.tool(tool, request)
+    assert [b["root_path"] for b in report["bounds"]] == roots
+    assert all(b["time_samples"] == 97 and b["meshes"] == 1 for b in report["bounds"])
     assert report["time_codes_per_second"] == 24 and not report["flattened"]
     assert report["sha256"] == hashlib.sha256(layer.read_bytes()).hexdigest()
     assert {p["path"] for p in report["properties"]} == {coat + ".translations", eyes + ".blendShapeWeights"}
@@ -272,6 +279,7 @@ def check_binding(client, root):
 def Xform "Asset" {
     double3 xformOp:translate = (10,20,0)
     uniform token[] xformOpOrder = ["xformOp:translate"]
+    float3[] extent.timeSamples = {0: [(0,0,0),(1,1,1)], 2: [(0,0,0),(1,1,1)]}
     def Mesh "Strip" {
         double3 xformOp:translate = (2,0,0)
         uniform token[] xformOpOrder = ["xformOp:translate"]
@@ -348,16 +356,63 @@ def Xform "Asset" {
     # One expression drives sparse and dense targets on different meshes.
     # The local +X offset must turn into +Y through the tip rotation.
     flexed = archive.parent / "flex.usdc"
-    client.tool("blinder_edit_usd_motion", {
+    update = {
         "filepath": str(archive), "output_layer": str(flexed),
         "edits": [{"animation_path": action, "time": 2, "blend_shape": "Flex", "weight": .5}],
-    })
+        "bounds": {"root_paths": ["/Asset"], "padding": .125},
+    }
+    check_rig_siblings(client, update, root)
+    report = client.tool("blinder_edit_usd_motion", update)[0]
+    box, = report["bounds"]
+    assert box["meshes"] == 2 and box["time_samples"] == 5
+    # The badge reaches farthest right at the first sampled subframe.
+    assert math.dist(box["extent"][1], [3.125 + 2.25 * math.cos(math.pi / 8), 5.125, .125]) < 1e-5, box
+    delivery = root / "bounded"
+    client.tool("blinder_package_usdz", {"filepath": str(flexed), "output_dir": str(delivery)})
+    flexed = delivery.rename(root / "moved flex") / "asset.usdz"
+    hidden = archive.rename(archive.with_suffix(".offline"))
     for mesh, vertices, expected in ((strip, [2, 3], [[13, 24, 0], [12.5, 23, 0]]), (badge, [0], [[13, 24, 0]])):
         result = client.tool("blinder_sample_usd_vertices", {
             "filepath": str(flexed), "prim_path": mesh["mesh_path"], "vertices": vertices, "time_codes": [2],
         })[0]
         assert all(math.dist(a, b) < 1e-5 for a, b in zip(result["positions"][0], expected, strict=True)), result
+    hidden.rename(archive)
     return archive, flexed
+
+
+def check_rig_siblings(client, update, root):
+    # An unbound mesh can move outside the skinned meshes for only a
+    # fraction of a frame. Do not drop it or silently skip other geometry.
+    tool = "blinder_edit_usd_motion"
+    for i, sibling in enumerate(('def Sphere "Ball" {}', '''def Mesh "Tag" {
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(0,0,0),(0,1,0),(1,0,0)]
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0,1,2]
+        double3 xformOp:translate = (0,0,-3)
+        double3 xformOp:translate.timeSamples = {0: (0,0,0), 0.13: (0,0,8.0000001), 0.2: (0,0,0)}
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }''')):
+        source = Path(update["filepath"]).parent / f"sibling{i}.usda"
+        source.write_text(f"""#usda 1.0
+(
+    startTimeCode = 0
+    endTimeCode = 2
+    subLayers = [@./asset.usdz@]
+)
+over "Asset" {{
+    {sibling}
+}}
+""")
+        layer = root / f"with-sibling{i}.usda"
+        request = dict(update, filepath=str(source), output_layer=str(layer))
+        if i == 0:
+            response = client.call("tools/call", {"name": tool, "arguments": request})["result"]
+            assert response["isError"] and "Sphere" in response["content"][0]["text"] and not layer.exists(), response
+        else:
+            box, = client.tool(tool, request)[0]["bounds"]
+            low, high = box["extent"]
+            assert box["meshes"] == 3 and low[2] == -3.125 and 8.1250001 <= high[2] < 8.125002, box
 
 
 def check_field_glb(client, root, points, corners, locks, expected):
