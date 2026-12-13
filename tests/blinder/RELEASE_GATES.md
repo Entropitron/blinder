@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 32 suites outside
+checks the digest, unpacks to a path with spaces and runs 33 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -89,6 +89,11 @@ at `6c53a7e6`, packager at `f598d48e`. The 215,971,024-byte archive
 SHA-256) passed all 32 workflows with only the test drivers and fixtures
 checked out. This is a local packaging result, not an independent
 clean-host run or a published release.
+
+With the same native build and the moving actor kit at `7edbc8a6`, the
+215,984,299-byte archive (`54042452bd54b94c447b9ad345dcae1e7a2e479515a4319c4b4949d408535237`,
+SHA-256) reported 116 MCP tools. All 33 local isolated workflows passed.
+The isolated traffic workflow compiles the layer without external readers.
 
 ## 3. Reference and realtime fidelity
 
@@ -668,6 +673,33 @@ sets both shoe markers held within 0.03 mm horizontally during stance
 (rounded) and reached at least 67.8 mm of swing lift (rounded). Replaying
 the numbers with a frozen pose or doubled stride produced more than 50 mm
 of slip. These are contact nodes, not shoe vertices or collision probes.
+
+`traffic_test.py --consumers --godot <godot>` loads twelve couriers and two
+Pipit parcel vans from two hash-named GLBs. Godot 4.8 Compatibility checked
+97 samples over four seconds, then sought back to zero and two seconds.
+Across 4, 4, 4 and 3 resident cells, instances of each model shared mesh
+and animation resources but kept separate skeletons and players. Maximum
+wheel angle error was 0.040° (rounded). A stale manifest pin and a damaged
+second GLB both left the live carriers intact. Use a real rendering
+backend for this check, not the dummy headless renderer.
+
+Three.js at 96 Hz checked skinned tire vertices on all four wheels.
+The 30 cm wheels turned once per 1.885 m (rounded) with up to 0.645 mm
+of sampled clearance over the road plane and less than 0.005 mm/s
+of speed error. Reversing rotation, reversing travel and scaling a wheel
+by 1.1 all failed independent fault runs. Khronos Validator reported
+no errors or warnings. This measures in-place animation against declared
+travel, not tire physics.
+
+The layer added 116 estimated draws and 65,248 triangles, including when
+all static cells unloaded. With the full block and point batching the
+estimate reached 224 draws and 78,127 triangles. These are not frame
+timings. The four-second check covers level, straight motion against
+upright proxy boxes, not the 22 placements without boxes. A separate
+convex-hull comparison found 309 intersections in 1,400 pairs with no
+misses by the swept bounds filter and no disagreements after the precise
+test. The 512-instance control checks an oblique collision that would be
+missed by testing endpoints alone.
 
 `world_lod_test.py --godot <godot>` tests both threshold equalities,
 retention inside the band, missing tiers, invalid distances, unrelated
