@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Any
 
-from . import gltf_materials, gltf_optics, usd_author
+from . import gltf_materials, gltf_optics, realtime, usd_author
 from .scene_ir_schema import validate_instance
 
 
@@ -103,9 +103,15 @@ _BUDGETS = {
         "max_textures", "max_file_bytes",
     )},
 }
+_BASIS_TARGET = {
+    "type": "string", "enum": list(realtime.BASIS_TARGETS),
+    "description": "Engine transcode format for estimating KHR_texture_basisu memory over stored mip levels. "
+                   "Omit to leave Basis residency unknown. Does not change texture encoding.",
+}
 _DELIVERY = {
     "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
     "budgets": _BUDGETS,
+    "basis_target": _BASIS_TARGET,
     "key_reduction": {
         "type": "object", "additionalProperties": False,
         "description": "gltf_game named clips only. Reduce LINEAR keys within local per-channel error limits "
@@ -231,7 +237,8 @@ TOOLS = {
         "realtime.analyze",
         "Inspect a written glTF or GLB for topology, instancing, skin, draw and texture costs. "
         "Report unknown metrics and budget violations. This does not measure actual frame time.",
-        {"filepath": _STRING, "scene": _INT, "budgets": _BUDGETS, "generate_mips": _BOOL},
+        {"filepath": _STRING, "scene": _INT, "budgets": _BUDGETS, "generate_mips": _BOOL,
+         "basis_target": _BASIS_TARGET},
         ("filepath",), read_only=True,
     ),
     "blinder_create_stage": Operation(
@@ -1146,7 +1153,7 @@ TOOLS = {
         "Re-open a published directory after it has been moved. Check the delivery.json SHA-256, "
         "listed files including external glTF resources, feature counts, named clips, the profile "
         "filename, and the runtime sidecar scene id and bindings when one was published. Pass budgets "
-        "to recheck equal or stricter glTF limits. Read-only. Does not sign the package or validate an "
+        "to recheck equal or stricter glTF limits with the recorded Basis target. Read-only. Does not sign the package or validate an "
         "entire USD stage. Use trusted inputs; USD resolution is not isolated.",
         {
             "output_dir": _STRING,
