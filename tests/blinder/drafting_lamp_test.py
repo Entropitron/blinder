@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -213,7 +214,7 @@ def measure(binary, root, godot, renderer):
         output = subprocess.check_output([
             godot, "--path", project, "--quit-after", "120", "--rendering-method", renderer,
             "--audio-driver", "Dummy", "--resolution", "512x512", "--script",
-            HERE / "consumers/kestrel_render.gd", "--", directory / "asset.glb", directory,
+            HERE / "consumers/kestrel_render.gd", "--", directory / "asset.glb", directory, "--measure-light",
         ], text=True, timeout=60)
         result, = [json.loads(line[7:]) for line in output.splitlines() if line.startswith("RENDER ")]
         assert result["renderer"] == renderer, result
@@ -227,6 +228,7 @@ def measure(binary, root, godot, renderer):
             # Vulkan may batch identical draws and count additional passes.
             assert result["draws"][0] > 0 and result["triangles"][0] >= 11032, result
     script = """
+import json
 from pathlib import Path
 import sys
 from blinder.render import _load_rgba
@@ -238,13 +240,22 @@ def read(path):
     return img[..., :3]
 
 root = Path(sys.argv[-1])
+images = {"variants": {}, "cross_tier_mae": {}}
 for folder in ("game", "mobile"):
     first = read(root / folder / "Reach0.png")
     last = read(root / folder / "Return24.png")
     foreground = np.max(abs(first - first[0, 0]), axis=2) > .01
     assert foreground.sum() > 10000
+    # Two equally dark variants can agree at the loop seam and with one
+    # another. Require a broad response, not just a few specular highlights.
+    ambient = read(root / folder / "ambient.png")
+    luma = np.array([.2126, .7152, .0722])
+    baseline = np.median(ambient[foreground] @ luma)
+    lift = np.median((first - ambient)[foreground] @ luma)
+    print(folder, "median directional lift", lift, "ambient", baseline)
     drift = np.abs(first - last).sum() / (3 * foreground.sum())
-    assert drift < .005, (folder, "loop lighting or pose changed", drift)
+    images["variants"][folder] = {"ambient": float(baseline), "directional_lift": float(lift),
+                                  "loop_mae": float(drift)}
 for clip in ("Reach", "Return"):
     for sample in (0, 12, 24):
         name = f"{clip}{sample}.png"
@@ -254,11 +265,49 @@ for clip in ("Reach", "Return"):
         error = np.abs(desktop - mobile)
         mae = error.sum() / (3 * foreground.sum())
         print(name, "linear RGB error per foreground pixel", mae)
-        assert mae < .005, (name, mae)
+        images["cross_tier_mae"][name] = float(mae)
+(root / "images.json").write_text(json.dumps(images, allow_nan=False))
 """
     subprocess.run([binary, "--python-exit-code", "1", "--python-expr", script, "--", root],
                    check=True, timeout=30)
-    return results
+    images = json.loads((root / "images.json").read_text())
+    images["failures"] = image_failures(images)
+    return results, images
+
+
+def image_failures(images):
+    """Keep numeric evidence in the device report even when the comparison fails."""
+    failures = []
+    for variant in ("game", "mobile"):
+        row = images["variants"][variant]
+        if not (row["ambient"] > 0 and row["directional_lift"] > .1 * row["ambient"]):
+            failures.append(f"{variant}: missing direct lighting")
+        if not row["loop_mae"] < .005:
+            failures.append(f"{variant}: loop lighting or pose changed ({row['loop_mae']})")
+    for clip in CLIPS:
+        for sample in (0, 12, 24):
+            name = f"{clip['name']}{sample}.png"
+            mae = images["cross_tier_mae"][name]
+            if not mae < .005:
+                failures.append(f"{name}: cross-tier error {mae}")
+    return failures
+
+
+def glb_fingerprints(path):
+    """Distinguish JSON changes from individual binary streams in this two-chunk fixture."""
+    data = path.read_bytes()
+    size, kind = struct.unpack_from("<I4s", data, 12)
+    assert kind == b"JSON"
+    chunk = data[20:20 + size]
+    length, kind = struct.unpack_from("<I4s", data, 20 + size)
+    blob = memoryview(data)[28 + size:]
+    assert kind == b"BIN\0" and len(blob) == length
+    views = []
+    for view in json.loads(chunk)["bufferViews"]:
+        start = view.get("byteOffset", 0)
+        views.append(hashlib.sha256(blob[start:start + view["byteLength"]]).hexdigest())
+    return {"json_sha256": hashlib.sha256(chunk).hexdigest(), "bin_sha256": hashlib.sha256(blob).hexdigest(),
+            "buffer_view_sha256": views}
 
 
 def hardware_timings(row):
@@ -288,16 +337,22 @@ if __name__ == "__main__":
         publish(args.binary, Path(tmp), installed=args.installed)
         check(args.binary, Path(tmp), args.consumers, args.godot)
         if args.render:
-            results = measure(args.binary, Path(tmp), args.godot, args.renderer)
+            results, images = measure(args.binary, Path(tmp), args.godot, args.renderer)
             complete = (all(map(hardware_timings, results.values()))
                         and results["game"]["device"] == results["mobile"]["device"])
             if args.device_report:
                 with open(args.binary, "rb") as binary:
                     digest = hashlib.file_digest(binary, "sha256").hexdigest()
+                recipe = (Path(tmp) / "kestrel.blinder.json").read_bytes()
+                for variant, row in results.items():
+                    row["glb_chunks"] = glb_fingerprints(Path(tmp) / variant / "asset.glb")
                 with args.device_report.open("x") as file:
                     json.dump({"schema": "blinder.kestrel-device.v1", "blinder_sha256": digest,
+                               "recipe_sha256": hashlib.sha256(recipe).hexdigest(), "images": images,
                                "viewport": [512, 512], "poses": 50, "hardware_timings": complete,
                                "variants": results}, file, indent=2, allow_nan=False)
                     file.write("\n")
+            if images["failures"]:
+                raise SystemExit("; ".join(images["failures"]))
             if args.require_hardware and not complete:
                 raise SystemExit("Hardware evidence requires a physical GPU and 50 valid CPU and GPU samples per variant")

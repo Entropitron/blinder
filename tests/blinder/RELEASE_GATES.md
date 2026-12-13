@@ -465,6 +465,45 @@ hardware check rejects unrecognized adapters, known software renderers
 and missing samples even when wall time is available. Keep the device
 model and driver configuration with the report.
 
+Check the exit status as well as `hardware_timings`: valid timing samples
+do not guarantee correct lighting. Once image measurements are complete,
+the report retains `images.variants` (ambient luminance, directional lift
+and loop error), all six `images.cross_tier_mae` values and `images.failures`,
+even on a threshold failure. Compare `recipe_sha256` first, then each
+variant's `glb_chunks` hashes for the padded JSON and BIN chunks and the
+individual buffer views in file order. Compare view indices only when
+the JSON layouts match.
+
+#### RTX 5070 development measurement
+
+The unmodified Linux x64 archive from [run 49053405524](https://github.com/Entropitron/blinder/actions/runs/49053405524)
+(SHA-256 `662e9630aa07e5206ac4c2bf4f8ef4ba5c0911201746ef203d53ec1877d5e830`)
+passed `--installed --require-hardware` with the test at `9aeca9c4`,
+Godot 4.8 stable `6b1d9928d`, Vulkan 1.4.357 and driver 620.85.02.
+Each row covers 50 poses at 512 × 512. Times are milliseconds; CPU
+and GPU show the viewport median / p95. Allocations are deltas in bytes.
+
+| Renderer | GLB | Draws | Import | CPU | GPU | Buffers | Textures |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mobile | game | 6 | 6.227 | 0.047 / 0.081 | 0.020 / 0.024 | 2,884,192 | 7,290,368 |
+| Mobile | batched | 1 | 8.393 | 0.043 / 0.077 | 0.022 / 0.026 | 3,415,948 | 7,290,368 |
+| Forward+ | game | 18 | 6.580 | 0.066 / 0.116 | 0.045 / 0.047 | 6,848,480 | 9,453,056 |
+| Forward+ | batched | 4 | 8.002 | 0.057 / 0.077 | 0.047 / 0.053 | 7,380,236 | 9,453,056 |
+
+Peak cross-tier error was 0.00149. Median directional lift was 0.05043
+over 0.12712 ambient on Mobile and 0.04909 over 0.12913 on Forward+.
+Batching saved draws but used 531,756 more buffer bytes and did not
+reduce median GPU time in this run. This is one desktop GPU, not a phone
+benchmark or evidence that the intermittent software issue below is fixed.
+
+The GLBs repeated on the GPU host, but their SHA-256 values differed on
+a second Linux host using the same archive and recipe. Only `TEXCOORD_0`
+and `TANGENT` differed: zeroing just those buffer views in memory gave
+matching whole-file SHA-256 values for both packages. The lamp has no
+texture maps; this does not establish fidelity for textured assets.
+
+#### Software renderer repeatability
+
 On llvmpipe, Vulkan Mobile drew 6 → 1 and Forward+ drew 18 → 4.
 An initial six-frame warm-up sometimes left the first Mobile frame
 darker. Warming up for a full Reach cycle gave matching pixels in 36
@@ -486,6 +525,22 @@ a zero-specular render from the lit frame and adding a light-off render
 in linear RGB) reduced foreground error from 0.05610 to 0.00121. This
 points to a missing direct diffuse contribution, not a proven root cause.
 Neither a passing rerun nor agreement between two dark frames is enough.
+
+`drafting_lamp_test.py --render` now records the opening pose with the
+directional light off before warm-up, outside the 50 timed poses. For
+each package the median per-pixel increase in linear foreground luminance
+at `Reach0` must exceed 10% of the median ambient luminance. This checks
+for a broad response rather than a few specular highlights. The original
+0.005 loop and cross-tier limits still apply.
+
+Replaying the same saved dark sequence for both packages passed the old
+checks with zero cross-tier error. The new check rejected it with zero
+median increase. On Godot 4.8 llvmpipe, the increase was 0.04978 over
+0.12647 ambient for Mobile, 0.04755 over 0.12632 for Compatibility and
+0.04909 over 0.12913 for Forward+. Six additional Mobile pairs with
+shared or fresh caches passed all six image comparisons per pair (peak
+0.001496 or less). This detects the captured failure; it does not prove
+the underlying renderer problem is fixed or qualify a physical GPU.
 
 ## 4. Character and style
 
