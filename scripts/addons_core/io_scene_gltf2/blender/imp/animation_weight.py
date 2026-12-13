@@ -3,10 +3,26 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
+from blinder.gltf_animation import cubic_bounds
 
 from ...io.imp.user_extensions import import_user_extensions
 from ...io.imp.gltf2_io_binary import BinaryData
 from .animation_utils import make_fcurve, get_or_create_action_and_slot
+
+# rna_ShapeKey_slider_*_range clamps the slider to [-10, 10].
+_SLIDER_LIMIT = 10.0
+
+
+def _cover_slider(gltf, keyblock, low, high):
+    """Expand the shape key range to the curve, staying inside the kernel limits."""
+    if low < -_SLIDER_LIMIT or high > _SLIDER_LIMIT:
+        gltf.log.warning(f"Morph {keyblock.name} spans [{low:g}, {high:g}]; scene playback clips to [-10, 10]")
+    low = max(min(keyblock.slider_min, low), -_SLIDER_LIMIT)
+    high = min(max(keyblock.slider_max, high), _SLIDER_LIMIT)
+    if high > keyblock.slider_max:
+        keyblock.slider_max = high
+    if low < keyblock.slider_min:
+        keyblock.slider_min = low
 
 
 class BlenderWeightAnim():
@@ -59,19 +75,27 @@ class BlenderWeightAnim():
         pymesh = gltf.data.meshes[gltf.data.nodes[node_idx].mesh]
         nb_targets = len(pymesh.shapekey_names)
 
-        if animation.samplers[channel.sampler].interpolation == "CUBICSPLINE":
-            offset = nb_targets
-            stride = 3 * nb_targets
-        else:
-            offset = 0
-            stride = nb_targets
+        interpolation = animation.samplers[channel.sampler].interpolation
+        cubic = interpolation == "CUBICSPLINE"
+        # Cubic output groups in-tangent, value, out-tangent for every target.
+        times = [key[0] for key in keys]
 
         coords = [0] * (2 * len(keys))
-        coords[::2] = (key[0] * fps for key in keys)
+        coords[::2] = (time * fps for time in times)
 
         for sk in range(nb_targets):
             if pymesh.shapekey_names[sk] is not None:  # Do not animate shapekeys not created
-                coords[1::2] = (values[offset + stride * i + sk][0] for i in range(len(keys)))
+                samples = [v[0] for v in values[sk::nb_targets]]
+                if cubic:
+                    coords[1::2] = samples[1::3]
+                    # glTF derivatives are per second; fcurve slopes are per frame.
+                    tangents = [(a / fps, b / fps) for a, b in zip(samples[::3], samples[2::3], strict=True)]
+                    low, high = cubic_bounds(samples, times)
+                else:
+                    coords[1::2] = samples
+                    tangents = None
+                    low, high = min(samples), max(samples)
+
                 kb_name = pymesh.shapekey_names[sk]
                 data_path = 'key_blocks["%s"].value' % blinder.utils.escape_identifier(kb_name)
 
@@ -81,18 +105,11 @@ class BlenderWeightAnim():
                     coords,
                     data_path=data_path,
                     group_name="",
-                    interpolation=animation.samplers[channel.sampler].interpolation,
+                    interpolation=interpolation,
+                    tangents=tangents,
                 )
 
-                # Coordinates alternate time and weight. A neutral first key
-                # says nothing about signed or above-one weights later on.
-                kb = obj.data.shape_keys.key_blocks[kb_name]
-                weights = coords[1::2]
-                min_weight = min(weights)
-                max_weight = max(weights)
-                if min_weight < kb.slider_min:
-                    kb.slider_min = min_weight
-                if max_weight > kb.slider_max:
-                    kb.slider_max = max_weight
+                # Key values can sit at zero while the cubic still overshoots.
+                _cover_slider(gltf, obj.data.shape_keys.key_blocks[kb_name], low, high)
 
         import_user_extensions('gather_import_animation_weight_after_hook', gltf, vnode, animation)
