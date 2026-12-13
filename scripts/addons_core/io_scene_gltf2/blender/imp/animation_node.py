@@ -3,12 +3,55 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import blinder
+import numpy as np
 from mathutils import Vector
 
 from ...io.imp.user_extensions import import_user_extensions
 from ...io.imp.gltf2_io_binary import BinaryData
 from .animation_utils import make_fcurve, get_or_create_action_and_slot
 from .vnode import VNode
+
+
+def _linear_rotations(keys, output):
+    """Fit glTF SLERP with component curves. Subdivide by angle, never by frame count."""
+    times = np.asarray(keys, dtype=float).ravel()
+    quats = np.asarray(output, dtype=float)
+    lengths = np.linalg.norm(quats, axis=1, keepdims=True)
+    if np.any(lengths < 1e-10) or np.any(np.diff(times) <= 0):
+        raise ValueError("Expected nonzero rotations and strictly increasing key times")
+    quats = quats / lengths
+    # Choose the shortest arc in source space, before bone or camera corrections
+    # can change the sign of a near-zero dot product. Keep the sign at exact ties.
+    dots = np.sum(quats[1:] * quats[:-1], axis=1)
+    quats[1:] *= np.cumprod(np.where(dots < 0, -1, 1))[:, None]
+    angles = np.arccos(np.minimum(np.abs(dots), 1))
+    if np.all(angles < .02):
+        # Normalized linear interpolation differs by < 3e-7 rad on these arcs.
+        return keys, quats, 'LINEAR'
+
+    # At most eight pieces per half-turn. A cubic Hermite approximation
+    # of sin/cos over pi/16 has component error <= (pi/16)^4 / 384.
+    pieces = np.maximum(1, np.ceil(angles * (16 / np.pi)).astype(int))
+    offsets = np.cumsum(pieces) - pieces
+    segment = np.repeat(np.arange(len(angles)), pieces)
+    u = (np.arange(len(segment)) - offsets[segment]) / pieces[segment]
+    stamps = np.append(times[segment] + u * np.diff(times)[segment], times[-1])
+    a = angles[segment] / np.pi
+    # sin(u*theta) / sin(theta), including the limit at identical keys.
+    left = (1-u) * np.sinc((1-u)*a) / np.sinc(a)
+    right = u * np.sinc(u*a) / np.sinc(a)
+    samples = np.zeros((len(stamps), 3, 4))
+    values = samples[:, 1]
+    values[:-1] = left[:, None]*quats[segment] + right[:, None]*quats[segment+1]
+    values[-1] = quats[-1]
+    # Differentiate SLERP on each piece. Incoming and outgoing velocities
+    # at an authored key are independent, especially at direction changes.
+    theta = (angles / pieces)[segment]
+    cosine = np.cos(theta)[:, None]
+    factor = 1 / (np.diff(stamps) * np.sinc(theta / np.pi))[:, None]
+    samples[:-1, 2] = (values[1:] - cosine*values[:-1]) * factor
+    samples[1:, 0] = (cosine*values[1:] - values[:-1]) * factor
+    return stamps[:, None], samples.reshape(-1, 4), 'CUBICSPLINE'
 
 
 class BlenderNodeAnim():
@@ -106,6 +149,9 @@ class BlenderNodeAnim():
                 samples = vnode.base_scales_to_final_scales(samples)
             return samples
 
+        if path == 'rotation' and (interpolation or 'LINEAR') == 'LINEAR':
+            keys, output, interpolation = _linear_rotations(keys, output)
+
         # Cubic samples are stored as (in-tangent, value, out-tangent).
         if interpolation == "CUBICSPLINE":
             in_tangents = convert_samples(output[::3], True)
@@ -123,7 +169,7 @@ class BlenderNodeAnim():
             )
 
         # Flipping cubic keys would change the signed path and its derivatives.
-        if path == 'rotation' and interpolation != 'CUBICSPLINE':
+        if path == 'rotation' and interpolation == 'STEP':
             for i in range(1, len(values)):
                 if values[i].dot(values[i - 1]) < 0:
                     values[i] = -values[i]
