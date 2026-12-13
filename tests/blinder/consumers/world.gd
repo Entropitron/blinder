@@ -194,6 +194,21 @@ func points(adapter, directory: String, profile: bool) -> void:
     assert(cells.get_child_count() == 0)
     print("PASS: 7 route steps (draws, triangles): ", measured)
     if profile:
+        # Repeat only the transitions, after recording the viewport counters.
+        # Every lap begins and ends empty; don't include rendering in load time.
+        for row in samples:
+            row["warm_apply_us"] = []
+        for lap in range(20):
+            for i in route.steps.size():
+                var step: Dictionary = route.steps[i]
+                var started := Time.get_ticks_usec()
+                assert(adapter.apply_delta(cells, directory, step, true))
+                samples[i].warm_apply_us.append(Time.get_ticks_usec() - started)
+                assert(cells.get_child_count() == step.cells)
+                var target := Vector3(route.path[i][0], 2, route.path[i][1])
+                camera.look_at_from_position(target + Vector3(0, 38, 12), target)
+                await RenderingServer.frame_post_draw
+            assert(cells.get_child_count() == 0)
         var adapter_type := RenderingServer.get_video_adapter_type()
         var gpu_types := [RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU]
         print("WORLD_PROFILE " + JSON.stringify({
