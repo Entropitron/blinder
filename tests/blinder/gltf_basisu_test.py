@@ -293,9 +293,36 @@ def check_residency(binary, root):
             assert costs == ((384, 508, 4) if target == "rgba8" else (96, 160, 4)), costs
         check_bad_layouts(client, root)
         check_streaming(client, root)
+        check_delivery(client, root)
     finally:
         client.close()
     return estimates
+
+
+def check_delivery(client, root):
+    client.tool("blinder_import_asset", {"filepath": str(root / "mark.glb")})
+    package = root / "delivery"
+    request = {"profile": "gltf_ktx2", "budgets": {"max_resident_bytes": 64}}
+    plan, _ = client.tool("blinder_plan_delivery", request)
+    assert any("basis_target" in warning for warning in plan["warnings"])
+    request["output_dir"] = str(package)
+    for override, reason in (({}, "missing_metric"), ({"basis_target": "rgba8"}, "256")):
+        reply = client.call("tools/call", {
+            "name": "blinder_publish_asset", "arguments": {**request, **override},
+        })["result"]
+        assert reply["isError"] and reason in reply["content"][0]["text"], reply
+        assert not package.exists()
+    published, _ = client.tool("blinder_publish_asset", dict(request, basis_target="bc7_rgba"))
+    assert published["realtime"]["textures"]["resident_bytes"] == 64
+    moved = package.rename(root / "moved delivery")
+    assert json.loads((moved / "delivery.json").read_text())["basis_target"] == "bc7_rgba"
+    for limit in (64, 63):
+        checked, _ = client.tool("blinder_verify_delivery", {
+            "output_dir": str(moved), "expected_manifest_sha256": published["manifest_sha256"],
+            "budgets": {"max_resident_bytes": limit},
+        })
+        assert checked["budgets"]["basis_target"] == "bc7_rgba"
+        assert checked["ok"] == checked["budgets"]["ok"] == (limit == 64), checked
 
 
 def check_streaming(client, root):
