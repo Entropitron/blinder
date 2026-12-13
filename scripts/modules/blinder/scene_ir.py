@@ -656,7 +656,7 @@ def _normalize_lightmap(spec: Any, names: set[str]) -> dict[str, Any] | None:
     if missing:
         raise ValueError(f"lightmap.names are not objects in this Scene IR: {missing}")
     layer = spec.get("layer", "Lightmap")
-    if not isinstance(layer, str) or not layer.strip() or layer == "UVMap":
+    if not api._valid_uv_name(layer) or layer == "UVMap":
         raise ValueError("lightmap.layer must be a UV name other than 'UVMap'")
     margin = spec.get("margin", 0.02)
     if isinstance(margin, bool) or not isinstance(margin, (int, float)) or not 0.0 <= float(margin) <= 1.0:
@@ -1036,10 +1036,7 @@ def _validate_uv_layers(name, spec):
     names = set()
     for layer in layers:
         key = layer["name"]
-        if (not key.strip() or "\0" in key or len(key.encode()) > _ATTR_NAME_MAX or key in names
-                or key.startswith((".", "skel:", _GROUP_ATTR_PREFIX))
-                or key in {"position", "material_index", "velocity", "crease_vert", "custom_normal",
-                           "sharp_face", "sharp_edge"}):
+        if not api._valid_uv_name(key) or key in names:
             raise ValueError(f"Mesh {name!r}: invalid or duplicate UV layer name {key!r}")
         names.add(key)
         if len(layer["uvs"]) != corners:
@@ -1999,7 +1996,7 @@ def _extract_shared_node_groups() -> dict[str, Any]:
     return groups_out
 
 
-def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
+def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = False) -> dict[str, Any]:
     """Extract the current live Blinder scene into a plain-text `.blinder.json` Scene IR dict.
 
     Preserves parametric primitives, constraints, and animation for objects compiled from a Scene IR,
@@ -2014,6 +2011,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         if isinstance(o, dict) and isinstance(o.get("name"), str)
     }
     stored_booleans = [op for op in (stored.get("booleans") or []) if isinstance(op, dict)]
+    if freeze_uvs and stored_booleans:
+        raise ValueError("Cannot freeze UVs while boolean operations replay on load")
     boolean_names: set[str] = set()
     for op in stored_booleans:
         if isinstance(op.get("target"), str):
@@ -2106,7 +2105,10 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
         entry: dict[str, Any] = {"name": obj.name}
 
-        if obj.type == "MESH" and obj.data.shape_keys and base_rec.get("kind") in _PRIMITIVE_BUILDERS:
+        if freeze_uvs and (base_rec.get("kind") in {"generator", "import", "geometry_nodes"}
+                           or (obj.type == "MESH" and api.has_live_geometry_nodes(obj))):
+            raise ValueError(f"Cannot freeze UVs on {obj.name!r}: convert procedural geometry to a mesh first")
+        if obj.type == "MESH" and (obj.data.shape_keys or freeze_uvs) and base_rec.get("kind") in _PRIMITIVE_BUILDERS:
             # Vertex IDs are meaningful only on the actual base mesh.
             base_rec = {}
         if base_rec and base_rec.get("kind") in _VALID_OBJECT_KINDS:
@@ -2202,6 +2204,11 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
             if obj.data.polygons:
                 entry["shade_smooth"] = bool(obj.data.polygons[0].use_smooth)
             if entry.get("kind") == "mesh":
+                if freeze_uvs:
+                    # The UVs belong to these exact vertex positions and corner order.
+                    entry["verts"] = [list(v.co) for v in obj.data.vertices]
+                    entry.pop("uv_project", None)
+                    entry.pop("apply_scale", None)
                 _snapshot_uv_layers(obj.data, entry)
                 if not obj.data.uv_layers and not api.has_live_geometry_nodes(obj):
                     entry["auto_uv"] = False
@@ -2366,7 +2373,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
     rate = {"fps": render.fps, "fps_base": max(1e-5, base)}
     if "frame_rate" in stored or rate != _DEFAULT_RATE:
         extracted["frame_rate"] = rate
-    if isinstance(stored.get("lightmap"), dict):
+    if not freeze_uvs and isinstance(stored.get("lightmap"), dict):
         extracted["lightmap"] = copy.deepcopy(stored["lightmap"])
     if "runtime" in stored:
         extracted["runtime"] = live_runtime_metadata()
@@ -2384,6 +2391,7 @@ def save_scene_ir(
     *,
     spec: dict[str, Any] | None = None,
     include_node_graphs: bool = True,
+    freeze_uvs: bool = False,
     create_dirs: bool = True,
 ) -> dict[str, Any]:
     """Save the current scene (or a supplied Scene IR dict) as formatted `.blinder.json`."""
@@ -2395,7 +2403,12 @@ def save_scene_ir(
         if parent:
             os.makedirs(parent, exist_ok=True)
 
-    doc = validate_scene_ir(spec) if spec is not None else extract_scene_ir(include_node_graphs=include_node_graphs)
+    if spec is not None and freeze_uvs:
+        raise ValueError("freeze_uvs requires a live scene, not an explicit spec")
+    doc = validate_scene_ir(spec) if spec is not None else extract_scene_ir(
+        include_node_graphs=include_node_graphs, freeze_uvs=freeze_uvs)
+    if freeze_uvs:
+        validate_scene_ir(doc)
     raw = (json.dumps(doc, indent=2, sort_keys=False) + "\n").encode("utf-8")
     with tempfile.NamedTemporaryFile(dir=os.path.dirname(abs_path), delete=False) as fh:
         try:

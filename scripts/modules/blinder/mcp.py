@@ -657,6 +657,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         {
             "filepath": {"type": "string", "description": "Destination `.blinder.json` path."},
             "spec": {"type": "object", "description": "Optional explicit Scene IR spec to save instead of extracting the live scene."},
+            "freeze_uvs": {"type": "boolean", "default": False,
+                           "description": "Save live mesh primitives as explicit base meshes and keep packed UV layers without reprojecting or repacking on load. Not for generators, imports, live geometry nodes, boolean recipes or explicit specs."},
             "include_node_graphs": {"type": "boolean", "default": True},
             "create_dirs": {"type": "boolean", "default": True},
         },
@@ -987,7 +989,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "cylinder_project, sphere_project, seams_from_islands, minimize_stretch, average_islands_scale, and pack. "
         "texel_density scales each UV island so texture_size * sqrt(uv_area / world_area) matches density. "
         "lightmap unwraps charts into a second layer (default Lightmap), packs every name in `names` with uv.pack_islands, "
-        "and leaves UVMap active. "
+        "and restores each mesh's editing and render UV selections. "
         "export_layout writes the UV layout to `filepath` as PNG or SVG (`mode`), the headless equivalent of uv.export_layout.",
         {
             "action": {

@@ -756,7 +756,7 @@ class BlinderWorker:
         filepath = params.get("filepath")
         if not isinstance(filepath, str) or not filepath.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
-        unknown = set(params.keys()) - {"filepath", "spec", "include_node_graphs", "create_dirs"}
+        unknown = set(params.keys()) - {"filepath", "spec", "include_node_graphs", "create_dirs", "freeze_uvs"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene_ir.save params: {sorted(unknown)}")
         try:
@@ -764,6 +764,7 @@ class BlinderWorker:
                 filepath,
                 spec=params.get("spec"),
                 include_node_graphs=bool(params.get("include_node_graphs", True)),
+                freeze_uvs=bool(params.get("freeze_uvs", False)),
                 create_dirs=bool(params.get("create_dirs", True)),
             )
         except (ValueError, TypeError, OSError) as exc:

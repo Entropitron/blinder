@@ -74,6 +74,26 @@ def check_usd(path):
     print("OpenUSD", Usd.GetVersion(), "matched both UV sets")
 
 
+def check_atlas(client, root, spec):
+    """Freeze one shared chart layout without modifying the editable source."""
+    spec["objects"].append({"kind": "cube", "name": "Box", "location": [3, 0, 0]})
+    spec["lightmap"] = {"names": ["Box", "Panel"], "density": 32, "texture_size": 256}
+    client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+    editable, frozen = root / "editable.blinder.json", root / "frozen.blinder.json"
+    client.tool("blinder_save_scene", {"filepath": str(editable)})
+    source = json.loads(editable.read_text())
+    assert "lightmap" in source and any(o["kind"] == "cube" for o in source["objects"])
+    client.tool("blinder_save_scene", {"filepath": str(frozen), "freeze_uvs": True})
+    doc = json.loads(frozen.read_text())
+    assert "lightmap" not in doc and all(o["kind"] == "mesh" for o in doc["objects"])
+    atlas = {o["name"]: o["uv_layers"] for o in doc["objects"]}
+    assert [uv["name"] for uv in atlas["Box"]] == ["UVMap", "Lightmap"]
+    paint, light = atlas["Panel"]
+    assert paint["active_render"] and light["active"] and paint["name"] == "Paint"
+    assert pairs(paint["uvs"]) == pairs(PAINT) and pairs(light["uvs"]) != pairs(LIGHT)
+    return frozen, atlas
+
+
 def run(binary, root, readers):
     image = root / "stripe.png"
     png(image, lambda x, y: (255, 0, 0) if x < 32 else (0, 0, 255))
@@ -124,6 +144,11 @@ def run(binary, root, readers):
                             "options": {"rename_uvmaps": second == "st"}, "qa_enabled": False}
                     reply = client.call("tools/call", {"name": "blinder_export_asset", "arguments": args})
                     assert reply["result"].get("isError") and "multiple UV maps" in str(reply), reply
+                client.tool("blinder_load_scene", {"filepath": str(frozen)})
+                client.tool("blinder_save_scene", {"filepath": str(frozen)})
+                assert {o["name"]: o["uv_layers"] for o in json.loads(frozen.read_text())["objects"]} == atlas
+            else:
+                frozen, atlas = check_atlas(client, root, request(PANEL)["spec"])
         finally:
             client.close()
 
