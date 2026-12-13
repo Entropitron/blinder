@@ -215,7 +215,7 @@ def PointInstancer "Tiles" {
         uniform token subdivisionScheme = "none"
         double3 xformOp:translate = (1,0,0)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        point3f[] points = [(0,0,0),(2,0,0),(2,2,0),(0,2,0)]
+        point3f[] points = [(0,0,0),(2,0,0),(2,2,0),(0,2,0),(5,5,0),(6,5,0),(6,6,0)]
         int[] faceVertexCounts = [4]
         int[] faceVertexIndices = [0,1,2,3]
     }
@@ -238,6 +238,16 @@ def PointInstancer "Tiles" {
         got = project(stage, f"tiles-{t}", camera, [16, 10], usd_time_code=t)
         fixed = {(4, 1), (4, 2), (5, 1), (5, 2)} if t < 2 else {(7, 4), (7, 5), (7, 6)}
         assert got == fixed | {(x, y + 2 * t) for x in (12, 13) for y in (1, 2)}, (t, got)
+    for i, broken in enumerate((stage.read_text().replace("protoIndices = [0, 1, 0]", "protoIndices = [0, 1, 2]"),
+                                stage.read_text().replace('def Mesh "Panel"', 'def PointInstancer "Panel"'))):
+        bad = root / f"bad-copies-{i}.usda"
+        bad.write_text(broken)
+        output = root / "bad-copies.png"
+        reply = client.call("tools/call", {"name": "blinder_project_silhouette", "arguments": {
+            "usd_path": str(bad), "usd_time_code": 0, "projection": camera,
+            "resolution": [16, 10], "output": str(output),
+        }})["result"]
+        assert reply["isError"] and not output.exists()
 
     # A top-down view turns each lintel into a rectangle. Only the last
     # arch, at (31, 31), grew from scale 1 to 2.5 after relocation.
