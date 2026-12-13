@@ -285,6 +285,8 @@ CHECKS = (
           "read inspect create write", {}),
     Check("morph_clips", "USDZ: UsdSkel blend shapes attached to a moving head at 24 and 30000/1001 fps",
           "create write", {"usd-core": "playback"}, feature="usd.BlendShape"),
+    Check("morph_clips", "USDZ: fractional-frame moving-head masks compared with the GLB in a calibrated camera",
+          "read playback", {}, feature="usd.BlendShape"),
     Check("courier_coat", "GLB: identical coat deformation on two body tiers, heel roll, yoke attachment and eye shapes",
           "read inspect create write", {"gltf-validator": "validate", "three": "playback"}),
     Check("courier_coat", "GLB: reduced coat surface error in both directions, two clips and a wrong-clip control",
