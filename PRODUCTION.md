@@ -1163,7 +1163,7 @@ one animated mesh from a trusted USD, USDA, USDC or USDZ. For example:
   "filepath": "/work/gale.usdz",
   "prim_path": "/Gale/Flag",
   "output_path": "/work/flag.glb",
-  "max_targets": 12,
+  "max_targets": 8,
   "max_error_m": 0.0005,
   "max_normal_degrees": 3,
   "budgets": {"max_triangles": 2500, "max_draws": 1, "max_textures": 3},
@@ -1172,17 +1172,27 @@ one animated mesh from a trusted USD, USDA, USDC or USDZ. For example:
 ```
 
 This creates a derivative, not a scene round trip. Blinder picks source
-poses as morph targets so that normalizing an individual target on
-import preserves its intended direction. One LINEAR weight track drives
-positions, smooth normals and, for textures, tangents. Weights can be
-negative or greater than one. Use a player that doesn't clamp them.
-Playback starts at the first point key, in seconds relative
-to it. Static ancestor transforms are baked into Y-up metres. The tool
+poses for target positions. `normal_fit` is `source` when their smooth
+normals suffice or `refitted` when Blinder fits the normals over the
+whole take and normalizes each target before export. One LINEAR weight
+track drives positions, smooth normals and, for textures, tangents.
+The first point key becomes time zero. Static ancestor transforms are
+baked into Y-up metres. The tool
 checks the encoded tracks against the composed USD at every point key
 and interval midpoint. It rejects an over-budget result or an existing
 output. The maxima are sampled errors, not continuous or GPU guarantees.
-Set `max_targets` from 1 to 32 (default 8). For large changes
-in surface angle between keys, sample the source motion more densely.
+For large changes in surface angle between keys, sample the source motion
+more densely.
+
+Set `max_targets` from 1 to 32 (default 8) **before** fitting. Check
+`weight_range` against the player: clamping negative weights or values
+above one changes the motion. `max_active_targets` counts the largest
+union of nonzero weights across adjacent keys, including targets that
+overlap only during interpolation. Some engines reserve slots for all
+`targets`. Babylon.js 9.39.0 in vertex attribute mode can drop weights
+beyond eight active targets. Check device attribute limits separately:
+a textured target adds position, normal and tangent streams. Even if the
+loop closes exactly, enable looping in the player.
 
 Use 2–512 point keys, at most four million point-key pairs, a fixed
 triangle or quad mesh with `subdivisionScheme = "none"`, and no holes,
