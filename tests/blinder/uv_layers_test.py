@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Two named face-corner UV sets across MCP restart, GLB splits and USD primvars."""
+
+import argparse
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+
+from agent_e2e_test import McpClient
+from gltf_basisu_test import parse_glb
+
+
+# Shared point zero straddles a texel boundary in the first set. Five-place
+# rounding would change which texel is sampled, even on a 2x2 texture.
+PAINT = [[.499999, .25], [1.25, .25], [1.25, 1], [.500001, .25], [1.25, 1], [-.25, 1]]
+LIGHT = [[.05, .05], [.45, .05], [.45, .45], [.55, .55], [.95, .95], [.55, .95]]
+LAYERS = [{"name": "Paint", "uvs": PAINT, "active": False, "active_render": True},
+          {"name": "Lightmap", "uvs": LIGHT, "active": True, "active_render": False}]
+PANEL = {"name": "Panel", "kind": "mesh", "verts": [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]],
+         "faces": [[0, 1, 2], [0, 2, 3]], "uv_layers": LAYERS}
+
+
+def pairs(values):
+    return struct.pack("<12f", *(x for pair in values for x in pair))
+
+
+def check_glb(path):
+    doc, binary = parse_glb(path)
+    primitive, = doc["meshes"][0]["primitives"]
+
+    def rows(index):
+        acc = doc["accessors"][index]
+        view = doc["bufferViews"][acc["bufferView"]]
+        start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        code = {5121: "B", 5123: "H", 5125: "I", 5126: "2f"}[acc["componentType"]]
+        step = view.get("byteStride", struct.calcsize("<" + code))
+        return [struct.unpack_from("<" + code, binary, start + i * step) for i in range(acc["count"])]
+
+    corners = rows(primitive["indices"])
+    for index, source in enumerate((PAINT, LIGHT)):
+        coords = rows(primitive["attributes"][f"TEXCOORD_{index}"])
+        actual = [coords[i] for i, in corners]
+        expected = pairs((u, 1 - v) for u, v in struct.iter_unpack("<ff", pairs(source)))
+        assert pairs(actual) == expected, (index, actual, list(struct.iter_unpack("<ff", expected)))
+
+
+def check_usd(path):
+    from pxr import Usd, UsdGeom
+    stage = Usd.Stage.Open(str(path))
+    mesh, = [p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh)]
+    for layer in LAYERS:
+        attr = UsdGeom.PrimvarsAPI(mesh).GetPrimvar(layer["name"])
+        assert attr.GetInterpolation() == "faceVarying"
+        assert pairs(attr.ComputeFlattened()) == pairs(layer["uvs"])
+    print("OpenUSD", Usd.GetVersion(), "matched both UV sets")
+
+
+def run(binary, root, readers):
+    recipe = root / "panel.blinder.json"
+    for attempt in range(2):
+        client = McpClient(binary, "--no-python")
+        try:
+            client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+            if attempt:
+                client.tool("blinder_load_scene", {"filepath": str(recipe)})
+            else:
+                def request(obj):
+                    return {"spec": {"schema_version": "1.0", "objects": [obj]}, "clear": True}
+
+                client.tool("blinder_compile_scene", request(PANEL))
+                for change in ({"uvs": PAINT}, {"uv_project": "smart"},
+                               {"uv_layers": [LAYERS[0], dict(LAYERS[1], name="Paint")]},
+                               {"uv_layers": [dict(LAYERS[0], active=True), LAYERS[1]]},
+                               {"uv_layers": [dict(LAYERS[0], uvs=PAINT[:-1])]},
+                               {"uv_layers": [dict(LAYERS[0], name="é" * 32)]}):
+                    reply = client.call("tools/call", {"name": "blinder_compile_scene",
+                                                       "arguments": request(dict(PANEL, name="Bad", **change))})
+                    assert reply["result"]["isError"], change
+            client.tool("blinder_save_scene", {"filepath": str(recipe)})
+            panel, = json.loads(recipe.read_text())["objects"]
+            assert panel["name"] == "Panel" and "uv_project" not in panel
+            for saved, original in zip(panel["uv_layers"], LAYERS, strict=True):
+                assert pairs(saved.pop("uvs")) == pairs(original["uvs"])
+                assert saved == {k: v for k, v in original.items() if k != "uvs"}
+            path = root / f"panel{attempt}.glb"
+            client.tool("blinder_export_asset", {"filepath": str(path), "profile": "gltf_glb", "qa_enabled": False})
+            check_glb(path)
+            if attempt:
+                for profile, suffix in (("usd_ascii", "usda"), ("usd_standard", "usdc")):
+                    usd = root / f"panel.{suffix}"
+                    client.tool("blinder_export_asset", {"filepath": str(usd), "profile": profile,
+                                                        "options": {"rename_uvmaps": False}, "qa_enabled": False})
+                    for reader in readers:
+                        subprocess.run([reader, __file__, "--read", str(usd)], check=True, timeout=30)
+        finally:
+            client.close()
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "--read":
+        check_usd(Path(sys.argv[2]))
+    else:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("binary")
+        parser.add_argument("--usd-python", action="append", default=[])
+        args = parser.parse_args()
+        with tempfile.TemporaryDirectory() as tmp:
+            run(args.binary, Path(tmp), args.usd_python)

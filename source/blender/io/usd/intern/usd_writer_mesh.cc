@@ -21,13 +21,13 @@
 #include "BLI_array_utils.hh"
 #include "BLD_assert.hh"
 #include "BLD_math_vector_types.hh"
+#include "BLD_vector_set.hh"
 
 #include "BLK_anonymous_attribute_id.hh"
 #include "BLK_attribute.hh"
 #include "BLK_lib_id.hh"
 #include "BLK_material.hh"
 #include "BLK_mesh.hh"
-#include "BLK_mesh_mapping.hh"
 #include "BLK_mesh_wrapper.hh"
 #include "BLK_object.hh"
 #include "BLK_report.hh"
@@ -275,48 +275,21 @@ void USDGenericMeshWriter::write_uv_data(const Mesh *mesh,
                              "st" :
                              attr.name;
 
-  /* Construct the UvVertMap containing the connectivity data for the UVs. */
-  const OffsetIndices<int> faces = mesh->faces();
+  /* Preserve face-varying topology: share indices only at the same mesh vertex
+   * with exactly equal UVs. An editing tolerance can weld opposite sides of
+   * a texel boundary and changes interpolation across subdivision seams. */
   const Span<int> corner_verts = mesh->corner_verts();
   const VArraySpan<float2> uv_data(buffer);
-  UvVertMap *uv_vert_map = BLK_mesh_uv_vert_map_create(
-      faces, corner_verts, uv_data, mesh->verts_num, float2(STD_UV_CONNECT_LIMIT), false);
-
-  /* This will only be a nullptr if the `faces` are empty OR allocating space for
-   * the VertMap fails. */
-  if (!uv_vert_map) {
-    CLOG_WARN(&LOG,
-              "Couldn't resolve UV connectivity for mesh %s",
-              usd_export_context_.usd_path.GetAsString().c_str());
-    return;
-  }
-
-  /* From the connectivity data, extract the unique uvs and a mapping of corner index
-   * to the index of the corresponding unique uv for that corner. */
-  pxr::VtArray<pxr::GfVec2f> unique_uvs;
-  unique_uvs.reserve(mesh->verts_num);
-  Array<int> corner_to_uv_index(corner_verts.size(), -1);
-  for (int vertex_index = 0; vertex_index < mesh->verts_num; vertex_index++) {
-    const UvMapVert *uv_vert = BLK_mesh_uv_vert_map_get_vert(uv_vert_map, vertex_index);
-
-    /* Loop over all of the face vertices connected to this mesh vertex and accumulate the
-     * unique UVs. */
-    for (; uv_vert; uv_vert = uv_vert->next) {
-      const int corner_index = faces[uv_vert->face_index].start() + uv_vert->loop_of_face_index;
-      const float2 uv = uv_data[corner_index];
-      if (uv_vert->separate) {
-        unique_uvs.push_back(pxr::GfVec2f(uv.x, uv.y));
-      }
-      corner_to_uv_index[corner_index] = unique_uvs.size() - 1;
-    }
-  }
-  BLK_mesh_uv_vert_map_free(uv_vert_map);
-
-  /* Finally, build the USD indices array. */
-  pxr::VtIntArray indices;
-  indices.reserve(corner_verts.size());
+  VectorSet<std::pair<int, float2>> keys;
+  keys.reserve(mesh->verts_num);
+  pxr::VtIntArray indices(corner_verts.size());
   for (const int corner_idx : corner_verts.index_range()) {
-    indices.push_back(corner_to_uv_index[corner_idx]);
+    indices[corner_idx] = int(keys.index_of_or_add({corner_verts[corner_idx], uv_data[corner_idx]}));
+  }
+  pxr::VtArray<pxr::GfVec2f> unique_uvs;
+  unique_uvs.reserve(keys.size());
+  for (const auto &key : keys) {
+    unique_uvs.push_back(pxr::GfVec2f(key.second.x, key.second.y));
   }
 
   const pxr::UsdTimeCode time = get_export_time_code();
