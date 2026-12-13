@@ -59,8 +59,9 @@ def check_coat_anchors(client, source, root):
     spec["runtime"]["nodes"].append({"name": "CoatLod", "id": "sable.coatlod", "components": {}})
     client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
     client.tool("blinder_animate", {"action": "set_frame", "frame": 1})
+    view = {"targets": ["CoatTail"], "projection": [[500, 0, 0, 100], [0, 0, -500, 500], [0, 0, 0, 1]]}
     probe, _ = client.tool("blinder_probe_pixels", {
-        "targets": ["CoatTail"], "projection": [[500, 0, 0, 100], [0, 0, -500, 500], [0, 0, 0, 1]],
+        **view,
         "direction": [0, -1, 0], "pixels": [[90, 202.5], [110, 132.5], [120, 115], [80, 132.5]],
     })
     pins = [hit["anchor"] for hit in probe["hits"]]
@@ -78,6 +79,15 @@ def check_coat_anchors(client, source, root):
         assert gap <= .002 and abs(result["max_distance"] - gap) < 1e-7
     cap, _ = client.tool("blinder_transfer_anchors", dict(args, target="Cap"))
     assert all(row["status"] == "lost" for row in cap["results"])
+
+    # The lining barely changes. Test the opposite side where the reducer
+    # actually removed detail, including a tighter budget that must fail.
+    outer, _ = client.tool("blinder_probe_pixels", {**view, "direction": [0, 1, 0], "pixels": [[78.5, 179.5]]})
+    args = dict(args, anchors=[outer["hits"][0]["anchor"]], target="CoatLod", max_normal_degrees=8)
+    row, = client.tool("blinder_transfer_anchors", args)[0]["results"]
+    assert row["status"] == "ok" and .001 < row["max_distance"] <= .002, row
+    strict, = client.tool("blinder_transfer_anchors", dict(args, max_distance=.001))[0]["results"]
+    assert strict["status"] == "lost" and "anchor" not in strict
 
 
 def publish(args, root):
