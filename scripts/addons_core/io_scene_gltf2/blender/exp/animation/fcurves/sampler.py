@@ -92,8 +92,10 @@ def __convert_keyframes(
 
     binary_data = gltf2_io_binary_data.BinaryData.from_list(times, gltf2_io_constants.ComponentType.Float)
     if export_settings['gltf_meshopt_compression']:
+        # Quantizing authored knot times can change the arc or even merge
+        # adjacent keys. Use lossless buffer compression, not the TIME filter.
         compressed_time, filter = MeshoptEncoder.encode_attribute(
-            'TIME', np.array(times, dtype=np.float32), 4, export_settings)
+            'KEYFRAME_TIME', np.array(times, dtype=np.float32), 4, export_settings)
         binary_data.set_extension(export_settings['gltf_meshopt_extension'], {
             'buffer': compressed_time,  # to be filled in later by the exporter, use data in placeholder for now
             'byteOffset': None,  # to be filled in later by the exporter
@@ -182,6 +184,7 @@ def __convert_keyframes(
         # A matrix round-trip can flip individual quaternion signs. Unlike
         # SLERP, a cubic evaluates the signed components before normalizing.
         basis = transform.to_quaternion()
+        rigid = transform.to_3x3().is_orthogonal and transform.to_3x3().determinant() > 0
         correction = mathutils.Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
 
         def rotate(q):
@@ -209,6 +212,14 @@ def __convert_keyframes(
             # key is a rotation; retain the full magnitude of each slope.
             key = keyframe.value
             value = rotate(key).normalized()
+            if not rigid:
+                # A scaled or sheared parent inverse cannot be represented
+                # by basis alone. Keep the existing key decomposition, but
+                # choose its sign consistently with the signed curve.
+                decomposed = gltf2_blender_math.transform_rotation(key.copy(), transform, need_rotation_correction)
+                if is_yup and bone_name is None:
+                    decomposed = gltf2_blender_math.swizzle_yup_rotation(decomposed)
+                value = -decomposed if decomposed.dot(value) < 0 else decomposed
             values += gltf2_blender_math.mathutils_to_gltf(rotate(keyframe.in_tangent - key) * fps)
             values += gltf2_blender_math.mathutils_to_gltf(value)
             values += gltf2_blender_math.mathutils_to_gltf(rotate(keyframe.out_tangent - key) * fps)
