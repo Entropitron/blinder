@@ -458,7 +458,7 @@ def validate_stage(stage):
     print("OpenUSD", Usd.GetVersion(), len(validators), "validators")
 
 
-def device_profile(stdout, directory, renderer):
+def device_profile(stdout, directory, renderer, adapter):
     from drafting_lamp_test import hardware_timings
 
     encoded, = [line.removeprefix("WORLD_PROFILE ") for line in stdout.splitlines() if line.startswith("WORLD_PROFILE ")]
@@ -467,7 +467,6 @@ def device_profile(stdout, directory, renderer):
     if report["viewport"] != [768, 768] or report["renderer"] != renderer or len(report["steps"]) != 7:
         raise ValueError("Incorrect viewport, renderer or incomplete route")
     report["schema"] = "blinder.world-device.v1"
-    adapter = Path(__file__).resolve().parents[2] / "scripts/blinder_agent_kit/blinder_cell.gd"
     report["adapter_sha256"] = hashlib.sha256(adapter.read_bytes()).hexdigest()
     report["inputs_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                for path in sorted(directory.iterdir()) if path.is_file()}
@@ -510,6 +509,7 @@ if __name__ == "__main__":
     parser.add_argument("--render", action="store_true")
     parser.add_argument("--renderer", choices=["gl_compatibility", "mobile"], default="gl_compatibility")
     parser.add_argument("--device-report", type=Path, help="Collect warm viewport counters at each route stop")
+    parser.add_argument("--compare-adapter", type=Path, help="Profile a second trusted blinder_cell.gd on the same files")
     parser.add_argument("--require-hardware", action="store_true")
     args = parser.parse_args()
     if args.render and not args.godot:
@@ -518,6 +518,8 @@ if __name__ == "__main__":
         parser.error("renderer selection and profiling require --render")
     if args.require_hardware and not args.device_report:
         parser.error("--require-hardware requires --device-report")
+    if args.compare_adapter and (not args.device_report or not args.compare_adapter.is_file()):
+        parser.error("--compare-adapter requires a script and --device-report")
     if args.device_report and args.device_report.exists():
         parser.error("choose a new device report path")
     with tempfile.TemporaryDirectory() as tmp:
@@ -538,22 +540,33 @@ if __name__ == "__main__":
                 glb.write_bytes(b"changed asset")
             driver = ["--rendering-method", args.renderer, "--audio-driver", "Dummy"] if args.render else [
                 "--headless"]
-            result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after",
-                                     "900" if args.device_report else "100", "--script",
-                                     here / "consumers/world.gd", "--", adapter, Path(tmp) / "doors", stale,
-                                     Path(tmp) / "original", *(["render"] if args.render else []),
-                                     *(["profile"] if args.device_report else [])],
-                                    text=True, capture_output=True, timeout=120 if args.device_report else 45)
-            assert not result.returncode and "ERROR:" not in result.stderr + result.stdout, result
-            assert "PASS: two entrances" in result.stdout, result
-            if args.render:
-                assert "GODOT ordinary" in result.stdout and "PASS: 3072" in result.stdout, result
-                assert "PASS: 7 route steps" in result.stdout, result
-            print(result.stdout.partition("WORLD_PROFILE ")[0])
+            def run(script):
+                result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after",
+                                         "900" if args.device_report else "100", "--script",
+                                         here / "consumers/world.gd", "--", script, Path(tmp) / "doors", stale,
+                                         Path(tmp) / "original", *(["render"] if args.render else []),
+                                         *(["profile"] if args.device_report else [])],
+                                        text=True, capture_output=True, timeout=120 if args.device_report else 45)
+                assert not result.returncode and "ERROR:" not in result.stderr + result.stdout, result
+                assert "PASS: two entrances" in result.stdout, result
+                if args.render:
+                    assert "GODOT ordinary" in result.stdout and "PASS: 3072" in result.stdout, result
+                    assert "PASS: 7 route steps" in result.stdout, result
+                print(result.stdout.partition("WORLD_PROFILE ")[0])
+                if args.device_report:
+                    return device_profile(result.stdout, Path(tmp) / "original", args.renderer, script)
+
+            report = run(adapter)
             if args.device_report:
-                report = device_profile(result.stdout, Path(tmp) / "original", args.renderer)
+                if args.compare_adapter:
+                    baseline = run(args.compare_adapter.resolve())
+                    for field in ("inputs_sha256", "device", "api", "engine", "renderer", "viewport"):
+                        if report[field] != baseline[field]:
+                            raise ValueError(f"Adapter runs disagree on {field}")
+                    report["baseline"] = baseline
                 with args.device_report.open("x") as out:
                     json.dump(report, out, indent=2, allow_nan=False)
                     out.write("\n")
-                if args.require_hardware and not report["hardware_timings"]:
+                if args.require_hardware and (not report["hardware_timings"] or
+                                              (args.compare_adapter and not baseline["hardware_timings"])):
                     raise SystemExit("Physical GPU and 50 valid CPU and GPU samples per route step required")
