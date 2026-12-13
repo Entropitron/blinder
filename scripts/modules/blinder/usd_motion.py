@@ -15,6 +15,70 @@ from . import stage_edits, usd_package
 from .worker import check_request_timeout
 
 
+def _order(anim, joint):
+    order = anim.GetJointsAttr() if joint else anim.GetBlendShapesAttr()
+    names = list(order.Get() or [])
+    if order.GetNumTimeSamples() or len(set(names)) != len(names):
+        raise ValueError(f"Expected unique static tokens in {order.GetPath()}")
+    return names
+
+
+def sample_motion(filepath, animation_path, time_codes, *, joints=None, blend_shapes=None):
+    """Seek animation arrays by local channel name, not skeleton or mesh order."""
+    from pxr import UsdSkel
+
+    stage = stage_edits._open_stage(stage_edits._existing_stage_path(filepath))
+    anim = UsdSkel.Animation.Get(stage, stage_edits._canonical_prim(animation_path, "animation_path"))
+    if not anim or stage.GetCompositionErrors():
+        raise ValueError(f"Expected a fully composed SkelAnimation at {animation_path}")
+    if not np.isfinite(time_codes).all():
+        raise ValueError("Expected finite time codes")
+    all_joints = _order(anim, True)
+    all_shapes = _order(anim, False)
+    if joints is None and blend_shapes is None:
+        joints, blend_shapes = all_joints, all_shapes
+    joints, blend_shapes = joints or [], blend_shapes or []
+    pairs = (len(joints) + len(blend_shapes)) * len(time_codes)
+    if not 1 <= pairs <= 16384:
+        raise ValueError("Select 1 to 16384 channel-time pairs")
+
+    def select(names, requested):
+        indices = {name: i for i, name in enumerate(names)}
+        if len(set(requested)) != len(requested) or not set(requested) <= indices.keys():
+            raise ValueError("Expected distinct names present on the selected animation")
+        return [indices[name] for name in requested]
+
+    joint_indices = select(all_joints, joints)
+    shape_indices = select(all_shapes, blend_shapes)
+    attrs = []
+    if joints:
+        attrs.extend([(anim.GetTranslationsAttr(), "translation", joint_indices, len(all_joints)),
+                      (anim.GetRotationsAttr(), "rotation_xyzw", joint_indices, len(all_joints)),
+                      (anim.GetScalesAttr(), "scale", joint_indices, len(all_joints))])
+    if blend_shapes:
+        attrs.append((anim.GetBlendShapeWeightsAttr(), "weight", shape_indices, len(all_shapes)))
+    rows = []
+    for time in time_codes:
+        check_request_timeout()
+        row = {"time": time}
+        for attr, field, selection, count in attrs:
+            data = attr.Get(time)
+            if data is None or len(data) != count:
+                raise ValueError(f"Missing, blocked or malformed {attr.GetPath()} at {time}")
+            if field == "rotation_xyzw":
+                values = [[*data[i].GetImaginary(), data[i].GetReal()] for i in selection]
+            elif field == "weight":
+                values = [data[i] for i in selection]
+            else:
+                values = [list(data[i]) for i in selection]
+            if not np.isfinite(values).all():
+                raise ValueError(f"Nonfinite {attr.GetPath()} at {time}")
+            row[field] = values
+        rows.append(row)
+    return {"animation_path": animation_path, "joints": joints, "blend_shapes": blend_shapes,
+            "time_codes_per_second": stage.GetTimeCodesPerSecond(), "samples": rows}
+
+
 def _value(field, value):
     from pxr import Gf
 
@@ -114,10 +178,7 @@ def _group(stage, edits):
                 continue
             attr = anim.GetPrim().GetAttribute(attr_name)
             if attr not in groups:
-                order = anim.GetJointsAttr() if joint else anim.GetBlendShapesAttr()
-                names = list(order.Get() or [])
-                if not names or order.GetNumTimeSamples() or len(set(names)) != len(names):
-                    raise ValueError(f"Expected unique static tokens in {order.GetPath()}")
+                names = _order(anim, joint)
                 groups[attr] = ({token: i for i, token in enumerate(names)}, {})
             indices, channels = groups[attr]
             if name not in indices:
