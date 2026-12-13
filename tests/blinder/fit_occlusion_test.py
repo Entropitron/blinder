@@ -195,6 +195,14 @@ def SkelRoot "Rig" (prepend apiSchemas = ["SkelBindingAPI"]) {
     assert not destination.exists()
     report = client.tool("blinder_edit_usd_motion", edit)[0]
     assert report["new_bindings"] == {"/Rig/Bones": action}
+    channels = client.tool("blinder_sample_usd_motion", {
+        "filepath": str(destination), "animation_path": action, "time_codes": [1.5],
+    })[0]
+    midpoint, = channels["samples"]
+    assert channels["joints"] == ["Pivot"] and channels["blend_shapes"] == ["Push"]
+    assert midpoint["translation"] == [[1, 0, 0]] and midpoint["scale"] == [[1.25, 1, 1]]
+    assert midpoint["weight"] == [.25]
+    assert math.dist(midpoint["rotation_xyzw"][0], [0, 0, -math.sin(math.pi/8), math.cos(math.pi/8)]) < 1e-6
     times = [-.5, .5, 1.5, 2.5, 3.5]
     poses = client.tool("blinder_sample_usd_vertices", dict(probe, filepath=str(destination), time_codes=times))[0]
     for t, row in zip(times, poses["positions"], strict=True):
