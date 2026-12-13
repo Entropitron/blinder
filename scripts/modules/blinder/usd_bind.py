@@ -1,0 +1,138 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Add a native UsdSkel rig to existing meshes in a stronger layer."""
+
+import math
+
+import numpy as np
+
+from . import stage_edits, usd_motion
+from .worker import check_request_timeout
+
+
+def _skeleton(stage, path, joints):
+    from pxr import UsdSkel, Vt
+
+    order = {}
+    translations, rotations, scales = [], [], []
+    for joint in joints:
+        name = joint["joint"]
+        stage_edits._canonical_prim("/" + name, "joint")
+        parent = name.rpartition("/")[0]
+        if name in order or (parent and parent not in order):
+            raise ValueError(f"Provide unique joint paths with parents first: {name}")
+        order[name] = len(order)
+        translations.append(usd_motion._value("translation", joint["translation"]))
+        rotations.append(usd_motion._value("rotation_xyzw", joint.get("rotation_xyzw", [0, 0, 0, 1])))
+        scale = usd_motion._value("scale", joint.get("scale", [1, 1, 1]))
+        if min(scale) <= 0:
+            raise ValueError(f"Expected positive rest scale for {name}")
+        scales.append(scale)
+    names = list(order)
+    topology = UsdSkel.Topology(names)
+    valid, reason = topology.Validate()
+    if not valid:
+        raise ValueError(reason)
+    rest = UsdSkel.MakeTransforms(Vt.Vec3fArray(translations), Vt.QuatfArray(rotations), Vt.Vec3hArray(scales))
+    # Rest poses are parent-relative; bind matrices are skeleton-relative.
+    bind = UsdSkel.ConcatJointTransforms(topology, rest)
+    if len(bind) != len(names) or not np.isfinite(bind).all() or any(
+            abs(m.GetDeterminant()) <= 1e-12 for m in bind):
+        raise ValueError("Unusable bind transforms")
+    skeleton = UsdSkel.Skeleton.Define(stage, path)
+    skeleton.CreateJointsAttr(names)
+    skeleton.CreateRestTransformsAttr(rest)
+    skeleton.CreateBindTransformsAttr(bind)
+    return skeleton, order
+
+
+def _influences(spec, count, order):
+    rigid = "rigid_joint" in spec
+    if rigid == ("weights" in spec):
+        raise ValueError("Choose one rigid_joint or per-point weights")
+    if rigid:
+        name = spec["rigid_joint"]
+        if name not in order:
+            raise ValueError(f"Unknown rigid joint: {name}")
+        return True, 1, [order[name]], [1.0]
+    rows = spec["weights"]
+    if len(rows) != count:
+        raise ValueError(f"Expected one weight row per mesh point ({count})")
+    width = max(map(len, rows))
+    indices, weights = [], []
+    for i, row in enumerate(rows):
+        if not i % 1024:
+            check_request_timeout()
+        names = [item["joint"] for item in row]
+        values = [item["weight"] for item in row]
+        if (len(set(names)) != len(names) or not set(names) <= order.keys()
+                or min(values) <= 0 or not math.isclose(math.fsum(values), 1, abs_tol=1e-6)):
+            raise ValueError(f"Expected distinct known joints and positive weights summing to one at point {i}")
+        indices.extend(order[name] for name in names)
+        weights.extend(values)
+        indices.extend([0] * (width - len(row)))
+        weights.extend([0.] * (width - len(row)))
+    return False, width, indices, weights
+
+
+def _attach(stage, root, skeleton, spec, order):
+    from pxr import UsdGeom, UsdSkel
+
+    path = stage_edits._canonical_prim(spec["mesh_path"], "mesh_path")
+    mesh = UsdGeom.Mesh.Get(stage, path)
+    if not mesh or not mesh.GetPath().HasPrefix(root.GetPath()) or mesh.GetPrim().IsInstanceProxy():
+        raise ValueError(f"Expected an editable mesh under {root.GetPath()}: {path}")
+    points = mesh.GetPointsAttr()
+    count = len(points.Get() or ())
+    if not count or any(a.GetNumTimeSamples() for a in (
+            points, mesh.GetFaceVertexCountsAttr(), mesh.GetFaceVertexIndicesAttr())):
+        raise ValueError(f"Expected a static mesh: {path}")
+    prim = mesh.GetPrim()
+    ancestor = prim
+    while ancestor != root.GetPrim():
+        if UsdGeom.Xformable(ancestor) and UsdGeom.Xformable(ancestor).TransformMightBeTimeVarying():
+            raise ValueError(f"Animated transform between mesh and skeleton: {ancestor.GetPath()}")
+        ancestor = ancestor.GetParent()
+    transform, reset = UsdGeom.XformCache().ComputeRelativeTransform(prim, root.GetPrim())
+    if reset or not np.isfinite(transform).all() or abs(transform.GetDeterminant()) <= 1e-12:
+        raise ValueError(f"Expected an invertible transform relative to the rig root: {path}")
+    rigid, width, indices, weights = _influences(spec, count, order)
+    binding = UsdSkel.BindingAPI.Apply(prim)
+    binding.CreateSkeletonRel().SetTargets([skeleton.GetPath()])
+    binding.CreateGeomBindTransformAttr(transform)
+    binding.CreateJointIndicesPrimvar(rigid, width).Set(indices)
+    binding.CreateJointWeightsPrimvar(rigid, width).Set(weights)
+    return {"mesh_path": path, "points": count, "influences_per_point": width, "rigid": rigid}
+
+
+def bind_skin(filepath, output_layer, skeleton_path, joints, bindings):
+    from pxr import Usd, UsdGeom, UsdSkel
+
+    def author(stage):
+        path = stage_edits._canonical_prim(skeleton_path, "skeleton_path")
+        parent = path.rpartition("/")[0]
+        base = stage.GetPrimAtPath(parent) if parent else None
+        if (not base or not base.IsA(UsdGeom.Xform) or base.IsInstance() or base.IsInstanceProxy()
+                or stage.GetPrimAtPath(path) or UsdSkel.Root.Find(base)):
+            raise ValueError("Choose a new skeleton under an unrigged, editable Xform")
+        for prim in Usd.PrimRange(base):
+            if (prim.IsA(UsdSkel.Root) or prim.IsA(UsdSkel.Skeleton) or prim.HasAPI(UsdSkel.BindingAPI)
+                    or prim.GetAuthoredPropertiesInNamespace("primvars:skel")
+                    or prim.GetAuthoredPropertiesInNamespace("skel")):
+                raise ValueError(f"Existing rig opinions at {prim.GetPath()}")
+        if len({spec["mesh_path"] for spec in bindings}) != len(bindings):
+            raise ValueError("Supply a single binding per mesh")
+        root = UsdSkel.Root.Define(stage, parent)
+        skeleton, order = _skeleton(stage, path, joints)
+        meshes = [_attach(stage, root, skeleton, spec, order) for spec in bindings]
+        cache = UsdSkel.Cache()
+        if not cache.Populate(root, Usd.PrimDefaultPredicate):
+            raise ValueError("Unable to populate the new rig")
+        targets = cache.ComputeSkelBinding(root, skeleton, Usd.PrimDefaultPredicate).GetSkinningTargets()
+        if {str(q.GetPrim().GetPath()) for q in targets if q.HasJointInfluences()} != {
+                spec["mesh_path"] for spec in bindings}:
+            raise ValueError("Composed binding does not match the requested meshes")
+        return {"skeleton_path": path, "joints": list(order), "bindings": meshes}
+
+    return usd_motion._revision(filepath, output_layer, author)

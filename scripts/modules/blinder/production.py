@@ -272,6 +272,28 @@ TOOLS = {
          "samples_per_clip": {"type": "integer", "minimum": 1, "default": 24}},
         ("filepath", "output_dir"),
     ),
+    "blinder_bind_usd_skin": Operation(
+        "usd_bind.bind_skin",
+        "Add a Skeleton under an existing unrigged Xform, promoting that parent to SkelRoot in a new "
+        "stronger layer. Supply parent-first joint paths, local rest TRS in stage units, and static mesh "
+        "bindings beneath the root. Use one rigid_joint or weights in mesh point order (1-8 distinct "
+        "influences per row summing to one). Bind space is computed from the mesh transforms. "
+        "Use blinder_edit_usd_motion with new_takes to animate.",
+        {"filepath": _STRING, "output_layer": _STRING, "skeleton_path": _STRING,
+         "joints": {"type": "array", "minItems": 1, "maxItems": 4096, "items": {
+             "type": "object", "additionalProperties": False, "required": ["joint", "translation"],
+             "properties": {"joint": _STRING, "translation": _vector(3), "rotation_xyzw": _vector(4),
+                            "scale": _vector(3)}}},
+         "bindings": {"type": "array", "minItems": 1, "maxItems": 256, "items": {
+             "type": "object", "additionalProperties": False, "required": ["mesh_path"],
+             "properties": {"mesh_path": _STRING, "rigid_joint": _STRING,
+                            "weights": {"type": "array", "minItems": 1, "maxItems": 1000000, "items": {
+                                "type": "array", "minItems": 1, "maxItems": 8, "items": {
+                                    "type": "object", "additionalProperties": False,
+                                    "required": ["joint", "weight"],
+                                    "properties": {"joint": _STRING, "weight": _UNIT}}}}}}}},
+        ("filepath", "output_layer", "skeleton_path", "joints", "bindings"),
+    ),
     "blinder_sample_usd_motion": Operation(
         "usd_motion.sample_motion",
         "Read local joint translation (stage units), rotation_xyzw, scale and expression weight arrays "

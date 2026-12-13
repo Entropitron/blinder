@@ -245,8 +245,8 @@ def _patch(stage, attr, indices, channels, remaining):
                   "edited_keys": sum(map(len, channels.values()))}
 
 
-def edit_motion(filepath, output_layer, edits, *, new_takes=(), time_range=None):
-    """Keep weaker layers intact; publish only once the entire take composes."""
+def _revision(filepath, output_layer, author):
+    """Publish a stronger rig layer only once all its opinions compose."""
     src = stage_edits._existing_stage_path(filepath)
     dst = Path(stage_edits._prepare_output(output_layer, create_dirs=True))
     if dst.exists():
@@ -261,6 +261,22 @@ def edit_motion(filepath, output_layer, edits, *, new_takes=(), time_range=None)
         stage, layer, _ = stage_edits._open_edit_stage(src, tmp, create_dirs=False, relative_paths=True)
         if stage.GetCompositionErrors():
             raise ValueError("Resolve composition errors before editing motion")
+        report = author(stage)
+        if not layer.Save() or stage.GetCompositionErrors():
+            raise ValueError("Failed to compose the new rig layer")
+        digest = stage_edits._file_sha256(tmp)
+        check_request_timeout()
+        os.link(tmp, dst)
+        return {**report, "filepath": str(dst), "sha256": digest, "flattened": False,
+                "time_codes_per_second": stage.GetTimeCodesPerSecond(),
+                "limitations": "Recheck baked extents and runtime metadata separately after changing motion."}
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+def edit_motion(filepath, output_layer, edits, *, new_takes=(), time_range=None):
+    """Keep weaker layers intact; publish only once the entire take composes."""
+    def author(stage):
         bindings = _new_takes(stage, new_takes, edits, time_range)
         groups = _group(stage, edits)
         remaining = 1_000_000
@@ -269,14 +285,6 @@ def edit_motion(filepath, output_layer, edits, *, new_takes=(), time_range=None)
             cost, report = _patch(stage, attr, indices, channels, remaining)
             remaining -= cost
             properties.append(report)
-        if not layer.Save() or stage.GetCompositionErrors():
-            raise ValueError("Failed to compose the new motion layer")
-        digest = stage_edits._file_sha256(tmp)
-        check_request_timeout()
-        os.link(tmp, dst)
-        return {"filepath": str(dst), "sha256": digest, "flattened": False,
-                "properties": properties, "new_bindings": bindings,
-                "time_codes_per_second": stage.GetTimeCodesPerSecond(),
-                "limitations": "Recheck baked extents and runtime metadata separately after changing motion."}
-    finally:
-        Path(tmp).unlink(missing_ok=True)
+        return {"properties": properties, "new_bindings": bindings}
+
+    return _revision(filepath, output_layer, author)
