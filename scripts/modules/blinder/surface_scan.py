@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Blinder Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Calibrated photometric stereo for an orthographic diffuse material swatch."""
+"""Calibrated photometric stereo for an orthographic material swatch."""
 
 import hashlib
 import os
@@ -10,7 +10,7 @@ import tempfile
 
 import numpy as np
 
-from . import surfaces, textures
+from . import gloss, surfaces, textures
 from .relief import integrate_slopes
 from .worker import check_request_timeout
 
@@ -54,7 +54,7 @@ def _captures(views, *, holdout=False):
     return pixels, lights, records
 
 
-def _compare(view, records, lights, color, normal, valid, stage):
+def _compare(view, records, lights, color, normal, valid, stage, *, roughness=None):
     image, direction, (capture,) = _captures([view], holdout=True)
     if (image.shape[:2] != valid.shape or (lights @ direction[0] > .99999).any()
             or any(r["sha256"] == capture["sha256"] for r in records)):
@@ -63,13 +63,18 @@ def _compare(view, records, lights, color, normal, valid, stage):
     measured = valid & np.isfinite(actual[..., 0])
     if not measured.any():
         raise ValueError("No unclipped holdout pixels overlap the recovered material")
-    prediction = color * np.maximum(normal @ direction[0], 0)[..., None]
+    if roughness is None:
+        prediction = color * np.maximum(normal @ direction[0], 0)[..., None]
+        filename = "error.png"
+    else:
+        prediction = gloss.predict(normal, direction, roughness, valid)
+        filename = "specular_error.png"
     error = np.abs(prediction[measured] - actual[measured])
     # Raw linear error, not sRGB. Alpha distinguishes unknown from exact.
     overlay = np.zeros((*valid.shape, 4), dtype=np.float32)
     overlay[measured, :3] = error
     overlay[measured, 3] = 1
-    textures._write_png(Path(stage) / "error.png", overlay, depth=16)
+    textures._write_png(Path(stage) / filename, overlay, depth=16)
     return {**capture, "coverage": float(measured.mean()), "linear_rgb_mae": float(error.mean()),
             "p95_max_rgb_error": float(np.percentile(error.max(axis=1), 95))}
 
@@ -150,7 +155,8 @@ def _cavity(height, normal, valid, pitch):
     return np.where(valid, 1 - occlusion / 8, 1.)
 
 
-def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, holdout=None):
+def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, holdout=None,
+                 specular_views=None, specular_holdout=None):
     """Estimate diffuse albedo and normals; integrate the slopes for relative height."""
     if not output_dir.strip() or os.path.lexists(output_dir):
         raise ValueError("output_dir must be a new directory")
@@ -158,6 +164,10 @@ def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, h
         raise ValueError("Use 4–16 captures, span_m in [1e-9,100] and roughness in [0,1]")
     if depth not in (8, 16) or pack not in (None, *surfaces.PACKS):
         raise ValueError("Expected 8/16 bits and optional orm or mrao packing")
+    if specular_views is not None and not 4 <= len(specular_views) <= 16:
+        raise ValueError("Use 4–16 isolated specular exposures")
+    if specular_holdout is not None and specular_views is None:
+        raise ValueError("specular_holdout requires specular_views")
     images, lights, records = _captures(views)
     size = len(images)
     color = np.empty((size, size, 3))
@@ -176,6 +186,19 @@ def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, h
     if not valid.any():
         raise ValueError("No supported texels; check exposure, light calibration and capture registration")
 
+    options = {"span_m": span_m, "roughness": roughness, "depth": depth, "pack": pack, "views": records}
+    extra = {}
+    roughness_map = np.full(valid.shape, roughness, dtype=float)
+    if specular_views is not None:
+        specular, directions, captures = _captures(specular_views)
+        if specular.shape[:2] != valid.shape:
+            raise ValueError("Use the same crop size for specular and diffuse captures")
+        if {v["sha256"] for v in records}.intersection(v["sha256"] for v in captures):
+            raise ValueError("Use isolated specular images, not the diffuse captures")
+        roughness_map, observed = gloss.estimate(specular, directions, normal, valid, roughness)
+        del specular
+        options["specular_views"] = captures
+
     # Invalid texels contribute zero slope, not a fabricated measurement.
     # Use the actual fitted normals, not derivatives of the integrated map.
     dx, dy = (-normal[:, :, :2] / normal[:, :, 2:]).transpose(2, 0, 1)
@@ -184,7 +207,7 @@ def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, h
     encoded = height / scale + .5 if scale else np.full_like(height, .5)
     check_request_timeout()
     fields = {"albedo": color, "normal": normal * .5 + .5, "metallic": np.zeros_like(height),
-              "roughness": np.full_like(height, roughness), "height": encoded,
+              "roughness": roughness_map, "height": encoded,
               "ao": _cavity(height, normal, valid, span_m / size)}
     directory = Path(output_dir).absolute()
     directory.parent.mkdir(parents=True, exist_ok=True)
@@ -192,18 +215,26 @@ def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, h
         score = _compare(holdout, records, lights, color, normal, valid, stage) if holdout is not None else None
         if score is not None:
             score["error_image"] = str(directory / "error.png")
+        if specular_views is not None:
+            textures._write_png(Path(stage) / "roughness_observed.png", observed.astype(float), depth=8)
+            extra["roughness_coverage"] = float(observed.mean())
+            extra["roughness_observed"] = str(directory / "roughness_observed.png")
+            if specular_holdout is not None:
+                test = _compare(specular_holdout, captures, directions, color, normal, observed, stage,
+                                roughness=roughness_map)
+                extra["specular_holdout"] = {**test, "error_image": str(directory / "specular_error.png")}
         result = surfaces._write_surface(
             directory, fields, staging=stage, tileable=False, depth=depth, pack=pack,
             strength=None, preset="photometric", seed=None, layers=[],
-            options={"height_scale": scale, "span_m": span_m, "roughness": roughness,
-                     "depth": depth, "pack": pack, "views": records})
+            options={"height_scale": scale, **options})
         textures._write_png(Path(stage) / "observed.png", valid.astype(float), depth=8)
         check_request_timeout()
         if os.path.lexists(directory):
             raise ValueError("output_dir already exists")
         os.rename(stage, directory)
-    return {**result, "observed": str(directory / "observed.png"), "coverage": float(valid.mean()), "holdout": score,
+    return {**result, **extra, "observed": str(directory / "observed.png"), "coverage": float(valid.mean()), "holdout": score,
             "support_histogram": np.bincount(support.ravel(), minlength=len(views) + 1).tolist(),
             "p95_max_rgb_residual": float(np.percentile(residual[valid], 95)),
-            "assumptions": {"roughness": "supplied", "metallic": "dielectric",
+            "assumptions": {"roughness": "supplied" if specular_views is None else "GGX F0=0.04; supplied fallback",
+                            "metallic": "dielectric",
                             "height": "integrated slopes, zero mean", "ao": "local height approximation"}}

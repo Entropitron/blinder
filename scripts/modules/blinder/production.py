@@ -532,7 +532,10 @@ TOOLS = {
         "sRGB PNGs (16–2048). Fixed orthographic camera, one calibrated distant light per image, "
         "no ambient. Unit direction toward light: +X right, +Y image up, +Z toward camera. Intensity "
         "is linear response of unit white at normal incidence. span_m is full crop width (pitch span_m/N). "
-        "Roughness is supplied, metallic zero, AO approximate. Inspect coverage and observed mask before "
+        "Optional specular_views: 4–16 registered isolated specular captures, NOT mixed lighting, "
+        "to fit dielectric GGX roughness (0.12–1, F0=0.04). roughness supplies the fallback. "
+        "Inspect roughness_coverage and roughness_observed. specular_holdout scores an unseen light. "
+        "Metallic zero, AO approximate. Inspect coverage and observed mask before "
         "using the returned pbr; unsupported texels have black color and flat normals. Supply a holdout "
         "under a different light to score relighting without using it in the fit. Use a new directory.",
         {"output_dir": _STRING, "roughness": _UNIT,
@@ -540,7 +543,9 @@ TOOLS = {
          "depth": {"type": "integer", "enum": [8, 16], "default": 16},
          "pack": {"type": "string", "enum": ["orm", "mrao"]},
          "views": {"type": "array", "minItems": 4, "maxItems": 16, "items": _SCAN_VIEW},
-         "holdout": _SCAN_VIEW}, ("output_dir", "views", "span_m", "roughness"),
+         "holdout": _SCAN_VIEW,
+         "specular_views": {"type": "array", "minItems": 4, "maxItems": 16, "items": _SCAN_VIEW},
+         "specular_holdout": _SCAN_VIEW}, ("output_dir", "views", "span_m", "roughness"),
     ),
     "blinder_compose_surface": Operation(
         "surfaces.compose_surface",
