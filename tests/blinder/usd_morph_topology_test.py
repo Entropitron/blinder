@@ -63,6 +63,26 @@ def exercise(client, root):
     for target in prim["targets"]:
         normals = values(target["NORMAL"])
         assert normals[:3] == normals[3:6] and any(normals[:3])
+
+    # Raising the far edge through 0, 0.8 and 1 m fits the three keys
+    # with one target, but its first midpoint misses the 3 degree limit.
+    turns = root / "turns.usda"
+    turns.write_text(SOURCE.replace("3: [(0,0,0),(1,0,0),(1,1,0.1),(0,1,0)]",
+                                    "1: [(0,0,0),(1,0,0),(1,1,0.8),(0,1,0.8)],\n"
+                                    "            2: [(0,0,0),(1,0,0),(1,1,1),(0,1,1)]"))
+    result_path = root / "turns.glb"
+    turn_args = {**args, "filepath": str(turns), "output_path": str(result_path)}
+    failure = client.call("tools/call", {"name": name, "arguments": {**turn_args, "max_targets": 1}})["result"]
+    assert failure["isError"] and "midpoint" in failure["content"][0]["text"] and not result_path.exists()
+    report, _ = client.tool(name, turn_args)
+    assert 2.46 < report["max_normal_degrees"] < 2.49
+    assert report["normal_fit"] == "source" and report["weight_range"] == [0, 1]
+    # Each key uses at most one target, but LINEAR interpolation needs two.
+    assert report["max_active_targets"] == report["targets"] == 2
+    animation, data = read_glb(result_path)
+    weights = accessor_values(animation, data, animation["animations"][0]["samplers"][0]["output"])[0]
+    assert weights[:2] == (0, 0) and {weights[2:4], weights[4:]} == {(1, 0), (0, 1)}
+
     # Each invalid source uses a different identifier, independent of the layer registry.
     for number, (old, new, reason) in enumerate((
         ("3: [(0,0,0)", "3: [(0,0,0),(0,0,1)", "point count"),

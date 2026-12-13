@@ -257,7 +257,8 @@ TOOLS = {
         "animated GLB. Fixed triangles/quads, static transforms, optional st and six-map Preview Surface. "
         "Bound position and smooth normal errors at keys and interval midpoints in Y-up metres. "
         "Keep scalar game: attributes as node extras. No authored normals, skinning or material subsets. "
-        "Omitting displacement requires approval.",
+        "Omitting displacement requires approval. Set max_targets to the player's limit. "
+        "Check max_active_targets and weight_range; playback may require negative weights or weights above one.",
         {"filepath": _STRING, "prim_path": _STRING, "output_path": _STRING,
          "max_targets": {"type": "integer", "minimum": 1, "maximum": 32, "default": 8},
          "max_error_m": {"type": "number", "exclusiveMinimum": 0, "default": .0005},

@@ -10,6 +10,7 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 OPERATIONS = ("read", "inspect", "edit", "create", "write", "preserve", "validate", "playback")
+MORPH_READERS = {"gltf-validator": "validate", "three": "playback", "@babylonjs/core": "playback", "godot": "playback"}
 
 # suite, scope, directly exercised operations, optional independent consumers and their enabling flags
 CHECKS = (
@@ -107,7 +108,9 @@ CHECKS = (
     ("usd_deform", "USDZ: six Preview Surface texture hashes and color spaces on a moving clipped mesh",
      "read create write validate", {"usd-core": "read playback"}),
     ("usd_morph", "USDZ point cache to GLB: morph positions and smooth normals at keys and midpoints",
-     "read create write", {"gltf-validator": "validate", "three": "playback", "godot": "playback"}),
+     "read create write", MORPH_READERS),
+    ("gale", "USDC to GLB: pinned seam, signed weights and eight-target playback at 97 samples",
+     "read create write", MORPH_READERS),
     ("usd_morph_topology", "USDA to GLB: reflected winding and smooth normals across an indexed UV seam",
      "read create write", {}),
     ("usd_finish", "UsdShade: two mesh bindings and a relocated six-map UsdPreviewSurface on a USDC sublayer",

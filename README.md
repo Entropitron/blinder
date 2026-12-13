@@ -109,7 +109,8 @@ rebuilds in a fresh process, run `python3 tests/blinder/handoff_test.py
   seek individual attributes or [pack the layered stage and textures
   into a USDZ](PRODUCTION.md#package-a-composed-usd-stage). For realtime
   playback, [convert a moving USD mesh to GLB morphs](PRODUCTION.md#convert-a-usd-point-cache-to-an-animated-glb)
-  with position and normal error limits.
+  with position and normal error limits. Set the target count to fit
+  the player and check the reported weight range before shipping.
   Support varies by operation. Preserving an extension doesn't
   mean Blinder can author it or that a particular engine can render it.
 

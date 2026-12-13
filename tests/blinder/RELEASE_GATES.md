@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 37 suites outside
+checks the digest, unpacks to a path with spaces and runs 38 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -119,6 +119,15 @@ compiler gave 120 MCP tools and a 216,001,013-byte archive
 SHA-256). All 149 local integration invocations and 37 isolated install
 workflows passed. Both compact invocation and the production guide's
 direct MCP request generated the same Gale GLB byte for byte.
+
+With the eight-target Gale fit (`00ee022c`, same native build and 120
+tools), the 216,002,070-byte Linux x64 archive
+(`19792a6cf7e74691b8214baca9a134bfb6c8772f75550be2d7507aead0823407`,
+SHA-256) passed all 38 isolated workflows. The first local integration
+run passed 149 of 150 invocations; the additional Vulkan Mobile lamp
+comparison failed as documented below. The full rerun passed all 150
+with the same archive and thresholds. Both runs passed Gale in all
+three players.
 
 ## 3. Reference and realtime fidelity
 
@@ -392,6 +401,12 @@ darker. Warming up for a full Reach cycle gave matching pixels in 36
 repeat captures. The test compares the closing pose with the opening
 pose as well as comparing the two packages. These software results
 do not satisfy the hardware gate.
+
+A later parallel run of the Mobile check failed on `Reach0.png` with
+0.05618 cross-tier error (limit 0.005) despite both loop checks passing.
+An isolated run of the same archive, with identical game and mobile GLB
+hashes, measured 0.000046 on that pose and at most 0.001496 across all
+six pairs. The warm-up is not proof of repeatability under load.
 
 ## 4. Character and style
 
@@ -920,17 +935,20 @@ or rendered material appearance.
 
 `usd_morph_test.py --consumers --godot <godot>` converts a clipped,
 textured USDZ grid in Z-up centimetres after hiding the original files.
-Three.js and Godot checked the resulting two-target GLB at 13 keys and
+Three.js, Babylon.js and Godot checked the resulting GLB at 13 keys and
 12 midpoints. The test also checks texture bytes, packed channels,
 UVs, node extras, and rollback on insufficient targets, triangle budget
 failure or unapproved displacement loss. `usd_morph_topology_test.py`
 covers reflection, indexed face-varying seams and midpoint failures.
+Its hinged sheet fits three keys with one target but exceeds 3° halfway
+between keys. Retrying with two targets reduces that error to 2.47°.
+Each key uses at most one target; the last interval needs both.
 
 In a separate two-second twill flag example (Gale), both OpenUSD readers
 matched the 1,225 points at 49 keys and 48 midpoints. An initial fit
 using principal directions gave a 16.09° normal error in Godot because
 the importer normalized individual targets. Choosing actual poses
-instead required nine targets for a 3° budget; eight failed. Three.js
+without refitting required nine targets for a 3° budget. Three.js
 0.187.0 and Godot 4.8 both stayed below 0.0032 mm and 2.57° at the 97
 sample times. These comparisons use imported arrays and player weights,
 not rendered normals. Weights ranged from −0.7534 to 1.2450. Godot's
@@ -941,6 +959,32 @@ The GLB used 398,860 bytes for morph deltas, times and weights and
 4,162,810 bytes for embedded PNGs, out of 4,641,684 bytes total.
 Khronos validation reported no errors or warnings. The static `game:`
 fields survived; the GLB omits height displacement by explicit request.
+
+That nine-target GLB failed Babylon.js 9.39.0's vertex attribute path.
+The animation group set the right weights, but `getActiveTarget` left
+out a nonzero weight at 95 of 97 samples. Reconstruction from the
+selected targets reached 0.260 m and 81.38° error. Fitting normal
+deltas across the take and projecting the absolute targets to unit
+length brought Gale within the default eight-target limit.
+
+`gale_test.py --consumers --godot <godot>` reproduces the untextured
+motion through compact MCP. It checks the pinned edge, loop, node
+extras, unit target normals, signed weight range, 97 poses and actual
+Babylon.js target selection. For the separate textured USDZ derivative,
+Three.js, Godot and Babylon.js all stayed below 0.0046 mm and 2.74°.
+No nonzero weights were dropped. Khronos reported no warnings or errors.
+The eight-target GLB used 354,564 bytes for animation and 4,596,808
+bytes overall. Babylon.js NullEngine exercises the manager and material
+weights, not the vertex shader or the device's attribute capacity.
+
+For a pixel check, Godot 4.8 Compatibility on llvmpipe rendered the
+eight-target GLB and a static mesh rebuilt at each of 49 keys from
+OpenUSD positions and area-weighted smooth normals. Both used the same
+GLB material, UVs, lights and camera. Godot generated tangents on the
+static reference. At 912 × 624 with 4× MSAA, minimum silhouette IoU
+was 0.999989. Over the union of foreground pixels, pooled RGB PSNR was
+37.52 dB and mean absolute channel error was 2.17 out of 255. This
+includes tangent differences and is not a cross-renderer comparison.
 
 In a separate synthetic 128 × 128 wave cache with 192 samples, positions,
 velocities and extents, the isolated seek at time 48 loaded segment 4
