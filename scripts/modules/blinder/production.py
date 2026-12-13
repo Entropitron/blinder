@@ -464,6 +464,7 @@ TOOLS = {
                      "properties": {"name": _STRING, "targets": {"type": "array", "items": _STRING},
                                     "mode": {"type": "string", "enum": ["prepend", "append", "set", "remove"]}},
                  }},
+                 "domain": {"type": "object"},
              },
          }}}, ("filepath", "output_layer", "edits"),
     ),

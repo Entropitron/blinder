@@ -45,6 +45,8 @@ import re
 import tempfile
 from typing import Any
 
+from . import usd_domain_schemas as _domains
+
 _SHAPES: dict[str, tuple[str, ...]] = {
     "Cube": ("size",),
     "Sphere": ("radius",),
@@ -379,6 +381,10 @@ for _geom_name, _geom_fields in _geom_lux.REQUIRED.items():
     _REQUIRED[_geom_name] = tuple(dict.fromkeys((*_REQUIRED[_geom_name], *_geom_fields)))
 
 _ALLOWED: dict[str, tuple[str, ...]] = {}
+PRIM_TYPES = (*PRIM_TYPES, *_domains.PRIM_TYPES)
+_COMMON.update(_domains.COMMON_PROPERTIES)
+_TYPE_EXTRA.update(_domains.TYPE_EXTRA)
+_REQUIRED.update(_domains.REQUIRED)
 
 
 def _prim_schema(type_name: str) -> dict[str, Any]:
@@ -595,6 +601,7 @@ def _validate_prim(prim: Any, seen: set[str]) -> dict[str, Any]:
         "relationships": _relationships(prim.get("relationships")),
         "attributes": _attributes(prim.get("attributes"), times),
         "data": _payload(kind, prim, times),
+        "domain": _domains.parse_domain(prim.get("domain")),
         "times": times,
     }
     return item
@@ -638,6 +645,8 @@ def _payload(kind: str, prim: dict[str, Any], times: list[float]) -> dict[str, A
         data = _camera_payload(prim)
     elif kind in _LIGHTS:
         data = _light_payload(kind, prim)
+    elif kind in _domains.PRIM_TYPES:
+        data = _domains.payload(kind, prim, times)
     else:
         data = {}
     return _geom_lux.enrich(kind, prim, data)
@@ -1313,11 +1322,15 @@ def _define_prim(stage: Any, item: dict[str, Any], lux: Any) -> Any:
         prim = _define_camera(stage, path, data)
     elif kind in _geom_lux.PRIM_TYPES:
         prim = _geom_lux.define_prim(stage, path, kind, data)
+    elif kind in _domains.PRIM_TYPES:
+        prim = _domains.define_prim(stage, path, kind, data)
     else:
         prim = _define_light(stage, path, kind, data, lux)
     if not prim or not prim.IsValid():
         raise RuntimeError(f"failed to define {path}")
     _geom_lux.apply_schemas(prim, data)
+    if item.get("domain"):
+        _domains.apply_domain(prim, item["domain"])
     return prim
 
 

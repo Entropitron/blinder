@@ -637,6 +637,7 @@ jobs:
             "tests/blinder/traffic_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/impostor_godot_test.py:--godot $RUNNER_TEMP/godot-playback" \
             "tests/blinder/usd_author_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_domain_schemas_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_reference_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/uv_layers_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/usd_clips_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
