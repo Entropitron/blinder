@@ -35,14 +35,16 @@ class BlenderAnimation():
             BlenderWeightAnim.anim(gltf, anim_idx, vnode_id)
 
         if gltf.data.extensions_used is not None and "KHR_animation_pointer" in gltf.data.extensions_used:
+            # A file may declare cameras and lights that no imported node uses.
+            # Only instantiated resources have an action slot to animate.
             for cam_idx, cam in enumerate(gltf.data.cameras if gltf.data.cameras else []):
-                if len(cam.animations) == 0:
+                if not cam.animations or not getattr(cam, 'blender_object_data', None):
                     continue
                 BlenderPointerAnim.anim(gltf, anim_idx, cam, cam_idx, 'CAMERA')
 
             if gltf.data.extensions is not None and "KHR_lights_punctual" in gltf.data.extensions:
                 for light_idx, light in enumerate(gltf.data.extensions["KHR_lights_punctual"]["lights"]):
-                    if len(light["animations"]) == 0:
+                    if not light["animations"] or not light.get('blender_object_data'):
                         continue
                     BlenderPointerAnim.anim(gltf, anim_idx, light, light_idx, 'LIGHT')
 
@@ -176,7 +178,7 @@ class BlenderAnimation():
             # Extras Light
             if gltf.data.extensions is not None and "KHR_lights_punctual" in gltf.data.extensions:
                 for light_idx, light in enumerate(gltf.data.extensions["KHR_lights_punctual"]["lights"]):
-                    if light.get('extras') is not None and "gltf_tmp_data_animations" in light['extras']:
+                    if light.get('blender_object_data') and "gltf_tmp_data_animations" in (light.get('extras') or {}):
                         BlenderPointerAnim.anim(
                             gltf,
                             anim_idx,
@@ -188,7 +190,7 @@ class BlenderAnimation():
 
             # Extras Camera
             for cam_idx, cam in enumerate(gltf.data.cameras if gltf.data.cameras else []):
-                if cam.extras is not None and "gltf_tmp_data_animations" in cam.extras:
+                if getattr(cam, 'blender_object_data', None) and "gltf_tmp_data_animations" in (cam.extras or {}):
                     BlenderPointerAnim.anim(
                         gltf,
                         anim_idx,
@@ -232,11 +234,11 @@ class BlenderAnimation():
 
         if gltf.data.extensions_used is not None and "KHR_animation_pointer" in gltf.data.extensions_used:
             for cam in gltf.data.cameras if gltf.data.cameras else []:
-                restore_animation_on_object(cam.blender_object_data, animation_name)
+                restore_animation_on_object(getattr(cam, 'blender_object_data', None), animation_name)
 
             if gltf.data.extensions and "KHR_lights_punctual" in gltf.data.extensions:
                 for light in gltf.data.extensions['KHR_lights_punctual']['lights']:
-                    restore_animation_on_object(light['blender_object_data'], animation_name)
+                    restore_animation_on_object(light.get('blender_object_data'), animation_name)
 
             for mat in gltf.data.materials if gltf.data.materials else []:
                 if len(mat.blender_material) == 0:
