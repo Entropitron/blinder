@@ -1575,7 +1575,7 @@ def _parse_ktx2(data: bytes) -> dict[str, Any] | None:
         return {"container": "ktx2", "incomplete": True}
     (
         vk_format,
-        _type_size,
+        type_size,
         pixel_width,
         pixel_height,
         pixel_depth,
@@ -1587,6 +1587,7 @@ def _parse_ktx2(data: bytes) -> dict[str, Any] | None:
     info: dict[str, Any] = {
         "container": "ktx2",
         "vk_format": vk_format,
+        "type_size": type_size,
         "pixel_width": pixel_width,
         "pixel_height": pixel_height,
         "pixel_depth": pixel_depth,
@@ -1629,7 +1630,9 @@ def _parse_ktx2(data: bytes) -> dict[str, Any] | None:
 
 def _basis_layout(data: bytes, info: dict[str, Any], target: str) -> None:
     """Size only indexed 2D ETC1S/UASTC payloads, not arbitrary vkFormat 0 files."""
-    if info.get("vk_format") != 0 or info["face_count"] != 1 or info["layer_count"] or info["pixel_depth"]:
+    if info.get("vk_format") != 0 or info["type_size"] != 1:
+        return
+    if info["face_count"] != 1 or info["layer_count"] or info["pixel_depth"]:
         return
     width, height, levels = info["pixel_width"], info["pixel_height"], info["level_count"]
     if not width or not height or width % 4 or height % 4 or not 1 <= levels <= max(width, height).bit_length():
@@ -1639,7 +1642,7 @@ def _basis_layout(data: bytes, info: dict[str, Any], target: str) -> None:
     if dfd != 80 + 24 * levels or size < 44 or dfd + size > len(data):
         return
     total, vendor_type, version, block_size = struct.unpack_from("<IIHH", data, dfd)
-    if total != size or vendor_type or version != 2 or not 40 <= block_size <= size - 4:
+    if total != size or vendor_type or version != 2 or not 40 <= block_size <= size - 4 or (block_size - 24) % 16:
         return
     model, _, transfer, flags = data[dfd + 12:dfd + 16]
     if transfer not in (1, 2) or flags or data[dfd + 16:dfd + 20] != b"\x03\x03\0\0":
@@ -1663,9 +1666,12 @@ def _basis_layout(data: bytes, info: dict[str, Any], target: str) -> None:
         offset, length, unpacked = struct.unpack_from("<3Q", data, 80 + 24 * level)
         if not length or offset < end or offset + length > len(data):
             return
-        if codec == "UASTC":
+        if codec == "ETC1S":
+            if unpacked != 0:
+                return
+        else:
             expected = _level_bytes(max(1, width >> level), max(1, height >> level), 1, 1, 1, (4, 4, 1, 16))
-            if unpacked != expected or (scheme is None and length != expected):
+            if unpacked != expected or (scheme is None and (length != expected or offset % 16)):
                 return
         end = offset + length
     name, *block = _VK_FORMATS[BASIS_TARGETS[target][transfer - 1]]
