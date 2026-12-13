@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Any
 
-from . import gltf_materials, gltf_optics, realtime, usd_author
+from . import gltf_document, gltf_materials, gltf_optics, realtime, usd_author
 from .scene_ir_schema import validate_instance
 
 
@@ -927,11 +927,14 @@ TOOLS = {
     ),
     "blinder_derive_gltf": Operation(
         "gltf_document.derive",
-        "Edit static node TRS (rotation XYZW), PBR factors, KHR_texture_transform on existing core "
+        "Edit static node TRS (rotation XYZW), optional KHR_node_visibility, KHR_node_selectability and "
+        "KHR_node_hoverability flags, PBR factors, KHR_texture_transform on existing core "
         "PBR texture slots, existing camera or KHR_lights_punctual parameters, "
-        "set a KHR_materials_variants default, append variants for existing primitives, or derive a flat unlit "
+        "set a KHR_materials_variants default, append variants for existing primitives, append a "
+        "KHR_xmp_json_ld packet, or derive a flat unlit "
         "fallback from style_path on untextured "
-        "materials. Cameras are merged by index and must match perspective or orthographic. Punctual lights "
+        "materials. Node flags and XMP packets are optional extensions: they are added to extensionsUsed "
+        "and left out of extensionsRequired. Cameras are merged by index and must match perspective or orthographic. Punctual lights "
         "are merged by index: point, directional and spot color, intensity, range and cone angles. "
         "Write a sibling in the original format. Keeps binary payloads and indices without scene conversion. "
         "dense_sparse appends dense copies of sparse accessors (32 MiB maximum) for loaders with "
@@ -976,6 +979,7 @@ TOOLS = {
              "type": "object", "additionalProperties": False, "required": ["index"],
              "properties": {
                  "index": _INT, "translation": _vector(3), "rotation": _vector(4), "scale": _vector(3),
+                 "extensions": gltf_document.NODE_EXTENSIONS,
                  "instances": {
                      "type": "array", "minItems": 1,
                      "description": "Replace this node's single draw with EXT_mesh_gpu_instancing copies, "
@@ -999,6 +1003,7 @@ TOOLS = {
          }},
          "cameras": {"type": "array", "items": gltf_optics.CAMERA},
          "lights": {"type": "array", "items": gltf_optics.LIGHT},
+         "xmp": gltf_document.XMP,
         },
         ("filepath", "output", "expected_sha256"),
     ),
