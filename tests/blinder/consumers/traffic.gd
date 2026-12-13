@@ -9,6 +9,10 @@ const WHEELS := ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
 
 
 func _initialize() -> void:
+	# A standalone --script without project.godot starts in editor mode.
+	# Request runtime meshes for both adapters, including morph targets.
+	if Engine.is_editor_hint():
+		GLTFDocument.register_gltf_document_extension(GLTFDocumentExtensionConvertImporterMesh.new())
 	_run.call_deferred()
 
 

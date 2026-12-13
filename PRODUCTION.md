@@ -889,6 +889,13 @@ before reading bones. Check both returns and `last_error`. Use `actor(id)` for
 the carrier, not a node path inferred from the GLB. Call `clear()` to
 remove the layer.
 
+For no-display playback, run Godot with `--headless --path <project>`
+where the directory contains `project.godot`. Without a project, Godot
+4.8 can start `--script` in editor mode and leave mesh imports as
+`ImporterMeshInstance3D`, breaking blend-shape tracks. A standalone
+script can register `GLTFDocumentExtensionConvertImporterMesh` before
+loading either adapter, as in [the playback test](tests/blinder/consumers/traffic.gd).
+
 For a combined streaming budget, pass
 `actors: {"directory":"/work/traffic","manifest_sha256":"…"}` to
 `blinder_analyze_world_path`. The first step loads the manifest and
