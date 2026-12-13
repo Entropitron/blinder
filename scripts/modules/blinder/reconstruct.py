@@ -42,9 +42,15 @@ def _rasterize(spans, triangles):
         for edge in range(3):
             a, b = y[idx, edge - 1], y[idx, edge]
             crosses = (a > scan) != (b > scan)
-            t = (scan[crosses] - a[crosses]) / (b[crosses] - a[crosses])
             active = idx[crosses]
-            u = (1 - t) * x[active, edge - 1] + t * x[active, edge]
+            # Evaluate shared edges in one direction. Opposite windings can
+            # otherwise round a pixel-center hit to opposite sides of ceil().
+            lo, hi = a[crosses], b[crosses]
+            forward = lo < hi
+            x0 = np.where(forward, x[active, edge - 1], x[active, edge])
+            x1 = np.where(forward, x[active, edge], x[active, edge - 1])
+            t = (scan[crosses] - np.minimum(lo, hi)) / np.abs(hi - lo)
+            u = x0 + t * (x1 - x0)
             left[crosses] = np.minimum(left[crosses], u)
             right[crosses] = np.maximum(right[crosses], u)
         for end, delta in ((left, 1), (right, -1)):
