@@ -16,7 +16,7 @@ permissions:
 jobs:
   installed:
     name: macOS arm64 installed production workflows
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     env:
       # Hosted macOS runners expose a paravirtual Metal GPU. Cycles AUTO would

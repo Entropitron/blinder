@@ -794,9 +794,9 @@ jobs:
 
   macos-arm64-agent:
     name: macOS arm64 (blinder_agent_full)
-    # Standard GitHub-hosted Apple Silicon (macos-15): 3-core M1, 7 GB RAM.
-    # Larger labels (macos-15-xlarge) are paid runners and are not used here.
-    runs-on: macos-15
+    # Standard GitHub-hosted Apple Silicon (macos-26): 3-core M1, 7 GB RAM.
+    # Larger labels (macos-26-xlarge) are paid runners and are not used here.
+    runs-on: macos-26
     timeout-minutes: 240
     outputs:
       packaged: ${{ steps.package.outcome == 'success' }}
