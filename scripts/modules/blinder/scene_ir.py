@@ -2125,11 +2125,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
                 entry["uv_project"] = base_rec["uv_project"]
             if "apply_scale" in base_rec:
                 entry["apply_scale"] = base_rec["apply_scale"]
-            if base_rec["kind"] == "mesh" and obj.type == "MESH":
-                mesh = obj.data
-                entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
-                entry["faces"] = [list(p.vertices) for p in mesh.polygons]
-            elif obj.type == "MESH" and (
+            if base_rec["kind"] != "mesh" and obj.type == "MESH" and (
                 base_rec.get("apply_scale")
                 or any(
                     isinstance(g, dict) and g.get("apply_modifier")
@@ -2138,17 +2134,11 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
             ):
                 # Geometry already has scale or applied GN baked into vertices; extract mesh directly
                 # so save -> load round-trip preserves exact geometry and UVs.
-                mesh = obj.data
                 entry["kind"] = "mesh"
                 entry.pop("params", None)
                 entry.pop("apply_scale", None)
-                entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
-                entry["faces"] = [list(p.vertices) for p in mesh.polygons]
         elif obj.type == "MESH":
-            mesh = obj.data
             entry["kind"] = "mesh"
-            entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
-            entry["faces"] = [list(p.vertices) for p in mesh.polygons]
         elif obj.type == "EMPTY":
             entry["kind"] = "empty"
             entry["params"] = {
@@ -2204,11 +2194,18 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
             if obj.data.polygons:
                 entry["shade_smooth"] = bool(obj.data.polygons[0].use_smooth)
             if entry.get("kind") == "mesh":
+                mesh = obj.data
+                entry["faces"] = [list(p.vertices) for p in mesh.polygons]
                 if freeze_uvs:
                     # The UVs belong to these exact vertex positions and corner order.
-                    entry["verts"] = [list(v.co) for v in obj.data.vertices]
+                    entry["verts"] = [list(v.co) for v in mesh.vertices]
+                    loose_edges = [list(edge.vertices) for edge in mesh.edges if edge.is_loose]
+                    if loose_edges:
+                        entry["edges"] = loose_edges
                     entry.pop("uv_project", None)
                     entry.pop("apply_scale", None)
+                else:
+                    entry["verts"] = [_round_vec(v.co) for v in mesh.vertices]
                 _snapshot_uv_layers(obj.data, entry)
                 if not obj.data.uv_layers and not api.has_live_geometry_nodes(obj):
                     entry["auto_uv"] = False
