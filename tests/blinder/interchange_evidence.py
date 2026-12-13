@@ -111,6 +111,8 @@ CHECKS = (
      "read create write", MORPH_READERS),
     ("gale", "USDC to GLB: pinned seam, signed weights and eight-target playback at 97 samples",
      "read create write", MORPH_READERS),
+    ("gale", "GLB reimport: two evaluated surface anchors on signed LINEAR morph weights at 97 samples",
+     "read playback", {}),
     ("usd_morph_topology", "USDA to GLB: reflected winding and smooth normals across an indexed UV seam",
      "read create write", {}),
     ("usd_finish", "UsdShade: two mesh bindings and a relocated six-map UsdPreviewSurface on a USDC sublayer",
