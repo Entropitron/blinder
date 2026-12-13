@@ -479,6 +479,71 @@ within the chosen radius (1–32 px). It reports `options.gutter` counts.
 This reduces bleed at linear filter boundaries. Leave space between charts:
 padding cannot separate touching islands or protect every mip level.
 
+## Follow a surface point through motion
+
+Suppose the spot you liked on the lamp shade must stay put during a
+hinge edit. Load the [task lamp](tests/blinder/fixtures/task_lamp.blinder.json)
+at frame 1. In compact mode, pass this to `blinder_invoke`:
+
+```json
+{"operation":"blinder_probe_pixels","arguments":{"targets":["Shade"],"pixels":[[350.5,142.5]],"projection":[[1000,0,0,256],[0,0,-1000,512],[0,0,0,1]],"direction":[0,1,0]}}
+```
+
+Save `hits[0].anchor` as JSON. Use the **whole object**, not the pixel,
+as the first element of `anchors` in `blinder_track_anchors`. Include
+`"frames":[1,1.5,13,25]` and the same `projection` and `direction`.
+The point on `lamp.head` moves to about `[311.48,229.09]` at frame 25.
+Probing the original pixel again would ask what is there **now**.
+
+- `samples[i].points[j]` follows the input frame and anchor order.
+  `status:"ok"` gives world `location`, geometric `normal`, active
+  chart `uv` and current material. Omit `frames` for the current pose.
+  Batch at most 256 points, 512 frames and 4096 point/frame pairs.
+- With a fixed projection, check `pixel` and `visibility`. A closer
+  mesh gives `occluded` and `occluder` without changing the attachment.
+  `behind_camera` has no pixel; `unresolved` means a depth check could
+  not confirm the hit. This tests geometry against **all** meshes, not
+  visibility inside an image crop, shader opacity or generated instances.
+- With both scene and node runtime IDs, the binding can survive a rename
+  or process restart. Otherwise it belongs to the original live object.
+  `lost` and `ambiguous` are not matches. The topology hash covers vertex
+  count and ordered polygon corners, not coordinates; the chosen triangle
+  must still use the same corners. Triangulate deforming n-gons first.
+  Reusing IDs and connectivity for unrelated geometry is not detectable.
+
+### Protect a trajectory during an edit
+
+For `blinder_revise_motion`, add `surface_lock` with `anchors`, `frames`,
+`max_distance` in world units and `max_normal_degrees`. For example, use
+the shade anchor, `[1,13,25]`, `0.001` and `1` respectively. Preview
+replacing `Hinge`'s last Y rotation with 45° instead of 60°:
+
+```json
+{"tracks":{"Hinge":{"keyframes":[{"frame":1,"rotation_degrees":[0,0,0]},{"frame":25,"rotation_degrees":[0,45,0]}]}},"preview":true}
+```
+
+Add the lock **before** sending those arguments. The staged motion
+exceeds both limits at frame 13. Inspect `surface_lock.ok`, the peak
+deviations and `first_violation`. A preview restores the original actions.
+For an acceptable change, repeat the same lock on apply with `preview:false`
+and `expected_revision` set to `before`. A violation rolls back the tracks
+and runtime components together. Locks apply only to the submitted edit
+and sampled times; they don't constrain arbitrary Python or later calls.
+
+### Move an anchor to a different LOD
+
+Keep both meshes in the same scene, aligned and animated. Pass the
+original `anchors`, the lower-detail mesh name as `target`, `bind_frame`,
+`max_distance`, `max_normal_degrees` and test `frames` to
+`blinder_transfer_anchors`. Binding finds the closest surface at one
+pose. `ambiguity_distance` controls the extra search distance for
+competing matches. The tool then follows **fixed** triangle weights on
+both meshes; it never slides the target to minimize each frame's error.
+Only use `results[j].anchor` when `status` is `ok`. Review the measured
+peak errors. If the transfer is ambiguous, choose a point away from a
+seam or separate overlapping surfaces. This is a geometric check, not
+proof that the two materials or UV layouts match.
+
 ## Scan a matte material under moving lights
 
 `blinder_scan_surface` separates diffuse color from shading on a flat

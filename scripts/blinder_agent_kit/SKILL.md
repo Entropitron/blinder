@@ -55,6 +55,10 @@ For a trusted agent, remove `--no-python` to allow arbitrary Python in the same 
 
 `blinder_probe_pixels` maps top-left pixel coordinates to the nearest evaluated triangle, barycentric coordinates, active UV, material, runtime ID, and stored recipe pointers. Misses are null. It ignores opacity and instances. When a recipe is loaded, `revision` is the hash to pass as `expected_revision`.
 
+Keep each `hit.anchor` intact. Pass `anchors` and fractional `frames` to `blinder_track_anchors` to follow those points instead of raycasting the same pixels again. Add a fixed projection for visibility. Check every `samples[i].points[j].status`; `lost` and `ambiguous` require attention. Only scene + node runtime IDs can survive a restart. Do not reuse IDs for unrelated surfaces.
+
+To protect a trajectory, pass `surface_lock` containing `anchors`, `frames`, `max_distance` (world units) and `max_normal_degrees` to **both** preview and apply of `blinder_revise_motion`. Inspect `surface_lock.ok` before applying. For another live, aligned mesh, pass the same fields directly to `blinder_transfer_anchors` with `target` and `bind_frame`. Save only `results` with `status:"ok"`. Include intermediate frames to catch sliding. Neither operation bounds errors between samples.
+
 ## Reference input and uncertainty
 
 These operations measure supplied views. They do not infer an unknown product design, controls, or finish. Discover each schema before calling it. Use undistorted images unless the operation says otherwise.
