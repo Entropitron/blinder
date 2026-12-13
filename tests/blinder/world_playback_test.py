@@ -467,6 +467,8 @@ def device_profile(stdout, directory, renderer):
     if report["viewport"] != [768, 768] or report["renderer"] != renderer or len(report["steps"]) != 7:
         raise ValueError("Incorrect viewport, renderer or incomplete route")
     report["schema"] = "blinder.world-device.v1"
+    adapter = Path(__file__).resolve().parents[2] / "scripts/blinder_agent_kit/blinder_cell.gd"
+    report["adapter_sha256"] = hashlib.sha256(adapter.read_bytes()).hexdigest()
     report["inputs_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                for path in sorted(directory.iterdir()) if path.is_file()}
     baseline = report["steps"][0]
@@ -475,6 +477,11 @@ def device_profile(stdout, directory, renderer):
         if (row["step"] != i or row["target"] != route["path"][i]
                 or any(row[key] != step[key] for key in ("cells", "draws", "triangles"))):
             raise ValueError(f"Device submissions diverged from the planned route at step {i}")
+        warm = sorted(row["warm_apply_us"])
+        if len(warm) != 20 or not all(math.isfinite(value) and value >= 0 for value in warm):
+            raise ValueError(f"Incomplete residency transition measurements at step {i}")
+        row["warm_apply_median_us"] = median(warm)
+        row["warm_apply_p95_us"] = warm[math.ceil(.95 * len(warm)) - 1]
         for key in ("buffer", "texture"):
             row[key + "_delta_bytes"] = row[key + "_bytes"] - baseline[key + "_bytes"]
         for key in ("cpu", "gpu"):
@@ -532,7 +539,7 @@ if __name__ == "__main__":
             driver = ["--rendering-method", args.renderer, "--audio-driver", "Dummy"] if args.render else [
                 "--headless"]
             result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after",
-                                     "700" if args.device_report else "100", "--script",
+                                     "900" if args.device_report else "100", "--script",
                                      here / "consumers/world.gd", "--", adapter, Path(tmp) / "doors", stale,
                                      Path(tmp) / "original", *(["render"] if args.render else []),
                                      *(["profile"] if args.device_report else [])],
