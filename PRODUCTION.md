@@ -666,6 +666,13 @@ Omit the option to keep transmission.
   `options.rename_uvmaps` to `false` to retain valid USD identifiers.
   Keep names distinct after USD identifier conversion.
 
+  In a material's `pbr` block, pair image paths with
+  `"uv_bindings":{"base_color_image":"Paint","emission_image":"Lightmap"}`
+  to route color and glow independently. Every mesh using this material
+  must have both sets. Omitted slots use the render set. When both channels
+  are supplied, use matching bindings for metallic and roughness, and for
+  base color and opacity: glTF packs each pair into one texture.
+
   Use `blinder_save_scene` with `{"filepath":"packed.blinder.json","freeze_uvs":true}`
   on a live scene to hand off a packed atlas without rerunning projection
   or lightmap packing. Keep the editable source separately: the saved copy
