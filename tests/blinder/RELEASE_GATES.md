@@ -168,6 +168,14 @@ Godot Vulkan Mobile check on llvmpipe measured a `Reach0.png` linear RGB
 error of 0.05703 (limit 0.005). Repeating it alone measured 0.000046
 with identical game and mobile GLB hashes. This remains unresolved.
 
+The rotation-export integration run (runtime `3f6509a8`) recorded 157
+passing local invocations and 232 feature/operation pairs on 51 subjects.
+Both extra Vulkan checks passed this time. After the final slow-turn
+precision correction the repackaged archive (runtime `87e16845`, same
+native build, 123 tools, 216,019,797 bytes, SHA-256
+`8bdfd15c4d129e8b4235ce9b9f857302de5259bb99288fddec820faee6249e02`)
+passed all 45 isolated workflows, smoke tests and seven focused suites.
+
 ## 3. Reference and realtime fidelity
 
 Begin with [reconstruct_test.py](reconstruct_test.py). Hold back a camera
@@ -1007,6 +1015,22 @@ coverage, including independent fixtures for untested paths, remains open.
   between keys of 141.88 mm (rigid) and 70.94 mm (skinned) on the
   old importer. Fitting 16 rotation keys from the four input keys
   reduced those peaks to 0.00105 mm and 0.00034 mm respectively.
+  The same test now re-exports both clips through Python-disabled MCP
+  with `ACTIONS`, forced sampling off and the single-root armature
+  wrapper removed. Before the exporter fix the signed joint missed by
+  945.01 mm, and the half-turn missed by 303.55 mm on the skinned mesh
+  and 117.19 mm on the rigid one. The ordinary GLBs still passed
+  Khronos Validator. With signed keys and unnormalized derivatives,
+  both Three.js and the native probe measured less than 0.00052 mm
+  error across all three meshes at the 121 poses in each exported GLB.
+  The `gltf_meshopt` exports kept the same float32 rotation triples
+  and times. With position and translation quantization, peak skin
+  error was 0.263 mm. The validator skips `EXT_meshopt_compression`;
+  the independent playback used meshoptimizer WASM and Three.js.
+  Another MCP case checks a two-minute rotation and two translation
+  keys at 8 and 8.002 seconds. Previously the compressed times both
+  decoded to 8, invalidating the sampler. With distinct times, eight
+  probes including the midpoint of that move agreed within 0.000051 mm.
 - `gltf_vertex_skin_test.py --consumers` checks a node morph weight
   overriding the mesh default, two nonidentity inverse binds, byte
   weights and a moving parent against the skin equation and Three.js.
