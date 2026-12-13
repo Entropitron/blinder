@@ -3,18 +3,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from ctypes import *
+from functools import cache
 
 from ...io.com.gltf2_io import BufferView
 from ...io.imp.gltf2_io_binary import BinaryData
 from ...io.com.library import dll_path
 
 
-def decode_primitive(gltf, prim):
-    """
-    Handles draco compression.
-    Moves decoded data into new buffers and buffer views held by the accessors of the given primitive.
-    """
-
+@cache
+def decoder_library():
     # Load DLL and setup function signatures.
     path = dll_path('bf_intern_draco_bridge', 'Draco')
     if path is None:
@@ -56,8 +53,20 @@ def decode_primitive(gltf, prim):
 
     dll.decoderCopyIndices.restype = None
     dll.decoderCopyIndices.argtypes = [c_void_p, c_void_p]
+    return dll
 
+
+def decode_primitive(gltf, prim):
+    """Move decoded data into new buffers and buffer views for the primitive's accessors."""
+    dll = decoder_library()
     decoder = dll.decoderCreate()
+    try:
+        _decode_primitive(gltf, prim, dll, decoder)
+    finally:
+        dll.decoderRelease(decoder)
+
+
+def _decode_primitive(gltf, prim, dll, decoder):
     extension = prim.extensions['KHR_draco_mesh_compression']
 
     name = prim.name if hasattr(prim, 'name') else '[unnamed]'
@@ -137,5 +146,3 @@ def decode_primitive(gltf, prim):
 
         # Update accessor to point to the new buffer view.
         accessor.buffer_view = len(gltf.data.buffer_views) - 1
-
-    dll.decoderRelease(decoder)

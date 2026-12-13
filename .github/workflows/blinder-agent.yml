@@ -609,6 +609,7 @@ jobs:
             tests/blinder/gltf_variants_test.py:--consumers \
             tests/blinder/gltf_optics_test.py:--consumers \
             tests/blinder/meshopt_test.py:--consumers \
+            tests/blinder/draco_test.py:--consumers \
             "tests/blinder/drafting_lamp_test.py:--consumers --godot $RUNNER_TEMP/godot-playback --render" \
             "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
             "tests/blinder/courier_test.py:--roll --consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \

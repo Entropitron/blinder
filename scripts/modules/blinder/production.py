@@ -395,12 +395,14 @@ TOOLS = {
     ),
     "blinder_project_silhouette": Operation(
         "reconstruct.project_silhouette",
-        "Rasterize evaluated meshes to a new silhouette PNG at [width,height]. Use the same 3x4 projection "
+        "Rasterize either live mesh targets or a static gltf_path (.gltf or .glb, TRIANGLES, up to 4M "
+        "triangles including instances) to a new silhouette PNG at [width,height]. File geometry is "
+        "converted from glTF Y-up to scene Z-up, without import. Use the same 3x4 projection "
         "convention as visual_hull. Optional reference_path scores an unseen view without aligning it. "
         "All vertices must be in front of the camera. Ignores material transparency.",
-        {"targets": _NAMES, "projection": _VIEW["properties"]["projection"], "output": _STRING,
+        {"targets": _NAMES, "gltf_path": _STRING, "projection": _VIEW["properties"]["projection"], "output": _STRING,
          "resolution": {"type": "array", "items": _INT, "minItems": 2, "maxItems": 2},
-         "reference_path": _STRING}, ("targets", "projection", "resolution", "output"),
+         "reference_path": _STRING}, ("projection", "resolution", "output"),
     ),
     "blinder_fit_cameras": Operation(
         "reference_fit.fit_calibrated_cameras",
@@ -775,9 +777,11 @@ TOOLS = {
     "blinder_read_gltf_accessor": Operation(
         "gltf_data.read_accessor",
         "Read up to 1024 elements (default 64) by accessor index, one array per element. Matrices are "
-        "column-major. raw=true disables normalization. Local resources only. Native meshopt decoding "
-        "up to 256 MiB per request. Use scene import for Draco.",
-        {"filepath": _STRING, "index": _INT, "start": _INT, "limit": _INT, "raw": _BOOL},
+        "column-major. raw=true disables normalization. Local resources only. Native meshopt and Draco "
+        "triangle streams share a 256 MiB data budget per request. Draco decodes the mesh before paging. "
+        "Supply mesh and primitive indices to disambiguate shared Draco accessors.",
+        {"filepath": _STRING, "index": _INT, "start": _INT, "limit": _INT, "raw": _BOOL,
+         "mesh": _INDEX, "primitive": _INDEX},
         ("filepath", "index"), read_only=True,
     ),
     "blinder_sample_gltf": Operation(
@@ -794,7 +798,7 @@ TOOLS = {
         "Probe selected glTF POSITION accessor rows in world metres (Y up) without importing a scene. "
         "Returns positions[time][vertex][xyz] in request order after morphs, skinning and parent motion. "
         "Use node and primitive indices, not triangle offsets. Omit animation for static defaults. "
-        "Supply instance for EXT_mesh_gpu_instancing. At most 16384 vertex-time pairs. No Draco.",
+        "Supply instance for EXT_mesh_gpu_instancing. Supports Draco TRIANGLES. At most 16384 vertex-time pairs.",
         {"filepath": _STRING, "node": _INDEX, "primitive": _INDEX, "animation": _INDEX, "instance": _INDEX,
          "vertices": {"type": "array", "items": _INDEX, "minItems": 1, "maxItems": 1024},
          "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},

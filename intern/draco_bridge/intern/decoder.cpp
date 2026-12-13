@@ -10,6 +10,7 @@
 #include "decoder.h"
 
 #include <cinttypes>
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -51,6 +52,9 @@ bool decoderDecode(Decoder *decoder, void *data, size_t byteLength)
   }
 
   decoder->mesh = std::move(decoderStatus).value();
+  if (decoder->mesh->num_faces() > std::numeric_limits<uint32_t>::max() / 3) {
+    return false;
+  }
   decoder->vertexCount = decoder->mesh->num_points();
   decoder->indexCount = decoder->mesh->num_faces() * 3;
 
@@ -77,7 +81,14 @@ bool decoderAttributeIsNormalized(Decoder *decoder, uint32_t id)
   return attribute != nullptr && attribute->normalized();
 }
 
-bool decoderReadAttribute(Decoder *decoder, uint32_t id, size_t componentType, char *dataType)
+bool decoderReadAttributeRange(Decoder *decoder,
+                               uint32_t id,
+                               size_t componentType,
+                               char *dataType,
+                               uint32_t start,
+                               uint32_t count,
+                               void *output,
+                               size_t outputSize)
 {
   const draco::PointAttribute *attribute = decoder->mesh->GetAttributeByUniqueId(id);
 
@@ -86,14 +97,17 @@ bool decoderReadAttribute(Decoder *decoder, uint32_t id, size_t componentType, c
     return false;
   }
 
-  size_t stride = getAttributeStride(componentType, dataType);
+  const size_t stride = getAttributeStride(componentType, dataType);
+  if (stride == 0 || attribute->num_components() != getNumberOfComponents(dataType) ||
+      start > decoder->vertexCount || count > decoder->vertexCount - start ||
+      count > outputSize / stride || (count && !output))
+  {
+    return false;
+  }
 
-  std::vector<uint8_t> decodedData;
-  decodedData.resize(stride * decoder->vertexCount);
-
-  for (uint32_t i = 0; i < decoder->vertexCount; ++i) {
-    auto index = attribute->mapped_index(draco::PointIndex(i));
-    uint8_t *value = decodedData.data() + i * stride;
+  for (uint32_t i = 0; i < count; ++i) {
+    auto index = attribute->mapped_index(draco::PointIndex(start + i));
+    uint8_t *value = static_cast<uint8_t *>(output) + i * stride;
 
     bool converted = false;
 
@@ -129,7 +143,31 @@ bool decoderReadAttribute(Decoder *decoder, uint32_t id, size_t componentType, c
     }
   }
 
-  decoder->buffers[id] = decodedData;
+  return true;
+}
+
+bool decoderReadAttribute(Decoder *decoder, uint32_t id, size_t componentType, char *dataType)
+{
+  std::vector<uint8_t> data(getAttributeStride(componentType, dataType) * decoder->vertexCount);
+  if (!decoderReadAttributeRange(
+          decoder, id, componentType, dataType, 0, decoder->vertexCount, data.data(), data.size()))
+  {
+    return false;
+  }
+  decoder->buffers[id] = std::move(data);
+  return true;
+}
+
+bool decoderReadIndexRange(Decoder *decoder, uint32_t start, uint32_t count, uint32_t *output)
+{
+  if (start > decoder->indexCount || count > decoder->indexCount - start || (count && !output)) {
+    return false;
+  }
+  for (uint32_t i = 0; i < count; ++i) {
+    const uint32_t index = start + i;
+    const auto &face = decoder->mesh->face(draco::FaceIndex(index / 3));
+    output[i] = face[index % 3].value();
+  }
   return true;
 }
 

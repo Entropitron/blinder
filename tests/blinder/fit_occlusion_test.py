@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Held-out chassis fit from noisy fastener observations with one missing cap.
+
+``sonde_test.py`` triangulates clean rendered centroids. This check adds a
+fixed sub-pixel shift, drops ``front.left.high`` from one near camera, and
+withholds a higher front view. Far-side caps stay hidden, as on the jig.
+The rebuilt mesh is scored in the unseen view through MCP, without aligning
+the silhouette.
+"""
+
+import json
+import math
+from pathlib import Path
+from statistics import median
+import sys
+import tempfile
+
+from agent_e2e_test import McpClient
+
+TRUTH = (391, 251, 227)
+BASELINE_M = 0.363
+RESOLUTION = 1024
+FOCAL = 1536.0
+CENTER = RESOLUTION / 2
+# Fixed shifts, all well inside the 3 px inlier threshold. Not a random draw.
+SHIFTS = (
+    (0.42, -0.18), (-0.33, 0.47), (0.15, 0.36), (-0.51, -0.27),
+    (0.28, -0.44), (-0.19, 0.22), (0.37, 0.11), (-0.08, -0.49),
+)
+
+
+def fastener_centers(width, depth, height):
+    """Outer cap centers in scene metres. Matches ``sonde.dimensions``."""
+    points = {}
+    for face, sign in (("front", 1), ("rear", -1)):
+        panel_z = sign * (depth / 2 + 4)
+        for side, panel_x in (("left", 14 - width / 2), ("right", width / 2 - 14)):
+            for level, panel_y in (("low", 28), ("high", height)):
+                points[f"{face}.{side}.{level}"] = (
+                    panel_x / 1000, -panel_z / 1000, panel_y / 1000,
+                )
+    return points
+
+
+def look_at(azimuth, rise):
+    """Pinhole aimed at the chassis, Blender-style: camera looks down -Z, Y up."""
+    angle = math.radians(azimuth)
+    target = (0.0, 0.0, 0.127)
+    eye = (math.sin(angle) * 0.82, -math.cos(angle) * 0.82, target[2] + rise)
+    forward = tuple(target[i] - eye[i] for i in range(3))
+    length = math.sqrt(sum(v * v for v in forward))
+    forward = tuple(v / length for v in forward)
+    right = (forward[1], -forward[0], 0.0)
+    span = math.hypot(*right[:2])
+    right = (right[0] / span, right[1] / span, 0.0)
+    up = (
+        right[1] * forward[2] - right[2] * forward[1],
+        right[2] * forward[0] - right[0] * forward[2],
+        right[0] * forward[1] - right[1] * forward[0],
+    )
+    back = tuple(-v for v in forward)
+    rows = (right, up, back)
+    translation = tuple(-sum(row[k] * eye[k] for k in range(3)) for row in rows)
+    extrinsic = [list(row) + [shift] for row, shift in zip(rows, translation)]
+    intrinsic = ((FOCAL, 0.0, -CENTER), (0.0, -FOCAL, -CENTER), (0.0, 0.0, -1.0))
+    return [[sum(weight * extrinsic[i][col] for i, weight in enumerate(weights))
+             for col in range(4)] for weights in intrinsic]
+
+
+def project(matrix, xyz):
+    hom = [sum(matrix[row][col] * value for col, value in enumerate((*xyz, 1.0)))
+           for row in range(3)]
+    return (hom[0] / hom[2], hom[1] / hom[2]), hom[2]
+
+
+def observe(name, matrix, visible, points):
+    pixels = {}
+    for label in visible:
+        uv, depth = project(matrix, points[label])
+        assert depth > 0 and 0 < uv[0] < RESOLUTION and 0 < uv[1] < RESOLUTION, (name, label, uv, depth)
+        shift = SHIFTS[shift_index(name, label)]
+        pixels[label] = [uv[0] + shift[0], uv[1] + shift[1]]
+    return {"name": name, "projection": matrix, "pixels": pixels}
+
+
+def shift_index(view, label):
+    return (sum(map(ord, view + label)) + len(label)) % len(SHIFTS)
+
+
+def silhouette(client, root, spec, stem, projection, reference=None):
+    path = root / f"{stem}.blinder.json"
+    path.write_text(json.dumps(spec))
+    client.tool("blinder_load_scene", {"filepath": str(path)})
+    arguments = {
+        "targets": [obj["name"] for obj in spec["objects"]],
+        "projection": projection,
+        "resolution": [RESOLUTION, RESOLUTION],
+        "output": str(root / f"{stem}.png"),
+    }
+    if reference:
+        arguments["reference_path"] = str(reference)
+    result, _ = client.tool("blinder_project_silhouette", arguments)
+    return result
+
+
+def check(binary, root):
+    kit = Path(binary).resolve().parent / "agent-kit"
+    if not (kit / "sonde.py").is_file():
+        kit = Path(__file__).resolve().parents[2] / "scripts/blinder_agent_kit"
+    sys.path.insert(0, str(kit))
+    import sonde
+
+    points = fastener_centers(*TRUTH)
+    # Near face only, plus one cap missing from frontB. Rear cameras never see
+    # the front, and the held-out camera is not passed to the fitter.
+    front = [name for name in points if name.startswith("front.")]
+    rear = [name for name in points if name.startswith("rear.")]
+    posed = (
+        ("frontA", -35, 0.05, front),
+        ("frontB", 6, 0.11, [name for name in front if name != "front.left.high"]),
+        ("frontC", 41, 0.07, front),
+        ("rearA", 156, 0.09, rear),
+        ("rearB", 204, 0.06, rear),
+    )
+    views = [observe(name, look_at(azimuth, rise), visible, points)
+             for name, azimuth, rise, visible in posed]
+    assert "front.left.high" not in views[1]["pixels"]
+    held = look_at(58, 0.34)
+    for label, xyz in points.items():
+        uv, depth = project(held, xyz)
+        assert depth > 0 and 0 < uv[0] < RESOLUTION and 0 < uv[1] < RESOLUTION, (label, uv)
+
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        report, _ = client.tool("blinder_triangulate_landmarks", {
+            "views": views, "sigma_px": 0.45,
+            "measurement": {"between": ["front.left.low", "front.right.low"],
+                            "meters": BASELINE_M, "sigma_meters": 0.0002},
+        })
+        assert report["unresolved"] == {}, report["unresolved"]
+        assert len(report["points"]) == 8
+        assert len(report["points"]["front.left.high"]["observations"]) == 2
+        assert "frontB" not in report["points"]["front.left.high"]["observations"]
+        training = [item["error_px"] for point in report["points"].values()
+                    for item in point["observations"].values()]
+        mean_training = sum(training) / len(training)
+        assert mean_training > 0.1, training
+        assert max(training) < 1.5, training
+        size = sonde.dimensions(report)
+        print("occlusion fit mm:", tuple(round(v, 3) for v in size),
+              "scale:", report["scale"]["meters_per_unit"],
+              "mean training px:", round(mean_training, 4))
+        assert max(abs(a - b) for a, b in zip(size, TRUTH)) < 0.5, size
+
+        holdout_errors = []
+        for label, xyz in points.items():
+            predicted, depth = project(held, report["points"][label]["xyz"])
+            assert depth > 0
+            truth, _ = project(held, xyz)
+            holdout_errors.append(math.dist(predicted, truth))
+        print("held-out reprojection px median/max:",
+              round(median(holdout_errors), 4), round(max(holdout_errors), 4))
+        assert median(holdout_errors) <= 1
+        assert max(holdout_errors) < 1, holdout_errors
+
+        truth_mesh = sonde.recipe(*TRUTH)
+        reference = silhouette(client, root, truth_mesh, "truth", held)
+        assert reference["foreground_pixels"] > 20000
+        fitted = silhouette(client, root, sonde.recipe(*size), "fitted", held,
+                            reference["output"])
+        for profile in ("gltf_glb", "gltf_draco"):
+            client.tool("blinder_export_asset", {"filepath": str(root / f"{profile}.glb"),
+                                                "profile": profile, "qa_enabled": False})
+        control = silhouette(client, root, sonde.recipe(), "control", held,
+                             reference["output"])
+        fitted_iou = fitted["metrics"]["silhouette_iou"]
+        control_iou = control["metrics"]["silhouette_iou"]
+        fitted_extrema = fitted["metrics"]["landmarks"]["median_px"]
+        print("held-out IoU fitted/control:", fitted_iou, control_iou,
+              "fitted median extrema px:", fitted_extrema)
+        assert fitted_iou >= 0.99, fitted_iou
+        assert fitted_extrema <= 2, fitted_extrema
+        assert control_iou < 0.95, control_iou
+        # Keep the wrong-sized control live to catch accidentally scoring
+        # working meshes instead of the geometry decoded from the file.
+        for profile in ("gltf_glb", "gltf_draco"):
+            result, _ = client.tool("blinder_project_silhouette", {
+                "gltf_path": str(root / f"{profile}.glb"), "projection": held,
+                "resolution": [RESOLUTION, RESOLUTION], "output": str(root / f"{profile}.png"),
+                "reference_path": reference["output"],
+            })
+            metrics = result["metrics"]
+            print(profile, "held-out IoU:", metrics["silhouette_iou"], "median px:", metrics["landmarks"]["median_px"])
+            assert metrics["silhouette_iou"] >= .99 and metrics["landmarks"]["median_px"] <= 2, metrics
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    binary = str(Path(sys.argv[1]).resolve())
+    with tempfile.TemporaryDirectory() as tmp:
+        check(binary, Path(tmp))

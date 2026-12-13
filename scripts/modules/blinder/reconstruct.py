@@ -42,9 +42,15 @@ def _rasterize(spans, triangles):
         for edge in range(3):
             a, b = y[idx, edge - 1], y[idx, edge]
             crosses = (a > scan) != (b > scan)
-            t = (scan[crosses] - a[crosses]) / (b[crosses] - a[crosses])
             active = idx[crosses]
-            u = (1 - t) * x[active, edge - 1] + t * x[active, edge]
+            # Evaluate shared edges in one direction. Opposite windings can
+            # otherwise round a pixel-center hit to opposite sides of ceil().
+            lo, hi = a[crosses], b[crosses]
+            forward = lo < hi
+            x0 = np.where(forward, x[active, edge - 1], x[active, edge])
+            x1 = np.where(forward, x[active, edge], x[active, edge - 1])
+            t = (scan[crosses] - np.minimum(lo, hi)) / np.abs(hi - lo)
+            u = x0 + t * (x1 - x0)
             left[crosses] = np.minimum(left[crosses], u)
             right[crosses] = np.maximum(right[crosses], u)
         for end, delta in ((left, 1), (right, -1)):
@@ -52,8 +58,52 @@ def _rasterize(spans, triangles):
             np.add.at(spans, (rows, cols), delta)
 
 
-def project_silhouette(targets, projection, resolution, output, *, reference_path=None):
-    """Rasterize evaluated meshes under a supplied orthographic or perspective camera."""
+def _raster_gltf(spans, filepath, projection):
+    """Project shipped geometry without loading it into the working scene."""
+    from . import gltf_instances, world
+    from .gltf_data import open_asset, triangle_chunks
+
+    # Blinder recipes and reference cameras are Z-up. Undo glTF's Y-up transform.
+    camera = projection @ np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])
+    remaining = 4_000_000
+    with open_asset(filepath) as asset:
+        reason = world._document_blocker(asset.doc)
+        if reason:
+            raise ValueError(f"Expected a static glTF with unambiguous geometry: {reason}")
+        try:
+            draws = world._scene_draws(asset.doc)
+        except world._Unknown as exc:
+            raise ValueError(f"Cannot project glTF geometry: {exc}") from exc
+        for transform, primitive, instances in draws:
+            if primitive.get("mode", 4) != 4:
+                raise ValueError("Silhouette projection requires TRIANGLES")
+            positions = asset.accessor(primitive["attributes"]["POSITION"], primitive)
+            if positions.kind != "VEC3" or positions.count > 4_000_000:
+                raise ValueError("Expected at most four million VEC3 positions per primitive")
+            n = asset.accessor(primitive["indices"], primitive).count if "indices" in primitive else positions.count
+            if n % 3:
+                raise ValueError("Expected complete triangles for silhouette projection")
+            channels, count = gltf_instances._channels(asset, instances) if instances else ({}, 1)
+            remaining -= (n // 3) * count
+            if remaining < 0:
+                raise ValueError("Silhouette projection exceeds four million triangles including instances")
+            chunks = triangle_chunks(asset, primitive, positions.count)
+            if count > 1:
+                chunks = list(chunks)
+            points = positions.read(0, positions.count)
+            for start in range(0, count, 256):
+                batch = gltf_instances._matrices(channels, start, min(256, count - start)) if instances else [np.eye(4)]
+                for instance in batch:
+                    uv, front = _project(points, camera @ transform @ instance)
+                    if not front.all() or not np.isfinite(uv).all():
+                        raise ValueError("glTF vertices on or behind the camera plane")
+                    for faces in chunks:
+                        _rasterize(spans, uv[faces])
+
+
+def project_silhouette(targets=None, projection=None, resolution=None, output=None, *,
+                       reference_path=None, gltf_path=None):
+    """Rasterize live meshes or a static delivery under the same reference camera."""
     from pathlib import Path
     from .textures import _write_png
 
@@ -66,9 +116,28 @@ def project_silhouette(targets, projection, resolution, output, *, reference_pat
     matrix = np.asarray(projection, dtype=float)
     if matrix.shape != (3, 4) or not np.isfinite(matrix).all() or np.linalg.matrix_rank(matrix) != 3:
         raise ValueError("Expected a full-rank 3x4 projection")
+    if (targets is None) == (gltf_path is None):
+        raise ValueError("Supply either targets or gltf_path")
+    spans = np.zeros((height, width + 1), dtype=np.int32)
+    if gltf_path is not None:
+        _raster_gltf(spans, gltf_path, matrix)
+    else:
+        _raster_live(spans, targets, matrix)
+    mask = np.cumsum(spans[:, :-1], axis=1, dtype=np.int32) > 0
+    if not mask.any():
+        raise ValueError("No visible triangles in the projection")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_png(str(path), mask, depth=8)
+    result = {"output": str(path), "foreground_pixels": int(mask.sum())}
+    if reference_path:
+        from .reference_fit import compare_images
+        result["metrics"] = compare_images(reference_path, str(path), fit=False)["metrics"]
+    return result
+
+
+def _raster_live(spans, targets, matrix):
     api.sync()
     graph = blinder.context.evaluated_depsgraph_get()
-    spans = np.zeros((height, width + 1), dtype=np.int32)
     for obj in api._resolve_objects(targets):
         if obj.type != "MESH":
             raise ValueError(f"Expected mesh, got {obj.name} ({obj.type})")
@@ -82,16 +151,6 @@ def project_silhouette(targets, projection, resolution, output, *, reference_pat
         indices = np.empty((len(mesh.loop_triangles), 3), dtype=np.int32)
         mesh.loop_triangles.foreach_get("vertices", indices.ravel())
         _rasterize(spans, uv[indices])
-    mask = np.cumsum(spans[:, :-1], axis=1, dtype=np.int32) > 0
-    if not mask.any():
-        raise ValueError("No visible triangles in the projection")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    _write_png(str(path), mask, depth=8)
-    result = {"output": str(path), "foreground_pixels": int(mask.sum())}
-    if reference_path:
-        from .reference_fit import compare_images
-        result["metrics"] = compare_images(reference_path, str(path), fit=False)["metrics"]
-    return result
 
 
 def _normalize(points):

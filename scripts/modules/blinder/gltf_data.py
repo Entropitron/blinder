@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Blinder Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Read glTF 2.0 data without converting a scene, expanding whole meshes or trusting min/max."""
+"""Read glTF 2.0 streams without scene conversion or trusting accessor min/max."""
 
 import base64
 from contextlib import ExitStack, contextmanager
@@ -99,6 +99,7 @@ class Asset:
         self.decoded = {}
         self.decode_budget = 256 * 1024 * 1024
         self.draco = None
+        self.draco_meshes = {}
 
     def buffer(self, index):
         spec = item(self.doc, "buffers", index)
@@ -161,21 +162,45 @@ class Asset:
         # Translate offsets in the logical fallback buffer to this decoded range.
         return self.decoded[index], -base, base + length
 
-    def accessor(self, index):
+    def _draco_bindings(self):
+        bindings = {}
+        for mesh in self.doc.get("meshes", []):
+            for primitive in mesh["primitives"]:
+                draco = primitive.get("extensions", {}).get("KHR_draco_mesh_compression")
+                if draco is None:
+                    continue
+                view = _uint(draco.get("bufferView"), "Draco bufferView")
+                attrs = draco.get("attributes")
+                if not isinstance(attrs, dict) or not attrs or not attrs.keys() <= primitive["attributes"].keys():
+                    raise ValueError("Invalid Draco attribute mapping")
+                refs = [(primitive["attributes"][key], _uint(value, "Draco attribute ID"))
+                        for key, value in attrs.items()]
+                if "indices" in primitive:
+                    refs.append((primitive["indices"], None))
+                for index, attribute in refs:
+                    _uint(index, "Draco accessor")
+                    # Exporters may intern identical accessor descriptors even
+                    # when each primitive stores its rows in a different stream.
+                    binding = (view, attribute, _uint(primitive.get("mode", 4), "primitive mode"))
+                    if bindings.setdefault(index, {}).setdefault(id(primitive), binding) != binding:
+                        raise ValueError(f"Conflicting Draco bindings for accessor {index}")
+        return bindings
+
+    def accessor(self, index, primitive=None):
         _uint(index, "accessor")
         if self.draco is None:
-            self.draco = set()
-            for mesh in self.doc.get("meshes", []):
-                for primitive in mesh["primitives"]:
-                    draco = primitive.get("extensions", {}).get("KHR_draco_mesh_compression")
-                    if draco:
-                        self.draco.add(primitive.get("indices"))
-                        self.draco.update(primitive["attributes"][k] for k in draco["attributes"])
-        if index in self.draco:
-            raise ValueError("Compressed accessor requires a Draco decoder")
-        if index not in self.accessors:
-            self.accessors[index] = Accessor(self, index)
-        return self.accessors[index]
+            self.draco = self._draco_bindings()
+        choices = self.draco.get(index, {})
+        binding = choices.get(id(primitive))
+        if primitive is None and choices:
+            streams = set(choices.values())
+            if len(streams) != 1:
+                raise ValueError(f"Accessor {index} has multiple Draco streams; supply mesh and primitive")
+            binding, = streams
+        key = index, binding
+        if key not in self.accessors:
+            self.accessors[key] = Accessor(self, index, binding)
+        return self.accessors[key]
 
 
 class _Stream:
@@ -222,7 +247,7 @@ class _Stream:
 class Accessor:
     """Decode only the requested rows. Sparse indices are checked once per accessor."""
 
-    def __init__(self, asset, index):
+    def __init__(self, asset, index, draco_binding=None):
         spec = item(asset.doc, "accessors", index)
         self.kind = spec.get("type")
         self.component = spec.get("componentType")
@@ -236,7 +261,11 @@ class Accessor:
         shape = _SHAPES[self.kind]
         self.width = shape[0] * shape[1]
         self.base = None
-        if "bufferView" in spec:
+        if draco_binding is not None:
+            from .gltf_draco import DracoStream
+
+            self.base = DracoStream(asset, self, draco_binding)
+        elif "bufferView" in spec:
             self.base = _Stream(asset, spec, self.count, self.dtype, shape)
         elif "byteOffset" in spec:
             raise ValueError("Accessor offset needs a buffer view")
@@ -278,13 +307,42 @@ class Accessor:
             yield self.read(start, min(step, self.count - start))
 
 
-def read_accessor(filepath, index, *, start=0, limit=64, raw=False):
+def triangle_chunks(asset, primitive, vertex_count):
+    """Yield checked triangle lists, at most 8192 triangles per temporary array."""
+    if primitive.get("mode", 4) != 4:
+        raise ValueError("Expected TRIANGLES")
+    indices = asset.accessor(primitive["indices"], primitive) if "indices" in primitive else None
+    if indices and (indices.kind != "SCALAR" or indices.normalized or indices.component not in (5121, 5123, 5125)):
+        raise ValueError("Expected unsigned triangle indices")
+    count = indices.count if indices else vertex_count
+    if count % 3:
+        raise ValueError("Incomplete triangle list")
+    for start in range(0, count, 3 * 8192):
+        size = min(3 * 8192, count - start)
+        if indices:
+            values = indices.read(start, size, raw=True)
+            maximum = values.max()
+            if maximum >= vertex_count or maximum == np.iinfo(indices.dtype).max:
+                raise ValueError("Triangle index out of range or reserved for primitive restart")
+        else:
+            values = np.arange(start, start + size)
+        yield values.reshape(-1, 3)
+
+
+def read_accessor(filepath, index, *, start=0, limit=64, raw=False, mesh=None, primitive=None):
     """Return rows in file order. Matrix rows here are flattened column-major elements."""
     _uint(start, "start")
     if not 1 <= _uint(limit, "limit") <= 1024:
         raise ValueError("Read between 1 and 1024 elements at a time")
     with open_asset(filepath) as asset:
-        accessor = asset.accessor(index)
+        if (mesh is None) != (primitive is None):
+            raise ValueError("Supply both mesh and primitive or neither")
+        scope = None
+        if mesh is not None:
+            scope = item(item(asset.doc, "meshes", mesh), "primitives", primitive)
+            if index != scope.get("indices") and index not in scope["attributes"].values():
+                raise ValueError("Selected primitive does not reference this index or attribute accessor")
+        accessor = asset.accessor(index, scope)
         end = min(start + limit, accessor.count)
         values = accessor.read(start, end - start, raw=raw)
         return {

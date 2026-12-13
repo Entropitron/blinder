@@ -2037,6 +2037,7 @@ def _measure_primitive(
     instances: int | None,
     issues: _Issues,
     pointer: str,
+    decoded_visible: int | None = None,
 ) -> dict[str, Any]:
     mode = primitive.get("mode", 4)
     if not _is_int(mode) or mode not in _MODE_NAMES:
@@ -2055,11 +2056,7 @@ def _measure_primitive(
         }
     count = _element_count(doc, primitive, issues, pointer)
     compression = _primitive_compression(doc, primitive)
-    if compression is not None:
-        present = {compression}
-        extensions = primitive.get("extensions")
-        if isinstance(extensions, dict):
-            present.update(name for name in extensions if name in _DECLARED_EXTENSIONS)
+    if compression is not None and decoded_visible is None:
         issues.miss(
             "compressed_geometry",
             pointer,
@@ -2074,7 +2071,9 @@ def _measure_primitive(
             issues.error("topology_count", pointer, "vertex index count is not valid for the primitive mode")
         triangles, lines, points = _submitted(mode, count)
         submitted = (triangles, lines, points)
-        if compression is not None or mode not in (4, 5, 6):
+        if decoded_visible is not None:
+            visible = decoded_visible
+        elif compression is not None or mode not in (4, 5, 6):
             visible = 0 if mode not in (4, 5, 6) else None
         else:
             indices = _read_index_list(doc, buffers, primitive, count, issues, pointer)
@@ -2165,6 +2164,39 @@ def _decode_meshopt(doc, buffers, report, issues):
     return {**doc, "bufferViews": views}
 
 
+def _draco_counts(doc, buffers, report, issues, mesh_ids):
+    """Measure each referenced mesh once, without modifying fallback accessors."""
+    from contextlib import ExitStack
+    from io import BytesIO
+    from .gltf_data import Asset
+    from .gltf_draco import visible_triangles
+
+    counts = {}
+    complete = True
+    codec = "KHR_draco_mesh_compression"
+    with ExitStack() as stack:
+        asset = Asset(doc, None, stack, None)
+        for i, data in enumerate(buffers):
+            if data is not None:
+                asset.buffers[i] = BytesIO(data), 0, len(data)
+        for mesh_id in sorted(mesh_ids):
+            mesh = doc["meshes"][mesh_id]
+            if not isinstance(mesh, dict) or not isinstance(mesh.get("primitives"), list):
+                continue
+            for j, primitive in enumerate(mesh["primitives"]):
+                if not isinstance(primitive, dict) or _primitive_compression(doc, primitive) != codec:
+                    continue
+                pointer = f"/meshes/{mesh_id}/primitives/{j}"
+                try:
+                    counts[pointer] = visible_triangles(asset, primitive)
+                except (ValueError, KeyError, TypeError, RuntimeError, ImportError, OSError, AttributeError) as exc:
+                    issues.miss("draco_decode", pointer, str(exc))
+                    complete = False
+    if complete and counts:
+        report["limits"]["undecoded"].remove(codec)
+    return counts
+
+
 def _analyze_measured(
     doc: dict[str, Any],
     report: dict[str, Any],
@@ -2183,6 +2215,13 @@ def _analyze_measured(
     order = _walk_nodes(doc, scene_index, issues)
     nodes = _list_of(doc, "nodes", issues)
     meshes = _list_of(doc, "meshes", issues)
+    draco_counts = {}
+    required = doc.get("extensionsRequired", [])
+    if __package__ and isinstance(required, list) and "KHR_draco_mesh_compression" in required:
+        mesh_ids = {nodes[i].get("mesh") for i in order if 0 <= i < len(nodes)
+                    and isinstance(nodes[i], dict) and _is_int(nodes[i].get("mesh"))
+                    and 0 <= nodes[i]["mesh"] < len(meshes)}
+        draco_counts = _draco_counts(doc, buffers, report, issues, mesh_ids)
     report["scene"]["index"] = scene_index
     report["scene"]["source"] = scene_source
     report["scene"]["nodes"] = len(order)
@@ -2251,7 +2290,8 @@ def _analyze_measured(
                 issues.error("type", pointer, "primitive must be an object")
                 total.add(draws=None, instances=None, triangles=None, visible=None, lines=None, points=None)
                 continue
-            measured = _measure_primitive(doc, buffers, primitive, gpu_instances, issues, pointer)
+            measured = _measure_primitive(doc, buffers, primitive, gpu_instances, issues, pointer,
+                                          draco_counts.get(pointer))
             mode_name = measured["mode"] or "INVALID"
             tally = tallies.setdefault(mode_name, _Tally())
             payload = dict(
