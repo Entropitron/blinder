@@ -16,21 +16,34 @@ scene.useRightHandedSystem = true;
 const {animationGroups, meshes} = await ImportMeshAsync(bytes, scene, {pluginExtension: '.glb'});
 const cubic = animationGroups.find(group => group.name === 'Cubic');
 if (cubic) {
-  // Nontrivial roughnessFactor Hermite: tangents are per second over a 2s span.
   const mesh = meshes.find(item => item.name === 'Marker');
-  assert.ok(mesh, 'Babylon.js did not instantiate the painted mesh');
+  const camera = scene.cameras.find(item => item.name === 'Eye');
+  const light = scene.lights.find(item => item.name === 'Lamp');
+  assert.ok(mesh && camera && light);
   cubic.stop();
   cubic.start(false);
   cubic.pause();
-  const hermite = (u) => (2*u**3 - 3*u*u + 1)*.25 + (u**3 - 2*u*u + u)*.25
-    + (-2*u**3 + 3*u*u)*.75 + (u**3 - u*u)*-.25;
-  for (const u of [0, .25, .5, .75, 1]) {
+  // Tangents are derivatives per second, not displacements per segment.
+  const h = (u, p, q, m, n, span = 2) => (2*u**3 - 3*u*u + 1)*p + (u**3 - 2*u*u + u)*m*span
+    + (-2*u**3 + 3*u*u)*q + (u**3 - u*u)*n*span;
+  for (let i = 0; i <= 96; ++i) {
+    const u = i / 96;
     cubic.goToFrame(cubic.to * u);
-    const expected = hermite(u);
-    assert.ok(Math.abs(mesh.material.roughness - expected) < 1e-4,
-      `roughness ${mesh.material.roughness} != ${expected}`);
+    const material = mesh.material;
+    near(material.roughness, h(u, .25, .75, .125, -.125));
+    near(material.metallic, h(Math.max(0, Math.min(1, 4*u-.5)), .25, .25, 6, -1, .5));
+    near(material.emissiveColor.r, h(Math.min(1, 2*u), .25, .25, 5.0625, 0, 1));
+    near(material.albedoColor.r, h(u, .25, .75, .25, 0));
+    near(material.albedoColor.g, h(u, .5, .5, -.5, .25));
+    near(material.albedoColor.b, h(u, .75, .25, 0, -.25));
+    near(material.alpha, h(u, .5, .5, .25, -.5));
+    near(light.intensity, h(u, 10, 2, 8, -5));
+    near(light.diffuse.r, h(u, .5, .5, .5, 0));
+    near(light.diffuse.g, h(u, .5, .5, 0, -.25));
+    near(light.diffuse.b, h(u, .5, .5, -.5, .25));
+    near(camera.fov, u <= .25 ? h(4*u, .8, 2.85, 2, .5, .5) : h((4*u-1)/3, 2.85, 2.85, .6, -.6, 1.5));
   }
-  console.log('Babylon.js: cubic material pointer playback OK');
+  console.log('Babylon.js: 97 cubic material, perspective and punctual light states OK');
   scene.dispose();
   engine.dispose();
   process.exit(0);
