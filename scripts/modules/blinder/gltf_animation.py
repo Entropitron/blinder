@@ -133,11 +133,44 @@ def _cubic_extrema(times, values):
                 yield start[mask] + t * (m[mask] + t * (b[mask] + t * a[mask]))
 
 
+def cubic_bounds(samples, times):
+    """Range of a scalar glTF track, including interior turns, for scene import."""
+    values = np.asarray(samples, dtype=float).reshape(-1, 1)
+    keys = values[1::3]
+    low, high = keys.min(), keys.max()
+    for extrema in _cubic_extrema(np.asarray(times, dtype=float), values):
+        low = min(low, extrema.min())
+        high = max(high, extrema.max())
+    return float(low), float(high)
+
+
 def _check_times(times, method):
     if method not in _METHODS or len(times) < (2 if method == "CUBICSPLINE" else 1):
         raise ValueError("Invalid interpolation or too few animation keys")
     if not np.isfinite(times).all() or times[0] < 0 or not np.all(np.diff(times) > 0):
         raise ValueError("Animation times must be nonnegative and strictly increasing at float32 precision")
+
+
+def _cubic_holds(times, values, end):
+    """Make clamping explicit for players that extend tracks by copying entire keys.
+
+    Copying an endpoint with its tangents creates an unintended Hermite arc.
+    Only change the unused outer tangent on each extended side. The original
+    segments (including their one-sided derivatives) stay intact.
+    """
+    before, after = int(times[0] > 0), int(times[-1] < end)
+    if not (before or after):
+        return times, values
+    stamps = np.pad(times, (before, after), constant_values=(0, end))
+    keys = np.zeros((len(stamps), 3, values.shape[1]), dtype=values.dtype)
+    keys[before:before + len(times)] = values.reshape(len(times), 3, -1)
+    if before:
+        keys[0, 1] = keys[1, 1]
+        keys[1, 0] = 0
+    if after:
+        keys[-1, 1] = keys[-2, 1]
+        keys[-2, 2] = 0
+    return stamps, keys.reshape(-1, values.shape[1])
 
 
 def append_clip(doc, clip):
@@ -149,6 +182,7 @@ def append_clip(doc, clip):
     animation = {"name": clip["name"], "channels": [], "samplers": []}
     inputs = {}
     seen = set()
+    end = np.float32(max((c["times"][-1] for c in clip["channels"] if c["times"]), default=0))
 
     for channel in clip["channels"]:
         path = channel["path"]
@@ -177,6 +211,8 @@ def append_clip(doc, clip):
             used = doc.setdefault("extensionsUsed", [])
             if "KHR_animation_pointer" not in used:
                 used.append("KHR_animation_pointer")
+        if cubic:
+            times, values = _cubic_holds(times, values, end)
         key = times.tobytes()
         if key not in inputs:
             inputs[key] = streams.add(times[:, None], time=True)

@@ -1421,6 +1421,48 @@ camera and light tracks, Blinder checks both the stored values and the
 extrema between keys before writing. If a curve overshoots, reduce the
 affected tangent (in units per second) or switch to `LINEAR`.
 
+### Check glTF motion between keys
+
+Use `blinder_sample_gltf` to inspect the file without importing it. Times
+are seconds, rotations are XYZW and node values are local. For example,
+this channel moves a node 0.5 m along X at one second, even though both
+keys are at the origin:
+
+```json
+{
+  "path": "/nodes/0/translation",
+  "interpolation": "CUBICSPLINE",
+  "times": [0, 2],
+  "values": [
+    [0, 0, 0], [0, 0, 0], [1, 0, 0],
+    [-1, 0, 0], [0, 0, 0], [0, 0, 0]
+  ]
+}
+```
+
+Pass it in `add_animation.channels`. Each group is **incoming slope,
+value, outgoing slope**. Supply slopes per second, not per frame or
+per segment. Keep the signs of cubic quaternion keys and their slopes:
+negating a key can change the path. For a shorter cubic channel, the
+writer adds flat holds out to zero and the clip end so players that
+extend tracks don't reuse an endpoint slope.
+
+Use `blinder_import_asset` when you need the evaluated scene, for example
+to check a point on a skinned mesh. Import converts slopes to scene axes
+and frame units. Check `reports` for morph ranges outside `[-10, 10]`:
+scene playback clips at these limits even if only the curve between keys
+exceeds them. Sampling the source file does not impose the slider limits.
+
+The tested pointer paths cover base color (including alpha on a blended
+material), metallic, roughness, emission, point-light color and intensity,
+and perspective `yfov`. Blinder approximates the angular curve with a
+variable number of lens keys; compare vertical angles, not key counts or
+focal lengths. These checks don't establish equivalent playback for
+coupled texture offsets, orthographic magnitudes, spot cone ratios or
+reciprocal volume attenuation.
+
+### Instance repeated meshes
+
 For repeated static triangles, set `nodes: [{"index": 2, "instances":
 [{"id":"oak.1","translation":[0,0,0]},{"id":"oak.2","translation":[4,0,0]}]}]`.
 This requires `EXT_mesh_gpu_instancing` in the player and replaces the

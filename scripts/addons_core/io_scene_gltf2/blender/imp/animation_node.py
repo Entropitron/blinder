@@ -61,43 +61,58 @@ class BlenderNodeAnim():
 
         action, slot = get_or_create_action_and_slot(gltf, node_idx, anim_idx, path)
 
-        keys = BinaryData.get_data_from_accessor(gltf, animation.samplers[channel.sampler].input)
-        values = BinaryData.get_data_from_accessor(gltf, animation.samplers[channel.sampler].output)
+        sampler = animation.samplers[channel.sampler]
+        interpolation = sampler.interpolation
+        keys = BinaryData.get_data_from_accessor(gltf, sampler.input)
+        output = BinaryData.get_data_from_accessor(gltf, sampler.output)
 
-        if animation.samplers[channel.sampler].interpolation == "CUBICSPLINE":
-            # TODO manage tangent?
-            values = values[1::3]
+        blender_path = {"translation": "location", "rotation": "rotation_quaternion", "scale": "scale"}[path]
+        group_name = "Object Transforms"
+        num_components = 4 if path == "rotation" else 3
 
-        # Convert the curve from glTF to Blinder.
+        def convert_samples(samples, derivative):
+            # Same linear map for keys and tangents. Constant offsets
+            # (bone tip, edit-bone translation) do not affect derivatives.
+            if path == "translation":
+                samples = [gltf.loc_gltf_to_blender(vals) for vals in samples]
+                samples = vnode.base_locs_to_final_locs(samples)
+                if (
+                        not derivative
+                        and vnode.type == VNode.Object
+                        and vnode.parent is not None
+                        and gltf.vnodes[vnode.parent].type == VNode.Bone
+                ):
+                    bone_length = gltf.vnodes[vnode.parent].bone_length
+                    off = Vector((0, -bone_length, 0))
+                    samples = [vals + off for vals in samples]
+                if vnode.type == VNode.Bone:
+                    edit_rot_inv = vnode.editbone_rot.conjugated()
+                    if derivative:
+                        samples = [edit_rot_inv @ trans for trans in samples]
+                    else:
+                        edit_trans = vnode.editbone_trans
+                        samples = [
+                            edit_rot_inv @ (trans - edit_trans)
+                            for trans in samples
+                        ]
+            elif path == "rotation":
+                samples = [gltf.quaternion_gltf_to_blender(vals) for vals in samples]
+                samples = vnode.base_rots_to_final_rots(samples)
+                if vnode.type == VNode.Bone:
+                    edit_rot_inv = vnode.editbone_rot.conjugated()
+                    samples = [edit_rot_inv @ rot for rot in samples]
+            elif path == "scale":
+                samples = [gltf.scale_gltf_to_blender(vals) for vals in samples]
+                samples = vnode.base_scales_to_final_scales(samples)
+            return samples
 
-        if path == "translation":
-            blender_path = "location"
-            group_name = "Object Transforms"
-            num_components = 3
-            values = [gltf.loc_gltf_to_blender(vals) for vals in values]
-            values = vnode.base_locs_to_final_locs(values)
-
-        elif path == "rotation":
-            blender_path = "rotation_quaternion"
-            group_name = "Object Transforms"
-            num_components = 4
-            values = [gltf.quaternion_gltf_to_blender(vals) for vals in values]
-            values = vnode.base_rots_to_final_rots(values)
-
-        elif path == "scale":
-            blender_path = "scale"
-            group_name = "Object Transforms"
-            num_components = 3
-            values = [gltf.scale_gltf_to_blender(vals) for vals in values]
-            values = vnode.base_scales_to_final_scales(values)
-
-        # Objects parented to a bone are translated to the bone tip by default.
-        # Correct for this by translating backwards from the tip to the root.
-        if vnode.type == VNode.Object and path == "translation":
-            if vnode.parent is not None and gltf.vnodes[vnode.parent].type == VNode.Bone:
-                bone_length = gltf.vnodes[vnode.parent].bone_length
-                off = Vector((0, -bone_length, 0))
-                values = [vals + off for vals in values]
+        # Cubic samples are stored as (in-tangent, value, out-tangent).
+        if interpolation == "CUBICSPLINE":
+            in_tangents = convert_samples(output[::3], True)
+            values = convert_samples(output[1::3], False)
+            out_tangents = convert_samples(output[2::3], True)
+        else:
+            values = convert_samples(output, False)
 
         if vnode.type == VNode.Bone:
             # Need to animate the pose bone when the node is a bone.
@@ -107,49 +122,14 @@ class BlenderNodeAnim():
                 blender_path
             )
 
-            # We have the final TRS of the bone in values. We need to give
-            # the TRS of the pose bone though, which is relative to the edit
-            # bone.
-            #
-            #     Final = EditBone * PoseBone
-            #   where
-            #     Final =    Trans[ft] Rot[fr] Scale[fs]
-            #     EditBone = Trans[et] Rot[er]
-            #     PoseBone = Trans[pt] Rot[pr] Scale[ps]
-            #
-            # Solving for PoseBone gives
-            #
-            #     pt = Rot[er^{-1}] (ft - et)
-            #     pr = er^{-1} fr
-            #     ps = fs
-
-            if path == 'translation':
-                edit_trans, edit_rot = vnode.editbone_trans, vnode.editbone_rot
-                edit_rot_inv = edit_rot.conjugated()
-                values = [
-                    edit_rot_inv @ (trans - edit_trans)
-                    for trans in values
-                ]
-
-            elif path == 'rotation':
-                edit_rot = vnode.editbone_rot
-                edit_rot_inv = edit_rot.conjugated()
-                values = [
-                    edit_rot_inv @ rot
-                    for rot in values
-                ]
-
-            elif path == 'scale':
-                pass  # no change needed
-
-        # To ensure rotations always take the shortest path, we flip
-        # adjacent antipodal quaternions.
-        if path == 'rotation':
+        # Flipping cubic keys would change the signed path and its derivatives.
+        if path == 'rotation' and interpolation != 'CUBICSPLINE':
             for i in range(1, len(values)):
                 if values[i].dot(values[i - 1]) < 0:
                     values[i] = -values[i]
 
         render = blinder.context.scene.render
+        # Frames per second, including fps_base (24 fps / 1.001, and so on).
         fps = render.fps / render.fps_base
 
         coords = [0] * (2 * len(keys))
@@ -157,6 +137,14 @@ class BlenderNodeAnim():
 
         for i in range(0, num_components):
             coords[1::2] = (vals[i] for vals in values)
+            if interpolation == "CUBICSPLINE":
+                # glTF slopes are per second. One frame is 1/fps seconds.
+                tangents = [
+                    (in_tangents[k][i] / fps, out_tangents[k][i] / fps)
+                    for k in range(len(keys))
+                ]
+            else:
+                tangents = None
             make_fcurve(
                 action,
                 slot,
@@ -164,7 +152,8 @@ class BlenderNodeAnim():
                 data_path=blender_path,
                 index=i,
                 group_name=group_name,
-                interpolation=animation.samplers[channel.sampler].interpolation,
+                interpolation=interpolation,
+                tangents=tangents,
             )
 
         import_user_extensions('gather_import_animation_channel_after_hook',
