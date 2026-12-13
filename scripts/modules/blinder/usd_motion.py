@@ -11,7 +11,7 @@ import tempfile
 
 import numpy as np
 
-from . import stage_edits
+from . import stage_edits, usd_package
 from .worker import check_request_timeout
 
 
@@ -50,8 +50,12 @@ def _group(stage, edits):
                                       and not stage.GetStartTimeCode() <= time <= stage.GetEndTimeCode()):
             raise ValueError(f"Time {time} outside the stage playback range")
         joint = "joint" in edit
-        if (joint == ("blend_shape" in edit) or joint == ("weight" in edit)
-                or joint != bool({"translation", "rotation_xyzw", "scale"}.intersection(edit))):
+        has_trs = bool({"translation", "rotation_xyzw", "scale"}.intersection(edit))
+        if joint:
+            valid = has_trs and "weight" not in edit and "blend_shape" not in edit
+        else:
+            valid = not has_trs and "weight" in edit and "blend_shape" in edit
+        if not valid:
             raise ValueError("Supply a joint with local TRS fields or a blend_shape with weight")
         name = edit["joint"] if joint else edit["blend_shape"]
         for field, attr_name in fields.items():
@@ -87,7 +91,7 @@ def _interpolate(knots, values, time):
         return Gf.Slerp(f, a, b)
     if isinstance(a, Gf.Vec3h):
         return Gf.Vec3h(*(x + (y - x) * f for x, y in zip(a, b)))
-    return a + (b - a) * f
+    return a * (1 - f) + b * f
 
 
 def _patch(stage, attr, indices, channels, remaining):
@@ -135,6 +139,9 @@ def edit_motion(filepath, output_layer, edits):
     dst = Path(stage_edits._prepare_output(output_layer, create_dirs=True))
     if dst.exists():
         raise FileExistsError(f"USD layer already exists: {dst}")
+    # OpenUSD can interpolate across a missing value clip without raising
+    # a composition error. Never promote that approximation into authored keys.
+    usd_package._dependencies(src)
     fd, tmp = tempfile.mkstemp(dir=dst.parent, suffix=dst.suffix)
     os.close(fd)
     os.unlink(tmp)
