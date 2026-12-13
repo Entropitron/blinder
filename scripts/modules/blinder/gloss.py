@@ -49,6 +49,15 @@ def _fit(normal, lights, pixels):
     def loss(r):
         return np.sum(((response(r) - measured) * weight) ** 2, axis=1)
 
+    # Rotating a light around a flat patch at constant elevation samples
+    # only one point on the lobe. Both glossy and matte fits can be exact.
+    spread = (np.max(response.nh2, where=usable, initial=0, axis=1)
+              - np.min(response.nh2, where=usable, initial=1, axis=1))
+    count = usable.sum(axis=1)
+    supported = (count >= 4) & (spread >= .01)
+    if not supported.any():
+        return np.zeros(len(normal)), supported
+
     # Off-axis response is not monotonic in roughness. Find the best basin
     # first, then refine locally. Keep competing minima for ambiguity checks.
     grid = np.linspace(.12, 1., 23)
@@ -63,12 +72,11 @@ def _fit(normal, lights, pixels):
         lo, hi = np.where(lower, lo, left), np.where(lower, right, hi)
     fitted = (lo + hi) / 2
     alternate = np.min(np.where(np.abs(grid - fitted) >= .08, costs, np.inf), axis=1)
-    count = usable.sum(axis=1)
     error = loss(fitted)
     # Reject colored reflection, poor agreement, or a second explanation
     # within 3% weighted RMS. The caller supplies the unmeasured fallback.
     neutral = np.all(np.ptp(pixels, axis=2) * weight <= .1, axis=1)
-    valid = neutral & (count >= 4) & (error <= .12 ** 2 * count) & (alternate > error + .03 ** 2 * count)
+    valid = neutral & supported & (error <= .12 ** 2 * count) & (alternate > error + .03 ** 2 * count)
     return fitted[:, 0], valid
 
 
