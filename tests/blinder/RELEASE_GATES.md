@@ -227,8 +227,12 @@ sets and the embedded stripe image in a GLB, with two corners of one
 vertex on opposite sides of the boundary between columns 31 and 32.
 OpenUSD 26.08 and 26.11 both recovered the two distinct indices in
 USDA and USDC, while the identical corners at another vertex shared
-one index. Previously the native writer welded the narrow seam. Also
-check that colliding `st` aliases and sanitized names report errors.
+one index. Previously the native writer welded the narrow seam.
+Colliding `st` aliases and sanitized names must report errors. The
+readers also trace the diffuse and emissive shaders to their own UV
+primvars. With the editing chart rotated 90°, the original tangent was
+−Z instead of +X in glTF. Check that two materials on the same mesh
+use +X and −Z respectively when their normal maps use different sets.
 The same suite freezes a two-object lightmap, then reloads it without
 repacking, and compares two textured, two-clip Kestrel GLBs byte for
 byte across a local restart.

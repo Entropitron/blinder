@@ -33,18 +33,8 @@ def pairs(values):
     return struct.pack("<12f", *(x for pair in values for x in pair))
 
 
-def check_glb(path, image, normal_set=0):
+def check_glb(path, image, split=False):
     doc, binary = parse_glb(path)
-    primitive, = doc["meshes"][0]["primitives"]
-    material = doc["materials"][primitive["material"]]
-    assert material["emissiveTexture"]["texCoord"] == 1, material
-    assert material["normalTexture"].get("texCoord", 0) == normal_set, material
-    info = material["pbrMetallicRoughness"]["baseColorTexture"]
-    assert info.get("texCoord", 0) == 0, info
-    texture = doc["textures"][info["index"]]
-    source_view = doc["bufferViews"][doc["images"][texture["source"]]["bufferView"]]
-    offset = source_view.get("byteOffset", 0)
-    assert binary[offset:offset + source_view["byteLength"]] == image.read_bytes()
 
     def rows(index):
         acc = doc["accessors"][index]
@@ -54,9 +44,28 @@ def check_glb(path, image, normal_set=0):
         step = view.get("byteStride", struct.calcsize("<" + code))
         return [struct.unpack_from("<" + code, binary, start + i * step) for i in range(acc["count"])]
 
-    corners = rows(primitive["indices"])
-    for tangent in rows(primitive["attributes"]["TANGENT"]):
-        assert (tangent[0] if not normal_set else -tangent[2]) > .9999, (normal_set, tangent)
+    primitives = doc["meshes"][0]["primitives"]
+    assert len(primitives) == (2 if split else 1)
+    for primitive in primitives:
+        material = doc["materials"][primitive["material"]]
+        normal_set = int(material["name"] == "Rotated")
+        assert material["emissiveTexture"]["texCoord"] == 1, material
+        assert material["normalTexture"].get("texCoord", 0) == normal_set, material
+        info = material["pbrMetallicRoughness"]["baseColorTexture"]
+        assert info.get("texCoord", 0) == 0, info
+        texture = doc["textures"][info["index"]]
+        source_view = doc["bufferViews"][doc["images"][texture["source"]]["bufferView"]]
+        offset = source_view.get("byteOffset", 0)
+        assert binary[offset:offset + source_view["byteLength"]] == image.read_bytes()
+        corners = rows(primitive["indices"])
+        tangents = rows(primitive["attributes"]["TANGENT"])
+        for i, in corners:
+            assert (tangents[i][0] if not normal_set else -tangents[i][2]) > .9999, (normal_set, tangents[i])
+    if split:
+        assert {doc["materials"][p["material"]]["name"] for p in primitives} == {"Stripe", "Rotated"}
+        return
+
+    primitive, = primitives
     for index, source in enumerate((PAINT, LIGHT)):
         coords = rows(primitive["attributes"][f"TEXCOORD_{index}"])
         actual = [coords[i] for i, in corners]
@@ -181,11 +190,13 @@ def run(binary, root, readers):
                 client.tool("blinder_save_scene", {"filepath": str(frozen)})
                 assert {o["name"]: o["uv_layers"] for o in json.loads(frozen.read_text())["objects"]} == atlas
             else:
-                alternate = request(PANEL)
-                alternate["spec"]["materials"]["Stripe"]["pbr"]["uv_bindings"]["normal_image"] = "Lightmap"
+                alternate = request(dict(PANEL, material_slots=["Stripe", "Rotated"], face_materials=[0, 1]))
+                rotated = request(PANEL)["spec"]["materials"]["Stripe"]
+                rotated["pbr"]["uv_bindings"]["normal_image"] = "Lightmap"
+                alternate["spec"]["materials"]["Rotated"] = rotated
                 client.tool("blinder_compile_scene", alternate)
                 client.tool("blinder_export_asset", export_args)
-                check_glb(path, image, normal_set=1)
+                check_glb(path, image, split=True)
                 frozen, atlas = check_atlas(client, root, request(PANEL)["spec"])
 
             # Unlike an untextured preview, this package exercises the UVs of
