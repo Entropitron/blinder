@@ -29,12 +29,14 @@ def texel(x, y):
     return (x / (WIDTH - 1), y / (WIDTH - 1), blue, 1.0)
 
 
-def pattern(flip=False):
+def pattern(flip=False, data=False):
     rows = []
     for y in range(WIDTH):
         source = (WIDTH - 1 - y) if flip else y
         for x in range(WIDTH):
             rows.extend(texel(x, source))
+            if data:
+                rows[-1] = (x + source) / (2 * (WIDTH - 1))
     return rows
 
 
@@ -77,6 +79,18 @@ def variants(root, doc, blob):
     required = dict(doc, extensionsRequired=["KHR_texture_basisu"], images=[doc["images"][basis_index]],
                     textures=[{"extensions": {"KHR_texture_basisu": {"source": 0}}}])
     (root / "mandatory.glb").write_bytes(glb(required, blob))
+    # Replace the color payload with a non-color UASTC map. Both sets
+    # of channels vary, so accidental premultiplication is observable.
+    for level in (0, 3):
+        raw = (root / f"orm{level}.ktx2").read_bytes()
+        dfd = struct.unpack_from("<I", raw, 48)[0]
+        assert raw[dfd + 12:dfd + 15] == bytes([166, 0, 1])  # UASTC, unspecified primaries, linear
+        assert struct.unpack_from("<I", raw, 44)[0] == (2 if level else 0)
+        views = list(doc["bufferViews"])
+        views[required["images"][0]["bufferView"]] = {"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw)}
+        orm = dict(required, buffers=[{"byteLength": len(blob) + len(raw)}], bufferViews=views,
+                   materials=[{"pbrMetallicRoughness": {"metallicRoughnessTexture": {"index": 0}}}])
+        (root / f"orm{level}.glb").write_bytes(glb(orm, blob + raw))
     images = []
     for index, image in enumerate(doc["images"]):
         mime = image.get("mimeType") or ""
@@ -121,6 +135,7 @@ def launch(binary, *args):
 def export_scene(root):
     import blinder
     from blinder.export import export_asset
+    from io_scene_gltf2.io.exp.ktx import KtxEncoder
 
     image = blinder.data.images.new("Mark", WIDTH, WIDTH, alpha=True)
     image.pixels = pattern()
@@ -137,6 +152,10 @@ def export_scene(root):
     tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     mesh.materials.append(material)
     export_asset(str(root / "mark.glb"), profile="gltf_ktx2", targets=[obj], qa_enabled=False)
+    for level in (0, 3):
+        status = KtxEncoder.encode_file({}, str(root / f"orm{level}.ktx2"), pattern(data=True),
+                                        WIDTH, WIDTH, 4, is_data=True, compress=level)
+        assert status == 0, status
 
 
 def import_cases(manifest_path, report_path):
@@ -155,7 +174,8 @@ def import_cases(manifest_path, report_path):
         objects = blinder.api.import_asset(case["path"], options=case["options"])
         mesh, = [obj.data for obj in objects if obj.type == "MESH"]
         image, = [node.image for node in mesh.materials[0].node_tree.nodes if node.type == "TEX_IMAGE"]
-        assert not image.is_float and image.colorspace_settings.name == "sRGB"
+        expected = "Non-Color" if case["name"].startswith("orm") else "sRGB"
+        assert not image.is_float and image.colorspace_settings.name == expected
         assert image.alpha_mode == "CHANNEL_PACKED"
         report.append({
             "name": case["name"],
@@ -177,10 +197,14 @@ def check_case(row, kind):
     pixels = row["pixels"]
     if len(pixels) != WIDTH * WIDTH * 4:
         raise AssertionError("%s pixel count %d" % (row["name"], len(pixels)))
-    straight = mae(pixels, pattern())
-    flipped = mae(pixels, pattern(flip=True))
+    data = kind == "uastc"
+    straight = mae(pixels, pattern(data=data))
+    flipped = mae(pixels, pattern(flip=True, data=data))
     assert straight < (0.002 if kind == "png" else 0.12) and flipped > 0.25, (row["name"], straight, flipped)
-    assert min(pixels[3::4]) > 0.95
+    if data:
+        assert min(pixels[3::4]) < 0.2 and max(pixels[3::4]) > 0.8
+    else:
+        assert min(pixels[3::4]) > 0.95
     print("%s %s %.4f vs flip %.4f" % (row["name"], kind, straight, flipped))
     return pixels
 
@@ -228,6 +252,8 @@ def main():
             ("mandatory-glb", root / "mandatory.glb", None, "ktx"),
             ("missing-webp", root / "mandatory.glb", {"import_webp_texture": True}, "ktx"),
             ("absent", root / "absent.gltf", {"import_ktx_texture": True}, "png"),
+            ("orm", root / "orm0.glb", None, "uastc"),
+            ("orm-zstd", root / "orm3.glb", None, "uastc"),
         ]
         manifest = [{
             "name": name,
@@ -245,6 +271,8 @@ def main():
         assert routes["ktx"] != routes["png"]
         if args.consumers:
             compare_consumer(root / "mark.glb", routes["ktx"])
+            for level in (0, 3):
+                compare_consumer(root / f"orm{level}.glb", routes["uastc"])
     print("gltf basisu ok")
 
 
