@@ -80,10 +80,11 @@ const [highPath, lowPath, reportPath] = process.argv.slice(2);
 assert.ok(highPath && lowPath && reportPath, 'node coat_lod.mjs high.glb low.glb report.json');
 const [high, low] = await Promise.all([load(highPath), load(lowPath)]);
 const report = {};
-for (const name of ['Walk', 'Wave']) {
-  const mixers = [play(high, name), play(low, name)];
+for (const name of ['Walk', 'Wave', 'Mismatch']) {
+  const mismatch = name === 'Mismatch';
+  const mixers = [play(high, mismatch ? 'Walk' : name), play(low, mismatch ? 'Wave' : name)];
   const gap = {Wool: 0, Poppy: 0};
-  for (let step = 0; step <= 48; step++) {
+  for (let step = 0; step <= 48; step += mismatch ? 12 : 1) {
     for (const mixer of mixers) mixer.setTime(step / 48);
     high.scene.updateMatrixWorld(true);
     low.scene.updateMatrixWorld(true);

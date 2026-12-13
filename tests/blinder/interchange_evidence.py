@@ -277,6 +277,8 @@ CHECKS = (
           "create write", {"usd-core": "playback"}, feature="usd.BlendShape"),
     Check("courier_coat", "GLB: identical coat deformation on two body tiers, heel roll, yoke attachment and eye shapes",
           "read inspect create write", {"gltf-validator": "validate", "three": "playback"}),
+    Check("courier_coat", "GLB: reduced coat surface error in both directions, two clips and a wrong-clip control",
+          "read playback", {"three": "playback"}, feature="gltf.skin"),
     Check("courier_coat", "USDZ: weighted coat, 49 baked world-space poses and yoke attachment",
           "create write", {"usd-core": "playback"}),
     Check("courier_coat", "Godot: rendered clips, eye shapes and 50 baked coat poses compared with USDZ",

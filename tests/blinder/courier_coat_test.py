@@ -185,6 +185,7 @@ def check_delivered_lod(client, source, candidate):
     assert not wrong["passed"] and wrong["worst"]["seconds"] == .75
     assert wrong["worst"]["direction"] == "candidate_to_reference" and wrong["max_distance"] > .07
     assert all(f["reference_to_candidate"] < .001 for f in wrong["frames"][::2])
+    peaks["Mismatch"] = {"Wool": wrong["max_distance"]}
     print("Coat GLB sampled surface gaps (m):", peaks)
     return peaks
 
@@ -281,7 +282,8 @@ def publish(args, root):
         for clip, results in peaks.items():
             for material, distance in results.items():
                 actual = independent[clip][material]
-                assert 0 <= actual <= .001 and abs(actual - distance) < 1e-6, (clip, material, actual, distance)
+                assert (actual <= .001) == (clip != "Mismatch")
+                assert abs(actual - distance) < 1e-6, (clip, material, actual, distance)
     if args.usd_python:
         subprocess.run([args.usd_python, HERE / "consumers/courier_coat.py", package, root / "usd.json"],
                        check=True, timeout=60)
