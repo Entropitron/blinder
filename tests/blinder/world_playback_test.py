@@ -5,10 +5,12 @@
 """Drive real USD payload residency from an MCP camera path after relocating the package."""
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
 import shutil
+from statistics import median
 import subprocess
 import tempfile
 
@@ -446,13 +448,61 @@ def validate_stage(stage):
     print("OpenUSD", Usd.GetVersion(), len(validators), "validators")
 
 
+def device_profile(stdout, directory, renderer):
+    from drafting_lamp_test import hardware_timings
+
+    encoded, = [line.removeprefix("WORLD_PROFILE ") for line in stdout.splitlines() if line.startswith("WORLD_PROFILE ")]
+    report = json.loads(encoded)
+    route = json.loads((directory / "route.json").read_bytes())
+    if report["viewport"] != [768, 768] or report["renderer"] != renderer or len(report["steps"]) != 7:
+        raise ValueError("Incorrect viewport, renderer or incomplete route")
+    report["schema"] = "blinder.world-device.v1"
+    report["inputs_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                               for path in sorted(directory.iterdir()) if path.is_file()}
+    baseline = report["steps"][0]
+    complete = True
+    for i, (row, step) in enumerate(zip(report["steps"], route["steps"], strict=True)):
+        if (row["step"] != i or row["target"] != route["path"][i]
+                or any(row[key] != step[key] for key in ("cells", "draws", "triangles"))):
+            raise ValueError(f"Device submissions diverged from the planned route at step {i}")
+        for key in ("buffer", "texture"):
+            row[key + "_delta_bytes"] = row[key + "_bytes"] - baseline[key + "_bytes"]
+        for key in ("cpu", "gpu"):
+            values = row.pop(key + "_ms")
+            if len(values) != 50:
+                raise ValueError(f"Incomplete measurement window at step {i}")
+            valid = sorted(x for x in values if x is not None and math.isfinite(x) and x > 0)
+            row["viewport_" + key] = {
+                "samples": len(valid), "median_ms": median(valid) if valid else None,
+                "p95_ms": valid[math.ceil(.95 * len(valid)) - 1] if valid else None,
+            }
+            current = row["viewport_" + key]
+            empty = baseline["viewport_" + key]
+            current["median_delta_ms"] = (current["median_ms"] - empty["median_ms"]
+                                          if current["samples"] == empty["samples"] == 50 else None)
+        complete &= hardware_timings({**report, **row})
+    report["hardware_timings"] = complete
+    return report
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--usd-python")
     parser.add_argument("--godot")
     parser.add_argument("--render", action="store_true")
+    parser.add_argument("--renderer", choices=["gl_compatibility", "mobile"], default="gl_compatibility")
+    parser.add_argument("--device-report", type=Path, help="Collect warm viewport counters at each route stop")
+    parser.add_argument("--require-hardware", action="store_true")
     args = parser.parse_args()
+    if args.render and not args.godot:
+        parser.error("--render requires --godot")
+    if not args.render and (args.device_report or args.renderer != "gl_compatibility"):
+        parser.error("renderer selection and profiling require --render")
+    if args.require_hardware and not args.device_report:
+        parser.error("--require-hardware requires --device-report")
+    if args.device_report and args.device_report.exists():
+        parser.error("choose a new device report path")
     with tempfile.TemporaryDirectory() as tmp:
         street = build(args.binary, Path(tmp))
         code = (f"import runpy, pathlib; runpy.run_path({__file__!r})['play']("
@@ -469,15 +519,24 @@ if __name__ == "__main__":
             shutil.copytree(Path(tmp) / "doors", stale)
             for glb in stale.glob("*.glb"):
                 glb.write_bytes(b"changed asset")
-            driver = ["--rendering-method", "gl_compatibility", "--audio-driver", "Dummy"] if args.render else [
+            driver = ["--rendering-method", args.renderer, "--audio-driver", "Dummy"] if args.render else [
                 "--headless"]
-            result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after", "100", "--script",
+            result = subprocess.run([args.godot, *driver, "--path", project, "--quit-after",
+                                     "700" if args.device_report else "100", "--script",
                                      here / "consumers/world.gd", "--", adapter, Path(tmp) / "doors", stale,
-                                     Path(tmp) / "original", *(["render"] if args.render else [])],
-                                    text=True, capture_output=True, timeout=45)
+                                     Path(tmp) / "original", *(["render"] if args.render else []),
+                                     *(["profile"] if args.device_report else [])],
+                                    text=True, capture_output=True, timeout=120 if args.device_report else 45)
             assert not result.returncode and "ERROR:" not in result.stderr + result.stdout, result
             assert "PASS: two entrances" in result.stdout, result
             if args.render:
                 assert "GODOT ordinary" in result.stdout and "PASS: 3072" in result.stdout, result
                 assert "PASS: 7 route steps" in result.stdout, result
-            print(result.stdout)
+            print(result.stdout.partition("WORLD_PROFILE ")[0])
+            if args.device_report:
+                report = device_profile(result.stdout, Path(tmp) / "original", args.renderer)
+                with args.device_report.open("x") as out:
+                    json.dump(report, out, indent=2, allow_nan=False)
+                    out.write("\n")
+                if args.require_hardware and not report["hardware_timings"]:
+                    raise SystemExit("Physical GPU and 50 valid CPU and GPU samples per route step required")
