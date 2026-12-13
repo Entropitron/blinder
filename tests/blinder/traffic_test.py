@@ -72,10 +72,22 @@ def check_clocks(client, root):
     # One physical file can supply independent prototype choices.
     request["prototypes"].append({**spec, "id": "fan2"})
     request["instances"].append({**actor, "id": "two", "prototype": "fan2", "position": [2, 0, 0]})
+    request["instances"].append({**actor, "id": "three", "position": [4, 0, 0]})
+    # The same 1x1 RGB image is referenced in five slots. Charge once per
+    # imported prototype, not per actor or texture slot.
+    limited = client.tool(TOOL, {**request, "budgets": {"max_resident_bytes": 5}})[0]
+    assert not limited["ok"] and limited["estimates"]["resident_bytes"] == 6 and not out.exists()
     report = client.tool(TOOL, request)[0]
     assert report["glbs"] == 1 and report["published"] and len(list(out.glob("*.glb"))) == 1
     assert report["estimates"]["glb_bytes"] == path.stat().st_size
     assert all(p["duration_s"] == 2.5 for p in json.loads((out / "actors.json").read_bytes())["prototypes"])
+    budget = client.tool("blinder_analyze_world_path", {
+        "world_dir": str(root / "world"), "load_aabbs": [[[80, 0, 0], [81, 5, 1]]],
+        "actors": {"directory": str(out), "manifest_sha256": report["manifest_sha256"]},
+        "budgets": {"max_staging_bytes": 5},
+    })[0]
+    assert not budget["ok"] and budget["peak"]["staging_bytes"] == budget["peak"]["resident_bytes"] == 6
+    assert budget["peak"]["draws"] == 3 and budget["unique_glbs"] == 1
 
 
 def layout(root):
