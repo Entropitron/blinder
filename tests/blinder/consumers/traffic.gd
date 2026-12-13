@@ -129,8 +129,6 @@ func _run() -> void:
 		if contacts.size() != 12:
 			_fail("Expected twelve walking couriers")
 			return
-		if frame == 36 and args.size() > 2:
-			await _preview(args[2])
 	for item in roster.values():
 		if item.foot and item.travel < .05:
 			_fail("Frozen courier")
@@ -145,6 +143,16 @@ func _run() -> void:
 		if actors.actor(id) != roster[id].node:
 			_fail("Failed remount lost " + id)
 			return
+	if args.size() > 2:
+		# The swept route uses a narrow view. Restore the entire block for a wide still.
+		cells.free()
+		var street := folder.path_join("world")
+		var index = JSON.parse_string(FileAccess.get_file_as_string(street.path_join("world.json")))
+		for entry in index.cells:
+			root.add_child(adapter.load_cell(street, entry.key, true))
+		if not actors.seek(37.0 / 24.0) or not await _preview(args[2]):
+			_fail("Could not save preview")
+			return
 	actors.clear()
 	if traffic.get_child_count() or actors.actor("walker.00") or actors.seek(0.0):
 		_fail("Failed to clear actors")
@@ -153,16 +161,31 @@ func _run() -> void:
 	quit()
 
 
-func _preview(path: String) -> void:
+func _preview(path: String) -> bool:
+	var sky := WorldEnvironment.new()
+	sky.environment = Environment.new()
+	sky.environment.background_mode = Environment.BG_COLOR
+	sky.environment.background_color = Color("c3e5ee")
+	sky.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	sky.environment.ambient_light_color = Color("dae3ff")
+	sky.environment.ambient_light_energy = .41
+	root.add_child(sky)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-44, -32, 0)
+	sun.light_color = Color("ffdfbf")
+	sun.light_energy = .56
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30
 	root.add_child(sun)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-24, 154, 0)
+	fill.light_color = Color("d2ebff")
+	fill.light_energy = .16
+	root.add_child(fill)
 	var camera := Camera3D.new()
-	camera.fov = 32
+	camera.fov = 31.5
 	root.add_child(camera)
-	camera.look_at_from_position(Vector3(12, 2.6, 14), Vector3(6.5, 1.35, 6.8))
+	camera.look_at_from_position(Vector3(7.8, 3.46, 19.25), Vector3(9.08, 1.25, 6.9))
+	await process_frame
 	await RenderingServer.frame_post_draw
-	if root.get_texture().get_image().save_png(path) != OK:
-		_fail("Could not save preview")
+	return root.get_texture().get_image().save_png(path) == OK
