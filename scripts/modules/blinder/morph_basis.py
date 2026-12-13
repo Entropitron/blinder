@@ -19,6 +19,7 @@ def _poses(positions, normals, max_targets, metres, degrees):
     for values, factor in ((positions, chord / scale), (normals, metres / scale)):
         delta = (values - values[0]).reshape(frames, -1)
         gram += (delta @ delta.T) * factor**2
+        del delta  # Don't keep the full point cache alive across yields.
     if not np.isfinite(gram).all():
         raise ValueError("Nonfinite deformation in mesh cache")
     residual = gram.diagonal().copy()
@@ -36,6 +37,9 @@ def _poses(positions, normals, max_targets, metres, degrees):
         residual[selected] = 0
         basis = columns[:, :i + 1]
         weights = np.linalg.solve(basis[selected].T, basis.T).T
+        # The exact solution at a pivot is one-hot. Tiny rounding residues
+        # can otherwise occupy a player's limited active target slots.
+        weights[selected] = np.eye(i + 1)
         yield selected.copy(), weights.astype("<f4")
 
 
@@ -45,6 +49,8 @@ def _normal_options(normals, base, poses, weights):
     # Before spending another target, fit every vertex's normal over the
     # entire take. Project the absolute targets back onto the unit sphere:
     # importers such as Godot normalize them before applying the weights.
+    if len(poses) == len(weights) - 1:
+        return  # Every non-base frame already has its own target.
     inverse = np.linalg.pinv(weights.astype(float))
     offsets = inverse @ (normals - base).reshape(len(weights), -1)
     targets = base + offsets.reshape(len(poses), -1, 3)
@@ -63,6 +69,7 @@ def candidates(positions, normals, max_targets, max_error_m, max_normal_degrees)
         dp = (positions[poses] - first).astype("<f4")
         p = first + (weights @ dp.reshape(len(poses), -1)).reshape(positions.shape)
         distance = np.linalg.norm(p - positions, axis=2).max()
+        del p
         if not np.isfinite(distance) or distance > max_error_m:
             error = f"position error {distance:g} m"
             continue
@@ -73,6 +80,7 @@ def candidates(positions, normals, max_targets, max_error_m, max_normal_degrees)
                 error = "undefined normal"
                 continue
             cosine = np.sum(n / length * normals, axis=2).min()
+            del n, length
             angle = np.degrees(np.arccos(np.clip(cosine, -1, 1)))
             if angle <= max_normal_degrees:
                 found = True

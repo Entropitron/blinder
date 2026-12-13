@@ -63,6 +63,19 @@ def exercise(client, root):
     for target in prim["targets"]:
         normals = values(target["NORMAL"])
         assert normals[:3] == normals[3:6] and any(normals[:3])
+
+    # Each key uses at most one target, but LINEAR interpolation needs two.
+    turns = root / "turns.usda"
+    turns.write_text(SOURCE.replace("3: [(0,0,0)", "1: [(0,0,0),(1,0,0.1),(1,1,0),(0,1,0)],\n"
+                                   "            3: [(0,0,0)"))
+    result_path = root / "turns.glb"
+    report, _ = client.tool(name, {**args, "filepath": str(turns), "output_path": str(result_path)})
+    assert report["normal_fit"] == "source" and report["weight_range"] == [0, 1]
+    assert report["max_active_targets"] == report["targets"] == 2
+    animation, data = read_glb(result_path)
+    weights = accessor_values(animation, data, animation["animations"][0]["samplers"][0]["output"])[0]
+    assert weights[:2] == (0, 0) and {weights[2:4], weights[4:]} == {(1, 0), (0, 1)}
+
     # Each invalid source uses a different identifier, independent of the layer registry.
     for number, (old, new, reason) in enumerate((
         ("3: [(0,0,0)", "3: [(0,0,0),(0,0,1)", "point count"),
