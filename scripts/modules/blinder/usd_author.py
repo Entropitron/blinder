@@ -365,6 +365,19 @@ _REQUIRED = {
     "DomeLight": (),
     "DomeLight_1": (),
 }
+
+# Geom, Shade, Lux, and Volume prims stay in their own module so this file's
+# existing shapes and lights remain the merge boundary.
+from . import usd_geom_lux_shade as _geom_lux
+
+PRIM_TYPES = (*PRIM_TYPES, *_geom_lux.PRIM_TYPES)
+for _geom_name, _geom_extra in _geom_lux.TYPE_EXTRA.items():
+    _TYPE_EXTRA.setdefault(_geom_name, {}).update(_geom_extra)
+for _geom_name in _geom_lux.PRIM_TYPES:
+    _REQUIRED.setdefault(_geom_name, ())
+for _geom_name, _geom_fields in _geom_lux.REQUIRED.items():
+    _REQUIRED[_geom_name] = tuple(dict.fromkeys((*_REQUIRED[_geom_name], *_geom_fields)))
+
 _ALLOWED: dict[str, tuple[str, ...]] = {}
 
 
@@ -604,26 +617,30 @@ def _arc_targets(values: Any, prim_path: str, label: str) -> list[str]:
 
 
 def _payload(kind: str, prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
-    if kind in _ARCS:
-        return {
+    if kind in _geom_lux.PRIM_TYPES:
+        data: dict[str, Any] = _geom_lux.payload(kind, prim, times)
+    elif kind in _ARCS:
+        data = {
             "asset_path": _text(prim["asset_path"], "asset_path"),
             "target_prim": _prim_path(prim["target_prim"], "target_prim") if "target_prim" in prim else "",
             "offset": _num(prim.get("offset", 0), "offset"),
             "scale": _positive(prim.get("scale", 1), "scale"),
         }
-    if kind in _SHAPES:
-        return _shape_payload(kind, prim, times)
-    if kind == "Mesh":
-        return _mesh_payload(prim, times)
-    if kind == "Points":
-        return _points_payload(prim, times)
-    if kind == "BasisCurves":
-        return _curve_payload(prim, times)
-    if kind == "Camera":
-        return _camera_payload(prim)
-    if kind in _LIGHTS:
-        return _light_payload(kind, prim)
-    return {}
+    elif kind in _SHAPES:
+        data = _shape_payload(kind, prim, times)
+    elif kind == "Mesh":
+        data = _mesh_payload(prim, times)
+    elif kind == "Points":
+        data = _points_payload(prim, times)
+    elif kind == "BasisCurves":
+        data = _curve_payload(prim, times)
+    elif kind == "Camera":
+        data = _camera_payload(prim)
+    elif kind in _LIGHTS:
+        data = _light_payload(kind, prim)
+    else:
+        data = {}
+    return _geom_lux.enrich(kind, prim, data)
 
 
 def _shape_payload(kind: str, prim: dict[str, Any], times: list[float]) -> dict[str, Any]:
@@ -1235,6 +1252,7 @@ def _author_stage(stage: Any, spec: dict[str, Any], lux: Any) -> None:
     for item in spec["_prims"]:
         prim = _define_prim(stage, item, lux)
         defined[item["path"]] = prim
+    _geom_lux.finalize(stage, spec["_prims"])
     for item in spec["_prims"]:
         prim = defined[item["path"]]
         for target in item["inherits"]:
@@ -1293,10 +1311,13 @@ def _define_prim(stage: Any, item: dict[str, Any], lux: Any) -> Any:
         prim = _define_curves(stage, path, data)
     elif kind == "Camera":
         prim = _define_camera(stage, path, data)
+    elif kind in _geom_lux.PRIM_TYPES:
+        prim = _geom_lux.define_prim(stage, path, kind, data)
     else:
         prim = _define_light(stage, path, kind, data, lux)
     if not prim or not prim.IsValid():
         raise RuntimeError(f"failed to define {path}")
+    _geom_lux.apply_schemas(prim, data)
     return prim
 
 

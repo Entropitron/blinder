@@ -1174,6 +1174,11 @@ def _inspect_prim(
         record["xform"] = _xform_record(prim, UsdGeom, max_samples=max_samples, max_array_items=max_array_items)
     else:
         record["xform"] = None
+    from . import usd_geom_lux_shade
+
+    schemas = usd_geom_lux_shade.inspect_prim(prim)
+    if schemas:
+        record["schemas"] = schemas
     return record
 
 
