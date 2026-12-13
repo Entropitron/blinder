@@ -476,7 +476,18 @@ Godot 4.8 Compatibility on llvmpipe. On a 16 × 16 center patch, the
 linear RGB MAE against tilted geometry was 0.00034–0.00096 with the
 measured normals, versus 0.0495–0.1514 with the normal map disabled.
 This does not establish USD displacement fidelity, capture accuracy on
-real materials, or estimation of roughness or metal content.
+real materials, or estimation of metal content.
+
+The separate gloss control in `scan_delivery_test.py` uses six light
+elevations, including a near-camera exposure. A synthetic two-finish
+panel with roughness 0.32 and 0.72 produced green codes 82 and 184 in
+the game GLB, with no additional factor. Its reduced roughness PNG
+appeared unchanged inside the USDZ. With paired inputs, clipping the
+diffuse subtraction image on one eighth of the panel left 87.5% measured
+roughness and 100% diffuse coverage. A fixed-elevation ring around the
+flat normal was rejected rather than choosing between two plausible fits.
+These checks assume calibrated, isotropic dielectric reflections and
+do not verify a physical polarizer setup or the USD renderer response.
 
 `leather_light_test.py` wraps one 40 mm tile around a cylinder. Under
 0°, 55° and 80° direct light in Cycles, mean linear luminance at the

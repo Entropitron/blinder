@@ -604,10 +604,42 @@ The test includes shadows in the holdout. Do not reuse a training capture.
 The returned `pbr` uses measured OpenGL normals and sRGB diffuse color.
 Height is relative to the mean: `(height - 0.5) * pbr.height_scale` in
 metres. Its integration does not wrap. Occlusion approximates local
-cavities. Roughness is **supplied**, metallic is zero. This is not a
-scanner for specular, transparent or metallic finishes. Pass `files` and
-`pbr.height_scale` as `height_scale` to `blinder_downsample_surface`
-for an 8-bit game tier. Leave `tileable` off.
+cavities. Metallic is zero. Pass `files` and `pbr.height_scale` as
+`height_scale` to `blinder_downsample_surface` for an 8-bit game tier.
+Leave `tileable` off.
+
+### Measure roughness from highlights
+
+By default `roughness` is a constant. To measure it, keep the **diffuse**
+`views` above and add `specular_views`: 4–16 images of isolated reflections
+from the same crop. Use different light elevations as well as azimuths,
+including a near-camera light. Reduce `intensity` for bright highlights
+and calibrate each gain. A ring at one elevation can give identical readings
+for glossy and matte surfaces. Example entries:
+
+```json
+[
+  {"image":"reflection.png", "direction":[0,0,1], "intensity":0.2},
+  {"image":"combined.png", "diffuse_image":"diffuse-only.png",
+   "direction":[0.6,0,0.8], "intensity":1}
+]
+```
+
+With `diffuse_image`, Blinder subtracts that image from the combined
+exposure in linear light. Match the exposure, registration and diffuse
+throughput of the pair first; raw polarizer images may need calibration.
+Clipping in either image invalidates the sample. Use `specular_holdout`
+in either form to score a new light. Its `linear_rgb_mae` and `error_image`
+score only supported, unclipped texels, independently of diffuse `holdout`.
+
+The fit assumes isotropic dielectric GGX, perceptual roughness 0.12–1,
+Schlick Fresnel (F0 0.04) and separable Smith masking. It is not a model
+for metals, anisotropy, transmission or layered clearcoat. Check
+`roughness_coverage` separately from `coverage`. White pixels in
+`roughness_observed` have a measured normal and at least four useful
+highlight samples. The roughness map and ORM use the supplied fallback
+on black pixels, including ambiguous fits and insufficient angular range.
+If no roughness is observable, the operation fails without publishing.
 
 ## Fit a workshop instrument from calibrated images
 
