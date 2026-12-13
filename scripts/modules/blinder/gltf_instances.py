@@ -44,8 +44,7 @@ def append_instances(document, index, copies):
             document[key].append(EXTENSION)
 
 
-def bounds(asset, attributes, matrix, positions):
-    """Measure the mesh once and transform its local box for each copy, never each vertex per copy."""
+def _channels(asset, attributes):
     channels = {key: asset.accessor(i) for key, i in attributes.items()}
     counts = {stream.count for stream in channels.values()}
     if len(counts) != 1:
@@ -61,6 +60,44 @@ def bounds(asset, attributes, matrix, positions):
         elif key in ("TRANSLATION", "SCALE") and stream.kind == "VEC3" and stream.component == 5126:
             continue
         raise ValueError(f"Invalid instance attribute: {key}")
+    return channels, count
+
+
+def transforms(count, translation=None, rotation=None, scale=None):
+    """Compose a batch of glTF T R S matrices, one per instance or pose."""
+    result = np.tile(np.eye(4), (count, 1, 1))
+    linear = result[:, :3, :3]
+    if rotation is not None:
+        q = np.asarray(rotation, dtype=float)
+        lengths = np.linalg.norm(q, axis=-1, keepdims=True)
+        if np.any(np.abs(lengths - 1) > .01):
+            raise ValueError("Invalid glTF quaternion")
+        x, y, z, w = (q / lengths).T
+        linear[:, 0, :] = np.stack([1-2*(y*y+z*z), 2*(x*y-w*z), 2*(x*z+w*y)], axis=-1)
+        linear[:, 1, :] = np.stack([2*(x*y+w*z), 1-2*(x*x+z*z), 2*(y*z-w*x)], axis=-1)
+        linear[:, 2, :] = np.stack([2*(x*z-w*y), 2*(y*z+w*x), 1-2*(x*x+y*y)], axis=-1)
+    if scale is not None:
+        linear *= np.asarray(scale)[..., None, :]
+    if translation is not None:
+        result[:, :3, 3] = translation
+    return result
+
+
+def _matrices(channels, start, count):
+    return transforms(count, **{name.lower(): stream.read(start, count) for name, stream in channels.items()
+                                if not name.startswith("_")})
+
+
+def instance_matrix(asset, attributes, index):
+    channels, count = _channels(asset, attributes)
+    if not 0 <= index < count:
+        raise ValueError("Instance index outside attribute range")
+    return _matrices(channels, index, 1)[0]
+
+
+def bounds(asset, attributes, matrix, positions):
+    """Measure the mesh once and transform its local box for each copy, never each vertex per copy."""
+    channels, count = _channels(asset, attributes)
     low, high = np.full(3, np.inf), np.full(3, -np.inf)
     for points in positions.chunks():
         low = np.minimum(low, points.min(axis=0))
@@ -68,21 +105,8 @@ def bounds(asset, attributes, matrix, positions):
     center, half = (low + high) / 2, (high - low) / 2
     for start in range(0, count, 4096):
         n = min(count - start, 4096)
-        linear = np.tile(np.eye(3), (n, 1, 1))
-        if "ROTATION" in channels:
-            q = channels["ROTATION"].read(start, n).astype(float)
-            lengths = np.linalg.norm(q, axis=1)
-            if np.any(np.abs(lengths - 1) > .01):
-                raise ValueError("Invalid instance quaternion")
-            x, y, z, w = (q / lengths[:, None]).T
-            linear[:, 0, :] = np.stack([1-2*(y*y+z*z), 2*(x*y-w*z), 2*(x*z+w*y)], axis=1)
-            linear[:, 1, :] = np.stack([2*(x*y+w*z), 1-2*(x*x+z*z), 2*(y*z-w*x)], axis=1)
-            linear[:, 2, :] = np.stack([2*(x*z-w*y), 2*(y*z+w*x), 1-2*(x*x+y*y)], axis=1)
-        if "SCALE" in channels:
-            linear *= channels["SCALE"].read(start, n)[:, None, :]
-        linear = matrix[:3, :3] @ linear
-        midpoint = linear @ center + matrix[:3, 3]
-        if "TRANSLATION" in channels:
-            midpoint += channels["TRANSLATION"].read(start, n) @ matrix[:3, :3].T
+        world = matrix @ _matrices(channels, start, n)
+        linear = world[:, :3, :3]
+        midpoint = linear @ center + world[:, :3, 3]
         radius = np.abs(linear) @ half
         yield np.minimum.reduce(midpoint - radius, axis=0), np.maximum.reduce(midpoint + radius, axis=0)

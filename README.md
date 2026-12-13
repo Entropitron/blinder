@@ -103,8 +103,8 @@ rebuilds in a fresh process, run `python3 tests/blinder/handoff_test.py
   [animate a character](PRODUCTION.md#animate-a-character). Check contacts,
   clips and reduced geometry in a second player.
 - [Check glTF motion between keys](PRODUCTION.md#check-gltf-motion-between-keys).
-  Sample the original clip in seconds, or import it to check how signed
-  rotations and morph weights move the mesh.
+  Sample a channel or [track a vertex in world space](PRODUCTION.md#probe-a-moving-vertex-without-importing-the-scene)
+  after morphs, skinning and parent motion, directly from the delivery.
 - [Stream a world](PRODUCTION.md#stream-a-world) with stable instance IDs,
   collision boxes, incremental cells and distance-based detail. Add
   [crowds and traffic](PRODUCTION.md#add-moving-actors) with independent

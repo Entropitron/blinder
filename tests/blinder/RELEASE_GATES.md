@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 43 suites outside
+checks the digest, unpacks to a path with spaces and runs 44 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -147,6 +147,17 @@ and passed separately at 0.000046 with identical GLB hashes. Both
 glTF animation suites passed, including the independent readers. The
 guide's two-key translation example sampled at 0, 1 and 2 seconds
 returned X positions of 0, 0.5 and 0 metres with Python calls disabled.
+
+The vertex probe archive (runtime `af3a2d7b`, same native build, 123
+tools, 216,017,490 bytes, SHA-256
+`0e79d5536626a7c6f4867afadfdc9facacbb74da6e233c2488d391eb3eec999b`)
+passed all 44 isolated workflows, all 154 local integration invocations
+and the additional two-joint consumer test. Both extra Vulkan checks
+passed this time. This does not resolve the intermittent lighting issue.
+On the mobile Kestrel GLB, vertex probes across all four primitives and
+both clips matched Three.js within 0.000044 mm at six times per clip,
+including off-grid times. The guide's three-point Gale example was
+checked against the textured eight-target GLB with `--no-python`.
 
 ## 3. Reference and realtime fidelity
 
@@ -994,6 +1005,20 @@ The CI job summary includes the report even if a suite fails.
   0.00079 mm and 0.000032 mm respectively. Khronos Validator reported no
   errors or warnings. A separate control checks for two MCP warnings when
   larger slopes put the morphs outside the scene's ±10 playback range.
+  A second clip drives a rigid mesh and a joint through a `LINEAR`
+  half-turn, a sign-inverted hold and a slower 120° reversal. The file
+  probe and Three.js each matched the expected path within 0.000017 mm
+  at 121 poses. An additional 481-sample comparison at 30/1.001 fps
+  found key poses within 0.0001 mm on both importers, but peak errors
+  between keys of 141.88 mm (rigid) and 70.94 mm (skinned) on the
+  old importer. Fitting 16 rotation keys from the four input keys
+  reduced those peaks to 0.00105 mm and 0.00034 mm respectively.
+- `gltf_vertex_skin_test.py --consumers` checks a node morph weight
+  overriding the mesh default, two nonidentity inverse binds, byte
+  weights and a moving parent against the skin equation and Three.js.
+  The fixture deliberately triggers exactly two validator warnings:
+  a non-root skinned mesh and its ignored local transform. Applying
+  that transform or counting the shared parent twice fails the test.
 - `gltf_materials_test.py --consumers` checks 11 physical extension groups
   in Three.js 0.187.0. It tests loaded factors, not rendered pixels or
   texture interpretation. Khronos Validator 2.0.0-dev.3.10 reported zero
@@ -1108,7 +1133,9 @@ length brought Gale within the default eight-target limit.
 `gale_test.py --consumers --godot <godot>` reproduces the untextured
 motion through compact MCP. It checks the pinned edge, loop, node
 extras, unit target normals, signed weight range, 97 poses and actual
-Babylon.js target selection. For the separate textured USDZ derivative,
+Babylon.js target selection. With Python calls disabled, the file probe
+matched all 118,825 source positions within 0.00454 mm. For the separate
+textured USDZ derivative,
 Three.js, Godot and Babylon.js all stayed below 0.0046 mm and 2.74°.
 No nonzero weights were dropped. Khronos reported no warnings or errors.
 The eight-target GLB used 354,564 bytes for animation and 4,596,808

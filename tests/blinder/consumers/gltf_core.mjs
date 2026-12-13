@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {AnimationMixer, Box3, LoadingManager, LoopOnce, Vector3} from 'three';
+import {AnimationMixer, Box3, LoadingManager, LoopOnce, Matrix4, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {validateBytes} from 'gltf-validator';
 
@@ -64,4 +64,10 @@ assert.equal(leaf.userData.blinder_instances.ids[4096], 'edge');
 const box = new Box3().setFromObject(scene);
 assert.ok(box.min.distanceTo(new Vector3(5, 1, -3)) < .0001);
 assert.ok(box.max.distanceTo(new Vector3(107, 7, 87)) < .0001);
+const instance = new Matrix4();
+leaf.getMatrixAt(4096, instance);
+for (const [i, world] of [[95, 1, 87], [95, 7, 85], [107, 4, 87]].entries()) {
+  const point = leaf.getVertexPosition(i, new Vector3()).applyMatrix4(instance).applyMatrix4(leaf.matrixWorld);
+  assert.ok(point.distanceTo(new Vector3(...world)) < .00001);
+}
 console.log('Three.js: 4097 instances, runtime IDs and transformed bounds OK');

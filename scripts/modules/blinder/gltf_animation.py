@@ -241,6 +241,12 @@ def _interpolate(times, data, t, method, rotation):
         else:
             a, b = data[i, 0], data[i + 1, 0]
             if rotation:
+                # Quantized keys need normalization before the dot product,
+                # not just after interpolation. Never normalize cubic tangents.
+                lengths = np.linalg.norm([a, b], axis=1)
+                if np.any(lengths < 1e-10):
+                    raise ValueError("Rotation key has zero length")
+                a, b = a / lengths[0], b / lengths[1]
                 dot = a @ b
                 if dot < 0:
                     b, dot = -b, -dot

@@ -43,7 +43,7 @@ TRANSLATION = [
 ]
 
 
-def skinned(seconds):
+def skinned(seconds, linear=False):
     """Single joint, unit weights, identity bind. Normalize after interpolation."""
     index, start, span = (0, 0, .25) if seconds < .25 else (3, .25, .75)
     u = min(1, (seconds - start) / span)
@@ -51,7 +51,11 @@ def skinned(seconds):
     def evaluate(rows):
         return [_hermite(a, b, m*span, n*span, u) for a, m, n, b in zip(*rows[index+1:index+5])]
 
-    x, y, z, w = unit(evaluate(ROTATION))
+    if linear:
+        angle = swing(seconds) / 2
+        x, y, z, w = 0, math.sin(angle), 0, math.cos(angle)
+    else:
+        x, y, z, w = unit(evaluate(ROTATION))
     dx, dy, dz = evaluate(TRANSLATION)
     result = []
     for a, b, c in FLAG:
@@ -62,7 +66,12 @@ def skinned(seconds):
     return result
 
 
-def cubic_clip(slope=4):
+def swing(seconds):
+    # A half turn, a hold, then a 120 degree reversal at a different speed.
+    return math.pi * (min(1, seconds / .25) - 2/3 * max(0, seconds - .75) / 1.75)
+
+
+def cubic_clip(slope=4, linear=False):
     """Hand-pack the GLB independently of the clip writer."""
     data, views, accessors = bytearray(), [], []
 
@@ -92,14 +101,21 @@ def cubic_clip(slope=4):
     translation = curve("VEC3", [0]*3, [2, -.5, 1], [-1, 1, .5])
     scale = curve("VEC3", [1]*3, [-.5, .25, -.25], [.25, -.25, .5])
     joint_times = add([[0], [.25], [1]], "SCALAR", bounds=True)
-    rotation = add(ROTATION, "VEC4")
+    if linear:
+        turn_times = add([[0], [.25], [.75], [2.5]], "SCALAR", bounds=True)
+        rotation = add([(0, 0, 0, 1), (0, 1, 0, 0), (0, -1, 0, 0), (0, -.5, 0, -math.sqrt(.75))], "VEC4")
+    else:
+        turn_times = joint_times
+        rotation = add(ROTATION, "VEC4")
     shift = add(TRANSLATION, "VEC3")
     flag = {"POSITION": add(FLAG, "VEC3", vertex=True),
             "JOINTS_0": add([[0]*4]*3, "VEC4", vertex=True, joints=True),
             "WEIGHTS_0": add([[1, 0, 0, 0]]*3, "VEC4", vertex=True)}
-    tracks = [(times, weights), (times, translation), (times, scale), (joint_times, rotation), (joint_times, shift)]
+    tracks = [(times, weights), (times, translation), (times, scale), (turn_times, rotation), (joint_times, shift)]
     channels = [(0, 0, "weights"), (1, 0, "translation"), (2, 0, "scale"), (1, 1, "translation"),
                 (2, 1, "scale"), (3, 2, "rotation"), (4, 2, "translation")]
+    if linear:
+        channels.append((3, 1, "rotation"))
     return glb({
         "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1, 2, 3]}],
         "nodes": [{"name": "Shape", "mesh": 0}, {"name": "Rail", "mesh": 1},
@@ -112,7 +128,8 @@ def cubic_clip(slope=4):
             {"primitives": [{"attributes": flag}]},
         ],
         "animations": [{
-            "samplers": [{"input": stamps, "interpolation": "CUBICSPLINE", "output": output}
+            "samplers": [{"input": stamps, "interpolation": "LINEAR" if linear and output == rotation else "CUBICSPLINE",
+                          "output": output}
                          for stamps, output in tracks],
             "channels": [{"sampler": i, "target": {"node": node, "path": path}}
                          for i, node, path in channels],
@@ -121,31 +138,48 @@ def cubic_clip(slope=4):
     }, bytes(data))
 
 
-def expected(seconds):
+def expected(seconds, linear=False):
     u = max(0, (seconds - .5) / 2)
     a, b = 2*u*(1-u)**2, -2*u*u*(1-u)
     weights = [4*a, 4*b]
     scale = [1-.5*a+.25*b, 1+.25*a-.25*b, 1-.25*a+.5*b]
     origin = [2*a-b, -.5*a+b, a+.5*b]
 
-    def world(local):
-        x, y, z = [s*v+t for s, v, t in zip(scale, local, origin)]
-        return [x, -z, y]
+    def world(local, turn=0):
+        x, y, z = [s*v for s, v in zip(scale, local)]
+        c, s = math.cos(turn), math.sin(turn)
+        return [c*x+s*z+origin[0], s*x-c*z-origin[2], y+origin[1]]
 
     shape = [world([p + 4*a*w + 4*b*t for p, w, t in zip(base, wide, tall)])
              for base, wide, tall in zip(SHAPE, WIDE, TALL)]
-    return {"seconds": seconds, "weights": weights, "Shape": shape, "Rail": list(map(world, RAIL)),
-            "Flag": skinned(seconds)}
+    return {"seconds": seconds, "weights": weights, "Shape": shape,
+            "Rail": [world(v, swing(seconds) if linear else 0) for v in RAIL], "Flag": skinned(seconds, linear)}
 
 
-def check(binary, root, consumers):
+def check(binary, root, consumers, linear):
     path = root / "cubic.glb"
-    path.write_bytes(cubic_clip())
-    samples = [expected(i / 48) for i in range(121)]
+    path.write_bytes(cubic_clip(linear=linear))
+    samples = [expected(i / 48, linear) for i in range(121)]
     if consumers:
         oracle = root / "expected.json"
         oracle.write_text(json.dumps(samples))
         subprocess.run(["node", Path(__file__).parent / "consumers/gltf_cubic_import.mjs", path, oracle], check=True)
+    client = McpClient(binary, "--no-python")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        peak = 0.
+        for node, name in ((0, "Shape"), (1, "Rail"), (3, "Flag")):
+            result = client.tool("blinder_sample_gltf_vertices", {
+                "filepath": str(path), "animation": 0, "node": node, "vertices": [0, 1, 2],
+                "seconds": [row["seconds"] for row in samples],
+            })[0]
+            for row, ref in zip(result["positions"], samples, strict=True):
+                for (x, y, z), want in zip(row, ref[name], strict=True):
+                    peak = max(peak, math.dist([x, -z, y], want))
+        assert peak < 1e-6, peak
+        print("Native vertex probes, peak", peak, "m")
+    finally:
+        client.close()
     client = McpClient(binary)
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
@@ -174,7 +208,9 @@ for i in range(121):
                     gap = math.dist(got, want)
                     assert gap < 1e-5, (name, ref["seconds"], got, want)
                     peak = max(peak, gap)
-        print("Blinder: 121 cubic morph, TRS and skin poses, peak", peak, "m")
+        print("Blinder: 121 morph, TRS and skin poses,", "SLERP" if linear else "cubic", "peak", peak, "m")
+        if linear:
+            return
         # These zero-valued keys reach ±11.85 between keys. A successful
         # import must report the scene kernel's narrower playback range.
         extreme = root / "overshoot.glb"
@@ -192,4 +228,5 @@ if __name__ == "__main__":
     parser.add_argument("--consumers", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        check(args.binary, Path(tmp), args.consumers)
+        for linear in (False, True):
+            check(args.binary, Path(tmp), args.consumers, linear)

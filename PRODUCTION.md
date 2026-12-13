@@ -1447,9 +1447,13 @@ negating a key can change the path. For a shorter cubic channel, the
 writer adds flat holds out to zero and the clip end so players that
 extend tracks don't reuse an endpoint slope.
 
-Use `blinder_import_asset` when you need the evaluated scene, for example
-to check a point on a skinned mesh. Import converts slopes to scene axes
-and frame units. Check `reports` for morph ranges outside `[-10, 10]`:
+Use `blinder_import_asset` when you need to edit the scene or compare
+its evaluation to the file. Import converts slopes to scene axes and
+frame units. A glTF `LINEAR` rotation follows the shortest spherical arc.
+Blinder fits wide arcs with independent slopes at the keys and up to
+eight segments per turn of 180°, independent of the frame rate. Compare
+the evaluated directions, not the number of keys or the raw quaternion
+components. Check `reports` for morph ranges outside `[-10, 10]`:
 scene playback clips at these limits even if only the curve between keys
 exceeds them. Sampling the source file does not impose the slider limits.
 
@@ -1460,6 +1464,45 @@ variable number of lens keys; compare vertical angles, not key counts or
 focal lengths. These checks don't establish equivalent playback for
 coupled texture offsets, orthographic magnitudes, spot cone ratios or
 reciprocal volume attenuation.
+
+### Probe a moving vertex without importing the scene
+
+Use `blinder_sample_gltf_vertices` on the actual delivery, including with
+`--no-python`. For example, on the eight-target Gale flag this checks a
+pin and two free corners at the opening pose and two later times:
+
+```json
+{
+  "filepath": "/work/gale.glb",
+  "node": 0,
+  "primitive": 0,
+  "vertices": [0, 48, 1224],
+  "animation": 0,
+  "seconds": [0, 0.5, 1]
+}
+```
+
+Read `positions[time_index][vertex_index]` in request order. The first
+point stays at `[0, -0.5, 0]` metres. Half a second in, the second is
+approximately `[1.542, -0.556, 0.118]`. glTF world coordinates are Y up;
+compare `[x, -z, y]` to an imported Z-up scene in metres.
+
+Find the node and its mesh with `blinder_inspect_gltf`. `node` is the
+mesh **node**, not the mesh or skin number. `primitive` defaults to zero.
+Use row indices into that primitive's `POSITION` accessor, not offsets
+into a triangle index buffer. For `EXT_mesh_gpu_instancing` also pass
+the zero-based `instance`. Omit `animation` to use the static pose,
+including node morph weights in preference to mesh defaults. Otherwise,
+tracks hold their first and last values outside their time range.
+
+The probe applies position deltas before skinning, combines the joint
+influence sets and evaluates joint ancestors with the inverse binds.
+It returns positions, not normals, material displacement or rendered
+pixels. It doesn't simulate a player's limit on active morphs or joints.
+Request at most 1,024 rows, 256 times and 16,384 row-time pairs per call.
+For a large hierarchy or many animated channels, split the times or the
+selection further. Draco and GPU-instanced skins aren't supported by
+this path. Use the scene importer for Draco.
 
 ### Instance repeated meshes
 
