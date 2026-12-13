@@ -176,6 +176,22 @@ def __convert_keyframes(
     values = []
     render = blinder.context.scene.render
     fps = render.fps / render.fps_base
+    cubic_rotation = (not extra_mode and get_target_property_name(target_datapath) == 'rotation_quaternion'
+                      and keyframes[0].in_tangent is not None)
+    if cubic_rotation:
+        # A matrix round-trip can flip individual quaternion signs. Unlike
+        # SLERP, a cubic evaluates the signed components before normalizing.
+        basis = transform.to_quaternion()
+        correction = mathutils.Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
+
+        def rotate(q):
+            if need_rotation_correction:
+                q = q @ correction
+            q = basis @ q
+            if is_yup and bone_name is None:
+                q = gltf2_blender_math.swizzle_yup_rotation(q)
+            return q
+
     for keyframe in keyframes:
 
         if extra_mode is True:
@@ -186,6 +202,16 @@ def __convert_keyframes(
             if keyframe.out_tangent is not None:
                 keyframe_value = keyframe_value + keyframe.out_tangent
             values += keyframe_value
+            continue
+
+        if cubic_rotation:
+            # The handle carriers are key + one frame of slope. Only the
+            # key is a rotation; retain the full magnitude of each slope.
+            key = keyframe.value
+            value = rotate(key).normalized()
+            values += gltf2_blender_math.mathutils_to_gltf(rotate(keyframe.in_tangent - key) * fps)
+            values += gltf2_blender_math.mathutils_to_gltf(value)
+            values += gltf2_blender_math.mathutils_to_gltf(rotate(keyframe.out_tangent - key) * fps)
             continue
 
         # Transform the data and build gltf control points

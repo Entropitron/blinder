@@ -65,9 +65,8 @@ def gather_fcurve_keyframes(
                 # We could use any other (v1, t1) for which (v1 - v0) / (t1 - t0) equals the tangent. By using t+1
                 # for both in and out tangents, we guarantee that (even if there are errors or numerical imprecisions)
                 # symmetrical control points translate to symmetrical tangents.
-                # Note: I am not sure that linearity is never broken with quaternions and their normalization.
-                # Especially at sign swap it might occur that the value gets negated but the control point not.
-                # I have however not once encountered an issue with this.
+                # The sampler subtracts quaternion keys before applying the
+                # basis change so the slope itself is never normalized.
                 key.in_tangent = [c.keyframe_points[i].co[1] +
                                   (c.keyframe_points[i].handle_left[1] -
                                    c.keyframe_points[i].co[1]) /
