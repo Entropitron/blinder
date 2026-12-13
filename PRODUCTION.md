@@ -1153,6 +1153,52 @@ texture maps and clip-backed positions after relocation. The
 USDZ payload. This tool neither converts to an ARKit profile nor certifies
 Quick Look playback. Use `blinder_publish_asset` for scene-based delivery.
 
+## Convert a USD point cache to an animated GLB
+
+For engines without a USD value-clip reader, give `blinder_compile_usd_morph`
+one animated mesh from a trusted USD, USDA, USDC or USDZ. For example:
+
+```json
+{
+  "filepath": "/work/gale.usdz",
+  "prim_path": "/Gale/Flag",
+  "output_path": "/work/flag.glb",
+  "max_targets": 12,
+  "max_error_m": 0.0005,
+  "max_normal_degrees": 3,
+  "budgets": {"max_triangles": 2500, "max_draws": 1, "max_textures": 3},
+  "allow_displacement_loss": true
+}
+```
+
+This creates a derivative, not a scene round trip. Blinder picks source
+poses as morph targets so that normalizing an individual target on
+import preserves its intended direction. One LINEAR weight track drives
+positions, smooth normals and, for textures, tangents. Weights can be
+negative or greater than one. Use a player that doesn't clamp them.
+Playback starts at the first point key, in seconds relative
+to it. Static ancestor transforms are baked into Y-up metres. The tool
+checks the encoded tracks against the composed USD at every point key
+and interval midpoint. It rejects an over-budget result or an existing
+output. The maxima are sampled errors, not continuous or GPU guarantees.
+Set `max_targets` from 1 to 32 (default 8). For large changes
+in surface angle between keys, sample the source motion more densely.
+
+Use 2–512 point keys, at most four million point-key pairs, a fixed
+triangle or quad mesh with `subdivisionScheme = "none"`, and no holes,
+authored normals, skinning, animated transforms or material subsets.
+Quads split on the first-to-third diagonal. Smooth normals are computed
+before splitting indexed `st` seams. The GLB carries static scalar
+`game:` attributes as **node extras**, not a new runtime registry.
+Other primvars, scene hierarchy and unrelated prims are outside this
+conversion. Supply either an unbound mesh or the six-map Preview Surface
+from `blinder_bind_usd_finish`. Base color, tangent normals and packed
+occlusion/roughness/metallic travel inside the GLB. Split mirrored UV
+charts first. The generated tangents follow the mesh's U direction;
+they are not a MikkTSpace bake. Check normal maps in the target engine:
+Three.js 0.187.0 does not apply tangent morphs. Core glTF has no
+displacement slot; keep the USD source and inspect `losses`.
+
 ## Edit glTF without a scene conversion
 
 1. Call `blinder_inspect_gltf` with `filepath`, `resources: true` and
