@@ -1485,6 +1485,16 @@ components. Check `reports` for morph ranges outside `[-10, 10]`:
 scene playback clips at these limits even if only the curve between keys
 exceeds them. Sampling the source file does not impose the slider limits.
 
+For a GLB with an embedded `KHR_texture_basisu` alternative and a PNG
+fallback, use the `gltf_ktx2` export profile. Check profile availability
+first; it needs the libktx bridge. By default, `blinder_import_asset`
+chooses the ordinary source if present. Pass
+`"options": {"import_ktx_texture": true}` to inspect the compressed
+version instead. A Basis-only texture needs no preference. Import
+decodes the highest-resolution mip into a packed RGBA8 image; color
+slots use sRGB and data slots use Non-Color. This does not preserve the
+compressed payload or predict which GPU format a game engine will use.
+
 To re-export editable quaternion curves without baking every frame, use
 `blinder_export_asset` with these options on a compatible rig:
 
