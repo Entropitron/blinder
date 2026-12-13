@@ -45,12 +45,12 @@ def gltf_point(point):
     return (x * 0.01, z * 0.01, -y * 0.01)
 
 
-def grid():
+def grid(width, height):
     quads = []
-    for j in range(NY - 1):
-        for i in range(NX - 1):
-            base = j * NX + i
-            quads.append((base, base + 1, base + NX + 1, base + NX))
+    for j in range(height - 1):
+        for i in range(width - 1):
+            base = j * width + i
+            quads.append((base, base + 1, base + width + 1, base + width))
     # Quads split 012 then 023, with the original corner order kept.
     triangles = [quad[:3] for quad in quads] + [(quad[0], quad[2], quad[3]) for quad in quads]
     return quads, triangles
@@ -81,8 +81,7 @@ def smooth(points, triangles):
     return normals
 
 
-def expected_samples(triangles):
-    keys = [((time - TIMES[0]) / FPS, surface_at(time)) for time in TIMES]
+def expected_samples(triangles, keys):
     samples = []
     for index, (seconds, positions) in enumerate(keys):
         samples.append({"seconds": seconds, "positions": positions, "normals": smooth(positions, triangles)})
@@ -196,6 +195,23 @@ def inspect_glb(path, report, textures, samples, triangles):
     for got, st in zip(coords, st_values(), strict=True):
         assert abs(got[0] - st[0]) < 1e-5 and abs(got[1] - (1 - st[1])) < 1e-5, (got, st)
     assert abs(coords[0][1] - 1) < 1e-5 and abs(coords[-1][1]) < 1e-5
+    assert abs(report["duration_seconds"] - (TIMES[-1] - TIMES[0]) / FPS) < 1e-6
+    for target in primitive["targets"]:
+        assert doc["accessors"][target["TANGENT"]]["type"] == "VEC3"
+    assert doc["accessors"][primitive["attributes"]["TANGENT"]]["type"] == "VEC4"
+    check_motion(doc, blob, report, samples, MAX_ERROR, MAX_NORMAL)
+    images = [view_bytes(doc, blob, doc["images"][index]["bufferView"]) for index in range(3)]
+    assert images[0] == textures["base_color"] and images[1] == textures["normal"]
+    orm, ao, rough, metal = (png_rgb(images[2]), *(png_rgb(textures[name]) for name in ("ao", "roughness", "metallic")))
+    assert orm[0::3] == ao[0::3] and orm[1::3] == rough[0::3] and orm[2::3] == metal[0::3]
+    material = doc["materials"][0]
+    metal_rough = material["pbrMetallicRoughness"]
+    assert metal_rough["baseColorTexture"]["index"] == 0 and material["normalTexture"]["index"] == 1
+    assert material["occlusionTexture"]["index"] == metal_rough["metallicRoughnessTexture"]["index"] == 2
+
+
+def check_motion(doc, blob, report, samples, metres, degrees_limit, pinned=()):
+    primitive = doc["meshes"][0]["primitives"][0]
     targets = report["targets"]
     assert len(primitive["targets"]) == targets
     base_p = grouped(accessor_values(doc, blob, primitive["attributes"]["POSITION"])[0], 3)
@@ -208,8 +224,6 @@ def inspect_glb(path, report, textures, samples, triangles):
         # Principal directions alone need not describe a valid unit normal.
         for normal, offset in zip(base_n, deltas_n[-1], strict=True):
             assert abs(math.hypot(*(a + b for a, b in zip(normal, offset))) - 1) < 1e-6
-        assert doc["accessors"][target["TANGENT"]]["type"] == "VEC3"
-    assert doc["accessors"][primitive["attributes"]["TANGENT"]]["type"] == "VEC4"
     channel = doc["animations"][0]["channels"][0]
     assert channel["target"] == {"node": 0, "path": "weights"}
     sampler = doc["animations"][0]["samplers"][channel["sampler"]]
@@ -217,9 +231,10 @@ def inspect_glb(path, report, textures, samples, triangles):
     times = accessor_values(doc, blob, sampler["input"])[0]
     weights = grouped(accessor_values(doc, blob, sampler["output"])[0], targets)
     assert abs(times[0]) < 1e-6 and abs(times[-1] - report["duration_seconds"]) < 1e-6
-    assert abs(report["duration_seconds"] - (TIMES[-1] - TIMES[0]) / FPS) < 1e-6
-    for index, time in enumerate(TIMES):
-        assert abs(times[index] - (time - TIMES[0]) / FPS) < 1e-5
+    assert weights[0] == weights[-1]
+    assert report["weight_range"] == [min(map(min, weights)), max(map(max, weights))]
+    assert report["max_active_targets"] == max(
+        sum(a != 0 or b != 0 for a, b in zip(left, right)) for left, right in zip(weights, weights[1:]))
     posed = []
     for index, row in enumerate(weights):
         posed.append((times[index], mix(base_p, deltas_p, row), mix(base_n, deltas_n, row)))
@@ -230,24 +245,16 @@ def inspect_glb(path, report, textures, samples, triangles):
     worst_d = worst_a = 0.0
     for (seconds, positions, normals), sample in zip(posed, samples, strict=True):
         assert abs(seconds - sample["seconds"]) < 1e-5
+        for vertex in pinned:
+            assert gap(positions[vertex], sample["positions"][vertex]) < 1e-6
         worst_d = max(worst_d, *(gap(got, exp) for got, exp in zip(positions, sample["positions"], strict=True)))
         worst_a = max(worst_a, *(degrees(got, exp) for got, exp in zip(normals, sample["normals"], strict=True)))
-    assert worst_d <= MAX_ERROR and worst_a <= MAX_NORMAL, (worst_d, worst_a)
-    first = posed[0][1][0]
-    assert gap(first, samples[0]["positions"][0]) <= MAX_ERROR, (first, samples[0]["positions"][0])
-    images = [view_bytes(doc, blob, doc["images"][index]["bufferView"]) for index in range(3)]
-    assert images[0] == textures["base_color"] and images[1] == textures["normal"]
-    orm, ao, rough, metal = (png_rgb(images[2]), *(png_rgb(textures[name]) for name in ("ao", "roughness", "metallic")))
-    assert orm[0::3] == ao[0::3] and orm[1::3] == rough[0::3] and orm[2::3] == metal[0::3]
-    material = doc["materials"][0]
-    metal_rough = material["pbrMetallicRoughness"]
-    assert metal_rough["baseColorTexture"]["index"] == 0 and material["normalTexture"]["index"] == 1
-    assert material["occlusionTexture"]["index"] == metal_rough["metallicRoughnessTexture"]["index"] == 2
+    assert worst_d <= metres and worst_a <= degrees_limit, (worst_d, worst_a)
 
 
 def check(args, root):
-    quads, triangles = grid()
-    samples = expected_samples(triangles)
+    quads, triangles = grid(NX, NY)
+    samples = expected_samples(triangles, [((time - TIMES[0]) / FPS, surface_at(time)) for time in TIMES])
     client = McpClient(args.binary, "--no-python")
     try:
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
@@ -313,13 +320,20 @@ def check(args, root):
         inspect_glb(glb, report, textures, samples, triangles)
     finally:
         client.close()
+    run_consumers(args, glb, report, samples, MAX_ERROR, MAX_NORMAL)
+
+
+def run_consumers(args, glb, report, samples, metres, degrees_limit):
+    if not (args.consumers or args.godot):
+        return
+    root = glb.parent
     expected = root / "expected.json"
-    expected.write_text(json.dumps({"samples": samples, "max_error_m": MAX_ERROR,
-                                    "max_normal_degrees": MAX_NORMAL, "targets": report["targets"]}))
+    expected.write_text(json.dumps({"samples": samples, "max_error_m": metres,
+                                    "max_normal_degrees": degrees_limit, "targets": report["targets"]}))
     readers = Path(__file__).resolve().parent / "consumers"
     if args.consumers:
-        subprocess.run(["node", readers / "usd_morph.mjs", glb, expected],
-                       check=True, timeout=60)
+        for reader in ("usd_morph.mjs", "usd_morph_babylon.mjs"):
+            subprocess.run(["node", readers / reader, glb, expected], check=True, timeout=60)
     if args.godot:
         (root / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Morph"\n')
         proc = subprocess.run([args.godot, "--headless", "--path", root, "--quit-after", "140",
