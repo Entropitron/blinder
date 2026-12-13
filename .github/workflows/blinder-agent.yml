@@ -1297,10 +1297,7 @@ jobs:
           unzip -q "$archive" -d "$RUNNER_TEMP/godot"
           godot="$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot"
           chmod +x "$godot"
-          cat > "$RUNNER_TEMP/godot-playback" <<EOF
-          #!/bin/bash
-          exec ${godot@Q} "\$@"
-          EOF
+          printf '#!/bin/bash\nexec %q "$@"\n' "$godot" > "$RUNNER_TEMP/godot-playback"
           chmod +x "$RUNNER_TEMP/godot-playback"
           "$RUNNER_TEMP/godot-playback" --headless --version | grep -q '^4.8.stable.official.6b1d9928d'
 

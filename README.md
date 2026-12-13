@@ -20,19 +20,21 @@ geometry, materials, rigs, animation, and streaming worlds, checks budgets
 and runtime bindings, and delivers **glTF, GLB, USD, USDA, USDC, USDZ,
 texture maps, and runtime JSON**.
 
-This Blender fork has its own API and build. There is no GUI, no `.blend`
-workflow, and no Blender compatibility contract. Keep editable work in plain
-[Scene IR](scripts/modules/blinder/scene_ir.schema.json) (`.blinder.json`).
-Run locally without external models or plug in your own
+Blinder is built from Blender 5.3.0 source, with its own API and build. There
+is no GUI, no `.blend` workflow, and no Blender compatibility contract. Keep
+editable work in plain [Scene IR](scripts/modules/blinder/scene_ir.schema.json)
+(`.blinder.json`). Run locally without external models or plug in your own
 [mesh, material, or motion provider](scripts/blinder_agent_kit/providers/README.md).
 
-**Target platform · Linux x64.** Verify a downloaded release tarball with
-`sha256sum -c SHA256SUMS.txt`, unpack it, and run `./print-mcp-config.sh`
-for client snippets, or [build from source](#building-on-linux-x64). On
-minimal Ubuntu installations, install `libgl1`, `libegl1`, and `libx11-6`
-first. No display server is required. On Ubuntu 24.04, the optional
-MaterialX `PyMaterialXRenderGlsl` binding also needs `libopengl0` and
-`libxt6t64`. Linux arm64, Windows, and macOS are not current targets.
+**Target platforms · Linux x64 and macOS arm64.** Verify a downloaded release
+tarball with `sha256sum -c SHA256SUMS.txt` (Linux) or
+`shasum -a 256 -c SHA256SUMS.txt` (macOS), unpack it, and run
+`./print-mcp-config.sh` for client snippets, or
+[build from source](#building-on-linux-x64). On minimal Ubuntu installations,
+install `libgl1`, `libegl1`, and `libx11-6` first; no display server is
+required. On Ubuntu 24.04, the optional MaterialX `PyMaterialXRenderGlsl`
+binding also needs `libopengl0` and `libxt6t64`. Linux arm64 and Windows are
+not current targets.
 
 [Agent instructions](scripts/blinder_agent_kit/SKILL.md) · [Production guide](PRODUCTION.md) · [Release acceptance criteria](tests/blinder/RELEASE_GATES.md)
 
