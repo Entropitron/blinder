@@ -70,6 +70,14 @@ class Coverage(unittest.TestCase):
             registry.build(dict(fixture, checks=[row, row]))
         with self.assertRaises(ValueError):
             registry.build(dict(fixture, catalog_sha256="stale"))
+        for field, value in (("executable_sha256", "invalid"), ("suites_passed", "true"), ("checks", {})):
+            with self.assertRaises(ValueError):
+                registry.build(dict(fixture, **{field: value}))
+        for op in ("playback", "unknown"):
+            bad = deepcopy(row)
+            bad["evidence"][op] = [{"reader": "blinder", "status": "passed"}] * 2
+            with self.assertRaises(ValueError):
+                registry.build(dict(fixture, checks=[bad]))
 
     def test_missing_skipped_mixed(self):
         result = report(run("gltf_cubic_import_test.py", []))
@@ -77,6 +85,7 @@ class Coverage(unittest.TestCase):
         self.assertEqual(cells(result, sampler)["read"]["status"], "recorded")
         self.assertEqual(cells(result, sampler)["playback"]["status"], "partial")
         self.assertEqual(cells(result, sampler)["validate"]["status"], "missing")
+        result["suites_passed"] = False
         for row in result["checks"]:
             if row.get("feature") == sampler:
                 row["evidence"]["validate"] = [{"reader": "gltf-validator", "status": "skipped"}]
@@ -92,6 +101,11 @@ class Coverage(unittest.TestCase):
         self.assertEqual(cells(result, "KHR_meshopt_compression")["read"]["status"], "missing")
         self.assertEqual(cells(result, "EXT_meshopt_compression")["read"]["status"], "partial")
         self.assertEqual(cells(result, "KHR_draco_mesh_compression")["read"]["status"], "missing")
+        self.assertEqual(cells(result, "KHR_draco_mesh_compression")["read"]["sources"][0]["required_flags"],
+                         ["--require-full"])
+        for source in cells(result, "KHR_meshopt_compression")["read"]["sources"]:
+            self.assertEqual(source["required_flags"], ["--consumers"])
+
         def version(command, **kwargs):
             return {"a": "0.26.8", "b": "0.26.11"}[command[0]]
 
