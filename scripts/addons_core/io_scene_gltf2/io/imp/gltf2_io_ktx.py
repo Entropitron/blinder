@@ -71,16 +71,20 @@ class KtxDecoder:
         width, height, pixels = KtxDecoder.decode_file(gltf, filepath)
         img_name = basename(filepath)
 
+        # The bridge returns normalized bytes, not scene-linear floats.
+        # Use the same sRGB byte storage as a PNG fallback; data slots
+        # switch to Non-Color when the material binds the texture.
         blender_image = blinder.data.images.new(
             img_name,
             width,
             height,
             alpha=True,
-            float_buffer=True,
+            float_buffer=False,
         )
+        blender_image.alpha_mode = 'CHANNEL_PACKED'
         blender_image.pixels.foreach_set(pixels)
-        blender_image.pack()
         blender_image.update()
+        blender_image.pack()
 
         return blender_image
 
