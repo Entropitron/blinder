@@ -527,6 +527,29 @@ TOOLS = {
         "Verify an exported asset's SHA-256, stable IDs and embedded components against its .runtime.json sidecar.",
         {"filepath": _STRING, "sidecar_path": _STRING}, ("filepath",), read_only=True,
     ),
+    "blinder_compile_actors": Operation(
+        "actors.compile_actors",
+        "Plan or publish an always-resident crowd or traffic layer alongside streamed cells. Each self-contained "
+        "GLB needs a named in-place loop and game:locomotion[clip].translation_m_yup on the runtime scene. "
+        "Use Y-up metres, local XYZ full box size about a bottom-centre origin, yaw_degrees about +Y, "
+        "phase in [0,1) cycles and speed as a positive playback multiplier. Sweep moving boxes continuously "
+        "for horizon_s against one another and optionally world_dir static proxies. No floor or mesh checks. "
+        "Omit output_dir for preview. Conflicts or exceeded budgets block publication; inspect ok and first_hit.",
+        {"output_dir": _STRING, "world_dir": _STRING, "horizon_s": {"type": "number", "exclusiveMinimum": 0},
+         "prototypes": {"type": "array", "minItems": 1, "maxItems": 512, "items": {
+             "type": "object", "additionalProperties": False, "required": ["id", "glb", "clip", "size"],
+             "properties": {"id": _STRING, "glb": _STRING, "clip": _STRING, "size": _vector(3),
+                            "expected_sha256": _STRING}}},
+         "instances": {"type": "array", "minItems": 1, "maxItems": 512, "items": {
+             "type": "object", "additionalProperties": False, "required": ["id", "prototype", "position"],
+             "properties": {"id": _STRING, "prototype": _STRING, "position": _vector(3), "yaw_degrees": _NUMBER,
+                            "phase": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
+                            "speed": {"type": "number", "exclusiveMinimum": 0}, "components": {"type": "object"}}}},
+         "budgets": {"type": "object", "additionalProperties": False, "properties": {
+             key: {"type": "integer", "minimum": 0} for key in (
+                 "max_draws", "max_triangles", "max_resident_bytes", "max_glb_bytes")}}},
+        ("prototypes", "instances", "horizon_s"),
+    ),
     "blinder_compile_world": Operation(
         "world.compile_world",
         "Build a USD master with streamable payloads and matching runtime cell JSON from paired, "
