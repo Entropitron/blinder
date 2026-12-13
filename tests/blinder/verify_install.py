@@ -45,7 +45,7 @@ def verify(archive):
             "world_playback_test.py", "street_test.py:--installed", "usd_author_test.py", "surfaces_test.py",
             "impostor_godot_test.py:--installed", "detect_board_test.py", "board_fit_test.py",
             "surface_scan_test.py", "gloss_scan_test.py", "scan_delivery_test.py",
-            "usd_curves_test.py", "usd_reference_test.py",
+            "usd_curves_test.py", "usd_reference_test.py", "usd_geom_lux_shade_test.py",
             "courier_style_test.py:--installed", "courier_coat_test.py:--installed",
             "morph_clips_test.py", "bookshop_test.py:--installed",
             "leather_test.py:--require-native", "usd_subset_test.py", "gltf_texture_transform_test.py",

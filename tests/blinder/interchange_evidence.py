@@ -424,6 +424,60 @@ CHECKS = (
     Check("pose_lod", "USDZ: reduced skin and attachment samples compared against reduced GLB",
           "", {"usd-core": "playback validate"}),
     Check("sonde", "USDZ: isolated six-map asset dependency resolution", "create write", {"usd-core": "validate"}),
+    *(Check("usd_geom_lux_shade", scope, "read inspect create edit write preserve",
+            {"usd-core": "read validate"}, feature=feature)
+      for feature, scope in (
+          ("usd.APISchemaBase", "USD: CollectionAPI reports IsAPISchema, IsAppliedAPISchema and IsMultipleApplyAPISchema"),
+          ("usd.CollectionAPI", "USD: collection geom expandPrims, includeRoot, includes and excludes, then a sparse includes replacement"),
+          ("usd.ColorSpaceAPI", "USD: ColorSpaceAPI name lin_rec709_scene on the component"),
+          ("usd.ColorSpaceDefinitionAPI", "USD: ColorSpaceDefinitionAPI studio primaries, white point, gamma and linear bias"),
+          ("usd.ModelAPI", "USD: ModelAPI kind hierarchy assembly, group, component and subcomponent"),
+          ("usd.Typed", "USD: concrete prims IsA Typed and construct Usd.Typed"),
+          ("usd.BackPlateAPI", "USD: BackPlateAPI image, solo plateVisibility and scale tweak on the camera"),
+          ("usd.Boundable", "USD: Boundable.ComputeExtent on curves, patch, tet mesh, portal and volume"),
+          ("usd.Curves", "USD: Curves curveVertexCounts on NurbsCurves and HermiteCurves"),
+          ("usd.GeomModelAPI", "USD: GeomModelAPI drawMode cards and cardGeometry box"),
+          ("usd.Gprim", "USD: Gprim on nurbs, hermite, patch, tet mesh, mesh and volume"),
+          ("usd.HermiteCurves", "USD: HermiteCurves points, paired tangents, constant width and extent"),
+          ("usd.Imageable", "USD: Imageable.ComputeVisibility inherited, including after the guide override"),
+          ("usd.MotionAPI", "USD: MotionAPI blur scale, velocity scale and nonlinear samples, with a sparse blur edit"),
+          ("usd.NurbsCurves", "USD: NurbsCurves order, knots, ranges, constant width and extent"),
+          ("usd.NurbsPatch", "USD: NurbsPatch orders, knots, vertex counts and extent"),
+          ("usd.PointBased", "USD: PointBased.GetPointsAttr on curves, patch, tet mesh and mesh"),
+          ("usd.Scope", "USD: Scope prims for layout, looks and volumes"),
+          ("usd.TetMesh", "USD: TetMesh tetVertexIndices, surface faces, points and extent"),
+          ("usd.VisibilityAPI", "USD: VisibilityAPI guide, proxy and render, then a sparse guideVisibility edit"),
+          ("usd.Xform", "USD: Xform prims for the assembly, component, subcomponent and light group"),
+          ("usd.XformCommonAPI", "USD: XformCommonAPI translate, rotate XYZ, scale, pivot and local-to-world"),
+          ("usd.Xformable", "USD: Xformable.ComputeLocalToWorldTransform on the assembly and its descendants"),
+          ("usd.ConnectableAPI", "USD: ConnectableAPI on material, shader and node graph, non-applied"),
+          ("usd.CoordSysAPI", "USD: CoordSysAPI model binding from the material to the component"),
+          ("usd.Material", "USD: Material surface output connected to the preview surface shader"),
+          ("usd.NodeDefAPI", "USD: NodeDefAPI ids and implementation source id on shaders, plugin light and plugin filter"),
+          ("usd.NodeGraph", "USD: NodeGraph result output connected to the primvar reader"),
+          ("usd.Shader", "USD: UsdPreviewSurface and UsdPrimvarReader_float with a string varname"),
+          ("usd.BoundableLightBase", "USD: PortalLight IsA BoundableLightBase and ComputeExtent"),
+          ("usd.GeometryLight", "USD: GeometryLight geometry target, intensity and filter relationship"),
+          ("usd.LightAPI", "USD: LightAPI intensity, shader id and filters on lights, mesh light and volume light"),
+          ("usd.LightFilter", "USD: LightFilter shader id on the geometry light child"),
+          ("usd.LightListAPI", "USD: LightListAPI cache behavior and light list on the light group"),
+          ("usd.ListAPI", "USD: ListAPI cache behavior and light list on the assembly, distinct from LightListAPI"),
+          ("usd.MeshLightAPI", "USD: MeshLightAPI intensity and shader id on the card mesh"),
+          ("usd.NonboundableLightBase", "USD: GeometryLight IsA NonboundableLightBase"),
+          ("usd.PluginLight", "USD: PluginLight node id, intensity and filter relationship"),
+          ("usd.PluginLightFilter", "USD: PluginLightFilter shader id and node id under the plugin light"),
+          ("usd.PortalLight", "USD: PortalLight width, height and extent"),
+          ("usd.ShadowAPI", "USD: ShadowAPI enable, color, distance and falloff on the geometry light"),
+          ("usd.ShapingAPI", "USD: ShapingAPI focus, cone angle and softness on the geometry light"),
+          ("usd.VolumeLightAPI", "USD: VolumeLightAPI intensity and shader id on the volume"),
+          ("usd.Field3DAsset", "USD: Field3DAsset file path, field name, data type and purpose"),
+          ("usd.FieldAsset", "USD: FieldAsset filePath, fieldName and fieldDataType on OpenVDB and Field3D"),
+          ("usd.FieldBase", "USD: FieldBase on both field prims targeted by the volume"),
+          ("usd.OpenVDBAsset", "USD: OpenVDBAsset file path, density field, float data type and fogvolume class"),
+          ("usd.Volume", "USD: Volume extent and density and temperature field relationships"),
+          ("usd.VolumeFieldAsset", "USD: VolumeFieldAsset on OpenVDB and Field3D prims"),
+          ("usd.VolumeFieldBase", "USD: VolumeFieldBase on OpenVDB and Field3D prims"),
+      )),
 )
 
 
@@ -463,7 +517,7 @@ def _readers(result, suite, consumer, versions):
     if consumer == "usd-core":
         readers = _values(flags, "--usd-python")
         # Only parsers with argparse's append action exercise every supplied reader.
-        if suite not in {"usd_clips", "usd_curves", "usd_reference", "uv_layers"}:
+        if suite not in {"usd_clips", "usd_curves", "usd_reference", "uv_layers", "usd_geom_lux_shade"}:
             readers = readers[-1:]
         for python in readers:
             yield _probe(versions, (consumer, python), [
