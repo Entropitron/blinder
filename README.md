@@ -93,6 +93,9 @@ rebuilds in a fresh process, run `python3 tests/blinder/handoff_test.py
 - [Reconstruct from calibrated views](PRODUCTION.md#reconstruct-a-lamp-from-segmented-views)
   and [check a real object](tests/blinder/RELEASE_GATES.md#photographed-objects).
   Silhouettes alone can't tell you physical scale or reveal hidden concavities.
+- [Pick a surface point in an image](PRODUCTION.md#follow-a-surface-point-through-motion),
+  follow it through animation, guard its path during motion edits or
+  check how far it moves on a lower-detail mesh.
 - [Scan a matte finish](PRODUCTION.md#scan-a-matte-material-under-moving-lights),
   [compose PBR maps](PRODUCTION.md#make-a-custom-surface) or
   [publish toon shading](PRODUCTION.md#publish-a-stylized-mesh).
