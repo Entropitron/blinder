@@ -40,6 +40,46 @@ def compare_points(frames, usd, player):
     assert worst < 1e-5, worst
 
 
+def check_coat_anchors(client, source, root):
+    """Test a separate reduction of the cloth, not the unchanged coat in the mobile package."""
+    reduced = root / "coat-lod.blinder.json"
+    client.tool("blinder_load_scene", {"filepath": str(source)})
+    report, _ = client.tool("blinder_derive_pose_lod", {
+        "target": "CoatTail", "filepath": str(source), "output": str(reduced), "ratio": .62,
+        "error_limit": .06, "frames": [1, 7, 13, 19, 25],
+    })
+    assert report["triangles"] < report["source_triangles"] == 72
+    spec = json.loads(source.read_text())
+    lod = json.loads(reduced.read_text())
+    mesh = next(obj for obj in lod["objects"] if obj["name"] == "CoatTail")
+    spec["objects"].append(dict(mesh, name="CoatLod"))
+    rig = lod["rigs"][0]
+    rig["bindings"][0]["mesh"] = "CoatLod"
+    spec["rigs"].append(dict(rig, name="SableCoatLod"))
+    spec["runtime"]["nodes"].append({"name": "CoatLod", "id": "sable.coatlod", "components": {}})
+    client.tool("blinder_compile_scene", {"spec": spec, "clear": True})
+    client.tool("blinder_animate", {"action": "set_frame", "frame": 1})
+    probe, _ = client.tool("blinder_probe_pixels", {
+        "targets": ["CoatTail"], "projection": [[500, 0, 0, 100], [0, 0, -500, 500], [0, 0, 0, 1]],
+        "direction": [0, -1, 0], "pixels": [[90, 202.5], [110, 132.5], [120, 115], [80, 132.5]],
+    })
+    pins = [hit["anchor"] for hit in probe["hits"]]
+    frames = [1 + i * .5 for i in range(49)]
+    args = {"anchors": pins, "frames": frames, "max_distance": .002, "max_normal_degrees": 5}
+    matched, _ = client.tool("blinder_transfer_anchors", dict(args, target="CoatLod"))
+    assert all(row["status"] == "ok" for row in matched["results"]), matched
+    targets = [row["anchor"] for row in matched["results"]]
+    tracked, _ = client.tool("blinder_track_anchors", {"anchors": pins + targets, "frames": frames})
+    samples = tracked["samples"]
+    tip = samples[0]["points"][0]["location"]
+    assert max(math.dist(tip, s["points"][0]["location"]) for s in samples) > .04
+    for i, result in enumerate(matched["results"]):
+        gap = max(math.dist(s["points"][i]["location"], s["points"][i + len(pins)]["location"]) for s in samples)
+        assert gap <= .002 and abs(result["max_distance"] - gap) < 1e-7
+    cap, _ = client.tool("blinder_transfer_anchors", dict(args, target="Cap"))
+    assert all(row["status"] == "lost" for row in cap["results"])
+
+
 def publish(args, root):
     kit = Path(args.binary).resolve().parent / "agent-kit/courier.py" if args.installed else GENERATOR
     source = root / "sable.blinder.json"
@@ -104,6 +144,7 @@ def publish(args, root):
         assert low["realtime"]["geometry"]["triangles"] == total and low["realtime"]["geometry"]["draws"] == 10
         assert low["runtime"]["bindings"] == report["runtime"]["bindings"]
         print(f"Reduced body: {total} triangles including {triangles(mesh)} unchanged coat triangles")
+        check_coat_anchors(client, source, root)
     finally:
         client.close()
     if args.consumers:
