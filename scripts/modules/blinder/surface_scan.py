@@ -188,7 +188,7 @@ def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, h
 
     options = {"span_m": span_m, "roughness": roughness, "depth": depth, "pack": pack, "views": records}
     extra = {}
-    roughness_map = np.full(valid.shape, roughness, dtype=float)
+    training = records
     if specular_views is not None:
         specular, directions, captures = _captures(specular_views)
         if specular.shape[:2] != valid.shape:
@@ -198,6 +198,9 @@ def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, h
         roughness_map, observed = gloss.estimate(specular, directions, normal, valid, roughness)
         del specular
         options["specular_views"] = captures
+        training = records + captures
+    else:
+        roughness_map = np.full(valid.shape, roughness, dtype=float)
 
     # Invalid texels contribute zero slope, not a fabricated measurement.
     # Use the actual fitted normals, not derivatives of the integrated map.
@@ -212,7 +215,7 @@ def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, h
     directory = Path(output_dir).absolute()
     directory.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=directory.parent, prefix=".scan-") as stage:
-        score = _compare(holdout, records, lights, color, normal, valid, stage) if holdout is not None else None
+        score = _compare(holdout, training, lights, color, normal, valid, stage) if holdout is not None else None
         if score is not None:
             score["error_image"] = str(directory / "error.png")
         if specular_views is not None:
@@ -220,7 +223,7 @@ def scan_surface(output_dir, *, views, span_m, roughness, depth=16, pack=None, h
             extra["roughness_coverage"] = float(observed.mean())
             extra["roughness_observed"] = str(directory / "roughness_observed.png")
             if specular_holdout is not None:
-                test = _compare(specular_holdout, captures, directions, color, normal, observed, stage,
+                test = _compare(specular_holdout, training, directions, color, normal, observed, stage,
                                 roughness=roughness_map)
                 extra["specular_holdout"] = {**test, "error_image": str(directory / "specular_error.png")}
         result = surfaces._write_surface(
