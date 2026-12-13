@@ -27,6 +27,11 @@ def check(client, path, consumers):
     pos = prim["attributes"]["POSITION"]
     positions = read(path, pos)["values"]
     assert len(positions) > 100 and all(abs(math.hypot(*p) - 1) < .002 for p in positions)
+    vertices = [len(positions)-1, 0, 51, 1]
+    probes = client.tool("blinder_sample_gltf_vertices", {
+        "filepath": str(path), "node": 0, "vertices": vertices, "seconds": [0],
+    })[0]
+    assert probes["positions"] == [[positions[i] for i in vertices]]
     report = client.tool("blinder_analyze_realtime", {
         "filepath": str(path), "budgets": {"max_visible_triangles": 960},
     })[0]
