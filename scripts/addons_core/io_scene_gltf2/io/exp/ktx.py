@@ -6,6 +6,7 @@ import ctypes
 import numpy as np
 
 from ...io.com.library import dll_path
+from .mipmaps import mip_chain
 
 
 class KtxEncoder:
@@ -51,10 +52,13 @@ class KtxEncoder:
             ctypes.c_int,                    # int use_uastc
             ctypes.c_int,                    # int compress
         ]
+        if hasattr(lib, 'encodeMipChainToFile'):
+            lib.encodeMipChainToFile.restype = ctypes.c_int
+            lib.encodeMipChainToFile.argtypes = [*lib.encodeToFile.argtypes, ctypes.c_size_t]
 
     @staticmethod
     def encode_file(export_settings, filepath, pixels, width, height, channels, quality=80,
-                    is_data=False, use_uastc=None, compress=0):
+                    is_data=False, use_uastc=None, compress=0, mipmaps=False, is_normal=False):
         """Encodes a flat RGB(A) pixel buffer to a KTX2 file at `filepath`.
 
         `pixels` is a flat float buffer of width * height * channels values in [0, 1], rows
@@ -79,7 +83,14 @@ class KtxEncoder:
         supercompression on top of UASTC -- 0 disables it, 1 is fastest/lowest ratio, 22 is
         slowest/highest ratio. Ignored when `use_uastc` is false: ETC1S is already its own
         supercompression scheme and cannot be Zstd-compressed on top.
+
+        `mipmaps` stores a full pyramid. Color inputs are straight-alpha sRGB;
+        data channels are independent unless `is_normal` selects tangent normals.
         """
+        if width <= 0 or height <= 0 or channels not in (3, 4) or width % 4 or height % 4:
+            raise ValueError("KTX2 needs RGB or RGBA with positive dimensions divisible by four")
+        if is_normal and not is_data:
+            raise ValueError("KTX2 normal maps require linear data")
         if use_uastc is None:
             use_uastc = int(is_data)
 
@@ -87,9 +98,18 @@ class KtxEncoder:
         lib = export_settings['ktx_encoder']
 
         pixels = np.ascontiguousarray(pixels, dtype=np.float32)
+        if pixels.size != width * height * channels:
+            raise ValueError("Unexpected KTX2 pixel count")
         pixels = np.clip(np.rint(pixels * 255.0), 0, 255).astype(np.uint8)
 
-        error_code = lib.encodeToFile(
+        encode = lib.encodeToFile
+        if mipmaps:
+            if not hasattr(lib, 'encodeMipChainToFile'):
+                raise RuntimeError("KTX2 mip export requires an updated libktx bridge")
+            encode = lib.encodeMipChainToFile
+            pixels = mip_chain(pixels.reshape(height, width, channels), is_data, is_normal)
+
+        return encode(
             str(filepath).encode('utf-8'),
             pixels.ctypes.data_as(ctypes.POINTER(ctypes.c_ubyte)),
             width,
@@ -99,5 +119,5 @@ class KtxEncoder:
             int(is_data),
             int(use_uastc),
             compress,
+            *([pixels.nbytes] if mipmaps else []),
         )
-        return error_code

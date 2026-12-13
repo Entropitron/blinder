@@ -20,11 +20,12 @@ from .search_node_tree import get_texture_node_from_socket, detect_anisotropy_no
 def gather_image(
         blender_shader_sockets: typing.Tuple[blinder.types.NodeSocket],
         use_tile: bool,
-        is_data: bool,
+        kind: str,
         export_settings):
     if not __filter_image(blender_shader_sockets, export_settings):
         return None, None, None, None
 
+    is_data = kind in ('NORMAL', 'OCCLUSION', 'DATA')
     export_image, udim_image = __get_image_data(blender_shader_sockets, use_tile, is_data, export_settings)
 
     if udim_image is not None:
@@ -36,6 +37,7 @@ def gather_image(
         # The export image has no data
         return None, None, None, None
 
+    export_image.is_normal = kind == 'NORMAL'
     mime_type = __gather_mime_type(blender_shader_sockets, export_image, export_settings)
     name = __gather_name(export_image, use_tile, export_settings)
 
