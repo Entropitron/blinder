@@ -138,6 +138,8 @@ CHECKS = (
           "read inspect", {}, feature="KHR_draco_mesh_compression"),
     Check("fit_occlusion", "KHR_draco_mesh_compression: post-export instrument silhouette in a held-out view",
           "create write read", {}, feature="KHR_draco_mesh_compression"),
+    Check("fit_occlusion", "USD: instrument silhouette after USDA, USDC and USDZ export; sampled instances and points",
+          "create write read playback", {}),
     Check("usd_stack", "MaterialX: local standard surface discovery in Python and OpenUSD; GLSL source, not rendering",
           "read create", {}, ("--require-full",), feature="usd.materialx"),
     Check("stage_edits", "OpenUSD: sparse opinions, layer strength, variant selection, relationships, samples",

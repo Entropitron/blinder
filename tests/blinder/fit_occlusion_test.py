@@ -19,6 +19,8 @@ import sys
 import tempfile
 
 from agent_e2e_test import McpClient
+from gltf_core_test import reject
+from leather_test import decode_png
 
 TRUTH = (391, 251, 227)
 BASELINE_M = 0.363
@@ -104,6 +106,92 @@ def silhouette(client, root, spec, stem, projection, reference=None):
         arguments["reference_path"] = str(reference)
     result, _ = client.tool("blinder_project_silhouette", arguments)
     return result
+
+
+def check_usd_projection(client, root):
+    # A concave L plus a hole face. Its two instances are 10 cm apart;
+    # the second moves in Y. Their coordinates are checked, not just area.
+    panel = root / "panel.usda"
+    source = """#usda 1.0
+(
+    metersPerUnit = 0.01
+    upAxis = "Z"
+)
+def Xform "Panel" {
+    def Mesh "Face" {
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(0,0,0),(6,0,0),(6,2,0),(2,2,0),(2,6,0),(0,6,0),(6,6,0)]
+        int[] faceVertexCounts = [6, 4]
+        int[] faceVertexIndices = [0,1,2,3,4,5, 3,2,6,4]
+        int[] holeIndices = [1]
+    }
+}
+"""
+    panel.write_text(source)
+    stage = root / "instances.usda"
+    stage.write_text("""#usda 1.0
+(
+    metersPerUnit = 0.01
+    upAxis = "Z"
+)
+def Xform "Root" {
+    double3 xformOp:translate = (1,1,0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    def "Still" (instanceable = true
+                 prepend references = @panel.usda@</Panel>) {}
+    def "Moving" (instanceable = true
+                  prepend references = @panel.usda@</Panel>) {
+        double3 xformOp:translate.timeSamples = {0: (10,0,0), 2: (10,8,0)}
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Sphere "Guide" {
+        uniform token purpose = "guide"
+    }
+    def Cube "Hidden" {
+        token visibility = "invisible"
+    }
+}
+""")
+    args = {"usd_path": str(stage), "resolution": [20, 16], "projection": [[100, 0, 0, 0],
+            [0, 100, 0, 0], [0, 0, 0, 1]], "output": str(root / "not-written.png")}
+    reject(client, "project_silhouette", **args, gltf_path=str(root / "gltf_glb.glb"))
+    for time, dy in [(0, 0), (.5, 2), (2, 8)]:
+        path = root / f"pair-{time}.png"
+        result, _ = client.tool("blinder_project_silhouette", dict(args, output=str(path), usd_time_code=time))
+        assert result["foreground_pixels"] == 40
+        rows = decode_png(path)[-1]
+        expected = {(x + dx, y + offset) for dx, offset in [(0, 0), (10, dy)]
+                    for x in range(1, 7) for y in range(1, 7) if x <= 2 or y <= 2}
+        assert {(x, y) for y, row in enumerate(rows) for x, value in enumerate(row) if value} == expected
+    control = dict(args, usd_path=str(panel), output=str(root / "single.png"))
+    assert client.tool("blinder_project_silhouette", control)[0]["foreground_pixels"] == 20
+    cache = root / "points.usda"
+    cache.write_text("""#usda 1.0
+(
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+def Mesh "Cache" {
+    uniform token subdivisionScheme = "none"
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0,1,2,3]
+    point3f[] points.timeSamples = {
+        10: [(0,0,0),(40,0,0),(40,0,-60),(0,0,-60)],
+        12: [(0,0,0),(80,0,0),(80,0,-60),(0,0,-60)]
+    }
+}
+""")
+    reject(client, "project_silhouette", **dict(args, usd_path=str(cache)))
+    for time, expected in [(10, 24), (10.5, 30), (12, 48)]:
+        request = dict(args, usd_path=str(cache), usd_time_code=time, output=str(root / f"cache-{time}.png"))
+        assert client.tool("blinder_project_silhouette", request)[0]["foreground_pixels"] == expected
+    faults = (source.replace('"none"', '"catmullClark"'), source.replace("3,2,6,4", "3,2,7,4"),
+              source + 'def Sphere "Extra" {}', source + 'def "Missing" (references = @missing.usda@</A>) {}')
+    for i, broken in enumerate(faults):
+        bad = root / f"fault-{i}.usda"
+        bad.write_text(broken)
+        reject(client, "project_silhouette", **dict(args, usd_path=str(bad)))
+        assert not Path(args["output"]).exists()
 
 
 def check(binary, root):
@@ -199,6 +287,7 @@ def check(binary, root):
             metrics = result["metrics"]
             print(profile, "held-out IoU:", metrics["silhouette_iou"], "median px:", metrics["landmarks"]["median_px"])
             assert metrics["silhouette_iou"] >= .99 and metrics["landmarks"]["median_px"] <= 2, metrics
+        check_usd_projection(client, root)
     finally:
         client.close()
 
