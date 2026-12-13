@@ -394,7 +394,7 @@ def _budgets(path, suffix, manifest, budgets, result):
         violations.append("realtime budgets require a glTF delivery")
     elif not violations:
         try:
-            costs = realtime.analyze(str(path), budgets=budgets)
+            costs = realtime.analyze(str(path), budgets=budgets, basis_target=manifest.get("basis_target"))
         except (OSError, ValueError, TypeError, RuntimeError):
             violations.append("realtime recheck failed")
         else:
@@ -403,3 +403,5 @@ def _budgets(path, suffix, manifest, budgets, result):
                 violations.extend(details or ["realtime budget exceeded"])
     result["errors"].extend(violations)
     result["budgets"] = {"ok": not violations, "requested": dict(budgets), "violations": violations}
+    if "basis_target" in manifest:
+        result["budgets"]["basis_target"] = manifest["basis_target"]

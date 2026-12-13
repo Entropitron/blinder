@@ -25,7 +25,7 @@ def _has_motion(obj):
 
 
 def plan(*, profile, targets=None, options=None, required=None, budgets=None, clips=None, batch_rigid=False,
-         transmission_fallback=None, usd_checks=None, style_bakes=None, key_reduction=None):
+         transmission_fallback=None, usd_checks=None, style_bakes=None, key_reduction=None, basis_target=None):
     """Report known source features and omissions without invoking an exporter."""
     import blinder
     from .scene_ir import live_runtime_metadata
@@ -70,6 +70,14 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         warnings.append("The glTF hierarchy will omit the armature object; bind to joints instead.")
     if budgets and not gltf:
         blocked.append("Realtime budgets require a glTF delivery profile")
+    if basis_target is not None:
+        from . import realtime
+
+        realtime.validate_basis_target(basis_target)
+        if profile != "gltf_ktx2":
+            blocked.append("basis_target requires the gltf_ktx2 delivery profile")
+    elif profile == "gltf_ktx2" and budgets and "max_resident_bytes" in budgets:
+        warnings.append("Basis texture residency will be unknown without basis_target; a missing metric blocks publication.")
     if usd_checks is not None:
         from .stage_validation import registered_checks
 
@@ -191,6 +199,7 @@ def plan(*, profile, targets=None, options=None, required=None, budgets=None, cl
         "blocked": blocked,
         "required": sorted(required),
         "budgets": budgets,
+        **({"basis_target": basis_target} if basis_target is not None else {}),
         "usd_checks": usd_checks,
         "style_bakes": styles,
         "clips": clips,
@@ -425,14 +434,14 @@ def _fallback_glass(artifact, opacity):
 
 def publish(output_dir, *, profile, targets=None, options=None, required=None, qa_preset=None, budgets=None,
             clips=None, batch_rigid=False, transmission_fallback=None, usd_checks=None, style_bakes=None,
-            key_reduction=None):
+            key_reduction=None, basis_target=None):
     """Stage all artifacts together. Never replace a previous build on failure."""
     destination = Path(output_dir).absolute()
     if destination.exists():
         raise ValueError("output_dir must be a new directory; choose a new revision")
     report = plan(profile=profile, targets=targets, options=options, required=required, budgets=budgets, clips=clips,
                   batch_rigid=batch_rigid, transmission_fallback=transmission_fallback, usd_checks=usd_checks,
-                  style_bakes=style_bakes, key_reduction=key_reduction)
+                  style_bakes=style_bakes, key_reduction=key_reduction, basis_target=basis_target)
     if report["blocked"]:
         raise ValueError("; ".join(report["blocked"]))
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -472,10 +481,10 @@ def publish(output_dir, *, profile, targets=None, options=None, required=None, q
             if not validation["ok"]:
                 raise ValueError(f"OpenUSD checks failed: {validation.get('unavailable') or validation['issues'][:8]}")
             report["usd_validation"] = validation
-        if budgets:
+        if budgets or basis_target is not None:
             from . import realtime
 
-            costs = realtime.analyze(artifact, budgets=budgets)
+            costs = realtime.analyze(artifact, budgets=budgets, basis_target=basis_target)
             if not costs["ok"]:
                 issues = costs["budget_errors"] + costs["errors"]
                 raise ValueError(f"Realtime checks failed: {issues[:8]}")
