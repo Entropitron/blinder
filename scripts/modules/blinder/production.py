@@ -892,6 +892,19 @@ TOOLS = {
         {"anchors": _ANCHORS, "frames": _FRAMES, "projection": _VIEW["properties"]["projection"],
          "direction": _vector(3)}, ("anchors",), read_only=True,
     ),
+    "blinder_transfer_anchors": Operation(
+        "surface_anchor.transfer",
+        "Bind probe anchors to the nearest compatible surface of another live mesh (target name) at "
+        "bind_frame (default current). Verify the same corner weights across optional fractional frames. "
+        "Distances are in world units. Reports lost or ambiguous instead of returning a failed attachment. "
+        "Both meshes must be present and aligned. Restores the current frame.",
+        {"anchors": _ANCHORS, "target": _STRING, "bind_frame": _SAMPLE_FRAME, "frames": _FRAMES,
+         "max_distance": {**_NUMBER, "exclusiveMinimum": 0},
+         "max_normal_degrees": {**_NUMBER, "minimum": 0, "maximum": 180, "default": 30},
+         "ambiguity_distance": {**_NUMBER, "minimum": 0, "default": 1e-6,
+                                "description": "Extra distance from the closest match to look for ties."}},
+        ("anchors", "target", "max_distance"), read_only=True,
+    ),
     "blinder_calibrate_camera": Operation(
         "reconstruct.calibrate",
         "Fit a pinhole world-to-pixel projection from at least six matching non-coplanar XYZ and "
