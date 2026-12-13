@@ -84,14 +84,18 @@ def _attach(stage, root, skeleton, spec, order):
     if not mesh or not mesh.GetPath().HasPrefix(root.GetPath()) or mesh.GetPrim().IsInstanceProxy():
         raise ValueError(f"Expected an editable mesh under {root.GetPath()}: {path}")
     points = mesh.GetPointsAttr()
-    count = len(points.Get() or ())
-    if not count or any(a.GetNumTimeSamples() for a in (
+    positions = points.Get()
+    if not positions or not np.isfinite(positions).all() or any(a.GetNumTimeSamples() for a in (
             points, mesh.GetFaceVertexCountsAttr(), mesh.GetFaceVertexIndicesAttr())):
         raise ValueError(f"Expected a static mesh: {path}")
+    count = len(positions)
     prim = mesh.GetPrim()
     ancestor = prim
     while ancestor != root.GetPrim():
-        if UsdGeom.Xformable(ancestor) and UsdGeom.Xformable(ancestor).TransformMightBeTimeVarying():
+        # Even a single time sample can differ from the default transform
+        # used below, although TransformMightBeTimeVarying returns false.
+        xform = UsdGeom.Xformable(ancestor)
+        if xform and any(op.GetAttr().GetNumTimeSamples() for op in xform.GetOrderedXformOps()):
             raise ValueError(f"Animated transform between mesh and skeleton: {ancestor.GetPath()}")
         ancestor = ancestor.GetParent()
     transform, reset = UsdGeom.XformCache().ComputeRelativeTransform(prim, root.GetPrim())
@@ -116,7 +120,9 @@ def bind_skin(filepath, output_layer, skeleton_path, joints, bindings):
         if (not base or not base.IsA(UsdGeom.Xform) or base.IsInstance() or base.IsInstanceProxy()
                 or stage.GetPrimAtPath(path) or UsdSkel.Root.Find(base)):
             raise ValueError("Choose a new skeleton under an unrigged, editable Xform")
-        for prim in Usd.PrimRange(base):
+        for i, prim in enumerate(Usd.PrimRange(base)):
+            if i % 1024 == 0:
+                check_request_timeout()
             if (prim.IsA(UsdSkel.Root) or prim.IsA(UsdSkel.Skeleton) or prim.HasAPI(UsdSkel.BindingAPI)
                     or prim.GetAuthoredPropertiesInNamespace("primvars:skel")
                     or prim.GetAuthoredPropertiesInNamespace("skel")):
