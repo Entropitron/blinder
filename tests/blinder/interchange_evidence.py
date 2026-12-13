@@ -75,6 +75,8 @@ CHECKS = (
     ("gltf_animation",
      "KHR_animation_pointer: cubic RGBA, metallic, roughness, emission, point color and intensity, vertical FOV and holds",
      "read create write playback", {"@babylonjs/core": "playback"}),
+    ("gltf_cubic_import", "GLB: two signed CUBICSPLINE morphs, translation and scale, 121 world-space poses",
+     "read playback", {"gltf-validator": "validate", "three": "playback"}),
     ("meshopt", "EXT_meshopt_compression: native sphere, positions and triangle indices",
      "read inspect create write", {"three": "playback"}),
     ("meshopt", "KHR_meshopt_compression: encoded attribute and index streams including COLOR",
