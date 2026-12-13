@@ -1043,8 +1043,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Author articulated mechanical rigs. `action: 'create'` builds an armature from bone head/tail pairs "
         "(optional parent, connected, roll, XYZ or quaternion rotation mode, and degree rotation limits). "
         "`bind_rigid` attaches one mesh to a bone with a glTF/USD-ready vertex group (`method: 'weights'`, the default) "
-        "or `parent_type='BONE'` (`method: 'bone_parent'`). `bind_skinned` computes deterministic distance weights "
-        "(`method: 'envelope'` or `'nearest_bone'`) and adds an Armature modifier. `set_pose` writes pose channels "
+        "or `parent_type='BONE'` (`method: 'bone_parent'`). `bind_skinned` computes distance or surface weights "
+        "and adds an Armature modifier. `set_pose` writes pose channels "
         "and, when `frame` is set, inserts linearly interpolated joint keyframes. `reset_pose` restores identity. "
         "`inspect` returns rest and posed world-space joints, constraints, and bound meshes.",
         {
@@ -1074,7 +1074,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "bone": {"type": "string", "description": "Bone name for action='bind_rigid'."},
             "method": {
                 "type": "string",
-                "description": "bind_rigid: weights (default) or bone_parent. bind_skinned: envelope (default), nearest_bone or diffusion along mesh edges.",
+                "description": "bind_rigid: weights (default) or bone_parent. bind_skinned: envelope (default), "
+                               "nearest_bone, diffusion, or harmonic interpolation from weight_locks on every island.",
             },
             "keep_transform": {"type": "boolean", "default": True},
             "falloff": {"type": "number", "exclusiveMinimum": 0, "default": 1.0},

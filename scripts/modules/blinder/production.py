@@ -284,8 +284,9 @@ TOOLS = {
         "usd_bind.bind_skin",
         "Add a Skeleton under an existing unrigged Xform, promoting that parent to SkelRoot in a new "
         "stronger layer. Supply parent-first joint paths, local rest TRS in stage units, and static mesh "
-        "bindings beneath the root. Use one rigid_joint or weights in mesh point order (1-8 distinct "
-        "influences per row summing to one). Optional blend_shapes use mesh-local offsets in point "
+        "bindings beneath the root. Use one rigid_joint, weights in point order, or sparse weight_locks "
+        "on every island for harmonic interpolation over edges (max_influences defaults to 4). "
+        "Use 1-8 distinct influences per row summing to one. Optional blend_shapes use mesh-local offsets in point "
         "order or sparse increasing point_indices. Bind space is computed from mesh transforms. "
         "Use blinder_edit_usd_motion with new_takes to animate.",
         {"filepath": _STRING, "output_layer": _STRING, "skeleton_path": _STRING,
@@ -296,6 +297,11 @@ TOOLS = {
          "bindings": {"type": "array", "minItems": 1, "maxItems": 256, "items": {
              "type": "object", "additionalProperties": False, "required": ["mesh_path"],
              "properties": {"mesh_path": _STRING, "rigid_joint": _STRING,
+                            "max_influences": {**_INT, "minimum": 1, "maximum": 8},
+                            "weight_locks": {"type": "array", "minItems": 1, "items": {
+                                "type": "object", "additionalProperties": False, "required": ["vertices", "weights"],
+                                "properties": {"vertices": {"type": "array", "items": _INDEX, "minItems": 1},
+                                               "weights": {"type": "object", "additionalProperties": _UNIT}}}},
                             "blend_shapes": {"type": "array", "minItems": 1, "maxItems": 256, "items": _USD_SHAPE},
                             "weights": {"type": "array", "minItems": 1, "maxItems": 1000000, "items": {
                                 "type": "array", "minItems": 1, "maxItems": 8, "items": {

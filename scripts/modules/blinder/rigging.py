@@ -36,7 +36,7 @@ _BIND_WORLD = "blinder_bind_world"
 
 _ROTATION_MODES = frozenset({"XYZ", "QUATERNION"})
 _RIGID_METHODS = frozenset({"weights", "bone_parent"})
-_SKIN_METHODS = frozenset({"envelope", "nearest_bone", "diffusion"})
+_SKIN_METHODS = frozenset({"envelope", "nearest_bone", "diffusion", "harmonic"})
 _LIMIT_AXES = ("x", "y", "z")
 _POSE_CHANNELS = frozenset({"location", "rotation", "rotation_degrees", "scale"})
 _BONE_KEYS = frozenset({"name", "head", "tail", "parent", "connected", "roll", "rotation_mode", "limits"})
@@ -428,6 +428,8 @@ def normalize_rigs(rigs: Any) -> list[dict[str, Any]]:
                     raise ValueError(f"{bind_label}.weight_locks requires a skinned bind")
                 _validate_locks(binding["weight_locks"], bone_set, item.get("max_influences"))
                 item["weight_locks"] = binding["weight_locks"]
+            if method == "harmonic" and ("weight_locks" not in item or item.get("falloff", 1) != 1):
+                raise ValueError(f"{bind_label}: harmonic requires weight_locks and no falloff adjustment")
             if "keep_transform" in binding:
                 if not isinstance(binding["keep_transform"], bool):
                     raise TypeError(f"{bind_label}.keep_transform must be a boolean")
@@ -611,7 +613,7 @@ def _validate_locks(locks, bones, limit, count=None):
     return seen
 
 
-def _skin_weights(mesh, transform, bones, method, falloff, limit):
+def _skin_weights(mesh, transform, bones, method, falloff, limit, locks=None):
     """Compute segment distance in bulk. Diffusion only crosses mesh edges."""
     import numpy as np
 
@@ -620,6 +622,16 @@ def _skin_weights(mesh, transform, bones, method, falloff, limit):
     mesh.vertices.foreach_get("co", points.ravel())
     matrix = np.asarray(transform)
     points = points @ matrix[:3, :3].T + matrix[:3, 3]
+    if method == "harmonic":
+        from .skin_fields import harmonic
+
+        edges = np.empty((len(mesh.edges), 2), dtype=np.int32)
+        mesh.edges.foreach_get("vertices", edges.ravel())
+        order = {bone.name: i for i, bone in enumerate(bones)}
+        indices, weights = harmonic(points, edges, order, locks, limit or 32)
+        rows, slots = weights.nonzero()
+        yield 0, rows, indices[rows, slots], weights[rows, slots]
+        return
     heads = np.array([tuple(b.head_local) for b in bones])
     spans = np.array([tuple(b.tail_local) for b in bones]) - heads
     lengths = np.maximum(np.linalg.norm(spans, axis=1), 1e-6)
@@ -940,7 +952,8 @@ def bind_skinned(
     a smooth finite radius; ``nearest_bone`` uses a gaussian around the nearest
     segment. ``diffusion`` smooths nearest assignments along connected edges
     for up to 64 steps. Optional weight_locks replace complete rows after
-    smoothing, leaving automatic weights elsewhere unchanged.
+    smoothing, leaving automatic weights elsewhere unchanged. With
+    ``harmonic`` the locks instead drive the fit on every mesh island.
     All attach an Armature modifier and parent the mesh to the
     armature. This does not call ``blinder.ops.object.parent_set``.
     """
@@ -962,11 +975,14 @@ def bind_skinned(
     columns_by_name = {bone.name: i for i, bone in enumerate(deform_bones)}
     locked = set() if weight_locks is None else _validate_locks(
         weight_locks, columns_by_name, max_influences, len(mesh.data.vertices))
+    if method == "harmonic" and (not locked or falloff_value != 1):
+        raise ValueError("Harmonic binding requires weight_locks and no falloff adjustment")
 
     with _preserve_mode_and_selection():
         api.sync()
         transform = arm.matrix_world.inverted() @ mesh.matrix_world
-        batches = list(_skin_weights(mesh.data, transform, deform_bones, method, falloff_value, max_influences))
+        batches = list(_skin_weights(mesh.data, transform, deform_bones, method, falloff_value, max_influences,
+                                     weight_locks))
         _clear_armature_binding(mesh, arm)
         groups = [mesh.vertex_groups.new(name=bone.name) for bone in deform_bones]
         for offset, rows, columns, weights in batches:
