@@ -128,25 +128,34 @@ repository root.
 - **Direct glTF 2.0 / GLB editing without scene conversion.**
   [Derive glTF/GLB siblings](PRODUCTION.md#edit-gltf-without-a-scene-conversion)
   with source-hash verification and strict JSON-pointer conflict checks.
-  Verified across all 33 core glTF 2.0 schema subjects and 24 Khronos
-  extensions — including `KHR_animation_pointer`, physical PBR material
-  layers (`clearcoat`, `sheen`, `specular`, `ior`, `transmission`, `volume`,
+  Covers all 33/33 core glTF 2.0 schema subjects, all 27/27 Khronos
+  extensions (including `KHR_animation_pointer`, physical PBR material
+  layers — `clearcoat`, `sheen`, `specular`, `ior`, `transmission`, `volume`,
   `dispersion`, `anisotropy`, `iridescence`, `emissive_strength`,
-  `diffuse_transmission`, `unlit`), `KHR_materials_variants`,
-  `KHR_node_visibility`, `KHR_node_selectability`, `KHR_node_hoverability`,
-  `KHR_xmp_json_ld`, `KHR_texture_transform`, `KHR_texture_basisu` (with
-  stored mip pyramids and target-GPU byte budgets), `KHR_mesh_quantization`,
-  `KHR_draco_mesh_compression`, and `KHR_meshopt_compression` — plus
-  `EXT_mesh_gpu_instancing`, `EXT_meshopt_compression`, and
-  `EXT_texture_webp`.
+  `diffuse_transmission`, `retroreflection`, `unlit` —
+  `KHR_materials_variants`, `KHR_node_visibility`, `KHR_node_selectability`,
+  `KHR_node_hoverability`, `KHR_xmp_json_ld`, `KHR_texture_transform`,
+  `KHR_texture_basisu` with stored mip pyramids and target-GPU byte budgets,
+  `KHR_mesh_quantization`, `KHR_draco_mesh_compression`,
+  `KHR_meshopt_compression`, `KHR_gaussian_splatting`, and
+  `KHR_interactivity`), all 3/3 archived extensions
+  (`KHR_materials_pbrSpecularGlossiness`, `KHR_techniques_webgl`, `KHR_xmp`),
+  all 32/32 vendor extensions, and `KHR_materials_diffuse_roughness`.
 - **Native OpenUSD authoring, layering, and streaming.**
   [Author USDA and USDC stages directly](PRODUCTION.md#author-native-usd-without-a-scene-conversion)
-  covering `Mesh`, `Points`, linear and cubic `BasisCurves`, all eight
-  analytic `UsdGeom` shapes (`Cube`, `Sphere`, `Plane`, `Cone`, `Cylinder`,
-  `Capsule`, `Cylinder_1`, `Capsule_1`) with plugin-computed/refreshed
-  extents, `Camera`, seven `UsdLux` lights (`SphereLight`, `DistantLight`,
-  `RectLight`, `DiskLight`, `CylinderLight`, `DomeLight`, `DomeLight_1`),
-  and `Class` prims with `inherits`/`specializes` LIVRPS arcs.
+  across all 135/135 registered OpenUSD schemas (133 in 26.08 plus
+  `AuthorshipAPI` and `HydraPrimAPI` in 26.11): core `Usd` APIs, `UsdGeom`
+  (`Mesh`, `Points`, linear/cubic `BasisCurves`, `NurbsCurves`,
+  `HermiteCurves`, `NurbsPatch`, `TetMesh`, all eight analytic shapes with
+  plugin-computed/refreshed extents, `Camera`, `BackPlateAPI`, `MotionAPI`,
+  `GeomModelAPI`, `PrimvarsAPI`), `UsdShade` (`Material`, `Shader`,
+  `NodeGraph`, `CoordSysAPI`, `MaterialBindingAPI`), `UsdLux` (all 19 light,
+  filter, and shaping/shadow schemas), `UsdVol` (`Volume`, `OpenVDBAsset`,
+  `Field3DAsset`, and `ParticleField` / 3D Gaussian Splats), `UsdPhysics`
+  (rigid bodies, collision, joints, drives, limits, articulations),
+  `UsdRender`, `UsdMedia`, `UsdUI`, `UsdLod`, `UsdProc`, `UsdHydra`,
+  `UsdRi`, `UsdSemantics`, `UsdProfiles` (`ClaimsAPI`), and `Class` prims
+  with `inherits`/`specializes` LIVRPS arcs.
   [Rig an existing USD asset](PRODUCTION.md#rig-an-existing-usd-asset),
   [revise UsdSkel takes](PRODUCTION.md#revise-a-native-usdskel-take) and
   recompute sampled bounds, [stream value clips](PRODUCTION.md#stream-a-usd-animation),
@@ -165,8 +174,8 @@ repository root.
 Blinder separates fixture assertions, clean-host install tests, and physical
 GPU runs rather than extrapolating from one to another:
 
-- **Automated test suite.** 151 suites via `tests/blinder/run_suite.py` and
-  54 isolated installed-archive suites via `tests/blinder/verify_install.py`
+- **Automated test suite.** 155 suites via `tests/blinder/run_suite.py --include-all`
+  and 58 isolated installed-archive suites via `tests/blinder/verify_install.py`
   (unpacking the verified `.tar.gz` to a path with spaces under a fresh
   `HOME` and stripped `env -i` environment).
 - **Independent readers and validators.** Verified offline against Godot 4.8
@@ -176,11 +185,14 @@ GPU runs rather than extrapolating from one to another:
   checks, 0 issues) and 26.11 (30/30 `UsdValidation` checks, 0 issues).
 - **Interchange coverage registry.** Run
   `python3 tests/blinder/coverage_registry.py` to inspect exact per-operation
-  evidence (33/33 glTF 2.0 core schema subjects, 24/27 Khronos glTF
-  extensions, 11/11 USD composition/interchange behaviors, 30 USD schemas,
-  506 declared operations). `KHR_gaussian_splatting`, `KHR_interactivity`,
-  and `KHR_materials_retroreflection` are explicitly unclaimed. Preserving
-  an extension never implies authoring or renderer support.
+  evidence across all **243/243** cataloged interchange subjects (zero
+  unclaimed subjects; 1,393 declared operations): 33/33 glTF 2.0 core schema
+  subjects, 27/27 Khronos glTF extensions, 3/3 archived glTF extensions,
+  32/32 vendor glTF extensions, 1/1 glTF behavior, 1/1 outside-snapshot
+  extension (`KHR_materials_diffuse_roughness`), 135/135 OpenUSD schemas, and
+  11/11 USD composition/interchange behaviors. Preserving or authoring a
+  schema never implies renderer support; check each subject's per-operation
+  `sources` and independent reader versions.
 - **Hardware GPU checks.** Verified on an NVIDIA GeForce RTX 5070 (Blackwell
   SM 12.0, driver 620.85.02) for both Godot 4.8 Vulkan Mobile deliveries and
   packaged Cycles CUDA/OptiX/CPU OpenImageDenoise path tracing in a stripped

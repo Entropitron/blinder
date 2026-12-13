@@ -1231,6 +1231,18 @@ custom attributes, analytic dimensions and point positions can vary over
 time. Use `blinder_override_stage` (with `refresh_shape_extent: true` when
 overriding analytic shape dimensions) for edits to existing files.
 
+For the remaining OpenUSD schema families — `UsdGeom` curves/NURBS/TetMesh
+and APIs, `UsdShade`, `UsdLux` filters and light APIs, `UsdVol`
+OpenVDB/Field3D volumes, `UsdPhysics`, `UsdVol` `ParticleField` / 3D
+Gaussian Splats, `UsdRender`, `UsdMedia` (including 26.11 `AuthorshipAPI`),
+`UsdUI`, `UsdLod`, `UsdProc`, `UsdHydra` (including 26.11 `HydraPrimAPI`),
+`UsdRi`, `UsdSemantics`, and `UsdProfiles` (`ClaimsAPI`) — see
+[usd_geom_lux_shade_test.py](tests/blinder/usd_geom_lux_shade_test.py) and
+[usd_domain_schemas_test.py](tests/blinder/usd_domain_schemas_test.py) for
+complete `blinder_create_stage`, `blinder_override_stage`, and
+`blinder_inspect_usd_stage` payloads validated against OpenUSD 26.08 and
+26.11.
+
 To reuse that camera at a different rate, create another stage:
 
 ```json

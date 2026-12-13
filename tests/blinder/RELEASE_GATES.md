@@ -63,7 +63,7 @@ authorship or safe execution of untrusted content.
 
 The build and release workflows send the archive and checksum to a separate
 Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 54 suites outside
+checks the digest, unpacks to a path with spaces and runs 58 suites outside
 the checkout with fresh home and stripped environment. Publication depends
 on this job. Run locally with Python 3.12 or newer:
 `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
@@ -558,6 +558,18 @@ conflict rejection plus extras preservation), exports an `EXT_texture_webp`
 deliverable via `profile="gltf_webp"`, validates both GLBs with Khronos
 `gltf-validator` (0 errors), and verifies the five Khronos extensions' runtime
 fields in Babylon.js 9.39.0 `NullEngine`.
+
+`gltf_khronos_remaining_test.py --consumers` and
+`gltf_vendor_archived_test.py --consumers` close all remaining cataloged glTF
+extensions (`KHR_materials_retroreflection`, `KHR_gaussian_splatting`,
+`KHR_interactivity`, all 3 archived extensions, and all 29 remaining vendor
+extensions — 97/97 glTF subjects total). Independent checks verify Three.js
+0.187.0 reads the Gaussian splat attributes, Babylon.js 9.39.0 reads the
+`KHR_interactivity` behavior graph and `KHR_materials_pbrSpecularGlossiness`
+factors, and Khronos `gltf-validator` 2.0.0-dev.3.10 validates
+`KHR_materials_pbrSpecularGlossiness` with 0 errors (without claiming
+validator acceptance on `KHR_gaussian_splatting:*` attributes that the
+validator rejects).
 
 `leather_light_test.py` wraps one 40 mm tile around a cylinder. Under
 0°, 55° and 80° direct light in Cycles, mean linear luminance at the
@@ -1278,8 +1290,11 @@ installed courier clip test recorded both OpenUSD versions in one run.
 
 An absent mapping identifies a testing gap, not
 necessarily an implementation gap. Counts include inapplicable operations;
-they are not a percentage of format support. Full revision-specific
-coverage, including independent fixtures for untested paths, remains open.
+they are not a percentage of format support. The catalog now maps all
+243/243 subjects (1,393 declared operations across 97/97 glTF and 146/146
+USD subjects, zero unclaimed subjects); individual operations remain
+unclaimed where inapplicable (such as playback on non-animated schemas) and
+schema authoring/preservation does not claim renderer support.
 
 - `usd_reference_test.py` creates a 24-time-code/second shot referencing
   a 48-code/second reel, then a 60-code/second USDC payload of the shot.
@@ -1594,6 +1609,18 @@ sparse `refresh_shape_extent` overrides), `Camera`, seven `UsdLux` lights
 three generated stages (`scene.usda`, `scene.usdc`, `shape_override.usda`)
 passed all 28 and 30 registered `UsdValidation` checks with 0 issues under
 standalone OpenUSD 26.08 and 26.11 respectively.
+
+`usd_geom_lux_shade_test.py --usd-python <python>` and
+`usd_domain_schemas_test.py --usd-python <python>` close the remaining 50
+USD Core/Geom/Shade/Lux/Volume schemas and 55 USD domain schemas (Physics,
+ParticleField/3D Gaussian Splats, Render, Media including 26.11
+`AuthorshipAPI`, UI, LOD, Proc, Hydra including 26.11 `HydraPrimAPI`, Ri,
+Semantics, and Profiles `ClaimsAPI`), reaching 135/135 OpenUSD schemas and
+243/243 cataloged interchange subjects (zero unclaimed subjects; 1,393
+declared operations). All USDA, USDC, and sparse-override stages from both
+suites passed all 28 and 30 registered `UsdValidation` checks with 0 issues
+under standalone OpenUSD 26.08 and 26.11 respectively. Schema authoring,
+preservation, and validation do not prove renderer support.
 
 `usd_curves_test.py --usd-python <python>` authors open and periodic
 Bezier, B-spline and Catmull-Rom strands in USDA and USDC. Both files
