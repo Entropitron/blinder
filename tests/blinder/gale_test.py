@@ -63,6 +63,24 @@ def check_import(client, glb, samples):
     assert math.dist(fresh["location"], tracked["samples"][24]["points"][0]["location"]) > .001
 
 
+def check_probes(client, glb, samples):
+    # Probe the delivered GLB before any import, including all the midpoints.
+    peak = 0.
+    for start in range(0, COLS * ROWS, 128):
+        vertices = list(range(start, min(start + 128, COLS * ROWS)))
+        result, _ = client.tool("blinder_invoke", {
+            "operation": "blinder_sample_gltf_vertices",
+            "arguments": {"filepath": str(glb), "node": 0, "animation": 0,
+                          "vertices": vertices, "seconds": [s["seconds"] for s in samples]},
+        })
+        for row, sample in zip(result["positions"], samples, strict=True):
+            for point, index in zip(row, vertices, strict=True):
+                error = math.dist(point, sample["positions"][index])
+                assert error < (.000001 if index % COLS == 0 else .0005), (sample["seconds"], index, error)
+                peak = max(error, peak)
+    print("Gale native GLB probes:", len(samples) * COLS * ROWS, "positions, peak", peak, "m")
+
+
 def check(args, root):
     keys = [xyz(t / (KEYS - 1)) for t in range(KEYS)]
     assert keys[0] == keys[-1] and all(frame[::COLS] == keys[0][::COLS] for frame in keys)
@@ -87,6 +105,7 @@ def check(args, root):
             "filepath": stage["path"], "prim_path": mesh["path"], "output_path": str(glb),
         }})
         samples = expected_samples(triangles, [(t / FPS, points) for t, points in enumerate(keys)])
+        check_probes(client, glb, samples)
         check_import(client, glb, samples)
     finally:
         client.close()
