@@ -269,13 +269,17 @@ def _revision(filepath, output_layer, author):
         os.link(tmp, dst)
         return {**report, "filepath": str(dst), "sha256": digest, "flattened": False,
                 "time_codes_per_second": stage.GetTimeCodesPerSecond(),
-                "limitations": "Recheck baked extents and runtime metadata separately after changing motion."}
+                "limitations": ("Only listed SkelRoot bounds updated, at sampled poses only. Recheck runtime metadata."
+                                if report.get("bounds") else
+                                "Recheck baked extents and runtime metadata separately after changing motion.")}
     finally:
         Path(tmp).unlink(missing_ok=True)
 
 
-def edit_motion(filepath, output_layer, edits, *, new_takes=(), time_range=None):
+def edit_motion(filepath, output_layer, edits, *, new_takes=(), time_range=None, bounds=None):
     """Keep weaker layers intact; publish only once the entire take composes."""
+    from . import usd_rig_bounds
+
     def author(stage):
         bindings = _new_takes(stage, new_takes, edits, time_range)
         groups = _group(stage, edits)
@@ -285,6 +289,9 @@ def edit_motion(filepath, output_layer, edits, *, new_takes=(), time_range=None)
             cost, report = _patch(stage, attr, indices, channels, remaining)
             remaining -= cost
             properties.append(report)
-        return {"properties": properties, "new_bindings": bindings}
+        report = {"properties": properties, "new_bindings": bindings}
+        if bounds is not None:
+            report["bounds"] = usd_rig_bounds.bake(stage, **bounds)
+        return report
 
     return _revision(filepath, output_layer, author)
