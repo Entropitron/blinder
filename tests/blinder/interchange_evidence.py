@@ -200,6 +200,9 @@ CHECKS = (
           "read playback", {}, feature="usd.SkelRoot"),
     Check("usd_clips", "USD: named joint and expression edits over clips, local channels and relocated animation",
           "read inspect edit write playback", {"usd-core": "playback"}, feature="usd.SkelAnimation"),
+    *(Check("usd_clips", "USDZ: rig translated meshes with two joints, weighted points and a rigid attachment",
+            "create write playback", {"usd-core": "playback"}, feature="usd." + schema)
+      for schema in ("SkelRoot", "Skeleton", "SkelBindingAPI")),
     *(Check("usd_deform", f"USD: fixed-count {kind} animation with sampled extent",
             "create write playback", {"usd-core": "playback"}, feature=f"usd.{kind}")
       for kind in ("Mesh", "Points", "BasisCurves")),
