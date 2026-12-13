@@ -18,10 +18,11 @@ action.clampWhenFinished = true;
 action.play();
 const samples = JSON.parse(await readFile(process.argv[3], 'utf8'));
 let peak = 0;
-for (const {seconds, Shape, Rail} of samples) {
+assert.equal(scene.getObjectByName('Flag').skeleton.bones.length, 1);
+for (const {seconds, Shape, Rail, Flag} of samples) {
   mixer.setTime(seconds);
   scene.updateMatrixWorld(true);
-  for (const [name, reference] of Object.entries({Shape, Rail})) {
+  for (const [name, reference] of Object.entries({Shape, Rail, Flag})) {
     const mesh = scene.getObjectByName(name);
     assert.equal(mesh.geometry.attributes.position.count, reference.length);
     for (const [i, [x, y, z]] of reference.entries()) {
@@ -32,4 +33,4 @@ for (const {seconds, Shape, Rail} of samples) {
   }
 }
 assert.ok(peak < 1e-5, `Three.js cubic world-space error ${peak} m`);
-console.log(`Three.js: ${samples.length} cubic morph and TRS poses, peak ${peak} m`);
+console.log(`Three.js: ${samples.length} cubic morph, TRS and skin poses, peak ${peak} m`);
