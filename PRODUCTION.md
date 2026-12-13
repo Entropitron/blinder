@@ -837,6 +837,65 @@ Try a smaller spacing or a wider window. Split long searches: limits are
 65,536 grid points, 65,536 nearby proxies, four million candidate segment
 and proxy pairs, and 256 output waypoints. A stale cell is an error.
 
+### Add moving actors
+
+Keep animated actors outside static cells so a residency change won't
+restart a walk or reset a wheel. For a small example, load the JSON from
+[`van.py`](scripts/blinder_agent_kit/van.py) with `blinder_load_scene`.
+Publish with `profile: "gltf_game"`, `batch_rigid: true` and
+`clips: [{"name":"Roll","frame_start":1,"frame_end":25}]`. Preview with
+`blinder_compile_actors`:
+
+```json
+{
+  "world_dir": "/work/street", "horizon_s": 4,
+  "prototypes": [
+    {"id":"van", "glb":"/work/van/asset.glb", "size":[1.6,2.1,3.6], "clip":"Roll"}
+  ],
+  "instances": [
+    {"id":"parcel.east", "prototype":"van", "position":[3.8,0.08,7.6], "yaw_degrees":-90},
+    {"id":"parcel.west", "prototype":"van", "position":[14.2,0.08,10.55],
+     "yaw_degrees":90, "phase":0.3, "speed":1.1, "components":{"dispatch:route":"west"}}
+  ]
+}
+```
+
+Use self-contained GLBs. Supply a unique named in-place loop and a
+`game:locomotion` scene component such as
+`{"Roll":{"translation_m_yup":[0,0,-1.8849555921538759]}}`. The stride is
+local travel per cycle, here the circumference of a 30 cm radius tire.
+Clock duration comes from the animation samples. `phase` offsets the pose
+in cycles, not the initial position. `speed` multiplies both playback
+and travel. `position` is the bottom center in Y-up metres, `size` the
+full local box dimensions. Yaw is fixed about +Y.
+
+Check `ok`, `first_hit` and `static_instances_without_boxes`. The sweep
+tests continuous straight-line travel over `horizon_s` against the other
+actors and, if supplied, `world_dir` proxies. It doesn't check the floor,
+limbs, visual triangles or motion beyond the horizon. Rerun after a
+world edit. Set `budgets` with `max_glb_bytes`, `max_resident_bytes`
+(estimated texture bytes), `max_draws` or `max_triangles`. Geometry work
+counts every instance, file size counts each distinct GLB once. These
+aren't measured draw calls or GPU timings.
+
+Repeat with a new `output_dir` and optionally pin each input with
+`expected_sha256`. Require `published` and keep `manifest_sha256`.
+Move `actors.json` and the hash-named GLBs together. In Godot instantiate
+[`blinder_actors.gd`](scripts/blinder_agent_kit/blinder_actors.gd),
+call `mount(parent, directory, manifest_sha256)` once and
+`seek(elapsed_seconds)` with an absolute clock. Omitting the digest skips
+the manifest check but still verifies every GLB. Wait a process frame
+before reading bones. Check both returns and `last_error`. Use `actor(id)` for
+the carrier, not a node path inferred from the GLB. Call `clear()` to
+remove the layer.
+
+For a combined streaming budget, pass
+`actors: {"directory":"/work/traffic","manifest_sha256":"…"}` to
+`blinder_analyze_world_path`. The first step loads the manifest and
+its GLBs. Actor draws, triangles, placements and estimated texture bytes
+stay in the totals even when every static cell unloads. The actor boxes
+are for offline clearance, not extra engine physics bodies.
+
 ### Bake a distant tree
 
 Compile `street.py --recipe tree`, then call `blinder_bake_impostor`:

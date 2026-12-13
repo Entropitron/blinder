@@ -100,7 +100,9 @@ rebuilds in a fresh process, run `python3 tests/blinder/handoff_test.py
   [animate a character](PRODUCTION.md#animate-a-character). Check contacts,
   clips and reduced geometry in a second player.
 - [Stream a world](PRODUCTION.md#stream-a-world) with stable instance IDs,
-  collision boxes, incremental cells and distance-based detail.
+  collision boxes, incremental cells and distance-based detail. Add
+  [crowds and traffic](PRODUCTION.md#add-moving-actors) with independent
+  animation clocks and check their paths before publishing.
 - Edit [glTF documents](PRODUCTION.md#edit-gltf-without-a-scene-conversion)
   or [USD stages](PRODUCTION.md#author-native-usd-without-a-scene-conversion)
   directly. Support varies by operation. Preserving an extension doesn't
