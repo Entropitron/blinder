@@ -138,3 +138,68 @@ def track(anchors, *, frames=None, projection=None, direction=None):
                 _project(points, projection, direction)
             samples.append({"frame": actual, "points": points})
     return {"samples": samples, "revision": scene_ir._recipe_revision(recipe) if recipe else None}
+
+
+def _bind(anchors, target, scene_id, distance, degrees, ambiguity):
+    from . import anchor_transfer
+
+    source = api.get_object(target)
+    api._require_mesh(source)
+    sources = _resolve(anchors, scene_id)
+    valid = [i for i, point in enumerate(sources) if point["status"] == "ok"]
+    if not valid:
+        return sources
+    obj = source.evaluated_get(blinder.context.evaluated_depsgraph_get())
+    topology = pixel_probe._topology(obj.data)
+    points, triangles = pixel_probe._world_triangles(obj)
+    matches = anchor_transfer.match(obj, points, triangles, [sources[i] for i in valid],
+                                    distance, degrees, ambiguity)
+    results = sources.copy()
+    for i, match in zip(valid, matches, strict=True):
+        if match["status"] != "ok":
+            results[i] = match
+            continue
+        triangle = obj.data.loop_triangles[match["triangle"]]
+        hit = pixel_probe._hit(obj, points, triangle, match["location"], match["normal"], topology, scene_id)
+        results[i] = {"status": "ok", "anchor": hit["anchor"], "max_distance": 0., "max_normal_degrees": 0.}
+    return results
+
+
+def _check_pairs(anchors, results, scene_id, frame, max_distance, max_normal_degrees):
+    # Check the recovered barycentric point, including on the bind frame.
+    # Searching for a new closest point every frame would hide sliding.
+    indices = [i for i, result in enumerate(results) if result["status"] == "ok"]
+    if not indices:
+        return
+    pairs = [a for i in indices for a in (anchors[i], results[i]["anchor"])]
+    points = _resolve(pairs, scene_id)
+    for i, a, b in zip(indices, points[::2], points[1::2]):
+        if a["status"] != "ok" or b["status"] != "ok":
+            results[i] = {**(a if a["status"] != "ok" else b), "failed_frame": frame}
+            continue
+        distance = math.dist(a["location"], b["location"])
+        cosine = np.dot(a["normal"], b["normal"])
+        degrees = math.degrees(math.acos(np.clip(cosine, -1, 1)))
+        result = results[i]
+        result["max_distance"] = max(distance, result["max_distance"])
+        result["max_normal_degrees"] = max(degrees, result["max_normal_degrees"])
+        if distance > max_distance or degrees > max_normal_degrees:
+            del result["anchor"]
+            result.update(status="lost", reason="correspondence exceeded tolerance", failed_frame=frame)
+
+
+def transfer(anchors, target, max_distance, *, max_normal_degrees=30, ambiguity_distance=1e-6,
+             bind_frame=None, frames=None):
+    _validate(anchors, frames)
+    recipe = scene_ir._stored_scene_ir()
+    scene_id = (recipe or {}).get("runtime", {}).get("scene", {}).get("id")
+    with _timeline() as scene:
+        bind = _seek(scene, bind_frame)
+        results = _bind(anchors, target, scene_id, max_distance, max_normal_degrees, ambiguity_distance)
+        _check_pairs(anchors, results, scene_id, bind, max_distance, max_normal_degrees)
+        for frame in frames or []:
+            if not any(r["status"] == "ok" for r in results):
+                break
+            actual = _seek(scene, frame)
+            _check_pairs(anchors, results, scene_id, actual, max_distance, max_normal_degrees)
+    return {"bind_frame": bind, "results": results, "revision": scene_ir._recipe_revision(recipe) if recipe else None}
