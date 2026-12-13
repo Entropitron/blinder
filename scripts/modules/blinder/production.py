@@ -1,0 +1,1052 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Shared operation contracts for the MCP and JSON-RPC production tools."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from importlib import import_module
+from typing import Any
+
+from . import gltf_materials, gltf_optics, usd_author
+from .scene_ir_schema import validate_instance
+
+
+@dataclass(frozen=True)
+class Operation:
+    method: str
+    description: str
+    properties: dict[str, Any]
+    required: tuple[str, ...]
+    read_only: bool = False
+
+    def invoke(self, arguments, worker):
+        validate_instance(arguments, {
+            "type": "object",
+            "properties": self.properties,
+            "additionalProperties": False,
+            "required": self.required,
+        })
+        module, function = self.method.split(".")
+        if module == "providers":
+            return getattr(worker.providers, function)(**arguments)
+        return getattr(import_module("." + module, __package__), function)(**arguments)
+
+
+_STRING = {"type": "string", "minLength": 1}
+_BOOL = {"type": "boolean"}
+_UNIT = {"type": "number", "minimum": 0, "maximum": 1}
+_NUMBER = {"type": "number"}
+_MAP_OR_SCALAR = {"anyOf": [_UNIT, _STRING]}
+_INT = {"type": "integer"}
+_NAMES = {"type": "array", "items": _STRING, "minItems": 1}
+_CONTROL = {"target": _STRING, "bone": _STRING, "name": _STRING, "subtarget": _STRING, "influence": _UNIT}
+_BAKE = {"frame_start": _INT, "frame_end": _INT, "step": {"type": "integer", "minimum": 1},
+         "interpolation": _STRING}
+
+
+def _vector(n):
+    return {"type": "array", "items": {"type": "number"}, "minItems": n, "maxItems": n}
+
+
+_SCAN_VIEW = {
+    "type": "object", "additionalProperties": False, "required": ["image", "direction"],
+    "properties": {"image": _STRING, "direction": _vector(3),
+                   "intensity": {"type": "number", "minimum": .01, "maximum": 100, "default": 1}},
+}
+_VIEW = {
+    "type": "object", "required": ["mask", "projection"], "additionalProperties": False,
+    "properties": {
+        "mask": _STRING,
+        "projection": {"type": "array", "items": _vector(4), "minItems": 3, "maxItems": 3},
+    },
+}
+_INTRINSICS = {
+    "type": "object", "required": ["fx", "fy", "cx", "cy"], "additionalProperties": False,
+    "properties": {key: _NUMBER for key in ("fx", "fy", "cx", "cy", "skew")},
+}
+_DISTORTION = {
+    "type": "object", "additionalProperties": False,
+    "required": ["k1", "k2", "p1", "p2", "k3"],
+    "description": "Brown-Conrady coefficients in normalized camera units. Not estimated.",
+    "properties": {key: _NUMBER for key in ("k1", "k2", "p1", "p2", "k3")},
+}
+_BOARD_VIEW = {
+    "type": "object", "additionalProperties": False, "required": ["name", "board_xy", "pixels"],
+    "properties": {"name": _STRING, **{k: {"type": "array", "items": _vector(2),
+                                           "minItems": 6, "maxItems": 512}
+                                    for k in ("board_xy", "pixels")}},
+}
+_BUDGETS = {
+    "type": "object", "additionalProperties": False,
+    "description": "Inclusive glTF limits. Draws and texture residency are estimates, not device measurements.",
+    "properties": {key: {"type": "integer", "minimum": 0} for key in (
+        "max_triangles", "max_visible_triangles", "max_draws", "max_instances", "max_mesh_nodes",
+        "max_joints", "max_joints_per_skin", "max_influences", "max_resident_bytes", "max_encoded_bytes",
+        "max_textures", "max_file_bytes",
+    )},
+}
+_DELIVERY = {
+    "profile": {**_STRING, "description": "Profile returned by blinder_introspect kind=profiles."},
+    "budgets": _BUDGETS,
+    "key_reduction": {
+        "type": "object", "additionalProperties": False,
+        "description": "gltf_game named clips only. Reduce LINEAR keys within local per-channel error limits "
+                       "at original sample times (defaults zero). Translation uses Euclidean distance, scale and "
+                       "morph weights use maximum absolute component error. Keep endpoints, STEP changes and "
+                       "protected scene frames. Recheck contacts and deformation in your player.",
+        "properties": {
+            "translation_m": {"type": "number", "minimum": 0},
+            "rotation_degrees": {"type": "number", "minimum": 0, "maximum": 180},
+            "scale": {"type": "number", "minimum": 0}, "weights": {"type": "number", "minimum": 0},
+            "protected_frames": {"type": "array", "items": _INT},
+        },
+    },
+    "style_bakes": {
+        "type": "object",
+        "description": "gltf_game only: map opaque untextured material names to style documents and "
+                       "mesh-local glTF Y-up directions toward the light. Freeze base-pose diffuse bands "
+                       "in an unlit ramp. No dynamic relighting, rim, spark, outline or grain in the GLB.",
+        "additionalProperties": {
+            "type": "object", "additionalProperties": False, "required": ["style_path", "light_local"],
+            "properties": {"style_path": _STRING, "light_local": _vector(3), "godot_material": {
+                "type": "boolean", "description": "Also package the dynamic Godot 4 shader, ramp and material. "
+                                                 "Bind the reported godot_path by material name in the engine.",
+            }, "outline": {
+                "type": "object", "additionalProperties": False, "required": ["width_px", "color"],
+                "description": "Godot only. Extrude back faces in screen pixels. Use closed, smooth geometry. "
+                               "One additional draw per styled surface, not included in GLB budgets.",
+                "properties": {"width_px": {"type": "number", "minimum": .25, "maximum": 8},
+                               "color": {**_vector(3), "items": _UNIT, "description": "sRGB outline color"}},
+            }},
+        },
+    },
+    "usd_checks": {
+        "type": "object", "additionalProperties": False,
+        "description": "USD only. Pass {} to require OpenUSD validation before publication. "
+                       "strict blocks warnings too. List required registry names for reproducibility.",
+        "properties": {"strict": _BOOL, "required_validators": _NAMES},
+    },
+    "transmission_fallback": {
+        "type": "object", "additionalProperties": _UNIT,
+        "description": "gltf_game: map selected thin glass material names to alpha opacity, e.g. "
+                       "{\"Glass\":0.1}. For loaders ignoring KHR_materials_transmission. Loses refraction. "
+                       "Only unmasked constant transmission without base color texture or volume. No rigid batching.",
+    },
+    "batch_rigid": {
+        "type": "boolean",
+        "description": "gltf_game: combine rigid parts sharing materials and vertex layout into a single skin. "
+                       "Rigid nodes become joints; sacrifices per-part visibility and culling. Meshes with "
+                       "morph targets or existing skins stay separate. No bone-parented parts, alpha-blended "
+                       "rigid parts or mirrored bind poses.",
+    },
+    "clips": {
+        "type": "array", "minItems": 1,
+        "description": "gltf_game only: bake synchronized scene motion into named clips, inclusive scene frames. "
+                       "Each take starts at zero seconds. Requires dense, uncompressed transform or morph samples.",
+        "items": {"type": "object", "additionalProperties": False,
+                  "required": ["name", "frame_start", "frame_end"],
+                  "properties": {"name": _STRING, "frame_start": _INT, "frame_end": _INT}},
+    },
+    "targets": {"type": "array", "items": _STRING, "minItems": 1},
+    "required": {
+        "type": "array",
+        "items": {"type": "string", "enum": ["animation", "cameras", "lights", "morphs"]},
+        "description": "Feature presence checks, not a guarantee of identical appearance or playback.",
+    },
+    "options": {
+        "type": "object",
+        "properties": {k: _BOOL for k in (
+            "export_cameras", "export_lights", "export_animation", "export_animations",
+            "export_morph", "export_shapekeys", "export_anim_slide_to_zero", "export_armature_object_remove",
+        )},
+        "additionalProperties": False,
+        "description": "Use export_animation for USD, export_animations for glTF.",
+    },
+}
+
+TOOLS = {
+    "blinder_derive_pose_lod": Operation(
+        "pose_lod.derive",
+        "Derive a new sibling .blinder.json from the exact loaded skinned mesh recipe. Supply 1–10 "
+        "representative pose frames. Retain original skin rows, chart seams and material boundaries. "
+        "Use protect_materials to lock contact geometry. No morphs or additional modifiers. Check "
+        "target_met; the requested per-material triangle ratio is not guaranteed.",
+        {"filepath": _STRING, "output": _STRING, "target": _STRING, "protect_materials": _NAMES,
+         "frames": {"type": "array", "items": _INT, "minItems": 1, "maxItems": 10},
+         "max_deviation": {"type": "number", "exclusiveMinimum": 0,
+                           "description": "Optional local-unit distance at vertices and face centers, both "
+                                          "directions, on the supplied frames. Retries with additional locks."},
+         "ratio": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "default": .5},
+         "error_limit": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": .02}},
+        ("filepath", "output", "target", "frames"),
+    ),
+    "blinder_derive_rigid_lod": Operation(
+        "rigid_lod.derive",
+        "Derive a new sibling .blinder.json from the exact loaded rigid assembly. Each part supplies its "
+        "triangle ratio, attribute error limit and optional protected vertex indices. Materials under "
+        "small_material_triangles stay locked. Morph deltas are remapped sparsely; object animation is "
+        "copied unchanged. Face groups, sharp edges, authored UVs and used material slots are kept, or "
+        "the write is refused. Skins are not rewritten. Check target_met per part; fewer triangles can "
+        "still miss the requested ratio.",
+        {"filepath": _STRING, "output": _STRING,
+         "frames": {"type": "array", "items": _INT, "minItems": 1, "maxItems": 10},
+         "parts": {"type": "array", "minItems": 1, "items": {
+             "type": "object", "additionalProperties": False, "required": ["name", "ratio", "error_limit"],
+             "properties": {
+                 "name": _STRING,
+                 "ratio": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+                 "error_limit": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                 "max_deviation": {"type": "number", "exclusiveMinimum": 0,
+                                   "description": "Optional local-unit distance limit sampled at vertices and "
+                                                  "triangle centers in both directions on the supplied frames."},
+                 "protect": {"type": "array", "items": {"type": "integer", "minimum": 0},
+                             "description": "Vertex indices that must survive."},
+             },
+         }},
+         "small_material_triangles": {
+             "type": "integer", "minimum": 0, "default": 24,
+             "description": "Lock every vertex of a material with fewer triangles than this. Zero disables it.",
+         }},
+        ("filepath", "output", "frames", "parts"),
+    ),
+    "blinder_analyze_realtime": Operation(
+        "realtime.analyze",
+        "Inspect a written glTF or GLB for topology, instancing, skin, draw and texture costs. "
+        "Report unknown metrics and budget violations. This does not measure actual frame time.",
+        {"filepath": _STRING, "scene": _INT, "budgets": _BUDGETS, "generate_mips": _BOOL},
+        ("filepath",), read_only=True,
+    ),
+    "blinder_create_stage": Operation(
+        "usd_author.create_stage",
+        "Create a new native USDA or USDC file directly from ordered prims. No live scene changes. "
+        "Mesh face subsets use the materialBind family as partition or nonOverlapping and stay "
+        "unbound until a finish targets those subset paths. "
+        "Define parents before children. Use indexed mesh primvars for UVs, typed custom attributes "
+        "for game data, and ordered xform_ops with samples in stage time codes. BasisCurves default to "
+        "linear; cubic requires a basis (bezier, bspline or catmullRom). Set widths_interpolation for "
+        "varying widths at segment boundaries. Use pinned wrap for bspline or catmullRom to reach both ends.",
+        usd_author.PROPERTIES, usd_author.REQUIRED,
+    ),
+    "blinder_validate_stage": Operation(
+        "stage_validation.validate_stage",
+        "Run the installed OpenUSD validators on a USD/USDA/USDC/USDZ stage with payloads and current "
+        "variants. Return issue IDs, paths, counts and the exact checks run. Unavailable or missing "
+        "required validators fail the check. strict also fails warnings. Not a playback check.",
+        {"filepath": _STRING, "required_validators": _NAMES, "strict": _BOOL,
+         "max_issues": {"type": "integer", "minimum": 0, "maximum": 500}},
+        ("filepath",), read_only=True,
+    ),
+    "blinder_bind_usd_finish": Operation(
+        "usd_finish.bind",
+        "Bind a new UsdPreviewSurface to mesh prims or materialBind face subsets in a new stronger "
+        "layer, without flattening. Subset targets must already exist and pass family validation. "
+        "Pass the pbr object from generate_surface. Texture paths become relative, not copied. "
+        "Height is centered at 0.5. Convert pbr.height_scale from metres using metersPerUnit, or "
+        "override with height_scale in stage units (including zero). Defaults to zero if neither "
+        "is supplied. Use OpenGL normals.",
+        {"filepath": _STRING, "output_layer": _STRING, "material_path": _STRING, "targets": _NAMES,
+         "uv": _STRING, "height_scale": {"type": "number", "minimum": 0},
+         "pbr": {"type": "object", "additionalProperties": False, "properties": {
+             "base_color": {"type": "array", "items": _UNIT, "minItems": 4, "maxItems": 4},
+             "metallic": _UNIT, "roughness": _UNIT, "clearcoat": _UNIT, "clearcoatRoughness": _UNIT,
+             "ior": {"type": "number", "minimum": 1},
+             "normal_convention": {"type": "string", "const": "OPENGL"},
+             "height_scale": {"type": "number", "minimum": 0},
+             **{k + "_image": _STRING for k in ("base_color", "metallic", "roughness", "normal", "height", "ao")},
+         }}},
+        ("filepath", "output_layer", "targets", "material_path", "pbr"),
+    ),
+    "blinder_inspect_stage": Operation(
+        "stage_edits.inspect_stage",
+        "Inspect a composed USD layer stack, prims, variants, relationships, samples and transforms "
+        "without converting or flattening it. Narrow by absolute prim_path and limit returned arrays.",
+        {"filepath": _STRING, "prim_path": _STRING, "max_prims": _INT, "time_code": _NUMBER,
+         "include_composition": _BOOL, "include_attributes": _BOOL, "include_relationships": _BOOL,
+         "include_variants": _BOOL, "include_xform": _BOOL, "include_metadata": _BOOL,
+         "max_samples": _INT, "max_array_items": _INT},
+        ("filepath",), read_only=True,
+    ),
+    "blinder_sample_usd_curve": Operation(
+        "usd_curve.sample",
+        "Evaluate one strand of a composed BasisCurves prim in stage world coordinates. "
+        "Use normalized parameters in [0,1] with equal intervals per segment, not arc length. "
+        "Returns points, unit tangents (zero for stationary points) and optional local widths. "
+        "Supports linear, cubic Bezier, B-spline and Catmull-Rom, periodic or nonperiodic, "
+        "plus pinned B-spline and Catmull-Rom. "
+        "Omit time_code for default values.",
+        {"filepath": _STRING, "prim_path": _STRING,
+         "curve_index": {"type": "integer", "minimum": 0, "default": 0}, "time_code": _NUMBER,
+         "parameters": {"type": "array", "minItems": 1, "maxItems": 1024, "items": _UNIT}},
+        ("filepath", "prim_path", "parameters"), read_only=True,
+    ),
+    "blinder_override_stage": Operation(
+        "stage_edits.apply_sparse_overrides",
+        "Author sparse overrides in a NEW USD layer that sublayers the source. A stronger attribute "
+        "default masks weaker time samples. Use existing prim paths. Edits never flatten the stage.",
+        {"filepath": _STRING, "output_layer": _STRING, "relative_paths": _BOOL,
+         "edits": {"type": "array", "minItems": 1, "items": {
+             "type": "object", "required": ["prim_path"], "additionalProperties": False,
+             "properties": {
+                 "prim_path": _STRING, "metadata": {"type": "object"}, "xform": {"type": "object"},
+                 "variant_selections": {"type": "object", "additionalProperties": _STRING},
+                 "attributes": {"type": "array", "items": {
+                     "type": "object", "required": ["name"],
+                     "properties": {"name": _STRING, "type": _STRING, "value": {}, "custom": _BOOL,
+                                    "variability": _STRING, "time_samples": {"type": "array"}},
+                 }},
+                 "relationships": {"type": "array", "items": {
+                     "type": "object", "required": ["name", "targets"],
+                     "properties": {"name": _STRING, "targets": {"type": "array", "items": _STRING},
+                                    "mode": {"type": "string", "enum": ["prepend", "append", "set", "remove"]}},
+                 }},
+             },
+         }}}, ("filepath", "output_layer", "edits"),
+    ),
+    "blinder_generate_style": Operation(
+        "stylize.generate_style",
+        "Create a reusable Godot 4 shader, material and cel ramp plus an unlit glTF swatch. Choose a "
+        "palette (anime, gouache, oil, watercolor, ink_wash, fresco, moss, sunset) or 2–8 shadow-to-light "
+        "sRGB triples in [0,1]. Use the style document in blinder_derive_gltf for a flat-color fallback.",
+        {"output_dir": _STRING, "profile": {"type": "string", "enum": ["cel", "toon", "painterly", "ink"]},
+         "name": _STRING, "palette": {"anyOf": [_STRING, {"type": "array", "items": _vector(3),
+                                                          "minItems": 2, "maxItems": 8}]},
+         "bands": _INT, "rim": _UNIT, "rim_power": _NUMBER, "highlight": _UNIT, "highlight_size": _UNIT,
+         "wrap": _UNIT, "painterly": _UNIT, "roughness": _UNIT, "seed": _INT, "size": _INT,
+         "albedo": _vector(3), "rim_color": _vector(3), "highlight_color": _vector(3)}, ("output_dir",),
+    ),
+    "blinder_project_silhouette": Operation(
+        "reconstruct.project_silhouette",
+        "Rasterize evaluated meshes to a new silhouette PNG at [width,height]. Use the same 3x4 projection "
+        "convention as visual_hull. Optional reference_path scores an unseen view without aligning it. "
+        "All vertices must be in front of the camera. Ignores material transparency.",
+        {"targets": _NAMES, "projection": _VIEW["properties"]["projection"], "output": _STRING,
+         "resolution": {"type": "array", "items": _INT, "minItems": 2, "maxItems": 2},
+         "reference_path": _STRING}, ("targets", "projection", "resolution", "output"),
+    ),
+    "blinder_fit_cameras": Operation(
+        "reference_fit.fit_calibrated_cameras",
+        "Fit poses for known camera intrinsics (shared or per view) and at least six noncoplanar points. "
+        "Returns OpenCV extrinsics and projection matrices ready for blinder_visual_hull.",
+        {"intrinsics": _INTRINSICS, "views": {"type": "array", "minItems": 1, "items": {
+            "type": "object", "required": ["points_2d", "points_3d"], "additionalProperties": False,
+            "properties": {"name": _STRING, "intrinsics": _INTRINSICS,
+                           "points_2d": {"type": "array", "items": _vector(2), "minItems": 6},
+                           "points_3d": {"type": "array", "items": _vector(3), "minItems": 6}},
+        }}}, ("views",), read_only=True,
+    ),
+    "blinder_compare_images": Operation(
+        "reference_fit.compare_images",
+        "Measure silhouette IoU, contour distances, landmark and regional errors. Coordinates are top-left "
+        "pixels. By default fits uniform scale and translation; use fit=false for held-out measurements.",
+        {"reference_path": _STRING, "candidate_path": _STRING, "mask": _STRING, "reference_mask": _STRING,
+         "candidate_mask": _STRING, "fit": _BOOL, "overlay_dir": _STRING,
+         "reference_envelope": {
+             "type": "object", "required": ["inner", "outer"], "additionalProperties": False,
+             "properties": {"inner": _STRING, "outer": _STRING},
+             "description": "With fit=false, bound IoU for any foreground between inner and outer mask "
+                            "PNGs, including the nominal reference. Conditional bounds, not confidence intervals."},
+         "landmarks": {"type": "array", "items": {
+             "type": "object", "required": ["reference", "candidate"],
+             "properties": {"reference": _vector(2), "candidate": _vector(2)},
+         }},
+         "regions": {"type": "array", "items": {
+             "type": "object", "required": ["name", "bbox"],
+             "properties": {"name": _STRING, "bbox": _vector(4)},
+         }}}, ("reference_path", "candidate_path"),
+    ),
+    "blinder_inspect_motion": Operation(
+        "motion_qa.inspect_motion",
+        "Check skinning, bind pose, deformation and world-space joint/socket targets. Supply frames as "
+        "sample name to frame number; samples named bind or rest must match the bind pose.",
+        {"armature": _STRING, "meshes": _NAMES, "frames": {"type": "object", "additionalProperties": _INT},
+         "max_influences": _INT, "weight_epsilon": _NUMBER, "weight_sum_tolerance": _NUMBER,
+         "discontinuity": _NUMBER, "max_vertex_step": _NUMBER, "max_dimension": _NUMBER,
+         "bounds_min": _vector(3), "bounds_max": _vector(3), "bind_tolerance": _NUMBER,
+         "rest_tolerance": _NUMBER, "target_tolerance": _NUMBER, "fail_on_warnings": _BOOL,
+         "targets": {"type": "array", "items": {
+             "type": "object", "additionalProperties": False, "required": ["name", "frame", "position"],
+             "properties": {"name": _STRING, "frame": {"type": ["string", "integer"]},
+                            "kind": {"type": "string", "enum": ["joint", "joint_tail", "socket"]},
+                            "position": _vector(3), "tolerance": _NUMBER},
+         }}},
+        ("armature", "frames"), read_only=True,
+    ),
+    "blinder_retarget_gait": Operation(
+        "gait.retarget",
+        "Transfer in-place glTF/GLB clips to an unanimated articulated .blinder.json in meters. "
+        "Use aligned local axes and standing hip-knee-ankle-contact chains below the root. Names refer "
+        "to target objects; source_names maps differing target names to source names. Foot plants are "
+        "full-sole, on Z=0. Supply donor stride in glTF meters and stance phases keyed by side. "
+        "Resample at 24 Hz and write a new sibling recipe; the live scene does not change.",
+        {"source": _STRING, "filepath": _STRING, "output": _STRING, "root": _STRING,
+         "source_names": {"type": "object", "additionalProperties": _STRING},
+         "stride_scale": {"type": "number", "exclusiveMinimum": 0, "default": 1},
+         "legs": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False, "required": ["side", "hip", "knee", "ankle", "contact"],
+             "properties": {"side": _STRING, "hip": _STRING, "knee": _STRING, "ankle": _STRING,
+                            "contact": _STRING, "pole": _vector(3)},
+         }},
+         "clips": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False, "required": ["name", "animation"],
+             "properties": {"name": _STRING, "animation": {**_INT, "minimum": 0}, "translation_m_yup": _vector(3),
+                            "loop": {**_BOOL, "description": "Require matching end poses and weld numerical noise."},
+                            "stance_phase": {"type": "object", "additionalProperties": {**_vector(2), "items": _UNIT}}},
+         }}}, ("source", "filepath", "output", "root", "legs", "clips"),
+    ),
+    "blinder_list_controls": Operation(
+        "rig_controls.list_controls", "List constraints on an object and its pose bones, or one named bone.",
+        {"owner": _STRING, "bone": _STRING}, ("owner",), read_only=True,
+    ),
+    "blinder_add_ik": Operation(
+        "rig_controls.add_ik",
+        "Solve an IK chain from a named tip bone toward a target object or bone. Use a pole target to "
+        "control bend. chain_count=0 uses all parents. Bake the result before exporting.",
+        {**_CONTROL, "armature": _STRING, "chain_count": _INT, "pole_target": _STRING,
+         "pole_angle": _NUMBER, "pole_angle_degrees": _NUMBER, "pole_subtarget": _STRING,
+         "use_tail": _BOOL, "use_stretch": _BOOL, "use_location": _BOOL,
+         "use_rotation": _BOOL, "iterations": _INT},
+        ("armature", "bone", "target"),
+    ),
+    "blinder_add_aim": Operation(
+        "rig_controls.add_aim",
+        "Aim an object or bone at a target. Use TRACK_Y for a bone or TRACK_NEGATIVE_Z for a camera.",
+        {**_CONTROL, "owner": _STRING, "kind": {"type": "string", "enum": ["damped_track", "track_to", "locked_track"]},
+         "track_axis": _STRING, "up_axis": _STRING, "lock_axis": _STRING, "head_tail": _UNIT, "use_target_z": _BOOL},
+        ("owner", "target"),
+    ),
+    "blinder_add_copy": Operation(
+        "rig_controls.add_copy",
+        "Drive an object or pose bone from another transform. Set owner_space and target_space to LOCAL "
+        "to transfer local motion between aligned rest axes.",
+        {**_CONTROL, "owner": _STRING, "kind": {"type": "string", "enum": ["location", "rotation", "scale", "transforms"]},
+         "axes": _NAMES, "invert": _NAMES, "use_offset": _BOOL, "mix_mode": _STRING,
+         "owner_space": _STRING, "target_space": _STRING, "head_tail": _UNIT, "remove_target_shear": _BOOL},
+        ("owner", "target"),
+    ),
+    "blinder_bake_pose": Operation(
+        "rig_controls.bake_pose",
+        "Sample solved pose bones and key the current action, including the end frame. By default removes "
+        "ALL constraints on sampled bones; checkpoint before baking. Live constraints are not a recipe.",
+        {**_BAKE, "armature": _STRING, "bones": _NAMES, "clear_constraints": _BOOL, "channels": _NAMES},
+        ("armature", "frame_start", "frame_end"),
+    ),
+    "blinder_downsample_surface": Operation(
+        "surfaces.downsample_surface",
+        "Reduce an existing six-map finish by an integer factor. Pass files from generate_surface or "
+        "compose_surface. Area filter in linear space; normalize OpenGL normals and approximate unresolved "
+        "normal variance with roughness. Pass the source pbr.height_scale in metres when present; "
+        "files alone carry no physical units. Set tileable for matching borders. Use a new directory.",
+        {"output_dir": _STRING, "tileable": _BOOL,
+         "height_scale": {"type": "number", "minimum": 0},
+         "files": {"type": "object", "additionalProperties": False,
+                   "properties": {role: _STRING for role in ("base_color", "metallic", "roughness", "normal", "height", "ao")},
+                   "required": ["base_color", "metallic", "roughness", "normal", "height", "ao"]},
+         "factor": {"type": "integer", "enum": [2, 4, 8], "default": 2},
+         "depth": {"type": "integer", "enum": [8, 16]}, "pack": {"type": "string", "enum": ["orm", "mrao"]}},
+        ("output_dir", "files"),
+    ),
+    "blinder_scan_surface": Operation(
+        "surface_scan.scan_surface",
+        "Recover diffuse albedo, OpenGL normals and relative relief from 4–16 registered opaque square "
+        "sRGB PNGs (16–2048). Fixed orthographic camera, one calibrated distant light per image, "
+        "no ambient. Unit direction toward light: +X right, +Y image up, +Z toward camera. Intensity "
+        "is linear response of unit white at normal incidence. span_m is full crop width (pitch span_m/N). "
+        "Roughness is supplied, metallic zero, AO approximate. Inspect coverage and observed mask before "
+        "using the returned pbr; unsupported texels have black color and flat normals. Supply a holdout "
+        "under a different light to score relighting without using it in the fit. Use a new directory.",
+        {"output_dir": _STRING, "roughness": _UNIT,
+         "span_m": {"type": "number", "minimum": 1e-9, "maximum": 100},
+         "depth": {"type": "integer", "enum": [8, 16], "default": 16},
+         "pack": {"type": "string", "enum": ["orm", "mrao"]},
+         "views": {"type": "array", "minItems": 4, "maxItems": 16, "items": _SCAN_VIEW},
+         "holdout": _SCAN_VIEW}, ("output_dir", "views", "span_m", "roughness"),
+    ),
+    "blinder_compose_surface": Operation(
+        "surfaces.compose_surface",
+        "Build a six-map PBR set from bottom-to-top layers of constants or equal-sized PNGs. "
+        "First layer requires base_color and no mask. Colors are linear triples or sRGB PNGs. "
+        "Data and masks use linear constants or the PNG red channel. Alpha is ignored. "
+        "Only supplied channels are replaced. Derive normals and AO from combined height. For physical "
+        "normals pass height_scale (metres per height unit) and span_m (tile width in metres) instead of "
+        "normal_strength. Set a base layer height, with 0.5 neutral. "
+        "Tileable inputs must repeat opposite edges. For non-tileable UV atlases, optional gutter copies "
+        "all six maps from the nearest mapped texel within radius_px (Euclidean, ties top then left). "
+        "Use the full UV footprint PNG (red >= 0.5), not the observed subset. Use a new output directory.",
+        {"output_dir": _STRING, "tileable": _BOOL,
+         "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
+         "depth": {"type": "integer", "enum": [8, 16]}, "pack": {"type": "string", "enum": ["orm", "mrao"]},
+         "normal_strength": {"type": "number", "minimum": 0},
+         "height_scale": {"type": "number", "minimum": 0}, "span_m": {"type": "number", "exclusiveMinimum": 0},
+         "gutter": {"type": "object", "required": ["mask", "radius_px"], "additionalProperties": False,
+                    "properties": {"mask": _STRING, "radius_px": {"type": "integer", "minimum": 1, "maximum": 32}}},
+         "layers": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False,
+             "properties": {
+                 "base_color": {"anyOf": [_STRING, {**_vector(3), "items": _UNIT}]},
+                 **{key: _MAP_OR_SCALAR for key in ("metallic", "roughness", "height", "mask")},
+             },
+         }}}, ("output_dir", "layers"),
+    ),
+    "blinder_generate_surface": Operation(
+        "surfaces.generate_surface",
+        "Write tileable PNGs for sRGB albedo, metallic, roughness, OpenGL normals, height and local "
+        "height-based occlusion. Returns a Scene IR pbr definition. Use linear RGB color and metal. "
+        "Enamel: chip, metal. Brushed metal: direction. Wood: rings. Stone: grains. "
+        "Woven: color dyes warp; use weft_color, weave and either threads or scale. "
+        "Pebbled leather: span_mm is the tile width; pebble_mm and pore_mm are millimetres at scale 1; "
+        "grain is the crease direction (u or v). scale multiplies pebble and crease density on that span. "
+        "Each pebble has one follicle pore. Creases and burnish are taken from the same height.",
+        {"output_dir": _STRING,
+         "preset": {"type": "string", "enum": ["chipped_enamel", "brushed_metal", "wood", "stone", "woven", "pebbled_leather"]},
+         "weft_color": _vector(3), "weave": {"type": "string", "enum": ["plain", "twill", "satin"]},
+         "threads": {"type": "integer", "minimum": 2,
+                     "description": "Per tile edge. Multiples of 2 (plain), 4 (twill), 5 (satin). At least 3 px per yarn."},
+         "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
+         "seed": {"type": "integer", "minimum": 0}, "depth": {"type": "integer", "enum": [8, 16]},
+         "pack": {"type": "string", "enum": ["orm", "mrao"]}, "wear": _UNIT, "chip": _UNIT,
+         "normal_strength": {"type": "number", "minimum": 0}, "color": _vector(3), "metal": _vector(3),
+         "scale": {"type": "number", "exclusiveMinimum": 0, "maximum": 8},
+         "direction": {"type": "string", "enum": ["u", "v"]},
+         "rings": {"type": "integer", "minimum": 1, "maximum": 256},
+         "grains": {"type": "integer", "minimum": 1, "maximum": 256},
+         "span_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 500,
+                     "description": "Pebbled-leather tile width in millimetres. Default 40."},
+         "pebble_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 250,
+                       "description": "Pebble spacing in millimetres at scale 1. Default 5."},
+         "pore_mm": {"type": "number", "exclusiveMinimum": 0, "maximum": 40,
+                     "description": "Follicle dimple radius in millimetres, one per pebble. Default 0.9."},
+         "grain": {"type": "string", "enum": ["u", "v"],
+                   "description": "Flex-crease direction. u runs along X, v along Y."}},
+        ("output_dir", "preset"),
+    ),
+    "blinder_verify_runtime": Operation(
+        "runtime_metadata.verify",
+        "Verify an exported asset's SHA-256, stable IDs and embedded components against its .runtime.json sidecar.",
+        {"filepath": _STRING, "sidecar_path": _STRING}, ("filepath",), read_only=True,
+    ),
+    "blinder_compile_actors": Operation(
+        "actors.compile_actors",
+        "Plan or publish an always-resident crowd or traffic layer alongside streamed cells. Each self-contained "
+        "GLB needs a named in-place loop and game:locomotion[clip].translation_m_yup on the runtime scene. "
+        "Use Y-up metres, local XYZ full box size about a bottom-centre origin, yaw_degrees about +Y, "
+        "phase in [0,1) cycles and speed as a positive playback multiplier. Sweep moving boxes continuously "
+        "for horizon_s against one another and optionally world_dir static proxies. No floor or mesh checks. "
+        "Omit output_dir for preview. Conflicts or exceeded budgets block publication; inspect ok and first_hit.",
+        {"output_dir": _STRING, "world_dir": _STRING, "horizon_s": {"type": "number", "exclusiveMinimum": 0},
+         "prototypes": {"type": "array", "minItems": 1, "maxItems": 512, "items": {
+             "type": "object", "additionalProperties": False, "required": ["id", "glb", "clip", "size"],
+             "properties": {"id": _STRING, "glb": _STRING, "clip": _STRING, "size": _vector(3),
+                            "expected_sha256": _STRING}}},
+         "instances": {"type": "array", "minItems": 1, "maxItems": 512, "items": {
+             "type": "object", "additionalProperties": False, "required": ["id", "prototype", "position"],
+             "properties": {"id": _STRING, "prototype": _STRING, "position": _vector(3), "yaw_degrees": _NUMBER,
+                            "phase": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
+                            "speed": {"type": "number", "exclusiveMinimum": 0}, "components": {"type": "object"}}}},
+         "budgets": {"type": "object", "additionalProperties": False, "properties": {
+             key: {"type": "integer", "minimum": 0} for key in (
+                 "max_draws", "max_triangles", "max_resident_bytes", "max_glb_bytes")}}},
+        ("prototypes", "instances", "horizon_s"),
+    ),
+    "blinder_compile_world": Operation(
+        "world.compile_world",
+        "Build a USD master with streamable payloads and matching runtime cell JSON from paired, "
+        "self-contained Y-up metre GLB/USDZ assets. Cells use X/Z origin; yaw is about +Y. "
+        "point_instancing=true packs bounded static cells without collision boxes into USD PointInstancers. "
+        "Optional prototype collision_boxes are fixed local Y-up metre boxes (full size) attached to each "
+        "placement as invisible USD Physics colliders and included in the runtime JSON and streaming bounds. "
+        "Pass a trusted previous_dir to reuse verified, unchanged cell layers.",
+        {"output_dir": _STRING, "previous_dir": _STRING, "cell_size": {"type": "number", "default": 32},
+         "point_instancing": _BOOL,
+         "prototypes": {"type": "object", "additionalProperties": {
+             "type": "object", "properties": {"glb": _STRING, "usdz": _STRING,
+                 "collision_boxes": {"type": "array", "minItems": 1, "items": {
+                     "type": "object", "additionalProperties": False, "required": ["id", "center", "size"],
+                     "properties": {"id": _STRING, "center": _vector(3), "size": _vector(3)},
+                 }}},
+             "additionalProperties": False, "required": ["glb", "usdz"],
+         }},
+         "instances": {"type": "array", "minItems": 1, "items": {
+             "type": "object", "required": ["id", "prototype", "position"], "additionalProperties": False,
+             "properties": {"id": _STRING, "prototype": _STRING, "position": _vector(3),
+                            "scale": {"type": "number"}, "yaw_degrees": {"type": "number"},
+                            "components": {"type": "object"}},
+         }}},
+        ("output_dir", "prototypes", "instances"),
+    ),
+    "blinder_query_payloads": Operation(
+        "world.query_payloads",
+        "Plan cell residency for a Y-up world-space box [min_xyz, max_xyz] in metres. Pass the last "
+        "overlap list as prior_ids to get load/unload deltas. Unbounded cells stay resident. "
+        "Stale cells are never culled; rebuild them before loading. No stage or scene changes.",
+        {"world_dir": _STRING, "load_aabb": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2},
+         "prior_ids": {"type": "array", "items": _STRING}},
+        ("world_dir", "load_aabb"), read_only=True,
+    ),
+    "blinder_check_world_clearance": Operation(
+        "world_clearance.check",
+        "Sweep a world-axis-aligned actor box (full XYZ size) between bottom-center feet positions in Y-up "
+        "metres. Report the first intersected static collision box per zero-based segment and fractional "
+        "entry/exit times. Face contact within 1 nm is allowed. Checks authored proxies only, not floors "
+        "for support, rendered geometry, moving objects or engine physics margins.",
+        {"world_dir": _STRING, "size": _vector(3),
+         "feet": {"type": "array", "minItems": 2, "maxItems": 256, "items": _vector(3)}},
+        ("world_dir", "feet", "size"), read_only=True,
+    ),
+    "blinder_plan_world_route": Operation(
+        "world_route.plan",
+        "Find a level route for an axis-aligned box in a published Y-up world. Supply full XYZ size, "
+        "bottom-center start and goal at equal height, XZ bounds [[minX,minZ],[maxX,maxZ]] for the feet "
+        "and grid spacing in metres. Each leg is swept continuously against authored static proxies. "
+        "Check found and instances_without_boxes; no floor, moving obstacle or render mesh tests. "
+        "Failure to find a route at this spacing does not prove the world impassable.",
+        {"world_dir": _STRING, "size": _vector(3), "start": _vector(3), "goal": _vector(3),
+         "bounds": {"type": "array", "minItems": 2, "maxItems": 2, "items": _vector(2)},
+         "spacing": {"type": "number", "minimum": 1e-6}},
+        ("world_dir", "size", "start", "goal", "bounds", "spacing"), read_only=True,
+    ),
+    "blinder_analyze_world_path": Operation(
+        "world_path.analyze",
+        "Estimate GLB streaming costs over up to 256 ordered Y-up load boxes in metres. Report peak and "
+        "per-step placements, collisions, triangles, draws, mipmapped texture bytes and new GLB + cell bytes. "
+        "staging_bytes includes textures of outgoing cells during each load. "
+        "cache_scope=world shares identical GLBs while resident, cell models independent cell imports. "
+        "batch_points assumes compatible opaque point cells only. Stale cells or reached GLBs block analysis. "
+        "Optional lod models apply_delta then update_lod: one viewer xyz per box, 0 <= near_m < far_m, "
+        "tiers keyed by cell content key with each bake's directory and returned manifest_sha256. "
+        "Optional actors pins a separately loaded moving layer. Count its files once on step zero and its "
+        "instances, draws, triangles and texture residency on every step; no actor physics bodies. "
+        "Not a device measurement or frustum test.",
+        {"world_dir": _STRING, "load_aabbs": {"type": "array", "minItems": 1, "maxItems": 256,
+             "items": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2}},
+         "batch_points": _BOOL, "cache_scope": {"type": "string", "enum": ["world", "cell"]},
+         "actors": {"type": "object", "additionalProperties": False, "required": ["directory", "manifest_sha256"],
+                    "properties": {"directory": _STRING, "manifest_sha256": _STRING}},
+         "lod": {"type": "object", "additionalProperties": False,
+                 "required": ["viewers", "near_m", "far_m", "tiers"], "properties": {
+                     "viewers": {"type": "array", "items": _vector(3), "minItems": 1, "maxItems": 256},
+                     "near_m": {"type": "number", "minimum": 0}, "far_m": {"type": "number", "minimum": 0},
+                     "tiers": {"type": "object", "additionalProperties": {
+                         "type": "object", "additionalProperties": False,
+                         "required": ["directory", "manifest_sha256"],
+                         "properties": {"directory": _STRING, "manifest_sha256": _STRING},
+                     }},
+                 }},
+         "budgets": {"type": "object", "additionalProperties": False, "properties": {
+             key: {"type": "integer", "minimum": 0} for key in (
+                 "max_cells", "max_instances", "max_collision_boxes", "max_draws", "max_triangles",
+                 "max_resident_bytes", "max_staging_bytes", "max_load_bytes")}}},
+        ("world_dir", "load_aabbs"), read_only=True,
+    ),
+    "blinder_build_cell_hlod": Operation(
+        "world_hlod.build",
+        "Bake one trusted, bounded, static point cell into a world-space GLB and hlod.json. "
+        "Opaque untextured flat PBR triangles keep node and placement scale and yaw. Shared factors "
+        "become one draw, with base color in COLOR_0 when it differs. Normals use the inverse transpose "
+        "and a negative determinant flips winding. Rejects stale, unbounded, textured, or non-point cells. "
+        "Writes the new output directory atomically. Keep the returned manifest_sha256 separately to "
+        "pin hlod.json for runtime tier switching. No scene import or triangle simplification.",
+        {"world_dir": _STRING, "key": _STRING, "output_dir": _STRING},
+        ("world_dir", "key", "output_dir"),
+    ),
+    "blinder_bake_impostor": Operation(
+        "impostor.bake_impostor",
+        "Bake a prelit orthographic impostor atlas of one static mesh and its static mesh children. "
+        "Cameras orbit +Z at elevation 0, azimuth 0 from -Y, on a transparent background. "
+        "A fixed world sun shades every tile. The atlas is not relightable: display the selected "
+        "tile unlit as a far stand-in, such as a Lumen Lane tree. Not for close-ups, wind, skinning, "
+        "or a moving sun. output_dir must not already exist. The package is written "
+        "in a unique directory beside it and renamed into place in one step, with "
+        "no overwrite. A failure removes that directory and restores the scene. "
+        "manifest_digest is the SHA-256 of the exact impostor.json bytes, including "
+        "the trailing newline. receipt remains the manifest hash with that field removed. "
+        "Rejects animated, modified, hidden, linked, or empty targets and leaves the scene unchanged.",
+        {"output_dir": _STRING, "target": _STRING,
+         "views": {"type": "integer", "minimum": 4, "maximum": 16},
+         "resolution": {"type": "integer", "minimum": 16, "maximum": 128},
+         "padding": {"type": "integer", "minimum": 1, "maximum": 8},
+         "samples": {"type": "integer", "minimum": 1, "maximum": 4},
+         "holdout_azimuths": {"type": "array", "maxItems": 2, "items": {"type": "number"}}},
+        ("output_dir", "target"),
+    ),
+    "blinder_repack_impostor": Operation(
+        "impostor.repack_impostor",
+        "Replace a blinder_bake_impostor package's lighting with target-renderer captures in a new "
+        "output_dir. Keep the original manifest_digest. Render one transparent orthographic 8-bit "
+        "straight RGBA sRGB PNG per manifest azimuth_deg, matching its frame, axes and tile size. "
+        "Include each file's SHA-256. Reject missing views and silhouettes below min_iou (default 0.8). "
+        "The new atlas is prelit and must be drawn unlit. No live scene required.",
+        {"source_dir": _STRING, "manifest_digest": _STRING, "output_dir": _STRING, "min_iou": _UNIT,
+         "captures": {"type": "array", "minItems": 4, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False, "required": ["azimuth_deg", "filepath", "sha256"],
+             "properties": {"azimuth_deg": _NUMBER, "filepath": _STRING, "sha256": _STRING},
+         }}},
+        ("source_dir", "manifest_digest", "output_dir", "captures"),
+    ),
+    "blinder_inspect_gltf": Operation(
+        "gltf_document.inspect",
+        "Inventory a glTF 2.0 or GLB document, including required extensions, variants, material indices, "
+        "clips and revision hash. Page a section named in counts (e.g. meshes for accessor indices). "
+        "lights pages the KHR_lights_punctual array. Data URIs are elided. resources=true hashes local "
+        "buffer and image files. No scene import.",
+        {"filepath": _STRING, "section": _STRING, "start": _INT, "limit": _INT, "resources": _BOOL},
+        ("filepath",), read_only=True,
+    ),
+    "blinder_read_gltf_accessor": Operation(
+        "gltf_data.read_accessor",
+        "Read up to 1024 elements (default 64) by accessor index, one array per element. Matrices are "
+        "column-major. raw=true disables normalization. Local resources only. Native meshopt decoding "
+        "up to 256 MiB per request. Use scene import for Draco.",
+        {"filepath": _STRING, "index": _INT, "start": _INT, "limit": _INT, "raw": _BOOL},
+        ("filepath", "index"), read_only=True,
+    ),
+    "blinder_sample_gltf": Operation(
+        "gltf_animation.sample",
+        "Sample native glTF local animation channels at seconds, clamped to each track. Optional paths "
+        "select JSON pointers, e.g. /nodes/0/rotation or /cameras/0/perspective/yfov. "
+        "Returns XYZW for rotations, not evaluated skinning.",
+        {"filepath": _STRING, "animation": _INT, "paths": _NAMES,
+         "seconds": {"type": "array", "items": _NUMBER, "minItems": 1, "maxItems": 256}},
+        ("filepath", "animation", "seconds"), read_only=True,
+    ),
+    "blinder_derive_gltf": Operation(
+        "gltf_document.derive",
+        "Edit static node TRS (rotation XYZW), PBR factors, KHR_texture_transform on existing core "
+        "PBR texture slots, existing camera or KHR_lights_punctual parameters, "
+        "set a KHR_materials_variants default, append variants for existing primitives, or derive a flat unlit "
+        "fallback from style_path on untextured "
+        "materials. Cameras are merged by index and must match perspective or orthographic. Punctual lights "
+        "are merged by index: point, directional and spot color, intensity, range and cone angles. "
+        "Write a sibling in the original format. Keeps binary payloads and indices without scene conversion. "
+        "dense_sparse appends dense copies of sparse accessors (32 MiB maximum) for loaders with "
+        "sparse/interleaved issues. strict rejects opaque extensions and needs expected_resources from "
+        "inspection's resource_sha256 for external buffers/images.",
+        {"filepath": _STRING, "output": _STRING, "expected_sha256": _STRING, "variant": _STRING,
+         "variants": {
+             "type": "array", "minItems": 1,
+             "description": "Append KHR_materials_variants names and primitive mappings. Does not change "
+                            "the active material; pass variant to select one. Not together with variant.",
+             "items": {
+                 "type": "object", "additionalProperties": False, "required": ["name", "bindings"],
+                 "properties": {
+                     "name": _STRING,
+                     "bindings": {"type": "array", "minItems": 1, "items": {
+                         "type": "object", "additionalProperties": False,
+                         "required": ["mesh", "primitive", "material"],
+                         "properties": {"mesh": _INT, "primitive": _INT, "material": _INT},
+                     }},
+                 },
+             },
+         },
+         "dense_sparse": _BOOL, "strict": _BOOL, "expected_resources": {"type": "object", "additionalProperties": _STRING},
+         "add_animation": {
+             "type": "object", "additionalProperties": False, "required": ["name", "channels"],
+             "description": "Append a named native clip. Times in seconds. Path: /nodes/i/translation, "
+                            "rotation (XYZW), scale or weights. KHR_animation_pointer also supports existing "
+                            "emissive or metallic-roughness factors under /materials/i, /cameras/i/perspective/yfov "
+                            "(radians), and /extensions/KHR_lights_punctual/lights/i/color or intensity. "
+                            "One vector per key, including [scalar]. CUBICSPLINE takes in tangent, value, "
+                            "out tangent per key. Pointer ranges include interior spline extrema.",
+             "properties": {"name": _STRING, "channels": {"type": "array", "minItems": 1, "items": {
+                 "type": "object", "additionalProperties": False, "required": ["path", "times", "values"],
+                 "properties": {
+                     "path": _STRING, "times": {"type": "array", "items": _NUMBER, "minItems": 1},
+                     "values": {"type": "array", "items": {"type": "array", "items": _NUMBER}},
+                     "interpolation": {"type": "string", "enum": ["STEP", "LINEAR", "CUBICSPLINE"]},
+                 },
+             }}},
+         },
+         "nodes": {"type": "array", "items": {
+             "type": "object", "additionalProperties": False, "required": ["index"],
+             "properties": {
+                 "index": _INT, "translation": _vector(3), "rotation": _vector(4), "scale": _vector(3),
+                 "instances": {
+                     "type": "array", "minItems": 1,
+                     "description": "Replace this node's single draw with EXT_mesh_gpu_instancing copies, "
+                                    "relative to its transform. ID order is in extras.blinder_instances.ids.",
+                     "items": {"type": "object", "required": ["id", "translation"], "additionalProperties": False,
+                               "properties": {"id": _STRING, "translation": _vector(3),
+                                              "rotation": _vector(4), "scale": _vector(3)}},
+                 },
+             },
+         }},
+         "materials": {"type": "array", "items": {
+             "type": "object", "additionalProperties": False, "required": ["index"],
+             "properties": {
+                 "index": {"type": "integer"}, "baseColorFactor": _vector(4),
+                 "metallicFactor": {"type": "number"}, "roughnessFactor": {"type": "number"},
+                 "emissiveFactor": _vector(3), "doubleSided": _BOOL,
+                 "extensions": gltf_materials.SCHEMA,
+                 "texture_transforms": gltf_materials.TEXTURES,
+                 "style_path": _STRING,
+             },
+         }},
+         "cameras": {"type": "array", "items": gltf_optics.CAMERA},
+         "lights": {"type": "array", "items": gltf_optics.LIGHT},
+        },
+        ("filepath", "output", "expected_sha256"),
+    ),
+    "blinder_project_reference": Operation(
+        "reference_project.project",
+        "Fuse calibrated images into color.png (sRGB) and mapped/observed/unseen masks on one active UV tile. "
+        "Use positive-depth perspective projections with top-left pixels; optional masks are white or alpha "
+        "cutouts. Supply a registered white diffuse pass for every image to divide out diffuse lighting. "
+        "Other renderable meshes occlude. Writes a new directory; does not reassign materials.",
+        {"target": _STRING, "output_dir": _STRING,
+         "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
+         "candidates": {"type": "array", "maxItems": 16,
+                        "description": "Rank possible next views by visible missing texels weighted by "
+                                       "cosine squared. Each resolution is [width,height] in pixels.",
+                        "items": {"type": "object", "additionalProperties": False,
+                                  "required": ["name", "projection", "resolution"],
+                                  "properties": {"name": _STRING, "projection": _VIEW["properties"]["projection"],
+                                                 "resolution": {"type": "array", "items": {**_INT, "minimum": 1},
+                                                                "minItems": 2, "maxItems": 2}}}},
+         "views": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+             "type": "object", "additionalProperties": False, "required": ["image", "projection"],
+             "properties": {**_VIEW["properties"], "image": _STRING, "white_reference": _STRING},
+         }}}, ("target", "views", "output_dir"),
+    ),
+    "blinder_probe_pixels": Operation(
+        "pixel_probe.probe",
+        "Trace top-left image coordinates (pixel centers at half-integers) to the nearest evaluated "
+        "triangle, UV, material, runtime ID and stored recipe pointers. Null for misses. Ignores opacity "
+        "and instances. For orthographic cameras supply the world-space direction into the image.",
+        {"projection": _VIEW["properties"]["projection"], "direction": _vector(3), "targets": _NAMES,
+         "pixels": {"type": "array", "minItems": 1, "maxItems": 256, "items": _vector(2)}},
+        ("projection", "pixels"), read_only=True,
+    ),
+    "blinder_calibrate_camera": Operation(
+        "reconstruct.calibrate",
+        "Fit a pinhole world-to-pixel projection from at least six matching non-coplanar XYZ and "
+        "top-left-origin pixel landmarks. Returns reprojection errors; use undistorted input.",
+        {"world": {"type": "array", "items": _vector(3), "minItems": 6},
+         "pixels": {"type": "array", "items": _vector(2), "minItems": 6}},
+        ("world", "pixels"), read_only=True,
+    ),
+    "blinder_undistort_reference": Operation(
+        "lens.undistort_reference",
+        "Remove supplied Brown-Conrady distortion (k1, k2, p1, p2, k3) from one reference image. "
+        "Intrinsics fx, fy, cx, cy use top-left pixel units with centers at half-integers, matching "
+        "calibrated camera fits. Coefficients are not estimated. Writes a same-size image and a "
+        "conservative validity mask, and returns the ideal pinhole and coverage for board fit, "
+        "profile fit and projection. Color is premultiplied in linear light and written as "
+        "straight-alpha 8-bit sRGB. Categorical masks use nearest samples. HDR float input is rejected.",
+        {"image": _STRING, "output_dir": _STRING, "intrinsics": _INTRINSICS,
+         "distortion": _DISTORTION,
+         "categorical": {
+             **_BOOL,
+             "description": "Nearest-neighbor for label or silhouette masks. Color images stay premultiplied bilinear.",
+         }},
+        ("image", "output_dir", "intrinsics", "distortion"),
+    ),
+    "blinder_detect_board": Operation(
+        "board_detect.detect_board",
+        "Measure a checkerboard in an image from four rough INNER corner hints. Supply [columns,rows] "
+        "of intersections and the side length of one square. Order the hints by board coordinates "
+        "(0,0), (last,0), (last,last), (0,last) consistently across views, not by image orientation. "
+        "Use top-left pixel coordinates with centers at half-integers. Pass the returned view directly "
+        "to blinder_fit_board. Occluded or ambiguous marks are omitted, not interpolated.",
+        {"image": _STRING, "name": _STRING,
+         "grid": {"type": "array", "items": {"type": "integer", "minimum": 3},
+                  "minItems": 2, "maxItems": 2},
+         "square_size": {"type": "number", "exclusiveMinimum": 0},
+         "corners": {"type": "array", "items": _vector(2), "minItems": 4, "maxItems": 4}},
+        ("image", "name", "grid", "square_size", "corners"), read_only=True,
+    ),
+    "blinder_pose_board": Operation(
+        "board_fit.pose_board",
+        "Locate one new view of a flat XY board using a fixed lens. Supply a view from blinder_detect_board "
+        "or 6+ board marks and top-left pixel pairs. Use known intrinsics, or reuse intrinsics and distortion "
+        "from blinder_fit_board. Omit distortion for corrected images. Returns an ideal projection, camera "
+        "pose, rejected indices and errors in the original input pixels. Check warnings for weak orientation "
+        "or radial residuals. If alternate_pose is present, compare both at an off-plane point. "
+        "sigma_px sets the assumed measurement noise, not the inlier cutoff.",
+        {"view": _BOARD_VIEW, "intrinsics": _INTRINSICS, "distortion": _DISTORTION,
+         "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": .5},
+         "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 2}},
+        ("view", "intrinsics"), read_only=True,
+    ),
+    "blinder_fit_board": Operation(
+        "board_fit.fit_board",
+        "Recover camera poses and one shared unknown focal length from a measured flat XY board. "
+        "Provide 6+ matching marks per view, spread across the board; include oblique views. "
+        "By default the marks are undistorted, the lens is centered, and pixels are square. "
+        "Set estimate_distortion to fit one shared Brown-Conrady k1, plus k2 when the radial "
+        "sample is well conditioned. Intrinsics and distortion are then ready for "
+        "blinder_undistort_reference. Tangential terms and k3 stay zero. Returns projections in "
+        "board units, uncertainty and rejected observations. Use with triangulate_landmarks or "
+        "project_silhouette.",
+        {"resolution": {"type": "array", "items": {"type": "integer", "minimum": 1},
+                        "minItems": 2, "maxItems": 2},
+         "views": {"type": "array", "minItems": 2, "maxItems": 16, "items": _BOARD_VIEW},
+         "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 2},
+         "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": .5},
+         "estimate_principal_point": {
+             **_BOOL, "default": False,
+             "description": "With estimate_distortion, solve for the optical center rather than fixing it at "
+                            "the image center. Use three or more varied oblique views of the same lens.",
+         },
+         "estimate_distortion": {
+             **_BOOL,
+             "description": "Opt in to a shared k1 fit, and k2 when that coefficient is identifiable. "
+                            "Default keeps the pinhole model.",
+         }},
+        ("views", "resolution"), read_only=True,
+    ),
+    "blinder_triangulate_landmarks": Operation(
+        "landmarks.triangulate",
+        "Recover named 3D points from matching top-left [x,y] pixel observations. Each calibrated 3x4 "
+        "camera maps XYZ to homogeneous pixels with positive depth. Omit hidden points. Returns inliers, "
+        "reprojection errors, unresolved IDs and uncertainty assuming fixed cameras. Supply a known "
+        "distance between two IDs to estimate meters per scene unit. No scene changes.",
+        {"views": {"type": "array", "minItems": 2, "maxItems": 16, "items": {
+            "type": "object", "additionalProperties": False, "required": ["name", "projection", "pixels"],
+            "properties": {"name": _STRING, "projection": _VIEW["properties"]["projection"],
+                           "pixels": {"type": "object", "additionalProperties": _vector(2)}},
+        }},
+         "sigma_px": {"type": "number", "exclusiveMinimum": 0, "default": 1},
+         "threshold_px": {"type": "number", "exclusiveMinimum": 0, "default": 3},
+         "measurement": {"type": "object", "additionalProperties": False, "required": ["between", "meters"],
+                         "properties": {"between": {**_NAMES, "minItems": 2, "maxItems": 2},
+                                        "meters": {"type": "number", "exclusiveMinimum": 0},
+                                        "sigma_meters": {"type": "number", "minimum": 0}}}},
+        ("views",), read_only=True,
+    ),
+    "blinder_fit_profile": Operation(
+        "profile_fit.fit_profile",
+        "Measure an upright cylinder or truncated cone from 2+ calibrated full-part masks. Use white on "
+        "black or alpha cutouts. Returns editable Scene IR parameters, placement and per-view contour "
+        "errors. Z axis parallel to part, positive camera depth. No scene changes.",
+        {"views": {"type": "array", "minItems": 2, "maxItems": 16, "items": _VIEW},
+         "kind": {"type": "string", "enum": ["cylinder", "cone"], "default": "cone"},
+         "max_error_px": {"type": "number", "exclusiveMinimum": 0, "default": 2}},
+        ("views",), read_only=True,
+    ),
+    "blinder_extract_mask": Operation(
+        "photo_mask.extract_mask",
+        "Threshold a studio photo against a plain backdrop. Select encoded RGB luma, max RGB or alpha. "
+        "Pixels >= threshold are foreground before optional inversion. Dilate then erode with square "
+        "neighborhoods clipped at image edges. Write a new grayscale PNG and report edge contacts.",
+        {"image": _STRING, "output": _STRING, "threshold": {**_UNIT, "default": .19},
+         "channel": {"type": "string", "enum": ["luma", "max", "alpha"], "default": "luma"},
+         "invert": {**_BOOL, "default": False},
+         **{key: {**_INT, "minimum": 0, "maximum": 32, "default": 0} for key in ("dilate_px", "erode_px")}},
+        ("image", "output"),
+    ),
+    "blinder_visual_hull": Operation(
+        "reconstruct.visual_hull",
+        "Create a mesh blockout by intersecting calibrated silhouettes. Each mask is white on black or "
+        "alpha cut out. Supply 3x4 projection matrices mapping world XYZ to homogeneous top-left pixels "
+        "with positive depth. Bounds are [min_xyz, max_xyz]. By default crops truncate geometry. "
+        "For partial or noisy masks set consensus to count support separately from background and "
+        "unseen voxels. Absolute scale is supplied. Surface nets round voxel edges.",
+        {"name": _STRING, "views": {"type": "array", "minItems": 2, "items": _VIEW},
+         "bounds": {"type": "array", "items": _vector(3), "minItems": 2, "maxItems": 2},
+         "resolution": {"type": "integer", "minimum": 8, "maximum": 640, "default": 64,
+                        "description": "Above 160 requires strict upright orthographic blocks; maximum 128M voxels."},
+         "surface": {"type": "string", "enum": ["blocks", "nets"], "default": "blocks"},
+         "consensus": {"type": "object", "additionalProperties": False, "required": ["min_support"],
+                       "description": "2–128 views. Keep centers with at least min_support foreground votes "
+                                      "and at most max_background in-frame contradictions. Cropped views abstain.",
+                       "properties": {"min_support": {**_INT, "minimum": 2, "maximum": 128},
+                                      "max_background": {**_INT, "minimum": 0, "maximum": 126, "default": 0}}}},
+        ("name", "views", "bounds"),
+    ),
+    "blinder_revise_motion": Operation(
+        "scene_ir.revise_motion",
+        "Replace complete existing object transform tracks by name, and/or runtime component maps by "
+        "stable ID. Preserve the channel set and scene range. Preview first, then pass before as "
+        "expected_revision. Reports moving descendants; does not rebuild geometry or materials.",
+        {"tracks": {"type": "object", "additionalProperties": {
+            "type": "object", "additionalProperties": False, "required": ["keyframes"],
+            "properties": {
+                "interpolation": _STRING,
+                "keyframes": {"type": "array", "minItems": 1, "items": {
+                    "type": "object", "additionalProperties": False, "required": ["frame"],
+                    "properties": {"frame": _INT, "location": _vector(3), "scale": _vector(3),
+                                   "rotation": _vector(3), "rotation_degrees": _vector(3)},
+                }},
+            },
+        }},
+         "components": {"type": "object", "additionalProperties": {"type": "object"}},
+         "expected_revision": _STRING, "preview": _BOOL},
+        (),
+    ),
+    "blinder_revise_materials": Operation(
+        "scene_ir.revise_materials",
+        "Replace authored PBR definitions by name without recompiling the model. Use preview=true to get "
+        "affected objects and pass the returned before hash as expected_revision to apply. Use absolute "
+        "texture paths. The hash tracks the authored recipe, not arbitrary Python edits or file contents.",
+        {"materials": {"type": "object", "additionalProperties": {"type": "object"}},
+         "expected_revision": _STRING, "preview": _BOOL},
+        ("materials",),
+    ),
+    "blinder_bundle_recipe": Operation(
+        "recipe_bundle.bundle",
+        "Snapshot a .blinder.json recipe and its external inputs into a new directory: scene.blinder.json, "
+        "resources.json, and content-addressed files under resources/. Preserves runtime IDs, geometry, motion, "
+        "and PBR roles. Relative and absolute images, UDIM tile groups, and an HDRI path are copied and rewritten "
+        "relative to the bundle. Identical bytes are stored once. Imports must be self-contained GLB files. "
+        "Scheduled exports are omitted and reported as a loss. Shader-graph images and other unsupported file "
+        "slots are refused. expected_sha256 is the SHA-256 of the source file bytes. The manifest has no "
+        "machine-local paths. The live scene is unchanged.",
+        {"filepath": _STRING, "output_dir": _STRING, "expected_sha256": _STRING},
+        ("filepath", "output_dir"),
+    ),
+    "blinder_providers": Operation(
+        "providers.catalog", "List host-configured generators, supported tasks, output types and parameter schemas.",
+        {}, (), read_only=True,
+    ),
+    "blinder_submit_job": Operation(
+        "providers.submit", "Run an installed provider independently of the current scene. "
+        "Returns a job ID for status and cancellation. Input files may be sent to an external model.",
+        {"provider": _STRING, "task": _STRING, "parameters": {"type": "object"},
+         "inputs": {"type": "array", "items": _STRING}},
+        ("provider", "task"),
+    ),
+    "blinder_job_status": Operation(
+        "providers.status", "Read a provider job's state and completed artifact paths relative to directory.",
+        {"job_id": _STRING}, ("job_id",), read_only=True,
+    ),
+    "blinder_cancel_job": Operation(
+        "providers.cancel", "Request cancellation of a queued or running job. Poll status until terminal.",
+        {"job_id": _STRING}, ("job_id",),
+    ),
+    "blinder_plan_delivery": Operation(
+        "delivery.plan",
+        "Preflight a package without writing files. Lists animated objects, cameras, lights, morphs, "
+        "disabled features and blocking requirements.",
+        _DELIVERY, ("profile",), read_only=True,
+    ),
+    "blinder_publish_asset": Operation(
+        "delivery.publish",
+        "Export locally to a NEW directory, with strict QA, required feature checks on the written file "
+        "and a SHA-256 manifest. Provide UVs before publishing. No network access.",
+        {**_DELIVERY, "output_dir": _STRING, "qa_preset": _STRING},
+        ("output_dir", "profile"),
+    ),
+    "blinder_verify_delivery": Operation(
+        "delivery_verify.blinder_verify_delivery",
+        "Re-open a published directory after it has been moved. Check the delivery.json SHA-256, "
+        "listed files including external glTF resources, feature counts, named clips, the profile "
+        "filename, and the runtime sidecar scene id and bindings when one was published. Pass budgets "
+        "to recheck equal or stricter glTF limits. Read-only. Does not sign the package or validate an "
+        "entire USD stage. Use trusted inputs; USD resolution is not isolated.",
+        {
+            "output_dir": _STRING,
+            "expected_manifest_sha256": {
+                "type": "string", "minLength": 64,
+                "description": "64 lowercase hex SHA-256 of the raw delivery.json bytes. "
+                               "Same digest publish returns as manifest_sha256. Not stored in the file.",
+            },
+            "budgets": _BUDGETS,
+        },
+        ("output_dir",),
+        read_only=True,
+    ),
+}
+
+METHODS = {operation.method: operation for operation in TOOLS.values()}

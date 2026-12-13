@@ -10,7 +10,7 @@ matrix, ``hide_render`` set, and custom property ``blinder_collision`` set to
 mass, diagonal inertia, and primitive fit. Export writes those onto the file:
 glTF gains ``KHR_implicit_shapes`` and ``KHR_physics_rigid_bodies``, and USD
 gains ``PhysicsCollisionAPI``, ``PhysicsRigidBodyAPI``, and ``PhysicsMassAPI``
-without importing ``pxr.UsdPhysics`` (the release package drops that module).
+without requiring ``pxr.UsdPhysics`` on older installations.
 
 ``coacd`` runs CoACD (MIT) and writes one convex mesh per part, capped by
 ``max_hulls``. The build leaves OpenVDB out, so a non-manifold mesh is an error

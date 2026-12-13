@@ -212,34 +212,6 @@ _UNUSED_SITE_PREFIXES = (
     "charset_normalizer-",
     "OpenEXR",
 )
-# pxr modules with no importer in scripts/modules/blinder. Usd, UsdGeom, and
-# UsdShade only import Tf at Python level; their extensions do not reference
-# these schema modules.
-_PXR_SCHEMA_DROP = frozenset(
-    {
-        "CameraUtil",
-        "ExecIr",
-        "GeomUtil",
-        "Glf",
-        "PxOsd",
-        "UsdAppUtils",
-        "UsdHydra",
-        "UsdImagingGL",
-        "UsdLod",
-        "UsdLux",
-        "UsdMedia",
-        "UsdPhysics",
-        "UsdProc",
-        "UsdProfiles",
-        "UsdRender",
-        "UsdRi",
-        "UsdSemantics",
-        "UsdSkel",
-        "UsdUI",
-        "UsdValidation",
-        "UsdVol",
-    }
-)
 
 
 def _run(cmd: list[str], *, env: dict[str, str] | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -320,7 +292,9 @@ def _bundle_python(
         _drop_static_libpython(py_root)
         prune_unused_python(py_root)
         sitecustomize = existing_py_libs[0] / "sitecustomize.py"
-        if not sitecustomize.exists():
+        # The native install's site hook sets relocatable MaterialX paths for
+        # OpenUSD. A second hook in the stdlib would shadow that module.
+        if not sitecustomize.exists() and not (existing_py_libs[0] / "site-packages/sitecustomize.py").is_file():
             sitecustomize.write_text(
                 "import os, site\n"
                 "_sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site-packages')\n"
@@ -446,7 +420,8 @@ def prune_unused_python(py_root: Path) -> int:
     Returns the number of bytes removed. Bytecode caches and the top-level
     stdlib prune dirs (including ensurepip) go first. Site-packages then lose
     the unused installers, PyOpenColorIO, the OpenImageIO and OpenEXR Python
-    modules, and pxr schema modules the agent never imports.
+    modules. Preserve the OpenUSD schema bindings: plugins and utilities
+    load them transitively (for example, UsdUtils imports UsdUI).
     """
     removed = 0
     lib_root = py_root / "lib"
@@ -473,10 +448,6 @@ def prune_unused_python(py_root: Path) -> int:
         for child in list(site.iterdir()):
             if child.name in _UNUSED_SITE_NAMES or child.name.startswith(_UNUSED_SITE_PREFIXES):
                 removed += _remove_path(child)
-        pxr = site / "pxr"
-        if pxr.is_dir():
-            for name in sorted(_PXR_SCHEMA_DROP):
-                removed += _remove_path(pxr / name)
     if removed:
         print(f"      Dropped {removed} bytes of unused Python payload")
     return removed
@@ -619,32 +590,24 @@ def _dir_size_bytes(path: Path) -> int:
     return total
 
 
-# sitecustomize.py sets MATERIALX_SEARCH_PATH and PXR_MTLX_STDLIB_SEARCH_PATHS
-# to lib/materialx/libraries. USD's plugin and the MaterialX Python wheel each
-# ship another copy of that stdlib. Those two are not opened.
+# OpenUSD uses PXR_MTLX_STDLIB_SEARCH_PATHS from the native site hook.
+# MaterialX's Python helpers also look for libraries beside the bindings.
 _DUPLICATE_MATERIALX_REL = "lib/usd/usdMtlx/resources/libraries"
 
 
 def prune_duplicate_materialx(bundle_dir: Path, resource_dir: str) -> int:
-    """Delete MaterialX stdlib trees other than ``lib/materialx/libraries``."""
-    targets = [bundle_dir / _DUPLICATE_MATERIALX_REL]
-    python_root = bundle_dir / resource_dir / "python"
-    if python_root.is_dir():
-        targets.extend(python_root.glob("lib/python*/site-packages/MaterialX/libraries"))
-    removed = 0
-    for target in targets:
-        if not target.exists():
-            continue
-        removed += _dir_size_bytes(target)
-        if target.is_dir():
-            shutil.rmtree(target)
-        else:
-            target.unlink()
+    """Share one relocatable library tree between USD and the Python bindings."""
     kept = bundle_dir / "lib" / "materialx" / "libraries"
-    if not kept.is_dir():
+    if not (kept / "stdlib/stdlib_defs.mtlx").is_file():
         raise RuntimeError(
             f"refusing to package without the MaterialX stdlib that sitecustomize opens: {kept}"
         )
+    removed = _remove_path(bundle_dir / _DUPLICATE_MATERIALX_REL)
+    python_root = bundle_dir / resource_dir / "python"
+    for module in python_root.glob("lib/python*/site-packages/MaterialX"):
+        target = module / "libraries"
+        removed += _remove_path(target)
+        target.symlink_to(os.path.relpath(kept, module), target_is_directory=True)
     return removed
 
 
@@ -1059,9 +1022,13 @@ def _agent_kit_install_section(included: bool) -> str:
     return """
 ## 4. Blinder Agent Kit
 
-This bundle includes `agent-kit/SKILL.md`, a drop-in skill for Cursor, Claude Code,
-and Codex. It teaches Blinder's declarative `.blinder.json` Scene IR workflow
-(compile, patch, PBR presets, spatial placement, render checks, USD compose, strict export).
+This bundle includes `agent-kit/SKILL.md` for Cursor, Claude Code, and Codex.
+Point the agent at that file after connecting with the compact `--no-python`
+config in section 2. The guide covers typed discovery, optional trusted Python,
+Scene IR revisions, reference measurements and their uncertainty, surface
+production, host-configured providers, verified local delivery, and world path
+budgets. It does not freeze a tool catalog: compact mode reads each operation
+schema from `blinder_discover`.
 
 Starter scenes live in `agent-kit/templates/`:
 
@@ -1069,11 +1036,8 @@ Starter scenes live in `agent-kit/templates/`:
 - `architectural_room.blinder.json` — sunlit gallery alcove (`web_gltf`)
 - `hard_surface_console.blinder.json` — beveled sci-fi control console (`game_realtime`)
 
-Point your agent at `agent-kit/SKILL.md`, then load a template:
-
-```bash
-./blinder --python-expr "import blinder; print(blinder.load_scene_ir('agent-kit/templates/studio_prop.blinder.json')['name'])"
-```
+Load a template with `blinder_load_scene` (discover its arguments first).
+Offline provider examples and the provider protocol are in `agent-kit/providers/`.
 """
 
 
@@ -1111,10 +1075,35 @@ def _write_bundle_docs(
     include_agent_kit: bool = False,
     include_client_sdk: bool = False,
 ) -> None:
+    mcp_args = [
+        "-c",
+        "mcp",
+        "--compact",
+        "--no-python",
+        "--default-timeout",
+        "60",
+        "--max-objects",
+        "5000",
+    ]
+    trusted_python = (
+        "For a trusted agent, remove `--no-python` to allow arbitrary Python in the same process as the scene. "
+        "In compact mode call `blinder_run_python` directly, not through `blinder_invoke`. "
+        "Python can change files and the scene; an exception does not undo those edits. "
+        "This is not a sandbox: use a dedicated workspace and trusted providers. "
+        "BLINDER_NO_PYTHON set to 1, true, yes, or on disables Python even when the flag is omitted."
+    )
+    args_json = json.dumps(mcp_args)
+    claude_flags = " ".join(mcp_args)
+    placeholder = "/ABS/PATH/TO/blinder"
     install_md = f"""# Blinder {version} ({plat_slug}) — Quickstart
 
-This is a self-contained, relocatable headless **Blinder** build with bundled
-Python and shared libraries (no `LD_LIBRARY_PATH` or system Python required).
+This relocatable headless **Blinder** build includes its own Python and
+application libraries. No `LD_LIBRARY_PATH` or system Python is required.
+On minimal Ubuntu systems install the host graphics runtimes first:
+`sudo apt-get install libgl1 libegl1 libx11-6`. No display server is needed.
+For the optional MaterialX `PyMaterialXRenderGlsl` binding on Ubuntu 24.04,
+also install `libopengl0 libxt6t64`. GLSL source generation does not require
+the renderer binding.
 
 ## 1. Verify Installation
 
@@ -1126,7 +1115,14 @@ Python and shared libraries (no `LD_LIBRARY_PATH` or system Python required).
 
 Run `./print-mcp-config.sh` from this folder to print ready-to-paste MCP configs
 with your exact absolute path, or copy one of the snippets below (replacing
-`/ABS/PATH/TO/blinder` with the path to this folder's `blinder` binary):
+`/ABS/PATH/TO/blinder` with the path to this folder's `blinder` binary).
+
+The suggested server is compact and does not expose arbitrary Python.
+`blinder_discover` returns operation names, keyword matches, or the typed
+`inputSchema` for an exact name. `blinder_invoke` takes `operation` and
+`arguments`. Omit `--compact` to advertise the full catalog directly.
+`--default-timeout 60` limits each request to 60 seconds and `--max-objects 5000`
+is a soft object budget. The server default for both is `0`, which disables that limit.
 
 ### Cursor (`.cursor/mcp.json`) / Claude Desktop (`claude_desktop_config.json`)
 
@@ -1134,8 +1130,8 @@ with your exact absolute path, or copy one of the snippets below (replacing
 {{
   "mcpServers": {{
     "blinder": {{
-      "command": "/ABS/PATH/TO/blinder",
-      "args": ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+      "command": "{placeholder}",
+      "args": {args_json}
     }}
   }}
 }}
@@ -1144,16 +1140,18 @@ with your exact absolute path, or copy one of the snippets below (replacing
 ### Claude Code
 
 ```bash
-claude mcp add blinder -- /ABS/PATH/TO/blinder -c mcp --default-timeout 60 --max-objects 5000
+claude mcp add blinder -- {placeholder} {claude_flags}
 ```
 
 ### Codex CLI (`~/.codex/config.toml`)
 
 ```toml
 [mcp_servers.blinder]
-command = "/ABS/PATH/TO/blinder"
-args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+command = "{placeholder}"
+args = {args_json}
 ```
+
+{trusted_python}
 
 ## 3. Run Headless Scripts or Persistent Worker
 
@@ -1176,30 +1174,34 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
     )
     (bundle_dir / "INSTALL.md").write_text(install_md, encoding="utf-8")
 
-    helper_sh = """#!/usr/bin/env sh
+    helper_sh = f"""#!/usr/bin/env sh
 set -eu
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 BIN="$DIR/blinder"
 
 cat <<EOF
 === Cursor (.cursor/mcp.json) / Claude Desktop ===
-{
-  "mcpServers": {
-    "blinder": {
+{{
+  "mcpServers": {{
+    "blinder": {{
       "command": "$BIN",
-      "args": ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
-    }
-  }
-}
+      "args": {args_json}
+    }}
+  }}
+}}
 
 === Claude Code ===
-claude mcp add blinder -- "$BIN" -c mcp --default-timeout 60 --max-objects 5000
+claude mcp add blinder -- "$BIN" {claude_flags}
 
 === Codex CLI (~/.codex/config.toml) ===
 [mcp_servers.blinder]
 command = "$BIN"
-args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+args = {args_json}
 EOF
+cat <<'NOTE'
+
+{trusted_python}
+NOTE
 """
     helper_path = bundle_dir / "print-mcp-config.sh"
     helper_path.write_text(helper_sh, encoding="utf-8")
@@ -1633,7 +1635,11 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
 
     check_code = (
         "import json, os, sys, blinder, numpy, ssl, sqlite3, bz2, lzma, blinder.mcp; "
-        "from pxr import Usd, UsdGeom, UsdShade; "
+        "from pxr import Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade, UsdSkel, UsdUtils, UsdValidation; "
+        "assert callable(UsdUtils.ComputeAllDependencies); "
+        "registry = UsdValidation.ValidationRegistry(); "
+        "assert 'usdGeomValidators:StageMetadataChecker' in "
+        "{m.name for m in registry.GetAllValidatorMetadata() if not m.isSuite}; "
         "norm = float(numpy.linalg.norm([3.0, 4.0])); "
         "assert abs(norm - 5.0) < 1e-6; "
         "c = blinder.create_cube('VerifyBox'); "

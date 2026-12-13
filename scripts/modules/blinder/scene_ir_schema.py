@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from typing import Any
 
@@ -103,6 +104,17 @@ def _validate(instance: Any, schema: dict[str, Any], defs: dict[str, Any], path:
             _fail(path, f"{instance!r} is not one of {schema['enum']}")
     if "type" in schema:
         _check_type(instance, schema["type"], path)
+    if isinstance(instance, (int, float)) and not isinstance(instance, bool):
+        if isinstance(instance, float) and not math.isfinite(instance):
+            _fail(path, "expected a finite number")
+        if "minimum" in schema and instance < schema["minimum"]:
+            _fail(path, f"below minimum {schema['minimum']}")
+        if "maximum" in schema and instance > schema["maximum"]:
+            _fail(path, f"above maximum {schema['maximum']}")
+        if "exclusiveMinimum" in schema and instance <= schema["exclusiveMinimum"]:
+            _fail(path, f"must be greater than {schema['exclusiveMinimum']}")
+        if "exclusiveMaximum" in schema and instance >= schema["exclusiveMaximum"]:
+            _fail(path, f"must be less than {schema['exclusiveMaximum']}")
     if isinstance(instance, str) and "minLength" in schema and len(instance) < int(schema["minLength"]):
         _fail(path, f"shorter than minLength {schema['minLength']}")
 

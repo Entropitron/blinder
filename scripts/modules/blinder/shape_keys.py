@@ -18,6 +18,95 @@ import blinder
 from . import api
 
 
+def validate_targets(spec):
+    """Check references and topology before compilation clears the live scene."""
+    if not spec.get("morph_targets"):
+        return
+    if any(spec.get(k) for k in ("apply_scale", "remesh", "optimize", "geometry_nodes", "modifiers")):
+        raise ValueError(f"{spec['name']}: morph targets require an unmodified mesh")
+    names = {"Basis"}
+    for target in spec["morph_targets"]:
+        name = target["name"]
+        if name in names or not name.strip() or "\0" in name or len(name.encode()) > 63:
+            raise ValueError(f"Invalid, reserved or duplicate morph name: {name!r}")
+        names.add(name)
+        seen = set()
+        for delta in target["deltas"]:
+            vertex = delta["vertex"]
+            if vertex >= len(spec["verts"]) or vertex in seen:
+                raise ValueError(f"{name}: missing or repeated morph vertex {vertex}")
+            seen.add(vertex)
+        frames = [k["frame"] for k in target.get("keyframes", ())]
+        if any(a >= b for a, b in zip(frames, frames[1:])):
+            raise ValueError(f"{name}: morph frames must be strictly increasing")
+        if not frames and "interpolation" in target:
+            raise ValueError(f"{name}: interpolation requires keyframes")
+
+
+def apply_targets(obj, targets):
+    from mathutils import Vector
+    from . import animation
+
+    obj.shape_key_add(name="Basis", from_mix=False)
+    for target in targets:
+        block = obj.shape_key_add(name=target["name"], from_mix=False)
+        for delta in target["deltas"]:
+            block.data[delta["vertex"]].co += Vector(delta["offset"])
+        if "keyframes" not in target:
+            block.value = target.get("value", 0)
+            continue
+        frames = set()
+        for key in target["keyframes"]:
+            block.value = key["value"]
+            block.keyframe_insert("value", frame=key["frame"])
+            frames.add(key["frame"])
+        animation._apply_interpolation(obj.data.shape_keys, frames, {block.path_from_id("value")},
+                                       target.get("interpolation", "LINEAR").upper())
+
+
+def extract_targets(mesh):
+    """Recover live relative shapes, including edits made after compilation."""
+    import numpy as np
+    from . import animation
+
+    keys = mesh.shape_keys
+    anim = keys.animation_data
+    if not keys.use_relative or (anim and (anim.drivers or anim.nla_tracks)):
+        raise ValueError("Scene IR requires relative morph targets with direct weight tracks")
+    curves = animation._action_fcurves(keys)
+    by_path = {curve.data_path: curve for curve in curves}
+    if len(by_path) != len(curves):
+        raise ValueError("Layered morph tracks must be baked before saving")
+    basis = np.empty((len(mesh.vertices), 3), dtype=np.float32)
+    keys.reference_key.data.foreach_get("co", basis.ravel())
+    coords = np.empty_like(basis)
+    targets = []
+    for block in keys.key_blocks[1:]:
+        if block.relative_key != keys.reference_key or block.vertex_group or block.mute:
+            raise ValueError(f"{block.name}: bake masked, muted or chained morphs before saving")
+        block.data.foreach_get("co", coords.ravel())
+        changed = np.flatnonzero(np.any(coords != basis, axis=1))
+        target = {"name": block.name, "deltas": [
+            {"vertex": int(i), "offset": (coords[i] - basis[i]).tolist()} for i in changed
+        ]}
+        curve = by_path.pop(block.path_from_id("value"), None)
+        if curve is None:
+            target["value"] = block.value
+        else:
+            points = curve.keyframe_points
+            modes = {point.interpolation for point in points}
+            if (curve.modifiers or curve.mute or curve.extrapolation != "CONSTANT"
+                    or len(modes) != 1 or not modes <= {"LINEAR", "CONSTANT"}
+                    or any(not point.co.x.is_integer() for point in points)):
+                raise ValueError(f"{block.name}: bake morph motion to linear or constant whole-frame keys")
+            target["interpolation"] = modes.pop()
+            target["keyframes"] = [{"frame": int(p.co.x), "value": p.co.y} for p in points]
+        targets.append(target)
+    if by_path:
+        raise ValueError("Unsupported animation on morph data")
+    return targets
+
+
 def _keys(mesh: blinder.types.Mesh) -> list[dict[str, Any]]:
     block = mesh.shape_keys
     if block is None:

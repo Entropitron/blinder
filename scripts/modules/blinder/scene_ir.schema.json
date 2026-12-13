@@ -9,6 +9,35 @@
     "schema_version": {"const": "1.0"},
     "name": {"type": "string"},
     "units": {"type": "string"},
+    "frame_rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Scene frames per second = fps / fps_base. Defaults to 24 / 1 on replacement. Omit to inherit when appending.",
+      "required": ["fps"],
+      "properties": {
+        "fps": {"type": "integer", "minimum": 1, "maximum": 32767},
+        "fps_base": {"type": "number", "minimum": 0.00001, "maximum": 1000000, "default": 1}
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "description": "Bindings used by blinder_publish_asset. Keep IDs stable; names resolve authored objects. Keys in components are namespaced, e.g. game:socket.",
+      "additionalProperties": false,
+      "required": ["scene", "nodes"],
+      "properties": {
+        "scene": {
+          "type": "object", "required": ["id", "components"], "additionalProperties": false,
+          "properties": {"id": {"type": "string"}, "components": {"type": "object"}}
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "name", "components"], "additionalProperties": false,
+            "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "components": {"type": "object"}}
+          }
+        }
+      }
+    },
     "qa_preset": {"type": "string"},
     "materials": {
       "type": "object",
@@ -147,7 +176,12 @@
         "sheen_image": {"$ref": "#/$defs/udim_image"},
         "transmission_image": {"$ref": "#/$defs/udim_image"},
         "specular_image": {"$ref": "#/$defs/udim_image"},
-        "height_image": {"$ref": "#/$defs/udim_image"}
+        "height_image": {"$ref": "#/$defs/udim_image"},
+        "height_scale": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Metres per height-map unit about midlevel 0.5. When set, the displacement node uses world space. Omit to keep object space and the stock scale of 0.01. Does not enable true displacement."
+        }
       }
     },
     "node_graph": {
@@ -268,6 +302,39 @@
         "sharp_edges": {"type": "array"},
         "verts": {"type": "array"},
         "faces": {"type": "array"},
+        "morph_targets": {
+          "description": "Ordered relative shapes. Sparse offsets are in local mesh units. Use either a static value or an increasing weight track.",
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "deltas"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "deltas": {
+                "type": "array",
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["vertex", "offset"],
+                  "properties": {
+                    "vertex": {"type": "integer", "minimum": 0},
+                    "offset": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}
+                  }
+                }
+              },
+              "value": {"type": "number", "minimum": 0, "maximum": 1},
+              "interpolation": {"enum": ["LINEAR", "CONSTANT"]},
+              "keyframes": {
+                "type": "array", "minItems": 1,
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["frame", "value"],
+                  "properties": {
+                    "frame": {"type": "integer", "minimum": -1048574, "maximum": 1048574},
+                    "value": {"type": "number", "minimum": 0, "maximum": 1}
+                  }
+                }
+              }
+            },
+            "not": {"required": ["value", "keyframes"]}
+          }
+        },
         "modifiers": {
           "type": "array",
           "items": {"$ref": "#/$defs/modifier"}
@@ -278,6 +345,11 @@
         },
         "params": {"type": "object"},
         "location": {"type": "array"},
+        "parent_inverse": {
+          "description": "Optional row-major affine 4x4 bind correction. If omitted, parenting preserves the initial world transform.",
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}
+        },
         "rotation": {"type": "array"},
         "scale": {"type": "array"},
         "uv_project": {"enum": ["smart", "unwrap"]},
@@ -422,6 +494,7 @@
               "anyOf": [
                 {"required": ["material_slots"]},
                 {"required": ["face_materials"]},
+                {"required": ["morph_targets"]},
                 {"required": ["groups"]},
                 {"required": ["sharp_angle_deg"]},
                 {"required": ["sharp_edges"]}

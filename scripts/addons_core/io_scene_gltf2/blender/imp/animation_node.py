@@ -149,7 +149,8 @@ class BlenderNodeAnim():
                 if values[i].dot(values[i - 1]) < 0:
                     values[i] = -values[i]
 
-        fps = (blinder.context.scene.render.fps * blinder.context.scene.render.fps_base)
+        render = blinder.context.scene.render
+        fps = render.fps / render.fps_base
 
         coords = [0] * (2 * len(keys))
         coords[::2] = (key[0] * fps for key in keys)

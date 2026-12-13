@@ -46,9 +46,9 @@ def parse_png_header(raw: bytes) -> tuple[int, int]:
 
 
 class McpClient:
-    def __init__(self, blinder_bin: str) -> None:
+    def __init__(self, blinder_bin: str, *server_options: str) -> None:
         self.proc = subprocess.Popen(
-            [blinder_bin, "-c", "mcp", "--default-timeout", "60", "--max-objects", "2000"],
+            [blinder_bin, "-c", "mcp", "--default-timeout", "60", "--max-objects", "2000", *server_options],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

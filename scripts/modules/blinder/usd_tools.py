@@ -124,6 +124,10 @@ def inspect_usd_stage(filepath: str, *, max_prims: int = 500) -> dict[str, Any]:
         "up_axis": up_axis,
         "meters_per_unit": meters_per_unit,
         "default_prim": default_prim_name,
+        "time_codes_per_second": stage.GetTimeCodesPerSecond(),
+        "frames_per_second": stage.GetFramesPerSecond(),
+        "start_time_code": stage.GetStartTimeCode(),
+        "end_time_code": stage.GetEndTimeCode(),
         "sublayers": sublayers,
         "prim_count": total_prims,
         "mesh_count": mesh_count,
@@ -132,6 +136,45 @@ def inspect_usd_stage(filepath: str, *, max_prims: int = 500) -> dict[str, Any]:
         "truncated": total_prims > max_prims,
         "prims": prims_out,
     }
+
+
+def _composed_clocks(refs: list[str], directory: str) -> dict[str, float]:
+    """Root-only stage opinions are not inherited from sublayers."""
+    if not is_usd_python_available():
+        return {}
+    from pxr import Sdf
+
+    clock = {}
+    intervals = []
+    for ref in refs:
+        path = os.path.normpath(os.path.join(directory, ref))
+        if not os.path.isfile(path):
+            continue  # Keep unresolved references in the composition.
+        layer = Sdf.Layer.FindOrOpen(path)
+        if layer is None:
+            continue
+        # The strongest authored clock wins as a pair. Sdf resolves an
+        # absent timeCodesPerSecond from framesPerSecond, then 24.
+        if not clock:
+            if layer.HasTimeCodesPerSecond():
+                clock["timeCodesPerSecond"] = layer.timeCodesPerSecond
+            if layer.HasFramesPerSecond():
+                clock["framesPerSecond"] = layer.framesPerSecond
+        rate = layer.timeCodesPerSecond
+        if not math.isfinite(rate) or rate <= 0:
+            raise ValueError(f"Invalid USD timeCodesPerSecond on {ref!r}")
+        intervals.append((rate, layer.startTimeCode if layer.HasStartTimeCode() else None,
+                          layer.endTimeCode if layer.HasEndTimeCode() else None))
+    stage_rate = clock.get("timeCodesPerSecond", clock.get("framesPerSecond", 24.0))
+    starts = [a * (stage_rate / rate) for rate, a, _ in intervals if a is not None]
+    ends = [b * (stage_rate / rate) for rate, _, b in intervals if b is not None]
+    if starts:
+        clock["startTimeCode"] = min(starts)
+    if ends:
+        clock["endTimeCode"] = max(ends)
+    if not all(map(math.isfinite, clock.values())) or clock.get("framesPerSecond", 24) <= 0:
+        raise ValueError("Invalid USD composition timing")
+    return clock
 
 
 def compose_usd_layers(
@@ -170,11 +213,18 @@ def compose_usd_layers(
 
     resolved_refs: list[str] = []
     for layer in sublayers:
-        resolved_refs.append(_resolve_usd_ref(layer, out_dir, relative_paths))
+        ref = _resolve_usd_ref(layer, out_dir, relative_paths)
+        source = os.path.join(out_dir, ref)
+        if os.path.realpath(source) == os.path.realpath(abs_out) or (
+                os.path.exists(abs_out) and os.path.exists(source) and os.path.samefile(source, abs_out)):
+            raise ValueError("Composition output must not replace a source sublayer")
+        resolved_refs.append(ref)
 
+    clock = _composed_clocks(resolved_refs, out_dir)
     lines = ["#usda 1.0", "("]
     if default_prim:
         lines.append(f"    defaultPrim = {_usd_quote(default_prim)}")
+    lines.extend(f"    {key} = {value!r}" for key, value in clock.items())
     lines.append(f"    metersPerUnit = {float(meters_per_unit):g}")
     lines.append("    subLayers = [")
     for idx, ref in enumerate(resolved_refs):
@@ -205,6 +255,10 @@ def compose_usd_layers(
         "meters_per_unit": float(meters_per_unit),
         "default_prim": default_prim,
         "sublayers": resolved_refs,
+        "time_codes_per_second": clock.get("timeCodesPerSecond"),
+        "frames_per_second": clock.get("framesPerSecond"),
+        "start_time_code": clock.get("startTimeCode"),
+        "end_time_code": clock.get("endTimeCode"),
         "pxr_validated": validated_prims is not None,
         "prim_count": validated_prims,
     }

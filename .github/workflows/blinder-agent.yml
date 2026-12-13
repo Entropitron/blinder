@@ -27,6 +27,8 @@ jobs:
     name: Linux x64 (blinder_agent_full)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      packaged: ${{ steps.package.outcome == 'success' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -70,7 +72,8 @@ jobs:
             echo "::add-mask::${basic_auth}"
             git -c "http.extraheader=AUTHORIZATION: basic ${basic_auth}" \
               fetch --filter=blob:none --no-tags --depth=1 origin "${{ github.base_ref }}"
-            if git diff --name-only FETCH_HEAD HEAD -- build_files/blinder | grep -q .; then
+            if ! git diff --quiet FETCH_HEAD HEAD -- build_files/blinder scripts/blinder_agent_kit \
+              tests/blinder/verify_install.py .github/workflows/blinder-clean-host.yml; then
               pkg=true
             fi
           fi
@@ -554,75 +557,105 @@ jobs:
           git lfs pull --include="tests/scenes/**"
           git config --local --unset-all http.extraheader
 
+      - name: Install independent glTF and OpenUSD consumers
+        run: |
+          npm ci --prefix tests/blinder/consumers --ignore-scripts
+          python3 -m venv --without-pip "$RUNNER_TEMP/usd-reader"
+          python3 -m pip --python "$RUNNER_TEMP/usd-reader" install --only-binary=:all: usd-core==26.11
+
+      - name: Install pinned Godot 4.8 for playback
+        run: |
+          set -euo pipefail
+          # Official godotengine/godot 4.8-stable Linux x86_64 editor. SHA256 is
+          # the GitHub release asset digest. The binary stays in RUNNER_TEMP.
+          missing=()
+          for package in unzip xvfb xauth libgl1 libgl1-mesa-dri libx11-6 libxcursor1 libxinerama1 libxext6 libxrandr2 libxi6 libxrender1 libxkbcommon0 libfontconfig1 libasound2t64 libpulse0; do
+            dpkg -s "$package" >/dev/null 2>&1 || missing+=("$package")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            sudo apt-get update
+            sudo apt-get install -y -o Acquire::Retries=5 --fix-missing "${missing[@]}"
+          fi
+          archive="$RUNNER_TEMP/Godot_v4.8-stable_linux.x86_64.zip"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o "$archive" \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $archive" | sha256sum -c -
+          rm -rf "$RUNNER_TEMP/godot"
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot"
+          godot="$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          chmod +x "$godot"
+          cat > "$RUNNER_TEMP/godot-playback" <<EOF
+          #!/bin/bash
+          exec env LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a ${godot@Q} "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/godot-playback"
+          "$RUNNER_TEMP/godot-playback" --headless --version | grep -q '^4.8.stable.official.6b1d9928d'
+
       - name: Run Blinder test suites in parallel
         run: |
-          python3 tests/blinder/run_suite.py --jobs 4 \
+          python3 tests/blinder/run_suite.py --jobs 4 --include-all \
             --blinder "$PWD/install_agent/blinder" \
-            tests/blinder/package_release_test.py \
-            tests/blinder/smoke_test.py \
-            tests/blinder/pipeline_lock_test.py \
-            tests/blinder/worker_test.py \
-            tests/blinder/phase3_test.py \
-            tests/blinder/phase4_test.py \
-            tests/blinder/textures_test.py \
-            tests/blinder/phase5_test.py \
-            tests/blinder/mcp_test.py \
-            tests/blinder/cli_client_test.py \
-            tests/blinder/report_test.py \
-            tests/blinder/agent_eyes_test.py \
-            tests/blinder/nodes_test.py \
-            tests/blinder/scene_ir_test.py \
-            tests/blinder/generators_test.py \
-            tests/blinder/optimize_test.py \
-            tests/blinder/uv_hygiene_test.py \
-            tests/blinder/uv_layout_test.py \
-            tests/blinder/render_lookat_test.py \
-            tests/blinder/wrap_surface_test.py \
-            tests/blinder/svg_import_test.py \
-            tests/blinder/sample_paint_test.py \
-            tests/blinder/udim_test.py \
-            tests/blinder/usd_anim_test.py \
-            tests/blinder/lighting_test.py \
-            tests/blinder/rigging_test.py \
-            tests/blinder/boolean_test.py \
-            tests/blinder/direct3d_import_test.py \
-            tests/blinder/field_fixes_test.py \
-            tests/blinder/benchmark_suite.py \
-            tests/blinder/agent_e2e_test.py \
-            tests/blinder/usd_stack_test.py:--require-full \
-            tests/blinder/cc0_scenes_test.py \
-            tests/blinder/texture_pixels_test.py \
-            tests/blinder/shader_nodes_test.py \
-            tests/blinder/scene_ir_mesh_test.py \
-            tests/blinder/set_normals_test.py \
-            tests/blinder/pbr_maps_test.py \
-            tests/blinder/make_texture_test.py \
-            tests/blinder/texture_lightmap_test.py \
-            tests/blinder/edit_mesh_test.py \
-            tests/blinder/collision_bake_test.py \
-            tests/blinder/quadriflow_test.py \
-            tests/blinder/hair_groom_test.py \
-            tests/blinder/coacd_test.py \
-            tests/blinder/fracture_test.py \
-            tests/blinder/cloth_drape_test.py \
-            tests/blinder/rigidbody_bake_test.py \
-            tests/blinder/voxel_remesh_test.py \
-            tests/blinder/render_errors_test.py \
-            tests/blinder/ktx2_test.py \
-            tests/blinder/compositor_stills_test.py \
-            tests/blinder/reference_test.py \
-            tests/blinder/correctness_test.py \
-            tests/blinder/curves_test.py \
-            tests/blinder/gn_workflow_test.py \
-            tests/blinder/scene_ir_schema_test.py \
-            tests/blinder/softbox_view_test.py \
-            tests/blinder/gpu_kernels_test.py
+            --evidence-out "$RUNNER_TEMP/interchange-evidence.json" \
+            "tests/blinder/delivery_test.py:--consumers --godot $RUNNER_TEMP/godot-playback --render" \
+            tests/blinder/gltf_core_test.py:--consumers \
+            tests/blinder/gltf_animation_test.py:--consumers \
+            tests/blinder/gltf_materials_test.py:--consumers \
+            tests/blinder/gltf_texture_transform_test.py:--consumers \
+            tests/blinder/gltf_variants_test.py:--consumers \
+            tests/blinder/gltf_optics_test.py:--consumers \
+            tests/blinder/meshopt_test.py:--consumers \
+            "tests/blinder/drafting_lamp_test.py:--consumers --godot $RUNNER_TEMP/godot-playback --render" \
+            "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/courier_test.py:--roll --consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/courier_coat_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/courier_style_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/sable_mobile_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/gait_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/quadruped_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/pose_lod_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/reference_lamp_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/reference_project_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/scan_delivery_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/sonde_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/style_bake_test.py:--consumers \
+            "tests/blinder/morph_clips_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/world_playback_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback --render" \
+            "tests/blinder/world_hlod_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/world_lod_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/street_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/bookshop_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/street_actor_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/traffic_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/impostor_godot_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/usd_author_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_curves_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_finish_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_subset_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/leather_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/stage_validation_test.py:--require-registry --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/usd_stack_test.py:--require-full
+
+      - name: Report fixture-level interchange evidence
+        if: always()
+        run: |
+          evidence="$RUNNER_TEMP/interchange-evidence.json"
+          if test -f "$evidence"; then
+            {
+              echo '<details><summary>Interchange checks (empty entries are unverified)</summary>'
+              echo
+              echo '```json'
+              python3 -m json.tool "$evidence"
+              echo '```'
+              echo '</details>'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Run Blinder performance profile
         run: |
           python3 tests/blinder/perf_profile.py "$PWD/install_agent/blinder"
 
       - name: Verify self-contained relocatable release packaging
+        id: package
         if: github.event_name != 'pull_request' || steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true'
         run: |
           set -euo pipefail
@@ -650,6 +683,10 @@ jobs:
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
           reloc=/tmp/verify-reloc/blinder-0.3.0-linux-x64
+          if find "$reloc" -name 'Godot_v*' | grep -q .; then
+            echo "Godot runtime was packaged" >&2
+            exit 1
+          fi
           test ! -e "$reloc/resources/datafiles/fonts/Noto Sans CJK Regular.woff2"
           test -f "$reloc/resources/datafiles/fonts/Inter.woff2"
           test ! -e "$reloc/resources/datafiles/studiolights"
@@ -663,7 +700,8 @@ jobs:
           test ! -e "$py/site-packages/requests"
           test ! -e "$py/site-packages/PyOpenColorIO"
           test ! -e "$py/site-packages/OpenImageIO"
-          test ! -e "$py/site-packages/pxr/UsdPhysics"
+          test -d "$py/site-packages/pxr/UsdPhysics"
+          test -d "$py/site-packages/pxr/UsdUI"
           test -d "$py/site-packages/numpy"
           test -d "$py/site-packages/pxr/Usd"
           test -d "$py/site-packages/pxr/UsdGeom"
@@ -686,7 +724,8 @@ jobs:
           python3 -c 'import json; from pathlib import Path; report=json.loads(Path("dist/size-report.json").read_text(encoding="utf-8")); size=int(report["tarball_bytes"]); print(f"blinder_tarball_bytes={size}"); print(f"blinder_tarball_mib={size / (1024 * 1024):.1f}")'
           test -d "$reloc/lib/materialx/libraries"
           test ! -e "$reloc/lib/usd/usdMtlx/resources/libraries"
-          test ! -e "$reloc/resources/python/lib/python3.13/site-packages/MaterialX/libraries"
+          test -L "$py/site-packages/MaterialX/libraries"
+          test "$py/site-packages/MaterialX/libraries" -ef "$reloc/lib/materialx/libraries"
           if find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) | grep -q .; then
             echo "unused Python payload was packaged" >&2
             find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) >&2
@@ -703,3 +742,22 @@ jobs:
             /tmp/verify-reloc/blinder-0.3.0-linux-x64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/usd_stack_test.py --require-full \
             /tmp/verify-reloc/blinder-0.3.0-linux-x64/blinder
+
+      - name: Transfer candidate to clean runner
+        if: steps.package.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blinder-linux-x64-check
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  clean-host:
+    needs: linux-x64-agent
+    if: needs.linux-x64-agent.outputs.packaged == 'true'
+    uses: ./.github/workflows/blinder-clean-host.yml
+    with:
+      artifact: blinder-linux-x64-check

@@ -106,7 +106,7 @@ def __convert_keyframes(armature_uuid, bone_name, channel, keyframes, action_nam
     ) and action_name in export_settings['slide'][armature_uuid].keys():
         for k in keyframes:
             k.frame += -export_settings['slide'][armature_uuid][action_name]
-            k.seconds = k.frame / (blinder.context.scene.render.fps * blinder.context.scene.render.fps_base)
+            k.seconds = k.frame / k.fps
 
     times = [k.seconds for k in keyframes]
 
@@ -174,7 +174,8 @@ def __convert_keyframes(armature_uuid, bone_name, channel, keyframes, action_nam
     transform = correction_matrix_local
 
     values = []
-    fps = (blinder.context.scene.render.fps * blinder.context.scene.render.fps_base)
+    render = blinder.context.scene.render
+    fps = render.fps / render.fps_base
     for keyframe in keyframes:
         # Transform the data and build gltf control points
         value = gltf2_blender_math.transform(keyframe.value, target_datapath, transform, False)

@@ -1,0 +1,915 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Blinder 1.0 acceptance criteria
+
+These are **open gates**, not claims of certification. Test the installed
+release candidate in clean processes, without a source path override. Keep
+the recipe, external input hashes, loader and device versions, measurements
+and failures with each run. A passed fixture covers only its exercised path.
+
+## 1. Articulated asset
+
+Start with [the lamp](fixtures/task_lamp.blinder.json) and
+[delivery_test.py](delivery_test.py). Reopen all package types independently.
+Check hashes, missing dependencies, runtime IDs, switch timing, collider,
+material channels and color spaces. Exercise two independently selectable
+clips. Require 42 cm height and socket and pivot positions within 1 mm;
+joint angle within 0.5°. Introduce a broken pivot, missing motion and an
+incorrect texture transfer function, and require each failure to be detected.
+
+Development evidence: `delivery_test.py --consumers` loads the 42 cm GLBs
+and separate glTF with Three.js, checks the switch payload, collider, pose,
+angle and socket, and exercises missing-clip and 2 mm pivot faults.
+`surfaces_test.py` checks six texture
+connections in a reopened USDZ, GLB image bytes and ORM bindings, rollback
+after a missing texture, and preflight refusal of a normal map marked sRGB.
+`delivery_test.py --godot /path/to/godot` advances the imported GLB and
+toggles a socket light from the embedded switch at step 12 of 24. It
+checks that a seek, a repeated sample and a loop that misses the switch
+leave the light alone. Separate clock tests exercise the half-second cue
+and loop boundary at 24, 30, 60 and 120 fps.
+
+With `--render`, Godot 4.8 Compatibility on llvmpipe measured the central
+128 × 128 pixels of a fixed matte card. Mean linear luminance was zero
+at step 11, 0.10456 at the step-12 switch and zero with the light forced
+off at the same pose. Peak linear channel value was 0.12214. The test
+hides the lamp meshes and disables shadows and inverse-distance falloff
+to isolate the cue. It does not measure a physical bulb or shade.
+
+## 2. Revisions and provider independence
+
+Run [providers_test.py](providers_test.py) and [surfaces_test.py](surfaces_test.py).
+Verify that a changed finish rebuilds only dependent outputs, that stale or
+failed jobs cannot replace an accepted asset and that replay after restart
+preserves identities. Repeat with independent mesh, material and motion
+providers. Verify a Python-disabled agent workflow, bounded cancellation,
+cache invalidation, artifact provenance and rebuilds on a clean host.
+
+`providers_test.py` covers separate offline executables, a relocated cache,
+an empty cache on the same machine and an MCP server with arbitrary Python
+disabled. `drafting_lamp_test.py` interrupts a multi-track revision and checks
+that the old pose, actions, mesh, material and metadata survive. Both tests
+accept `--installed` to use the kit alongside the executable.
+
+`handoff_test.py` uses three compact MCP processes with arbitrary Python
+disabled. The first revises the lamp enamel and packages its editable
+recipe. After removing the source directory, the second checks the moved
+inputs, rebuilds the GLB and compares the binary payload and JSON (except
+for image names). The third checks the moved runtime package against the
+publication receipt, budget and expected components. `delivery_verify_test.py`
+also checks receipts for GLB, separate glTF, game GLB, USDC, USDA and
+USDZ. Checksums establish integrity relative to the saved receipt, not
+authorship or safe execution of untrusted content.
+
+The build and release workflows send the archive and checksum to a separate
+Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
+checks the digest, unpacks to a path with spaces and runs 33 suites outside
+the checkout with fresh home and stripped environment. Publication depends
+on this job. Run locally with Python 3.12 or newer:
+`python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
+The checksum must sit beside the archive. The installed tests require
+native displacement export, glTF UV edits and USD subset binding without
+installing any third-party Python packages on the host.
+
+`usd_stack_test.py --require-full` checks the source of shader definitions.
+Before the packaging fix, Python found zero standard nodes and OpenUSD
+silently used a library in the build tree. The relocated Linux build
+loaded 54 MaterialX files with 802 node definitions. It generated vertex
+and pixel GLSL for Standard Surface using the default search path, and
+OpenUSD resolved the same surface inside the package. Forcing an outside
+library path failed the check. In a separate run, `glslangValidator -l`
+15.1.0 accepted and linked the generated vertex and fragment sources
+(728 and 76,553 bytes). This does not measure GPU rendering. Omitting
+the USD shader plugins broke Sonde export even though all 28 validators
+loaded.
+
+Local Linux x64 development build: native sources at `8edf82b3`, runtime
+at `6c53a7e6`, packager at `f598d48e`. The 215,971,024-byte archive
+(`de0a284028241a40e884a9ded57097a6960f12e0af35d5b75dd7965f15a1c730`,
+SHA-256) passed all 32 workflows with only the test drivers and fixtures
+checked out. This is a local packaging result, not an independent
+clean-host run or a published release.
+
+With the same native build and the moving actor kit at `7edbc8a6`, all
+143 local integration invocations and 33 isolated workflows passed.
+After correcting Pipit's rear panel at `f567fa90`, the 215,985,037-byte
+archive (`bc153cd17b9076fe38964068d0254fdf5c8441118229706a4805cdeecca7fc32`,
+SHA-256) reported 116 MCP tools and passed all 33 isolated workflows
+again. Rebuilding from the relocated kit matched the corrected van GLB
+and actor manifest byte for byte. The isolated traffic workflow compiles
+the layer without external readers.
+
+## 3. Reference and realtime fidelity
+
+Begin with [reconstruct_test.py](reconstruct_test.py). Hold back a camera
+view, fit the other observations, and evaluate without aligning the holdout.
+Target silhouette IoU ≥ 0.95 and median landmark error ≤ 2 px at 1024 px
+for calibrated synthetic inputs. Include a worn machine with curved panels,
+repeated fasteners, glass and trim. Record unobserved regions and scale
+uncertainty. Test material swatches, UV seams, normal direction and grazing
+highlights under three lighting setups.
+
+`sonde_test.py` fits a known instrument design to eight fastener centers
+measured from four synthetic images, with a 363 mm baseline. The largest
+chassis dimension error was 0.041 mm. The fifth view had 0.99957 desktop
+and 0.99952 mobile silhouette IoU (unfitted control: 0.89189), with all
+four visible fasteners within 0.168 px. The camera matrices and alignment
+were supplied. The fitting error in this run is not a bound on accuracy
+from photos. `landmarks_test.py` exercises ambiguous matches, missing
+observations, scale uncertainty and near-parallel rays.
+
+`reference_lamp_test.py --consumers` uses three segmented Cycles renders
+and a measured flat target, withholding camera poses and focal length.
+`blinder_fit_board` recovered 1394.56 px (truth 1393.78 px), with 0.194 px
+RMS reprojection error. `blinder_fit_profile` recovered cylinder and frustum
+dimensions within 0.45 mm. Fourth-view silhouette IoU improved from 0.735
+to 0.99379 without registration, with 1 px median extrema error. Three.js
+measured 0.111 mm maximum socket error in 25 GLB poses. Part classes, the
+hinge and socket placement rules and motion were supplied, not inferred.
+Occlusion can leave large local contour residuals even at high overall IoU.
+
+The same reconstruction was projected again without supplying the fourth
+camera's pose. `blinder_pose_board` kept the three-view lens fixed and fit
+only the registration marks in a fourth capture. Mark RMS was 0.062 px.
+The lamp silhouette scored 0.99395 IoU with 1 px median extrema error
+against a separate render at that pose with the marks hidden. Neither
+the fourth lamp silhouette nor its extrinsics were used to fit the pose.
+
+`reference_project_test.py --godot <godot>` separates a UV chart's
+footprint from its observed half. Compositing keeps the authored fallback
+on the unseen half. On a uniform 16-texel chart in a 32 × 32 GLB texture,
+Godot 4.8 Compatibility on llvmpipe measured a center-to-edge red channel
+drop of 112/255 at 128 pixels wide and 95/255 at 7.25 pixels wide.
+With four texels of padding, both drops were zero. The test uses unlit
+shading and Godot-generated mipmaps on both imports. It checks one edge
+sample at each scale, not arbitrary packing, anisotropy or a full mip chain.
+
+`board_fit_test.py` checks noisy marks, conflicting lenses, degenerate
+front-on views, and folded warps. With four synthetic cameras it recovered
+1100.48 px, k1 −0.21870 and k2 0.12145 (truth 1100, −0.22 and 0.12).
+Maximum withheld error was 0.537 px. A narrower sample kept k2 fixed.
+
+Optional real-photo replay:
+`python3 tests/blinder/board_photos.py <binary> <opencv-4.10.0/samples/data>`.
+With four inner-corner hints per image, rounded to eight pixels from an
+external detector, Blinder measured all 378 intersections in nine named
+photographs. The pinhole fit rejected `left06`; the radial fit retained
+all nine. Refitting **both** on the common eight views, RMS error on 64
+withheld corners decreased from 1.081 to 0.228 px. Remeasuring those marks
+in corrected photos gave 0.235 px against the ideal projections. The
+orientation hints were not scored. The checkerboard has unknown physical
+size. This measures alignment in the same views, not physical scale.
+
+The replay also leaves each photo out of lens calibration in turn.
+For each of the nine trials, it fits the lens to eight frames and locates
+the ninth with `blinder_pose_board` using 34 marks. Across the other 72
+marks (eight per held-out frame), estimating the optical center reduced
+RMS error from 0.236 to 0.173 px; the largest error was 0.410 px. These
+frames use the same lens. No arbitrary object or camera type is inferred.
+
+### Photographed objects
+
+Run `python3 -S tests/blinder/ring_photos.py <binary> <directory> --output <new-directory>`
+on **each** extracted `dinoRing` and `templeRing` folder from the
+[Middlebury multi-view benchmark](https://vision.middlebury.edu/mview/data/).
+The script fetches nothing. The tested archive SHA-256 values were
+`a7aab0d3ab59c774490532ed148ab00a03936d7215ba36ced7a28ca222cc5499`
+and `5f871fe96d25f510eac026c66c3a4c38229326260986e9926cba8a64e88c8359`.
+Only the respective ring's images, cameras, bounds and (for DinoRing)
+recommended silhouette list are used. No laser scan is available.
+
+Hold back frames 3, 9, 15, 21, 27, 33, 39 and 45 on each ring. Threshold
+the other 35 or 39 photographs at 0.19 encoded luma and close gaps with
+7 px dilation followed by 7 px erosion. Compare strict intersection with
+at least 80% foreground support and at most one background vote. Use the
+same 160-cell longest axis, surface nets, one-cell voxel remesh and
+8,000-triangle reduction for both. Keep the largest connected component,
+unwrap and assign a preview finish. Reopen each GLB through Python-disabled
+MCP and score at 640 × 480 without alignment or closing the test masks.
+
+- DinoRing: mean silhouette IoU 0.9283 → 0.9355, mean contour distance
+  7.49 → 7.51 px. The consensus asset had 7,930 triangles. Independent
+  thresholding and sliding-window filters agreed on every pixel of all 43 masks.
+- TempleRing: mean IoU 0.9070 → 0.9088, mean contour distance 7.11 → 7.54 px.
+  The consensus asset had 8,000 triangles. Both consensus meshes were
+  watertight before export and passed asset QA. The strict controls had
+  overlapping UV warnings (41 and 11 faces respectively).
+
+The four exported meshes have split render vertices. Checking edge
+incidence on the raw index buffer counts seams as holes. After matching
+exact positions (no tolerance), each directed edge had exactly one reverse
+on all four GLBs. DinoRing consensus had 9,833 render vertices for 3,939
+positions; TempleRing had 8,550 for 3,994. A second triangle rasterizer
+reproduced both DinoRing means from the original photographs and exported
+buffers. Khronos glTF Validator reported no errors or warnings on all
+four GLBs; the UV set is unused by the preview material.
+
+Add `--paint` to transfer appearance from 16 evenly selected training views
+per consensus mesh. The projection uses the original threshold masks, not
+the closed carving masks. A 512² atlas with a `2/512` Smart UV margin
+instead of 0.02 reduced surface area on triangles with no texel centers
+from 24.30% to 0.32% on DinoRing and from 8.53% to 0.16% on TempleRing.
+This measures UV sampling, not visibility. Photos covered 71.02% and 80.08%
+of mapped texels respectively. Unobserved regions use 18% linear gray;
+two pixels of padding extend the final color into gutters. Both GLBs
+embedded the exact output PNG, validated without errors or warnings and
+retained the silhouette scores. The photographs include lighting; this
+does not estimate intrinsic reflectance or unseen finishes.
+
+With NumPy and Pillow installed, run `python3 tests/blinder/consumers/ring_appearance.py
+<capture-directory> <painted-output-directory>`. It reads the embedded
+GLB texture, projects the mesh with a perspective-correct depth buffer
+and samples level zero bilinearly in linear light. It compares unlit sRGB
+against each held-out photo where the mesh covers the mask interior
+(4 px erosion). The control is the best constant RGB for **each test
+view**, the per-channel median on those same pixels. Averaging the eight
+views equally, mean absolute error on the 0–255 scale was 11.93 versus
+28.52 for DinoRing and 12.93 versus 27.69 for TempleRing. The projected
+mesh covered 99.28% and 99.92% of the respective eroded interiors.
+This excludes most contour errors; score the full silhouettes separately.
+
+Both mean silhouette IoUs are below the synthetic 0.95 target; neither contour improved.
+Shadows, backdrop and hidden concavities limit the comparison. With definite
+foreground at 0.26 and possible foreground at 0.12, the mean conditional IoU
+bounds were 0.8583–0.9602 and 0.7596–0.9578 for the two consensus assets.
+These are extrema over possible pixel labels, **not** confidence intervals
+or alternate passing scores. `mask_bounds_test.py` enumerates the 16 labelings
+of four ambiguous pixels. `hull_consensus_test.py` checks coverage, conflicting
+masks, behind-camera cells, reversed input order and rounded geometry.
+
+### Independent pose checks
+
+`board_withheld.py <binary> <photo_dir>` repeats the held-frame check with
+OpenCV detections. OpenCV 5.1.0 and NumPy are optional host dependencies
+for this comparison only. On identical inputs, the poses from Blinder and
+`solvePnP` put all 144 projected points within 0.001 px of each other
+using `projectPoints`. Agreement between solvers is not ground truth.
+`board_pose_test.py` checks separate known off-plane points, skew, unequal
+focal lengths, tangential distortion, a 180° rotation and gross outliers.
+Two tilts of a distant board pass the same inlier test but predict a
+point above it over four pixels apart. The ambiguity warning disappears
+in the closer control. The alternate fit starts from a reflected tilt;
+it must differ by at least 5° and add at most nine times the larger of
+the assumed and fitted per-coordinate noise variance to the squared error.
+This is a warning heuristic, not an exhaustive search or confidence bound.
+It also checks warnings for systematic radial error, weak orientation
+and low consensus. Pose uncertainties assume exact board and intrinsics.
+
+`lens_test.py` exercises supplied Brown-Conrady coefficients, skew,
+identity, categorical masks, alpha edges and folded warps. The color
+fixture agrees with premultiplied linear filtering within one byte level.
+A separate exact-rational check matched the mapped coordinates at 289
+points with binary-exact input values. This is a test of a known lens
+model, not recovery of lens parameters from photos.
+
+`reference_project_test.py` projects a covered board onto a 32 × 32 atlas.
+The first view leaves 64 texels unobserved; the second sees behind the
+occluder. Tests check perspective angle weighting, linear-light fusion,
+UV orientation, invalid charts, back faces, masks and the actual embedded
+PNG bytes in GLB and USDZ. Dividing two different exposures by registered
+white passes gives sRGB values 137 and 138. This does not infer lighting
+or intrinsic material properties from an arbitrary reference.
+
+The lamp test also wraps a landscape around the shade. Three unlit
+captures and the fitted cameras covered 76.81% of mapped texels. Blinder
+ranked 12 possible new poses before the follow-up image existed. The
+120° view added the predicted 3,680 texels, raising coverage to 78.44%.
+The underside and a patch hidden by the post use an explicit dark blue
+fallback. Mean absolute linear RGB error on the separate held-out view
+fell from 0.01757 to 0.00961, normalized by foreground area. This is an
+unlit Cycles comparison. Khronos Validator checked the additional GLB;
+the test also compares the shade's embedded base-color PNG byte for byte.
+
+With `--godot <godot>`, Godot 4.8 Compatibility imported the painted
+shade as a per-pixel material with roughness 0.42. All 512 × 512 decoded
+RGB values matched the original texture. The test checks the shade and
+socket at 0°, 30° and 60°. For the image comparison only, it isolates
+the shade and disables lighting. Against the unlit Cycles reconstruction
+the first pose had 0.99437 silhouette IoU and 0.00389 mean absolute linear
+RGB error on overlapping pixels (mirrored control: 0.09692). This checks
+UV orientation and color transfer, not PBR lighting equivalence.
+
+Godot 4.8 OpenGL compatibility on Mesa llvmpipe rendered the native GLB's
+transmissive pane opaque. The explicitly alpha-blended variant preserved
+the visible trace across 15 light and camera positions. At 640 × 512, the
+worst mean absolute linear RGB difference between tiers, normalized by
+foreground area, was 0.002953 (rounded up). Both drew 17 times; triangles fell from
+11,396 to 5,068 and estimated mipmapped textures from 3 to 0.75 MiB.
+This compares tiers, not the accuracy of the glass approximation.
+
+`surfaces_test.py` compares an inclined mesh with its equivalent tangent
+normal map under three directional lights in Cycles. The mean center-patch
+brightness must agree within 0.025 in the output PNG. It also checks
+non-repeating relief at UV borders and a byte-identical game GLB after a
+finish change and reversal.
+
+`surface_scan_test.py` reconstructs an 80 mm synthetic matte swatch using
+eight registered 32 × 32 sRGB images. One exposure is entirely wrong and
+two contain shadow masks. Across all 1,024 texels, decoded 16-bit maps
+gave 0.279° p95 normal error, 0.009 mm height RMS and 0.00044 linear
+albedo MAE. Predicting the ninth light gave 0.00109 linear RGB MAE.
+`scan_delivery_test.py` clips one channel in a four-light control and
+requires the unsupported strip to be marked. Darkening half the withheld
+image must raise the score without changing any of the six maps. An
+inclined plane recovered 37.64 mm of a 37.8 mm height span. Its reduced
+albedo and normal bytes matched both GLB slots and appeared in the USDZ.
+With `--godot`, the same reduced GLB was lit from four directions in
+Godot 4.8 Compatibility on llvmpipe. On a 16 × 16 center patch, the
+linear RGB MAE against tilted geometry was 0.00034–0.00096 with the
+measured normals, versus 0.0495–0.1514 with the normal map disabled.
+This does not establish USD displacement fidelity, capture accuracy on
+real materials, or estimation of roughness or metal content.
+
+`leather_light_test.py` wraps one 40 mm tile around a cylinder. Under
+0°, 55° and 80° direct light in Cycles, mean linear luminance at the
+crown fell from 0.196 to 0.087 to 0.023. At 80° the 95th percentile on
+the sides rose from 0.234 to 0.352 with wear. Disconnecting only the
+normal map changed foreground luminance by 0.00616 on average at 80°;
+repeating the original frontal render changed it by zero. These values
+use the Standard view and explicitly decoded sRGB. At 96 × 96, the
+shaded silhouette was 26 pixels wide. Enabling true displacement for
+this test gave 28 pixels with the authored 1 mm range versus 34 with
+the default scale. This is a coarse scale check, not a depth measurement.
+
+Compare mobile and desktop packages. Initial mobile lamp limits: 12,000
+visible triangles, four opaque main-pass draws, 16 MiB resident textures
+including mips. Record actual import, CPU/GPU frame and memory costs on named
+hardware, separately from estimates. Check LOD transitions in motion.
+
+`drafting_lamp_test.py --consumers --godot /path/to/godot --render <binary>`
+compares both Kestrel packages. On Godot 4.8, Mesa llvmpipe (LLVM 20.1.2),
+512 × 512, 50 poses per package, both drew 11,032 triangles. Batching cut
+main-pass draws from 18 to four but increased reported buffer allocation
+from 298,884 to 925,872 bytes. In one run median frame wall time rose from
+5.70 to 6.29 ms. Six rendered pairs differed by at most 0.001345 mean
+absolute linear RGB error normalized to foreground area. This fixture uses
+constant materials, not a stress test of texture residency. Software frame
+times do not measure GPU speed on target hardware.
+
+To collect a device report on a named target, run from the repository
+with a display and the installed candidate:
+
+```sh
+python3 tests/blinder/drafting_lamp_test.py /path/to/blinder --installed \
+  --godot /path/to/godot --render --renderer mobile \
+  --device-report kestrel-mobile.json --require-hardware
+```
+
+Use a new file for each run. `mobile` and `forward_plus` select Godot
+renderers, not device classes; `gl_compatibility` is the default. The
+report includes hashes, adapter and engine versions, import time, buffer
+and texture allocation deltas, wall time and viewport render CPU/GPU
+median and p95 over 50 poses per GLB. These counters cover the viewport,
+not a whole game, and allocation deltas include engine resources. The
+hardware check rejects unrecognized adapters, known software renderers
+and missing samples even when wall time is available. Keep the device
+model and driver configuration with the report.
+
+On llvmpipe, Vulkan Mobile drew 6 → 1 and Forward+ drew 18 → 4.
+An initial six-frame warm-up sometimes left the first Mobile frame
+darker. Warming up for a full Reach cycle gave matching pixels in 36
+repeat captures. The test compares the closing pose with the opening
+pose as well as comparing the two packages. These software results
+do not satisfy the hardware gate.
+
+## 4. Character and style
+
+Use an original courier with face, hair, clothing and a bag, then a quadruped
+and a mechanical rig. Check retargeted foot contacts, influence counts and
+bind matrices, socket attachments, facial morphs, deformation across LODs,
+two imported clips and loop continuity. Compare dynamic shaders and portable
+fallbacks with moving lights and cameras. Track palette drift and flicker;
+keep visual reviews separate from numeric validity.
+
+`morph_clips_test.py --consumers --usd-python <python>` verifies two shapes
+on a moving head, including a save/restart through Python-disabled MCP.
+Three.js loads unequal-length clips in reverse order. Standalone OpenUSD
+26.08 and 26.11 evaluated the blend bindings with `UsdSkel.BakeSkinning`.
+The checks include deformed world-space vertices at whole and half frames.
+The fractional-rate control publishes at 30 / 1.001 fps with rigid batching
+and key reduction, checks each sampler duration in seconds, then reimports
+both clips and checks the final transform and expression key frames.
+With arbitrary Python disabled, a second recipe retained 30000/1001
+through save and restart. OpenUSD 26.08 and 26.11 matched all 25
+whole- and half-frame poses both at this rate and after restoring 24 fps.
+When baking to a session layer, set its `timeCodesPerSecond` to the
+stage's rate. The default 24 fps layer moved sample 1 to 1.24875 in
+the composed fractional-rate stage.
+
+`courier_test.py --consumers --usd-python <python> --godot <godot> <binary>`
+publishes Sable, a 32-joint courier with two eye shapes, 38 runtime IDs,
+Walk and Wave. In Three.js, applying the 0.44 m stride to Walk kept the
+maximum planted shoe vertex drift below 0.082 mm at 48 Hz. Without that
+travel the in-place asset slides 0.22 m per stance. Standalone OpenUSD
+checked 49 poses. Godot 4.8 Compatibility on llvmpipe drew 4,844 triangles
+in eight draws at all 50 samples without shadow maps. At 704 × 896, three
+color channels differed at Walk's loop boundary, none at Wave's. The body
+uses one influence per vertex.
+
+Adding `--roll` applies heel strike and toe-off to the rigid shoes.
+Khronos Validator reported no errors or warnings. Three.js measured all
+shoe vertices at 96 Hz and tracked the same pivot through contact changes.
+Peak horizontal drift was 0.043 mm for Walk and 0.052 mm for Wave (rounded
+up). Linear interpolation dipped below the floor by up to 0.325 mm and
+0.132 mm respectively. Extending the Wave settle from four to six frame
+intervals reduced its drift from 0.1042 mm. OpenUSD 26.08 and 26.11 checked
+sole probes, sockets and face shapes at 49 integer frames. The Godot 4.8
+side view on llvmpipe showed edge contact on strike and both full soles
+during the middle of Wave. Both loops changed 19 channels at the seam;
+joint origin drift was under 0.0001 mm. The close-up culls the eyes,
+leaving seven draws. This is level ground, not flexing footwear or cloth.
+
+`courier_coat_test.py --consumers --usd-python <python>` adds a four-joint
+coat tail to the rolling courier. The GLB keeps a separate skin, rigid
+body batch and eye shapes: 4,916 triangles, 52 → 10 estimated draws.
+Three.js found 57 of 74 coat vertices with multiple influences and 30
+with three. The three inner yoke pins stayed within 0.0001 mm of the
+animated wool. Across 49 frames, all 74 render vertices matched 38
+OpenUSD points within 0.00021 mm in 26.08 and 26.11, using fixed
+first-frame correspondence. The largest vertex displacement was 80.49 mm;
+the distance between tip and yoke centers changed by 2.43 mm.
+
+Add `--godot <godot>` to bake the imported skeleton at all 50 clip
+samples, counting the shared endpoint twice. Godot 4.8 drew 4,916
+triangles in ten draws and retained both eye shapes. The maximum
+difference from OpenUSD was 1.282 mm with the default 30 fps import,
+versus 0.00154 mm using the 24 fps rate from `extras.blinder_timing`.
+An independent triangle overlap check at the 49 authored poses found
+only the intended waist seam. This is keyed motion, not cloth simulation
+or a guarantee of clearance between samples.
+
+The first mobile tier pulled the waist away from the garment by 5.086 mm.
+The belt extends past the wool, so preserving the outline alone did not
+preserve the attachment. Protecting the four corners under the yoke
+reduced the maximum gap to 0.000014 mm in Three.js without increasing
+the 2,972-triangle total. Both tiers produced identical coat positions
+over 49 poses and passed the heel and toe checks at 96 Hz.
+
+`rigid_lod_test.py` checks named face groups, material islands, authored
+UVs, sharp edges, protected vertices and sparse morphs. A 1 mm sampled
+surface tolerance keeps more of an animated hatch than loose collapse
+costs alone. A locked panel shrinks but misses its target.
+
+`sable_mobile_test.py --consumers` derives a second recipe and publishes
+both tiers through MCP with arbitrary Python disabled. Sable dropped
+from 4,844 to 2,900 triangles against a 2,907-triangle overall budget,
+and from 365,112 to 279,392 GLB bytes. The tool reported `target_met: false`:
+18 parts missed their individual ratios. Both had eight primitives. Khronos Validator
+reported no errors or warnings. Three.js sampled Walk and Wave at 48 Hz
+(98 poses). All 17 joint and attachment positions matched across tiers.
+Planted shoe vertex drift with travel remained below 0.082 mm. The
+reduced eyes followed the expected Blink and Glance displacements.
+With `--usd-python <python>`, standalone OpenUSD 26.08 and 26.11 replayed
+the isolated mobile USDZ over 49 frames, including all three sockets
+and both eye shapes. The 33 meshes matched the reduced recipe's triangle
+counts per material, with every face assigned once.
+
+Adding `--godot <godot>` compares both tiers at 704 × 896 with 4× MSAA.
+Across 50 frame pairs Godot 4.8 Compatibility on llvmpipe measured
+minimum silhouette IoU 0.9852 and worst mean absolute linear RGB error
+0.02503 (rounded up, normalized by the original foreground area).
+The first 2,602-triangle pass scored 0.9829 and 0.03299, respectively.
+Protecting the outlines of the cap, coat, satchel and cuffs improved
+both metrics. Some rounding and highlights still differ.
+Both tiers drew eight times. At the loop boundary, one color channel changed by
+one byte level in Walk and none changed in Wave on the mobile tier.
+
+For eight poses including Blink and Glance, Three.js evaluates both
+GLBs in world space. The check samples vertices and triangle centers
+against the other tier's nearest surface in both directions. Over
+131,136 samples, p95 was 2.742 mm and the maximum 11.701 mm (rounded).
+An earlier version passed the image tests but missed a thigh vertex
+by 16.983 mm. Pinning both thigh ends and the boot rims corrected it.
+The distances do not bound unsampled poses or require a matching part
+at the nearest point.
+
+`gait_test.py --consumers --usd-python <python> --godot <godot> <binary>`
+transfers Walk and Wave from a GLB with renamed joints to a neutral
+hierarchy. Thigh/shin lengths change from 360/340 to 295/315 mm. A 1.06
+stride multiplier gives 0.40643 m of travel. Before IK, copied rotations
+missed desired planted ankle positions by up to 17.04 mm. With travel,
+the retargeted GLB's actual planted shoe vertices drifted less than
+0.077 mm at 48 Hz in Three.js. The test checks both leg bind lengths,
+the bag socket, blinks and gaze. OpenUSD 26.08 and 26.11 checked 49 poses
+within 0.0005 mm of expected pivots and floor contact. Godot 4.8 on
+llvmpipe drew 4,844 triangles in eight draws. Numerical loop welding
+reduced differing channels at Walk's seam from 31 to five; Wave's
+matched exactly. The test rejects a wrong stride and unreachable poses.
+An external-buffer glTF exercises missing morph channels and distinct
+clip boundaries. This does not cover differing bone axes, arbitrary
+footwear, multi-step contact schedules or uneven terrain.
+
+With scene frames 13 and 37 protected, the same test reduced 1,200 keys
+to 733. Sharing identical streams and packing a single motion view reduced
+the annotated GLB from 365,072 to 358,096 bytes. Three.js compared 486,570
+world-space vertex positions at 48 Hz. Maximum deviation was 0.0581 mm,
+and planted shoe drift stayed below 0.080 mm. Across 50 pairs of Godot
+frames the minimum silhouette IoU was 0.99997 and the worst normalized
+linear RGB MAE was below 0.00004. Draws and loop seam counts were unchanged.
+The reduction limits apply to local channels at key times. World-space
+differences are measurements for this rig, not guarantees on other rigs.
+
+`key_reduce_test.py` separately checks 270° rotation with alternating
+quaternion signs, STEP holds, a protected sample, two skins with normalized
+weights and up to eight influences, and the size fallback. These are
+binary and local channel checks, not rendered deformation comparisons.
+
+`quadruped_test.py --consumers --usd-python <python> --godot <godot> <binary>`
+publishes Pebble's Walk and Idle. Three.js evaluated the 25-joint skin at
+48 Hz. With 0.136 m of travel, planted pad vertices drifted at most 0.111 mm
+and penetrated the floor by at most 0.110 mm. The test checks both pads
+and sockets: a preliminary automatic bind passed the socket check but
+slipped 12.86 mm at the pad. The final mesh uses explicit weight locks at
+the face, ankles and pads. OpenUSD 26.08 and 26.11 evaluated all 2,024 body
+points over 49 frames of the USDZ. The largest world-space difference from
+the GLB was 0.00018 mm, under 0.0005 mm even after a recipe save/restart.
+Godot 4.8 Compatibility on llvmpipe drew 4,032 triangles in 12 draws.
+At 896 × 640, 49 channels changed at the Walk seam, 29 at Idle's.
+
+`pose_lod_test.py --consumers --usd-python <python>` targets half of
+Pebble's skinned triangles. Six sampled poses, a 5 mm local deviation
+limit and protected pads yielded 3,058 of 3,912 body triangles (3,178
+of 4,032 including the rigid contacts). The tool reported `target_met:
+false`. All 1,597 retained vertices matched their original Three.js
+positions over 49 frames. Of 518,959 bidirectional vertex and centroid
+distances, p95 was 1.65 mm and the maximum 5.001 mm, rounded up. The
+first per-material prototype lost 36.5 mm despite passing contact tests.
+OpenUSD 26.08 and 26.11 independently matched the reduced skin within
+0.00018 mm. With `--godot <godot>` on the same 4.8 software renderer,
+both models took 12 draws. Across 50 frame pairs the minimum silhouette
+IoU was 0.9961 and worst mean absolute linear RGB error normalized by
+full-detail foreground area was 0.00572 (rounded up).
+These samples do not bound distances everywhere or measure transition cost.
+
+`style_playback.py` checks four profiles with camera and light motion in
+Godot 4.8 on llvmpipe. All repeat poses matched. Interior cel, toon and
+ink colors matched exactly in dynamic Compatibility and Forward+ shaders;
+Mobile differed by up to 3/255. Painterly intentionally varied by up to
+8/255. Unlit GLBs were unchanged by relighting. Their largest channel
+differences were 5/255 (Compatibility), 3/255 (Mobile) and zero (Forward+),
+below 0.004 in linear RGB. `style_bake_test.py` also checks exact PNG
+palette bytes and optional material rebinding on animated Kestrel.
+
+`courier_style_test.py --consumers --godot <godot>` applies seven evening
+palettes to Sable. Khronos Validator reported no errors or warnings.
+Three.js found no change in skinned positions over 98 poses and checked
+Blink and Glance. Under a moving camera and sun, Godot 4.8 Compatibility
+on llvmpipe drew 4,844 triangles in eight draws for portable shading;
+outlining four materials brought the live version to 7,436 in 12.
+All 100 unantialiased frames at 384 × 512 matched reverse replay exactly.
+Both loops closed; relighting the opening frame alone left the portable
+pixels unchanged and shifted the live foreground by a mean 25.1/255.
+Nearest portable band error was at most 4/255 per channel. The back-face
+pass added 1,400–1,921 outer pixels per view. Missing ramps, edited
+shader bytes, duplicate indices, absent materials and existing overrides
+blocked binding without partially changing the character.
+
+The largest single-frame reversal rate was 6.63% (rounded up): a channel
+changed by over 32/255 where the bracketing live samples agreed within
+12/255, portable color was steady and the surrounding 7 × 7 pixels stayed
+opaque. A one-frame magenta fault exceeded 50%. This screen-space check
+can count intentional band changes and internal occlusion. It does not
+establish flicker-free motion, continuous ink strokes or device performance.
+
+## 5. World and interchange
+
+Expand the shared-prototype and payload test in `delivery_test.py` to a
+modular street with interiors, moving actors and vegetation. Verify bounds,
+collision, HLODs, impostors, cell loading across boundaries, edits affecting
+only dependent cells and camera-path budgets.
+
+`blinder_check_world_clearance` sweeps an axis-aligned box against authored
+static proxies. `world_playback_test.py` checks exact grazing at the floor,
+lintel and posts, a stationary overlap, reversed travel, a 10 mm diagonal
+partition and a damaged cell. Godot 4.8 passed the unobstructed doorway.
+With 2 cm of floor clearance, its safe travel fractions were 0.41016
+for the over-height actor and 0.47266 for the scaled, rotated entrance,
+versus analytical contact at 0.41250 and 0.47273. This does not establish
+support, navigation or collision with visible geometry lacking proxies.
+An independent convex-hull check agreed with the interval solver on 4,526
+random and constructed sweeps and stationary poses, including 830 overlaps.
+
+`bookshop_test.py --godot <godot> --usd-python <python>` adds a furnished
+interior to one of three open storefronts. Two cell layers remained byte
+identical. OpenUSD 26.08 and 26.11 loaded and unloaded the edited payload
+and matched the runtime box extents. In Godot 4.8 Compatibility on llvmpipe,
+the unchanged neighbor remained in the scene. The 896 × 560 view changed
+from 51 to 61 visible draws and 7,197 to 11,889 triangles. A 60 × 180 × 40 cm
+box passed the opening. Floor probes hit at 26 cm. The rear shelf shortened
+travel by 51 cm in the MCP query and 50.6 cm in Godot; unloading cleared
+the obstruction. The test uses a level sweep 2 cm above the floor, not
+stair climbing, animated doors or an upper-floor interior.
+
+In the same test `blinder_plan_world_route` reserved an extra 2 cm on
+each horizontal side. The 2.886 m direct route in the empty shop hit
+the new counter after furnishing. Godot's safe fraction for the original
+box was 0.17969. Both legs of the 3.160 m detour cleared the independent
+physics casts. Restricting the 5 cm grid to a strip through the counter
+returned no path even though both endpoints were free. This tests
+static boxes only, not a general navigation mesh.
+
+`street_test.py --godot <godot> --usd-python <python>` builds Lumen Lane
+through MCP with arbitrary Python disabled. OpenUSD 26.08 and 26.11 read
+three point cells with 16 point IDs and 33 collision boxes in the three
+shop cells. Godot 4.8 checked physics rays, retained the pavement node
+while swapping the three shops, and kept the collision count. On llvmpipe,
+12,259 samples changed from red to teal in the same 1280 × 720 view at a
+two-pixel stride. The four-step route peaked at an estimated 72 draws and
+8,594 triangles with point batching. These are resident costs, not measured
+draws. The upper floor is a facade.
+
+`impostor_godot_test.py --godot <godot>` bakes the street tree at eight
+azimuths, keeping the 22.5° Cycles view out of the atlas. Godot 4.8
+Compatibility on llvmpipe selected the expected tile on either side of
+and exactly at all eight boundaries without replacing the mesh or material.
+At 48 × 48 the front silhouette matched its source tile (IoU 1.000);
+mean absolute encoded RGB error on opaque interiors was 0.004. At 22.5°
+the rendered card had 0.944 silhouette IoU and 0.977 recall against the
+held-out view. The opposite tile scored 0.898 against the card. This
+tests one prelit card, not wind, relighting or a complete streaming route.
+`impostor_test.py` independently checks box projections, UVs, lighting,
+padding, interrupted staging and scene reuse.
+
+The same Godot suite publishes the `gltf_game` tree and measures a
+switch in a separate viewport under a fixed directional light without
+shadows. At 48 × 48, visible draws and triangles fell from 4 and 462
+to 1 and 2. The original Cycles atlas was darker than the live GLB.
+`capture_views` rendered eight orthographic views in Godot. A second
+Python-disabled MCP process repacked the PNGs, with silhouette IoU of
+at least 0.998 against the original tiles. Mean absolute sRGB error on
+the shared foreground fell from 0.164 to 0.004 at 0°. At three angles
+excluded from both atlases (22.5°, 67.5°, 157.5°), it fell from 0.176,
+0.137 and 0.084 to 0.117, 0.109 and 0.079 respectively. Revised
+silhouette IoU ranged from 0.912 to 0.944 at those angles. This is a
+static light match, not an invisible transition or a hardware timing.
+At 128 × 128 the same three held-out angles averaged 0.137 before and
+0.106 after repacking. At 67.5°, color improved but silhouette IoU
+decreased slightly from 0.919 to 0.916.
+
+After the shop edit the same test switches the three street cells to
+their original baked GLBs at a fixed 1280 × 720 view. Godot 4.8
+Compatibility on llvmpipe reported 264 → 225 visible draws at 12,879
+triangles with 33 bodies retained. The initial bake darkened curbs and
+soil: Compatibility used linear vertex colors directly in its sRGB
+shading path. Converting only the baked runtime vertex colors raised
+PSNR from 31.20 to 62.47 dB (mean absolute difference 0.0104 byte levels).
+The GLB retains linear colors. This compares ordinary placements with
+consolidated geometry, not MultiMesh or hardware frame times.
+The same pair on Vulkan llvmpipe measured 25 → 12 draws and 69.21 dB
+on Mobile, 96 → 90 and 68.07 dB on Forward+. Compare counts within
+each backend only: their batching and passes differ.
+
+The optional `lod` input to `blinder_analyze_world_path` predicts which
+of the three point cells should use the bake. Godot matched all six sets
+on the revised street (0, 3, 3, 1, 0, 0 far cells). At the same viewer
+position between the two thresholds, all three stayed far on the way
+in and near on the way out. Neither step required new payloads. The
+first switch cost 131,784 bytes of HLOD JSON and GLBs in this run.
+The planner counted 128 → 102 resident glTF primitives before any engine
+passes, not the measured draw counts above.
+
+`street_actor_test.py --godot <godot>` keeps Sable outside the static
+cell subtree. Godot 4.8 retained the actor, Walk phase and parcel socket
+through four steps with 4, 4, 4 and 3 resident cells. The test advances
+the root by the authored 0.44 m stride per cycle. Waiting a process frame
+after each seek was necessary to see the current pose. Over two resident
+sets both shoe markers held within 0.03 mm horizontally during stance
+(rounded) and reached at least 67.8 mm of swing lift (rounded). Replaying
+the numbers with a frozen pose or doubled stride produced more than 50 mm
+of slip. These are contact nodes, not shoe vertices or collision probes.
+
+`traffic_test.py --consumers --godot <godot>` loads twelve couriers and two
+Pipit parcel vans from two hash-named GLBs. Godot 4.8 Compatibility checked
+97 samples over four seconds, then sought back to zero and two seconds.
+Across 4, 4, 4 and 3 resident cells, instances of each model shared mesh
+and animation resources but kept separate skeletons and players. Maximum
+wheel angle error was 0.040° (rounded). A stale manifest pin and a damaged
+second GLB both left the live carriers intact. A separate Godot 4.8
+`--headless` run matched the pose checks without capturing pixels.
+
+Three.js at 96 Hz checked skinned tire vertices on all four wheels.
+The 30 cm wheels turned once per 1.885 m (rounded) with up to 0.645 mm
+of sampled clearance over the road plane and less than 0.005 mm/s
+of speed error. Reversing rotation, reversing travel and scaling a wheel
+by 1.1 all failed independent fault runs. Khronos Validator reported
+no errors or warnings. A separate vertex check caught a 5 mm intrusion
+by each rear body panel. After shortening the panels, clipping the coach
+faces to each tire's axial span and measuring the nearest projected edge
+gave 5 mm of clearance for all four tires. These are geometric and
+in-place animation checks, not tire physics.
+
+The layer added 116 estimated draws and 65,248 triangles, including when
+all static cells unloaded. With the full block and point batching the
+estimate reached 224 draws and 78,127 triangles. These are not frame
+timings. The four-second check covers level, straight motion against
+upright proxy boxes, not the 22 placements without boxes. A separate
+convex-hull comparison found 309 intersections in 1,400 pairs with no
+misses by the swept bounds filter and no disagreements after the precise
+test. The 512-instance control checks an oblique collision that would be
+missed by testing endpoints alone.
+
+`world_lod_test.py --godot <godot>` tests both threshold equalities,
+retention inside the band, missing tiers, invalid distances, unrelated
+receipts and swapped bakes. Corrupting the second incoming GLB preserved
+both original nodes. Restoring it permitted retry and unloading both
+far cells via the original residency keys.
+
+`world_hlod_test.py --consumers` consolidates two two-color arches from
+four primitives to one, retaining all 48 triangles. Three.js checked
+the 32 authored box corners and colors. A second fixture checks mirrored
+winding, inverse-transpose normals and different roughness values that
+must stay in separate draws. Khronos Validator reported no errors on
+either GLB. This tests a static representation, not distance switching.
+
+Adding `--godot <godot>` to the arch test compares both tiers at
+384 × 384. Godot 4.8 Compatibility on llvmpipe reported four draws
+versus one. The silhouette changed at one pixel (6,775 foreground
+pixels originally); mean RGB code difference over the common foreground
+was 0.001136 on a 0–1 scale. The baked GLB was larger than the shared
+prototype (5,288 versus 4,772 bytes), excluding placement metadata.
+
+`world_tier_path_test.py` checks load bytes against payload file sizes
+with shared and per-cell caches. Admission directly into a distant view
+costs both sets of files. A limit one byte below that cost failed.
+Unloading a far cell and re-entering between thresholds reset it to near.
+Unreached bakes were not read; a stale GLB, wrong receipt or wrong cell
+rejected the route as soon as that tier was needed.
+
+`world_streaming_test.py` exercises static bounds spanning cell boundaries,
+different GLB and USD extents, transforms, unknown geometry, cache reuse
+and stale payloads. `world_playback_test.py --usd-python <python>` uses
+MCP residency deltas for seven load boxes on a relocated three-arch street.
+OpenUSD 26.11 loaded and unloaded the exact expected payloads, with matching
+instance IDs and world bounds. The test does not measure frame cost or
+automatic HLOD transitions.
+
+`world_playback_test.py --godot <godot> --usd-python <python>` also
+tests two entrances, one rotated 90° and scaled by 1.5. Godot 4.8
+loaded six meshes and eight static bodies. Physics rays crossed both
+openings, hit posts, a lintel and two landings, and missed the unloaded
+floor. A changed GLB was rejected. Landing edits changed streaming bounds
+outside visible surfaces and rebuilt only the affected cell. Standalone
+OpenUSD 26.08 and 26.11 checked enabled `PhysicsCollisionAPI` bindings,
+placement transforms and all registered validators. This tests static
+boxes, not collision generation, dynamics or USD physics simulation.
+
+The same test packs 1,024 placements into four USD PointInstancers.
+Reversing the input order and rescaling one copy reused three cells.
+OpenUSD 26.08 and 26.11 checked transforms, numeric and string IDs, collection
+membership, prototype selection and conservative bounds before and after
+the edit. Both revisions passed all 28 and 30 respective registry checks.
+For this fixture the four USDA payload layers totaled 103,588 bytes versus
+610,495 bytes for individual references (excludes the master, JSON and assets).
+
+Adding `--godot <godot> --render` compared all 3,072 part transforms
+with unbatched placements in Godot 4.8. For one 256-arch cell at 768 × 768,
+Compatibility on llvmpipe reported 768 draws versus three MultiMesh draws,
+both at 9,216 triangles. Godot's image comparison reported 66.69 dB PSNR,
+mean difference 0.00323 byte levels and peak 47. The dense synthetic
+placements overlap. This does not measure device throughput, shadows,
+camera-path costs or the effect of coarser culling.
+
+The same Godot run replays `blinder_analyze_world_path` over seven
+successive load boxes. Resident cells numbered 0, 1, 2, 4, 2, 1, 0.
+Measured draws matched 0, 3, 6, 12, 6, 3, 0, with 9,216 triangles per
+loaded cell. Only the fourth step exceeded a six-draw budget. An invalid
+second incoming cell and an out-of-order delta both left the prior
+residency intact. The camera kept all resident cells in view; these are
+submission checks, not measurements of bandwidth, latency or GPU memory.
+
+`world_path_test.py` checks the GLB and cell JSON byte counts against
+the published file sizes for both cache scopes and after eviction.
+`world_playback_test.py` moves between two disjoint cells containing the
+same textured arch. Independent cell imports need twice the steady-state
+texture budget during the swap; the shared cache model needs one copy.
+These estimates exclude temporary decoder buffers and engine overhead.
+
+For each supported glTF core feature, extension revision, USD schema and
+composition feature, record separate evidence for read, inspect, edit,
+create, write, unchanged preservation and playback. Use independently
+authored fixtures, glTF Validator, OpenUSD validation, actual target loaders
+and isolated package resolution. Distinguish generic USDZ from device-specific
+Quick Look support. A preserved extension or a valid file does not prove
+rendering support. Do not tag 1.0 while required coverage is missing.
+
+`run_suite.py --evidence-out <file>` records selected fixture results by
+operation. An empty entry is unverified, not a pass. The catalog in
+`interchange_evidence.py` is incomplete; it is not an extension registry.
+The CI job summary includes the report even if a suite fails.
+
+- `gltf_core_test.py --consumers` hand-packs sparse interleaved positions
+  and normalized colors and UVs. Khronos Validator accepted GLB, data URI
+  and separate-buffer sources. Three.js 0.187.0 reported 16 positions
+  instead of six on the original GLB. On the dense derivatives it loaded
+  all seven primitive modes and two scenes, with the expected values at 17
+  poses. Padded matrices are checked against hand-packed values only.
+  A separate Three.js fixture checks the 4,097th GPU instance's ID and
+  the field's transformed bounds. One draw is an estimate for that primitive.
+- `gltf_optics_test.py --consumers` checks perspective and orthographic
+  projections plus directional, point and spot parameters in Three.js.
+  The GLB includes an intentional unknown chunk; the validator reports
+  that warning and no errors. The test checks preservation of unrelated
+  fields and binary bytes, not rendered light falloff or lens appearance.
+- `gltf_animation_test.py --consumers` checks 17 states in Babylon.js
+  9.39.0 NullEngine, including a nonzero tangent over two seconds, shortest
+  quaternion arc, stepped scale, two morph weights and roughness animated
+  through `KHR_animation_pointer`. A second clip checks perspective field
+  of view, light color and stepped intensity at five times against the
+  actual camera and light in Babylon.js. A third clip checks a two-second
+  cubic roughness track at five times. The writer rejects out-of-range
+  spline extrema, including peaks missed by a midpoint test, and accepts
+  an emissive component touching 1 at one-third of a second. These are
+  playback values and authoring checks, not pixels.
+- `gltf_materials_test.py --consumers` checks 11 physical extension groups
+  in Three.js 0.187.0. It tests loaded factors, not rendered pixels or
+  texture interpretation. Khronos Validator 2.0.0-dev.3.10 reported zero
+  errors but skipped `KHR_materials_diffuse_roughness`. A separate document
+  edit checks preservation of clearcoat texture info, extras and requirement.
+- `gltf_texture_transform_test.py --consumers` checks five material slots
+  in a GLB and a separate-buffer glTF. Three.js matched 18 UV projections
+  per file within 0.000001, including a mirrored, rotated base color on
+  the second UV set. Khronos Validator returned zero errors. The Node
+  loader reads image dimensions only; this checks texture matrices, not
+  pixel decoding or tangent-space normal orientation.
+- `gltf_variants_test.py --consumers` appends Day and Dusk to Worn on
+  GLB and separate glTF. The binary payload, external buffer, previous
+  bindings, extras and default materials stay intact. Khronos Validator
+  reported no issues on the GLB. Babylon.js 9.39.0 NullEngine selected
+  and reset all three names and checked color, metallic and roughness
+  on four primitive slots. This checks bindings, not rendered appearance.
+- `meshopt_test.py --consumers` compares native sphere positions and indices
+  to Three.js and the decoded values of 13 EXT/KHR attribute and index streams
+  to meshoptimizer 1.3.0 WASM. The native 1.1 bridge now uses the COLOR decoder
+  rather than the exponential filter. Standalone analysis without the bridge
+  leaves nondegenerate counts unknown for compressed geometry.
+
+`sonde_test.py --usd-python <python>` verifies that the six authored maps
+resolve inside a relocated USDZ and match their originals byte for byte.
+The archive passed the 28 registered checks in OpenUSD 26.08 and 30 in
+26.11. `stage_validation_test.py` checks missing references, absent metadata,
+required validator names and bounded diagnostics. The previous 0.3.0
+distribution lacks the validation bindings. The rebuilt Linux package
+loaded the 28 OpenUSD 26.08 validators, including `StageMetadataChecker`,
+with no `LD_LIBRARY_PATH` override.
+
+`usd_author_test.py --usd-python <python>` writes USDA and USDC via MCP
+with Python execution disabled. Both passed all registered checks in
+standalone OpenUSD 26.08 and 26.11. The USDA fixture checks indexed UVs,
+vertex colors, polygon topology, point IDs, widths, open and periodic
+linear curves, pinned B-spline and Catmull-Rom segment counts, camera
+and light values, relationships, typed attributes
+and interpolated transforms. The USDC fixture covers a static triangle
+with different units, axis and frame rate. Both files check rectangular
+and disk lights, including local extents and exposure. USDA also checks
+temperature, transforms and an animated disk rotation. For two hand-written
+sublayers at 24 and 48 time codes per second, reversing strength changed
+the root range from [−24, 48] to [−48, 96]. Both readers kept samples at
+the same times in seconds, including negative pre-roll, even with a separate
+30 fps display rate. These are not render checks.
+
+`usd_curves_test.py --usd-python <python>` authors open and periodic
+Bezier, B-spline and Catmull-Rom strands in USDA and USDC. Both files
+passed all 28 and 30 registered checks under OpenUSD 26.08 and 26.11
+respectively. The test checks segment counts, constant, uniform, vertex
+and varying widths, and containment of 33 samples per strand including
+radius. Controls include a Catmull-Rom dip below all control points,
+a diameter reaching 1.125 with control maximum 1, and rejection of
+negative interpolated diameters. A hand-written two-layer scene checks
+that indexed width overrides take precedence while animated positions
+and tangents are transformed. Pinned sampling uses the schema's phantom
+endpoints; renderer-specific tessellation and shading are unverified.
+
+`usd_finish_test.py --usd-python <python>` adds a six-map Preview Surface
+to two meshes via a stronger USDA layer. After relocation, OpenUSD 26.08
+and 26.11 resolved the bindings, six files, UV reader, color spaces and
+normal and displacement transforms for each of two finishes. A reduced
+pebbled leather finish retained its 1 mm range (scale 0.1 and bias −0.05
+on a centimetre stage). A copper finish kept its explicit 0.002 stage-unit
+override. Both passed all 28 and 30 registered checks respectively.
+Source bytes stayed unchanged. This verifies the network, not MaterialX
+or a particular renderer's interpretation.
+
+`usd_subset_test.py --usd-python <python>` checks the face indices of
+an unbound USDA partition, then resolves the same textured Preview Surface
+on two disjoint face groups of a USDC mesh after the stack is moved.
+The third face and parent mesh stay unbound. Both stages passed the
+registered checks in OpenUSD 26.08 and 26.11. The binder rejects an
+external `unrestricted` family even when `ValidateFamily` accepts it.
+
+`leather_test.py` also inspects the compiled shader through MCP with
+arbitrary Python disabled, saves and reloads it, and revises the range
+from 1 to 2 mm. An unscaled control retained its default object-space
+scale of 0.01. Supplying a physical range selects world space without
+changing the displacement method. Explicit zero overrides the USD
+fallback; an invalid stage unit prevents automatic conversion.
+
+`leather_test.py --require-native <binary>` reopens three exports in fresh
+processes using the bundled OpenUSD. The previous kernel failed this test:
+the first USDZ mesh lacked the displacement connection. With the rebuilt
+writer, the bundled reader and standalone OpenUSD 26.08 and 26.11
+(`--usd-python <python>` instead of `--require-native`) resolved the
+same height texture bytes, raw red channel, 1 mm range and −0.5 mm bias
+after relocation. Both the unit mesh and a mesh scaled by `[2, 0.5, 3]`
+passed for USDZ and USDC in metres and USDA in centimetres.
+Preview Surface has no world/object selector. A scalar network does
+not guarantee identical rendered relief under nonuniform transforms.

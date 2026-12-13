@@ -150,6 +150,12 @@ def test_uv_hygiene(blinder_bin: str) -> None:
 
         overlap_code = """
 import blinder
+from blinder.uv_islands import overlapping_uv_faces
+tri = [(0, 0), (1, 0), (0, 1)]
+assert overlapping_uv_faces([tri, [(1, 0), (1, 1), (0, 1)]]) == 0
+assert overlapping_uv_faces([tri, tri[::-1], tri]) == 3
+assert overlapping_uv_faces([tri, [(0, 0), (100000, 0), (0, 100000)]]) == 2
+assert overlapping_uv_faces([tri, [(0, 0), (0, 0), (0, 0)]]) == 0
 mesh = blinder.data.objects['UvBox'].data
 uv = mesh.uv_layers.active.data
 for poly in mesh.polygons:

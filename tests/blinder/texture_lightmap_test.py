@@ -145,18 +145,21 @@ def test_presets_and_lightmap(blinder_bin: str) -> None:
             height = _read_png(weave_a)
             if height.ndim == 3:
                 height = height.mean(axis=2)
+            # Opposite borders duplicate the first sample. A slope falling
+            # towards +V has a normal facing +V (green above neutral).
+            height = height[:-1, :-1]
             up = np.roll(height, 1, axis=0)
             down = np.roll(height, -1, axis=0)
             left = np.roll(height, 1, axis=1)
             right = np.roll(height, -1, axis=1)
             dy = up - down
             slope = np.abs(dy) + np.abs(right - left)
-            rising = np.unravel_index(int(np.argmax(dy)), dy.shape)
+            falling = np.unravel_index(int(np.argmin(dy)), dy.shape)
             flat = np.unravel_index(int(np.argmin(slope)), slope.shape)
-            green = float(normal[rising][1])
+            green = float(normal[falling][1])
             blue = float(normal[flat][2])
             if green <= 0.5:
-                raise AssertionError(("green-up", green, rising))
+                raise AssertionError(("green-up", green, falling))
             if blue <= 0.75:
                 raise AssertionError(("flat blue", blue, flat))
 

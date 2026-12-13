@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 from typing import Any
 
 RESULT_MARKER = "BLINDER_USD_STACK_RESULT:"
@@ -107,6 +108,45 @@ print({RESULT_MARKER!r} + json.dumps({{
     elapsed = time.monotonic() - t0
     print(f"[PASS] test_capabilities_and_profiles ({elapsed:.3f}s): {caps}")
     return caps
+
+
+def test_materialx_libraries(blinder_bin: str) -> None:
+    """An export alone can succeed with no shader library or with a stale build-tree fallback."""
+    data, elapsed = run_blinder_expr(blinder_bin, f"""
+import json
+import MaterialX as mx
+from MaterialX import PyMaterialXGenShader, PyMaterialXGenGlsl
+from pxr import Sdr
+
+doc = mx.createDocument()
+search = mx.getDefaultDataSearchPath()
+loaded = mx.loadLibraries(mx.getDefaultDataLibraryFolders(), search, doc)
+name = "ND_standard_surface_surfaceshader"
+definition = doc.getNodeDef(name)
+if not definition:
+    raise RuntimeError("Missing standard surface in " + search.asString())
+node = doc.addNodeInstance(definition, "Surface")
+generator = PyMaterialXGenGlsl.GlslShaderGenerator.create()
+context = PyMaterialXGenShader.GenContext(generator)
+context.registerSourceCodeSearchPath(search)
+shader = generator.generate(node.getName(), node, context)
+pixel = shader.getSourceCode("pixel")
+vertex = shader.getSourceCode("vertex")
+print({RESULT_MARKER!r} + json.dumps({{
+    "files": sorted(loaded), "definitions": len(doc.getNodeDefs()),
+    "usd_definition": Sdr.Registry().GetShaderNodeByIdentifier(name).GetResolvedDefinitionURI(),
+    "stages": ["void main" in src for src in (vertex, pixel)],
+    "standard_surface": "standard_surface" in pixel,
+}}))
+""")
+    root = Path(blinder_bin).resolve().parent
+    assert data["files"] and data["definitions"], data
+    for filename in [*data["files"], data["usd_definition"]]:
+        path = Path(filename)
+        assert path.is_file() and path.resolve().is_relative_to(root), (path, root)
+    assert data["stages"] == [True, True] and data["standard_surface"], data
+    print(f"[PASS] MaterialX and USD shader discovery ({elapsed:.3f}s): "
+          f"{len(data['files'])} libraries, {data['definitions']} definitions, vertex and pixel GLSL")
 
 
 def test_usd_ascii_usdc_usdz_and_materialx_roundtrip(blinder_bin: str, caps: dict[str, bool]) -> None:
@@ -363,6 +403,8 @@ def main() -> int:
     args = parser.parse_args()
 
     caps = test_capabilities_and_profiles(args.blinder_bin, args.require_full)
+    if args.require_full:
+        test_materialx_libraries(args.blinder_bin)
     test_usd_ascii_usdc_usdz_and_materialx_roundtrip(args.blinder_bin, caps)
     test_draco_gltf_compression_and_roundtrip(args.blinder_bin, caps)
     test_embree_oidn_and_opensubdiv(args.blinder_bin, caps)

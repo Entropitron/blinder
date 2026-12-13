@@ -6,10 +6,15 @@
 """Run Blinder test suites in parallel and report per-suite timing.
 
 Each suite is an isolated ``python3`` subprocess. A spec is either a script
-path or ``path:extra args`` (shell-split). ``package_release_test.py`` is pure
-Python and is not given the Blinder binary. Every other suite is invoked as:
+path or ``path:extra args`` (shell-split). ``package_release_test.py`` and
+``run_suite_test.py`` are pure Python and are not given the Blinder binary.
+Every other suite is invoked as:
 
     python3 <script> <extra args...> <blinder>
+
+``--include-all`` keeps explicit specs as given, then appends unlisted
+``*_test.py`` and ``benchmark_suite.py`` scripts beside this file. Positional
+specs are required unless that flag is set.
 
 Examples:
     python3 tests/blinder/run_suite.py --blinder "$PWD/install_agent/blinder" \\
@@ -19,11 +24,15 @@ Examples:
 
     python3 tests/blinder/run_suite.py --blinder ./install_agent/blinder \\
         --jobs 4 --args=--require-full tests/blinder/usd_stack_test.py
+
+    python3 tests/blinder/run_suite.py --include-all --blinder ./install_agent/blinder \\
+        tests/blinder/delivery_test.py:--consumers
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shlex
 import subprocess
@@ -34,7 +43,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
-_PURE_PYTHON_SCRIPTS = frozenset({"package_release_test.py"})
+_PURE_PYTHON_SCRIPTS = frozenset({"package_release_test.py", "run_suite_test.py"})
 
 
 @dataclass
@@ -78,6 +87,24 @@ def parse_spec(token: str, global_args: list[str]) -> SuiteSpec:
     if not pure:
         extra.extend(global_args)
     return SuiteSpec(script=script, extra_args=extra, pure_python=pure)
+
+
+def plan_suites(tokens: list[str], global_args: list[str], *, include_all: bool) -> list[SuiteSpec]:
+    if not tokens and not include_all:
+        raise ValueError("at least one test spec is required (or pass --include-all)")
+    specs = [parse_spec(token, global_args) for token in tokens]
+    if not include_all:
+        return specs
+    listed = {spec.script.resolve() for spec in specs}
+    root = Path(__file__).resolve().parent
+    found = sorted([*root.glob("*_test.py"), *root.glob("benchmark_suite.py")])
+    for path in found:
+        resolved = path.resolve()
+        if resolved in listed:
+            continue
+        listed.add(resolved)
+        specs.append(parse_spec(str(path), global_args))
+    return specs
 
 
 def build_command(spec: SuiteSpec, blinder: str | None) -> list[str]:
@@ -140,6 +167,7 @@ def _print_summary(results: list[SuiteResult], wall: float) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run Blinder test suites in parallel.")
     parser.add_argument("--blinder", help="Path to the installed blinder executable.")
+    parser.add_argument("--evidence-out", type=Path, help="Write fixture-scoped interchange evidence as JSON.")
     parser.add_argument(
         "--jobs",
         "-j",
@@ -155,9 +183,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Extra argument inserted before the blinder binary for every suite that launches it. Repeatable. Use --args=--flag.",
     )
     parser.add_argument(
+        "--include-all",
+        action="store_true",
+        help="Also run unlisted *_test.py and benchmark_suite.py scripts beside this file.",
+    )
+    parser.add_argument(
         "specs",
-        nargs="+",
-        help="Test script path, or path:extra args (for example usd_stack_test.py:--require-full).",
+        nargs="*",
+        help="Test script path, or path:extra args. Required unless --include-all is set.",
     )
     args = parser.parse_args(argv)
 
@@ -166,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        specs = [parse_spec(token, args.args) for token in args.specs]
+        specs = plan_suites(args.specs, args.args, include_all=args.include_all)
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
@@ -179,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
 
     needs_blinder = any(not spec.pure_python for spec in specs)
     blinder: str | None = None
-    if needs_blinder:
+    if needs_blinder or args.evidence_out:
         if not args.blinder:
             print("Error: --blinder is required for suites that launch Blinder.", file=sys.stderr)
             return 2
@@ -203,6 +236,10 @@ def main(argv: list[str] | None = None) -> int:
         if not result.passed:
             _dump_failure(result)
     _print_summary(results, wall)
+    if args.evidence_out:
+        from interchange_evidence import build
+        report = build(results, blinder)
+        args.evidence_out.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     return 0 if all(item.passed for item in results) else 1
 
 

@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Verify Blinder on a clean host
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  installed:
+    name: Linux x64 installed production workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out test drivers and fixtures only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/blinder
+
+      # USD links to libGL even for headless startup. These are host
+      # graphics runtimes, not development libraries or a display server.
+      - name: Install Linux runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 libgl1 libegl1 libx11-6
+
+      - name: Download this run's archive and checksum
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+
+      - name: Verify the installed kit without a build tree or library cache
+        run: |
+          set -euo pipefail
+          test ! -e scripts
+          python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz
+          sha256sum dist/*-linux-x64.tar.gz >> "$GITHUB_STEP_SUMMARY"

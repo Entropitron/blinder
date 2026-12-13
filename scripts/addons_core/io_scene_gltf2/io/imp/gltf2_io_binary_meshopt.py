@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import ctypes
-import sys
-import os
 from .gltf2_io_gltf import ImportError
 from ..com.library import dll_path
 
@@ -57,6 +55,8 @@ class MeshoptDecoder:
             lib.decodeFilterQuat,
             lib.decodeFilterExp,
         ]
+        if hasattr(lib, 'decodeFilterColor'):
+            filter_funcs.append(lib.decodeFilterColor)
         for func in filter_funcs:
             func.restype = None
             func.argtypes = [
@@ -75,7 +75,6 @@ class MeshoptDecoder:
             return gltf.meshopt_cache[bufferview_index]
 
         bufview = gltf.data.buffer_views[bufferview_index]
-        # TODO: make sure we detect before that we have EXT or KHR
         if 'EXT_meshopt_compression' in bufview.extensions:
             ext = bufview.extensions['EXT_meshopt_compression']
         else:
@@ -84,13 +83,6 @@ class MeshoptDecoder:
         buffer_idx = ext['buffer']
         byte_length = ext['byteLength']
         byte_offset = ext.get('byteOffset', 0)
-        byte_stride = ext['byteStride']
-        count = ext['count']
-        mode = ext['mode']
-        filter = ext.get('filter', None)
-
-        MeshoptDecoder.load_library(gltf)
-        lib = gltf.meshopt_decoder
 
         # load buffer
         if buffer_idx not in gltf.buffers:
@@ -98,6 +90,33 @@ class MeshoptDecoder:
 
         buffer = gltf.buffers[buffer_idx]
         buffer = buffer[byte_offset:byte_offset + byte_length]
+        output = MeshoptDecoder.decode(gltf, ext, buffer, bufview.byte_length)
+        gltf.meshopt_cache[bufferview_index] = output
+        return output
+
+    @staticmethod
+    def decode(context, ext, buffer, length):
+        """Decode one compressed range for either the scene importer or a document reader."""
+        byte_stride = ext['byteStride']
+        count = ext['count']
+        mode = ext['mode']
+        filter_name = ext.get('filter', 'NONE')
+        if (type(count) is not int or count <= 0 or type(byte_stride) is not int
+                or count * byte_stride != length or len(buffer) != ext['byteLength']):
+            raise ImportError("Meshopt buffer length mismatch")
+        if mode == 'ATTRIBUTES':
+            if not (4 <= byte_stride <= 256 and byte_stride % 4 == 0):
+                raise ImportError("Invalid meshopt attribute stride")
+        elif mode in ('TRIANGLES', 'INDICES'):
+            if byte_stride not in (2, 4) or filter_name != 'NONE' or (mode == 'TRIANGLES' and count % 3):
+                raise ImportError("Invalid meshopt index layout")
+        else:
+            raise ImportError("Invalid meshopt mode")
+        if ((filter_name == 'QUATERNION' and byte_stride != 8)
+                or (filter_name in ('OCTAHEDRAL', 'COLOR') and byte_stride not in (4, 8))):
+            raise ImportError("Invalid meshopt filter stride")
+        MeshoptDecoder.load_library(context)
+        lib = context.meshopt_decoder
 
         # Create output buffer
         output = memoryview(bytearray(count * byte_stride))
@@ -121,15 +140,14 @@ class MeshoptDecoder:
         if error_code != 0:
             raise ImportError("Meshopt decoding failed with error code {}".format(error_code))
 
-        if mode == 'ATTRIBUTES' and filter is not None:
+        if filter_name != 'NONE':
             filter_func = {
                 'OCTAHEDRAL': lib.decodeFilterOct,
                 'QUATERNION': lib.decodeFilterQuat,
                 'EXPONENTIAL': lib.decodeFilterExp,
-                'COLOR': lib.decodeFilterExp,
-            }.get(filter)
+                'COLOR': getattr(lib, 'decodeFilterColor', None),
+            }.get(filter_name)
+            if filter_func is None:
+                raise ImportError("Unavailable meshopt filter: {}".format(filter_name))
             filter_func(dst_ptr, count, byte_stride)
-
-        # Cache the decoded buffer view
-        gltf.meshopt_cache[bufferview_index] = output
         return output
