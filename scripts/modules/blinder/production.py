@@ -278,8 +278,13 @@ TOOLS = {
         "stage time code and either an exact joint token with local translation (stage units), unit "
         "rotation_xyzw or scale, or a blend_shape token and weight. Values replace, not offset. "
         "Rewrites the composed samples of touched array properties, including value clips, preserving "
-        "other channels and original knots. Other properties stay layered. Does not update baked extents.",
-        {"filepath": _STRING, "output_layer": _STRING,
+        "other channels and original knots. Use new_takes to bind a new action directly below each selected "
+        "skeleton, initialized from rest transforms and zero blend weights. Optional time_range changes "
+        "the stage playback range for new takes. Other properties stay layered. Does not update baked extents.",
+        {"filepath": _STRING, "output_layer": _STRING, "time_range": _vector(2),
+         "new_takes": {"type": "array", "minItems": 1, "maxItems": 64, "items": {
+             "type": "object", "additionalProperties": False, "required": ["animation_path", "skeleton_path"],
+             "properties": {"animation_path": _STRING, "skeleton_path": _STRING}}},
          "edits": {"type": "array", "minItems": 1, "maxItems": 4096, "items": {
              "type": "object", "additionalProperties": False, "required": ["animation_path", "time"],
              "properties": {"animation_path": _STRING, "time": _NUMBER, "joint": _STRING,
