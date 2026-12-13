@@ -52,6 +52,14 @@ def _vector(n):
 
 
 _INDEX = {**_INT, "minimum": 0}
+_USD_SHAPE = {
+    "type": "object", "required": ["name", "offsets"], "additionalProperties": False,
+    "properties": {
+        "name": _STRING,
+        "offsets": {"type": "array", "items": _vector(3), "minItems": 1, "maxItems": 1000000},
+        "point_indices": {"type": "array", "items": _INDEX, "minItems": 1, "maxItems": 1000000},
+    },
+}
 _GLTF_SURFACE = {
     "type": "object", "additionalProperties": False, "required": ["filepath", "node"],
     "properties": {"filepath": _STRING, "node": _INDEX, "primitive": _INDEX, "animation": _INDEX, "instance": _INDEX},
@@ -277,7 +285,8 @@ TOOLS = {
         "Add a Skeleton under an existing unrigged Xform, promoting that parent to SkelRoot in a new "
         "stronger layer. Supply parent-first joint paths, local rest TRS in stage units, and static mesh "
         "bindings beneath the root. Use one rigid_joint or weights in mesh point order (1-8 distinct "
-        "influences per row summing to one). Bind space is computed from the mesh transforms. "
+        "influences per row summing to one). Optional blend_shapes use mesh-local offsets in point "
+        "order or sparse increasing point_indices. Bind space is computed from mesh transforms. "
         "Use blinder_edit_usd_motion with new_takes to animate.",
         {"filepath": _STRING, "output_layer": _STRING, "skeleton_path": _STRING,
          "joints": {"type": "array", "minItems": 1, "maxItems": 4096, "items": {
@@ -287,6 +296,7 @@ TOOLS = {
          "bindings": {"type": "array", "minItems": 1, "maxItems": 256, "items": {
              "type": "object", "additionalProperties": False, "required": ["mesh_path"],
              "properties": {"mesh_path": _STRING, "rigid_joint": _STRING,
+                            "blend_shapes": {"type": "array", "minItems": 1, "maxItems": 256, "items": _USD_SHAPE},
                             "weights": {"type": "array", "minItems": 1, "maxItems": 1000000, "items": {
                                 "type": "array", "minItems": 1, "maxItems": 8, "items": {
                                     "type": "object", "additionalProperties": False,
