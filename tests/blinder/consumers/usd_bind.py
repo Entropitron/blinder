@@ -6,7 +6,7 @@
 Skinning is evaluated with UsdSkel queries at each time code. That keeps
 subframes on the joint rotation instead of a chord between baked points.
 
-    python usd_bind.py relocated/asset.usdz
+    python usd_bind.py relocated/asset.usdz relocated/flex.usdc
 """
 
 import math
@@ -44,7 +44,7 @@ def expected(point, translation, tip_weight, time):
     return bind * (1 - tip_weight) + turned * tip_weight + ROOT + Gf.Vec3d(0, time, 0)
 
 
-assert len(sys.argv) == 2, "usage: usd_bind.py relocated/asset.usdz"
+assert len(sys.argv) == 3, "usage: usd_bind.py relocated/asset.usdz relocated/flex.usdc"
 stage = Usd.Stage.Open(sys.argv[1])
 assert stage and not stage.GetCompositionErrors(), stage.GetCompositionErrors() if stage else sys.argv[1]
 root = UsdSkel.Root.Get(stage, "/Asset")
@@ -68,6 +68,23 @@ for time in TIMES:
         assert skin.HasJointInfluences() and skin.ComputeSkinnedPoints(transforms, posed, code), (path, time)
         for point, weight, actual in zip(points, weights, posed):
             goal = expected(point, translation, weight, time)
-            worst = max(worst, (world.Transform(Gf.Vec3d(actual)) - goal).GetLength())
+            delta = (world.Transform(Gf.Vec3d(actual)) - goal).GetLength()
+            assert delta < TOLERANCE, (path, time, delta)
+            worst = max(worst, delta)
 assert worst < TOLERANCE, worst
 print(f"usd bind: {len(TIMES)} times, max error {worst:.3g}")
+
+# Use OpenUSD's baker for the expression pose. Rigid attachments may
+# animate the transform instead of baking the rotation into the points.
+flex = Usd.Stage.Open(sys.argv[2])
+assert flex and not flex.GetCompositionErrors()
+flex.SetEditTarget(flex.GetSessionLayer())
+assert UsdSkel.BakeSkinning(UsdSkel.Root.Get(flex, "/Asset"))
+for name, goals in (
+        ("Strip", [(12, 22, 0), (13, 22, 0), (13, 24, 0), (12.5, 23, 0)]),
+        ("Badge", [(13, 24, 0), (13, 25, 0), (12, 24, 0)])):
+    mesh = UsdGeom.Mesh.Get(flex, "/Asset/" + name)
+    world = mesh.ComputeLocalToWorldTransform(2)
+    for point, goal in zip(mesh.GetPointsAttr().Get(2), goals, strict=True):
+        actual = world.Transform(Gf.Vec3d(point))
+        assert (actual - Gf.Vec3d(goal)).GetLength() < TOLERANCE, (name, actual, goal)
