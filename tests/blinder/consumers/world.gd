@@ -89,7 +89,8 @@ func textured(adapter, directory: String) -> void:
     var material: BaseMaterial3D = first.mesh.surface_get_material(0)
     assert(material.albedo_texture)
     assert(adapter.apply_delta(other, directory, steps[0], true, true))
-    assert(other.get_child(0).get_child(0).multimesh.mesh != first.mesh)
+    var isolated: Mesh = other.get_child(0).get_child(0).multimesh.mesh
+    assert(isolated != first.mesh and isolated.surface_get_material(0).albedo_texture != material.albedo_texture)
     other.free()
     assert(adapter.apply_delta(cells, directory, steps[1], true, true))
     var second: MultiMesh = cells.get_child(0).get_child(0).multimesh
