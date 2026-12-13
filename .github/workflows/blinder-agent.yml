@@ -791,3 +791,705 @@ jobs:
     uses: ./.github/workflows/blinder-clean-host.yml
     with:
       artifact: blinder-linux-x64-check
+
+  macos-arm64-agent:
+    name: macOS arm64 (blinder_agent_full)
+    # Standard GitHub-hosted Apple Silicon (macos-15): 3-core M1, 7 GB RAM.
+    # Larger labels (macos-15-xlarge) are paid runners and are not used here.
+    runs-on: macos-15
+    timeout-minutes: 240
+    outputs:
+      packaged: ${{ steps.package.outcome == 'success' }}
+    env:
+      # Hosted macOS runners expose a paravirtual Metal GPU. Cycles AUTO would
+      # pick it and compile Metal kernels in every test process.
+      BLINDER_DISABLE_GPU: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          lfs: false
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Record cold-build choice
+        id: cold
+        env:
+          DISPATCH_COLD: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.cold_build == 'true' }}
+          PUSH_COLD: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[cold-build]') }}
+        run: |
+          set -euo pipefail
+          if [ "$DISPATCH_COLD" = "true" ] || [ "$PUSH_COLD" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compute prebuilt install cache key
+        id: bin-key
+        run: |
+          set -euo pipefail
+          # Hash LFS pointers before any `git lfs pull`. Save reuses this exact
+          # key so the post-pull file bytes cannot change the cache key.
+          echo "key=blinder-install-macos-arm64-full-v2-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_usd_without_volumes.sh') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Detect packaging script changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pkg=false
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+            echo "::add-mask::${basic_auth}"
+            git -c "http.extraheader=AUTHORIZATION: basic ${basic_auth}" \
+              fetch --filter=blob:none --no-tags --depth=1 origin "${{ github.base_ref }}"
+            if ! git diff --quiet FETCH_HEAD HEAD -- build_files/blinder scripts/blinder_agent_kit \
+              tests/blinder/verify_install.py .github/workflows/blinder-clean-host-macos.yml; then
+              pkg=true
+            fi
+          fi
+          echo "blinder_pkg=${pkg}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore prebuilt Blinder install
+        id: cache-bin
+        if: steps.cold.outputs.enabled != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: install_agent
+          key: ${{ steps.bin-key.outputs.key }}
+
+      # install_agent/blinder is linked with CMAKE_INSTALL_RPATH=@loader_path/lib
+      # (build_files/cmake/platform/platform_apple.cmake, headless branch).
+      # ninja install copies the precompiled dylibs from lib/macos_arm64 into
+      # install_agent/lib. Packaging still consults lib/macos_arm64 for any
+      # transitive library that was not copied.
+
+      - name: Free disk space for precompiled libraries and the build tree
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          # Hosted macOS images ship large simulator runtimes.
+          sudo rm -rf /Library/Developer/CoreSimulator || true
+          rm -rf "$HOME/Library/Developer/CoreSimulator" || true
+          df -h /
+
+      - name: Install build tools
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          brew list cmake >/dev/null 2>&1 || brew install cmake
+          brew list ninja >/dev/null 2>&1 || brew install ninja
+          brew list ccache >/dev/null 2>&1 || brew install ccache
+          brew list git-lfs >/dev/null 2>&1 || brew install git-lfs
+          cmake --version
+          ninja --version
+          ccache --version
+          clang --version
+
+      - name: Fetch Git LFS datafiles
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::${basic_auth}"
+          git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
+          git lfs install
+          git lfs pull
+          git config --local --unset-all http.extraheader
+
+      - name: Restore precompiled macOS arm64 libraries cache
+        id: cache-macos-libs
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: lib/macos_arm64
+          key: blinder-lib-macos-arm64-v5.3-3
+          restore-keys: |
+            blinder-lib-macos-arm64-v5.3-
+
+      - name: Fetch precompiled macOS arm64 libraries (if not cached)
+        if: (steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request') && steps.cache-macos-libs.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          # platform_apple.cmake requires ${LIBDIR}/.git, so the clone stays a git checkout.
+          if [ -d lib/macos_arm64 ] && [ -n "$(ls -A lib/macos_arm64)" ]; then
+            echo "Restored an earlier library cache; leaving it for prune/overlay steps."
+            test -e lib/macos_arm64/.git
+            exit 0
+          fi
+          rm -rf lib/macos_arm64
+          git clone --depth 1 --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git lib/macos_arm64 || \
+          git clone --depth 1 --branch main \
+            https://projects.blender.org/blender/lib-macos_arm64.git lib/macos_arm64
+          test -e lib/macos_arm64/.git
+          rm -rf lib/macos_arm64/.git/lfs/objects
+          df -h /
+
+      - name: Prune precompiled libraries the agent build does not find
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ ! -d lib/macos_arm64 ]; then
+            echo "lib/macos_arm64 is absent; nothing to prune"
+            exit 0
+          fi
+          prune=(
+            alembic
+            ffmpeg
+            fribidi
+            harfbuzz
+            haru
+            openal
+            openpgl
+            potrace
+            rubberband
+            shaderc
+            sndfile
+            thorvg
+            tracy
+            xml2
+            abseil
+            ceres
+            jolt
+            llvm
+            opentimelineio
+            osl
+            sdl
+            vulkan
+            xr_openxr_sdk
+            openjpeg
+          )
+          for name in "${prune[@]}"; do
+            rm -rf "lib/macos_arm64/${name}"
+          done
+
+      - name: Fetch libktx when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -d lib/macos_arm64/ktx/lib ]; then
+            echo "libktx is already in lib/macos_arm64/ktx"
+            exit 0
+          fi
+          rm -rf /tmp/libktx-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/libktx-src
+          git -C /tmp/libktx-src sparse-checkout set ktx
+          git -C /tmp/libktx-src lfs pull --include="ktx/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/ktx
+          mv /tmp/libktx-src/ktx lib/macos_arm64/ktx
+          rm -rf /tmp/libktx-src
+          test -d lib/macos_arm64/ktx/lib
+
+      - name: Fetch Manifold when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -f lib/macos_arm64/manifold/include/manifold/manifold.h ]; then
+            echo "Manifold is already in lib/macos_arm64/manifold"
+            exit 0
+          fi
+          rm -rf /tmp/manifold-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/manifold-src
+          git -C /tmp/manifold-src sparse-checkout set manifold
+          git -C /tmp/manifold-src lfs pull --include="manifold/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/manifold
+          mv /tmp/manifold-src/manifold lib/macos_arm64/manifold
+          rm -rf /tmp/manifold-src
+          test -f lib/macos_arm64/manifold/include/manifold/manifold.h
+
+      - name: Fetch OpenVDB when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -f lib/macos_arm64/openvdb/include/openvdb/openvdb.h ]; then
+            echo "OpenVDB is already in lib/macos_arm64/openvdb"
+            exit 0
+          fi
+          rm -rf /tmp/openvdb-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/openvdb-src
+          git -C /tmp/openvdb-src sparse-checkout set openvdb
+          git -C /tmp/openvdb-src lfs pull --include="openvdb/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/openvdb
+          mv /tmp/openvdb-src/openvdb lib/macos_arm64/openvdb
+          rm -rf /tmp/openvdb-src
+          test -f lib/macos_arm64/openvdb/include/openvdb/openvdb.h
+
+      - name: Fetch FFTW3 when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -f lib/macos_arm64/fftw3/include/fftw3.h ]; then
+            echo "FFTW3 is already in lib/macos_arm64/fftw3"
+            exit 0
+          fi
+          rm -rf /tmp/fftw3-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/fftw3-src
+          git -C /tmp/fftw3-src sparse-checkout set fftw3
+          git -C /tmp/fftw3-src lfs pull --include="fftw3/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/fftw3
+          mv /tmp/fftw3-src/fftw3 lib/macos_arm64/fftw3
+          rm -rf /tmp/fftw3-src
+          test -f lib/macos_arm64/fftw3/include/fftw3.h
+
+      - name: Save precompiled macOS arm64 libraries cache
+        if: (steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request') && steps.cache-macos-libs.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: lib/macos_arm64
+          key: blinder-lib-macos-arm64-v5.3-3
+
+      - name: Restore USD built without volumes
+        id: cache-usd
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: usd-no-volume
+          key: blinder-usd-no-volume-macos-arm64-26.08-v1
+
+      - name: Rebuild USD without OpenVDB volumes
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          chmod +x build_files/blinder/rebuild_usd_without_volumes.sh
+          bash build_files/blinder/rebuild_usd_without_volumes.sh "$PWD/lib/macos_arm64" "$PWD/usd-no-volume"
+
+      - name: Save USD built without volumes
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-usd.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: usd-no-volume
+          key: blinder-usd-no-volume-macos-arm64-26.08-v1
+
+      - name: Restore ccache
+        id: cache-ccache
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cold.outputs.enabled != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/Library/Caches/ccache
+          key: blinder-ccache-macos-arm64-full-${{ github.sha }}
+          restore-keys: |
+            blinder-ccache-macos-arm64-full-
+
+      - name: Configure, build, and install Blinder (full USD/glTF/Cycles preset)
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        env:
+          CCACHE_MAXSIZE: 4G
+          COLD_BUILD: ${{ steps.cold.outputs.enabled }}
+        run: |
+          set -euo pipefail
+          export CCACHE_DIR="$HOME/Library/Caches/ccache"
+          echo "runner_cpus=$(sysctl -n hw.ncpu)"
+          echo "runner_mem_bytes=$(sysctl -n hw.memsize)"
+          cmake_args=(
+            -G Ninja -S . -B build_agent
+            -C build_files/cmake/config/blinder_agent_full.cmake
+            -DCMAKE_OSX_ARCHITECTURES=arm64
+            -DWITH_INSTALL_PORTABLE=ON
+            -DWITH_PYTHON_INSTALL=ON
+            -DCMAKE_INSTALL_PREFIX="$PWD/install_agent"
+            -DCMAKE_BUILD_TYPE=Release
+          )
+          if [ "${COLD_BUILD}" = "true" ]; then
+            echo "cold_build=true (ccache and the prebuilt install cache are off)"
+            export CCACHE_DISABLE=1
+          else
+            cmake_args+=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+          fi
+          t0=$(date +%s)
+          cmake "${cmake_args[@]}"
+          t1=$(date +%s)
+          echo "configure_wall_seconds=$((t1 - t0))"
+          # Hosted M1 runners have 7 GB RAM. Two compile jobs stay under that.
+          ninja -C build_agent -j 2
+          t2=$(date +%s)
+          echo "build_wall_seconds=$((t2 - t1))"
+          ninja -C build_agent install
+          if [ "${COLD_BUILD}" != "true" ]; then
+            ccache -s
+          fi
+          test -x "$PWD/install_agent/blinder"
+          test -d "$PWD/install_agent/lib"
+
+      - name: Save ccache
+        if: ${{ !cancelled() && steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-ccache.outputs.cache-hit != 'true' && steps.cold.outputs.enabled != 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/Library/Caches/ccache
+          key: blinder-ccache-macos-arm64-full-${{ github.sha }}
+
+      - name: Save prebuilt Blinder install
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cold.outputs.enabled != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: install_agent
+          key: ${{ steps.bin-key.outputs.key }}
+
+      - name: Sync PR scripts into the cached install
+        if: steps.cache-bin.outputs.cache-hit == 'true'
+        run: |
+          python3 - <<'PY'
+          import os
+          import shutil
+          import sys
+          from pathlib import Path
+
+          root = Path("install_agent")
+          versions = sorted(
+              p for p in root.iterdir()
+              if p.is_dir() and p.name == "resources" and (p / "scripts").is_dir()
+          )
+          if len(versions) != 1:
+              sys.exit(f"expected one resources/ scripts directory under install_agent, found {versions}")
+          src = Path("scripts")
+          dst = versions[0] / "scripts"
+          if not (root / "blinder").is_file() or not (root / "lib").is_dir():
+              sys.exit("cached install_agent is missing blinder or lib/ (@loader_path/lib)")
+
+          exclude_dir_names = {".git", ".gitea", ".github", "__pycache__", "site"}
+          exclude_rels = {
+              Path("addons_core/bl_pkg/tests"),
+              Path("addons_core/bl_pkg/example_extension"),
+          }
+          exclude_files = {
+              Path(".gitignore"),
+              Path(".arcconfig"),
+              Path("addons_core/bl_pkg/Makefile"),
+          }
+          protect_roots = (
+              Path("addons_core/cycles"),
+              Path("addons_core/hydra_cycles"),
+          )
+
+          def ignored(rel: Path) -> bool:
+              if not rel.parts:
+                  return False
+              if any(part in exclude_dir_names for part in rel.parts):
+                  return True
+              if rel.suffix == ".pyc" or rel.name.endswith(".pyc"):
+                  return True
+              if rel in exclude_files:
+                  return True
+              return any(rel == ex or ex in rel.parents for ex in exclude_rels)
+
+          def protected(rel: Path) -> bool:
+              return any(rel == root or root in rel.parents for root in protect_roots)
+
+          copied_files: set[Path] = set()
+          copied_dirs: set[Path] = {Path()}
+          for dirpath, dirnames, filenames in os.walk(src):
+              rel_dir = Path(dirpath).relative_to(src)
+              if rel_dir == Path("."):
+                  rel_dir = Path()
+              dirnames[:] = [name for name in dirnames if not ignored(rel_dir / name)]
+              if ignored(rel_dir):
+                  dirnames.clear()
+                  continue
+              target_dir = dst / rel_dir
+              target_dir.mkdir(parents=True, exist_ok=True)
+              copied_dirs.add(rel_dir)
+              for name in filenames:
+                  rel = rel_dir / name
+                  if ignored(rel):
+                      continue
+                  shutil.copy2(src / rel, target_dir / name)
+                  copied_files.add(rel)
+
+          for dirpath, dirnames, filenames in os.walk(dst, topdown=False):
+              rel_dir = Path(dirpath).relative_to(dst)
+              if rel_dir == Path("."):
+                  rel_dir = Path()
+              for name in filenames:
+                  rel = rel_dir / name
+                  if rel in copied_files or protected(rel):
+                      continue
+                  (dst / rel).unlink()
+              if rel_dir.parts and rel_dir not in copied_dirs and not protected(rel_dir):
+                  try:
+                      dirpath_p = Path(dirpath)
+                      dirpath_p.rmdir()
+                  except OSError:
+                      pass
+          print(f"synced {len(copied_files)} scripts into {dst}")
+          PY
+
+      - name: Drop static libpython before the test suite
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("install_agent")
+          archives = sorted(path for path in root.rglob("libpython3*.a") if path.is_file())
+          for path in archives:
+              print(f"removing {path} ({path.stat().st_size} bytes)")
+              path.unlink()
+          if not archives:
+              print("no static libpython archives in install_agent")
+          remaining = [path for path in root.rglob("libpython3*.a") if path.is_file()]
+          if remaining:
+              raise SystemExit(f"static libpython still present: {remaining}")
+          PY
+
+      - name: Fetch vendored CC0 scene files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! command -v git-lfs >/dev/null 2>&1; then
+            brew install git-lfs
+          fi
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::${basic_auth}"
+          git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
+          git lfs install
+          git lfs pull --include="tests/scenes/**"
+          git config --local --unset-all http.extraheader
+
+      - name: Select Python 3.12+ for test drivers and USD consumer
+        id: py
+        run: |
+          set -euo pipefail
+          py=""
+          for candidate in python3.13 python3.12 python3; do
+            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then
+              py="$(command -v "$candidate")"
+              break
+            fi
+          done
+          if [ -z "$py" ]; then
+            brew install python@3.13
+            py="$(brew --prefix python@3.13)/bin/python3.13"
+          fi
+          "$py" --version
+          echo "bin=${py}" >> "$GITHUB_OUTPUT"
+
+      - name: Install independent glTF and OpenUSD consumers
+        run: |
+          set -euo pipefail
+          npm ci --prefix tests/blinder/consumers --ignore-scripts
+          "${{ steps.py.outputs.bin }}" -m venv "$RUNNER_TEMP/usd-reader"
+          "$RUNNER_TEMP/usd-reader/bin/python" -m pip install --only-binary=:all: usd-core==26.11
+
+      - name: Install pinned Godot 4.8 for playback
+        run: |
+          set -euo pipefail
+          # Official godotengine/godot 4.8-stable macOS arm64 editor. SHA256 is
+          # the GitHub release asset digest. The binary stays in RUNNER_TEMP.
+          archive="$RUNNER_TEMP/Godot_v4.8-stable_macos.arm64.zip"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o "$archive" \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_macos.arm64.zip
+          echo "dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a  $archive" | shasum -a 256 -c -
+          rm -rf "$RUNNER_TEMP/godot"
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot"
+          godot="$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot"
+          chmod +x "$godot"
+          cat > "$RUNNER_TEMP/godot-playback" <<EOF
+          #!/bin/bash
+          exec ${godot@Q} "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/godot-playback"
+          "$RUNNER_TEMP/godot-playback" --headless --version | grep -q '^4.8.stable.official.6b1d9928d'
+
+      - name: Run Blinder test suites in parallel
+        run: |
+          "${{ steps.py.outputs.bin }}" tests/blinder/run_suite.py --jobs 2 --include-all \
+            --blinder "$PWD/install_agent/blinder" \
+            --evidence-out "$RUNNER_TEMP/interchange-evidence.json" \
+            "tests/blinder/delivery_test.py:--consumers --godot $RUNNER_TEMP/godot-playback --render" \
+            tests/blinder/gltf_core_test.py:--consumers \
+            tests/blinder/gltf_animation_test.py:--consumers \
+            tests/blinder/gltf_cubic_import_test.py:--consumers \
+            tests/blinder/gltf_vertex_skin_test.py:--consumers \
+            tests/blinder/gltf_bone_scale_test.py:--consumers \
+            tests/blinder/gltf_quantization_test.py:--consumers \
+            tests/blinder/gltf_basisu_test.py:--consumers \
+            tests/blinder/gltf_materials_test.py:--consumers \
+            tests/blinder/gltf_extensions_test.py:--consumers \
+            tests/blinder/gltf_khronos_remaining_test.py:--consumers \
+            tests/blinder/gltf_vendor_archived_test.py:--consumers \
+            tests/blinder/gltf_texture_transform_test.py:--consumers \
+            tests/blinder/gltf_variants_test.py:--consumers \
+            tests/blinder/gltf_optics_test.py:--consumers \
+            tests/blinder/meshopt_test.py:--consumers \
+            tests/blinder/draco_test.py:--consumers \
+            "tests/blinder/drafting_lamp_test.py:--consumers --godot $RUNNER_TEMP/godot-playback --render" \
+            "tests/blinder/courier_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/courier_test.py:--roll --consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/courier_coat_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/courier_style_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/sable_mobile_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/gait_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/quadruped_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/pose_lod_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/reference_lamp_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/reference_project_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/scan_delivery_test.py:--godot $RUNNER_TEMP/godot-playback --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/sonde_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/style_bake_test.py:--consumers \
+            "tests/blinder/morph_clips_test.py:--consumers --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/world_playback_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback --render" \
+            "tests/blinder/world_hlod_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/world_lod_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/street_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/bookshop_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/street_actor_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/traffic_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/impostor_godot_test.py:--godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/usd_author_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_domain_schemas_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_reference_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/uv_layers_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_clips_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_deform_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_morph_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/gale_test.py:--consumers --godot $RUNNER_TEMP/godot-playback" \
+            "tests/blinder/usd_curves_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_geom_lux_shade_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_finish_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/usd_subset_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            "tests/blinder/leather_test.py:--usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/leather_test.py:--require-native \
+            "tests/blinder/stage_validation_test.py:--require-registry --usd-python $RUNNER_TEMP/usd-reader/bin/python" \
+            tests/blinder/usd_stack_test.py:--require-full
+
+      - name: Report fixture-level interchange evidence
+        if: always()
+        run: |
+          evidence="$RUNNER_TEMP/interchange-evidence.json"
+          if test -f "$evidence"; then
+            {
+              "${{ steps.py.outputs.bin }}" tests/blinder/coverage_registry.py "$evidence" --out "$RUNNER_TEMP/interchange-coverage.json"
+              echo
+              echo '<details><summary>Interchange checks (empty entries are unverified)</summary>'
+              echo
+              echo '```json'
+              "${{ steps.py.outputs.bin }}" -m json.tool "$evidence"
+              echo '```'
+              echo '</details>'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Save fixture evidence and coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blinder-interchange-macos-arm64
+          path: |
+            ${{ runner.temp }}/interchange-evidence.json
+            ${{ runner.temp }}/interchange-coverage.json
+          if-no-files-found: ignore
+
+      - name: Run Blinder performance profile
+        run: |
+          "${{ steps.py.outputs.bin }}" tests/blinder/perf_profile.py "$PWD/install_agent/blinder"
+
+      - name: Verify self-contained relocatable release packaging
+        id: package
+        if: github.event_name != 'pull_request' || steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true'
+        run: |
+          set -euo pipefail
+          if [ ! -d "$PWD/lib/macos_arm64" ] || [ -z "$(ls -A "$PWD/lib/macos_arm64")" ]; then
+            echo "lib/macos_arm64 is required for package_release.py --extra-lib-dir" >&2
+            exit 1
+          fi
+          "${{ steps.py.outputs.bin }}" build_files/blinder/package_release.py \
+            --install-dir "$PWD/install_agent" \
+            --output-dir "$PWD/dist" \
+            --version "1.0.0" \
+            --platform macos-arm64 \
+            --extra-lib-dir "$PWD/lib/macos_arm64" \
+            --strip-binaries \
+            --report-json "$PWD/dist/size-report.json"
+          rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
+          tar -xzf "$PWD/dist/blinder-1.0.0-macos-arm64.tar.gz" -C /tmp/verify-reloc
+          if find /tmp/verify-reloc -name 'libOpenImageDenoise_device_cuda*' -o -name 'libOpenImageDenoise_device_hip*' -o -name 'libOpenImageDenoise_device_sycl*' | grep -q .; then
+            echo "OIDN GPU device plugins were packaged" >&2
+            exit 1
+          fi
+          find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
+          reloc=/tmp/verify-reloc/blinder-1.0.0-macos-arm64
+          if find "$reloc" -name 'Godot*' | grep -q .; then
+            echo "Godot runtime was packaged" >&2
+            exit 1
+          fi
+          test ! -e "$reloc/resources/datafiles/fonts/Noto Sans CJK Regular.woff2"
+          test -f "$reloc/resources/datafiles/fonts/Inter.woff2"
+          test ! -e "$reloc/resources/datafiles/studiolights"
+          test ! -e "$reloc/resources/datafiles/assets/nodes"
+          py="$reloc/resources/python/lib/python3.13"
+          test ! -e "$py/ensurepip"
+          test ! -e "$py/site-packages/Cython"
+          test ! -e "$py/site-packages/pip"
+          test ! -e "$py/site-packages/setuptools"
+          test ! -e "$py/site-packages/docutils"
+          test ! -e "$py/site-packages/requests"
+          test ! -e "$py/site-packages/PyOpenColorIO"
+          test ! -e "$py/site-packages/OpenImageIO"
+          test -d "$py/site-packages/pxr/UsdPhysics"
+          test -d "$py/site-packages/pxr/UsdUI"
+          test -d "$py/site-packages/numpy"
+          test -d "$py/site-packages/pxr/Usd"
+          test -d "$py/site-packages/pxr/UsdGeom"
+          test -d "$py/site-packages/pxr/UsdShade"
+          ocio="$reloc/resources/datafiles/colormanagement"
+          test ! -e "$ocio/luts/AgX_Base_P3.cube"
+          test ! -e "$ocio/luts/AgX_Base_Rec2020.cube"
+          test ! -e "$ocio/luts/AgX_Rec2100-HLG_p3_lim.cube"
+          test ! -e "$ocio/filmic"
+          test -f "$ocio/luts/AgX_Base_sRGB.cube"
+          test -f "$ocio/luts/pbrNeutral.cube"
+          test -f "$ocio/config.ocio"
+          "${{ steps.py.outputs.bin }}" -c 'import json; from pathlib import Path; report=json.loads(Path("dist/size-report.json").read_text(encoding="utf-8")); size=int(report["tarball_bytes"]); print(f"blinder_tarball_bytes={size}"); print(f"blinder_tarball_mib={size / (1024 * 1024):.1f}")'
+          test -d "$reloc/lib/materialx/libraries"
+          test ! -e "$reloc/lib/usd/usdMtlx/resources/libraries"
+          test -L "$py/site-packages/MaterialX/libraries"
+          test "$py/site-packages/MaterialX/libraries" -ef "$reloc/lib/materialx/libraries"
+          if find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) | grep -q .; then
+            echo "unused Python payload was packaged" >&2
+            find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) >&2
+            exit 1
+          fi
+          du -sk "$reloc" "$reloc/resources" "$reloc/lib" || true
+          python_archives=$(find /tmp/verify-reloc -name 'libpython3*.a' | wc -l)
+          if [ "${python_archives}" -ne 0 ]; then
+            echo "static libpython was packaged (${python_archives} archives)" >&2
+            find /tmp/verify-reloc -name 'libpython3*.a' >&2
+            exit 1
+          fi
+          env -i PATH=/usr/bin:/bin HOME=/tmp BLINDER_DISABLE_GPU=1 "${{ steps.py.outputs.bin }}" tests/blinder/smoke_test.py \
+            /tmp/verify-reloc/blinder-1.0.0-macos-arm64/blinder
+          env -i PATH=/usr/bin:/bin HOME=/tmp BLINDER_DISABLE_GPU=1 "${{ steps.py.outputs.bin }}" tests/blinder/usd_stack_test.py --require-full \
+            /tmp/verify-reloc/blinder-1.0.0-macos-arm64/blinder
+
+      - name: Transfer candidate to clean runner
+        if: steps.package.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blinder-macos-arm64-check
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  clean-host-macos:
+    needs: macos-arm64-agent
+    if: needs.macos-arm64-agent.outputs.packaged == 'true'
+    uses: ./.github/workflows/blinder-clean-host-macos.yml
+    with:
+      artifact: blinder-macos-arm64-check

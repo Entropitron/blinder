@@ -295,12 +295,19 @@ jobs:
 
   build-macos-arm64:
     name: Package macOS arm64
-    # macOS packaging stays paused. This job is kept so it can be turned back
-    # on later. linux_arm64 is not built by this workflow.
-    if: false
     runs-on: macos-15
-    timeout-minutes: 90
+    timeout-minutes: 240
+    env:
+      # Hosted macOS runners expose a paravirtual Metal GPU. Cycles AUTO would
+      # pick it and compile Metal kernels in every test process.
+      BLINDER_DISABLE_GPU: "1"
     steps:
+      - name: Free disk space for precompiled 5.3 libraries and build tree
+        run: |
+          sudo rm -rf /Library/Developer/CoreSimulator || true
+          rm -rf "$HOME/Library/Developer/CoreSimulator" || true
+          df -h /
+
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -321,7 +328,11 @@ jobs:
 
       - name: Install build tools
         run: |
-          brew install cmake ninja ccache git-lfs
+          set -euo pipefail
+          brew list cmake >/dev/null 2>&1 || brew install cmake
+          brew list ninja >/dev/null 2>&1 || brew install ninja
+          brew list ccache >/dev/null 2>&1 || brew install ccache
+          brew list git-lfs >/dev/null 2>&1 || brew install git-lfs
           git lfs install
 
       - name: Restore precompiled macOS arm64 libraries cache
@@ -329,25 +340,138 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/macos_arm64
-          key: blinder-lib-macos-arm64-v5.3-2
+          key: blinder-lib-macos-arm64-v5.3-3
+          restore-keys: |
+            blinder-lib-macos-arm64-v5.3-
 
       - name: Fetch precompiled macOS arm64 libraries (if not cached)
         if: steps.cache-macos-libs.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
+          if [ -d lib/macos_arm64 ] && [ -n "$(ls -A lib/macos_arm64)" ]; then
+            echo "Restored an earlier library cache; leaving it for prune/overlay steps."
+            test -e lib/macos_arm64/.git
+            exit 0
+          fi
           rm -rf lib/macos_arm64
           git clone --depth 1 --branch blender-v5.3-release \
             https://projects.blender.org/blender/lib-macos_arm64.git lib/macos_arm64 || \
           git clone --depth 1 --branch main \
             https://projects.blender.org/blender/lib-macos_arm64.git lib/macos_arm64
+          test -e lib/macos_arm64/.git
           rm -rf lib/macos_arm64/.git/lfs/objects
+
+      - name: Prune precompiled libraries the agent build does not find
+        run: |
+          set -euo pipefail
+          if [ ! -d lib/macos_arm64 ]; then
+            echo "lib/macos_arm64 is absent; nothing to prune"
+            exit 0
+          fi
+          prune=(
+            alembic ffmpeg fribidi harfbuzz haru openal openpgl potrace rubberband
+            shaderc sndfile thorvg tracy xml2 abseil ceres jolt llvm opentimelineio
+            osl sdl vulkan xr_openxr_sdk openjpeg
+          )
+          for name in "${prune[@]}"; do
+            rm -rf "lib/macos_arm64/${name}"
+          done
+
+      - name: Fetch libktx when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -d lib/macos_arm64/ktx/lib ]; then
+            exit 0
+          fi
+          rm -rf /tmp/libktx-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/libktx-src
+          git -C /tmp/libktx-src sparse-checkout set ktx
+          git -C /tmp/libktx-src lfs pull --include="ktx/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/ktx
+          mv /tmp/libktx-src/ktx lib/macos_arm64/ktx
+          rm -rf /tmp/libktx-src
+          test -d lib/macos_arm64/ktx/lib
+
+      - name: Fetch Manifold when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/macos_arm64/manifold/include/manifold/manifold.h ]; then
+            exit 0
+          fi
+          rm -rf /tmp/manifold-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/manifold-src
+          git -C /tmp/manifold-src sparse-checkout set manifold
+          git -C /tmp/manifold-src lfs pull --include="manifold/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/manifold
+          mv /tmp/manifold-src/manifold lib/macos_arm64/manifold
+          rm -rf /tmp/manifold-src
+          test -f lib/macos_arm64/manifold/include/manifold/manifold.h
+
+      - name: Fetch OpenVDB when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/macos_arm64/openvdb/include/openvdb/openvdb.h ]; then
+            exit 0
+          fi
+          rm -rf /tmp/openvdb-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/openvdb-src
+          git -C /tmp/openvdb-src sparse-checkout set openvdb
+          git -C /tmp/openvdb-src lfs pull --include="openvdb/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/openvdb
+          mv /tmp/openvdb-src/openvdb lib/macos_arm64/openvdb
+          rm -rf /tmp/openvdb-src
+          test -f lib/macos_arm64/openvdb/include/openvdb/openvdb.h
+
+      - name: Fetch FFTW3 when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/macos_arm64/fftw3/include/fftw3.h ]; then
+            exit 0
+          fi
+          rm -rf /tmp/fftw3-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/fftw3-src
+          git -C /tmp/fftw3-src sparse-checkout set fftw3
+          git -C /tmp/fftw3-src lfs pull --include="fftw3/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/fftw3
+          mv /tmp/fftw3-src/fftw3 lib/macos_arm64/fftw3
+          rm -rf /tmp/fftw3-src
+          test -f lib/macos_arm64/fftw3/include/fftw3.h
 
       - name: Save precompiled macOS arm64 libraries cache
         if: steps.cache-macos-libs.outputs.cache-hit != 'true'
+        continue-on-error: true
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/macos_arm64
-          key: blinder-lib-macos-arm64-v5.3-2
+          key: blinder-lib-macos-arm64-v5.3-3
+
+      - name: Restore USD built without volumes
+        id: cache-usd
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: usd-no-volume
+          key: blinder-usd-no-volume-macos-arm64-26.08-v1
+
+      - name: Rebuild USD without OpenVDB volumes
+        run: |
+          set -euo pipefail
+          chmod +x build_files/blinder/rebuild_usd_without_volumes.sh
+          bash build_files/blinder/rebuild_usd_without_volumes.sh "$PWD/lib/macos_arm64" "$PWD/usd-no-volume"
+
+      - name: Save USD built without volumes
+        if: steps.cache-usd.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: usd-no-volume
+          key: blinder-usd-no-volume-macos-arm64-26.08-v1
 
       - name: Restore ccache
         id: cache-ccache
@@ -363,6 +487,8 @@ jobs:
         env:
           CCACHE_MAXSIZE: 4G
         run: |
+          set -euo pipefail
+          export CCACHE_DIR="$HOME/Library/Caches/ccache"
           cmake -G Ninja -S . -B build_agent \
             -C build_files/cmake/config/blinder_agent_full.cmake \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -371,7 +497,7 @@ jobs:
             -DWITH_PYTHON_INSTALL=ON \
             -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
             -DCMAKE_BUILD_TYPE=Release
-          ninja -C build_agent
+          ninja -C build_agent -j 2
           ninja -C build_agent install
           ccache -s
 
@@ -382,14 +508,34 @@ jobs:
           path: ~/Library/Caches/ccache
           key: blinder-ccache-macos-arm64-full-${{ github.sha }}
 
+      - name: Select Python 3.12+ for packaging and verification
+        id: py
+        run: |
+          set -euo pipefail
+          py=""
+          for candidate in python3.13 python3.12 python3; do
+            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then
+              py="$(command -v "$candidate")"
+              break
+            fi
+          done
+          if [ -z "$py" ]; then
+            brew install python@3.13
+            py="$(brew --prefix python@3.13)/bin/python3.13"
+          fi
+          "$py" --version
+          echo "bin=${py}" >> "$GITHUB_OUTPUT"
+
       - name: Package self-contained relocatable tarball
         run: |
-          python3 build_files/blinder/package_release.py \
+          "${{ steps.py.outputs.bin }}" build_files/blinder/package_release.py \
             --install-dir "$PWD/install_agent" \
             --output-dir "$PWD/dist" \
             --version "${{ steps.ver.outputs.version }}" \
             --platform macos-arm64 \
-            --extra-lib-dir "$PWD/lib/macos_arm64"
+            --extra-lib-dir "$PWD/lib/macos_arm64" \
+            --strip-binaries \
+            --agent-kit-dir scripts/blinder_agent_kit
 
       - name: Verify unpacked tarball in clean environment
         run: |
@@ -397,19 +543,14 @@ jobs:
           rm -rf /tmp/verify-blinder && mkdir -p /tmp/verify-blinder
           tar -xzf "$PWD/dist/blinder-${{ steps.ver.outputs.version }}-macos-arm64.tar.gz" -C /tmp/verify-blinder
           BIN="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-macos-arm64/blinder"
-          for test_script in tests/blinder/*_test.py; do
-            echo "=== Running ${test_script} against unpacked release tarball ==="
-            if [ "$(basename "${test_script}")" = "usd_stack_test.py" ]; then
-              env -i PATH=/usr/bin:/bin HOME=/tmp python3 "${test_script}" --require-full "${BIN}"
-            else
-              env -i PATH=/usr/bin:/bin HOME=/tmp python3 "${test_script}" "${BIN}"
-            fi
-          done
+          env -i PATH=/usr/bin:/bin HOME=/tmp BLINDER_DISABLE_GPU=1 "${{ steps.py.outputs.bin }}" tests/blinder/run_suite.py --jobs 2 --blinder "${BIN}" --include-all tests/blinder/usd_stack_test.py:--require-full tests/blinder/stage_validation_test.py:--require-registry tests/blinder/leather_test.py:--require-native
 
       - name: Upload macOS arm64 release artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blinder-macos-arm64
+          if-no-files-found: error
+          compression-level: 0
           path: |
             dist/*.tar.gz
             dist/*.sha256
@@ -420,10 +561,16 @@ jobs:
     with:
       artifact: blinder-linux-x64
 
+  clean-host-macos:
+    needs: build-macos-arm64
+    uses: ./.github/workflows/blinder-clean-host-macos.yml
+    with:
+      artifact: blinder-macos-arm64
+
   publish-release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-linux-x64, clean-host]
+    needs: [build-linux-x64, clean-host, build-macos-arm64, clean-host-macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -453,12 +600,12 @@ jobs:
             --notes "$(cat <<EOF
           ## Blinder ${TAG}
 
-          Linux x64 relocatable build. macOS and linux_arm64 are not built.
+          Relocatable headless builds for Linux x64 and macOS arm64 (\`linux_arm64\` is not built).
 
           ### Quickstart
 
           \`\`\`bash
-          # Unpack the Linux x64 tarball
+          # Unpack the tarball for your platform (linux-x64 or macos-arm64)
           tar -xzf blinder-${VER}-linux-x64.tar.gz
           cd blinder-${VER}-linux-x64
           ./blinder --version
