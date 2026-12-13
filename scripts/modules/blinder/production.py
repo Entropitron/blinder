@@ -51,6 +51,21 @@ def _vector(n):
     return {"type": "array", "items": {"type": "number"}, "minItems": n, "maxItems": n}
 
 
+_INDEX = {**_INT, "minimum": 0}
+_CORNERS = {**_vector(3), "items": _INDEX}
+_ANCHOR = {
+    "version": {**_INT, "const": 1}, "object": _STRING, "id": {"type": ["string", "null"]},
+    "scope": _STRING, "topology": _STRING, "face": _INDEX, "triangle": _INDEX,
+    "vertices": _CORNERS, "loops": _CORNERS, "barycentric": {**_vector(3), "items": _UNIT},
+}
+_ANCHORS = {
+    "type": "array", "minItems": 1, "maxItems": 256, "description": "Copy each hit.anchor unchanged.",
+    "items": {"type": "object", "additionalProperties": False, "properties": _ANCHOR, "required": list(_ANCHOR)},
+}
+_SAMPLE_FRAME = {**_NUMBER, "minimum": -1048574, "maximum": 1048574}
+_FRAMES = {"type": "array", "minItems": 1, "maxItems": 512, "items": _SAMPLE_FRAME}
+
+
 _SCAN_VIEW = {
     "type": "object", "additionalProperties": False, "required": ["image", "direction"],
     "properties": {"image": _STRING, "direction": _vector(3),
@@ -861,11 +876,21 @@ TOOLS = {
     "blinder_probe_pixels": Operation(
         "pixel_probe.probe",
         "Trace top-left image coordinates (pixel centers at half-integers) to the nearest evaluated "
-        "triangle, UV, material, runtime ID and stored recipe pointers. Null for misses. Ignores opacity "
+        "triangle, UV, material, runtime ID, recipe pointers and surface anchor. Null for misses. Ignores opacity "
         "and instances. For orthographic cameras supply the world-space direction into the image.",
         {"projection": _VIEW["properties"]["projection"], "direction": _vector(3), "targets": _NAMES,
          "pixels": {"type": "array", "minItems": 1, "maxItems": 256, "items": _vector(2)}},
         ("projection", "pixels"), read_only=True,
+    ),
+    "blinder_track_anchors": Operation(
+        "surface_anchor.track",
+        "Follow probe anchors at fractional scene frames (default current; max 4096 anchor/frame pairs). "
+        "Returns world position, geometric normal, active UV and material, or lost/ambiguous per point. "
+        "Recipe scene and node IDs survive renames; anchors without both are session-local. Supply a fixed "
+        "projection for top-left pixels and geometric visibility against all meshes, ignoring opacity and "
+        "instances. Orthographic cameras need direction. Restores the current frame.",
+        {"anchors": _ANCHORS, "frames": _FRAMES, "projection": _VIEW["properties"]["projection"],
+         "direction": _vector(3)}, ("anchors",), read_only=True,
     ),
     "blinder_calibrate_camera": Operation(
         "reconstruct.calibrate",
