@@ -657,7 +657,7 @@ class BlinderWorker:
         filepath = params.get("filepath")
         if not isinstance(filepath, str) or not filepath.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
-        allowed = {"format", "collection", "options", "generator"}
+        allowed = {"format", "collection", "options", "generator", "max_triangles"}
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene.import_asset params: {sorted(unknown)}")
@@ -666,6 +666,10 @@ class BlinderWorker:
             raise RpcError(ERR_INVALID_PARAMS, "'options' must be an object")
         if "generator" in kwargs and kwargs["generator"] is not None and not isinstance(kwargs["generator"], str):
             raise RpcError(ERR_INVALID_PARAMS, "'generator' must be a string")
+        if "max_triangles" in kwargs and kwargs["max_triangles"] is not None:
+            cap = kwargs["max_triangles"]
+            if isinstance(cap, bool) or not isinstance(cap, int) or cap < 1:
+                raise RpcError(ERR_INVALID_PARAMS, "'max_triangles' must be a positive integer")
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
@@ -693,7 +697,7 @@ class BlinderWorker:
                 preview = obj.get("blinder_generator_preview") or ""
                 if preview:
                     previews.append(str(preview))
-            return {
+            report = {
                 "filepath": os.path.abspath(filepath),
                 "imported_count": len(imported),
                 "imported_objects": [{"name": o.name, "type": o.type} for o in imported],
@@ -702,6 +706,29 @@ class BlinderWorker:
                 "preview_mp4": previews[0] if previews else None,
                 "reports": self._drain_reports(),
             }
+            if params.get("max_triangles") is not None:
+                rows = []
+                for obj in imported:
+                    if obj.type != "MESH":
+                        continue
+                    raw = obj.get("blinder_raw_triangles")
+                    final = obj.get("blinder_final_triangles")
+                    if raw is None or final is None:
+                        continue
+                    rows.append({
+                        "name": obj.name,
+                        "raw_triangles": int(raw),
+                        "final_triangles": int(final),
+                        "decimated": bool(obj.get("blinder_decimated")),
+                    })
+                report["triangles"] = {
+                    "max_triangles": int(params["max_triangles"]),
+                    "raw_triangles": sum(row["raw_triangles"] for row in rows),
+                    "final_triangles": sum(row["final_triangles"] for row in rows),
+                    "decimated": any(row["decimated"] for row in rows),
+                    "objects": rows,
+                }
+            return report
         except RequestTimeoutError as exc:
             raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
         except (FileNotFoundError, KeyError, ValueError, TypeError) as exc:

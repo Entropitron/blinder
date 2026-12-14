@@ -80,6 +80,7 @@ SERVER_INSTRUCTIONS = (
     "Keyframe transforms, set or sample the current frame, and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
     "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.obj`, `.ply`, `.svg`) with `blinder_import_asset`. "
     "Pass `generator='direct3d'` for a Direct3D-V3 mesh and an optional sibling `.mp4`. "
+    "Pass `max_triangles` to decimate an import that exceeds that triangle budget. "
     "Inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
     "Before delivering files, use `blinder_plan_delivery`, then `blinder_publish_asset` with required features. "
@@ -592,7 +593,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "SVG logos import as one 2D curve. `options.as_mesh` fills the logo into a mesh, and `options.scale` defaults to 0.01. "
         "`generator` `direct3d` imports a Direct3D-V3 mesh (`.glb` by default; also `.obj` and `.ply`) and records a sibling `.mp4` when that file exists. "
         "A missing preview still imports. No model weights are bundled, and the MP4 is not decoded. "
-        "Returns newly imported object names, world bounds, and the preview path when present.",
+        "`max_triangles` decimates when any imported mesh, or the imported total, exceeds that count, then Direct3D cleanup still runs. "
+        "Returns newly imported object names, world bounds, and the preview path when present. "
+        "When `max_triangles` is set, `triangles` reports `raw_triangles`, `final_triangles`, and `decimated`.",
         {
             "filepath": {"type": "string", "description": "Path to the 3D asset file to import."},
             "format": {
@@ -610,6 +613,11 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "type": "string",
                 "enum": ["direct3d"],
                 "description": "Optional generator cleanup. `direct3d` is Direct3D-V3.",
+            },
+            "max_triangles": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Optional triangle budget. Meshes above this count, or a total above it, are decimated.",
             },
             "timeout_s": {"type": "number", "minimum": 0},
         },

@@ -87,6 +87,59 @@ def _read_provenance(root):
     return recorded
 
 
+_STDERR_TAIL_BYTES = 4096
+
+
+def _read_provider_error(root):
+    """Optional ``{"error": "..."}`` written by a provider before a nonzero exit."""
+    path = root / "error.json"
+    if not path.is_file() or path.is_symlink():
+        return ""
+    try:
+        payload = json.loads(path.read_bytes()[:8192].decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    message = payload.get("error")
+    if not isinstance(message, str):
+        return ""
+    text = " ".join(message.split())
+    if len(text) > _STDERR_TAIL_BYTES:
+        text = text[:_STDERR_TAIL_BYTES]
+    return text
+
+
+def _stderr_text(tail):
+    if not tail:
+        return ""
+    text = " ".join(bytes(tail).decode("utf-8", errors="replace").split())
+    if len(text) > _STDERR_TAIL_BYTES:
+        text = text[-_STDERR_TAIL_BYTES:]
+    return text
+
+
+def _provider_error(root, returncode, tail):
+    detail = _read_provider_error(root) or _stderr_text(tail)
+    base = f"Provider exited with status {returncode}"
+    if not detail:
+        return base
+    return f"{base}: {detail}"
+
+
+def _consume_stderr(pipe, bucket):
+    try:
+        while True:
+            chunk = pipe.read(1024)
+            if not chunk:
+                break
+            bucket.extend(chunk)
+            if len(bucket) > _STDERR_TAIL_BYTES:
+                del bucket[:-_STDERR_TAIL_BYTES]
+    except Exception:
+        return
+
+
 def _read_result(root, provider):
     result = json.loads((root / "result.json").read_text(encoding="utf-8"))
     if not isinstance(result, dict) or result.get("version") != 1:
@@ -206,25 +259,40 @@ class ProviderPool:
             root = Path(tmp)
             (root / "request.json").write_bytes(_encode(request))
             deadline = time.monotonic() + float(spec.get("timeout_s", 600))
+            stderr_tail = bytearray()
             with subprocess.Popen(spec["command"], cwd=root, stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:
-                while process.poll() is None:
-                    # Optional progress snapshots are advisory; a partial write
-                    # must not turn a successful build into a failed job.
-                    try:
-                        with (root / "progress.json").open(encoding="utf-8") as stream:
-                            fraction = json.loads(stream.read(1024))["fraction"]
-                        if type(fraction) in (int, float) and 0 <= fraction <= 1:
-                            self._progress[key] = fraction
-                    except (OSError, ValueError, KeyError, TypeError):
-                        pass
-                    if cancel.wait(.05) or time.monotonic() >= deadline:
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) as process:
+                reader = threading.Thread(
+                    target=_consume_stderr, args=(process.stderr, stderr_tail), daemon=True)
+                reader.start()
+                returncode = 0
+                try:
+                    while process.poll() is None:
+                        # Optional progress snapshots are advisory; a partial write
+                        # must not turn a successful build into a failed job.
+                        try:
+                            with (root / "progress.json").open(encoding="utf-8") as stream:
+                                fraction = json.loads(stream.read(1024))["fraction"]
+                            if type(fraction) in (int, float) and 0 <= fraction <= 1:
+                                self._progress[key] = fraction
+                        except (OSError, ValueError, KeyError, TypeError):
+                            pass
+                        if cancel.wait(.05) or time.monotonic() >= deadline:
+                            process.kill()
+                            if cancel.is_set():
+                                return None
+                            raise TimeoutError("Provider execution timed out")
+                    returncode = process.returncode
+                finally:
+                    if process.poll() is None:
                         process.kill()
-                        if cancel.is_set():
-                            return None
-                        raise TimeoutError("Provider execution timed out")
-                if process.returncode != 0:
-                    raise RuntimeError(f"Provider exited with status {process.returncode}")
+                        try:
+                            process.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            pass
+                    reader.join(timeout=2)
+            if returncode != 0:
+                raise RuntimeError(_provider_error(root, returncode, stderr_tail))
             result = _read_result(root, spec)
             for item in request["inputs"]:
                 if _sha256_file(item["path"]) != item["sha256"]:
