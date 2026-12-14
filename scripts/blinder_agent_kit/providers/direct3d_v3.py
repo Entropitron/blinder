@@ -1,0 +1,658 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Direct3D-V3 provider adapter. Blinder Provider Protocol v1.
+
+The host runs this executable in a fresh working directory that already
+contains request.json. This script does not vendor weights and does not
+import the Direct3D-V3 package. It shells out to infer.py from a clone the
+host configured.
+
+Configuration comes from the environment or from ``--config path.json`` on
+this command. Request parameters never carry paths to the install.
+
+``DreamTechAI/Direct3D-V3`` conditions on one reference image per mesh.
+``--image`` as a directory is an independent batch (one ``{stem}.glb`` per
+image), not multi-view fusion.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+RESOLUTIONS = (512, 1024, 1536)
+DEFAULT_RESOLUTION = 1024
+DEFAULT_TARGET_FACES = 4_000_000
+MIN_TARGET_FACES = 10_000
+DEFAULT_SEED = 2026
+DEFAULT_DEVICE = "cuda"
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+MESH_EXTS = {".obj", ".glb", ".ply"}
+OUTPUT_FORMATS = ("glb", "obj", "ply")
+TASKS = ("generate_mesh", "direct3d")
+
+_ENV_FROM_CONFIG = {
+    "direct3d_dir": "BLINDER_DIRECT3D_DIR",
+    "python": "BLINDER_DIRECT3D_PYTHON",
+    "model": "BLINDER_DIRECT3D_MODEL",
+    "vecshape_model": "BLINDER_DIRECT3D_VECSHAPE_MODEL",
+    "device": "BLINDER_DIRECT3D_DEVICE",
+}
+
+PARAMETER_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "resolution": {
+            "type": "integer",
+            "enum": list(RESOLUTIONS),
+            "default": DEFAULT_RESOLUTION,
+            "description": "infer.py --resolution / --voxel_size. 1536 runs the 512, 1024, 1536 cascade.",
+        },
+        "target_faces": {
+            "type": "integer",
+            "minimum": MIN_TARGET_FACES,
+            "maximum": DEFAULT_TARGET_FACES,
+            "default": DEFAULT_TARGET_FACES,
+            "description": "infer.py --target-faces. Mutually exclusive with simplify false.",
+        },
+        "simplify": {
+            "type": "boolean",
+            "default": True,
+            "description": "false passes infer.py --no-simplify and keeps every triangle.",
+        },
+        "seed": {"type": "integer", "default": DEFAULT_SEED, "description": "infer.py --seed."},
+        "steps": {
+            "anyOf": [
+                {"type": "integer", "minimum": 1},
+                {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": len(RESOLUTIONS),
+                    "items": {"type": "integer", "minimum": 1},
+                },
+            ],
+            "description": "infer.py --steps. One value for every active stage, or one per stage in ascending resolution.",
+        },
+        "cfg": {
+            "anyOf": [
+                {"type": "number", "minimum": 0},
+                {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": len(RESOLUTIONS),
+                    "items": {"type": "number", "minimum": 0},
+                },
+            ],
+            "description": "infer.py --cfg. One value for every active stage, or one per stage in ascending resolution.",
+        },
+        "max_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 180000,
+            "description": "infer.py --max-tokens.",
+        },
+        "mc_threshold": {"type": "number", "description": "infer.py --mc-threshold."},
+        "no_enhance": {
+            "type": "boolean",
+            "default": False,
+            "description": (
+                "infer.py --no-enhance. When false, infer.py runs Qwen-Image-2.1-Turbo "
+                "under the non-commercial Qwen Research License."
+            ),
+        },
+        "output_format": {
+            "type": "string",
+            "enum": list(OUTPUT_FORMATS),
+            "default": "glb",
+            "description": "Single-mesh suffix. Batch mode always writes {stem}.glb.",
+        },
+        "batch": {
+            "type": "boolean",
+            "default": False,
+            "description": "Run infer.py on an image directory: one independent mesh per image, no view fusion.",
+        },
+    },
+}
+
+
+def fail(message: str, code: int = 1) -> None:
+    text = " ".join(str(message).split()) or "Direct3D-V3 provider failed"
+    try:
+        Path("error.json").write_text(json.dumps({"error": text}) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+    print(text, file=sys.stderr, flush=True)
+    raise SystemExit(code)
+
+
+def _env_value(name: str) -> str | None:
+    raw = os.environ.get(name)
+    if raw is None:
+        return None
+    text = raw.strip()
+    return text or None
+
+
+def parse_cli(argv: list[str]) -> tuple[Path | None, bool]:
+    config_path = None
+    print_registry = False
+    index = 0
+    while index < len(argv):
+        item = argv[index]
+        if item == "--print-registry":
+            print_registry = True
+            index += 1
+            continue
+        if item == "--config":
+            index += 1
+            if index >= len(argv) or not argv[index] or argv[index].startswith("--"):
+                fail("--config requires a JSON file path")
+            config_path = Path(argv[index])
+            index += 1
+            continue
+        fail(f"Unknown argument {item!r}. Expected --config <path.json> or --print-registry.")
+    return config_path, print_registry
+
+
+def load_config(path: Path | None) -> dict[str, str]:
+    if path is None:
+        return {}
+    if not path.is_file():
+        fail(f"Config file not found: {path}")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        fail(f"Config file is not JSON: {path} ({exc})")
+    if not isinstance(payload, dict):
+        fail("Config file must be a JSON object")
+    unknown = sorted(set(payload) - set(_ENV_FROM_CONFIG))
+    if unknown:
+        fail(
+            "Unknown config keys "
+            + ", ".join(unknown)
+            + ". Expected "
+            + ", ".join(sorted(_ENV_FROM_CONFIG))
+            + "."
+        )
+    loaded: dict[str, str] = {}
+    for key in _ENV_FROM_CONFIG:
+        if key not in payload or payload[key] is None:
+            continue
+        value = payload[key]
+        if not isinstance(value, str) or not value.strip():
+            fail(f"Config key {key!r} must be a non-empty string")
+        loaded[key] = value.strip()
+    return loaded
+
+
+def settings_from(config_path: Path | None) -> dict[str, str]:
+    """Environment variables override the same fields in ``--config``."""
+    file_cfg = load_config(config_path)
+    resolved: dict[str, str] = {}
+    for key, env_name in _ENV_FROM_CONFIG.items():
+        env_value = _env_value(env_name)
+        if env_value is not None:
+            resolved[key] = env_value
+        elif key in file_cfg:
+            resolved[key] = file_cfg[key]
+    resolved.setdefault("device", DEFAULT_DEVICE)
+    return resolved
+
+
+def install_error(settings: dict[str, str]) -> str | None:
+    problems: list[str] = []
+    directory = settings.get("direct3d_dir")
+    python = settings.get("python")
+    if not directory:
+        problems.append("BLINDER_DIRECT3D_DIR is not set")
+    else:
+        root = Path(directory)
+        infer = root / "infer.py"
+        if not root.is_dir():
+            problems.append(f"BLINDER_DIRECT3D_DIR is not a directory ({directory})")
+        elif not infer.is_file():
+            problems.append(f"BLINDER_DIRECT3D_DIR has no infer.py ({directory})")
+    if not python:
+        problems.append("BLINDER_DIRECT3D_PYTHON is not set")
+    else:
+        executable = Path(python)
+        if not executable.is_file():
+            problems.append(f"BLINDER_DIRECT3D_PYTHON is not a file ({python})")
+        elif not os.access(executable, os.X_OK):
+            problems.append(f"BLINDER_DIRECT3D_PYTHON is not executable ({python})")
+    if not problems:
+        return None
+    return (
+        "Direct3D-V3 is not configured for Blinder. "
+        + "; ".join(problems)
+        + ". Set BLINDER_DIRECT3D_DIR to a clone of DreamTechAI/Direct3D-V3 that contains infer.py, "
+        "and set BLINDER_DIRECT3D_PYTHON to that environment's Python executable. "
+        "Optional settings: BLINDER_DIRECT3D_MODEL, BLINDER_DIRECT3D_VECSHAPE_MODEL, "
+        "BLINDER_DIRECT3D_DEVICE, or --config <path.json> on the provider command."
+    )
+
+
+def registry_document(config_path: Path | None) -> dict:
+    command = [sys.executable, str(Path(__file__).resolve())]
+    if config_path is not None:
+        command.extend(["--config", str(config_path.resolve())])
+    cache = _env_value("BLINDER_PROVIDER_CACHE") or str(Path(tempfile.gettempdir()) / "blinder-provider-cache")
+    device = settings_from(config_path).get("device", DEFAULT_DEVICE)
+    return {
+        "version": 1,
+        "cache_dir": cache,
+        "providers": {
+            "direct3d_v3": {
+                "command": command,
+                "version": "1.0.0",
+                "tasks": list(TASKS),
+                "outputs": ["mesh"],
+                "deterministic": False,
+                "timeout_s": 3600,
+                "hardware": device,
+                "parameters": PARAMETER_SCHEMA,
+            }
+        },
+    }
+
+
+def active_stages(resolution: int) -> tuple[int, ...]:
+    return tuple(stage for stage in RESOLUTIONS if stage <= resolution)
+
+
+def _require_int(value, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        fail(f"{label} must be an integer")
+    return value
+
+
+def _stage_values(value, label: str, stages: tuple[int, ...], *, integer: bool) -> list[str]:
+    if isinstance(value, list):
+        values = value
+    elif isinstance(value, bool) or not isinstance(value, (int, float)):
+        fail(f"{label} must be a number or an array of numbers")
+    else:
+        values = [value]
+    if not values or len(values) not in (1, len(stages)):
+        fail(
+            f"{label} expects one value or one per active stage {list(stages)}. "
+            "Resolution uses the Direct3D-V3 cascade of every stage at or below it."
+        )
+    rendered: list[str] = []
+    for item in values:
+        if integer:
+            if isinstance(item, bool) or not isinstance(item, int) or item < 1:
+                fail(f"{label} values must be positive integers")
+            rendered.append(str(item))
+            continue
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            fail(f"{label} values must be numbers")
+        number = float(item)
+        if number < 0 or number != number or number in (float("inf"), float("-inf")):
+            fail(f"{label} values must be finite and >= 0")
+        rendered.append(format(number, ".12g"))
+    return rendered
+
+
+def _write_progress(fraction: float) -> None:
+    payload = json.dumps({"fraction": round(float(fraction), 4)})
+    temporary = Path("progress.json.tmp")
+    temporary.write_text(payload, encoding="utf-8")
+    temporary.replace(Path("progress.json"))
+
+
+def _fraction_for_line(line: str) -> float | None:
+    low = line.lower()
+    if "vecshape" in low:
+        return 0.15
+    if "qwen" in low:
+        return 0.35
+    marked = any(token in low for token in ("stage", "resolution", "cascade"))
+    if marked and "1536" in low:
+        return 0.80
+    if marked and "1024" in low:
+        return 0.62
+    if marked and "512" in low:
+        return 0.45
+    stripped = low.strip()
+    if "triangles" in low or "export" in low or stripped.endswith((".glb", ".obj", ".ply")):
+        return 0.95
+    return None
+
+
+def _read_request() -> dict:
+    path = Path("request.json")
+    if not path.is_file():
+        fail("Provider request.json is missing. Blinder writes it before starting this command.")
+    try:
+        request = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        fail(f"request.json is not valid JSON ({exc})")
+    if not isinstance(request, dict) or request.get("version") != 1:
+        fail("Expected provider request version 1")
+    if request.get("task") not in TASKS:
+        fail(f"Unsupported task {request.get('task')!r}. Expected one of {list(TASKS)}.")
+    parameters = request.get("parameters") or {}
+    inputs = request.get("inputs") or []
+    if not isinstance(parameters, dict):
+        fail("parameters must be an object")
+    if not isinstance(inputs, list):
+        fail("inputs must be an array")
+    return request
+
+
+def _classify_inputs(inputs: list) -> tuple[list[Path], list[Path]]:
+    images: list[Path] = []
+    meshes: list[Path] = []
+    for item in inputs:
+        if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+            fail("Each input must be an object with a path")
+        path = Path(item["path"])
+        if not path.is_file():
+            fail(f"Input is not a file: {item['path']}")
+        ext = path.suffix.lower()
+        if ext in IMAGE_EXTS:
+            images.append(path)
+        elif ext in MESH_EXTS:
+            meshes.append(path)
+        else:
+            fail(
+                f"Unsupported input {path.name!r}. Expected a reference image "
+                "(.png, .jpg, .jpeg, .webp) and an optional coarse mesh (.obj, .glb, .ply)."
+            )
+    return images, meshes
+
+
+def _reject_multi_image() -> None:
+    fail(
+        "DreamTechAI/Direct3D-V3 infer.py conditions on a single reference image per mesh "
+        "and does not fuse multiple views into one mesh. Pass a single image, set batch: true "
+        "for one independent mesh per image, or supply an aligned coarse mesh."
+    )
+
+
+def _stage_files(paths: list[Path], directory: Path) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    for source in paths:
+        dest = directory / source.name
+        if dest.exists():
+            fail(f"Duplicate input filename {source.name!r}")
+        try:
+            dest.symlink_to(source)
+        except OSError:
+            shutil.copy2(source, dest)
+
+
+def _resolve_parameters(parameters: dict) -> dict:
+    if "resolution" in parameters:
+        resolution = _require_int(parameters["resolution"], "resolution")
+        if resolution not in RESOLUTIONS:
+            fail(f"resolution must be one of {list(RESOLUTIONS)}")
+    else:
+        resolution = DEFAULT_RESOLUTION
+    simplify = parameters.get("simplify", True)
+    if not isinstance(simplify, bool):
+        fail("simplify must be a boolean")
+    no_simplify = simplify is False
+    if no_simplify and "target_faces" in parameters:
+        fail(
+            "target_faces and simplify: false are mutually exclusive. "
+            "infer.py accepts --target-faces or --no-simplify, not both."
+        )
+    if no_simplify:
+        target_faces = None
+    elif "target_faces" in parameters:
+        target_faces = _require_int(parameters["target_faces"], "target_faces")
+        if not MIN_TARGET_FACES <= target_faces <= DEFAULT_TARGET_FACES:
+            fail(f"target_faces must be an integer from {MIN_TARGET_FACES} to {DEFAULT_TARGET_FACES}")
+    else:
+        target_faces = DEFAULT_TARGET_FACES
+    if "seed" in parameters:
+        seed = _require_int(parameters["seed"], "seed")
+    else:
+        seed = DEFAULT_SEED
+    batch = parameters.get("batch", False)
+    if not isinstance(batch, bool):
+        fail("batch must be a boolean")
+    no_enhance = parameters.get("no_enhance", False)
+    if not isinstance(no_enhance, bool):
+        fail("no_enhance must be a boolean")
+    output_format = parameters.get("output_format", "glb")
+    if not isinstance(output_format, str) or output_format.lower() not in OUTPUT_FORMATS:
+        fail(f"output_format must be one of {list(OUTPUT_FORMATS)}")
+    output_format = output_format.lower()
+    if batch and output_format != "glb":
+        fail("Direct3D-V3 batch mode writes {stem}.glb for each image. output_format must be \"glb\" when batch is true.")
+    stages = active_stages(resolution)
+    steps = None
+    if "steps" in parameters:
+        steps = _stage_values(parameters["steps"], "steps", stages, integer=True)
+    cfg = None
+    if "cfg" in parameters:
+        cfg = _stage_values(parameters["cfg"], "cfg", stages, integer=False)
+    max_tokens = None
+    if "max_tokens" in parameters:
+        max_tokens = _require_int(parameters["max_tokens"], "max_tokens")
+        if max_tokens < 1:
+            fail("max_tokens must be a positive integer")
+    mc_threshold = None
+    if "mc_threshold" in parameters:
+        raw_threshold = parameters["mc_threshold"]
+        if isinstance(raw_threshold, bool) or not isinstance(raw_threshold, (int, float)):
+            fail("mc_threshold must be a number")
+        mc_threshold = float(raw_threshold)
+        if mc_threshold != mc_threshold or mc_threshold in (float("inf"), float("-inf")):
+            fail("mc_threshold must be finite")
+    return {
+        "resolution": resolution,
+        "target_faces": target_faces,
+        "no_simplify": no_simplify,
+        "seed": seed,
+        "batch": batch,
+        "no_enhance": no_enhance,
+        "output_format": output_format,
+        "steps": steps,
+        "cfg": cfg,
+        "max_tokens": max_tokens,
+        "mc_threshold": mc_threshold,
+    }
+
+
+def _build_flags(
+    settings: dict[str, str],
+    resolved: dict,
+    *,
+    image: Path,
+    output: Path,
+    coarse: Path | None,
+) -> list[str]:
+    flags = ["--image", str(image), "--output", str(output), "--resolution", str(resolved["resolution"])]
+    if resolved["no_simplify"]:
+        flags.append("--no-simplify")
+    else:
+        flags.extend(["--target-faces", str(resolved["target_faces"])])
+    if coarse is not None:
+        flags.extend(["--coarse-mesh", str(coarse)])
+    if resolved["no_enhance"]:
+        flags.append("--no-enhance")
+    model = settings.get("model")
+    if model:
+        flags.extend(["--model", model])
+    vecshape = settings.get("vecshape_model")
+    if vecshape:
+        flags.extend(["--vecshape-model", vecshape])
+    flags.extend(["--seed", str(resolved["seed"]), "--device", settings.get("device", DEFAULT_DEVICE)])
+    if resolved["steps"] is not None:
+        flags.append("--steps")
+        flags.extend(resolved["steps"])
+    if resolved["cfg"] is not None:
+        flags.append("--cfg")
+        flags.extend(resolved["cfg"])
+    if resolved["max_tokens"] is not None:
+        flags.extend(["--max-tokens", str(resolved["max_tokens"])])
+    if resolved["mc_threshold"] is not None:
+        flags.extend(["--mc-threshold", format(resolved["mc_threshold"], ".12g")])
+    return flags
+
+
+def _run_infer(python: Path, infer: Path, flags: list[str]) -> None:
+    _write_progress(0.02)
+    env = os.environ.copy()
+    env["PYTHONUNBUFFERED"] = "1"
+    command = [str(python), str(infer), *flags]
+    seen = 0.02
+    captured: list[str] = []
+    process = subprocess.Popen(
+        command,
+        cwd=os.getcwd(),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        env=env,
+    )
+    try:
+        assert process.stdout is not None
+        for line in process.stdout:
+            captured.append(line)
+            if len(captured) > 80:
+                del captured[:-80]
+            fraction = _fraction_for_line(line)
+            if fraction is not None and fraction >= seen:
+                seen = fraction
+                _write_progress(fraction)
+        code = process.wait()
+    except BaseException:
+        process.kill()
+        process.wait(timeout=5)
+        raise
+    if code != 0:
+        tail = " ".join("".join(captured).split())
+        if len(tail) > 2000:
+            tail = tail[-2000:]
+        detail = f"infer.py exited with status {code}"
+        if tail:
+            detail = f"{detail}: {tail}"
+        fail(detail)
+
+
+def _prepare_batch(images: list[Path], meshes: list[Path], staging: Path) -> tuple[Path, Path | None]:
+    stems = [path.stem for path in images]
+    if len(stems) != len(set(stems)):
+        fail("Batch image stems must be unique because infer.py writes {stem}.glb for each image.")
+    image_dir = staging / "images"
+    _stage_files(images, image_dir)
+    coarse_dir = None
+    if meshes:
+        by_stem: dict[str, Path] = {}
+        for mesh in meshes:
+            if mesh.suffix.lower() != ".obj":
+                fail(
+                    "A batch coarse mesh must be an .obj whose stem matches the reference image. "
+                    "infer.py looks up {stem}.obj in the --coarse-mesh directory."
+                )
+            if mesh.stem in by_stem:
+                fail(f"Duplicate coarse mesh stem {mesh.stem!r}")
+            by_stem[mesh.stem] = mesh
+        missing = [stem for stem in stems if stem not in by_stem]
+        extra = sorted(set(by_stem) - set(stems))
+        if missing or extra:
+            fail(
+                "Batch coarse meshes must match image stems one to one "
+                f"(missing {missing}, extra {extra})."
+            )
+        coarse_dir = staging / "coarse"
+        _stage_files([by_stem[stem] for stem in stems], coarse_dir)
+    return image_dir, coarse_dir
+
+
+def _artifacts_for(resolved: dict, images: list[Path], work: Path) -> list[dict]:
+    if resolved["batch"]:
+        found = []
+        for image in images:
+            path = work / "meshes" / f"{image.stem}.glb"
+            if not path.is_file():
+                fail(f"infer.py did not write {path.name} for batch image {image.name}")
+            found.append({"type": "mesh", "path": path.relative_to(work).as_posix()})
+        return found
+    path = work / f"output.{resolved['output_format']}"
+    if not path.is_file():
+        fail(f"infer.py did not write {path.name}")
+    return [{"type": "mesh", "path": path.name}]
+
+
+def run_job(settings: dict[str, str]) -> None:
+    request = _read_request()
+    resolved = _resolve_parameters(request["parameters"] or {})
+    images, meshes = _classify_inputs(request.get("inputs") or [])
+    if not images:
+        fail("generate_mesh needs one reference image (.png, .jpg, .jpeg, or .webp).")
+    if not resolved["batch"] and len(images) > 1:
+        _reject_multi_image()
+    if not resolved["batch"] and len(meshes) > 1:
+        fail("Pass at most one coarse mesh (.obj, .glb, or .ply) with a single reference image.")
+    work = Path.cwd()
+    infer = Path(settings["direct3d_dir"]) / "infer.py"
+    python = Path(settings["python"])
+    with tempfile.TemporaryDirectory(prefix="blinder-direct3d-") as staging_name:
+        staging = Path(staging_name)
+        if resolved["batch"]:
+            image_arg, coarse_arg = _prepare_batch(images, meshes, staging)
+            output_arg = work / "meshes"
+        else:
+            image_arg = images[0]
+            coarse_arg = meshes[0] if meshes else None
+            output_arg = work / f"output.{resolved['output_format']}"
+        flags = _build_flags(
+            settings,
+            resolved,
+            image=image_arg,
+            output=output_arg,
+            coarse=coarse_arg,
+        )
+        _run_infer(python, infer, flags)
+    artifacts = _artifacts_for(resolved, images, work)
+    result = {
+        "version": 1,
+        "artifacts": artifacts,
+        "metadata": {
+            "resolution": resolved["resolution"],
+            "target_faces": resolved["target_faces"],
+            "no_enhance": resolved["no_enhance"],
+            "batch": resolved["batch"],
+            "seed": resolved["seed"],
+            "command_flags": flags,
+        },
+    }
+    Path("result.json").write_text(json.dumps(result), encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> None:
+    config_path, print_registry = parse_cli(list(sys.argv[1:] if argv is None else argv))
+    if print_registry:
+        json.dump(registry_document(config_path), sys.stdout)
+        sys.stdout.write("\n")
+        return
+    configured = settings_from(config_path)
+    problem = install_error(configured)
+    if problem:
+        fail(problem)
+    run_job(configured)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as exc:
+        fail(f"{type(exc).__name__}: {exc}")

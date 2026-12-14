@@ -2302,6 +2302,89 @@ _IMPORT_EXT_MAP: dict[str, str] = {
 }
 
 
+def _mesh_triangle_count(obj: blinder.types.Object) -> int:
+    mesh = obj.data
+    mesh.update()
+    mesh.calc_loop_triangles()
+    return len(mesh.loop_triangles)
+
+
+def _triangle_budgets(counts: list[int], cap: int) -> list[int]:
+    """Split ``cap`` across meshes in proportion to their current triangle counts."""
+    total = sum(counts)
+    if total <= cap:
+        return list(counts)
+    if total <= 0:
+        return list(counts)
+    shares = [cap * (count / float(total)) for count in counts]
+    budgets = [int(share) if count > 0 else 0 for share, count in zip(shares, counts)]
+    remainder = cap - sum(budgets)
+    order = sorted(
+        range(len(counts)),
+        key=lambda index: (shares[index] - budgets[index], counts[index]),
+        reverse=True,
+    )
+    for index in order:
+        if remainder <= 0 or counts[index] <= 0:
+            continue
+        budgets[index] += 1
+        remainder -= 1
+    budgets = [min(count, budget) for count, budget in zip(counts, budgets)]
+    while sum(budgets) > cap:
+        index = max(range(len(budgets)), key=lambda item: budgets[item])
+        if budgets[index] <= 1:
+            break
+        budgets[index] -= 1
+    return budgets
+
+
+def _decimate_to_budget(obj: blinder.types.Object, budget: int) -> int:
+    from .optimize import decimate_mesh
+
+    current = _mesh_triangle_count(obj)
+    for _attempt in range(6):
+        if current <= budget:
+            return current
+        target = budget if budget >= 1 else 1
+        report = decimate_mesh(obj, target_triangles=target)
+        updated = int(report["after_triangles"])
+        if updated >= current:
+            break
+        current = updated
+    return _mesh_triangle_count(obj)
+
+
+def _enforce_triangle_cap(imported: list[blinder.types.Object], max_triangles: int) -> None:
+    """Decimate when any mesh, or the imported total, exceeds ``max_triangles``.
+
+    Triangle counts are stored on each mesh. The import return type stays a
+    list of objects. Direct3D cleanup, when requested, runs after this so
+    normals and smooth shading are applied to the decimated surface.
+    """
+    meshes = [obj for obj in imported if getattr(obj, "type", None) == "MESH" and obj.data is not None]
+    counts = [_mesh_triangle_count(obj) for obj in meshes]
+    over_budget = sum(counts) > max_triangles or any(count > max_triangles for count in counts)
+    budgets = _triangle_budgets(counts, max_triangles) if over_budget else list(counts)
+    finals: list[int] = []
+    flags: list[bool] = []
+    for obj, raw, budget in zip(meshes, counts, budgets):
+        if raw > budget:
+            final = _decimate_to_budget(obj, budget)
+            flags.append(True)
+        else:
+            final = raw
+            flags.append(False)
+        finals.append(final)
+        obj["blinder_raw_triangles"] = int(raw)
+        obj["blinder_final_triangles"] = int(final)
+        obj["blinder_decimated"] = bool(flags[-1])
+    if sum(finals) > max_triangles or any(final > max_triangles for final in finals):
+        raise RuntimeError(
+            f"Triangle cap {max_triangles} was not met "
+            f"(raw {sum(counts)}, final {sum(finals)})"
+        )
+
+
 def import_asset(
     filepath: str,
     *,
@@ -2309,6 +2392,7 @@ def import_asset(
     collection: str | blinder.types.Collection | None = None,
     options: dict[str, Any] | None = None,
     generator: str | None = None,
+    max_triangles: int | None = None,
 ) -> list[blinder.types.Object]:
     """Import an external 3D asset without mutating selection state.
 
@@ -2319,9 +2403,18 @@ def import_asset(
     when the file has none, and a sibling ``.mp4`` recorded when that file
     exists. A missing preview does not fail the import.
 
+    ``max_triangles`` decimates when any imported mesh, or the imported total,
+    exceeds that positive integer. Each mesh records ``blinder_raw_triangles``,
+    ``blinder_final_triangles``, and ``blinder_decimated``. Direct3D cleanup
+    still runs after decimation.
+
     Returns the list of newly imported objects sorted by name.
     """
     import blinder
+    if max_triangles is not None and (
+        isinstance(max_triangles, bool) or not isinstance(max_triangles, int) or max_triangles < 1
+    ):
+        raise ValueError("'max_triangles' must be a positive integer")
     if not isinstance(filepath, str) or not filepath.strip():
         raise ValueError("'filepath' must be a non-empty file path")
     abs_path = os.path.abspath(filepath)
@@ -2389,6 +2482,9 @@ def import_asset(
 
         imported = [o for o in blinder.data.objects if o.as_pointer() not in before_ptrs]
         imported.sort(key=lambda o: o.name)
+
+    if max_triangles is not None:
+        _enforce_triangle_cap(imported, max_triangles)
 
     if generator_id == "direct3d-v3":
         apply_direct3d_cleanup(imported, abs_path)

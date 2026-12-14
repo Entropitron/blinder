@@ -73,7 +73,10 @@ absolute resource paths in generated recipes or copy dependencies alongside.
    `{"version":1,"artifacts":[{"type":"scene_ir","path":"variant.blinder.json"}]}`.
    Types must appear in `outputs`; adapters can supply additional JSON such
    as confidence or units. Avoid personal identifiers. Exit nonzero to fail.
-   The host discards stdout and stderr.
+   On failure the host keeps the `error` string from `error.json`
+   (`{"error":"..."}`) when that file is present, otherwise the last 4 KiB of
+   stderr, and puts that text on the job. Stdout is discarded. A successful
+   job does not surface stderr.
 4. The host records file sizes and hashes. It checks inputs again before
    committing the results, and writes `provenance.json` with the SHA-256 of
    the executable and of each absolute file path in the command. Completed
@@ -109,3 +112,81 @@ The [MCP test](../../../tests/blinder/providers_test.py) exercises this swap,
 failure, cancellation, restart from a moved cache, repeatable mesh and motion
 generation, rejection of a damaged cached artifact, and stale results after
 the executable or script bytes change.
+
+## Direct3D-V3
+
+[`direct3d_v3.py`](direct3d_v3.py) runs `infer.py` from a host clone of
+`DreamTechAI/Direct3D-V3`. It does not vendor weights. Paths come from the
+environment or from `--config`, never from the MCP request.
+
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| `BLINDER_DIRECT3D_DIR` | yes | Clone containing `infer.py` |
+| `BLINDER_DIRECT3D_PYTHON` | yes | Python executable for that environment |
+| `BLINDER_DIRECT3D_MODEL` | no | `--model` (default in `infer.py`: `wushuang98/Direct3D-V3-1.1`) |
+| `BLINDER_DIRECT3D_VECSHAPE_MODEL` | no | `--vecshape-model` (default in `infer.py`: `wushuang98/VecShape`) |
+| `BLINDER_DIRECT3D_DEVICE` | no | `--device` (default `cuda`) |
+
+Environment variables override the same fields in `--config path.json`
+(`direct3d_dir`, `python`, `model`, `vecshape_model`, `device`). A missing
+install writes `error.json` and exits nonzero; the job error names
+`BLINDER_DIRECT3D_DIR` and `BLINDER_DIRECT3D_PYTHON`.
+
+```text
+python3 direct3d_v3.py --print-registry
+python3 direct3d_v3.py --config /opt/direct3d/blinder.json --print-registry
+```
+
+`--print-registry` prints a `BLINDER_PROVIDERS` document and does not run
+inference. Point `cache_dir` at a private directory. Set `BLINDER_PROVIDER_CACHE`
+to choose that path in the snippet. CUDA runs are not bit-stable, so the
+snippet sets `deterministic` to false. Put an absolute `--config` path in
+`command` when you want the config file's bytes in the provenance hash:
+
+```json
+{
+  "version": 1,
+  "cache_dir": "/var/tmp/blinder-provider-cache",
+  "providers": {
+    "direct3d_v3": {
+      "command": ["/usr/bin/python3", "/opt/blinder/agent-kit/providers/direct3d_v3.py", "--config", "/opt/direct3d/blinder.json"],
+      "version": "1.0.0",
+      "tasks": ["generate_mesh", "direct3d"],
+      "outputs": ["mesh"],
+      "deterministic": false,
+      "timeout_s": 3600
+    }
+  }
+}
+```
+
+`infer.py` accepts `--resolution` / `--voxel_size` of `512`, `1024`, or
+`1536` (default `1024`). `1536` runs the 512, then 1024, then 1536 cascade.
+The triangle group is mutually exclusive: `--target-faces` from `10000` to
+`4000000` (default `4000000`, the same budget as `--clean`) or `--no-simplify`
+(`simplify: false` here). `steps` and `cfg` are one number for every active
+stage, or one value per stage in ascending resolution.
+
+One reference image produces one mesh. A directory passed to `--image` is
+independent batch mode (`{stem}.glb` per image), not multi-view fusion.
+Passing more than one image without `batch: true` fails with that explanation.
+An optional second input may be one aligned coarse mesh (`.obj`, `.glb`, or
+`.ply`), which skips VecShape and Qwen. In batch mode each coarse mesh is an
+`.obj` whose stem matches an image. `no_enhance: true` passes `--no-enhance`
+and skips Qwen-Image-2.1-Turbo. Leaving it false runs that enhancement under
+the non-commercial Qwen Research License.
+
+Import the mesh with the existing Direct3D cleanup and an optional triangle cap:
+
+1. `blinder_submit_job` with `provider` `direct3d_v3`, `task` `generate_mesh`, one image input, and parameters such as `{"resolution": 1536, "target_faces": 4000000, "no_enhance": true}`.
+2. `blinder_job_status` until `state` is `completed` (or `failed` / `cancelled`). Join `directory` with each `result.artifacts[].path`.
+3. `blinder_import_asset(filepath=..., generator="direct3d", max_triangles=4000000)`.
+
+`max_triangles` decimates when any imported mesh, or the imported total,
+exceeds that count. The tool then still applies Direct3D normals, smooth
+shading, and the `Direct3DClay` material when the file has none. The payload's
+`triangles` object reports `raw_triangles`, `final_triangles`, and `decimated`.
+
+`build_files/blinder/package_release.py` copies `scripts/blinder_agent_kit`
+with `shutil.copytree` into `agent-kit/`. `providers/direct3d_v3.py` is
+included with the other provider scripts. There is no separate file list.
