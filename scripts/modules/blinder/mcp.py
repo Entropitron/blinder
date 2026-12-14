@@ -554,6 +554,13 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "touch_epsilon": {"type": "number", "default": 0.0001, "minimum": 0},
             "ignore_parent_child": {"type": "boolean", "default": False},
             "include_touching": {"type": "boolean", "default": False},
+            "socket_pairs": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 2},
+                "description": "Optional [host, part] pairs declared as intentional anatomical sockets (not counted as intersections; flags detached sockets).",
+            },
+            "respect_socket_metadata": {"type": "boolean", "default": True},
+            "include_socketed": {"type": "boolean", "default": False},
             "evaluated": {"type": "boolean", "default": True},
             "timeout_s": {"type": "number", "minimum": 0},
         },
@@ -2198,7 +2205,17 @@ class BlinderMcpServer:
                 if do_inter:
                     inter_p = {
                         k: args[k]
-                        for k in ("targets", "evaluated", "ignore_parent_child", "touch_epsilon", "include_touching", "timeout_s")
+                        for k in (
+                            "targets",
+                            "evaluated",
+                            "ignore_parent_child",
+                            "touch_epsilon",
+                            "include_touching",
+                            "socket_pairs",
+                            "respect_socket_metadata",
+                            "include_socketed",
+                            "timeout_s",
+                        )
                         if k in args
                     }
                     out["intersections"] = self.worker.dispatch("spatial.intersections", inter_p)
