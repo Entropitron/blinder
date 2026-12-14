@@ -947,36 +947,67 @@ def _png_chunk(tag: bytes, data: bytes) -> bytes:
     return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
 
-def _encode_png(values: np.ndarray, *, depth: int, srgb: bool = False) -> bytes:
-    """Encode a filter-0 PNG. ``values`` is float HxW, HxWx3, or HxWx4 in 0..1."""
-    if values.ndim == 2:
-        planes = values[:, :, None]
-        color_type = 0
-    elif values.ndim == 3 and values.shape[2] == 3:
-        planes = values
-        color_type = 2
-    elif values.ndim == 3 and values.shape[2] == 4:
-        planes = values
-        color_type = 6
-    else:
-        raise TypeError("PNG writer expects HxW, HxWx3, or HxWx4")
-    height, width, channels = int(planes.shape[0]), int(planes.shape[1]), int(planes.shape[2])
-    if depth == 8:
-        encoded = np.clip(np.rint(planes * 255.0), 0, 255).astype(np.uint8)
-        sample_bytes = np.ascontiguousarray(encoded)
-    elif depth == 16:
-        wide = np.clip(np.rint(planes * 65535.0), 0, 65535).astype(np.uint16)
-        high = (wide >> 8).astype(np.uint8)
-        low = (wide & 0xFF).astype(np.uint8)
-        sample_bytes = np.ascontiguousarray(np.stack((high, low), axis=-1).reshape(height, width, channels * 2))
-    else:
-        raise ValueError(f"depth must be 8 or 16, got {depth!r}")
-    raw = b"".join(b"\x00" + sample_bytes[row].tobytes() for row in range(height))
+def _encode_png_samples(sample_bytes: np.ndarray, *, width: int, height: int, channels: int, depth: int, srgb: bool = False) -> bytes:
+    color_type = {1: 0, 3: 2, 4: 6}[channels]
+    row_bytes = width * channels * (2 if depth == 16 else 1)
+    buf = np.empty((height, row_bytes + 1), dtype=np.uint8)
+    buf[:, 0] = 0
+    buf[:, 1:] = sample_bytes.reshape(height, row_bytes)
+    raw = buf.tobytes()
     ihdr = struct.pack(">IIBBBBB", width, height, depth, color_type, 0, 0, 0)
     png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr)
     if srgb:
         png += _png_chunk(b"sRGB", b"\x00")
-    return png + _png_chunk(b"IDAT", zlib.compress(raw, 9)) + _png_chunk(b"IEND", b"")
+    level = 1 if height * width > 2048 * 2048 else 9
+    return png + _png_chunk(b"IDAT", zlib.compress(raw, level)) + _png_chunk(b"IEND", b"")
+
+
+def _quantize_samples(values: np.ndarray, *, depth: int) -> np.ndarray:
+    scalar = values.dtype.type if np.issubdtype(values.dtype, np.floating) else np.float64
+    scale = scalar(65535.0 if depth == 16 else 255.0)
+    tmp = np.multiply(values, scale)
+    np.rint(tmp, out=tmp)
+    np.clip(tmp, scalar(0.0), scale, out=tmp)
+    return tmp.astype(np.uint16 if depth == 16 else np.uint8)
+
+
+def _encode_png(values: np.ndarray, *, depth: int, srgb: bool = False) -> bytes:
+    """Encode a filter-0 PNG. ``values`` is float HxW, HxWx3, or HxWx4 in 0..1."""
+    if values.ndim == 2:
+        planes = values[:, :, None]
+    elif values.ndim == 3 and values.shape[2] in (3, 4):
+        planes = values
+    else:
+        raise TypeError("PNG writer expects HxW, HxWx3, or HxWx4")
+    height, width, channels = int(planes.shape[0]), int(planes.shape[1]), int(planes.shape[2])
+    if depth == 8:
+        sample_bytes = np.ascontiguousarray(_quantize_samples(planes, depth=8))
+    elif depth == 16:
+        wide = _quantize_samples(planes, depth=16)
+        sample_bytes = np.ascontiguousarray(wide.astype(">u2")).view(np.uint8).reshape(height, width, channels * 2)
+    else:
+        raise ValueError(f"depth must be 8 or 16, got {depth!r}")
+    return _encode_png_samples(sample_bytes, width=width, height=height, channels=channels, depth=depth, srgb=srgb)
+
+
+def _write_png_quantized(path: str, samples: np.ndarray, *, depth: int, srgb: bool = False) -> None:
+    """Write already-quantized uint8 (depth=8) or uint16 (depth=16) HxW[xC] samples."""
+    if samples.ndim == 2:
+        planes = samples[:, :, None]
+    elif samples.ndim == 3 and samples.shape[2] in (3, 4):
+        planes = samples
+    else:
+        raise TypeError("PNG writer expects HxW, HxWx3, or HxWx4")
+    height, width, channels = int(planes.shape[0]), int(planes.shape[1]), int(planes.shape[2])
+    if depth == 8:
+        sample_bytes = np.ascontiguousarray(planes, dtype=np.uint8)
+    elif depth == 16:
+        sample_bytes = np.ascontiguousarray(planes.astype(">u2")).view(np.uint8).reshape(height, width, channels * 2)
+    else:
+        raise ValueError(f"depth must be 8 or 16, got {depth!r}")
+    png = _encode_png_samples(sample_bytes, width=width, height=height, channels=channels, depth=depth, srgb=srgb)
+    with open(path, "wb") as handle:
+        handle.write(png)
 
 
 def _write_png(path: str, values: np.ndarray, *, depth: int, srgb: bool = False) -> None:
@@ -1166,18 +1197,31 @@ def _periodic_neighbor(field: np.ndarray, axis: int, step: int) -> np.ndarray:
 
 def _height_to_normal(height: np.ndarray, strength: float) -> np.ndarray:
     """OpenGL tangent-space normal map. Green increases upward in the image."""
-    up = _periodic_neighbor(height, 0, -1)
-    down = _periodic_neighbor(height, 0, 1)
-    left = _periodic_neighbor(height, 1, -1)
-    right = _periodic_neighbor(height, 1, 1)
-    dx = (right - left) * strength
-    dy = (up - down) * strength
+    dtype = np.float32 if height.dtype == np.float32 else np.float64
+    h = np.asarray(height, dtype=dtype)
+    s = dtype(strength)
+    up = _periodic_neighbor(h, 0, -1)
+    down = _periodic_neighbor(h, 0, 1)
+    left = _periodic_neighbor(h, 1, -1)
+    right = _periodic_neighbor(h, 1, 1)
     # PNG rows run down, so up - down already measures the positive V
     # derivative. A surface normal points against both height gradients.
-    normal = np.stack((-dx, -dy, np.ones_like(height)), axis=-1)
-    length = np.linalg.norm(normal, axis=-1, keepdims=True)
-    length = np.maximum(length, 1e-8)
-    return np.clip(normal / length * 0.5 + 0.5, 0.0, 1.0)
+    out = np.empty((*h.shape, 3), dtype=dtype)
+    np.subtract(left, right, out=out[..., 0])
+    out[..., 0] *= s
+    np.subtract(down, up, out=out[..., 1])
+    out[..., 1] *= s
+    out[..., 2] = dtype(1.0)
+    length = np.square(out[..., 0])
+    length += np.square(out[..., 1])
+    length += dtype(1.0)
+    np.sqrt(length, out=length)
+    np.maximum(length, dtype(1e-8), out=length)
+    inv = dtype(0.5) / length
+    out *= inv[..., None]
+    out += dtype(0.5)
+    np.clip(out, dtype(0.0), dtype(1.0), out=out)
+    return out
 
 
 def _levels(values: np.ndarray, in_min: float, in_max: float, out_min: float, out_max: float, gamma: float) -> np.ndarray:

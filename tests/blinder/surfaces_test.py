@@ -149,6 +149,9 @@ def test_maps(mod, root) -> None:
         if preset == "pebbled_leather":
             expected.add("height_scale")
             assert spec["pbr"]["height_scale"] == .001
+        elif preset == "reptile_scales":
+            expected.add("height_scale")
+            assert abs(spec["pbr"]["height_scale"] - .0015) < 1e-12
         assert set(spec["pbr"]) == expected, preset
         images = {name: read_png(spec["files"][name]) for name in MAPS}
         for name, image in images.items():

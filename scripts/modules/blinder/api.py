@@ -2286,6 +2286,50 @@ def _validate_uv_bindings(bindings, images):
             raise ValueError(f"uv_bindings: {first} and {second} must use the same UV layer")
 
 
+def _parse_uv_transform(spec: dict[str, Any], label: str = "uv_transform") -> tuple[tuple[float, float], float, tuple[float, float]]:
+    if not isinstance(spec, dict):
+        raise TypeError(f"{label} must be an object with location, rotation, and scale")
+    location = _vec2(f"{label}.location", spec.get("location", (0.0, 0.0)))
+    scale = _vec2(f"{label}.scale", spec.get("scale", (1.0, 1.0)))
+    rotation = spec.get("rotation", 0.0)
+    if isinstance(rotation, bool) or not isinstance(rotation, (int, float)):
+        raise TypeError(f"{label}.rotation must be a number of radians")
+    return location, float(rotation), scale
+
+
+def _resolve_slot_uv_transform(
+    key: str,
+    layer: str,
+    uv_transform: dict[str, Any] | None,
+    uv_transforms: dict[str, dict[str, Any]] | None,
+) -> dict[str, Any] | None:
+    if uv_transforms is not None:
+        if key in uv_transforms:
+            return uv_transforms[key]
+        if layer and layer in uv_transforms:
+            return uv_transforms[layer]
+    return uv_transform
+
+
+def _validate_uv_transforms(transforms, bindings, images, default_transform=None):
+    if transforms is None:
+        return
+    if not isinstance(transforms, dict):
+        raise TypeError("uv_transforms must map UV layer or image slot names to transform objects")
+    for key, spec in transforms.items():
+        if not isinstance(key, str) or not key:
+            raise ValueError("uv_transforms keys must be non-empty UV layer or image slot names")
+        _parse_uv_transform(spec, label=f"uv_transforms.{key}")
+    for first, second in (("base_color_image", "opacity_image"), ("metallic_image", "roughness_image")):
+        if images.get(first) and images.get(second):
+            t1 = _resolve_slot_uv_transform(first, (bindings or {}).get(first, ""), default_transform, transforms)
+            t2 = _resolve_slot_uv_transform(second, (bindings or {}).get(second, ""), default_transform, transforms)
+            k1 = _parse_uv_transform(t1) if t1 else None
+            k2 = _parse_uv_transform(t2) if t2 else None
+            if k1 != k2:
+                raise ValueError(f"uv_transforms: {first} and {second} must use the same UV transform")
+
+
 def _ensure_uv_mapping(
     nt: blinder.types.NodeTree,
     uv_transform: dict[str, Any] | None,
@@ -2305,13 +2349,9 @@ def _ensure_uv_mapping(
     mapping.location = (-980, 560)
     if hasattr(mapping, "vector_type"):
         mapping.vector_type = "POINT"
-    location = _vec2("uv_transform.location", uv_transform.get("location", (0.0, 0.0)))
-    scale = _vec2("uv_transform.scale", uv_transform.get("scale", (1.0, 1.0)))
-    rotation = uv_transform.get("rotation", 0.0)
-    if isinstance(rotation, bool) or not isinstance(rotation, (int, float)):
-        raise TypeError("uv_transform.rotation must be a number of radians")
+    location, rotation, scale = _parse_uv_transform(uv_transform)
     mapping.inputs["Location"].default_value = (location[0], location[1], 0.0)
-    mapping.inputs["Rotation"].default_value = (0.0, 0.0, float(rotation))
+    mapping.inputs["Rotation"].default_value = (0.0, 0.0, rotation)
     mapping.inputs["Scale"].default_value = (scale[0], scale[1], 1.0)
     nt.links.new(vector, _socket(mapping, "inputs", "Vector"))
     return _socket(mapping, "outputs", "Vector")
@@ -2396,6 +2436,7 @@ def create_pbr_material(
     normal_convention: str = "OPENGL",
     uv_transform: dict[str, Any] | None = None,
     uv_bindings: dict[str, str] | None = None,
+    uv_transforms: dict[str, dict[str, Any]] | None = None,
     udim: Sequence[int] | None = None,
     base_color_image: str | dict[str, Any] | None = None,
     metallic_image: str | dict[str, Any] | None = None,
@@ -2468,6 +2509,7 @@ def create_pbr_material(
         for key, value in raw_images.items()
     }
     _validate_uv_bindings(uv_bindings, image_args)
+    _validate_uv_transforms(uv_transforms, uv_bindings, image_args, uv_transform)
     if convention == "DIRECTX" and isinstance(image_args["normal_image"], str) and os.path.isfile(image_args["normal_image"]):
         image_args["normal_image"] = _directx_normal_copy(image_args["normal_image"])
 
@@ -2478,7 +2520,7 @@ def create_pbr_material(
         mat.use_nodes = True
     nt = mat.node_tree
     textured = any(path is not None for path in image_args.values())
-    bsdf = None if textured or uv_transform or mode == "MASK" else next(
+    bsdf = None if textured or uv_transform or uv_transforms or mode == "MASK" else next(
         (node for node in nt.nodes if node.type == "BSDF_PRINCIPLED"), None
     )
     output = None
@@ -2528,10 +2570,12 @@ def create_pbr_material(
         if path is None:
             continue
         layer = (uv_bindings or {}).get(key, "")
-        if layer not in vectors:
-            vectors[layer] = _ensure_uv_mapping(nt, uv_transform, layer)
+        slot_transform = _resolve_slot_uv_transform(key, layer, uv_transform, uv_transforms)
+        cache_key = (layer, _parse_uv_transform(slot_transform) if slot_transform else None)
+        if cache_key not in vectors:
+            vectors[cache_key] = _ensure_uv_mapping(nt, slot_transform, layer)
         image = _load_pbr_image(path, colorspace=colorspace, datablock_name=f"{mat.name}_{label.replace(' ', '')}")
-        tex = _new_image_node(nt, image, label=label, location=location, vector=vectors[layer])
+        tex = _new_image_node(nt, image, label=label, location=location, vector=vectors[cache_key])
         tex["blinder_expected_colorspace"] = colorspace
         if kind == "color":
             nt.links.new(_socket(tex, "outputs", "Color"), _socket(bsdf, "inputs", socket_name))

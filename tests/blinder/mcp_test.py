@@ -236,6 +236,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_repack_impostor",
             "blinder_verify_runtime",
             "blinder_generate_surface",
+            "blinder_project_surface",
             "blinder_scan_surface",
             "blinder_compose_surface",
             "blinder_downsample_surface",

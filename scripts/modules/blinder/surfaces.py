@@ -16,15 +16,24 @@ The PNG encoder and tangent-space convention are shared with the texture tools.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import os
 import tempfile
 from typing import Any
 
 import numpy as np
 
-from .textures import _height_to_normal, _read_png, _write_png
+from .textures import _height_to_normal, _quantize_samples, _read_png, _write_png, _write_png_quantized
 
-PRESETS: tuple[str, ...] = ("chipped_enamel", "brushed_metal", "wood", "stone", "woven", "pebbled_leather")
+PRESETS: tuple[str, ...] = (
+    "chipped_enamel",
+    "brushed_metal",
+    "wood",
+    "stone",
+    "woven",
+    "pebbled_leather",
+    "reptile_scales",
+)
 PACKS: tuple[str, ...] = ("orm", "mrao")
 MAPS: tuple[str, ...] = ("base_color", "metallic", "roughness", "normal", "height", "ao")
 
@@ -47,6 +56,9 @@ _PRESET_OPTIONS = {
     "stone": frozenset({"color", "grains"}),
     "woven": frozenset({"color", "weft_color", "weave", "threads"}),
     "pebbled_leather": frozenset({"color", "span_mm", "pebble_mm", "pore_mm", "grain"}),
+    "reptile_scales": frozenset(
+        {"color", "span_mm", "scale_mm", "aspect", "overlap", "direction", "osteoderms", "crevice_color", "relief_mm"}
+    ),
 }
 _COMMON_OPTIONS = frozenset({"depth", "pack", "normal_strength", "scale", "wear"})
 _NORMAL_STRENGTH = {
@@ -63,6 +75,7 @@ _DEFAULT_COLOR = {
     "stone": (0.42, 0.41, 0.39),
     "woven": (0.027, 0.085, 0.17),
     "pebbled_leather": (0.23, 0.09, 0.04),
+    "reptile_scales": (0.11, 0.13, 0.08),
 }
 _LAYERS = {
     "chipped_enamel": ("metal", "enamel"),
@@ -71,11 +84,24 @@ _LAYERS = {
     "stone": ("mineral",),
     "woven": ("warp", "weft"),
     "pebbled_leather": ("pebbles", "pores", "creases"),
+    "reptile_scales": ("scales", "osteoderms", "crevices"),
 }
 # A height of 0.5 is the mean hide. One unit of height is this many millimetres
 # of displacement, so (height - 0.5) * _LEATHER_RELIEF_MM is the offset in mm.
 _LEATHER_RELIEF_MM = 1.0
 _LEATHER_KEYS = ("span_mm", "pebble_mm", "pore_mm", "grain", "pebbles", "creases", "relief_mm")
+_REPTILE_KEYS = (
+    "span_mm",
+    "scale_mm",
+    "aspect",
+    "overlap",
+    "osteoderms",
+    "crevice_color",
+    "relief_mm",
+    "scales_u",
+    "scales_v",
+)
+_PHYSICAL_PRESETS = frozenset({"pebbled_leather", "reptile_scales"})
 
 
 def generate_surface(
@@ -94,10 +120,10 @@ def generate_surface(
         Directory to create. Maps are ``base_color.png``, ``metallic.png``,
         ``roughness.png``, ``normal.png``, ``height.png``, and ``ao.png``.
     preset:
-        ``chipped_enamel``, ``brushed_metal``, ``wood``, ``stone``, ``woven``
-        or ``pebbled_leather``.
+        ``chipped_enamel``, ``brushed_metal``, ``wood``, ``stone``, ``woven``,
+        ``pebbled_leather``, or ``reptile_scales``.
     resolution:
-        Square image size, an integer from 16 to 2048. Opposite edges are the
+        Square image size, an integer from 16 to 4096. Opposite edges are the
         same sample. Default 512.
     seed:
         Non-negative integer. The same seed repeats the same pixels.
@@ -147,7 +173,7 @@ def generate_surface(
     if preset not in PRESETS:
         raise ValueError(f"preset must be one of {list(PRESETS)}, got {preset!r}")
     _reject_unknown(preset, options)
-    resolution = _require_int("resolution", resolution, 16, 2048)
+    resolution = _require_int("resolution", resolution, 16, 4096)
     seed = _require_int("seed", seed, 0, None)
     depth = _require_int("depth", options.get("depth", 8), 8, 16)
     if depth not in (8, 16):
@@ -159,7 +185,7 @@ def generate_surface(
     wear = _require_unit("wear", options.get("wear", 0.0))
     requested_strength = options.get("normal_strength", None)
     if requested_strength is None:
-        strength = None if preset == "pebbled_leather" else _NORMAL_STRENGTH[preset]
+        strength = None if preset in _PHYSICAL_PRESETS else _NORMAL_STRENGTH[preset]
     elif isinstance(requested_strength, bool) or not isinstance(requested_strength, (int, float)):
         raise TypeError(f"normal_strength must be a non-negative number, got {requested_strength!r}")
     else:
@@ -181,8 +207,11 @@ def generate_surface(
     )
     if strength is None:
         strength = period * resolved["relief_mm"] / (2.0 * resolved["span_mm"])
+    extra_keys = ("weave", "threads", "weft_color", *_LEATHER_KEYS, *_REPTILE_KEYS)
+    for field in built.values():
+        np.clip(field, 0, 1, out=field)
     return _write_surface(
-        output_dir, {name: np.clip(field, 0, 1) for name, field in built.items()},
+        output_dir, built,
         tileable=True, depth=depth, pack=pack, strength=strength, preset=preset,
         seed=seed, layers=list(_LAYERS[preset]),
         options={
@@ -190,7 +219,7 @@ def generate_surface(
             "color": list(color), "metal": list(resolved["metal"]) if resolved["metal"] is not None else None,
             "chip": resolved["chip"], "direction": resolved["direction"],
             "rings": resolved["rings"], "grains": resolved["grains"],
-            **{k: resolved[k] for k in ("weave", "threads", "weft_color", *_LEATHER_KEYS) if k in resolved},
+            **{k: resolved[k] for k in extra_keys if k in resolved},
         },
     )
 
@@ -258,7 +287,7 @@ def compose_surface(output_dir, *, layers, resolution=512, tileable=False, depth
     With physical relief, both the full height range and the distance
     between the first and last sample of a row are in metres.
     """
-    resolution = _require_int("resolution", resolution, 16, 2048)
+    resolution = _require_int("resolution", resolution, 16, 4096)
     if not 1 <= len(layers) <= 16 or depth not in (8, 16) or pack not in (None, *PACKS):
         raise ValueError("Expected 1–16 layers, 8/16-bit depth and optional orm or mrao packing")
     relief = _relief_options(height_scale, span_m)
@@ -343,8 +372,8 @@ def downsample_surface(output_dir, *, files, factor=2, tileable=False, depth=8, 
         image = _read_png(files[role])
         if size is None:
             size = len(image)
-        if image.shape[:2] != (size, size) or size % factor or not 16*factor <= size <= 2048:
-            raise ValueError(f"{role}: use matching square PNGs, <=2048 and divisible into >=16px maps")
+        if image.shape[:2] != (size, size) or size % factor or not 16*factor <= size <= 4096:
+            raise ValueError(f"{role}: use matching square PNGs, <=4096 and divisible into >=16px maps")
         if tileable and (not np.array_equal(image[0], image[-1]) or not np.array_equal(image[:, 0], image[:, -1])):
             raise ValueError(f"{role}: tileable PNG must repeat opposite edges")
         if role in ("base_color", "normal") and image.shape[-1] != 3:
@@ -405,27 +434,44 @@ def _write_surface(output_dir, fields, *, tileable, depth, pack, strength, prese
         normal, ao = _clamped_relief(fields["height"], strength)
     albedo, metallic, roughness, height = (fields[k] for k in ("albedo", "metallic", "roughness", "height"))
     resolution = len(height)
-    maps = {
-        "base_color": _linear_to_srgb(albedo),
-        "metallic": _gray_rgb(metallic),
-        "roughness": _gray_rgb(roughness),
-        "normal": normal,
-        "height": _gray_rgb(height),
-        "ao": _gray_rgb(ao),
-    }
     directory = os.path.abspath(output_dir)
     staging = staging or directory
     os.makedirs(staging, exist_ok=True)
     files = {name: os.path.join(directory, f"{name}.png") for name in MAPS}
-    for name in MAPS:
-        _write_png(os.path.join(staging, f"{name}.png"), maps[name], depth=depth)
+    scalars = {"metallic": metallic, "roughness": roughness, "height": height, "ao": ao}
+    quantized: dict[str, np.ndarray] = {}
+
+    def _write_srgb():
+        _write_png(os.path.join(staging, "base_color.png"), _linear_to_srgb(albedo), depth=depth)
+
+    def _write_normal():
+        _write_png(os.path.join(staging, "normal.png"), normal, depth=depth)
+
+    def _write_scalar(role: str, plane: np.ndarray) -> None:
+        q = _quantize_samples(plane, depth=depth)
+        if pack is not None and role in _PACK_CHANNELS[pack].values():
+            quantized[role] = q
+        _write_png_quantized(os.path.join(staging, f"{role}.png"), np.repeat(q[:, :, None], 3, axis=2), depth=depth)
+
+    if resolution >= 1024:
+        workers = min(4, os.cpu_count() or 1)
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = [pool.submit(_write_srgb), pool.submit(_write_normal)]
+            futs.extend(pool.submit(_write_scalar, name, plane) for name, plane in scalars.items())
+            for fut in futs:
+                fut.result()
+    else:
+        _write_srgb()
+        _write_normal()
+        for name, plane in scalars.items():
+            _write_scalar(name, plane)
 
     packed = None
     if pack is not None:
         channels = _PACK_CHANNELS[pack]
-        stacked = np.stack([maps[channels[key]][..., 0] for key in ("R", "G", "B")], axis=-1)
+        stacked = np.stack([quantized[channels[key]] for key in ("R", "G", "B")], axis=-1)
         packed_path = os.path.join(directory, f"{pack}.png")
-        _write_png(os.path.join(staging, f"{pack}.png"), stacked, depth=depth)
+        _write_png_quantized(os.path.join(staging, f"{pack}.png"), stacked, depth=depth)
         packed = {"preset": pack, "path": packed_path, "channels": dict(channels)}
 
     stats = {
@@ -451,7 +497,7 @@ def _write_surface(output_dir, fields, *, tileable, depth, pack, strength, prese
         "ao_image": files["ao"],
         "height_image": files["height"],
     }
-    if preset == "pebbled_leather":
+    if preset in _PHYSICAL_PRESETS:
         # The full 0..1 range spans relief_mm around midlevel 0.5.
         pbr["height_scale"] = float(options["relief_mm"]) / 1000.0
     elif "height_scale" in options:
@@ -495,7 +541,188 @@ def _build_preset(
         return _woven(period, seed, scale=scale, wear=wear, color=color, options=options)
     if preset == "pebbled_leather":
         return _pebbled_leather(period, seed, scale=scale, wear=wear, color=color, options=options)
+    if preset == "reptile_scales":
+        return _reptile_scales(period, seed, scale=scale, wear=wear, color=color, options=options)
     return _stone(period, seed, scale=scale, wear=wear, color=color, options=options)
+
+
+def _reptile_scales(period, seed, *, scale, wear, color, options):
+    """Directional imbricated reptile scales with optional dermal osteoderms."""
+    span = _require_mm("span_mm", options.get("span_mm", 80.0), high=500.0)
+    scale_mm = _require_mm("scale_mm", options.get("scale_mm", 6.0), high=span)
+    aspect_val = options.get("aspect", 1.35)
+    if isinstance(aspect_val, bool) or not isinstance(aspect_val, (int, float)):
+        raise TypeError(f"aspect must be a number in [0.5, 3.0], got {aspect_val!r}")
+    aspect = float(aspect_val)
+    if not np.isfinite(aspect) or not 0.5 <= aspect <= 3.0:
+        raise ValueError(f"aspect must be in [0.5, 3.0], got {aspect}")
+    overlap = _require_unit("overlap", options.get("overlap", 0.45))
+    direction = options.get("direction", "u")
+    if direction not in ("u", "v"):
+        raise ValueError(f"direction must be 'u' or 'v', got {direction!r}")
+    osteoderms = _require_unit("osteoderms", options.get("osteoderms", 0.15))
+    relief_mm = _require_mm("relief_mm", options.get("relief_mm", 1.5), high=10.0)
+    default_crevice = tuple(round(c * 0.35, 6) for c in color)
+    crevice_color = _rgb3("crevice_color", options.get("crevice_color"), default_crevice)
+
+    max_cells = max(2, period // 3)
+    max_even = max(2, (max_cells // 2) * 2)
+    raw_across = span * scale / scale_mm
+    raw_along = span * scale / (scale_mm * aspect)
+    cells_across = max(2, min(max_even, max(1, int(round(raw_across / 2.0))) * 2))
+    cells_along = max(2, min(max_cells, int(round(raw_along))))
+    if direction == "u":
+        cells_x, cells_y = cells_along, cells_across
+        stagger_axis = "x"
+    else:
+        cells_x, cells_y = cells_across, cells_along
+        stagger_axis = "y"
+
+    f32 = np.float32
+    sc_cells = None
+    if osteoderms > 0.0:
+        sc_y = max(2, cells_y // 3)
+        sc_x = max(2, cells_x // 3)
+        sc_rolls = np.random.default_rng(seed + 59).random((sc_y, sc_x)).astype(np.float32)
+        sc_active = (sc_rolls < f32(osteoderms)).astype(np.float32)
+        if not np.any(sc_active):
+            sc_active.ravel()[int(np.argmin(sc_rolls))] = f32(1.0)
+        sc_cells = (sc_y, sc_x, sc_active)
+
+    micro_freq = _cap_freq(period, max(4, int(round(span * scale / 1.2))))
+    macro_freq = _cap_freq(period, max(2, int(round(span * scale / 24.0))))
+
+    rng = np.random.default_rng(seed + 43)
+    cell_h = (rng.random((cells_y, cells_x)).astype(np.float32) - f32(0.5)) * f32(0.08)
+    cell_tint = f32(0.88) + f32(0.24) * rng.random((cells_y, cells_x)).astype(np.float32)
+
+    albedo = np.empty((period, period, 3), dtype=np.float32)
+    metallic = np.zeros((period, period), dtype=np.float32)
+    roughness = np.empty((period, period), dtype=np.float32)
+    height = np.empty((period, period), dtype=np.float32)
+
+    col_arr = np.array(color, dtype=np.float32)
+    crev_arr = np.array(crevice_color, dtype=np.float32)
+    w_f = f32(wear)
+    ost_gain = f32(0.18 + 0.24 * osteoderms)
+    inv_a = f32(1.0 / 0.58)
+    inv_b = f32(1.0 / 0.55)
+    shift_ov = f32(0.24 * overlap)
+    k_dome = f32(1.0 - 0.35 * overlap)
+    k_shingle = f32(0.48 * overlap)
+    is_u = direction == "u"
+
+    # Evaluate Worley, noise, and shading strip-by-strip so intermediates stay L3-resident at 4K.
+    chunk = 256
+    strips = [(r0, min(period, r0 + chunk)) for r0 in range(0, period, chunk)]
+
+    def _eval_strip(rs: tuple[int, int]) -> None:
+        r0, r1 = rs
+        f1_s, f2_s, cy_s, cx_s, wdy_s, wdx_s = _worley_aniso(
+            period, cells_y, cells_x, seed + 11, stagger_axis=stagger_axis, jitter_amp=0.20, row_slice=rs
+        )
+        mi_s = _value_noise(period, micro_freq, micro_freq, seed + 31, row_slice=rs)
+        ma_s = _value_noise(period, macro_freq, macro_freq, seed + 37, row_slice=rs)
+
+        d_along = -wdx_s if is_u else wdy_s
+        d_across = -wdy_s if is_u else -wdx_s
+
+        crevice = _smoothstep(0.17, 0.025, f2_s - f1_s)
+        d_shifted = d_along - shift_ov
+        r2 = np.square(d_shifted * inv_a)
+        r2 += np.square(d_across * inv_b)
+        dome = np.clip(f32(1.0) - r2, f32(0.0), f32(1.0))
+        dome = f32(0.7) * np.sqrt(dome) + f32(0.3) * dome
+        shingle = np.clip(f32(0.5) + f32(1.15) * d_along, f32(0.0), f32(1.0))
+        scale_body = (dome * k_dome + k_shingle * shingle * (f32(0.35) + f32(0.65) * dome)) * (
+            f32(1.0) - f32(0.90) * crevice
+        )
+
+        if sc_cells is not None:
+            sc_y, sc_x, sc_active = sc_cells
+            _sf1, _sf2, scy_s, scx_s, sdy_s, sdx_s = _worley_aniso(
+                period, sc_y, sc_x, seed + 53, jitter_amp=0.30, compute_second=False, row_slice=rs
+            )
+            active_grid = sc_active[scy_s, scx_s]
+            sc_along = -sdx_s if is_u else sdy_s
+            sc_across = -sdy_s if is_u else -sdx_s
+            sc_r2 = np.square(sc_along * f32(1.0 / 0.42))
+            sc_r2 += np.square(sc_across * f32(1.0 / 0.36))
+            sc_base = np.clip(f32(1.0) - sc_r2, f32(0.0), f32(1.0))
+            sc_dome = f32(0.5) * np.sqrt(sc_base) + f32(0.5) * sc_base
+            sc_keel = (f32(1.0) / (f32(1.0) + np.square(sc_across * f32(1.0 / 0.11)))) * sc_dome
+            scute_mask = active_grid * sc_dome
+            scute_boost = ost_gain * active_grid * (f32(0.75) * sc_dome + f32(0.25) * sc_keel)
+        else:
+            scute_mask = f32(0.0)
+            scute_boost = f32(0.0)
+
+        h_strip = (
+            f32(0.16)
+            + f32(0.56) * scale_body
+            + cell_h[cy_s, cx_s] * (f32(1.0) - crevice)
+            + scute_boost
+            + f32(0.04) * (mi_s - f32(0.5))
+            + f32(0.03) * (ma_s - f32(0.5))
+        )
+        np.clip(h_strip, f32(0.02), f32(0.98), out=height[r0:r1])
+
+        crevice_mix = np.clip(crevice * (f32(1.0) - f32(0.7) * scute_mask), f32(0.0), f32(1.0))
+        crown = np.clip(scale_body + scute_mask, f32(0.0), f32(1.0)) * (f32(1.0) - crevice_mix)
+        burnish = crown * w_f
+
+        scale_shade = cell_tint[cy_s, cx_s] * (f32(0.92) + f32(0.14) * ma_s + f32(0.06) * (mi_s - f32(0.5)))
+        crev_shade = f32(0.90) + f32(0.18) * mi_s
+        inv_crev = f32(1.0) - crevice_mix
+        gain = f32(1.0) + f32(0.10) * scute_mask - f32(0.08) * burnish
+        w_scale = scale_shade * inv_crev * gain
+        w_crev = crev_shade * crevice_mix * gain
+        alb_s = albedo[r0:r1]
+        for ch in range(3):
+            alb_s[..., ch] = w_scale * col_arr[ch] + w_crev * crev_arr[ch]
+        np.clip(alb_s, f32(0.0), f32(1.0), out=alb_s)
+
+        r_strip = (
+            f32(0.48)
+            + f32(0.34) * crevice_mix
+            - f32(0.08) * scute_mask
+            - f32(0.20) * burnish
+            + f32(0.05) * w_f * crevice_mix
+            + f32(0.04) * (mi_s - f32(0.5))
+        )
+        np.clip(r_strip, f32(0.15), f32(0.96), out=roughness[r0:r1])
+
+    if period >= 1024 and len(strips) > 1:
+        workers = min(4, os.cpu_count() or 1)
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for fut in [pool.submit(_eval_strip, rs) for rs in strips]:
+                fut.result()
+    else:
+        for rs in strips:
+            _eval_strip(rs)
+
+    surface = {
+        "albedo": albedo,
+        "metallic": metallic,
+        "roughness": roughness,
+        "height": height,
+    }
+    return surface, {
+        "metal": None,
+        "chip": None,
+        "direction": direction,
+        "rings": None,
+        "grains": None,
+        "span_mm": span,
+        "scale_mm": scale_mm,
+        "aspect": aspect,
+        "overlap": overlap,
+        "osteoderms": osteoderms,
+        "crevice_color": list(crevice_color),
+        "relief_mm": relief_mm,
+        "scales_u": cells_x,
+        "scales_v": cells_y,
+    }
 
 
 def _pebbled_leather(period, seed, *, scale, wear, color, options):
@@ -849,46 +1076,61 @@ def _fade(t: np.ndarray) -> np.ndarray:
 
 
 def _smoothstep(edge0: float, edge1: float, values: np.ndarray) -> np.ndarray:
+    dtype = np.float32 if values.dtype == np.float32 else np.float64
     width = edge1 - edge0
     if abs(width) < 1e-12:
-        return (values >= edge1).astype(np.float64)
-    t = np.clip((values - edge0) / width, 0.0, 1.0)
-    return t * t * (3.0 - 2.0 * t)
+        return (values >= edge1).astype(dtype)
+    t = np.subtract(values, dtype(edge0))
+    t *= dtype(1.0 / width)
+    np.clip(t, dtype(0.0), dtype(1.0), out=t)
+    out = np.multiply(t, dtype(-2.0))
+    out += dtype(3.0)
+    out *= t
+    out *= t
+    return out
 
 
-def _value_noise(period: int, freq_y: int, freq_x: int, seed: int) -> np.ndarray:
+def _value_noise(
+    period: int,
+    freq_y: int,
+    freq_x: int,
+    seed: int,
+    *,
+    row_slice: tuple[int, int] | None = None,
+) -> np.ndarray:
     """Tileable value noise. Frequencies are lattice cells across the period."""
     freq_y = max(int(freq_y), 1)
     freq_x = max(int(freq_x), 1)
-    lattice = np.random.default_rng(seed).random((freq_y, freq_x))
-    y = np.linspace(0.0, float(freq_y), period, endpoint=False)
-    x = np.linspace(0.0, float(freq_x), period, endpoint=False)
+    lattice = np.random.default_rng(seed).random((freq_y, freq_x)).astype(np.float32)
+    r0, r1 = (0, period) if row_slice is None else row_slice
+    y = np.arange(r0, r1, dtype=np.float64) * (float(freq_y) / float(period))
+    x = np.linspace(0.0, float(freq_x), period, endpoint=False, dtype=np.float64)
     y_floor = np.floor(y)
     x_floor = np.floor(x)
-    y0 = y_floor.astype(np.int64) % freq_y
-    x0 = x_floor.astype(np.int64) % freq_x
+    y0 = y_floor.astype(np.int32) % freq_y
+    x0 = x_floor.astype(np.int32) % freq_x
     y1 = (y0 + 1) % freq_y
     x1 = (x0 + 1) % freq_x
-    fy = _fade(y - y_floor)[:, None]
-    fx = _fade(x - x_floor)[None, :]
-    n00 = lattice[y0[:, None], x0[None, :]]
-    n01 = lattice[y0[:, None], x1[None, :]]
-    n10 = lattice[y1[:, None], x0[None, :]]
-    n11 = lattice[y1[:, None], x1[None, :]]
-    return (n00 * (1.0 - fy) + n10 * fy) * (1.0 - fx) + (n01 * (1.0 - fy) + n11 * fy) * fx
+    fy = _fade((y - y_floor).astype(np.float32))
+    fx = _fade((x - x_floor).astype(np.float32))
+    row_interp = lattice[:, x0] * (np.float32(1.0) - fx) + lattice[:, x1] * fx
+    out = row_interp[y0] * (np.float32(1.0) - fy)[:, None]
+    out += row_interp[y1] * fy[:, None]
+    return out
 
 
 def _fbm(period: int, freq: int, seed: int, octaves: int, persistence: float) -> np.ndarray:
-    total = np.zeros((period, period), dtype=np.float64)
+    total = np.zeros((period, period), dtype=np.float32)
     weight = 0.0
     amplitude = 1.0
     frequency = _cap_freq(period, freq)
     for octave in range(octaves):
-        total += amplitude * _value_noise(period, frequency, frequency, seed + octave * 101)
+        total += np.float32(amplitude) * _value_noise(period, frequency, frequency, seed + octave * 101)
         weight += amplitude
         amplitude *= persistence
         frequency = _cap_freq(period, frequency * 2)
-    return total / weight
+    total /= np.float32(weight)
+    return total
 
 
 def _aniso_fbm(
@@ -899,85 +1141,268 @@ def _aniso_fbm(
     octaves: int,
     persistence: float,
 ) -> np.ndarray:
-    total = np.zeros((period, period), dtype=np.float64)
+    total = np.zeros((period, period), dtype=np.float32)
     weight = 0.0
     amplitude = 1.0
     fy = max(int(freq_y), 1)
     fx = max(int(freq_x), 1)
     for octave in range(octaves):
-        total += amplitude * _value_noise(period, _cap_freq(period, fy), _cap_freq(period, fx), seed + octave * 101)
+        total += np.float32(amplitude) * _value_noise(
+            period, _cap_freq(period, fy), _cap_freq(period, fx), seed + octave * 101
+        )
         weight += amplitude
         amplitude *= persistence
         fy = _cap_freq(period, fy * 2)
         fx = _cap_freq(period, fx * 2)
-    return total / weight
+    total /= np.float32(weight)
+    return total
 
 
 def _worley(period: int, cells: int, seed: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Periodic Worley distances and the winning cell. ``cells`` is the grid on a side."""
     cells = max(int(cells), 1)
-    jitter = np.random.default_rng(seed).random((cells, cells, 2))
-    y = np.linspace(0.0, float(cells), period, endpoint=False)
-    x = np.linspace(0.0, float(cells), period, endpoint=False)
-    y0 = np.floor(y).astype(np.int64)
-    x0 = np.floor(x).astype(np.int64)
-    nearest = np.full((period, period), np.inf)
-    second = np.full((period, period), np.inf)
-    cell_y = np.zeros((period, period), dtype=np.int64)
-    cell_x = np.zeros((period, period), dtype=np.int64)
-    for offset_y in (-1, 0, 1):
-        for offset_x in (-1, 0, 1):
-            cy = (y0[:, None] + offset_y) % cells
-            cx = (x0[None, :] + offset_x) % cells
-            py = (y0[:, None] + offset_y) + jitter[cy, cx, 0]
-            px = (x0[None, :] + offset_x) + jitter[cy, cx, 1]
-            dist = np.sqrt((y[:, None] - py) ** 2 + (x[None, :] - px) ** 2)
-            closer = dist < nearest
-            second = np.where(closer, nearest, np.minimum(second, dist))
-            cell_y = np.where(closer, cy, cell_y)
-            cell_x = np.where(closer, cx, cell_x)
-            nearest = np.minimum(nearest, dist)
+    jitter = np.random.default_rng(seed).random((cells, cells, 2)).astype(np.float32)
+    jy_grid = np.ascontiguousarray(jitter[:, :, 0])
+    jx_grid = np.ascontiguousarray(jitter[:, :, 1])
+    y_f64 = np.linspace(0.0, float(cells), period, endpoint=False, dtype=np.float64)
+    x_f64 = np.linspace(0.0, float(cells), period, endpoint=False, dtype=np.float64)
+    y0 = np.floor(y_f64).astype(np.int32)
+    x0 = np.floor(x_f64).astype(np.int32)
+    y = y_f64.astype(np.float32)
+    x = x_f64.astype(np.float32)
+    nearest = np.empty((period, period), dtype=np.float32)
+    second = np.empty((period, period), dtype=np.float32)
+    cell_y = np.empty((period, period), dtype=np.int32)
+    cell_x = np.empty((period, period), dtype=np.int32)
+    cx_list = [(x0 + ox) % cells for ox in (-1, 0, 1)]
+    bx_list = [(x0 + ox).astype(np.float32) - x for ox in (-1, 0, 1)]
+    chunk = 128
+    dy_buf = np.empty((min(chunk, period), period), dtype=np.float32)
+    dx_buf = np.empty((min(chunk, period), period), dtype=np.float32)
+    dist2 = np.empty((min(chunk, period), period), dtype=np.float32)
+    closer = np.empty((min(chunk, period), period), dtype=bool)
+    for row0 in range(0, period, chunk):
+        row1 = min(period, row0 + chunk)
+        h = row1 - row0
+        n_c = nearest[row0:row1]
+        s_c = second[row0:row1]
+        cy_c = cell_y[row0:row1]
+        cx_c = cell_x[row0:row1]
+        n_c.fill(np.float32(np.inf))
+        s_c.fill(np.float32(np.inf))
+        dy_b = dy_buf[:h]
+        dx_b = dx_buf[:h]
+        d2 = dist2[:h]
+        cl = closer[:h]
+        y0_c = y0[row0:row1]
+        y_c = y[row0:row1]
+        for offset_y in (-1, 0, 1):
+            cy_1d = (y0_c + offset_y) % cells
+            base_y = (y0_c + offset_y).astype(np.float32) - y_c
+            jy_rows = jy_grid[cy_1d]
+            jx_rows = jx_grid[cy_1d]
+            for cx_1d, base_x in zip(cx_list, bx_list):
+                np.take(jy_rows, cx_1d, axis=1, out=dy_b)
+                dy_b += base_y[:, None]
+                np.square(dy_b, out=d2)
+                np.take(jx_rows, cx_1d, axis=1, out=dx_b)
+                dx_b += base_x[None, :]
+                np.square(dx_b, out=dx_b)
+                d2 += dx_b
+                np.less(d2, n_c, out=cl)
+                np.minimum(s_c, d2, out=s_c)
+                np.copyto(s_c, n_c, where=cl)
+                np.copyto(n_c, d2, where=cl)
+                np.copyto(cy_c, cy_1d[:, None], where=cl)
+                np.copyto(cx_c, cx_1d[None, :], where=cl)
+        np.sqrt(n_c, out=n_c)
+        np.sqrt(s_c, out=s_c)
     return nearest, second, cell_y, cell_x
 
 
+def _worley_aniso(
+    period: int,
+    cells_y: int,
+    cells_x: int,
+    seed: int,
+    *,
+    stagger_axis: str | None = None,
+    jitter_amp: float = 0.25,
+    compute_second: bool = True,
+    row_slice: tuple[int, int] | None = None,
+) -> tuple[np.ndarray, np.ndarray | None, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Anisotropic periodic Worley returning distances, winning cell, and signed offset."""
+    cells_y = max(int(cells_y), 1)
+    cells_x = max(int(cells_x), 1)
+    raw = np.random.default_rng(seed).random((cells_y, cells_x, 2)).astype(np.float32)
+    amp = np.float32(2.0 * jitter_amp)
+    jy_grid = np.float32(0.5) + (raw[:, :, 0] - np.float32(0.5)) * amp
+    jx_grid = np.float32(0.5) + (raw[:, :, 1] - np.float32(0.5)) * amp
+    if stagger_axis == "x":
+        row_shift = (np.arange(cells_y, dtype=np.int32) & 1).astype(np.float32) * np.float32(0.5)
+        jx_grid = np.float32(0.25) + row_shift[:, None] + (raw[:, :, 1] - np.float32(0.5)) * amp
+    elif stagger_axis == "y":
+        col_shift = (np.arange(cells_x, dtype=np.int32) & 1).astype(np.float32) * np.float32(0.5)
+        jy_grid = np.float32(0.25) + col_shift[None, :] + (raw[:, :, 0] - np.float32(0.5)) * amp
+    jy_grid = np.ascontiguousarray(np.clip(jy_grid, np.float32(0.02), np.float32(0.98)))
+    jx_grid = np.ascontiguousarray(np.clip(jx_grid, np.float32(0.02), np.float32(0.98)))
+
+    r0, r1 = (0, period) if row_slice is None else row_slice
+    n_rows = r1 - r0
+    y_f64 = np.arange(r0, r1, dtype=np.float64) * (float(cells_y) / float(period))
+    x_f64 = np.linspace(0.0, float(cells_x), period, endpoint=False, dtype=np.float64)
+    y0 = np.floor(y_f64).astype(np.int32)
+    x0 = np.floor(x_f64).astype(np.int32)
+    y = y_f64.astype(np.float32)
+    x = x_f64.astype(np.float32)
+
+    nearest = np.empty((n_rows, period), dtype=np.float32)
+    second = np.empty((n_rows, period), dtype=np.float32) if compute_second else None
+    cell_y = np.empty((n_rows, period), dtype=np.int32)
+    cell_x = np.empty((n_rows, period), dtype=np.int32)
+    win_dy = np.empty((n_rows, period), dtype=np.float32)
+    win_dx = np.empty((n_rows, period), dtype=np.float32)
+
+    cx_list = [(x0 + ox) % cells_x for ox in (-1, 0, 1)]
+    bx_list = [(x0 + ox).astype(np.float32) - x for ox in (-1, 0, 1)]
+    chunk = 128
+    dy_buf = np.empty((min(chunk, n_rows), period), dtype=np.float32)
+    dx_buf = np.empty((min(chunk, n_rows), period), dtype=np.float32)
+    dist2 = np.empty((min(chunk, n_rows), period), dtype=np.float32)
+    tmp = np.empty((min(chunk, n_rows), period), dtype=np.float32)
+    closer = np.empty((min(chunk, n_rows), period), dtype=bool)
+
+    for row0 in range(0, n_rows, chunk):
+        row1 = min(n_rows, row0 + chunk)
+        h = row1 - row0
+        n_c = nearest[row0:row1]
+        s_c = second[row0:row1] if compute_second else None
+        cy_c = cell_y[row0:row1]
+        cx_c = cell_x[row0:row1]
+        wdy_c = win_dy[row0:row1]
+        wdx_c = win_dx[row0:row1]
+        n_c.fill(np.float32(np.inf))
+        if s_c is not None:
+            s_c.fill(np.float32(np.inf))
+        dy_b = dy_buf[:h]
+        dx_b = dx_buf[:h]
+        d2 = dist2[:h]
+        t_b = tmp[:h]
+        cl = closer[:h]
+        y0_c = y0[row0:row1]
+        y_c = y[row0:row1]
+        for offset_y in (-1, 0, 1):
+            cy_1d = (y0_c + offset_y) % cells_y
+            base_y = (y0_c + offset_y).astype(np.float32) - y_c
+            jy_rows = jy_grid[cy_1d]
+            jx_rows = jx_grid[cy_1d]
+            for cx_1d, base_x in zip(cx_list, bx_list):
+                np.take(jy_rows, cx_1d, axis=1, out=dy_b)
+                dy_b += base_y[:, None]
+                np.square(dy_b, out=d2)
+                np.take(jx_rows, cx_1d, axis=1, out=dx_b)
+                dx_b += base_x[None, :]
+                np.square(dx_b, out=t_b)
+                d2 += t_b
+                np.less(d2, n_c, out=cl)
+                if s_c is not None:
+                    np.minimum(s_c, d2, out=s_c)
+                    np.copyto(s_c, n_c, where=cl)
+                np.copyto(n_c, d2, where=cl)
+                np.copyto(cy_c, cy_1d[:, None], where=cl)
+                np.copyto(cx_c, cx_1d[None, :], where=cl)
+                np.copyto(wdy_c, dy_b, where=cl)
+                np.copyto(wdx_c, dx_b, where=cl)
+        np.sqrt(n_c, out=n_c)
+        if s_c is not None:
+            np.sqrt(s_c, out=s_c)
+    return nearest, second, cell_y, cell_x, win_dy, win_dx
+
+
 def _box_blur(field: np.ndarray, radius: int) -> np.ndarray:
-    total = np.zeros_like(field)
-    count = 0
-    for dy in range(-radius, radius + 1):
-        for dx in range(-radius, radius + 1):
-            total = total + np.roll(np.roll(field, dy, axis=0), dx, axis=1)
-            count += 1
-    return total / count
+    if radius <= 0:
+        return np.asarray(field, dtype=np.float32).copy()
+    arr = np.asarray(field, dtype=np.float32)
+    h, w = arr.shape[:2]
+    pad_spec = ((radius, radius), (radius, radius)) + ((0, 0),) * (arr.ndim - 2)
+    p = np.pad(arr, pad_spec, mode="wrap")
+    horiz = np.zeros((h + 2 * radius, w, *arr.shape[2:]), dtype=np.float32)
+    for dx in range(2 * radius + 1):
+        horiz += p[:, dx : dx + w]
+    out = np.zeros(arr.shape, dtype=np.float32)
+    for dy in range(2 * radius + 1):
+        out += horiz[dy : dy + h]
+    out /= np.float32((2 * radius + 1) ** 2)
+    return out
 
 
 def _ao_from_height(height: np.ndarray) -> np.ndarray:
     """Cavity occlusion from periodic neighborhood maxima. Peaks stay near 1."""
-    occlusion = np.zeros_like(height)
-    weight = 0.0
-    for radius, sample_weight in ((1, 1.0), (2, 0.65), (4, 0.35)):
-        local = height
-        limit = radius * radius
-        for dy in range(-radius, radius + 1):
-            for dx in range(-radius, radius + 1):
-                if dx * dx + dy * dy > limit:
-                    continue
-                if dx or dy:
-                    local = np.maximum(local, np.roll(np.roll(height, dy, axis=0), dx, axis=1))
-        occlusion = occlusion + sample_weight * np.clip(local - height, 0.0, 1.0)
-        weight += sample_weight
-    return np.clip(1.0 - 2.4 * occlusion / weight, 0.30, 1.0)
+    h, w = height.shape
+    h32 = np.asarray(height, dtype=np.float32)
+    p = np.pad(h32, 4, mode="wrap")
+    h1 = p[:, 4 : 4 + w]
+    h3 = np.maximum(p[:, 3 : 3 + w], h1)
+    np.maximum(h3, p[:, 5 : 5 + w], out=h3)
+    h5 = np.maximum(p[:, 2 : 2 + w], p[:, 6 : 6 + w])
+    np.maximum(h5, h3, out=h5)
+    h7 = np.maximum(p[:, 1 : 1 + w], p[:, 7 : 7 + w])
+    np.maximum(h7, h5, out=h7)
+    h9 = np.maximum(p[:, 0:w], p[:, 8 : 8 + w])
+    np.maximum(h9, h7, out=h9)
+
+    occlusion = np.zeros((h, w), dtype=np.float32)
+    local = np.empty((h, w), dtype=np.float32)
+    diff = np.empty((h, w), dtype=np.float32)
+
+    np.copyto(local, h3[4 : 4 + h])
+    np.maximum(local, h1[3 : 3 + h], out=local)
+    np.maximum(local, h1[5 : 5 + h], out=local)
+    np.subtract(local, h32, out=diff)
+    np.clip(diff, np.float32(0.0), np.float32(1.0), out=diff)
+    occlusion += diff
+
+    np.maximum(local, h5[4 : 4 + h], out=local)
+    np.maximum(local, h3[3 : 3 + h], out=local)
+    np.maximum(local, h3[5 : 5 + h], out=local)
+    np.maximum(local, h1[2 : 2 + h], out=local)
+    np.maximum(local, h1[6 : 6 + h], out=local)
+    np.subtract(local, h32, out=diff)
+    np.clip(diff, np.float32(0.0), np.float32(1.0), out=diff)
+    diff *= np.float32(0.65)
+    occlusion += diff
+
+    np.maximum(local, h9[4 : 4 + h], out=local)
+    np.maximum(local, h7[3 : 3 + h], out=local)
+    np.maximum(local, h7[5 : 5 + h], out=local)
+    np.maximum(local, h7[2 : 2 + h], out=local)
+    np.maximum(local, h7[6 : 6 + h], out=local)
+    np.maximum(local, h5[1 : 1 + h], out=local)
+    np.maximum(local, h5[7 : 7 + h], out=local)
+    np.maximum(local, h1[0:h], out=local)
+    np.maximum(local, h1[8 : 8 + h], out=local)
+    np.subtract(local, h32, out=diff)
+    np.clip(diff, np.float32(0.0), np.float32(1.0), out=diff)
+    diff *= np.float32(0.35)
+    occlusion += diff
+
+    occlusion *= np.float32(-1.2)
+    occlusion += np.float32(1.0)
+    np.clip(occlusion, np.float32(0.30), np.float32(1.0), out=occlusion)
+    return occlusion
 
 
 def _seal(field: np.ndarray) -> np.ndarray:
     """Repeat the first row and column onto a new outer edge."""
+    dtype = field.dtype if np.issubdtype(field.dtype, np.floating) else np.float32
     if field.ndim == 2:
-        out = np.empty((field.shape[0] + 1, field.shape[1] + 1), dtype=np.float64)
+        out = np.empty((field.shape[0] + 1, field.shape[1] + 1), dtype=dtype)
         out[:-1, :-1] = field
         out[-1, :-1] = field[0, :]
         out[:-1, -1] = field[:, 0]
         out[-1, -1] = field[0, 0]
         return out
-    out = np.empty((field.shape[0] + 1, field.shape[1] + 1, field.shape[2]), dtype=np.float64)
+    out = np.empty((field.shape[0] + 1, field.shape[1] + 1, field.shape[2]), dtype=dtype)
     out[:-1, :-1] = field
     out[-1, :-1] = field[0, :]
     out[:-1, -1] = field[:, 0]
@@ -990,8 +1415,19 @@ def _gray_rgb(field: np.ndarray) -> np.ndarray:
 
 
 def _linear_to_srgb(linear: np.ndarray) -> np.ndarray:
-    color = np.clip(linear, 0.0, 1.0)
-    return np.where(color <= 0.0031308, color * 12.92, 1.055 * np.power(color, 1.0 / 2.4) - 0.055)
+    dtype = np.float32 if linear.dtype == np.float32 else np.float64
+    out = np.empty_like(linear, dtype=dtype)
+    h = linear.shape[0]
+    chunk = 256
+    for r0 in range(0, h, chunk):
+        r1 = min(h, r0 + chunk)
+        c = np.clip(linear[r0:r1], dtype(0.0), dtype(1.0))
+        out[r0:r1] = np.where(
+            c <= dtype(0.0031308),
+            c * dtype(12.92),
+            dtype(1.055) * np.power(c, dtype(1.0 / 2.4)) - dtype(0.055),
+        )
+    return out
 
 
 def _mean_channels(color: np.ndarray) -> list[float]:
@@ -1046,3 +1482,41 @@ def _rgb3(name: str, value: Any, default: tuple[float, float, float]) -> tuple[f
             raise ValueError(f"{name} components must be between 0 and 1, got {number}")
         channels.append(number)
     return (channels[0], channels[1], channels[2])
+
+
+def project_surface_to_atlas(
+    target: Any,
+    output_dir: str,
+    *,
+    surface_dir: str | None = None,
+    files: dict[str, str] | None = None,
+    resolution: int = 1024,
+    uv_layer: str | None = None,
+    projection: str = "triplanar",
+    world_scale_m: float = 0.25,
+    material_slot: int | str | None = None,
+    gutter_px: int = 8,
+    normal_strength: float | None = None,
+    height_scale: float | None = None,
+    depth: int = 8,
+    pack: str | None = None,
+) -> dict[str, Any]:
+    """Project a tileable PBR surface onto a mesh's UV atlas without seam artifacts."""
+    from .surface_atlas import project_surface_to_atlas as _project
+
+    return _project(
+        target,
+        output_dir,
+        surface_dir=surface_dir,
+        files=files,
+        resolution=resolution,
+        uv_layer=uv_layer,
+        projection=projection,
+        world_scale_m=world_scale_m,
+        material_slot=material_slot,
+        gutter_px=gutter_px,
+        normal_strength=normal_strength,
+        height_scale=height_scale,
+        depth=depth,
+        pack=pack,
+    )
