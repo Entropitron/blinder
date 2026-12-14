@@ -337,6 +337,17 @@ def _build_validate_parser() -> _CLIParser:
         help="Exit 1 when QA fails or, with --check-spatial, when spatial checks fail.",
     )
     parser.add_argument("--json", action="store_true", help="Emit a single JSON object on stdout.")
+    parser.add_argument(
+        "--audit-gltf",
+        action="store_true",
+        help="Fail validation when a .glb or .gltf geometry audit reports errors.",
+    )
+    parser.add_argument(
+        "--max-normal-tangent-dot",
+        type=float,
+        default=1e-4,
+        help="Orthogonality limit |N·T| used by the glTF geometry audit (default: 1e-4).",
+    )
     return parser
 
 
@@ -350,9 +361,16 @@ def _run_validate(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
         kind = "asset"
     qa_report = _qa_report(args.preset)
     spatial = _spatial_report(float(args.ground_z)) if args.check_spatial else None
+    gltf_audit = None
+    if _ext(path) in {".glb", ".gltf"}:
+        from .gltf_audit import audit_gltf
+
+        gltf_audit = audit_gltf(path, max_normal_tangent_dot=args.max_normal_tangent_dot)
     passed = bool(qa_report.get("passed"))
     if spatial is not None:
         passed = passed and bool(spatial.get("ok"))
+    if gltf_audit is not None and args.audit_gltf:
+        passed = passed and bool(gltf_audit.get("ok"))
     exit_code = 1 if (args.strict and not passed) else 0
     payload = {
         "ok": exit_code == 0,
@@ -368,6 +386,8 @@ def _run_validate(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
         "qa": qa_report,
         "spatial": spatial,
     }
+    if gltf_audit is not None:
+        payload["gltf_audit"] = gltf_audit
     human = (
         f"blinder validate: passed={passed} preset={args.preset} kind={kind} "
         f"errors={qa_report.get('summary', {}).get('error_count')} path={path}"

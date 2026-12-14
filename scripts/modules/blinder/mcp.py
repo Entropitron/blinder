@@ -443,6 +443,14 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "options": {"type": "object", "description": "Per-call exporter keyword overrides."},
             "create_dirs": {"type": "boolean", "default": True},
             "write_manifest": {"type": "boolean", "default": False},
+            "post_export_audit": {
+                "type": "boolean",
+                "description": "Run the binary glTF geometry audit on the written file and attach gltf_audit.",
+            },
+            "audit_strict": {
+                "type": "boolean",
+                "description": "Raise when post_export_audit reports geometry errors.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["filepath"],

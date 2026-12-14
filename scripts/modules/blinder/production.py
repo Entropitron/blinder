@@ -872,8 +872,26 @@ TOOLS = {
         "bufferView, accessor, animation) with their key fields. extensionsUsed-only flags such as "
         "GODOT_single_root are included. Page a section named in counts (e.g. meshes for accessor indices). "
         "lights pages the KHR_lights_punctual array. Data URIs are elided. resources=true hashes local "
-        "buffer and image files. No scene import.",
-        {"filepath": _STRING, "section": _STRING, "start": _INT, "limit": _INT, "resources": _BOOL},
+        "buffer and image files. audit=true attaches gltf_audit, a binary check of normals, tangents, "
+        "triangle winding, and texture-coordinate bindings. No scene import.",
+        {"filepath": _STRING, "section": _STRING, "start": _INT, "limit": _INT, "resources": _BOOL,
+         "audit": _BOOL,
+         "max_normal_tangent_dot": {**_NUMBER, "exclusiveMinimum": 0}},
+        ("filepath",), read_only=True,
+    ),
+    "blinder_audit_gltf": Operation(
+        "gltf_audit.audit_gltf",
+        "Read a .glb or .gltf file and audit active-scene mesh primitives without importing a scene. "
+        "Checks normal and tangent finiteness, unit length, tangent handedness, |N·T| orthogonality, "
+        "triangle winding against vertex normals, closed-shell signed volume, and material texCoord "
+        "bindings including KHR_texture_transform. Draco and meshopt primitives are decoded. An "
+        "undecodable primitive is reported as skipped and does not abort the rest of the file.",
+        {"filepath": _STRING,
+         "max_normal_tangent_dot": {**_NUMBER, "exclusiveMinimum": 0},
+         "max_unit_error": {**_NUMBER, "exclusiveMinimum": 0},
+         "require_tangents_for_normal_map": _BOOL,
+         "max_offenders": {**_INT, "minimum": 1, "maximum": 256},
+         "scene": _INT},
         ("filepath",), read_only=True,
     ),
     "blinder_read_gltf_accessor": Operation(

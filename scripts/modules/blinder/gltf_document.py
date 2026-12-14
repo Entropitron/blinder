@@ -86,8 +86,15 @@ def _read(source):
         return asset.doc
 
 
-def inspect(filepath, *, section=None, start=0, limit=16, resources=False):
-    """Inventory document structure, including opaque extensions; no scene import."""
+def inspect(filepath, *, section=None, start=0, limit=16, resources=False, audit=False,
+            max_normal_tangent_dot=1e-4):
+    """Inventory document structure, including opaque extensions; no scene import.
+
+    ``audit=True`` also reads binary geometry and attaches ``gltf_audit``. Existing
+    keys are unchanged when ``audit`` is false.
+    """
+    if not isinstance(audit, bool):
+        raise TypeError("audit must be a boolean")
     document = _read(Path(filepath))
     kinds = ("scenes", "nodes", "meshes", "skins", "materials", "animations", "cameras",
              "textures", "images", "samplers", "accessors", "buffers", "bufferViews")
@@ -131,6 +138,10 @@ def inspect(filepath, *, section=None, start=0, limit=16, resources=False):
             rows.append(entry)
         report["page"] = {"section": section, "start": start, "next": end if end < len(entries) else None,
                           "entries": rows}
+    if audit:
+        from .gltf_audit import audit_gltf
+
+        report["gltf_audit"] = audit_gltf(filepath, max_normal_tangent_dot=max_normal_tangent_dot)
     return report
 
 

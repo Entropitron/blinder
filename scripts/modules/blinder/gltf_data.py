@@ -283,7 +283,7 @@ class Accessor:
                 raise ValueError("Sparse indices must be strictly increasing and in range")
             self.values = _Stream(asset, sparse["values"], n, self.dtype, shape, sparse=True)
 
-    def read(self, start, count, *, raw=False):
+    def read(self, start, count, *, raw=False, allow_nonfinite=False):
         if not 0 <= start < start + count <= self.count:
             raise ValueError("Requested range is outside accessor bounds")
         if self.base:
@@ -297,7 +297,7 @@ class Accessor:
                 data[self.indices[a:b].astype(np.int64) - start] = self.values.read(int(a), int(b - a))
         if self.normalized and not raw:
             return np.maximum(data / np.iinfo(self.dtype).max, -1)
-        if self.dtype.kind == "f" and not np.isfinite(data).all():
+        if self.dtype.kind == "f" and not allow_nonfinite and not np.isfinite(data).all():
             raise ValueError("Accessor contains non-finite values")
         return data
 
