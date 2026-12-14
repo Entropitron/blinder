@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""CUDA and OptiX kernels are compiled into the install tree.
+"""GPU kernels are compiled or packaged into the install tree.
 
 A CPU runner has no GPU, so the probe still selects CPU. The compiled backend
 list and the shipped kernel files are what CI can prove.
@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,7 @@ KERNEL_FILES = (
     "kernel_optix_mnee.ptx.zst",
     "kernel_optix_shader_raytrace.ptx.zst",
 )
+METAL_KERNEL_SOURCE = "scripts/addons_core/cycles/source/kernel/device/metal/kernel.metal"
 
 
 class McpClient:
@@ -90,6 +92,14 @@ def _cycles_lib(blinder_bin: str) -> Path:
     return matches[0]
 
 
+def _metal_kernel_source(blinder_bin: str) -> Path:
+    root = Path(blinder_bin).resolve().parent
+    matches = sorted(path for path in root.rglob(METAL_KERNEL_SOURCE) if path.is_file())
+    if len(matches) != 1:
+        raise AssertionError(f"expected one Metal kernel source under {root}, found {matches}")
+    return matches[0]
+
+
 def test_cuda_optix_kernels(blinder_bin: str) -> None:
     client = McpClient(blinder_bin)
     try:
@@ -107,7 +117,9 @@ def test_cuda_optix_kernels(blinder_bin: str) -> None:
     finally:
         client.close()
 
-    assert probe["compiled_backends"] == ["OPTIX", "CUDA"], probe["compiled_backends"]
+    is_darwin = sys.platform == "darwin"
+    expected_backends = ["METAL"] if is_darwin else ["OPTIX", "CUDA"]
+    assert probe["compiled_backends"] == expected_backends, probe["compiled_backends"]
     assert probe["cycles_available"] is True, probe
     for device in probe["devices"]:
         assert isinstance(device.get("meets_driver_requirement"), bool), device
@@ -117,13 +129,21 @@ def test_cuda_optix_kernels(blinder_bin: str) -> None:
     else:
         assert probe["selected_device"] == "CPU" and probe["cpu_fallback"] is True, probe
 
-    lib = _cycles_lib(blinder_bin)
-    missing = [name for name in KERNEL_FILES if not (lib / name).is_file() or (lib / name).stat().st_size <= 0]
-    assert not missing, f"missing kernels in {lib}: {missing}"
+    if is_darwin:
+        kernel_location = _metal_kernel_source(blinder_bin)
+        assert kernel_location.stat().st_size > 0, f"empty Metal kernel source: {kernel_location}"
+    else:
+        kernel_location = _cycles_lib(blinder_bin)
+        missing = [
+            name
+            for name in KERNEL_FILES
+            if not (kernel_location / name).is_file() or (kernel_location / name).stat().st_size <= 0
+        ]
+        assert not missing, f"missing kernels in {kernel_location}: {missing}"
     install_root = Path(blinder_bin).resolve().parent
     leaked = sorted(path for path in install_root.rglob("optix.h") if path.is_file())
     assert not leaked, f"OptiX SDK headers were installed: {leaked}"
-    print(f"[PASS] test_cuda_optix_kernels: backends {probe['compiled_backends']} lib {lib}")
+    print(f"[PASS] test_cuda_optix_kernels: backends {probe['compiled_backends']} kernels {kernel_location}")
 
 
 def main() -> None:

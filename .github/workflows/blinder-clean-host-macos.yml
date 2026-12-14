@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Verify Blinder on a clean macOS host
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  installed:
+    name: macOS arm64 installed production workflows
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      # Hosted macOS runners expose a paravirtual Metal GPU. Cycles AUTO would
+      # pick it and compile Metal kernels in every test process.
+      BLINDER_DISABLE_GPU: "1"
+    steps:
+      - name: Check out test drivers and fixtures only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/blinder
+
+      - name: Download this run's archive and checksum
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+
+      - name: Verify the installed kit without a build tree or library cache
+        run: |
+          set -euo pipefail
+          test ! -e scripts
+          py=""
+          for candidate in python3.13 python3.12 python3; do
+            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then
+              py="$(command -v "$candidate")"
+              break
+            fi
+          done
+          if [ -z "$py" ]; then
+            brew install python@3.13
+            py="$(brew --prefix python@3.13)/bin/python3.13"
+          fi
+          "$py" --version
+          "$py" tests/blinder/verify_install.py dist/*-macos-arm64.tar.gz
+          shasum -a 256 dist/*-macos-arm64.tar.gz >> "$GITHUB_STEP_SUMMARY"

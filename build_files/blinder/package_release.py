@@ -1625,6 +1625,8 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
         # __pycache__ back into the tree that packaging just emptied.
         "PYTHONDONTWRITEBYTECODE": "1",
     }
+    if os.environ.get("BLINDER_DISABLE_GPU"):
+        clean_env["BLINDER_DISABLE_GPU"] = os.environ["BLINDER_DISABLE_GPU"]
     ver_proc = _run([str(blinder_bin), "--version"], env=clean_env, check=False)
     ver_problems = _startup_stderr_problems(ver_proc.stderr)
     if ver_proc.returncode != 0 or "Blinder" not in ver_proc.stdout or ver_problems:

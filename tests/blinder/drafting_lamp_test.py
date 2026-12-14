@@ -212,7 +212,7 @@ def measure(binary, root, godot, renderer):
     for variant, draws in (("game", 18), ("mobile", 4)):
         directory = root / variant
         output = subprocess.check_output([
-            godot, "--path", project, "--quit-after", "120", "--rendering-method", renderer,
+            godot, "--path", project, "--quit-after", "300", "--rendering-method", renderer,
             "--audio-driver", "Dummy", "--resolution", "512x512", "--script",
             HERE / "consumers/kestrel_render.gd", "--", directory / "asset.glb", directory, "--measure-light",
         ], text=True, timeout=60)

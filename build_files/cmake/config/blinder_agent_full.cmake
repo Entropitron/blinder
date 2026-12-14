@@ -75,8 +75,10 @@ set(WITH_OPENVDB_BLOSC        ON  CACHE BOOL "" FORCE)
 # NVIDIA GPU Cycles. The base preset turns these off. CUDA binaries and OptiX
 # are one switch: OptiX PTX is built only when CUDA binaries are on.
 # HIP, HIP RT, and oneAPI stay off. Cubins are built one architecture at a
-# time so a GitHub runner does not run out of memory.
-set(WITH_CYCLES_DEVICE_CUDA      ON  CACHE BOOL "" FORCE)
-set(WITH_CYCLES_CUDA_BINARIES    ON  CACHE BOOL "" FORCE)
-set(WITH_CYCLES_DEVICE_OPTIX     ON  CACHE BOOL "" FORCE)
-set(WITH_CYCLES_CUDA_BUILD_SERIAL ON CACHE BOOL "" FORCE)
+# time so a GitHub runner does not run out of memory. macOS uses Metal instead.
+if(NOT CMAKE_HOST_APPLE)
+  set(WITH_CYCLES_DEVICE_CUDA      ON  CACHE BOOL "" FORCE)
+  set(WITH_CYCLES_CUDA_BINARIES    ON  CACHE BOOL "" FORCE)
+  set(WITH_CYCLES_DEVICE_OPTIX     ON  CACHE BOOL "" FORCE)
+  set(WITH_CYCLES_CUDA_BUILD_SERIAL ON CACHE BOOL "" FORCE)
+endif()

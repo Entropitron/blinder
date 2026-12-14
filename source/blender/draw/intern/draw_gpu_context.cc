@@ -95,23 +95,32 @@ class ContextShared {
     mutex_ = BLD_ticket_mutex_alloc();
 
     system_gpu_context_ = WM_system_gpu_context_create();
-    WM_system_gpu_context_activate(system_gpu_context_);
-    blender_gpu_context_ = GPU_context_create(nullptr, system_gpu_context_);
+    if (system_gpu_context_ != nullptr) {
+      WM_system_gpu_context_activate(system_gpu_context_);
+      blender_gpu_context_ = GPU_context_create(nullptr, system_gpu_context_);
+    }
   }
 
   ~ContextShared()
   {
-    WM_system_gpu_context_activate(system_gpu_context_);
-    GPU_context_active_set(blender_gpu_context_);
-
-    GPU_context_discard(blender_gpu_context_);
-    WM_system_gpu_context_dispose(system_gpu_context_);
+    if (system_gpu_context_ != nullptr) {
+      WM_system_gpu_context_activate(system_gpu_context_);
+      if (blender_gpu_context_ != nullptr) {
+        GPU_context_active_set(blender_gpu_context_);
+        GPU_context_discard(blender_gpu_context_);
+      }
+      WM_system_gpu_context_dispose(system_gpu_context_);
+    }
 
     BLD_ticket_mutex_free(mutex_);
   }
 
   void enable()
   {
+    if (system_gpu_context_ == nullptr || blender_gpu_context_ == nullptr) {
+      return;
+    }
+
     DRW_lock_start();
     /* IMPORTANT: We don't support immediate mode in render mode!
      * This shall remain in effect until immediate mode supports
@@ -127,12 +136,16 @@ class ContextShared {
 
   bool is_enabled()
   {
-    return blender_gpu_context_ == GPU_context_active_get();
+    return blender_gpu_context_ != nullptr && blender_gpu_context_ == GPU_context_active_get();
   }
 
   /* Restore window drawable after disabling if restore is true. */
   void disable(bool restore = false)
   {
+    if (system_gpu_context_ == nullptr || blender_gpu_context_ == nullptr) {
+      return;
+    }
+
     GPU_context_end_frame(blender_gpu_context_);
 
     if (BLD_thread_is_main() && restore) {
@@ -243,7 +256,7 @@ bool DRW_gpu_context_try_enable()
     return false;
   }
   DRW_gpu_context_enable_ex(true);
-  return true;
+  return viewport_context->is_enabled();
 }
 
 bool DRW_gpu_context_is_enabled()

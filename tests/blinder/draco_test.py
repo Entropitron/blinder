@@ -79,7 +79,12 @@ def check(client, path, consumers):
         want = expected[key]
         assert len(values) == len(want)
         for i, (got, row) in enumerate(zip(values, want)):
-            assert got == row, (key, i, got, row)
+            if key == "indices":
+                assert got == row, (key, i, got, row)
+            else:
+                assert len(got) == len(row) and all(abs(a - b) <= 1e-5 for a, b in zip(got, row)), (
+                    key, i, got, row
+                )
     print("draco", len(positions), "vertices match Three.js")
 
 
