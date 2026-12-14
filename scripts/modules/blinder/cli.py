@@ -143,6 +143,21 @@ def _qa_report(preset: str) -> dict[str, Any]:
     return qa.validate_asset(preset=preset)
 
 
+def _parse_rule(text: str) -> tuple[str, str | None]:
+    if "=" not in text:
+        raise argparse.ArgumentTypeError(f"rule must be KEY=SEVERITY, got {text!r}")
+    key, _, raw = text.partition("=")
+    key = key.strip()
+    severity = raw.strip().lower()
+    if not key:
+        raise argparse.ArgumentTypeError("rule key is empty")
+    if severity in {"none", "null"}:
+        return key, None
+    if severity not in {"error", "warning"}:
+        raise argparse.ArgumentTypeError(f"severity must be error, warning, none, or null, got {raw!r}")
+    return key, severity
+
+
 def _read_scene_preset(path: str) -> str:
     with open(path, "r", encoding="utf-8") as handle:
         spec = json.load(handle)
@@ -331,6 +346,38 @@ def _build_validate_parser() -> _CLIParser:
         help="Also run intersection and grounding checks.",
     )
     parser.add_argument("--ground-z", type=float, default=0.0, help="Ground plane Z used with --check-spatial.")
+    parser.add_argument("--max-triangles", type=int, default=None, help="Override the preset triangle budget.")
+    parser.add_argument("--max-vertices", type=int, default=None, help="Override the preset vertex budget.")
+    parser.add_argument(
+        "--max-material-slots",
+        type=int,
+        default=None,
+        help="Override the preset material-slot budget.",
+    )
+    parser.add_argument(
+        "--rule",
+        action="append",
+        default=[],
+        type=_parse_rule,
+        metavar="KEY=SEVERITY",
+        help="Repeatable QA rule override. SEVERITY is error, warning, none, or null.",
+    )
+    parser.add_argument(
+        "--allow-exact-uv-stacks",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Treat coincident or mirrored UV stacks as intentional (default: on).",
+    )
+    parser.add_argument(
+        "--cross-material-uv-overlaps",
+        action="store_true",
+        help="Count UV overlaps that exist only because separate materials reuse [0, 1].",
+    )
+    parser.add_argument(
+        "--fail-on-warnings",
+        action="store_true",
+        help="Fail QA, and exit 1, when the report contains warnings.",
+    )
     parser.add_argument(
         "--strict",
         action="store_true",
@@ -359,7 +406,25 @@ def _run_validate(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
     else:
         loaded = _import_external(path)
         kind = "asset"
-    qa_report = _qa_report(args.preset)
+    from . import qa
+
+    if args.preset not in qa.QA_PRESETS:
+        raise ValueError(f"Unknown QA preset {args.preset!r}. Expected one of {sorted(qa.QA_PRESETS)}")
+    qa_kwargs: dict[str, Any] = {
+        "preset": args.preset,
+        "fail_on_warnings": bool(args.fail_on_warnings),
+        "allow_exact_uv_stacks": bool(args.allow_exact_uv_stacks),
+        "cross_material_uv_overlaps": bool(args.cross_material_uv_overlaps),
+    }
+    if args.max_triangles is not None:
+        qa_kwargs["max_triangles"] = args.max_triangles
+    if args.max_vertices is not None:
+        qa_kwargs["max_vertices"] = args.max_vertices
+    if args.max_material_slots is not None:
+        qa_kwargs["max_material_slots_per_mesh"] = args.max_material_slots
+    if args.rule:
+        qa_kwargs["rules"] = dict(args.rule)
+    qa_report = qa.validate_asset(**qa_kwargs)
     spatial = _spatial_report(float(args.ground_z)) if args.check_spatial else None
     gltf_audit = None
     if _ext(path) in {".glb", ".gltf"}:
@@ -371,7 +436,7 @@ def _run_validate(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
         passed = passed and bool(spatial.get("ok"))
     if gltf_audit is not None and args.audit_gltf:
         passed = passed and bool(gltf_audit.get("ok"))
-    exit_code = 1 if (args.strict and not passed) else 0
+    exit_code = 1 if ((args.strict or args.fail_on_warnings) and not passed) else 0
     payload = {
         "ok": exit_code == 0,
         "command": "validate",

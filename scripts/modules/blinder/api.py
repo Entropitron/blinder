@@ -1228,6 +1228,143 @@ def triangulate(
     return obj
 
 
+def _index_set(values: Any, label: str) -> set[int]:
+    if isinstance(values, (str, bytes)) or not isinstance(values, (list, tuple)):
+        raise TypeError(f"{label} must be a list of indices")
+    out: set[int] = set()
+    for item in values:
+        if isinstance(item, bool) or not isinstance(item, int):
+            raise TypeError(f"{label} entries must be integers, got {item!r}")
+        if item < 0:
+            raise ValueError(f"{label} entry {item} is negative")
+        out.add(item)
+    return out
+
+
+def _material_index_set(mesh: blinder.types.Mesh, slots: Any) -> set[int]:
+    if isinstance(slots, (str, bytes)) or not isinstance(slots, (list, tuple)) or not slots:
+        raise TypeError("material_slots must be a non-empty list of material indices or names")
+    names = [mat.name if mat is not None else None for mat in mesh.materials]
+    out: set[int] = set()
+    for item in slots:
+        if isinstance(item, bool):
+            raise TypeError(f"material_slots entries must be indices or names, got {item!r}")
+        if isinstance(item, int):
+            if item < 0 or (names and item >= len(names)) or (not names and item != 0):
+                limit = max(len(names) - 1, 0)
+                raise ValueError(f"material slot {item} is outside 0..{limit}")
+            out.add(item)
+        elif isinstance(item, str) and item.strip():
+            hits = [index for index, name in enumerate(names) if name == item]
+            if not hits:
+                raise ValueError(f"material {item!r} is not on this mesh")
+            out.update(hits)
+        else:
+            raise TypeError(f"material_slots entries must be indices or names, got {item!r}")
+    return out
+
+
+def _resolve_uv_scope(
+    mesh: blinder.types.Mesh,
+    *,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
+) -> set[int] | None:
+    """Return face indices to operate on, or None for the whole mesh."""
+    if material_slots is None and face_indices is None and island_ids is None:
+        return None
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        bm.faces.ensure_lookup_table()
+        chosen = {face.index for face in bm.faces}
+        if material_slots is not None:
+            mats = _material_index_set(mesh, material_slots)
+            chosen &= {face.index for face in bm.faces if int(face.material_index) in mats}
+        if face_indices is not None:
+            chosen &= _index_set(face_indices, "face_indices")
+        if island_ids is not None:
+            layer = bm.loops.layers.uv.active
+            if layer is None:
+                raise ValueError("island_ids requires a UV layer")
+            from .uv_islands import uv_islands
+
+            islands = uv_islands(bm, layer)
+            wanted = _index_set(island_ids, "island_ids")
+            for island_id in wanted:
+                if island_id >= len(islands):
+                    raise ValueError(f"island_ids entry {island_id} is outside 0..{len(islands) - 1}")
+            island_faces: set[int] = set()
+            for island_id in wanted:
+                island_faces.update(face.index for face in islands[island_id])
+            chosen &= island_faces
+        if not chosen:
+            raise ValueError("UV scope matched no faces")
+        return chosen
+    finally:
+        bm.free()
+
+
+def _select_uv_scope(mesh: blinder.types.Mesh, face_indices: set[int] | None) -> None:
+    """Select every face, or only `face_indices`, while an Edit-mode UV operator runs."""
+    import blinder
+
+    if face_indices is None:
+        blinder.ops.mesh.select_all(action="SELECT")
+        return
+    tool = blinder.context.scene.tool_settings
+    if hasattr(tool, "use_uv_select_sync"):
+        tool.use_uv_select_sync = True
+    bm = bmesh.from_edit_mesh(mesh)
+    bm.faces.ensure_lookup_table()
+    bm.select_mode = {"FACE"}
+    for vert in bm.verts:
+        vert.select = False
+    for edge in bm.edges:
+        edge.select = False
+    for face in bm.faces:
+        face.select = face.index in face_indices
+    for face in bm.faces:
+        if not face.select:
+            continue
+        for vert in face.verts:
+            vert.select = True
+        for edge in face.edges:
+            edge.select = True
+    uv_layer = bm.loops.layers.uv.active
+    if uv_layer is not None:
+        for face in bm.faces:
+            selected = face.select
+            for loop in face.loops:
+                loop_uv = loop[uv_layer]
+                if hasattr(loop_uv, "select"):
+                    loop_uv.select = selected
+                if hasattr(loop_uv, "select_edge"):
+                    loop_uv.select_edge = selected
+    bmesh.update_edit_mesh(mesh)
+
+
+def _snapshot_protected_uvs(mesh: blinder.types.Mesh, layer_name: str, repair_faces: set[int]) -> list[tuple[str, int, float, float]]:
+    saved: list[tuple[str, int, float, float]] = []
+    for uv in mesh.uv_layers:
+        for poly in mesh.polygons:
+            if uv.name == layer_name and poly.index in repair_faces:
+                continue
+            for loop_index in poly.loop_indices:
+                uv_loop = uv.data[loop_index].uv
+                saved.append((uv.name, int(loop_index), float(uv_loop.x), float(uv_loop.y)))
+    return saved
+
+
+def _restore_uv_snapshot(mesh: blinder.types.Mesh, saved: list[tuple[str, int, float, float]]) -> None:
+    for layer_name, loop_index, u, v in saved:
+        layer = mesh.uv_layers.get(layer_name)
+        if layer is None or loop_index >= len(layer.data):
+            continue
+        layer.data[loop_index].uv = (u, v)
+
+
 def uv_smart_project(
     target: ObjectRef,
     *,
@@ -1269,6 +1406,9 @@ def uv_unwrap(
     margin: float = 0.001,
     correct_aspect: bool = True,
     uv_layer: str | None = None,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
 ) -> blinder.types.Object:
     """Run conformal/angle-based UV unwrap on `target` in an isolated Edit-mode scope."""
     import blinder
@@ -1279,16 +1419,22 @@ def uv_unwrap(
         mesh.uv_layers.active = layer
     elif not mesh.uv_layers:
         mesh.uv_layers.new(name="UVMap")
-
-    with _scoped_selection([obj], active=obj, mode="EDIT"):
-        blinder.ops.mesh.select_all(action="SELECT")
-        res = blinder.ops.uv.unwrap(
-            method=method,
-            margin=float(margin),
-            correct_aspect=bool(correct_aspect),
-        )
-        if "FINISHED" not in res:
-            raise RuntimeError(f"uv.unwrap failed: {sorted(res)}")
+    scope = _resolve_uv_scope(mesh, material_slots=material_slots, face_indices=face_indices, island_ids=island_ids)
+    tool = blinder.context.scene.tool_settings
+    prev_sync = getattr(tool, "use_uv_select_sync", None)
+    try:
+        with _scoped_selection([obj], active=obj, mode="EDIT"):
+            _select_uv_scope(mesh, scope)
+            res = blinder.ops.uv.unwrap(
+                method=method,
+                margin=float(margin),
+                correct_aspect=bool(correct_aspect),
+            )
+            if "FINISHED" not in res:
+                raise RuntimeError(f"uv.unwrap failed: {sorted(res)}")
+    finally:
+        if prev_sync is not None and hasattr(tool, "use_uv_select_sync"):
+            tool.use_uv_select_sync = prev_sync
     return obj
 
 
@@ -1391,22 +1537,34 @@ def uv_pack_islands(
     margin: float = 0.01,
     rotate: bool = True,
     scale: bool = True,
+    uv_layer: str | None = None,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
 ) -> blinder.types.Object:
     """Pack UV islands for `target` in an isolated Edit-mode scope."""
     import blinder
     obj = get_object(target)
     mesh = _require_mesh(obj)
+    _ensure_uv_layer(mesh, uv_layer)
     if not mesh.uv_layers:
         raise ValueError(f"Mesh {obj.name!r} has no UV layer to pack")
-    with _scoped_selection([obj], active=obj, mode="EDIT"):
-        blinder.ops.mesh.select_all(action="SELECT")
-        res = blinder.ops.uv.pack_islands(
-            rotate=bool(rotate),
-            scale=bool(scale),
-            margin=float(margin),
-        )
-        if "FINISHED" not in res:
-            raise RuntimeError(f"uv.pack_islands failed: {sorted(res)}")
+    scope = _resolve_uv_scope(mesh, material_slots=material_slots, face_indices=face_indices, island_ids=island_ids)
+    tool = blinder.context.scene.tool_settings
+    prev_sync = getattr(tool, "use_uv_select_sync", None)
+    try:
+        with _scoped_selection([obj], active=obj, mode="EDIT"):
+            _select_uv_scope(mesh, scope)
+            res = blinder.ops.uv.pack_islands(
+                rotate=bool(rotate),
+                scale=bool(scale),
+                margin=float(margin),
+            )
+            if "FINISHED" not in res:
+                raise RuntimeError(f"uv.pack_islands failed: {sorted(res)}")
+    finally:
+        if prev_sync is not None and hasattr(tool, "use_uv_select_sync"):
+            tool.use_uv_select_sync = prev_sync
     return obj
 
 
@@ -1418,13 +1576,28 @@ def _ensure_uv_layer(mesh: blinder.types.Mesh, uv_layer: str | None) -> None:
         mesh.uv_layers.new(name="UVMap")
 
 
-def _run_uv_operator(obj: blinder.types.Object, op_name: str, **kwargs) -> set:
+def _run_uv_operator(
+    obj: blinder.types.Object,
+    op_name: str,
+    *,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
+    **kwargs,
+) -> set:
     import blinder
     mesh = _require_mesh(obj)
     _ensure_uv_layer(mesh, kwargs.pop("uv_layer", None))
-    with _scoped_selection([obj], active=obj, mode="EDIT"):
-        blinder.ops.mesh.select_all(action="SELECT")
-        res = getattr(blinder.ops.uv, op_name)(**kwargs)
+    scope = _resolve_uv_scope(mesh, material_slots=material_slots, face_indices=face_indices, island_ids=island_ids)
+    tool = blinder.context.scene.tool_settings
+    prev_sync = getattr(tool, "use_uv_select_sync", None)
+    try:
+        with _scoped_selection([obj], active=obj, mode="EDIT"):
+            _select_uv_scope(mesh, scope)
+            res = getattr(blinder.ops.uv, op_name)(**kwargs)
+    finally:
+        if prev_sync is not None and hasattr(tool, "use_uv_select_sync"):
+            tool.use_uv_select_sync = prev_sync
     return set(res)
 
 
@@ -1472,6 +1645,9 @@ def uv_seams_from_islands(
     mark_seams: bool = True,
     mark_sharp: bool = False,
     uv_layer: str | None = None,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
 ) -> dict[str, Any]:
     """Mark mesh seams where UV islands already split. CANCELLED means nothing changed."""
     obj = get_object(target)
@@ -1481,6 +1657,9 @@ def uv_seams_from_islands(
         mark_seams=bool(mark_seams),
         mark_sharp=bool(mark_sharp),
         uv_layer=uv_layer,
+        material_slots=material_slots,
+        face_indices=face_indices,
+        island_ids=island_ids,
     )
     if "FINISHED" not in res and "CANCELLED" not in res:
         raise RuntimeError(f"uv.seams_from_islands failed: {sorted(res)}")
@@ -1495,6 +1674,9 @@ def uv_minimize_stretch(
     iterations: int = 16,
     blend: float = 0.0,
     uv_layer: str | None = None,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
 ) -> blinder.types.Object:
     """Relax UV angles. `iterations` is finite so the headless call returns."""
     steps = int(iterations)
@@ -1511,6 +1693,9 @@ def uv_minimize_stretch(
         blend=mix,
         fill_holes=True,
         uv_layer=uv_layer,
+        material_slots=material_slots,
+        face_indices=face_indices,
+        island_ids=island_ids,
     )
     if "FINISHED" not in res:
         raise RuntimeError(f"uv.minimize_stretch failed: {sorted(res)}")
@@ -1523,6 +1708,9 @@ def uv_average_islands_scale(
     scale_uv: bool = False,
     shear: bool = False,
     uv_layer: str | None = None,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
 ) -> blinder.types.Object:
     """Give UV islands the same texel scale relative to their 3D area."""
     obj = get_object(target)
@@ -1532,6 +1720,9 @@ def uv_average_islands_scale(
         scale_uv=bool(scale_uv),
         shear=bool(shear),
         uv_layer=uv_layer,
+        material_slots=material_slots,
+        face_indices=face_indices,
+        island_ids=island_ids,
     )
     if "FINISHED" not in res:
         raise RuntimeError(f"uv.average_islands_scale failed: {sorted(res)}")
@@ -1544,6 +1735,9 @@ def uv_set_texel_density(
     *,
     texture_size: float = 1024.0,
     uv_layer: str | None = None,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
 ) -> dict[str, Any]:
     """Scale UV islands so `texture_size * sqrt(uv_area / world_area)` matches `density`."""
     from .uv_islands import scale_islands_to_density
@@ -1551,19 +1745,347 @@ def uv_set_texel_density(
     obj = get_object(target)
     mesh = _require_mesh(obj)
     _ensure_uv_layer(mesh, uv_layer)
+    scope = _resolve_uv_scope(mesh, material_slots=material_slots, face_indices=face_indices, island_ids=island_ids)
     bm = bmesh.new()
     try:
         bm.from_mesh(mesh)
         layer = bm.loops.layers.uv.active
         if layer is None:
             raise ValueError(f"Mesh {obj.name!r} has no UV layer")
-        report = scale_islands_to_density(bm, layer, density, texture_size=texture_size)
+        report = scale_islands_to_density(bm, layer, density, texture_size=texture_size, face_indices=scope)
         bm.to_mesh(mesh)
     finally:
         bm.free()
     mesh.update()
     report["object"] = obj
     return report
+
+
+def _active_uv_bmesh(mesh: blinder.types.Mesh):
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.faces.ensure_lookup_table()
+    layer = bm.loops.layers.uv.active
+    if layer is None:
+        bm.free()
+        raise ValueError(f"Mesh {mesh.name!r} has no UV layer")
+    return bm, layer
+
+
+def _material_labels(mesh: blinder.types.Mesh, indices: set[int]) -> list[str | int]:
+    names = [mat.name if mat is not None else None for mat in mesh.materials]
+    labels: list[str | int] = []
+    for index in sorted(indices):
+        if 0 <= index < len(names) and names[index]:
+            labels.append(names[index])
+        else:
+            labels.append(index)
+    return labels
+
+
+def uv_repack_local(
+    target: ObjectRef,
+    *,
+    margin: float = 0.01,
+    uv_layer: str | None = None,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
+    keep_stacks: bool = False,
+    stack_tolerance: float = 1e-4,
+) -> dict[str, Any]:
+    """Repack one material, island, or face selection into `[0, 1]`.
+
+    Loops outside the scope and every other UV layer stay where they are.
+    """
+    from .uv_islands import repack_faces, uv_quality
+
+    if not isinstance(keep_stacks, bool):
+        raise TypeError("keep_stacks must be a boolean")
+    obj = get_object(target)
+    mesh = _require_mesh(obj)
+    _ensure_uv_layer(mesh, uv_layer)
+    scope = _resolve_uv_scope(mesh, material_slots=material_slots, face_indices=face_indices, island_ids=island_ids)
+    bm, layer = _active_uv_bmesh(mesh)
+    try:
+        before = uv_quality(bm, layer, texture_size=1.0)
+        moved = repack_faces(
+            bm,
+            layer,
+            scope,
+            margin=margin,
+            keep_stacks=keep_stacks,
+            stack_tolerance=stack_tolerance,
+        )
+        after = uv_quality(bm, layer, texture_size=1.0)
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    return {
+        "object": obj.name,
+        "action": "repack_local",
+        "uv_layer": mesh.uv_layers.active.name if mesh.uv_layers.active else uv_layer,
+        "before_overlaps": int(before["overlapping_uv_faces"]),
+        "after_overlaps": int(after["overlapping_uv_faces"]),
+        **moved,
+    }
+
+
+def uv_repair_overlaps(
+    target: ObjectRef,
+    *,
+    uv_layer: str | None = None,
+    allow_exact_uv_stacks: bool = True,
+    cross_material: bool = False,
+    stacked_materials: Any = None,
+    stack_tolerance: float = 1e-4,
+    margin: float = 0.01,
+    split_seams: bool = True,
+    unwrap: bool = True,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
+) -> dict[str, Any]:
+    """Separate unintentional UV overlaps per material and repack those atlases.
+
+    Exact stacks stay stacked when `allow_exact_uv_stacks` is true. Other
+    materials and other UV layers are restored if an operator touches them.
+    """
+    from .uv_islands import mesh_uv_policy, repack_faces, uv_quality
+
+    if not isinstance(allow_exact_uv_stacks, bool):
+        raise TypeError("allow_exact_uv_stacks must be a boolean")
+    if not isinstance(cross_material, bool):
+        raise TypeError("cross_material must be a boolean")
+    if not isinstance(split_seams, bool) or not isinstance(unwrap, bool):
+        raise TypeError("split_seams and unwrap must be booleans")
+    obj = get_object(target)
+    mesh = _require_mesh(obj)
+    _ensure_uv_layer(mesh, uv_layer)
+    policy = mesh_uv_policy(mesh)
+    merged_stacked = list(stacked_materials or [])
+    merged_stacked.extend(policy["stacked_materials"])
+    scope = None
+    if material_slots is not None or face_indices is not None or island_ids is not None:
+        scope = _resolve_uv_scope(
+            mesh,
+            material_slots=material_slots,
+            face_indices=face_indices,
+            island_ids=island_ids,
+        )
+    slot_names = [mat.name if mat is not None else None for mat in mesh.materials]
+    bm, layer = _active_uv_bmesh(mesh)
+    try:
+        before = uv_quality(
+            bm,
+            layer,
+            texture_size=1.0,
+            cross_material=cross_material,
+            allow_exact_uv_stacks=allow_exact_uv_stacks,
+            stacked_materials=merged_stacked,
+            stack_tolerance=stack_tolerance,
+            material_names=slot_names,
+            offending_limit=None,
+            uv_layer=mesh.uv_layers.active.name if mesh.uv_layers.active else None,
+        )
+        repair_faces: set[int] = set()
+        repair_materials: set[int] = set()
+        for entry in before["by_material"].values():
+            if int(entry["overlapping_uv_faces"]) <= 0:
+                continue
+            faces = [int(index) for index in entry["offending_faces"]]
+            if scope is not None:
+                faces = [index for index in faces if index in scope]
+            if not faces:
+                continue
+            repair_materials.add(int(entry["material_index"]))
+            repair_faces.update(faces)
+        if split_seams and repair_faces:
+            for edge in bm.edges:
+                linked = [int(face.index) for face in edge.link_faces]
+                inside = [index for index in linked if index in repair_faces]
+                outside = [index for index in linked if index not in repair_faces]
+                if inside and (outside or len(linked) == 1):
+                    edge.seam = True
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    layer_name = mesh.uv_layers.active.name
+    if repair_faces and unwrap:
+        saved = _snapshot_protected_uvs(mesh, layer_name, repair_faces)
+        try:
+            uv_unwrap(obj, margin=0.0, uv_layer=layer_name, face_indices=sorted(repair_faces))
+        except (RuntimeError, ValueError):
+            pass
+        _restore_uv_snapshot(mesh, saved)
+    if repair_faces:
+        saved = _snapshot_protected_uvs(mesh, layer_name, repair_faces)
+        bm, layer = _active_uv_bmesh(mesh)
+        try:
+            repack_faces(
+                bm,
+                layer,
+                repair_faces,
+                margin=margin,
+                keep_stacks=allow_exact_uv_stacks,
+                stack_tolerance=stack_tolerance,
+            )
+            bm.to_mesh(mesh)
+        finally:
+            bm.free()
+        mesh.update()
+        _restore_uv_snapshot(mesh, saved)
+    bm, layer = _active_uv_bmesh(mesh)
+    try:
+        after = uv_quality(
+            bm,
+            layer,
+            texture_size=1.0,
+            cross_material=cross_material,
+            allow_exact_uv_stacks=allow_exact_uv_stacks,
+            stacked_materials=merged_stacked,
+            stack_tolerance=stack_tolerance,
+            material_names=slot_names,
+            offending_limit=None,
+            uv_layer=layer_name,
+        )
+    finally:
+        bm.free()
+    return {
+        "object": obj.name,
+        "action": "repair_overlaps",
+        "uv_layer": layer_name,
+        "before_overlaps": int(before["overlapping_uv_faces"]),
+        "after_overlaps": int(after["overlapping_uv_faces"]),
+        "repaired_materials": _material_labels(mesh, repair_materials),
+        "repaired_faces": sorted(repair_faces),
+        "before": before,
+        "after": after,
+    }
+
+
+def _density_targets(mesh: blinder.types.Mesh, material_densities: Any, *, relative: bool, base_density: float) -> list[tuple[int, str, float]]:
+    if not isinstance(material_densities, dict) or not material_densities:
+        raise TypeError("material_densities must be a non-empty mapping of material name or index to a density")
+    names = [mat.name if mat is not None else None for mat in mesh.materials]
+    resolved: list[tuple[int, str, float]] = []
+    seen: set[int] = set()
+    for key, raw in material_densities.items():
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(float(raw)) or float(raw) <= 0.0:
+            raise ValueError(f"density for {key!r} must be a finite number > 0")
+        weight = float(raw)
+        target = weight * base_density if relative else weight
+        indices: list[int] = []
+        label = str(key)
+        if isinstance(key, bool):
+            raise TypeError(f"material density key {key!r} is not a name or index")
+        if isinstance(key, int):
+            indices = [key]
+        else:
+            text = str(key)
+            hits = [index for index, name in enumerate(names) if name == text]
+            if hits:
+                indices = hits
+                label = text
+            elif text.isdigit():
+                indices = [int(text)]
+            else:
+                raise ValueError(f"material {text!r} is not on this mesh")
+        for index in indices:
+            if names and (index < 0 or index >= len(names)):
+                raise ValueError(f"material slot {index} is outside 0..{len(names) - 1}")
+            if index in seen:
+                continue
+            seen.add(index)
+            name = names[index] if 0 <= index < len(names) and names[index] else label
+            resolved.append((index, str(name), target))
+    if not resolved:
+        raise ValueError("material_densities did not match any material slot")
+    return resolved
+
+
+def uv_set_material_density(
+    target: ObjectRef,
+    material_densities: dict[Any, float],
+    *,
+    texture_size: float = 1024.0,
+    uv_layer: str | None = None,
+    relative: bool = False,
+    base_density: float | None = None,
+    repack: bool = False,
+    margin: float = 0.01,
+    material_slots: Any = None,
+    face_indices: Any = None,
+    island_ids: Any = None,
+) -> dict[str, Any]:
+    """Set a texel density, or a relative weight, on each named material slot."""
+    from .uv_islands import repack_faces, scale_islands_to_density, uv_quality
+
+    if not isinstance(relative, bool) or not isinstance(repack, bool):
+        raise TypeError("relative and repack must be booleans")
+    size = float(texture_size)
+    if isinstance(texture_size, bool) or size <= 0.0 or not math.isfinite(size):
+        raise ValueError(f"texture_size must be > 0, got {texture_size!r}")
+    if base_density is None:
+        base = size
+    else:
+        base = float(base_density)
+        if isinstance(base_density, bool) or base <= 0.0 or not math.isfinite(base):
+            raise ValueError(f"base_density must be > 0, got {base_density!r}")
+    obj = get_object(target)
+    mesh = _require_mesh(obj)
+    _ensure_uv_layer(mesh, uv_layer)
+    scope = _resolve_uv_scope(mesh, material_slots=material_slots, face_indices=face_indices, island_ids=island_ids)
+    targets = _density_targets(mesh, material_densities, relative=relative, base_density=base)
+    slot_names = [mat.name if mat is not None else None for mat in mesh.materials]
+    bm, layer = _active_uv_bmesh(mesh)
+    try:
+        before = uv_quality(bm, layer, texture_size=size, material_names=slot_names)
+        scaled: dict[str, int] = {}
+        for index, name, density in targets:
+            faces = {face.index for face in bm.faces if int(face.material_index) == index}
+            if scope is not None:
+                faces &= scope
+            if not faces:
+                raise ValueError(f"material {name!r} has no faces in the UV scope")
+            report = scale_islands_to_density(
+                bm,
+                layer,
+                density,
+                texture_size=size,
+                face_indices=faces,
+                report_quality=False,
+            )
+            scaled[name] = int(scaled.get(name, 0)) + int(report["islands_scaled"])
+            if repack:
+                repack_faces(bm, layer, faces, margin=margin, keep_stacks=True)
+        after = uv_quality(bm, layer, texture_size=size, material_names=slot_names)
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    materials_out = {}
+    for _index, name, density in targets:
+        before_entry = before["by_material"].get(name, {})
+        after_entry = after["by_material"].get(name, {})
+        materials_out[name] = {
+            "density": density,
+            "islands_scaled": scaled.get(name, 0),
+            "before": before_entry.get("texel_density"),
+            "after": after_entry.get("texel_density"),
+        }
+    return {
+        "object": obj.name,
+        "action": "set_material_density",
+        "uv_layer": mesh.uv_layers.active.name if mesh.uv_layers.active else uv_layer,
+        "texture_size": size,
+        "relative": relative,
+        "base_density": base if relative else None,
+        "repack": repack,
+        "materials": materials_out,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -2542,6 +3064,9 @@ __all__ = [
     "sync",
     "triangulate",
     "uv_pack_islands",
+    "uv_repair_overlaps",
+    "uv_repack_local",
+    "uv_set_material_density",
     "uv_smart_project",
     "uv_unwrap",
 ]
