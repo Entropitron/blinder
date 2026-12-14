@@ -173,6 +173,53 @@ def _translate_world(obj: blinder.types.Object, delta_world: Vector) -> None:
         obj.matrix_world = mat
 
 
+def _mesh_min_distance(a: dict[str, Any], b: dict[str, Any]) -> float:
+    """Compute surface-to-surface minimum distance between two separated meshes via their BVHTrees."""
+    best = float("inf")
+    for src, dst_bvh in ((a, b["bvh"]), (b, a["bvh"])):
+        if dst_bvh is None:
+            continue
+        pts = (*src["verts"], *src["face_centers"])
+        step = max(1, len(pts) // 4096)
+        for pt in pts[::step]:
+            loc, _normal, _idx, dist = dst_bvh.find_nearest(pt, best)
+            if loc is not None and dist < best:
+                best = float(dist)
+                if best <= 1e-9:
+                    return 0.0
+    if not math.isfinite(best):
+        dx = max(0.0, max(a["min"].x - b["max"].x, b["min"].x - a["max"].x))
+        dy = max(0.0, max(a["min"].y - b["max"].y, b["min"].y - a["max"].y))
+        dz = max(0.0, max(a["min"].z - b["max"].z, b["min"].z - a["max"].z))
+        return math.sqrt(dx * dx + dy * dy + dz * dz)
+    return best
+
+
+def _canonical_pair(name_a: str, name_b: str) -> tuple[str, str]:
+    return (name_a, name_b) if name_a <= name_b else (name_b, name_a)
+
+
+def _parse_socket_pairs(
+    socket_pairs: Sequence[Sequence[str]] | None,
+) -> dict[tuple[str, str], tuple[str, str]]:
+    declared: dict[tuple[str, str], tuple[str, str]] = {}
+    if socket_pairs is None:
+        return declared
+    if isinstance(socket_pairs, (str, bytes)) or not isinstance(socket_pairs, Sequence):
+        raise ValueError("'socket_pairs' must be a sequence of [host, part] name pairs")
+    for index, pair in enumerate(socket_pairs):
+        if isinstance(pair, (str, bytes)) or not isinstance(pair, Sequence) or len(pair) != 2:
+            raise ValueError(f"socket_pairs[{index}] must be a 2-element [object_a, object_b] sequence")
+        a_name, b_name = pair[0], pair[1]
+        if not isinstance(a_name, str) or not a_name.strip() or not isinstance(b_name, str) or not b_name.strip():
+            raise ValueError(f"socket_pairs[{index}] object names must be non-empty strings")
+        if a_name == b_name:
+            raise ValueError(f"socket_pairs[{index}] object names must be distinct, got {a_name!r}")
+        key = _canonical_pair(a_name, b_name)
+        declared.setdefault(key, (a_name, b_name))
+    return declared
+
+
 def check_intersections(
     targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
     *,
@@ -180,31 +227,56 @@ def check_intersections(
     ignore_parent_child: bool = False,
     touch_epsilon: float = 1e-4,
     include_touching: bool = False,
+    socket_pairs: Sequence[Sequence[str]] | None = None,
+    respect_socket_metadata: bool = True,
+    include_socketed: bool = False,
 ) -> dict[str, Any]:
     """Detect exact BVH mesh-vs-mesh intersections (distinguishing flush contact from penetration)."""
     if not isinstance(touch_epsilon, (int, float)) or isinstance(touch_epsilon, bool) or touch_epsilon < 0:
         raise ValueError("'touch_epsilon' must be a non-negative number")
+    if not isinstance(respect_socket_metadata, bool):
+        raise ValueError("'respect_socket_metadata' must be a boolean")
+    if not isinstance(include_socketed, bool):
+        raise ValueError("'include_socketed' must be a boolean")
     eps = float(touch_epsilon)
+    declared_sockets = _parse_socket_pairs(socket_pairs)
 
     objs = _resolve_mesh_targets(targets)
     api.sync()
     depsgraph = blinder.context.evaluated_depsgraph_get()
 
     entries: list[dict[str, Any]] = []
+    entries_by_name: dict[str, dict[str, Any]] = {}
     for obj in objs:
         info = _build_world_mesh_bvh(obj, depsgraph, evaluated=evaluated)
         if info is not None and info["bvh"] is not None:
             entries.append(info)
+            entries_by_name[info["name"]] = info
+
+    if respect_socket_metadata:
+        for info in entries:
+            parent_prop = info["object"].get("blinder_socket_parent")
+            if isinstance(parent_prop, str) and parent_prop.strip() and parent_prop != info["name"]:
+                key = _canonical_pair(parent_prop, info["name"])
+                declared_sockets.setdefault(key, (parent_prop, info["name"]))
 
     intersections: list[dict[str, Any]] = []
     touching: list[dict[str, Any]] = []
+    socketed: list[dict[str, Any]] = []
+    matched_socket_keys: set[tuple[str, str]] = set()
 
     n = len(entries)
     for i in range(n):
         a = entries[i]
         for j in range(i + 1, n):
             b = entries[j]
-            if ignore_parent_child and (_is_ancestor(a["object"], b["object"]) or _is_ancestor(b["object"], a["object"])):
+            pair_key = _canonical_pair(a["name"], b["name"])
+            is_socket = pair_key in declared_sockets
+            if (
+                not is_socket
+                and ignore_parent_child
+                and (_is_ancestor(a["object"], b["object"]) or _is_ancestor(b["object"], a["object"]))
+            ):
                 continue
 
             # Broadphase AABB overlap check.
@@ -233,10 +305,10 @@ def check_intersections(
             else:
                 continue
 
-            record = {
+            record: dict[str, Any] = {
                 "object_a": a["name"],
                 "object_b": b["name"],
-                "classification": classification,
+                "classification": "socketed" if is_socket else classification,
                 "overlapping_triangle_pairs": pair_count,
                 "aabb_overlap_size": [round(max(ox, 0.0), 6), round(max(oy, 0.0), 6), round(max(oz, 0.0), 6)],
                 "min_overlap_depth": round(max(min_axis_overlap, 0.0), 6),
@@ -246,10 +318,30 @@ def check_intersections(
                     round(float(contact_center.z), 6),
                 ],
             }
-            if classification == "touching":
+            if is_socket:
+                record["contact_kind"] = classification
+                socketed.append(record)
+                matched_socket_keys.add(pair_key)
+            elif classification == "touching":
                 touching.append(record)
             else:
                 intersections.append(record)
+
+    detached_sockets: list[dict[str, Any]] = []
+    for pair_key, (orig_a, orig_b) in declared_sockets.items():
+        if pair_key in matched_socket_keys:
+            continue
+        info_a = entries_by_name.get(orig_a)
+        info_b = entries_by_name.get(orig_b)
+        if info_a is None or info_b is None:
+            continue
+        detached_sockets.append(
+            {
+                "object_a": orig_a,
+                "object_b": orig_b,
+                "min_distance": round(_mesh_min_distance(info_a, info_b), 6),
+            }
+        )
 
     result: dict[str, Any] = {
         "checked_objects": [e["name"] for e in entries],
@@ -260,6 +352,11 @@ def check_intersections(
     }
     if include_touching:
         result["touching"] = touching
+    if include_socketed or socket_pairs is not None or declared_sockets:
+        result["socketed_count"] = len(socketed)
+        result["detached_socket_count"] = len(detached_sockets)
+        result["socketed"] = socketed
+        result["detached_sockets"] = detached_sockets
     return result
 
 

@@ -66,6 +66,7 @@ from . import (
     mcp,
     nodes,
     optimize,
+    organic,
     qa,
     render,
     report,
@@ -139,6 +140,11 @@ from .bake import analyze_bake_coverage, bake_geometry, bake_pbr, generate_bake_
 from .boolean import mesh_boolean
 from .collision import make_collision_proxies
 from .remesh import remesh_quadriflow
+from .organic import (
+    create_profile_loft,
+    extract_ortho_profiles,
+    merge_anatomical_parts,
+)
 from .groom import groom_on_surface, hair_cards
 from .fracture import fracture_mesh
 from .cloth import cloth_drape
@@ -270,6 +276,7 @@ __all__ = [
     "mcp",
     "nodes",
     "optimize",
+    "organic",
     "qa",
     "render",
     "report",
@@ -324,6 +331,7 @@ __all__ = [
     "create_staircase",
     "create_table",
     "create_plane",
+    "create_profile_loft",
     "create_turntable",
     "create_usd_material_override_layer",
     "create_usd_variant_set",
@@ -341,6 +349,7 @@ __all__ = [
     "export_usd_lod_asset",
     "export_gltf",
     "export_usd",
+    "extract_ortho_profiles",
     "extract_scene_ir",
     "generate_asset",
     "generate_bake_cage",
@@ -370,6 +379,7 @@ __all__ = [
     "list_objects",
     "load_scene_ir",
     "look_at",
+    "merge_anatomical_parts",
     "merge_by_distance",
     "make_collision_proxies",
     "mesh_boolean",

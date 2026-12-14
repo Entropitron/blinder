@@ -1246,6 +1246,117 @@ TOOLS = {
          **{key: {**_INT, "minimum": 0, "maximum": 32, "default": 0} for key in ("dilate_px", "erode_px")}},
         ("image", "output"),
     ),
+    "blinder_extract_ortho_profiles": Operation(
+        "organic.extract_ortho_profiles",
+        "Extract longitudinal anatomical cross-section stations from 1-3 uncalibrated orthographic reference "
+        "images (side/left/right, optional top, optional front/back). Handles RGBA transparent cutouts, plain "
+        "light/dark backdrops (auto-detected when threshold is omitted), and binary masks. Returns world-scaled "
+        "stations directly consumable by blinder_loft_organic.",
+        {
+            "views": {
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "additionalProperties": {
+                            "anyOf": [
+                                _STRING,
+                                {
+                                    "type": "object",
+                                    "additionalProperties": False,
+                                    "required": ["image"],
+                                    "properties": {"image": _STRING},
+                                },
+                            ]
+                        },
+                    },
+                    {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": ["view", "image"],
+                            "properties": {
+                                "view": {"type": "string", "enum": ["side", "left", "right", "front", "back", "top"]},
+                                "image": _STRING,
+                            },
+                        },
+                    },
+                ],
+            },
+            "target_length_m": {"type": "number", "exclusiveMinimum": 0},
+            "target_height_m": {"type": "number", "exclusiveMinimum": 0},
+            "num_stations": {**_INT, "minimum": 3, "maximum": 512, "default": 24},
+            "primary_axis": {"type": "string", "enum": ["X", "Y"], "default": "Y"},
+            "threshold": _UNIT,
+            "invert": {**_BOOL, "default": False},
+            "min_aspect_ratio": {"type": "number", "exclusiveMinimum": 0, "maximum": 10, "default": 0.35},
+        },
+        ("views",),
+        read_only=True,
+    ),
+    "blinder_loft_organic": Operation(
+        "organic.create_profile_loft",
+        "Create a closed, manifold, quad-dominant organic mesh object from cross-section stations "
+        "(from blinder_extract_ortho_profiles or hand-authored spine/limb/tail/snout stations). "
+        "Uses twist-free parallel-transport frames, optional superellipse/dorsal crest/ventral flatten, "
+        "end caps, subdivision, X-mirror, and cylindrical UVs.",
+        {
+            "name": _STRING,
+            "stations": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["center", "rx"],
+                    "properties": {
+                        "t": _NUMBER,
+                        "center": _vector(3),
+                        "rx": {"type": "number", "exclusiveMinimum": 0},
+                        "rz": {"type": "number", "exclusiveMinimum": 0},
+                        "dorsal_z": _NUMBER,
+                        "ventral_z": _NUMBER,
+                        "superellipse": {"type": "number", "exclusiveMinimum": 0, "default": 2.0},
+                        "dorsal_crest": {**_UNIT, "default": 0.0},
+                        "ventral_flatten": {**_UNIT, "default": 0.0},
+                        "twist_deg": {**_NUMBER, "default": 0.0},
+                        "tangent": _vector(3),
+                    },
+                },
+            },
+            "ring_segments": {**_INT, "minimum": 4, "maximum": 256, "default": 20},
+            "cap_ends": {"type": "string", "enum": ["rounded", "flat", "open"], "default": "rounded"},
+            "smooth_shade": {**_BOOL, "default": True},
+            "subdiv_levels": {**_INT, "minimum": 0, "maximum": 4, "default": 0},
+            "mirror_x": {**_BOOL, "default": False},
+            "auto_uv": {**_BOOL, "default": True},
+            "location": {**_vector(3), "default": [0.0, 0.0, 0.0]},
+            "material": _STRING,
+        },
+        ("name", "stations"),
+    ),
+    "blinder_merge_anatomical": Operation(
+        "organic.merge_anatomical_parts",
+        "Merge multiple intersecting/adjacent organic mesh parts into one seamless, watertight, manifold "
+        "mesh via Voxel Remesh, anatomical seam smoothing, optional QuadriFlow retopology, and nearest-surface "
+        "material preservation.",
+        {
+            "parts": _NAMES,
+            "name": _STRING,
+            "voxel_size": {"type": "number", "exclusiveMinimum": 0},
+            "target_resolution": {**_INT, "minimum": 8, "maximum": 512, "default": 96},
+            "adaptivity": {**_UNIT, "default": 0.0},
+            "smooth_iterations": {**_INT, "minimum": 0, "maximum": 100, "default": 4},
+            "smooth_factor": {**_UNIT, "default": 0.5},
+            "quadriflow_faces": {**_INT, "minimum": 4},
+            "preserve_materials": {**_BOOL, "default": True},
+            "keep_originals": {**_BOOL, "default": False},
+            "auto_uv": {**_BOOL, "default": False},
+        },
+        ("parts", "name"),
+    ),
     "blinder_visual_hull": Operation(
         "reconstruct.visual_hull",
         "Create a mesh blockout by intersecting calibrated silhouettes. Each mask is white on black or "

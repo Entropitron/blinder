@@ -1492,12 +1492,21 @@ class BlinderWorker:
     def _handle_spatial_intersections(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import spatial as blinder_spatial
 
-        allowed = {"targets", "evaluated", "ignore_parent_child", "touch_epsilon", "include_touching"}
+        allowed = {
+            "targets",
+            "evaluated",
+            "ignore_parent_child",
+            "touch_epsilon",
+            "include_touching",
+            "socket_pairs",
+            "respect_socket_metadata",
+            "include_socketed",
+        }
         unknown = set(params.keys()) - allowed - {"timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial.intersections params: {sorted(unknown)}")
         kwargs = {k: params[k] for k in params if k in allowed}
-        for bkey in ("evaluated", "ignore_parent_child", "include_touching"):
+        for bkey in ("evaluated", "ignore_parent_child", "include_touching", "respect_socket_metadata", "include_socketed"):
             if bkey in kwargs and not isinstance(kwargs[bkey], bool):
                 raise RpcError(ERR_INVALID_PARAMS, f"{bkey!r} must be a boolean")
         timeout_s = self._effective_timeout(params)
