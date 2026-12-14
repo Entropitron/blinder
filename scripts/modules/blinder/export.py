@@ -72,7 +72,11 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
         "format": "GLTF",
         "extension": ".glb",
         "allowed_extensions": [".glb"],
-        "description": "Real-time game engine glTF 2.0 (.glb) with baked modifiers, MikkTSpace tangents, and deform skins.",
+        "description": (
+            "Real-time game engine glTF 2.0 (.glb) with baked modifiers, full-precision "
+            "orthogonalized MikkTSpace tangents, degenerate tangent repair, and deform skins."
+        ),
+        "audit_gltf": False,
         "coordinate_system": {"up": "+Y", "forward": "-Z", "units": "meters"},
         "default_qa_preset": "game_realtime",
         "operator": "export_scene.gltf",
@@ -84,6 +88,9 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
             "export_texcoords": True,
             "export_normals": True,
             "export_tangents": True,
+            "export_normal_tangent_rounding": -1,
+            "export_orthogonalize_tangents": True,
+            "export_repair_degenerate_tangents": True,
             "export_materials": "EXPORT",
             "export_image_format": "AUTO",
             "export_cameras": False,
@@ -865,6 +872,58 @@ def _auto_uv_if_missing(obj: blinder.types.Object) -> bool:
     return False
 
 
+def _bool_option(name: str, value: Any) -> bool:
+    if not isinstance(value, bool):
+        raise TypeError(f"{name} must be a boolean")
+    return value
+
+
+def _tangent_precision_digits(value: Any) -> int:
+    """Map ``tangent_precision`` to exporter rounding digits. ``0`` and ``-1`` keep float32."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("tangent_precision must be an integer decimal count, 0, or -1")
+    if isinstance(value, float) and not value.is_integer():
+        raise TypeError("tangent_precision must be an integer decimal count, 0, or -1")
+    digits = int(value)
+    if digits == 0:
+        return -1
+    if digits < -1 or digits > 17:
+        raise ValueError("tangent_precision must be from -1 to 17, or 0 for full float32")
+    return digits
+
+
+def _pop_gltf_export_aliases(options: dict[str, Any] | None) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """Translate friendly glTF keys into operator properties and audit settings."""
+    if options is None:
+        return None, {}
+    if not isinstance(options, dict):
+        raise TypeError("'options' must be a dict of exporter keyword overrides")
+    options = dict(options)
+    audit: dict[str, Any] = {}
+    if "post_export_audit" in options:
+        audit["post_export_audit"] = _bool_option("post_export_audit", options.pop("post_export_audit"))
+    if "audit_gltf" in options:
+        audit["post_export_audit"] = _bool_option("audit_gltf", options.pop("audit_gltf"))
+    if "audit_strict" in options:
+        audit["audit_strict"] = _bool_option("audit_strict", options.pop("audit_strict"))
+    for key in ("max_normal_tangent_dot", "max_unit_error", "require_tangents_for_normal_map"):
+        if key in options:
+            audit[key] = options.pop(key)
+    if "tangent_precision" in options:
+        digits = _tangent_precision_digits(options.pop("tangent_precision"))
+        options.setdefault("export_normal_tangent_rounding", digits)
+        options.setdefault("export_orthogonalize_tangents", True)
+    if "repair_degenerate_tangents" in options:
+        options["export_repair_degenerate_tangents"] = _bool_option(
+            "repair_degenerate_tangents", options.pop("repair_degenerate_tangents"),
+        )
+    if "orthogonalize_tangents" in options:
+        options["export_orthogonalize_tangents"] = _bool_option(
+            "orthogonalize_tangents", options.pop("orthogonalize_tangents"),
+        )
+    return options, audit
+
+
 def _collect_udim_tiles(objects: list[Any]) -> list[int]:
     found: list[int] = []
     seen: set[int] = set()
@@ -902,6 +961,8 @@ def export_asset(
     create_dirs: bool = True,
     write_manifest: bool = False,
     auto_uv: bool = True,
+    post_export_audit: bool | None = None,
+    audit_strict: bool = False,
 ) -> dict[str, Any]:
     """Export scene or target objects using a standardized profile with optional pre-export QA gating.
 
@@ -910,6 +971,23 @@ def export_asset(
     """
     import blinder
     profile_name, cfg, abs_path = _resolve_profile_and_path(filepath, profile)
+    options, audit_aliases = _pop_gltf_export_aliases(options)
+    if post_export_audit is not None and not isinstance(post_export_audit, bool):
+        raise TypeError("post_export_audit must be a boolean")
+    if not isinstance(audit_strict, bool):
+        raise TypeError("audit_strict must be a boolean")
+    if "post_export_audit" in audit_aliases:
+        post_export_audit = audit_aliases["post_export_audit"]
+    if post_export_audit is None:
+        post_export_audit = bool(cfg.get("audit_gltf", False))
+    if "audit_strict" in audit_aliases:
+        audit_strict = audit_aliases["audit_strict"]
+    tangent_keys = (
+        "export_normal_tangent_rounding", "export_orthogonalize_tangents", "export_repair_degenerate_tangents",
+    )
+    explicit_tangent = bool(audit_aliases) or bool(post_export_audit) or any(key in (options or {}) for key in tangent_keys)
+    if cfg["format"] != "GLTF" and explicit_tangent:
+        raise ValueError("Tangent precision and glTF geometry audit require a glTF export profile")
 
     # Validate format availability before touching the filesystem.
     available, reason = _profile_availability(cfg)
@@ -1062,6 +1140,26 @@ def export_asset(
             + ", ".join(omitted_curves)
             + ". Hair cards are the mesh."
         )
+
+    if post_export_audit:
+        from .gltf_audit import GlTFAuditError, audit_gltf
+
+        audit_kwargs = {
+            key: audit_aliases[key]
+            for key in ("max_normal_tangent_dot", "max_unit_error", "require_tangents_for_normal_map")
+            if key in audit_aliases
+        }
+        gltf_report = audit_gltf(abs_path, **audit_kwargs)
+        result["gltf_audit"] = gltf_report
+        if not gltf_report["ok"]:
+            codes = [
+                f"{item['code']} x{item.get('count', 1)}"
+                for item in gltf_report["findings"]
+                if item.get("severity") == "error"
+            ]
+            result["warnings"].append("glTF geometry audit failed: " + ", ".join(codes))
+            if audit_strict:
+                raise GlTFAuditError(gltf_report)
 
     if write_manifest:
         manifest_path = abs_path + ".blinder.json"

@@ -550,6 +550,35 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         default=False
     )
 
+    export_normal_tangent_rounding: IntProperty(
+        name='Normal/Tangent Precision',
+        description=(
+            'Decimal digits used when rounding exported normals and tangents. '
+            '4 is the legacy glTF weld. -1 keeps full float32 precision'
+        ),
+        default=4,
+        min=-1,
+        max=17,
+    )
+
+    export_orthogonalize_tangents: BoolProperty(
+        name='Orthogonalize Tangents',
+        description=(
+            'Re-orthogonalize tangents against the exported normals after skinning '
+            'and the Z-up to Y-up conversion'
+        ),
+        default=False,
+    )
+
+    export_repair_degenerate_tangents: BoolProperty(
+        name='Repair Degenerate Tangents',
+        description=(
+            'Replace zero-length or non-finite tangents with an orthogonal neighbor '
+            'tangent or a basis built from the normal. Handedness is -1 or +1'
+        ),
+        default=False,
+    )
+
     export_materials: EnumProperty(
         name='Materials',
         items=(
@@ -1227,6 +1256,9 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         export_settings['gltf_texcoords'] = self.export_texcoords
         export_settings['gltf_normals'] = self.export_normals
         export_settings['gltf_tangents'] = self.export_tangents and self.export_normals
+        export_settings['gltf_normal_tangent_rounding'] = self.export_normal_tangent_rounding
+        export_settings['gltf_orthogonalize_tangents'] = self.export_orthogonalize_tangents
+        export_settings['gltf_repair_degenerate_tangents'] = self.export_repair_degenerate_tangents
         export_settings['gltf_loose_edges'] = self.use_mesh_edges
         export_settings['gltf_loose_points'] = self.use_mesh_vertices
         export_settings['gltf_pointclouds'] = self.export_pointclouds
@@ -1596,7 +1628,12 @@ def export_panel_data_mesh(layout, operator):
         body.prop(operator, 'export_normals')
         col = body.column()
         col.active = operator.export_normals
+        col.prop(operator, 'export_normal_tangent_rounding')
         col.prop(operator, 'export_tangents')
+        tangent_col = col.column()
+        tangent_col.active = operator.export_normals and operator.export_tangents
+        tangent_col.prop(operator, 'export_orthogonalize_tangents')
+        tangent_col.prop(operator, 'export_repair_degenerate_tangents')
         body.prop(operator, 'export_attributes')
 
         col = body.column()

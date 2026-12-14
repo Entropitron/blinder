@@ -17,6 +17,60 @@ from . import skins as gltf2_blender_gather_skins
 from . attribute_utils import extract_attribute_data
 
 
+def _basis_from_normal(normal):
+    """Deterministic unit tangent orthogonal to ``normal``. Handedness is chosen by the caller."""
+    vector = np.asarray(normal, dtype=np.float64)
+    length = float(np.linalg.norm(vector))
+    if not np.isfinite(length) or length < 1e-8:
+        vector = np.array((0.0, 0.0, 1.0), dtype=np.float64)
+    else:
+        vector /= length
+    axis = int(np.argmin(np.abs(vector)))
+    helper = np.zeros(3, dtype=np.float64)
+    helper[axis] = 1.0
+    tangent = helper - float(np.dot(vector, helper)) * vector
+    tangent /= np.linalg.norm(tangent)
+    return tangent.astype(np.float32)
+
+
+def _project_tangent(tangent, normal):
+    """Return ``normalize(T - (N·T) N)``, or None when that vector collapses."""
+    normal64 = np.asarray(normal, dtype=np.float64)
+    tangent64 = np.asarray(tangent, dtype=np.float64)
+    if not np.isfinite(normal64).all() or not np.isfinite(tangent64).all():
+        return None
+    length = float(np.linalg.norm(normal64))
+    if length < 1e-8:
+        return None
+    normal64 /= length
+    tangent64 = tangent64 - float(np.dot(normal64, tangent64)) * normal64
+    projected = float(np.linalg.norm(tangent64))
+    if not np.isfinite(projected) or projected < 1e-6:
+        return None
+    return (tangent64 / projected).astype(np.float32)
+
+
+def _orthogonalize_tangents(tangents, normals):
+    """Project every tangent onto the plane of the exported normal and renormalize.
+
+    The result is float32. Rows that are non-finite, or shorter than 1e-6 after
+    projection, stay zero so a later repair pass can replace them.
+    """
+    normal64 = np.asarray(normals, dtype=np.float64)
+    tangent64 = np.asarray(tangents, dtype=np.float64)
+    normal_length = np.linalg.norm(normal64, axis=1, keepdims=True)
+    usable_normal = np.isfinite(normal_length[:, 0]) & (normal_length[:, 0] >= 1e-12)
+    normal64[usable_normal] /= normal_length[usable_normal]
+    dots = np.einsum("ij,ij->i", normal64, tangent64)
+    tangent64 = tangent64 - dots[:, None] * normal64
+    tangent_length = np.linalg.norm(tangent64, axis=1)
+    usable = usable_normal & np.isfinite(tangent64).all(axis=1) & np.isfinite(tangent_length) & (tangent_length >= 1e-6)
+    out = np.zeros((len(tangent64), 3), dtype=np.float32)
+    if np.any(usable):
+        out[usable] = (tangent64[usable] / tangent_length[usable, None]).astype(np.float32)
+    return out, np.flatnonzero(~usable)
+
+
 def extract_primitives(
         materials,
         blender_mesh,
@@ -1554,7 +1608,9 @@ class PrimitiveCreator:
 
         self.normals = self.normals.reshape(len(self.blender_mesh.loops), 3)
 
-        self.normals = np.round(self.normals, ROUNDING_DIGIT)
+        digits = self._rounding_digits()
+        if digits >= 0:
+            self.normals = np.round(self.normals, digits)
         # Force normalization of normals in case some normals are not (why ?)
         PrimitiveCreator.normalize_vecs(self.normals)
 
@@ -1562,7 +1618,8 @@ class PrimitiveCreator:
         for key_block in key_blocks:
             ns = np.array(key_block.normals_split_get(), dtype=np.float32)
             ns = ns.reshape(len(self.blender_mesh.loops), 3)
-            ns = np.round(ns, ROUNDING_DIGIT)
+            if digits >= 0:
+                ns = np.round(ns, digits)
             self.morph_normals.append(ns)
 
         # Transform for skinning
@@ -1612,26 +1669,152 @@ class PrimitiveCreator:
             self.dots[attr['gltf_attribute_name'] + str(axis)][loops] = self.tangents[loops, axis]
         del self.tangents
         self.__get_bitangent_signs()
+        self._apply_tangent_sign_fixes()
         self.dots[attr['gltf_attribute_name'] + "3"][loops] = self.signs[loops]
         del self.signs
 
+    def _rounding_digits(self):
+        """Decimal digits for normal/tangent rounding. -1 keeps full float32."""
+        value = self.export_settings.get('gltf_normal_tangent_rounding', ROUNDING_DIGIT)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return ROUNDING_DIGIT
+        return int(value)
+
+    def _use_precise_tangents(self):
+        # The legacy 4-decimal path is unchanged unless a caller opts into
+        # precision, orthogonalization, or degenerate repair.
+        if self._rounding_digits() != ROUNDING_DIGIT:
+            return True
+        return bool(self.export_settings.get('gltf_orthogonalize_tangents')
+                    or self.export_settings.get('gltf_repair_degenerate_tangents'))
+
+    def _corner_normals(self):
+        count = len(self.blender_mesh.loops)
+        normals = np.empty(count * 3, dtype=np.float32)
+        self.blender_mesh.corner_normals.foreach_get('vector', normals)
+        return normals.reshape(count, 3)
+
+    def _exported_normals(self):
+        if getattr(self, 'normals', None) is not None and len(self.normals) == len(self.tangents):
+            return self.normals
+        return np.column_stack((
+            self.dots['NORMAL0'],
+            self.dots['NORMAL1'],
+            self.dots['NORMAL2'],
+        )).astype(np.float32, copy=False)
+
+    def _repair_degenerate_tangents(self):
+        """Replace zero-length or non-finite loop tangents from ``calc_tangents``."""
+        tangents = self.tangents
+        finite = np.isfinite(tangents).all(axis=1)
+        lengths = np.linalg.norm(np.nan_to_num(tangents, nan=0.0, posinf=0.0, neginf=0.0), axis=1)
+        bad = (~finite) | (lengths < 1e-6)
+        if not np.any(bad):
+            return
+        normals = self._corner_normals()
+        if len(normals) != len(tangents):
+            return
+        original = np.array(tangents, dtype=np.float32, copy=True)
+        good = ~bad
+        vertex_index = np.empty(len(tangents), dtype=np.int32)
+        self.blender_mesh.loops.foreach_get('vertex_index', vertex_index)
+        polygon_loops = []
+        loop_polygon = np.full(len(tangents), -1, dtype=np.int32)
+        for polygon_index, polygon in enumerate(self.blender_mesh.polygons):
+            indices = list(range(polygon.loop_start, polygon.loop_start + polygon.loop_total))
+            polygon_loops.append(indices)
+            if indices:
+                loop_polygon[indices] = polygon_index
+        loops_by_vertex = [[] for _ in range(len(self.blender_mesh.vertices))]
+        for loop_index, vertex in enumerate(vertex_index.tolist()):
+            if 0 <= vertex < len(loops_by_vertex):
+                loops_by_vertex[vertex].append(loop_index)
+        for loop_index in np.flatnonzero(bad).tolist():
+            donor = None
+            polygon_index = int(loop_polygon[loop_index])
+            search = []
+            if polygon_index >= 0:
+                search.extend(polygon_loops[polygon_index])
+            vertex = int(vertex_index[loop_index])
+            if 0 <= vertex < len(loops_by_vertex):
+                search.extend(loops_by_vertex[vertex])
+            for other in search:
+                if other != loop_index and good[other]:
+                    donor = other
+                    break
+            repaired = None
+            if donor is not None:
+                repaired = _project_tangent(original[donor], normals[loop_index])
+            if repaired is None:
+                repaired = _basis_from_normal(normals[loop_index])
+                donor = None
+            tangents[loop_index] = repaired
+            self._tangent_sign_donors[int(loop_index)] = None if donor is None else int(donor)
+
+    def _orthogonalize_exported_tangents(self):
+        orthogonal, failed = _orthogonalize_tangents(self.tangents, self._exported_normals())
+        if self.export_settings.get('gltf_repair_degenerate_tangents') and len(failed):
+            normals = self._exported_normals()
+            for loop_index in failed.tolist():
+                orthogonal[loop_index] = _basis_from_normal(normals[loop_index])
+                self._tangent_sign_donors.setdefault(int(loop_index), None)
+        self.tangents = orthogonal
+
+    def _apply_tangent_sign_fixes(self):
+        donors = getattr(self, '_tangent_sign_donors', None)
+        if not donors:
+            return
+        original = np.array(self.signs, copy=True)
+        for loop_index, donor in donors.items():
+            handedness = 1.0
+            if donor is not None and 0 <= donor < len(original):
+                source = float(original[donor])
+                if np.isfinite(source) and abs(abs(source) - 1.0) <= 1e-3:
+                    handedness = -1.0 if source < 0.0 else 1.0
+            self.signs[loop_index] = handedness
+
     def __get_tangents(self):
         """Get an array of the tangent for each loop."""
+        self._tangent_sign_donors = {}
         self.tangents = np.empty(len(self.blender_mesh.loops) * 3, dtype=np.float32)
         self.blender_mesh.loops.foreach_get('tangent', self.tangents)
         self.tangents = self.tangents.reshape(len(self.blender_mesh.loops), 3)
-        self.tangents = np.round(self.tangents, ROUNDING_DIGIT)
 
-        # Transform for skinning
+        # Keep the historical 4-decimal welding path byte-for-byte unless a
+        # caller explicitly asks for precision, orthogonalization, or repair.
+        if not self._use_precise_tangents():
+            self.tangents = np.round(self.tangents, ROUNDING_DIGIT)
+            if self.armature and self.blender_object:
+                apply_matrix = self.armature.matrix_world.inverted_safe() @ self.blender_object.matrix_world
+                tangent_transform = apply_matrix.to_quaternion().to_matrix()
+                self.tangents = PrimitiveCreator.apply_mat_to_all(tangent_transform, self.tangents)
+                PrimitiveCreator.normalize_vecs(self.tangents)
+                self.tangents = np.round(self.tangents, ROUNDING_DIGIT)
+            if self.export_settings['gltf_yup']:
+                PrimitiveCreator.zup2yup(self.tangents)
+            return
+
+        if self.export_settings.get('gltf_repair_degenerate_tangents'):
+            self._repair_degenerate_tangents()
+
         if self.armature and self.blender_object:
             apply_matrix = self.armature.matrix_world.inverted_safe() @ self.blender_object.matrix_world
             tangent_transform = apply_matrix.to_quaternion().to_matrix()
             self.tangents = PrimitiveCreator.apply_mat_to_all(tangent_transform, self.tangents)
             PrimitiveCreator.normalize_vecs(self.tangents)
-            self.tangents = np.round(self.tangents, ROUNDING_DIGIT)
 
         if self.export_settings['gltf_yup']:
             PrimitiveCreator.zup2yup(self.tangents)
+
+        if self.export_settings.get('gltf_orthogonalize_tangents'):
+            # Orthogonalize after skinning and Z-up to Y-up. Rounding afterwards
+            # would put the 4-decimal |N·T| error back, so a positive digit count
+            # is applied to normals only when orthogonalization is requested.
+            self._orthogonalize_exported_tangents()
+        else:
+            digits = self._rounding_digits()
+            if digits >= 0:
+                self.tangents = np.round(self.tangents, digits)
 
     def __get_bitangent_signs(self):
         self.signs = np.empty(len(self.blender_mesh.loops), dtype=np.float32)
