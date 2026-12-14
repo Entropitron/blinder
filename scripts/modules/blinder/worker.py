@@ -1728,12 +1728,26 @@ class BlinderWorker:
             "rules",
             "fail_on_warnings",
             "include_mesh_reports",
+            "allow_exact_uv_stacks",
+            "cross_material_uv_overlaps",
+            "max_uv_stretch",
+            "max_texel_density_spread",
+            "per_material_texel_density",
+            "stacked_materials",
+            "tiled_uv_layers",
         }
         unknown = set(params.keys()) - allowed - {"timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown qa.validate params: {sorted(unknown)}")
         kwargs = {k: params[k] for k in params if k in allowed}
-        for bool_key in ("evaluated", "fail_on_warnings", "include_mesh_reports"):
+        for bool_key in (
+            "evaluated",
+            "fail_on_warnings",
+            "include_mesh_reports",
+            "allow_exact_uv_stacks",
+            "cross_material_uv_overlaps",
+            "per_material_texel_density",
+        ):
             if bool_key in kwargs and not isinstance(kwargs[bool_key], bool):
                 raise RpcError(ERR_INVALID_PARAMS, f"{bool_key!r} must be a boolean")
         timeout_s = self._effective_timeout(params)
@@ -2146,13 +2160,39 @@ class BlinderWorker:
             "texel_density",
             "lightmap",
             "export_layout",
+            "repack_local",
+            "repair_overlaps",
+            "set_material_density",
         }
         if action not in allowed_actions:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown uv action: {action!r}")
+        scoped_actions = {
+            "unwrap",
+            "seams_from_islands",
+            "minimize_stretch",
+            "average_islands_scale",
+            "pack",
+            "texel_density",
+            "repack_local",
+            "repair_overlaps",
+            "set_material_density",
+        }
+        scope_keys = [key for key in ("material_slots", "face_indices", "island_ids") if key in params]
+        if scope_keys and action not in scoped_actions:
+            raise RpcError(ERR_INVALID_PARAMS, f"{action} does not accept {scope_keys}")
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
+                scope = {key: params[key] for key in scope_keys}
+
+                def _flag(name: str, default: bool) -> bool:
+                    if name not in params:
+                        return default
+                    if not isinstance(params[name], bool):
+                        raise ValueError(f"{name} must be a boolean")
+                    return params[name]
+
                 if action == "smart_project":
                     blinder_api.uv_smart_project(
                         target,
@@ -2167,6 +2207,7 @@ class BlinderWorker:
                         method=str(params.get("method", "ANGLE_BASED")),
                         margin=float(params.get("margin", 0.001)),
                         uv_layer=params.get("uv_layer"),
+                        **scope,
                     )
                     result = {"object": target, "action": action}
                 elif action == "cube_project":
@@ -2184,6 +2225,7 @@ class BlinderWorker:
                         mark_seams=bool(params.get("mark_seams", True)),
                         mark_sharp=bool(params.get("mark_sharp", False)),
                         uv_layer=params.get("uv_layer"),
+                        **scope,
                     )
                     result = {"object": target, "action": action, "changed": report["changed"], "seam_edges": report["seam_edges"]}
                 elif action == "minimize_stretch":
@@ -2192,10 +2234,11 @@ class BlinderWorker:
                         iterations=int(params.get("iterations", 16)),
                         blend=float(params.get("blend", 0.0)),
                         uv_layer=params.get("uv_layer"),
+                        **scope,
                     )
                     result = {"object": target, "action": action}
                 elif action == "average_islands_scale":
-                    blinder_api.uv_average_islands_scale(target, uv_layer=params.get("uv_layer"))
+                    blinder_api.uv_average_islands_scale(target, uv_layer=params.get("uv_layer"), **scope)
                     result = {"object": target, "action": action}
                 elif action == "pack":
                     blinder_api.uv_pack_islands(
@@ -2203,8 +2246,50 @@ class BlinderWorker:
                         margin=float(params.get("margin", params.get("island_margin", 0.01))),
                         rotate=bool(params.get("rotate", True)),
                         scale=bool(params.get("scale", True)),
+                        uv_layer=params.get("uv_layer"),
+                        **scope,
                     )
                     result = {"object": target, "action": action}
+                elif action == "repack_local":
+                    report = blinder_api.uv_repack_local(
+                        target,
+                        margin=float(params.get("margin", params.get("island_margin", 0.01))),
+                        uv_layer=params.get("uv_layer"),
+                        keep_stacks=_flag("keep_stacks", False),
+                        stack_tolerance=float(params.get("stack_tolerance", 1e-4)),
+                        **scope,
+                    )
+                    result = {"action": action, **report}
+                elif action == "repair_overlaps":
+                    report = blinder_api.uv_repair_overlaps(
+                        target,
+                        uv_layer=params.get("uv_layer"),
+                        allow_exact_uv_stacks=_flag("allow_exact_uv_stacks", True),
+                        cross_material=_flag("cross_material", False),
+                        stacked_materials=params.get("stacked_materials"),
+                        stack_tolerance=float(params.get("stack_tolerance", 1e-4)),
+                        margin=float(params.get("margin", 0.01)),
+                        split_seams=_flag("split_seams", True),
+                        unwrap=_flag("unwrap", True),
+                        **scope,
+                    )
+                    result = {"action": action, **report}
+                elif action == "set_material_density":
+                    densities = params.get("material_densities")
+                    if not isinstance(densities, dict) or not densities:
+                        raise ValueError("set_material_density requires material_densities")
+                    report = blinder_api.uv_set_material_density(
+                        target,
+                        densities,
+                        texture_size=float(params.get("texture_size", 1024.0)),
+                        uv_layer=params.get("uv_layer"),
+                        relative=_flag("relative", False),
+                        base_density=None if params.get("base_density") is None else float(params["base_density"]),
+                        repack=_flag("repack", False),
+                        margin=float(params.get("margin", 0.01)),
+                        **scope,
+                    )
+                    result = {"action": action, **report}
                 elif action == "export_layout":
                     filepath = params.get("filepath")
                     if not isinstance(filepath, str) or not filepath.strip():
@@ -2235,7 +2320,7 @@ class BlinderWorker:
                         angle_limit_deg=float(params.get("angle_limit_deg", 66.0)),
                     )
                     result = {"object": target, "action": action, **report}
-                else:
+                elif action == "texel_density":
                     if "density" not in params:
                         raise ValueError("texel_density requires density")
                     report = blinder_api.uv_set_texel_density(
@@ -2243,6 +2328,7 @@ class BlinderWorker:
                         float(params["density"]),
                         texture_size=float(params.get("texture_size", 1024.0)),
                         uv_layer=params.get("uv_layer"),
+                        **scope,
                     )
                     result = {
                         "object": target,

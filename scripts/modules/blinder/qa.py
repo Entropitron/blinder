@@ -427,6 +427,18 @@ def _add_finding(
     )
 
 
+def _require_bool(value: Any, label: str) -> bool:
+    if not isinstance(value, bool):
+        raise TypeError(f"{label} must be a boolean")
+    return value
+
+
+def _require_positive_float(value: Any, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)) or float(value) <= 0.0:
+        raise ValueError(f"{label} must be a finite number > 0")
+    return float(value)
+
+
 def validate_asset(
     targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
     *,
@@ -440,6 +452,13 @@ def validate_asset(
     rules: dict[str, str | None] | None = None,
     fail_on_warnings: bool = False,
     include_mesh_reports: bool = False,
+    allow_exact_uv_stacks: bool = True,
+    cross_material_uv_overlaps: bool = False,
+    max_uv_stretch: float = 8.0,
+    max_texel_density_spread: float = 8.0,
+    per_material_texel_density: bool = True,
+    stacked_materials: list[Any] | None = None,
+    tiled_uv_layers: list[Any] | None = None,
 ) -> dict[str, Any]:
     """Run deterministic pre-export QA validation on target objects (or the entire scene).
 
@@ -495,6 +514,16 @@ def validate_asset(
             raise ValueError("'max_dimension' must be a finite positive number")
         resolved_limits["max_dimension"] = float(max_dimension)
         resolved_rules["max_dimension"] = "error"
+
+    allow_exact_uv_stacks = _require_bool(allow_exact_uv_stacks, "allow_exact_uv_stacks")
+    cross_material_uv_overlaps = _require_bool(cross_material_uv_overlaps, "cross_material_uv_overlaps")
+    per_material_texel_density = _require_bool(per_material_texel_density, "per_material_texel_density")
+    max_uv_stretch = _require_positive_float(max_uv_stretch, "max_uv_stretch")
+    max_texel_density_spread = _require_positive_float(max_texel_density_spread, "max_texel_density_spread")
+    if stacked_materials is not None and (isinstance(stacked_materials, (str, bytes)) or not isinstance(stacked_materials, (list, tuple))):
+        raise TypeError("stacked_materials must be a list of material indices or names")
+    if tiled_uv_layers is not None and (isinstance(tiled_uv_layers, (str, bytes)) or not isinstance(tiled_uv_layers, (list, tuple))):
+        raise TypeError("tiled_uv_layers must be a list of UV layer names or indices")
 
     if rules is not None:
         if not isinstance(rules, dict):
@@ -556,7 +585,15 @@ def validate_asset(
             )
             continue
 
-        rep = inspect.inspect_mesh_geometry(obj, evaluated=evaluated, _depsgraph=depsgraph)
+        rep = inspect.inspect_mesh_geometry(
+            obj,
+            evaluated=evaluated,
+            _depsgraph=depsgraph,
+            allow_exact_uv_stacks=allow_exact_uv_stacks,
+            cross_material=cross_material_uv_overlaps,
+            stacked_materials=None if stacked_materials is None else list(stacked_materials),
+            tiled_uv_layers=None if tiled_uv_layers is None else list(tiled_uv_layers),
+        )
         if include_mesh_reports:
             mesh_reports.append(rep)
 
@@ -712,14 +749,28 @@ def validate_asset(
                 obj_name=obj.name,
             )
         else:
+            layer_details = []
+            for layer_name, layer_info in (uvs.get("by_layer") or {}).items():
+                if not isinstance(layer_info, dict):
+                    continue
+                layer_details.append(
+                    {
+                        "name": layer_name,
+                        "index": layer_info.get("index"),
+                        "role": layer_info.get("role"),
+                        "tiled": bool(layer_info.get("tiled")),
+                        "unit_square_enforced": bool(layer_info.get("unit_square_enforced")),
+                        "out_of_unit_square": bool(layer_info.get("out_of_unit_square")),
+                    }
+                )
             if uvs["out_of_unit_square"]:
                 _add_finding(
                     findings,
                     resolved_rules["require_uv_in_unit_square"],
                     "uv_out_of_unit_square",
-                    f"Mesh {obj.name!r} has UV coordinates outside [0, 1]",
+                    f"Mesh {obj.name!r} has UV coordinates outside [0, 1] on a primary atlas layer",
                     obj_name=obj.name,
-                    details={"uv_bounds": uvs["bounds"]},
+                    details={"uv_bounds": uvs["bounds"], "layers": layer_details},
                 )
             if uvs["zero_area_uv_faces"] > 0:
                 _add_finding(
@@ -730,38 +781,100 @@ def validate_asset(
                     obj_name=obj.name,
                     details={"zero_area_uv_faces": uvs["zero_area_uv_faces"]},
                 )
-            overlap = int(uvs.get("overlapping_uv_faces") or 0)
-            if overlap > 0:
+            by_material = uvs.get("by_material") if isinstance(uvs.get("by_material"), dict) else {}
+            emitted_overlap = False
+            for entry in by_material.values():
+                if not isinstance(entry, dict):
+                    continue
+                overlap = int(entry.get("overlapping_uv_faces") or 0)
+                if overlap <= 0:
+                    continue
+                emitted_overlap = True
+                mat_name = entry.get("material")
+                mat_index = entry.get("material_index")
+                label = mat_name if mat_name else f"slot {mat_index}"
                 _add_finding(
                     findings,
                     resolved_rules.get("disallow_overlapping_uvs", "warning"),
                     "overlapping_uvs",
-                    f"Mesh {obj.name!r} has {overlap} UV face(s) that overlap another island",
+                    f"Mesh {obj.name!r} material {label!r} has {overlap} UV face(s) that overlap another island",
                     obj_name=obj.name,
-                    details={"overlapping_uv_faces": overlap},
+                    details={
+                        "material": mat_name,
+                        "material_index": mat_index,
+                        "offending_faces": list(entry.get("offending_faces") or []),
+                        "offending_islands": list(entry.get("offending_islands") or []),
+                        "exact_stack_faces": int(entry.get("exact_stack_faces") or 0),
+                        "unintentional_overlap_faces": int(entry.get("unintentional_overlap_faces") or 0),
+                        "overlapping_uv_faces": overlap,
+                    },
                 )
-            stretch = uvs.get("stretch") if isinstance(uvs.get("stretch"), dict) else {}
-            stretch_ratio = float(stretch.get("p95_over_median") or 1.0)
-            if stretch_ratio > 8.0:
-                _add_finding(
-                    findings,
-                    resolved_rules.get("disallow_uv_stretch", "warning"),
-                    "uv_stretch",
-                    f"Mesh {obj.name!r} UV stretch p95/median is {stretch_ratio:.3g}",
-                    obj_name=obj.name,
-                    details={"stretch": stretch},
+            if not emitted_overlap:
+                overlap = int(uvs.get("overlapping_uv_faces") or 0)
+                if overlap > 0:
+                    _add_finding(
+                        findings,
+                        resolved_rules.get("disallow_overlapping_uvs", "warning"),
+                        "overlapping_uvs",
+                        f"Mesh {obj.name!r} has {overlap} UV face(s) that overlap another island",
+                        obj_name=obj.name,
+                        details={
+                            "overlapping_uv_faces": overlap,
+                            "exact_stack_faces": int(uvs.get("exact_stack_faces") or 0),
+                            "unintentional_overlap_faces": int(uvs.get("unintentional_overlap_faces") or 0),
+                        },
+                    )
+            stretch_targets: list[tuple[str | None, int | None, dict[str, Any]]] = []
+            density_targets: list[tuple[str | None, int | None, dict[str, Any]]] = []
+            if per_material_texel_density and by_material:
+                for entry in by_material.values():
+                    if not isinstance(entry, dict):
+                        continue
+                    stretch_targets.append(
+                        (entry.get("material"), entry.get("material_index"), entry.get("stretch") if isinstance(entry.get("stretch"), dict) else {})
+                    )
+                    density_targets.append(
+                        (
+                            entry.get("material"),
+                            entry.get("material_index"),
+                            entry.get("texel_density") if isinstance(entry.get("texel_density"), dict) else {},
+                        )
+                    )
+            else:
+                stretch_targets.append((None, None, uvs.get("stretch") if isinstance(uvs.get("stretch"), dict) else {}))
+                density_targets.append(
+                    (None, None, uvs.get("texel_density") if isinstance(uvs.get("texel_density"), dict) else {})
                 )
-            density = uvs.get("texel_density") if isinstance(uvs.get("texel_density"), dict) else {}
-            density_spread = float(density.get("spread") or 1.0)
-            if density_spread > 8.0:
-                _add_finding(
-                    findings,
-                    resolved_rules.get("disallow_texel_density_spread", "warning"),
-                    "texel_density_spread",
-                    f"Mesh {obj.name!r} texel density max/min is {density_spread:.3g}",
-                    obj_name=obj.name,
-                    details={"texel_density": density},
-                )
+            for mat_name, mat_index, stretch in stretch_targets:
+                stretch_ratio = float(stretch.get("p95_over_median") or 1.0)
+                if stretch_ratio > max_uv_stretch:
+                    where = f" material {mat_name!r}" if mat_name else ""
+                    _add_finding(
+                        findings,
+                        resolved_rules.get("disallow_uv_stretch", "warning"),
+                        "uv_stretch",
+                        f"Mesh {obj.name!r}{where} UV stretch p95/median is {stretch_ratio:.3g}",
+                        obj_name=obj.name,
+                        details={"stretch": stretch, "material": mat_name, "material_index": mat_index, "max_uv_stretch": max_uv_stretch},
+                    )
+            for mat_name, mat_index, density in density_targets:
+                density_spread = float(density.get("spread") or 1.0)
+                if density_spread > max_texel_density_spread:
+                    where = f" material {mat_name!r}" if mat_name else ""
+                    _add_finding(
+                        findings,
+                        resolved_rules.get("disallow_texel_density_spread", "warning"),
+                        "texel_density_spread",
+                        f"Mesh {obj.name!r}{where} texel density max/min is {density_spread:.3g}",
+                        obj_name=obj.name,
+                        details={
+                            "texel_density": density,
+                            "material": mat_name,
+                            "material_index": mat_index,
+                            "max_texel_density_spread": max_texel_density_spread,
+                            "per_material": per_material_texel_density,
+                        },
+                    )
 
         # Material & texture checks. `shading` already read the evaluated mesh,
         # so Geometry Nodes Set Material counts even when the object slots are empty.
@@ -926,6 +1039,15 @@ def validate_asset(
         "preset": preset,
         "evaluated": bool(evaluated),
         "fail_on_warnings": bool(fail_on_warnings),
+        "uv_options": {
+            "allow_exact_uv_stacks": allow_exact_uv_stacks,
+            "cross_material_uv_overlaps": cross_material_uv_overlaps,
+            "max_uv_stretch": max_uv_stretch,
+            "max_texel_density_spread": max_texel_density_spread,
+            "per_material_texel_density": per_material_texel_density,
+            "stacked_materials": None if stacked_materials is None else list(stacked_materials),
+            "tiled_uv_layers": None if tiled_uv_layers is None else list(tiled_uv_layers),
+        },
         "target_objects": [o.name for o in objs],
         "summary": {
             "mesh_count": len(mesh_objs),

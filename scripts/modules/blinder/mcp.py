@@ -89,7 +89,7 @@ SERVER_INSTRUCTIONS = (
     "Generate watertight furniture and architecture with `blinder_generate_asset` "
     "(room shells, tables, chairs, cabinets, staircases, beveled enclosures) and populate surfaces with "
     "`blinder_scatter` (seeded BVH placement, no overlaps). "
-    "Unwrap with `blinder_uv` (smart project, unwrap, cube, cylinder, sphere, seams, stretch, average scale, pack, texel density, lightmap, export_layout). "
+    "Unwrap with `blinder_uv` (smart project, unwrap, cube, cylinder, sphere, seams, stretch, average scale, pack, texel density, repack_local, repair_overlaps, set_material_density, lightmap, export_layout). "
     "Optimize meshes with `blinder_optimize_mesh`: weld and fix normals (`cleanup`), fill holes and drop small islands (`repair`), hit a triangle budget "
     "(`decimate`), rebuild a watertight surface (`remesh`), build an LOD chain with optional high-to-low normal bakes "
     "(`lod_chain`), or write a USDA LOD VariantSet that references each LOD layer (`usd_lod`). "
@@ -403,6 +403,33 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "rules": {"type": "object", "description": "Optional dict mapping QA rule names to 'error', 'warning', or null."},
             "fail_on_warnings": {"type": "boolean", "default": False},
             "include_mesh_reports": {"type": "boolean", "default": False},
+            "allow_exact_uv_stacks": {
+                "type": "boolean",
+                "default": True,
+                "description": "Treat coincident or mirrored UV stacks as intentional. They stay in exact_stack_faces and are omitted from overlap errors.",
+            },
+            "cross_material_uv_overlaps": {
+                "type": "boolean",
+                "default": False,
+                "description": "Count faces that overlap only because separate materials reuse [0, 1].",
+            },
+            "max_uv_stretch": {"type": "number", "exclusiveMinimum": 0, "default": 8.0},
+            "max_texel_density_spread": {"type": "number", "exclusiveMinimum": 0, "default": 8.0},
+            "per_material_texel_density": {
+                "type": "boolean",
+                "default": True,
+                "description": "Compare texel density and stretch inside each material atlas instead of across slots.",
+            },
+            "stacked_materials": {
+                "type": "array",
+                "items": {"anyOf": [{"type": "integer"}, {"type": "string"}]},
+                "description": "Material indices or names whose exact UV stacks are always allowed.",
+            },
+            "tiled_uv_layers": {
+                "type": "array",
+                "items": {"anyOf": [{"type": "integer"}, {"type": "string"}]},
+                "description": "UV layer names or indices that may tile outside [0, 1].",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         read_only=True,
@@ -1003,7 +1030,13 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_uv",
         "Unwrap and pack one mesh. Actions call the UV operators: smart_project, unwrap, cube_project, "
         "cylinder_project, sphere_project, seams_from_islands, minimize_stretch, average_islands_scale, and pack. "
+        "unwrap, pack, seams_from_islands, minimize_stretch, average_islands_scale, and texel_density accept "
+        "material_slots, face_indices, and island_ids; omitted scope still edits the whole mesh. "
         "texel_density scales each UV island so texture_size * sqrt(uv_area / world_area) matches density. "
+        "repack_local packs only that scope into [0, 1] and leaves other materials and UV layers in place. "
+        "repair_overlaps splits unintentional overlaps (exact stacks stay when allow_exact_uv_stacks is true) "
+        "and returns before_overlaps, after_overlaps, repaired_materials, and repaired_faces. "
+        "set_material_density applies material_densities per slot, with optional relative weights and repack. "
         "lightmap unwraps charts into a second layer (default Lightmap), packs every name in `names` with uv.pack_islands, "
         "and restores each mesh's editing and render UV selections. "
         "export_layout writes the UV layout to `filepath` as PNG or SVG (`mode`), the headless equivalent of uv.export_layout.",
@@ -1023,6 +1056,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
                     "texel_density",
                     "lightmap",
                     "export_layout",
+                    "repack_local",
+                    "repair_overlaps",
+                    "set_material_density",
                 ],
             },
             "target": {"type": "string", "description": "Mesh object name."},
@@ -1045,6 +1081,32 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "scale": {"type": "boolean", "default": True},
             "density": {"type": "number", "exclusiveMinimum": 0, "description": "Target texels per world unit for texel_density."},
             "texture_size": {"type": "number", "exclusiveMinimum": 0, "default": 1024},
+            "material_slots": {
+                "type": "array",
+                "items": {"anyOf": [{"type": "integer"}, {"type": "string"}]},
+                "description": "Material indices or names. Limits unwrap, pack, seams, stretch, average scale, texel density, repack_local, repair_overlaps, and set_material_density.",
+            },
+            "face_indices": {"type": "array", "items": {"type": "integer"}, "description": "Face indices to edit. Intersected with the other scope filters."},
+            "island_ids": {"type": "array", "items": {"type": "integer"}, "description": "UV island indices, ordered by the lowest face index in each island."},
+            "keep_stacks": {"type": "boolean", "default": False, "description": "repack_local: keep coincident or mirrored islands on the same destination."},
+            "allow_exact_uv_stacks": {"type": "boolean", "default": True, "description": "repair_overlaps: leave intentional exact or mirrored stacks stacked."},
+            "cross_material": {"type": "boolean", "default": False, "description": "repair_overlaps: also separate faces that overlap across material slots."},
+            "stacked_materials": {
+                "type": "array",
+                "items": {"anyOf": [{"type": "integer"}, {"type": "string"}]},
+                "description": "Materials whose exact UV stacks repair_overlaps must keep.",
+            },
+            "stack_tolerance": {"type": "number", "exclusiveMinimum": 0, "default": 1e-4},
+            "split_seams": {"type": "boolean", "default": True},
+            "unwrap": {"type": "boolean", "default": True, "description": "repair_overlaps: locally unwrap the offending faces before repacking."},
+            "material_densities": {
+                "type": "object",
+                "additionalProperties": {"type": "number"},
+                "description": "set_material_density: map of material name or index to a texel density, or to a relative weight when relative is true.",
+            },
+            "relative": {"type": "boolean", "default": False},
+            "base_density": {"type": "number", "exclusiveMinimum": 0, "description": "Density multiplied by relative weights. Defaults to texture_size."},
+            "repack": {"type": "boolean", "default": False, "description": "set_material_density: repack each edited material into [0, 1] after scaling."},
             "filepath": {"type": "string", "description": "PNG or SVG path for action='export_layout'."},
             "mode": {"type": "string", "enum": ["PNG", "SVG"], "default": "PNG"},
             "size": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 256},
@@ -2407,6 +2469,20 @@ class BlinderMcpServer:
                     "scale",
                     "density",
                     "texture_size",
+                    "material_slots",
+                    "face_indices",
+                    "island_ids",
+                    "keep_stacks",
+                    "allow_exact_uv_stacks",
+                    "cross_material",
+                    "stacked_materials",
+                    "stack_tolerance",
+                    "split_seams",
+                    "unwrap",
+                    "material_densities",
+                    "relative",
+                    "base_density",
+                    "repack",
                     "filepath",
                     "mode",
                     "size",
