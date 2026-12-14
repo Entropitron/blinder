@@ -1315,6 +1315,35 @@ TOOLS = {
         {**_DELIVERY, "output_dir": _STRING, "qa_preset": _STRING},
         ("output_dir", "profile"),
     ),
+    "blinder_bake_cage": Operation(
+        "bake.cage",
+        "Generate a topology-matched Cycles bake cage with automatic per-material extrusion and "
+        "self-intersection clamping (action='generate'), or analyze world-space BVH ray coverage "
+        "from a cage/extruded target onto high-poly sources (action='analyze_coverage').",
+        {
+            "action": {
+                "type": "string",
+                "enum": ["generate", "analyze_coverage"],
+                "default": "generate",
+                "description": "'generate' creates a bake cage mesh; 'analyze_coverage' checks ray hit rates and miss diagnostics.",
+            },
+            "target": _STRING,
+            "extrusion": {**_NUMBER, "minimum": 0},
+            "material_slots": {"type": "array", "items": {"type": ["string", "integer"]}, "minItems": 1},
+            "per_material_extrusion": {"type": "object", "additionalProperties": {**_NUMBER, "minimum": 0}},
+            "smooth_normals": {**_BOOL, "default": True},
+            "clamp_self_intersections": {**_BOOL, "default": True},
+            "auto_scale_factor": {**_NUMBER, "exclusiveMinimum": 0, "default": 0.015},
+            "name": _STRING,
+            "source_objects": _NAMES,
+            "cage_object": _STRING,
+            "cage_extrusion": {**_NUMBER, "minimum": 0, "default": 0.05},
+            "max_ray_distance": {**_NUMBER, "minimum": 0, "default": 0.0},
+            "source_map": {"type": "object", "additionalProperties": _NAMES},
+            "samples_per_face": {**_INT, "minimum": 1},
+        },
+        ("target",),
+    ),
     "blinder_verify_delivery": Operation(
         "delivery_verify.blinder_verify_delivery",
         "Re-open a published directory after it has been moved. Check the delivery.json SHA-256, "
