@@ -5,7 +5,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Blinder production guide
 
-[Connect to Blinder](README.md#connect-an-agent) · [Build from source](README.md#building-on-linux-x64) · [Release evidence](tests/blinder/RELEASE_GATES.md)
+[Connect to Blinder](README.md#connect-an-agent) · [Build on Linux x64](README.md#building-on-linux-x64) · [Build on macOS arm64](README.md#building-on-macos-arm64) · [Release evidence](tests/blinder/RELEASE_GATES.md)
 
 Run shell commands from the checkout root. Use paths visible to the server
 and new output directories. Examples give operation names and arguments;

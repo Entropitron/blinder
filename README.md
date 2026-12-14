@@ -28,13 +28,15 @@ editable work in plain [Scene IR](scripts/modules/blinder/scene_ir.schema.json)
 
 **Target platforms · Linux x64 and macOS arm64.** Verify a downloaded release
 tarball with `sha256sum -c SHA256SUMS.txt` (Linux) or
-`shasum -a 256 -c SHA256SUMS.txt` (macOS), unpack it, and run
-`./print-mcp-config.sh` for client snippets, or
-[build from source](#building-on-linux-x64). On minimal Ubuntu installations,
-install `libgl1`, `libegl1`, and `libx11-6` first; no display server is
-required. On Ubuntu 24.04, the optional MaterialX `PyMaterialXRenderGlsl`
-binding also needs `libopengl0` and `libxt6t64`. Linux arm64 and Windows are
-not current targets.
+`shasum -a 256 -c SHA256SUMS.txt` (macOS). Unpack
+`blinder-*-linux-x64.tar.gz` or `blinder-*-macos-arm64.tar.gz`, run
+`./blinder --version`, then `./print-mcp-config.sh` for client snippets. Or
+[build on Linux x64](#building-on-linux-x64) /
+[build on macOS arm64](#building-on-macos-arm64). On minimal Ubuntu
+installations, install `libgl1`, `libegl1`, and `libx11-6` first; no display
+server is required. On Ubuntu 24.04, the optional MaterialX
+`PyMaterialXRenderGlsl` binding also needs `libopengl0` and `libxt6t64`.
+Linux arm64 and Windows are not current targets.
 
 [Agent instructions](scripts/blinder_agent_kit/SKILL.md) · [Production guide](PRODUCTION.md) · [Release acceptance criteria](tests/blinder/RELEASE_GATES.md)
 
@@ -199,7 +201,11 @@ GPU runs rather than extrapolating from one to another:
   SM 12.0, driver 620.85.02) for both Godot 4.8 Vulkan Mobile deliveries and
   packaged Cycles CUDA/OptiX/CPU OpenImageDenoise path tracing in a stripped
   `env -i` environment (85.50 dB CUDA vs CPU, 83.82 dB OptiX vs CPU, and
-  MCP `blinder_render_view(device="GPU")` hardware ray tracing on OptiX).
+  MCP `blinder_render_view(device="GPU")` hardware ray tracing on OptiX). On
+  Apple Silicon, Cycles Metal compiled `kernel.metal` and
+  `blinder_render_view(device="GPU")` rendered on a native Mac; hosted
+  macOS CI sets `BLINDER_DISABLE_GPU=1` so the paravirtual Metal device
+  does not recompile kernels in every test process.
 
 See [verification commands](PRODUCTION.md#verify-a-build), the
 [interchange report](PRODUCTION.md#read-the-interchange-report), and the
@@ -250,6 +256,30 @@ cmake -G Ninja -S . -B build_agent \
 ninja -C build_agent install
 python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"
 ```
+
+## Building on macOS arm64
+
+Start with Git LFS, CMake, Ninja, and the precompiled `lib/macos_arm64`
+tree. Follow the
+[macOS arm64 job](.github/workflows/blinder-agent.yml) to prune unused
+libraries, fetch `libktx`/`manifold`/`openvdb`/`fftw3` if missing, and
+rebuild OpenUSD without volumes. Then run:
+
+```bash
+git lfs pull --include="release/datafiles/**"
+cmake -G Ninja -S . -B build_agent \
+  -C build_files/cmake/config/blinder_agent_full.cmake \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DWITH_INSTALL_PORTABLE=ON -DWITH_PYTHON_INSTALL=ON \
+  -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
+  -DCMAKE_BUILD_TYPE=Release
+ninja -C build_agent install
+python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"
+```
+
+The relocatable archive is ad-hoc signed. Leave `BLINDER_DISABLE_GPU` unset
+on a native Mac so Cycles can use Metal; set `BLINDER_DISABLE_GPU=1` only
+when you need the CPU path (as hosted CI does).
 
 ## License and trademark
 
