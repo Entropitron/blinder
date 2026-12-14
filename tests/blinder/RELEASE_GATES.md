@@ -61,12 +61,15 @@ also checks receipts for GLB, separate glTF, game GLB, USDC, USDA and
 USDZ. Checksums establish integrity relative to the saved receipt, not
 authorship or safe execution of untrusted content.
 
-The build and release workflows send the archive and checksum to a separate
-Ubuntu runner with just the test drivers and fixtures. `verify_install.py`
-checks the digest, unpacks to a path with spaces and runs 58 suites outside
-the checkout with fresh home and stripped environment. Publication depends
-on this job. Run locally with Python 3.12 or newer:
-`python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz`.
+The build and release workflows send each archive and checksum to a
+separate runner with just the test drivers and fixtures: Ubuntu 24.04 for
+Linux x64 and `macos-26` for macOS arm64. `verify_install.py` checks the
+digest, unpacks to a path with spaces and runs 58 suites outside the
+checkout with fresh home and stripped environment (macOS also sets
+`BLINDER_DISABLE_GPU=1` so hosted paravirtual Metal is not used).
+Publication depends on both jobs. Run locally with Python 3.12 or newer:
+`python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz` or
+`python3 tests/blinder/verify_install.py dist/*-macos-arm64.tar.gz`.
 The checksum must sit beside the archive. The installed tests require
 native displacement export, glTF UV edits and USD subset binding without
 installing any third-party Python packages on the host.
