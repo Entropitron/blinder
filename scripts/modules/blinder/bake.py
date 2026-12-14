@@ -14,6 +14,16 @@ import blinder
 import numpy as np
 
 from . import api
+from .bake_cage import (
+    _resolve_source_list,
+    _safe_slug,
+    analyze_bake_coverage,
+    analyze_normal_map_coverage,
+    generate_bake_cage,
+    resolve_material_slots,
+    resolve_slot_mapping,
+    run_bake_cage as cage,
+)
 from .render import _restore_cycles_prefs, _snapshot_cycles_prefs, probe_render_devices
 
 # Map specifications: (mode, bake_type_or_socket, colorspace, bit_depth, pass_filter)
@@ -185,6 +195,205 @@ class _PrincipledBypassGuard:
         return False
 
 
+class _SlotBakeImageGuard:
+    """Attach an active+selected ShaderNodeTexImage only to `target_slot_indices` and restore everything on exit.
+
+    Handles meshes with zero slots, existing selected image nodes on non-target slots,
+    and multiple slots sharing the same Material datablock without cross-slot overwrite.
+    """
+
+    def __init__(
+        self,
+        target_obj: blinder.types.Object,
+        image: blinder.types.Image,
+        target_slot_indices: set[int] | None = None,
+    ) -> None:
+        self.target_obj = target_obj
+        self.image = image
+        self.target_slot_indices = target_slot_indices
+        self._orig_materials: list[blinder.types.Material | None] = []
+        self._added_temp_mat: blinder.types.Material | None = None
+        self._temp_mat_copies: list[blinder.types.Material] = []
+        self._created_nodes: list[tuple[blinder.types.NodeTree, Any]] = []
+        self._node_states: list[tuple[blinder.types.NodeTree, Any, list[tuple[Any, bool]]]] = []
+
+    def __enter__(self) -> _SlotBakeImageGuard:
+        mesh = self.target_obj.data
+        if len(mesh.materials) == 0:
+            temp_mat = api.create_pbr_material("__blinder_bake_target_mat")
+            mesh.materials.append(temp_mat)
+            self._added_temp_mat = temp_mat
+            effective_slots = {0}
+        else:
+            self._orig_materials = list(mesh.materials)
+            if self.target_slot_indices is None:
+                if any(mat is None for mat in mesh.materials):
+                    raise ValueError(
+                        f"Target mesh {self.target_obj.name!r} has an empty (None) material slot; "
+                        "assign a material to every slot before baking"
+                    )
+                effective_slots = set(range(len(mesh.materials)))
+            else:
+                effective_slots = set(self.target_slot_indices)
+                for idx in sorted(effective_slots):
+                    if idx < 0 or idx >= len(mesh.materials) or mesh.materials[idx] is None:
+                        raise ValueError(
+                            f"Target mesh {self.target_obj.name!r} has an empty (None) material at slot {idx}; "
+                            "assign a material before baking"
+                        )
+
+        # Snapshot node selection/active state on every original material before touching any node.
+        snapshotted: set[int] = set()
+        for mat in mesh.materials:
+            if mat is None:
+                continue
+            ptr = mat.as_pointer()
+            if ptr in snapshotted:
+                continue
+            snapshotted.add(ptr)
+            if not mat.use_nodes:
+                mat.use_nodes = True
+            nt = mat.node_tree
+            if nt is not None:
+                self._node_states.append(
+                    (nt, nt.nodes.active, [(node, bool(node.select)) for node in list(nt.nodes)])
+                )
+
+        # Isolate shared Material datablocks when only a subset of slots is being baked.
+        non_target_ptrs = {
+            mesh.materials[i].as_pointer()
+            for i in range(len(mesh.materials))
+            if i not in effective_slots and mesh.materials[i] is not None
+        }
+        shared_copy_map: dict[int, blinder.types.Material] = {}
+        for idx in sorted(effective_slots):
+            mat = mesh.materials[idx]
+            if mat is None:
+                continue
+            ptr = mat.as_pointer()
+            if ptr in non_target_ptrs:
+                mat_copy = shared_copy_map.get(ptr)
+                if mat_copy is None:
+                    mat_copy = mat.copy()
+                    mat_copy.name = f"__blinder_bake_slot_mat_{idx}"
+                    shared_copy_map[ptr] = mat_copy
+                    self._temp_mat_copies.append(mat_copy)
+                mesh.materials[idx] = mat_copy
+
+        # Deselect all nodes on non-target slot materials so Cycles skips their faces cleanly.
+        deselected_ptrs: set[int] = set()
+        for idx in range(len(mesh.materials)):
+            if idx in effective_slots:
+                continue
+            mat = mesh.materials[idx]
+            if mat is None:
+                continue
+            ptr = mat.as_pointer()
+            if ptr in deselected_ptrs:
+                continue
+            deselected_ptrs.add(ptr)
+            nt = mat.node_tree
+            if nt is not None:
+                for node in nt.nodes:
+                    node.select = False
+                nt.nodes.active = None
+
+        # Attach active+selected ShaderNodeTexImage only to target slot materials.
+        attached_ptrs: set[int] = set()
+        for idx in sorted(effective_slots):
+            mat = mesh.materials[idx]
+            if mat is None:
+                continue
+            ptr = mat.as_pointer()
+            if ptr in attached_ptrs:
+                continue
+            attached_ptrs.add(ptr)
+            if not mat.use_nodes:
+                mat.use_nodes = True
+            nt = mat.node_tree
+            tex_node = nt.nodes.new("ShaderNodeTexImage")
+            tex_node.image = self.image
+            for node in nt.nodes:
+                node.select = False
+            tex_node.select = True
+            nt.nodes.active = tex_node
+            self._created_nodes.append((nt, tex_node))
+
+        return self
+
+    def __exit__(self, _exc_type, _exc, _tb) -> bool:
+        for nt, tex_node in reversed(self._created_nodes):
+            try:
+                nt.nodes.remove(tex_node)
+            except Exception:
+                pass
+        self._created_nodes.clear()
+
+        mesh = self.target_obj.data
+        if self._added_temp_mat is not None:
+            try:
+                mesh.materials.clear()
+            except Exception:
+                pass
+            if self._added_temp_mat.users == 0:
+                try:
+                    blinder.data.materials.remove(self._added_temp_mat)
+                except Exception:
+                    pass
+            self._added_temp_mat = None
+        elif self._orig_materials:
+            for idx, mat in enumerate(self._orig_materials):
+                if idx < len(mesh.materials):
+                    mesh.materials[idx] = mat
+
+        for nt, prev_active, sel_pairs in reversed(self._node_states):
+            try:
+                for node, was_sel in sel_pairs:
+                    try:
+                        node.select = was_sel
+                    except Exception:
+                        pass
+                nt.nodes.active = prev_active
+            except Exception:
+                pass
+        self._node_states.clear()
+
+        for tmp_mat in reversed(self._temp_mat_copies):
+            try:
+                if tmp_mat.users == 0:
+                    blinder.data.materials.remove(tmp_mat)
+            except Exception:
+                pass
+        self._temp_mat_copies.clear()
+        return False
+
+
+def _collect_shader_materials(
+    target_obj: blinder.types.Object,
+    slot_sources: Sequence[blinder.types.Object],
+    target_slot_indices: set[int] | None,
+) -> list[blinder.types.Material]:
+    materials: list[blinder.types.Material] = []
+    seen_ptrs: set[int] = set()
+    if slot_sources:
+        for src_obj in slot_sources:
+            for mat in getattr(src_obj.data, "materials", ()):
+                if mat is not None and mat.as_pointer() not in seen_ptrs:
+                    seen_ptrs.add(mat.as_pointer())
+                    materials.append(mat)
+    else:
+        mesh_mats = list(getattr(target_obj.data, "materials", ()))
+        if target_slot_indices is None:
+            iter_mats = mesh_mats
+        else:
+            iter_mats = [mesh_mats[i] for i in sorted(target_slot_indices) if 0 <= i < len(mesh_mats)]
+        for mat in iter_mats:
+            if mat is not None and mat.as_pointer() not in seen_ptrs:
+                seen_ptrs.add(mat.as_pointer())
+                materials.append(mat)
+    return materials
+
+
 def _attach_target_image_nodes(
     target_obj: blinder.types.Object,
     image: blinder.types.Image,
@@ -324,6 +533,144 @@ def _pack_texture(
     }
 
 
+def _bake_map_set(
+    *,
+    target_obj: blinder.types.Object,
+    output_dir: str,
+    file_prefix: str,
+    requested_maps: list[str],
+    width: int,
+    height: int,
+    margin: int,
+    active_uv_name: str,
+    slot_sources: list[blinder.types.Object],
+    cage_obj: blinder.types.Object | None,
+    cage_extrusion: float,
+    max_ray_distance: float,
+    normal_g: str,
+    pack_name: str | None,
+    target_slot_indices: set[int] | None,
+    check_coverage: bool,
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
+    import blinder
+
+    scene = blinder.context.scene
+    use_selected_to_active = len(slot_sources) > 0
+    scene.render.bake.use_selected_to_active = use_selected_to_active
+    scene.render.bake.cage_extrusion = float(cage_extrusion)
+    scene.render.bake.max_ray_distance = float(max_ray_distance)
+    scene.render.bake.use_cage = cage_obj is not None
+    scene.render.bake.cage_object = cage_obj
+    scene.render.bake.margin = int(margin)
+    scene.render.bake.normal_g = normal_g
+
+    selection_objs = [*slot_sources, target_obj] if use_selected_to_active else [target_obj]
+    baked_results: dict[str, dict[str, Any]] = {}
+    orm_buffers: dict[str, np.ndarray] = {}
+    normal_texel_diag: dict[str, Any] | None = None
+
+    with api._scoped_selection(selection_objs, active=target_obj, mode="OBJECT"):
+        for map_name in requested_maps:
+            mode, spec_arg, colorspace, bit_depth, pass_filter = _MAP_SPECS[map_name]
+            float_buf = bit_depth == "16"
+            track_normal_alpha = bool(check_coverage and spec_arg == "NORMAL")
+            img = blinder.data.images.new(
+                f"__blinder_bake_{map_name}",
+                width=width,
+                height=height,
+                alpha=track_normal_alpha,
+                float_buffer=float_buf,
+            )
+            img.colorspace_settings.name = colorspace
+            if track_normal_alpha:
+                sentinel = np.empty((height, width, 4), dtype=np.float32)
+                sentinel[:, :, 0] = 0.5
+                sentinel[:, :, 1] = 0.5
+                sentinel[:, :, 2] = 1.0
+                sentinel[:, :, 3] = 0.0
+                img.pixels.foreach_set(sentinel.ravel())
+
+            try:
+                with _SlotBakeImageGuard(target_obj, img, target_slot_indices=target_slot_indices):
+                    bake_kwargs: dict[str, Any] = {
+                        "width": width,
+                        "height": height,
+                        "margin": int(margin),
+                        "use_selected_to_active": use_selected_to_active,
+                        "cage_extrusion": float(cage_extrusion),
+                        "max_ray_distance": float(max_ray_distance),
+                        "use_cage": cage_obj is not None,
+                        "cage_object": cage_obj.name if cage_obj is not None else "",
+                        "use_clear": not track_normal_alpha,
+                        "uv_layer": active_uv_name,
+                    }
+
+                    if mode in ("PRINCIPLED_BYPASS", "DISPLACEMENT_BYPASS"):
+                        node_type = "DISPLACEMENT" if mode == "DISPLACEMENT_BYPASS" else "BSDF_PRINCIPLED"
+                        shader_materials = _collect_shader_materials(
+                            target_obj, slot_sources, target_slot_indices
+                        )
+                        with _PrincipledBypassGuard(shader_materials, spec_arg, node_type=node_type):
+                            res = blinder.ops.object.bake(type="EMIT", **bake_kwargs)
+                    else:
+                        if pass_filter is not None:
+                            bake_kwargs["pass_filter"] = set(pass_filter)
+                        if spec_arg == "NORMAL":
+                            bake_kwargs["normal_space"] = "TANGENT"
+                            bake_kwargs["normal_r"] = "POS_X"
+                            bake_kwargs["normal_g"] = normal_g
+                            bake_kwargs["normal_b"] = "POS_Z"
+                        res = blinder.ops.object.bake(type=spec_arg, **bake_kwargs)
+
+                    if "FINISHED" not in res:
+                        raise RuntimeError(f"Bake map {map_name!r} failed: {sorted(res)}")
+
+                    if pack_name and map_name in ("ao", "roughness", "metallic"):
+                        buf = np.empty(width * height * 4, dtype=np.float32)
+                        img.pixels.foreach_get(buf)
+                        orm_buffers[map_name] = buf.reshape((height, width, 4))
+
+                    if track_normal_alpha:
+                        nbuf = np.empty(width * height * 4, dtype=np.float32)
+                        img.pixels.foreach_get(nbuf)
+                        normal_texel_diag = analyze_normal_map_coverage(
+                            target_obj,
+                            active_uv_name,
+                            nbuf.reshape((height, width, 4)),
+                            slot_indices=target_slot_indices,
+                        )
+
+                    out_path = os.path.abspath(os.path.join(output_dir, f"{file_prefix}_{map_name}.png"))
+                    size_bytes = _save_image_png(img, out_path, bit_depth=bit_depth, colorspace=colorspace)
+                    baked_results[map_name] = {
+                        "filepath": out_path,
+                        "colorspace": colorspace,
+                        "bit_depth": int(bit_depth),
+                        "width": width,
+                        "height": height,
+                        "bytes": size_bytes,
+                    }
+            finally:
+                blinder.data.images.remove(img)
+
+    orm_info: dict[str, Any] | None = None
+    packed_info: dict[str, Any] | None = None
+    if pack_name:
+        suffix = "orm" if pack_name == "orm" else pack_name
+        packed_path = os.path.abspath(os.path.join(output_dir, f"{file_prefix}_{suffix}.png"))
+        packed_info = _pack_texture(
+            preset=pack_name,
+            buffers=orm_buffers,
+            width=width,
+            height=height,
+            output_path=packed_path,
+        )
+        if pack_name == "orm":
+            orm_info = packed_info
+
+    return baked_results, orm_info, packed_info, normal_texel_diag
+
+
 def bake_pbr(
     target: api.ObjectRef,
     output_dir: str,
@@ -343,12 +690,28 @@ def bake_pbr(
     pack: str | None = None,
     device: str = "AUTO",
     prefix: str | None = None,
+    material_slots: Sequence[str | int] | None = None,
+    per_material: bool = False,
+    auto_cage: bool = False,
+    per_material_extrusion: dict[str | int, float] | None = None,
+    clamp_self_intersections: bool = True,
+    source_map: dict[str | int, Sequence[api.ObjectRef]] | None = None,
+    check_coverage: bool = False,
 ) -> dict[str, Any]:
     """Synchronously bake PBR texture maps for `target` via Cycles (self-bake or high-to-low)."""
     import blinder
     scene = blinder.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
+
+    for flag_name, flag_val in (
+        ("per_material", per_material),
+        ("auto_cage", auto_cage),
+        ("clamp_self_intersections", clamp_self_intersections),
+        ("check_coverage", check_coverage),
+    ):
+        if not isinstance(flag_val, bool):
+            raise TypeError(f"{flag_name} must be a boolean")
 
     target_obj = api.get_object(target)
     mesh = api._require_mesh(target_obj)
@@ -381,6 +744,12 @@ def bake_pbr(
     if not requested_maps:
         raise ValueError("maps must contain at least one bake map name")
 
+    if cage_object is not None and (auto_cage or per_material_extrusion is not None):
+        raise ValueError("Cannot specify cage_object together with auto_cage=True or per_material_extrusion")
+    use_auto_cage = bool(auto_cage or per_material_extrusion is not None)
+
+    active_slots = resolve_material_slots(target_obj, material_slots)
+
     sources: list[blinder.types.Object] = []
     if source_objects is not None:
         sources = api._resolve_objects(source_objects)
@@ -389,8 +758,20 @@ def bake_pbr(
         if any(s == target_obj for s in sources):
             raise ValueError("source_objects must not include the target object itself")
 
+    raw_source_map = resolve_slot_mapping(target_obj, source_map, param_name="source_map")
+    resolved_source_map: dict[int, list[blinder.types.Object]] = {
+        slot_idx: _resolve_source_list(src_val, target_obj) for slot_idx, src_val in raw_source_map.items()
+    }
+
+    all_sources_map: dict[str, blinder.types.Object] = {s.name: s for s in sources}
+    for src_list in resolved_source_map.values():
+        for src in src_list:
+            all_sources_map[src.name] = src
+    all_sources = list(all_sources_map.values())
+
     cage_obj = api.get_object(cage_object) if cage_object is not None else None
-    use_selected_to_active = len(sources) > 0
+    temp_cage_obj: blinder.types.Object | None = None
+    cage_report: dict[str, Any] | None = None
 
     if uv_layer is not None and uv_layer not in mesh.uv_layers:
         raise KeyError(f"UV layer {uv_layer!r} not found on {target_obj.name!r}")
@@ -399,6 +780,12 @@ def bake_pbr(
     os.makedirs(output_dir, exist_ok=True)
     file_prefix = prefix if prefix is not None else target_obj.name
     safe_prefix = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in file_prefix)
+
+    run_per_material = bool(
+        per_material
+        or material_slots is not None
+        or (source_map is not None and len(active_slots) > 1)
+    )
 
     started = time.monotonic()
 
@@ -423,19 +810,6 @@ def bake_pbr(
         "prev_uv_active": mesh.uv_layers.active,
     }
 
-    # Shader source materials for Principled bypass passes (base_color / metallic).
-    shader_source_objs = sources if use_selected_to_active else [target_obj]
-    shader_materials: list[blinder.types.Material] = []
-    seen_mat_ptrs: set[int] = set()
-    for src_obj in shader_source_objs:
-        for mat in getattr(src_obj.data, "materials", ()):
-            if mat is not None and mat.as_pointer() not in seen_mat_ptrs:
-                seen_mat_ptrs.add(mat.as_pointer())
-                shader_materials.append(mat)
-
-    baked_results: dict[str, dict[str, Any]] = {}
-    orm_buffers: dict[str, np.ndarray] = {}
-
     try:
         dev_mode = str(device).upper()
         if dev_mode not in ("AUTO", "GPU", "CPU"):
@@ -443,6 +817,42 @@ def bake_pbr(
         device_report = probe_render_devices(prefer_gpu=(dev_mode != "CPU"), apply=True)
         if not device_report["cycles_available"]:
             raise RuntimeError("Cycles is not compiled or enabled in this Blinder build")
+
+        if use_auto_cage:
+            extrusion_arg = None if abs(float(cage_extrusion) - 0.05) <= 1e-12 else float(cage_extrusion)
+            cage_report = generate_bake_cage(
+                target_obj,
+                extrusion=extrusion_arg,
+                material_slots=material_slots,
+                per_material_extrusion=per_material_extrusion,
+                smooth_normals=True,
+                clamp_self_intersections=clamp_self_intersections,
+                name=f"__blinder_cage_{target_obj.name}",
+            )
+            cage_obj = blinder.data.objects.get(cage_report["cage_object"])
+            temp_cage_obj = cage_obj
+
+        coverage_report: dict[str, Any] | None = None
+        if check_coverage:
+            if all_sources:
+                coverage_report = analyze_bake_coverage(
+                    target_obj,
+                    sources if sources else None,
+                    cage_object=cage_obj,
+                    cage_extrusion=float(cage_extrusion),
+                    max_ray_distance=float(max_ray_distance),
+                    material_slots=material_slots,
+                    source_map=source_map,
+                )
+            else:
+                coverage_report = {
+                    "target": target_obj.name,
+                    "sources": [],
+                    "cage_object": cage_obj.name if cage_obj is not None else None,
+                    "cage_extrusion": float(cage_extrusion),
+                    "max_ray_distance": float(max_ray_distance),
+                    "by_material": {},
+                }
 
         scene.render.engine = "CYCLES"
         scene.cycles.device = device_report["selected_device"]
@@ -454,96 +864,105 @@ def bake_pbr(
         target_obj.hide_render = False
         mesh.uv_layers.active = mesh.uv_layers[active_uv_name]
 
-        scene.render.bake.use_selected_to_active = use_selected_to_active
-        scene.render.bake.cage_extrusion = float(cage_extrusion)
-        scene.render.bake.max_ray_distance = float(max_ray_distance)
-        scene.render.bake.use_cage = cage_obj is not None
-        scene.render.bake.cage_object = cage_obj
-        scene.render.bake.margin = int(margin)
-        scene.render.bake.normal_g = normal_g
-
-        selection_objs = [*sources, target_obj] if use_selected_to_active else [target_obj]
-
-        with api._scoped_selection(selection_objs, active=target_obj, mode="OBJECT"):
-            for map_name in requested_maps:
-                mode, spec_arg, colorspace, bit_depth, pass_filter = _MAP_SPECS[map_name]
-                float_buf = bit_depth == "16"
-                img = blinder.data.images.new(
-                    f"__blinder_bake_{map_name}",
-                    width=w,
-                    height=h,
-                    alpha=False,
-                    float_buffer=float_buf,
-                )
-                img.colorspace_settings.name = colorspace
-                created_nodes, temp_mat = _attach_target_image_nodes(target_obj, img)
-                try:
-                    bake_kwargs: dict[str, Any] = {
-                        "width": w,
-                        "height": h,
-                        "margin": int(margin),
-                        "use_selected_to_active": use_selected_to_active,
-                        "cage_extrusion": float(cage_extrusion),
-                        "max_ray_distance": float(max_ray_distance),
-                        "use_clear": True,
-                        "uv_layer": active_uv_name,
-                    }
-
-                    if mode in ("PRINCIPLED_BYPASS", "DISPLACEMENT_BYPASS"):
-                        node_type = "DISPLACEMENT" if mode == "DISPLACEMENT_BYPASS" else "BSDF_PRINCIPLED"
-                        with _PrincipledBypassGuard(shader_materials, spec_arg, node_type=node_type):
-                            res = blinder.ops.object.bake(type="EMIT", **bake_kwargs)
-                    else:
-                        if pass_filter is not None:
-                            bake_kwargs["pass_filter"] = set(pass_filter)
-                        if spec_arg == "NORMAL":
-                            bake_kwargs["normal_space"] = "TANGENT"
-                            bake_kwargs["normal_r"] = "POS_X"
-                            bake_kwargs["normal_g"] = normal_g
-                            bake_kwargs["normal_b"] = "POS_Z"
-                        res = blinder.ops.object.bake(type=spec_arg, **bake_kwargs)
-
-                    if "FINISHED" not in res:
-                        raise RuntimeError(f"Bake map {map_name!r} failed: {sorted(res)}")
-
-                    if pack_name and map_name in ("ao", "roughness", "metallic"):
-                        buf = np.empty(w * h * 4, dtype=np.float32)
-                        img.pixels.foreach_get(buf)
-                        orm_buffers[map_name] = buf.reshape((h, w, 4))
-
-                    out_path = os.path.abspath(os.path.join(output_dir, f"{safe_prefix}_{map_name}.png"))
-                    size_bytes = _save_image_png(img, out_path, bit_depth=bit_depth, colorspace=colorspace)
-                    baked_results[map_name] = {
-                        "filepath": out_path,
-                        "colorspace": colorspace,
-                        "bit_depth": int(bit_depth),
-                        "width": w,
-                        "height": h,
-                        "bytes": size_bytes,
-                    }
-                finally:
-                    _cleanup_target_image_nodes(target_obj, created_nodes, temp_mat)
-                    blinder.data.images.remove(img)
-
+        by_material_results: dict[str, dict[str, Any]] | None = None
+        baked_results: dict[str, dict[str, Any]] = {}
         orm_info: dict[str, Any] | None = None
         packed_info: dict[str, Any] | None = None
-        if pack_name:
-            suffix = "orm" if pack_name == "orm" else pack_name
-            packed_path = os.path.abspath(os.path.join(output_dir, f"{safe_prefix}_{suffix}.png"))
-            packed_info = _pack_texture(
-                preset=pack_name,
-                buffers=orm_buffers,
+
+        if run_per_material:
+            by_material_results = {}
+            used_slugs: set[str] = set()
+            normal_diag_acc: list[dict[str, Any]] = []
+
+            for slot_idx, mat_key, mat in active_slots:
+                mat_slug = _safe_slug(mat_key)
+                if mat_slug in used_slugs:
+                    mat_slug = f"{mat_slug}_s{slot_idx}"
+                used_slugs.add(mat_slug)
+
+                slot_sources = resolved_source_map.get(slot_idx, sources)
+                slot_maps, slot_orm, slot_packed, slot_norm_diag = _bake_map_set(
+                    target_obj=target_obj,
+                    output_dir=output_dir,
+                    file_prefix=f"{safe_prefix}_{mat_slug}",
+                    requested_maps=requested_maps,
+                    width=w,
+                    height=h,
+                    margin=int(margin),
+                    active_uv_name=active_uv_name,
+                    slot_sources=slot_sources,
+                    cage_obj=cage_obj,
+                    cage_extrusion=float(cage_extrusion),
+                    max_ray_distance=float(max_ray_distance),
+                    normal_g=normal_g,
+                    pack_name=pack_name,
+                    target_slot_indices={slot_idx},
+                    check_coverage=check_coverage,
+                )
+
+                slot_cov: dict[str, Any] | None = None
+                if coverage_report is not None:
+                    base_cov = coverage_report.get("by_material", {}).get(mat_key)
+                    slot_cov = dict(base_cov) if isinstance(base_cov, dict) else {"slot_index": slot_idx}
+                    if slot_norm_diag is not None:
+                        slot_cov.update(slot_norm_diag)
+                        normal_diag_acc.append(slot_norm_diag)
+                    coverage_report.setdefault("by_material", {})[mat_key] = slot_cov
+
+                by_material_results[mat_key] = {
+                    "slot_index": slot_idx,
+                    "material": mat.name if mat is not None else None,
+                    "sources": [s.name for s in slot_sources],
+                    "maps": slot_maps,
+                    "orm": slot_orm,
+                    "packed": slot_packed,
+                    "coverage": slot_cov,
+                }
+
+                if not baked_results:
+                    baked_results = slot_maps
+                    orm_info = slot_orm
+                    packed_info = slot_packed
+
+            if coverage_report is not None and normal_diag_acc:
+                total_tex = sum(d["uv_texel_count"] for d in normal_diag_acc)
+                if total_tex > 0:
+                    unbaked_w = sum(d["unbaked_uv_texel_ratio"] * d["uv_texel_count"] for d in normal_diag_acc)
+                    valid_w = sum(d["valid_normal_ratio"] * d["uv_texel_count"] for d in normal_diag_acc)
+                    coverage_report["uv_texel_count"] = int(total_tex)
+                    coverage_report["unbaked_uv_texel_ratio"] = round(unbaked_w / float(total_tex), 6)
+                    coverage_report["valid_normal_ratio"] = round(valid_w / float(total_tex), 6)
+                else:
+                    coverage_report["uv_texel_count"] = 0
+                    coverage_report["unbaked_uv_texel_ratio"] = 0.0
+                    coverage_report["valid_normal_ratio"] = 0.0
+        else:
+            single_sources = resolved_source_map.get(active_slots[0][0], sources) if active_slots else sources
+            baked_results, orm_info, packed_info, norm_diag = _bake_map_set(
+                target_obj=target_obj,
+                output_dir=output_dir,
+                file_prefix=safe_prefix,
+                requested_maps=requested_maps,
                 width=w,
                 height=h,
-                output_path=packed_path,
+                margin=int(margin),
+                active_uv_name=active_uv_name,
+                slot_sources=single_sources,
+                cage_obj=cage_obj,
+                cage_extrusion=float(cage_extrusion),
+                max_ray_distance=float(max_ray_distance),
+                normal_g=normal_g,
+                pack_name=pack_name,
+                target_slot_indices=None,
+                check_coverage=check_coverage,
             )
-            if pack_name == "orm":
-                orm_info = packed_info
+            if coverage_report is not None and norm_diag is not None:
+                coverage_report.update(norm_diag)
 
         duration_ms = round((time.monotonic() - started) * 1000.0, 3)
-        return {
+        result: dict[str, Any] = {
             "target": target_obj.name,
-            "sources": [s.name for s in sources],
+            "sources": [s.name for s in all_sources],
             "uv_layer": active_uv_name,
             "resolution": [w, h],
             "samples": int(samples),
@@ -554,6 +973,13 @@ def bake_pbr(
             "packed": packed_info,
             "duration_ms": duration_ms,
         }
+        if by_material_results is not None:
+            result["by_material"] = by_material_results
+        if cage_report is not None:
+            result["cage"] = cage_report
+        if coverage_report is not None:
+            result["coverage"] = coverage_report
+        return result
     finally:
         target_obj.hide_render = prev_state["target_hide_render"]
         mesh.uv_layers.active = prev_state["prev_uv_active"]
@@ -574,6 +1000,17 @@ def bake_pbr(
         scene.render.bake.use_pass_direct = prev_state["bake_pass_direct"]
         scene.render.bake.use_pass_indirect = prev_state["bake_pass_indirect"]
         scene.render.bake.use_pass_color = prev_state["bake_pass_color"]
+        if temp_cage_obj is not None:
+            temp_cage_mesh = temp_cage_obj.data
+            try:
+                blinder.data.objects.remove(temp_cage_obj, do_unlink=True)
+            except Exception:
+                pass
+            if temp_cage_mesh is not None and temp_cage_mesh.users == 0:
+                try:
+                    blinder.data.meshes.remove(temp_cage_mesh)
+                except Exception:
+                    pass
 
 
 GEOMETRY_MAPS = ("curvature", "thickness", "position")
@@ -715,6 +1152,9 @@ def bake_geometry(
 
 
 __all__ = [
+    "analyze_bake_coverage",
     "bake_geometry",
     "bake_pbr",
+    "cage",
+    "generate_bake_cage",
 ]

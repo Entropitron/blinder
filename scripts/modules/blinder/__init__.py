@@ -56,6 +56,7 @@ from . import (
     animation,
     api,
     bake,
+    bake_cage,
     boolean,
     export,
     generators,
@@ -134,7 +135,7 @@ from .api import (
 from .uv_layout import export_uv_layout
 from .paint import sample_paint
 from .wrap import wrap_on_surface
-from .bake import bake_geometry, bake_pbr
+from .bake import analyze_bake_coverage, bake_geometry, bake_pbr, generate_bake_cage
 from .boolean import mesh_boolean
 from .collision import make_collision_proxies
 from .remesh import remesh_quadriflow
@@ -259,6 +260,7 @@ __all__ = [
     "animation",
     "api",
     "bake",
+    "bake_cage",
     "boolean",
     "export",
     "generators",
@@ -278,6 +280,7 @@ __all__ = [
     "usd_tools",
     "add_modifier",
     "align_objects",
+    "analyze_bake_coverage",
     "apply_all_modifiers",
     "apply_modifier",
     "apply_transform",
@@ -340,6 +343,7 @@ __all__ = [
     "export_usd",
     "extract_scene_ir",
     "generate_asset",
+    "generate_bake_cage",
     "generate_lod_chain",
     "generate_qa_report",
     "get_api_reference",

@@ -409,12 +409,15 @@ def bake_material_to_pbr(
     auto_uv: bool = True,
     pack_into_blend: bool = False,
     margin: int = 8,
+    per_material: bool = False,
 ) -> dict[str, Any]:
     """Bake `target`'s procedural material into a portable image-backed Principled material.
 
     When `auto_uv` is set and the mesh has no UV map, Smart UV Project runs first.
     `pack_orm` writes and wires the glTF ORM texture (R=AO, G=roughness, B=metallic)
     through a Separate Color node and the glTF Material Output occlusion socket.
+    When `per_material=True` on a multi-material mesh, each material slot is baked into
+    its own portable Principled material and assigned back to its respective slot.
     The original material datablock is left in `blinder.data.materials` unless the new
     material reuses its name.
     """
@@ -427,19 +430,105 @@ def bake_material_to_pbr(
         raise TypeError("pack_orm and assign must be booleans")
     if isinstance(auto_uv, bool) is False or isinstance(pack_into_blend, bool) is False:
         raise TypeError("auto_uv and pack_into_blend must be booleans")
+    if isinstance(per_material, bool) is False:
+        raise TypeError("per_material must be a boolean")
     if maps is None or isinstance(maps, (str, bytes)) or not isinstance(maps, Sequence) or len(maps) == 0:
         raise ValueError("maps must be a non-empty sequence of bake map names")
 
     obj = api.get_object(target)
     mesh = api._require_mesh(obj)
-    original_name = None
-    if len(mesh.materials) > 0 and mesh.materials[0] is not None:
-        original_name = mesh.materials[0].name
+    orig_slot_names = [mat.name if mat is not None else None for mat in mesh.materials]
+    original_name = orig_slot_names[0] if orig_slot_names else None
 
     uv_created = False
     if auto_uv and not mesh.uv_layers:
         api.uv_smart_project(obj, scale_to_bounds=True)
         uv_created = True
+
+    if per_material and len(mesh.materials) > 0:
+        baked = bake.bake_pbr(
+            obj,
+            output_dir,
+            maps=tuple(str(m) for m in maps),
+            width=res,
+            height=res,
+            samples=sample_count,
+            margin=margin_px,
+            pack_orm=bool(pack_orm),
+            per_material=True,
+        )
+
+        slot_entries = list(baked.get("by_material", {}).items())
+        single_slot = len(slot_entries) == 1
+        custom_base = material_name.strip() if isinstance(material_name, str) and material_name.strip() else None
+        used_mat_names: set[str] = set()
+        by_material: dict[str, dict[str, Any]] = {}
+        created_mat_names: list[str] = []
+        all_byte_paths: list[str] = []
+        seen_paths: set[str] = set()
+
+        for mat_key, slot_baked in slot_entries:
+            slot_idx = int(slot_baked["slot_index"])
+            if custom_base is not None:
+                candidate = custom_base if single_slot else f"{custom_base}_{_safe_token(mat_key)}"
+            else:
+                candidate = f"{obj.name}_{_safe_token(mat_key)}_BakedPBR"
+            if candidate in used_mat_names:
+                candidate = f"{candidate}_slot{slot_idx}"
+            used_mat_names.add(candidate)
+
+            slot_material = _build_portable_material(
+                candidate,
+                slot_baked,
+                pack_orm=bool(pack_orm),
+                pack_into_blend=bool(pack_into_blend),
+            )
+            if assign:
+                mesh.materials[slot_idx] = slot_material
+
+            slot_map_paths = {name: info["filepath"] for name, info in slot_baked["maps"].items()}
+            slot_orm_path = None if not slot_baked.get("orm") else slot_baked["orm"].get("filepath")
+            slot_paths = list(slot_map_paths.values())
+            if slot_orm_path and slot_orm_path not in slot_paths:
+                slot_paths.append(slot_orm_path)
+            slot_bytes = 0
+            for path in slot_paths:
+                if path and os.path.isfile(path):
+                    slot_bytes += os.path.getsize(path)
+                    if path not in seen_paths:
+                        seen_paths.add(path)
+                        all_byte_paths.append(path)
+
+            orig_slot_mat = orig_slot_names[slot_idx] if slot_idx < len(orig_slot_names) else None
+            created_mat_names.append(slot_material.name)
+            by_material[mat_key] = {
+                "slot_index": slot_idx,
+                "material": slot_material.name,
+                "original_material": orig_slot_mat,
+                "maps": slot_map_paths,
+                "orm": slot_orm_path,
+                "orm_packed": bool(pack_orm and slot_orm_path),
+                "texture_bytes_total": slot_bytes,
+            }
+
+        first_entry = next(iter(by_material.values()))
+        total_bytes = sum(os.path.getsize(p) for p in all_byte_paths if p and os.path.isfile(p))
+        return {
+            "target": obj.name,
+            "material": first_entry["material"],
+            "materials": created_mat_names,
+            "original_material": original_name,
+            "resolution": [res, res],
+            "maps": first_entry["maps"],
+            "orm": first_entry["orm"],
+            "orm_packed": bool(pack_orm and all(item["orm_packed"] for item in by_material.values())),
+            "assigned": bool(assign),
+            "per_material": True,
+            "by_material": by_material,
+            "texture_bytes_total": total_bytes,
+            "uv_layer": baked.get("uv_layer"),
+            "auto_uv": uv_created,
+        }
 
     baked = bake.bake_pbr(
         obj,
@@ -505,6 +594,7 @@ def bake_scene_materials(
     pack_orm: bool = True,
     assign: bool = True,
     auto_uv: bool = True,
+    per_material: bool = False,
 ) -> dict[str, Any]:
     """Bake every mesh (or `targets`) into its own folder under `output_dir`.
 
@@ -546,6 +636,7 @@ def bake_scene_materials(
             pack_orm=pack_orm,
             assign=assign,
             auto_uv=auto_uv,
+            per_material=per_material,
         )
         results.append(baked)
 

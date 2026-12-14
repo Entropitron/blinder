@@ -355,6 +355,41 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "pack": {"type": "string", "enum": ["orm", "mrao", "unity_mask"], "description": "Channel pack preset."},
             "device": {"type": "string", "default": "AUTO"},
             "prefix": {"type": "string"},
+            "material_slots": {
+                "type": "array",
+                "items": {"type": ["string", "integer"]},
+                "description": "Optional material slot names or indices to bake.",
+            },
+            "per_material": {
+                "type": "boolean",
+                "default": False,
+                "description": "Bake each material slot into its own texture set with zero cross-slot UV overwrite.",
+            },
+            "auto_cage": {
+                "type": "boolean",
+                "default": False,
+                "description": "Auto-generate a self-intersection-clamped bake cage for this bake and clean it up afterward.",
+            },
+            "per_material_extrusion": {
+                "type": "object",
+                "additionalProperties": {"type": "number", "minimum": 0},
+                "description": "Optional per-material-slot cage extrusion distances keyed by material name or slot index.",
+            },
+            "clamp_self_intersections": {
+                "type": "boolean",
+                "default": True,
+                "description": "Clamp auto-generated cage vertices to eliminate opposing-surface self-intersections.",
+            },
+            "source_map": {
+                "type": "object",
+                "additionalProperties": {"type": "array", "items": {"type": "string"}},
+                "description": "Optional per-material-slot source object filter keyed by material name or slot index.",
+            },
+            "check_coverage": {
+                "type": "boolean",
+                "default": False,
+                "description": "Compute BVH ray coverage and baked normal UV texel fill diagnostics.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["target", "output_dir"],
@@ -384,6 +419,11 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "auto_uv": {"type": "boolean", "default": True, "description": "Smart-project UVs when the mesh has no UV map."},
             "pack_into_blend": {"type": "boolean", "default": False, "description": "Pack baked images into the current Blinder session."},
             "margin": {"type": "integer", "minimum": 0, "maximum": 64, "default": 8},
+            "per_material": {
+                "type": "boolean",
+                "default": False,
+                "description": "Bake each material slot into its own portable PBR material and preserve slot assignments.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["action"],
@@ -2596,6 +2636,7 @@ class BlinderMcpServer:
                             "auto_uv",
                             "pack_into_blend",
                             "margin",
+                            "per_material",
                             "timeout_s",
                         )
                         if key in args
@@ -2613,6 +2654,7 @@ class BlinderMcpServer:
                             "pack_orm",
                             "assign",
                             "auto_uv",
+                            "per_material",
                             "timeout_s",
                         )
                         if key in args

@@ -1323,6 +1323,13 @@ class BlinderWorker:
             "pack",
             "device",
             "prefix",
+            "material_slots",
+            "per_material",
+            "auto_cage",
+            "per_material_extrusion",
+            "clamp_self_intersections",
+            "source_map",
+            "check_coverage",
         }
         unknown = set(params.keys()) - allowed - {"target", "output_dir", "timeout_s"}
         if unknown:
@@ -1373,7 +1380,7 @@ class BlinderWorker:
             maps = kwargs["maps"]
             if not isinstance(maps, list) or not maps or any(not isinstance(item, str) or not item for item in maps):
                 raise RpcError(ERR_INVALID_PARAMS, "'maps' must be a non-empty list of map names")
-        for flag in ("pack_orm", "assign", "auto_uv", "pack_into_blend"):
+        for flag in ("pack_orm", "assign", "auto_uv", "pack_into_blend", "per_material"):
             if flag in kwargs and not isinstance(kwargs[flag], bool):
                 raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
         return kwargs
@@ -1399,6 +1406,7 @@ class BlinderWorker:
                 "auto_uv",
                 "pack_into_blend",
                 "margin",
+                "per_material",
             },
         )
         if "material_name" in kwargs and not isinstance(kwargs["material_name"], str):
@@ -1427,7 +1435,7 @@ class BlinderWorker:
             raise RpcError(ERR_INVALID_PARAMS, "'output_dir' must be a non-empty string")
         kwargs = self._texture_common_kwargs(
             {key: value for key, value in params.items() if key != "output_dir"},
-            {"targets", "resolution", "samples", "maps", "pack_orm", "assign", "auto_uv"},
+            {"targets", "resolution", "samples", "maps", "pack_orm", "assign", "auto_uv", "per_material"},
         )
         if "targets" in kwargs and (
             not isinstance(kwargs["targets"], list) or any(not isinstance(item, str) or not item for item in kwargs["targets"])
