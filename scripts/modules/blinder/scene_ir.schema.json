@@ -164,6 +164,11 @@
         "transmission": {"type": "number"},
         "normal_convention": {"enum": ["OPENGL", "DIRECTX", "opengl", "directx"]},
         "uv_transform": {"type": "object"},
+        "uv_transforms": {
+          "type": "object",
+          "description": "Per-UV-layer or per-image-slot UV transforms ({location, rotation, scale}). Unspecified slots fall back to uv_transform.",
+          "additionalProperties": {"type": "object"}
+        },
         "uv_bindings": {
           "type": "object",
           "description": "Map PBR image fields to named mesh UV layers. Unspecified images use the default render set. Packed channels must agree.",
