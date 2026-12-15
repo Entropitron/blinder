@@ -1140,8 +1140,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "material_slots, face_indices, and island_ids; omitted scope still edits the whole mesh. "
         "texel_density scales each UV island so texture_size * sqrt(uv_area / world_area) matches density. "
         "repack_local packs only that scope into [0, 1] and leaves other materials and UV layers in place. "
-        "repair_overlaps splits unintentional overlaps (exact stacks stay when allow_exact_uv_stacks is true) "
-        "and returns before_overlaps, after_overlaps, repaired_materials, and repaired_faces. "
+        "repair_overlaps splits unintentional overlaps, including a chart that overlaps itself, "
+        "and repacks until those overlaps are gone. Exact stacks stay when allow_exact_uv_stacks is true. "
+        "It returns before_overlaps, after_overlaps, repaired_materials, and repaired_faces. "
+        "smart_project and pack keep the requested margin on small island sets. On a dense island set, "
+        "adaptive_margin (the default) caps that margin so gutters cannot collapse the charts, and the "
+        "result includes margin_report with the effective margin. "
         "set_material_density applies material_densities per slot, with optional relative weights and repack. "
         "lightmap unwraps charts into a second layer (default Lightmap), packs every name in `names` with uv.pack_islands, "
         "and restores each mesh's editing and render UV selections. "
@@ -1177,6 +1181,24 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "angle_limit_deg": {"type": "number", "default": 66},
             "island_margin": {"type": "number", "minimum": 0, "default": 0.02},
             "margin": {"type": "number", "minimum": 0},
+            "adaptive_margin": {
+                "type": "boolean",
+                "default": True,
+                "description": "Cap island_margin or margin when the island count would make SCALED padding collapse charts. smart_project, pack, repack_local, and repair_overlaps.",
+            },
+            "margin_budget": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 1,
+                "default": 0.25,
+                "description": "Largest fraction of each UV axis that adaptive gutters may occupy.",
+            },
+            "max_unwrap_faces": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 4096,
+                "description": "repair_overlaps skips the local unwrap when more offending faces than this need repair.",
+            },
             "method": {"type": "string", "enum": ["ANGLE_BASED", "CONFORMAL"], "default": "ANGLE_BASED"},
             "cube_size": {"type": "number", "exclusiveMinimum": 0},
             "iterations": {"type": "integer", "minimum": 1, "default": 16},
@@ -2578,6 +2600,9 @@ class BlinderMcpServer:
                     "angle_limit_deg",
                     "island_margin",
                     "margin",
+                    "adaptive_margin",
+                    "margin_budget",
+                    "max_unwrap_faces",
                     "method",
                     "cube_size",
                     "iterations",

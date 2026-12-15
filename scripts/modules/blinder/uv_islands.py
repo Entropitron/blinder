@@ -145,46 +145,111 @@ def _triangles_overlap(tri_a, tri_b) -> bool:
     return True
 
 
-def _uv_tree(items):
-    """Median-split bounds tree. Memory is proportional to triangles, not pairs or UV extent."""
-    xmin = min(t[0] for t in items)
-    ymin = min(t[1] for t in items)
-    xmax = max(t[2] for t in items)
-    ymax = max(t[3] for t in items)
-    if len(items) <= 8:
-        return xmin, ymin, xmax, ymax, items, ()
-    axis = 0 if xmax - xmin >= ymax - ymin else 1
-    items.sort(key=lambda t: t[axis] + t[axis + 2])
-    mid = len(items) // 2
-    return xmin, ymin, xmax, ymax, (), (_uv_tree(items[:mid]), _uv_tree(items[mid:]))
+def _bbox_hits(a, b) -> bool:
+    return a[0] < b[2] and a[1] < b[3] and a[2] > b[0] and a[3] > b[1]
+
+
+def _candidate_triangle_pairs(tris: list[tuple]) -> list[tuple[int, int]]:
+    """Uniform-grid broadphase. Every positive-area overlap shares a cell.
+
+    Triangles that would cover a large fraction of the grid are compared
+    directly so a single chart-sized triangle cannot allocate a cell per pixel.
+    """
+    n = len(tris)
+    pairs: list[tuple[int, int]] = []
+    if n < 2:
+        return pairs
+    minx = min(item[0] for item in tris)
+    miny = min(item[1] for item in tris)
+    maxx = max(item[2] for item in tris)
+    maxy = max(item[3] for item in tris)
+    span = max(maxx - minx, maxy - miny, 1e-12)
+    cells = max(1, min(256, int(math.sqrt(n))))
+    inv = cells / span
+    buckets: dict[tuple[int, int], list[int]] = {}
+    large: list[int] = []
+    for index, item in enumerate(tris):
+        x0, y0, x1, y1 = item[0], item[1], item[2], item[3]
+        ix0 = int(math.floor((x0 - minx) * inv))
+        iy0 = int(math.floor((y0 - miny) * inv))
+        ix1 = int(math.floor((x1 - minx) * inv - 1e-12))
+        iy1 = int(math.floor((y1 - miny) * inv - 1e-12))
+        if ix1 < ix0:
+            ix1 = ix0
+        if iy1 < iy0:
+            iy1 = iy0
+        if ix0 < 0:
+            ix0 = 0
+        if iy0 < 0:
+            iy0 = 0
+        if ix1 >= cells:
+            ix1 = cells - 1
+        if iy1 >= cells:
+            iy1 = cells - 1
+        if (ix1 - ix0 + 1) * (iy1 - iy0 + 1) > 48:
+            large.append(index)
+            continue
+        for ix in range(ix0, ix1 + 1):
+            for iy in range(iy0, iy1 + 1):
+                bucket = buckets.get((ix, iy))
+                if bucket is None:
+                    buckets[(ix, iy)] = [index]
+                else:
+                    bucket.append(index)
+    seen: set[tuple[int, int]] = set()
+
+    def _emit(left: int, right: int) -> None:
+        lo, hi = (left, right) if left < right else (right, left)
+        if lo == hi or (lo, hi) in seen:
+            return
+        if not _bbox_hits(tris[lo], tris[hi]):
+            return
+        seen.add((lo, hi))
+        pairs.append((lo, hi))
+
+    for bucket in buckets.values():
+        count = len(bucket)
+        for left in range(count):
+            ia = bucket[left]
+            for right in range(left + 1, count):
+                _emit(ia, bucket[right])
+    for ia in large:
+        for ib in range(n):
+            if ia != ib:
+                _emit(ia, ib)
+    return pairs
+
+
+def _triangle_records(coords_list: list[tuple[int, list[tuple[float, float]]]]) -> list[tuple]:
+    tris = []
+    for owner, coords in coords_list:
+        for tri in _fan_triangles(coords):
+            if _tri_area(tri) <= _EPS:
+                continue
+            xs, ys = zip(*tri)
+            tris.append((min(xs), min(ys), max(xs), max(ys), owner, tri))
+    return tris
 
 
 def overlapping_uv_faces(faces: list[list[tuple[float, float]]]) -> int:
     """Count faces whose UV triangles intersect another face with positive area."""
-    tris = []
-    for face_index, coords in enumerate(faces):
-        for tri in _fan_triangles(coords):
-            if _tri_area(tri) > _EPS:
-                xs, ys = zip(*tri)
-                tris.append((min(xs), min(ys), max(xs), max(ys), face_index, tri))
-    if not tris:
+    tris = _triangle_records(list(enumerate(faces)))
+    if len(tris) < 2:
         return 0
-    root = _uv_tree(tris)
     overlapping: set[int] = set()
-    for x0, y0, x1, y1, face, tri in tris:
-        if face in overlapping:
+    decided: set[tuple[int, int]] = set()
+    for left, right in _candidate_triangle_pairs(tris):
+        face_a = tris[left][4]
+        face_b = tris[right][4]
+        if face_a == face_b:
             continue
-        stack = [root]
-        while stack:
-            left, bottom, right, top, bucket, children = stack.pop()
-            if left >= x1 or bottom >= y1 or right <= x0 or top <= y0:
-                continue
-            stack.extend(children)
-            for a, b, c, d, other, candidate in bucket:
-                if other != face and a < x1 and b < y1 and c > x0 and d > y0 and _triangles_overlap(tri, candidate):
-                    overlapping.update((face, other))
-                    stack.clear()
-                    break
+        key = (face_a, face_b) if face_a < face_b else (face_b, face_a)
+        if key in decided:
+            continue
+        if _triangles_overlap(tris[left][5], tris[right][5]):
+            decided.add(key)
+            overlapping.add(face_a)
+            overlapping.add(face_b)
     return len(overlapping)
 
 
@@ -506,27 +571,19 @@ def _rep_overlap_pairs(reps: list[dict[str, Any]]) -> set[tuple[int, int]]:
         for tri in rep["tris"]:
             xs, ys = zip(*tri)
             tris.append((min(xs), min(ys), max(xs), max(ys), rep_index, tri))
-    if not tris:
+    if len(tris) < 2:
         return set()
-    root = _uv_tree(tris)
     pairs: set[tuple[int, int]] = set()
-    seen_rep: set[tuple[int, int]] = set()
-    for x0, y0, x1, y1, rep_index, tri in tris:
-        stack = [root]
-        while stack:
-            left, bottom, right, top, bucket, children = stack.pop()
-            if left >= x1 or bottom >= y1 or right <= x0 or top <= y0:
-                continue
-            stack.extend(children)
-            for a, b, c, d, other, candidate in bucket:
-                if other == rep_index or not (a < x1 and b < y1 and c > x0 and d > y0):
-                    continue
-                key = (rep_index, other) if rep_index < other else (other, rep_index)
-                if key in seen_rep:
-                    continue
-                if _triangles_overlap(tri, candidate):
-                    seen_rep.add(key)
-                    pairs.add(key)
+    for left, right in _candidate_triangle_pairs(tris):
+        rep_a = tris[left][4]
+        rep_b = tris[right][4]
+        if rep_a == rep_b:
+            continue
+        key = (rep_a, rep_b) if rep_a < rep_b else (rep_b, rep_a)
+        if key in pairs:
+            continue
+        if _triangles_overlap(tris[left][5], tris[right][5]):
+            pairs.add(key)
     return pairs
 
 
@@ -586,6 +643,111 @@ def _material_key(index: int, names: list[str | None] | None, used: set[str]) ->
     return key, name
 
 
+def _collect_overlap_reps(bm: bmesh.types.BMesh, layer, tolerance: float, face_indices: set[int] | None = None):
+    """Face records plus one representative triangle set per exact UV signature."""
+    bm.faces.ensure_lookup_table()
+    allowed = None if face_indices is None else set(face_indices)
+    records: list[dict[str, Any]] = []
+    by_mat: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for face in bm.faces:
+        if allowed is not None and face.index not in allowed:
+            continue
+        coords = [_loop_uv(loop, layer) for loop in face.loops]
+        area = abs(_signed_polygon_area(coords))
+        rec = {
+            "index": int(face.index),
+            "material": int(face.material_index),
+            "coords": coords,
+            "area": area,
+            "world": float(face.calc_area()),
+        }
+        if area > _EPS:
+            rec["sig"] = _quantize_signature(coords, tolerance)
+            rec["mirrors"] = _mirror_signatures(coords, tolerance)
+            rec["tris"] = [tri for tri in _fan_triangles(coords) if _tri_area(tri) > _EPS]
+        records.append(rec)
+        by_mat[rec["material"]].append(rec)
+
+    reps: list[dict[str, Any]] = []
+    for mat_index, group in by_mat.items():
+        grouped: dict[tuple, list[dict[str, Any]]] = defaultdict(list)
+        for rec in group:
+            if rec["area"] <= _EPS or not rec.get("tris"):
+                continue
+            grouped[rec["sig"]].append(rec)
+        for sig, members in grouped.items():
+            reps.append(
+                {
+                    "material": mat_index,
+                    "sig": sig,
+                    "mirrors": members[0]["mirrors"],
+                    "members": [member["index"] for member in members],
+                    "tris": members[0]["tris"],
+                }
+            )
+    return records, by_mat, reps
+
+
+def overlap_conflicts(
+    bm: bmesh.types.BMesh,
+    layer,
+    face_indices: set[int] | None = None,
+    *,
+    stack_tolerance: float = 1e-4,
+    allow_exact_uv_stacks: bool = True,
+    stacked_materials=None,
+    material_names: list[str | None] | None = None,
+    cross_material: bool = False,
+) -> tuple[dict[int, set[int]], dict[int, int]]:
+    """Faces that cannot share a packed island, plus cliques of exact copies.
+
+    The clique map sends a face index to an id that may appear at most once
+    in an island when exact stacks are not allowed. Pairwise links would be
+    quadratic for a large stack of identical charts.
+    """
+    tolerance = float(stack_tolerance)
+    _records, by_mat, reps = _collect_overlap_reps(bm, layer, tolerance, face_indices)
+    conflicts: dict[int, set[int]] = defaultdict(set)
+    names: dict[int, str | None] = {}
+    for mat_index in by_mat:
+        name = None
+        if material_names and 0 <= mat_index < len(material_names) and material_names[mat_index]:
+            name = str(material_names[mat_index])
+        names[mat_index] = name
+    for left, right in _rep_overlap_pairs(reps):
+        a = reps[left]
+        b = reps[right]
+        same = a["material"] == b["material"]
+        if same:
+            if _is_stack_pair(a["sig"], a["mirrors"], b["sig"], b["mirrors"]) and _stacks_allowed(
+                a["material"],
+                names.get(a["material"]),
+                allow_exact_uv_stacks=allow_exact_uv_stacks,
+                stacked_materials=stacked_materials,
+            ):
+                continue
+        elif not cross_material:
+            continue
+        for face_a in a["members"]:
+            bucket = conflicts[face_a]
+            for face_b in b["members"]:
+                if face_a != face_b:
+                    bucket.add(face_b)
+                    conflicts[face_b].add(face_a)
+    exclusive: dict[int, int] = {}
+    if not allow_exact_uv_stacks:
+        for rep_index, rep in enumerate(reps):
+            if not _stacks_allowed(
+                rep["material"],
+                names.get(rep["material"]),
+                allow_exact_uv_stacks=False,
+                stacked_materials=stacked_materials,
+            ) and len(rep["members"]) > 1:
+                for face_index in rep["members"]:
+                    exclusive[face_index] = rep_index
+    return conflicts, exclusive
+
+
 def uv_quality(
     bm: bmesh.types.BMesh,
     layer,
@@ -624,43 +786,7 @@ def uv_quality(
     if offending_limit is not None and (isinstance(offending_limit, bool) or not isinstance(offending_limit, int) or offending_limit < 0):
         raise ValueError("offending_limit must be a non-negative integer or None")
 
-    bm.faces.ensure_lookup_table()
-    records: list[dict[str, Any]] = []
-    by_mat: dict[int, list[dict[str, Any]]] = defaultdict(list)
-    for face in bm.faces:
-        coords = [_loop_uv(loop, layer) for loop in face.loops]
-        area = abs(_signed_polygon_area(coords))
-        rec = {
-            "index": int(face.index),
-            "material": int(face.material_index),
-            "coords": coords,
-            "area": area,
-            "world": float(face.calc_area()),
-        }
-        if area > _EPS:
-            rec["sig"] = _quantize_signature(coords, tolerance)
-            rec["mirrors"] = _mirror_signatures(coords, tolerance)
-            rec["tris"] = [tri for tri in _fan_triangles(coords) if _tri_area(tri) > _EPS]
-        records.append(rec)
-        by_mat[rec["material"]].append(rec)
-
-    reps: list[dict[str, Any]] = []
-    for mat_index, group in by_mat.items():
-        grouped: dict[tuple, list[dict[str, Any]]] = defaultdict(list)
-        for rec in group:
-            if rec["area"] <= _EPS or not rec.get("tris"):
-                continue
-            grouped[rec["sig"]].append(rec)
-        for sig, members in grouped.items():
-            reps.append(
-                {
-                    "material": mat_index,
-                    "sig": sig,
-                    "mirrors": members[0]["mirrors"],
-                    "members": [member["index"] for member in members],
-                    "tris": members[0]["tris"],
-                }
-            )
+    records, by_mat, reps = _collect_overlap_reps(bm, layer, tolerance)
 
     unintentional: dict[int, set[int]] = defaultdict(set)
     cross_faces: dict[int, set[int]] = defaultdict(set)
@@ -892,32 +1018,144 @@ def _cluster_stack_islands(islands, layer, tolerance: float, keep_stacks: bool) 
     return list(groups.values())
 
 
-def _shelf_pack(sizes: list[tuple[float, float]], margin: float) -> tuple[list[tuple[float, float]], float]:
-    gap = max(0.0, float(margin))
+# Blender's SCALED pack margin is `margin * sum(sqrt(island area)) * 0.1`.
+# For similar islands the gutter/island-side ratio is `margin * island_count * 0.1`,
+# and that ratio consumes `r / (1 + r)` of each axis. Above a few hundred islands
+# the historical 0.02 default makes gutters larger than the charts.
+_SCALED_MARGIN_FACTOR = 0.1
+
+
+def capped_scaled_margin(requested: float, island_count: int, budget: float = 0.25) -> float:
+    """Largest SCALED pack margin that keeps gutters within `budget` of each UV axis."""
+    requested = float(requested)
+    count = max(int(island_count), 1)
+    if requested <= 0.0 or count <= 1:
+        return max(0.0, requested)
+    relative_cap = float(budget) / max(1e-6, 1.0 - float(budget))
+    cap = relative_cap / (_SCALED_MARGIN_FACTOR * count)
+    return min(requested, cap)
+
+
+def capped_shelf_margin(requested: float, island_count: int, budget: float = 0.25) -> float:
+    """Shelf-pack gap in final UV units. About sqrt(N) gaps lie along each axis."""
+    requested = float(requested)
+    count = max(int(island_count), 1)
+    if requested <= 0.0 or count <= 1:
+        return max(0.0, requested)
+    return min(requested, float(budget) / math.sqrt(count))
+
+
+def _shelf_layout(sizes: list[tuple[float, float]], gap: float, scale: float) -> dict[int, tuple[float, float]] | None:
     order = sorted(range(len(sizes)), key=lambda index: sizes[index][1], reverse=True)
     x = gap
     y = gap
     row_h = 0.0
-    right = gap
     placed: dict[int, tuple[float, float]] = {}
+    limit = 1.0 + 1e-9
     for index in order:
-        width, height = sizes[index]
-        if x > gap and x + width + gap > 1.0:
+        width = sizes[index][0] * scale
+        height = sizes[index][1] * scale
+        if x > gap + 1e-12 and x + width + gap > limit:
             y += row_h + gap
             x = gap
             row_h = 0.0
+        if x + width + gap > limit or y + height + gap > limit:
+            return None
         placed[index] = (x, y)
         x += width + gap
         row_h = max(row_h, height)
-        right = max(right, x)
-    total_w = max(right, gap)
-    total_h = y + row_h + gap
-    fit = 1.0
-    if total_w > 1.0:
-        fit = min(fit, 1.0 / total_w)
-    if total_h > 1.0:
-        fit = min(fit, 1.0 / total_h)
-    return [placed[index] for index in range(len(sizes))], fit
+    return placed
+
+
+def _shelf_pack(sizes: list[tuple[float, float]], margin: float) -> tuple[list[tuple[float, float]], float, float]:
+    """Place rectangles in the unit square.
+
+    Returns final min-corners, the uniform scale applied to `sizes`, and the
+    gap actually used. The gap is in the same space as the placed corners, so
+    a dense island set cannot collapse to a hairline after a global fit.
+    """
+    if not sizes:
+        return [], 1.0, 0.0
+    gap = max(0.0, float(margin))
+    for _ in range(16):
+        if _shelf_layout(sizes, gap, 0.0) is not None:
+            break
+        gap *= 0.5
+    else:
+        gap = 0.0
+    limit = max(0.0, 1.0 - 2.0 * gap)
+    hi = limit
+    max_w = max(size[0] for size in sizes)
+    max_h = max(size[1] for size in sizes)
+    if max_w > 1e-12 and hi > 0.0:
+        hi = min(hi, limit / max_w)
+    if max_h > 1e-12 and hi > 0.0:
+        hi = min(hi, limit / max_h)
+    lo = 0.0
+    best_scale = 0.0
+    best = _shelf_layout(sizes, gap, 0.0)
+    for _ in range(28):
+        mid = 0.5 * (lo + hi)
+        placed = _shelf_layout(sizes, gap, mid)
+        if placed is None:
+            hi = mid
+        else:
+            lo = mid
+            best_scale = mid
+            best = placed
+    if best is None:
+        best = {index: (0.0, 0.0) for index in range(len(sizes))}
+        best_scale = 0.0
+    return [best[index] for index in range(len(sizes))], best_scale, gap
+
+
+def _partition_island(island, conflicts: dict[int, set[int]], exclusive: dict[int, int]) -> list[list]:
+    """Split one UV island so conflicting faces land in different groups."""
+    if len(island) <= 1:
+        return [list(island)]
+    bins: list[list] = []
+    bin_ids: list[set[int]] = []
+    bin_exclusive: list[set[int]] = []
+    for face in sorted(island, key=lambda item: item.index):
+        partners = conflicts.get(face.index)
+        exclusive_id = exclusive.get(face.index)
+        placed = False
+        for index, ids in enumerate(bin_ids):
+            if partners and not partners.isdisjoint(ids):
+                continue
+            if exclusive_id is not None and exclusive_id in bin_exclusive[index]:
+                continue
+            bins[index].append(face)
+            ids.add(face.index)
+            if exclusive_id is not None:
+                bin_exclusive[index].add(exclusive_id)
+            placed = True
+            break
+        if not placed:
+            bins.append([face])
+            bin_ids.append({face.index})
+            bin_exclusive.append({exclusive_id} if exclusive_id is not None else set())
+    return bins
+
+
+def _mark_group_seams(bm: bmesh.types.BMesh, groups: list[list]) -> None:
+    group_of: dict[int, int] = {}
+    for group_id, group in enumerate(groups):
+        for face in group:
+            group_of[face.index] = group_id
+    if not group_of:
+        return
+    for edge in bm.edges:
+        ids: list[int] = []
+        outside = False
+        for face in edge.link_faces:
+            group_id = group_of.get(face.index)
+            if group_id is None:
+                outside = True
+            elif group_id not in ids:
+                ids.append(group_id)
+        if len(ids) >= 2 or (ids and outside):
+            edge.seam = True
 
 
 def repack_faces(
@@ -928,24 +1166,36 @@ def repack_faces(
     margin: float = 0.01,
     keep_stacks: bool = False,
     stack_tolerance: float = 1e-4,
+    adaptive_margin: bool = True,
+    margin_budget: float = 0.25,
+    groups: list | None = None,
 ) -> dict[str, Any]:
     """Pack the UV islands touching `face_indices` into `[0, 1]` without moving anything else.
 
     `keep_stacks` gives coincident or mirrored islands the same destination so
     intentional stacks stay stacked. Other UV layers are not written.
+    `groups`, when set, are packed instead of the UV-edge islands. Adaptive
+    margin caps the gutter so a few thousand islands still fill the square.
     """
-    gap = float(margin)
-    if gap < 0.0 or gap > 1.0 or not math.isfinite(gap):
+    requested = float(margin)
+    if requested < 0.0 or requested > 1.0 or not math.isfinite(requested):
         raise ValueError(f"margin must be in [0, 1], got {margin!r}")
+    budget = float(margin_budget)
+    if budget <= 0.0 or budget >= 1.0 or not math.isfinite(budget):
+        raise ValueError(f"margin_budget must be in (0, 1), got {margin_budget!r}")
     tolerance = float(stack_tolerance)
     if tolerance <= 0.0 or not math.isfinite(tolerance):
         raise ValueError(f"stack_tolerance must be > 0, got {stack_tolerance!r}")
-    allowed = None if face_indices is None else set(face_indices)
-    islands = uv_islands(bm, layer, face_indices=allowed)
+    if groups is None:
+        allowed = None if face_indices is None else set(face_indices)
+        islands = uv_islands(bm, layer, face_indices=allowed)
+    else:
+        islands = groups
     packed_islands = []
     for island in islands:
         if _island_bbox(_island_points(island, layer)) is not None:
             packed_islands.append(island)
+    gap = capped_shelf_margin(requested, len(packed_islands), budget) if adaptive_margin else requested
     clusters = _cluster_stack_islands(packed_islands, layer, tolerance, keep_stacks)
     sizes = []
     boxes = []
@@ -957,7 +1207,10 @@ def repack_faces(
             continue
         sizes.append((max(box[2] - box[0], _EPS), max(box[3] - box[1], _EPS)))
         boxes.append(box)
-    origins, fit = _shelf_pack(sizes, gap) if clusters else ([], 1.0)
+    if clusters:
+        origins, scale, gap_used = _shelf_pack(sizes, gap)
+    else:
+        origins, scale, gap_used = [], 1.0, gap
     moved = 0
     for cluster, origin, box in zip(clusters, origins, boxes):
         if box is None:
@@ -971,10 +1224,50 @@ def repack_faces(
             for face in island:
                 for loop in face.loops:
                     u, v = _loop_uv(loop, layer)
-                    loop[layer].uv.x = fit * (dest_x + (u - min_u))
-                    loop[layer].uv.y = fit * (dest_y + (v - min_v))
+                    loop[layer].uv.x = dest_x + (u - min_u) * scale
+                    loop[layer].uv.y = dest_y + (v - min_v) * scale
                     moved += 1
-    return {"islands_packed": len(clusters), "loops_moved": moved, "faces_moved": sum(len(island) for island in packed_islands)}
+    return {
+        "islands_packed": len(clusters),
+        "loops_moved": moved,
+        "faces_moved": sum(len(island) for island in packed_islands),
+        "requested_margin": requested,
+        "effective_margin": gap_used,
+    }
+
+
+def repack_overlap_groups(
+    bm: bmesh.types.BMesh,
+    layer,
+    face_indices: set[int],
+    conflicts: dict[int, set[int]],
+    exclusive: dict[int, int],
+    *,
+    margin: float,
+    keep_stacks: bool,
+    stack_tolerance: float,
+    adaptive_margin: bool,
+    margin_budget: float,
+    split_seams: bool,
+) -> dict[str, Any]:
+    """Split self-overlapping islands, then pack those pieces into `[0, 1]`."""
+    islands = uv_islands(bm, layer, face_indices=set(face_indices))
+    groups: list[list] = []
+    for island in islands:
+        groups.extend(_partition_island(island, conflicts, exclusive))
+    if split_seams:
+        _mark_group_seams(bm, groups)
+    return repack_faces(
+        bm,
+        layer,
+        face_indices,
+        margin=margin,
+        keep_stacks=keep_stacks,
+        stack_tolerance=stack_tolerance,
+        adaptive_margin=adaptive_margin,
+        margin_budget=margin_budget,
+        groups=groups,
+    )
 
 
 def flip_negative_islands(bm: bmesh.types.BMesh, layer) -> int:
