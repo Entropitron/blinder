@@ -187,11 +187,12 @@ def main():
             blocked = root / "blocked.glb"
             failed, blocked_payload = invoke(client, "blinder_export_asset", {
                 "filepath": str(blocked),
-                "profile": "gltf_game",
+                "profile": "gltf_glb",
                 "targets": ["Panel"],
                 "qa_strict": True,
                 "auto_uv": False,
                 "triangulate_ngons": False,
+                "options": {"export_tangents": True},
             })
             require(failed is True, blocked_payload)
             require(blocked_payload.get("code") == -32005, blocked_payload)
@@ -202,6 +203,25 @@ def main():
                 "code": blocked_payload["code"],
                 "finding": next(item for item in blocked_payload["data"]["qa"]["findings"] if item["code"] == "tangent_ngons"),
             }))
+
+            # gltf_game already exports tangents. Publish forwards that operator dict.
+            # N-gon caps stay a warning so game_realtime scenes still publish.
+            profiled = root / "game_profile.glb"
+            failed, profiled_payload = invoke(client, "blinder_export_asset", {
+                "filepath": str(profiled),
+                "profile": "gltf_game",
+                "targets": ["Panel"],
+                "qa_strict": True,
+                "auto_uv": False,
+                "triangulate_ngons": False,
+                "options": {"export_tangents": True},
+            })
+            require(failed is False, profiled_payload)
+            require(profiled.is_file() and profiled.stat().st_size > 0, profiled_payload)
+            assert_tangent_preflight(profiled_payload, strict=False)
+            require(profiled_payload.get("qa", {}).get("passed") is True, profiled_payload.get("qa"))
+            require(python(client, COUNTS)["ngons"] == 1, "profile warning triangulated the mesh")
+            print("PREFLIGHT_PROFILE " + json.dumps({"warnings": profiled_payload["warnings"]}))
 
             warned = root / "warned.glb"
             failed, warned_payload = invoke(client, "blinder_export_asset", {

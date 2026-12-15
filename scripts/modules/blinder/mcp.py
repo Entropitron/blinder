@@ -530,9 +530,11 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "default": False,
                 "description": (
                     "When glTF tangents are exported, split only n-gon faces (>4 vertices) so "
-                    "mesh.calc_tangents() can write TANGENT. Default false. If false, those meshes "
-                    "fail qa_strict and otherwise warn, naming each object and its n-gon count. "
-                    "Also accepted inside options."
+                    "mesh.calc_tangents() can write TANGENT. Default false. If false, an explicit "
+                    "export_tangents=True on a profile that does not already export tangents fails "
+                    "qa_strict. gltf_game already exports tangents; n-gon caps there are a warning "
+                    "so existing scenes still publish, and the exporter omits TANGENT on those "
+                    "primitives. Names each object and its n-gon count. Also accepted inside options."
                 ),
             },
             "qa_options": {"type": "object"},

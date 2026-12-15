@@ -898,6 +898,23 @@ def _gltf_tangents_requested(cfg: dict[str, Any], op_kwargs: dict[str, Any]) -> 
     return _operator_flag(op_kwargs, "export_tangents", False) and _operator_flag(op_kwargs, "export_normals", True)
 
 
+def _caller_enabled_tangents(cfg: dict[str, Any], options: dict[str, Any] | None) -> bool:
+    """True when this call turns tangents on and the profile left them off.
+
+    ``gltf_game`` already sets ``export_tangents``. ``blinder_publish_asset`` forwards
+    that full operator dict, so a copied ``True`` is the profile, not a new request.
+    N-gon caps on those scenes stay a warning: ``game_realtime`` already allows them,
+    and the glTF exporter omits ``TANGENT`` when ``mesh.calc_tangents()`` cannot run.
+    Setting ``export_tangents=True`` on a profile that leaves tangents off, such as
+    ``gltf_glb``, is explicit. ``qa_strict`` then fails before the file is written.
+    """
+    if not options or "export_tangents" not in options:
+        return False
+    if bool(cfg.get("options", {}).get("export_tangents", False)):
+        return False
+    return bool(options["export_tangents"])
+
+
 def _count_ngons(mesh: Any) -> int:
     polygons = getattr(mesh, "polygons", None)
     if not polygons:
@@ -1170,8 +1187,10 @@ def export_asset(
     without writing the export file if validation fails.
 
     `triangulate_ngons` (also accepted inside `options`, which wins when both are set) splits n-gon
-    faces before glTF tangent export. The default is false. With tangents requested and n-gons left
-    in place, `qa_strict` fails before the file is written; otherwise the result carries a preflight warning.
+    faces before glTF tangent export. The default is false. An explicit `export_tangents=True` on a
+    profile that does not already export tangents fails `qa_strict` when n-gons remain. `gltf_game`
+    already exports tangents, and publish forwards that profile, so those n-gon caps are a warning
+    and the file is still written. The exporter omits `TANGENT` on the primitives it cannot calculate.
     """
     import blinder
     if not isinstance(triangulate_ngons, bool):
@@ -1263,7 +1282,9 @@ def export_asset(
                 triangulated_ngons, temporary_modifiers = _triangulate_tangent_ngons(offenders)
                 api.sync()
             elif offenders:
-                severity = "error" if qa_strict else "warning"
+                # Profile tangents (gltf_game, including the dict publish forwards) warn.
+                # Only a caller who turns tangents on fails qa_strict.
+                severity = "error" if qa_strict and _caller_enabled_tangents(cfg, options) else "warning"
                 tangent_findings = [_tangent_ngon_finding(item, severity) for item in offenders]
 
         qa_report: dict[str, Any] | None = None
