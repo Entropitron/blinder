@@ -26,6 +26,20 @@ def file_sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def artifact_identity(result):
+    """Cached artifact payload. absolute_path is the current cache location."""
+    artifacts = []
+    for item in result["artifacts"]:
+        artifacts.append({key: value for key, value in item.items() if key != "absolute_path"})
+    return {**result, "artifacts": artifacts}
+
+
+def assert_absolute(report):
+    for item in report["result"]["artifacts"]:
+        assert item["absolute_path"] == str(Path(report["directory"]) / item["path"]), report
+        assert Path(item["absolute_path"]).is_file()
+
+
 def run(binary, root, *, installed=False):
     kit = (Path(binary).resolve().parent / "agent-kit" if installed
            else HERE.parents[1] / "scripts/blinder_agent_kit")
@@ -266,7 +280,9 @@ def run(binary, root, *, installed=False):
         reopen()
         assert finish(job)["result"] == result["result"]
         recorded = finish(launch("recorded"))
-        assert recorded["result"] == result["result"] and recorded["job_id"] != job, recorded
+        assert artifact_identity(recorded["result"]) == artifact_identity(result["result"])
+        assert recorded["job_id"] != job
+        assert_absolute(recorded)
 
         moved = root / "cache-moved"
         shutil.move(root / "cache", moved)
@@ -281,12 +297,15 @@ def run(binary, root, *, installed=False):
         moved_finish = finish(job)
         moved_mesh = finish(mesh_job)
         moved_motion = finish(motion_job)
-        assert moved_finish["cached"] and moved_finish["result"] == result["result"]
+        assert moved_finish["cached"] and artifact_identity(moved_finish["result"]) == artifact_identity(result["result"])
+        assert_absolute(moved_finish)
         assert moved_mesh["cached"] and artifact_sha(moved_mesh) == (mesh_sha, mesh_bytes)
         assert moved_motion["cached"] and artifact_sha(moved_motion) == (motion_sha, motion_bytes)
         assert Path(moved_mesh["directory"]).resolve().is_relative_to(moved.resolve())
         moved_recorded = finish(launch("recorded"))
-        assert moved_recorded["result"] == result["result"] and moved_recorded["job_id"] != job
+        assert artifact_identity(moved_recorded["result"]) == artifact_identity(result["result"])
+        assert moved_recorded["job_id"] != job
+        assert_absolute(moved_recorded)
 
         config["cache_dir"] = str(root / "cache-clean")
         save_registry()
