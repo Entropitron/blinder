@@ -35,7 +35,8 @@ def verify(archive):
             raise ValueError("Missing installed executable or agent kit")
         checks = (
             "usd_stack_test.py:--require-full", "stage_validation_test.py:--require-registry",
-            "providers_test.py:--installed", "handoff_test.py", "drafting_lamp_test.py:--installed",
+            "providers_test.py:--installed", "ssl_cert_provider_test.py",
+            "handoff_test.py", "drafting_lamp_test.py:--installed",
             "courier_test.py:--installed", "sable_mobile_test.py:--installed",
             "quadruped_test.py:--installed", "sonde_test.py:--installed",
             "gltf_core_test.py", "gltf_animation_test.py", "gltf_cubic_import_test.py",

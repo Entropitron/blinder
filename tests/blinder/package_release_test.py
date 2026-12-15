@@ -307,6 +307,9 @@ def main() -> int:
         (cache / "os.pyc").write_bytes(b"pyc")
         (site / "numpy").mkdir()
         (site / "numpy" / "__init__.py").write_text("numpy = True\n", encoding="utf-8")
+        (site / "certifi").mkdir()
+        (site / "certifi" / "cacert.pem").write_text("-----BEGIN CERTIFICATE-----\n", encoding="utf-8")
+        (site / "certifi-2024.2.2.dist-info").mkdir()
         (site / "Cython").mkdir()
         (site / "Cython" / "x.py").write_bytes(b"cy")
         (site / "pip-1.dist-info").mkdir()
@@ -321,6 +324,8 @@ def main() -> int:
         removed = pkg.prune_unused_python(bundle / "resources" / "python")
         assert removed > 0
         assert (site / "numpy" / "__init__.py").is_file()
+        assert (site / "certifi" / "cacert.pem").is_file()
+        assert (site / "certifi-2024.2.2.dist-info").is_dir()
         assert (site / "pxr" / "Usd" / "__init__.py").is_file()
         assert not (stdlib / "ensurepip").exists()
         assert not cache.exists()

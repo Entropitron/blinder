@@ -88,6 +88,20 @@ def _read_provenance(root):
 
 
 _STDERR_TAIL_BYTES = 4096
+_SSL_FILE_ENV = ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE")
+
+
+def _provider_env():
+    """Drop CA env vars that point at missing files so HTTPS downloads still work."""
+    env = os.environ.copy()
+    for key in _SSL_FILE_ENV:
+        path = env.get(key)
+        if path and not Path(path).is_file():
+            del env[key]
+    path = env.get("SSL_CERT_DIR")
+    if path and not Path(path).is_dir():
+        del env["SSL_CERT_DIR"]
+    return env
 
 
 def _read_provider_error(root):
@@ -261,7 +275,8 @@ class ProviderPool:
             deadline = time.monotonic() + float(spec.get("timeout_s", 600))
             stderr_tail = bytearray()
             with subprocess.Popen(spec["command"], cwd=root, stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) as process:
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                  env=_provider_env()) as process:
                 reader = threading.Thread(
                     target=_consume_stderr, args=(process.stderr, stderr_tail), daemon=True)
                 reader.start()
