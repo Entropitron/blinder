@@ -1,17 +1,23 @@
-<!--
-SPDX-FileCopyrightText: 2026 Blinder Contributors
-SPDX-License-Identifier: GPL-3.0-or-later
--->
-
 # blinder_sculpt implementation plan
 
-Status: unit 1 (`blinder_sculpt_measure`) is the PR this document ships with. Later units are still a plan. **[v2.2]** Mike: "Go, start PR 1." Author: Blinder Contributors, 2026-12-15. Spec: doc/blinder/sculpt/spec.md (v2.2). Grounded on main 0f31bea0; paths below are from that tree.
+**[v2.2]** Mike: "Go, start PR 1." Author: Blinder Contributors, 2026-12-15. Spec: doc/blinder/sculpt/spec.md (v2.2). Grounded on main 0f31bea0; paths below are from that tree.
+
+**Status in this tree:** unit 1 shipped in #246. The registered method string is `sculpt.measure` (exactly one dot). Units S2–S19 continue with the tools plan: one PR per unit from current main, merged when Linux x64 `blinder_agent_full` is green. Do not tag v1.5.0 until a later go.
+
+## Changelog [v2.3] (tools plan decision 6, approved by Mike 2026-12-15)
+
+Previous version: `blinder_sculpt_plan.v2.2-pre-tools.md`. Changes tagged **[v2.3]**. T1, T2, T3 and T7 are units of doc/blinder/tools/plan.md.
+
+- **Unit 2:** ships without `remove_floaters`. It is added after tools unit T7 as a call into the shared `meshtools` kernel from T3 (one owner).
+- **Unit 17:** heatmap and mask renders use T1's `attribute` render mode instead of their own colour-attribute path. T1 comes first.
+- **Units 9 and 10:** wait on tools unit T2 (GPU lease in ProviderPool).
+
 
 ## Changelog [v2.2]
 
 - Scope: v1 ships all 9 tools (Mike). Previous plan covered 3 tools early and left others as breadth. Every tool now has at least one unit (see "Tool coverage").
 - Units 1-5 kept as the first slice (lean Direct3D mesh fix on CPU); the 9-tool scope did not force a change there. Unit 1 is rewritten to be self-contained for the coding agent.
-- GPU (Mike): torch helper outside Blinder, separate process via the provider protocol like Direct3D, not bundled, own venv under /opt (e.g. /opt/blinder-sculpt-accel), configured like /etc/blinder/direct3d.json, independent of the Direct3D venv. The old "reuse Direct3D's venv" idea is removed.
+- GPU (Mike): torch helper outside Blinder, separate process via the provider protocol like Direct3D, not bundled, own venv under /opt (e.g. /opt/blinder-sculpt-accel), configured like /etc/blinder/direct3d.json, independent of the old SteamBox Direct3D venv. The old "reuse Direct3D's venv" idea is removed.
 - Layer export baked by default, shape keys optional; part regions are vertex groups, no parts tool; GPU proof by manual runs on SteamBox.
 - Removed the "v1 = 3 tools" recommendation and the decisions list; replaced with decisions made and open questions.
 
@@ -29,7 +35,7 @@ This unit is self-contained. Implement exactly this; do not add other sculpt too
 
 **Repo and rules**
 - Repo https://github.com/Entropitron/blinder, branch off main. New code GPL-3.0-or-later; put the SPDX header on new files (`# SPDX-FileCopyrightText: 2026 Blinder Contributors` / `# SPDX-License-Identifier: GPL-3.0-or-later`).
-- Mike authorized PR 1 on 2026-12-15 ("Go, start PR 1"). This document is committed with that PR.
+- Unit 1 shipped in #246. Later units are one PR each from current main, merged when Linux x64 `blinder_agent_full` is green. Do not tag v1.5.0 until a later go.
 - No new dependencies: only numpy, which the package already bundles. No torch, scipy or warp.
 - Do not change any existing tool's behaviour.
 
@@ -39,91 +45,69 @@ Add one new read-only MCP tool, `blinder_sculpt_measure`, plus the shared sculpt
 **Tool name:** `blinder_sculpt_measure`
 
 **Input JSON** (top level rejects unknown keys):
-
-```json
+`
 {
-  "object": "Torso",
-  "region_stats": [],
-  "measure": [],
-  "band_energy": [
-    {"region": {"all": true}, "cutoff_m": 0.10, "bands_m": [[0.01, 0.04], [0.04, 0.10]]}
+  "object": "Torso",                 // required: mesh object name
+  "region_stats": [Region, ...],     // optional: one stats entry per region
+  "measure": [MeasureDef, ...],      // optional
+  "band_energy": [                   // optional
+    {"region": Region, "cutoff_m": 0.10, "bands_m": [[0.01, 0.04], [0.04, 0.10]]}
   ],
-  "symmetry": "x",
-  "compare": {"with": "OtherObject"},
-  "list_fields": true
+  "symmetry": "x" | "y" | "z" | {"plane": {"point": [x,y,z], "normal": [x,y,z]}, "tolerance_m": 0.001},  // optional
+  "compare": {"with": "OtherObject"},// optional: vertex-wise diff, same vertex count and order required
+  "list_fields": true                // optional: list vertex groups and stored sculpt fields
 }
-```
-
-`symmetry` may also be `{"plane": {"point": [x,y,z], "normal": [x,y,z]}, "tolerance_m": 0.001}`.
-
+`
 At least one of region_stats, measure, band_energy, symmetry, compare, list_fields must be present; otherwise INVALID_PARAM.
 
 Region (exactly one key per object):
-
-```json
+`
 {"all": true}
-{"volume": {"sphere": {"center": [0,0,0], "radius": 1}}}
-{"volume": {"ellipsoid": {"center": [0,0,0], "radii": [1,1,1]}}}
-{"volume": {"capsule": {"a": [0,0,0], "b": [0,0,1], "radius": 0.2}}}
-{"volume": {"box": {"center": [0,0,0], "size": [1,1,1]}}}
-{"volume": {"half_space": {"point": [0,0,0], "normal": [0,0,1]}}}
+{"volume": {"sphere": {"center": [x,y,z], "radius": Length}}}
+{"volume": {"ellipsoid": {"center": [x,y,z], "radii": [Length,Length,Length]}}}
+{"volume": {"capsule": {"a": [x,y,z], "b": [x,y,z], "radius": Length}}}
+{"volume": {"box": {"center": [x,y,z], "size": [Length,Length,Length]}}}
+{"volume": {"half_space": {"point": [x,y,z], "normal": [x,y,z]}}}
 {"vertex_group": "name"}
-{"part": "name"}
-{"anchor": {}, "radius": 0.01}
-{"not": {"all": true}}
-{"and": [{"all": true}]}
-{"or": [{"all": true}]}
-{"sub": [{"all": true}, {"all": true}]}
-{"grow": {"region": {"all": true}, "by": 0.01}}
-{"shrink": {"region": {"all": true}, "by": 0.01}}
-{"blur": {"region": {"all": true}, "radius": 0.01}}
-```
-
-`part` is a vertex group of that name, for now. `anchor` is the object returned by `blinder_spatial_raycast` (keys include face, triangle, vertices, loops, barycentric; see surface_anchor.py). Pass it unchanged. Optional `{"falloff": {"curve": "smooth"|"linear"|"constant", "hardness": 0..1}}` is allowed on volume, anchor, grow, shrink. Length is a number in metres in object space, or `{"rel": f}` = fraction of the object bounding-box diagonal.
+{"part": "name"}                      // Mike: part = vertex group of that name, for now
+{"anchor": <anchor object exactly as returned by blinder_spatial_raycast>, "radius": Length}  // keys include face, triangle, vertices, loops, barycentric (surface_anchor.py); pass it unchanged  // anchor shape as returned by blinder_spatial_raycast / surface_anchor.py
+{"not": Region} | {"and": [Region,...]} | {"or": [Region,...]} | {"sub": [Region, Region]}
+{"grow": {"region": Region, "by": Length}} | {"shrink": {"region": Region, "by": Length}} | {"blur": {"region": Region, "radius": Length}}
+`
+with optional `{"falloff": {"curve": "smooth"|"linear"|"constant", "hardness": 0..1}}` allowed on volume, anchor, grow, shrink. Length is a number in metres in object space, or `{"rel": f}` = fraction of the object bounding-box diagonal.
 
 MeasureDef (exactly one key):
-
-```json
-{"distance": [[0,0,0], {"vertex": 0}]}
-{"volume": {"region": {"all": true}}}
-{"area": {"region": {"all": true}}}
-{"width": {"region": {"all": true}}}
-{"height": {"region": {"all": true}}}
-{"depth": {"region": {"all": true}}}
-```
-
-`volume` and `area` measure the whole object when `region` is omitted. `width`, `height`, and `depth` are bbox extents along object X, Y, Z.
+`
+{"distance": [[x,y,z] | {"vertex": i}, [x,y,z] | {"vertex": i}]}
+{"volume": {"region": Region}}        // whole object when region omitted
+{"area": {"region": Region}}
+{"width": {"region": Region}} | {"height": {...}} | {"depth": {...}}   // bbox extents along object X, Y, Z
+`
 
 **Output JSON** (only requested sections appear):
-
-```json
+`
 {
   "ok": true,
   "object": "Torso",
-  "mesh": {"vertices": 12345, "triangles": 24680, "bbox": {"min": [0,0,0], "max": [1,1,1], "diagonal_m": 1.23},
+  "mesh": {"vertices": 12345, "triangles": 24680, "bbox": {"min": [...], "max": [...], "diagonal_m": 1.23},
            "closed": true, "mean_edge_m": 0.004},
   "region_stats": [{"region_index": 0, "verts_nonzero": 900, "verts_full": 700, "area_m2": 0.5,
-                    "bbox": {"min": [0,0,0], "max": [1,1,1], "diagonal_m": 1.0}, "volume_m3": 0.12, "volume_valid": true, "mean_edge_m": 0.004}],
+                    "bbox": {...}, "volume_m3": 0.12, "volume_valid": true, "mean_edge_m": 0.004}],
   "measure": [{"measure_index": 0, "kind": "distance", "value": 0.42, "unit": "m"}],
   "band_energy": [{"region_index": 0, "cutoff_m": 0.10, "rms_m": 0.0021,
                    "bands": [{"range_m": [0.01, 0.04], "rms_m": 0.0018}]}],
-  "symmetry": {"plane": {"point": [0,0,0], "normal": [1,0,0]}, "max_error_m": 0.0004, "mean_error_m": 0.0001, "unmatched": 0},
+  "symmetry": {"plane": {"point": [...], "normal": [...]}, "max_error_m": 0.0004, "mean_error_m": 0.0001, "unmatched": 0},
   "compare": {"with": "OtherObject", "max_m": 0.01, "mean_m": 0.002, "p95_m": 0.008, "verts_moved": 5000},
   "fields": {"vertex_groups": ["torso", "paws"], "sculpt_fields": []},
   "warnings": []
 }
-```
-
+`
 Errors are data, not exceptions:
-
-```json
-{"ok": false, "error": {"code": "PART_NOT_FOUND", "message": "part not found", "path": "region_stats[0].part",
+`
+{"ok": false, "error": {"code": "PART_NOT_FOUND", "message": "...", "path": "region_stats[0].part",
   "details": {"vertex_groups_available": ["torso", "paws"]}}}
-```
-
+`
 Codes: INVALID_PARAM (unknown key, bad type, bad enum, nothing requested; list the valid keys/values), OBJECT_NOT_FOUND, NOT_A_MESH, REGION_EMPTY (region matched 0 vertices; report the region path), PART_NOT_FOUND, VERTEX_GROUP_NOT_FOUND, ANCHOR_INVALID, COMPARE_TOPOLOGY_MISMATCH. Volume of an open mesh: return the signed value with `volume_valid: false` and a warning, never a silent number.
-
-Top-level unknown keys are rejected by the MCP schema (`additionalProperties: false`) before the function runs, so that failure is an MCP error whose message names the unknown key. Nested unknown keys, bad enums, and an empty request return `{ok: false, error: {code: "INVALID_PARAM", ...}}` with the valid keys or values listed. `blinder_run_python` calling `blinder.sculpt.measure` with an unknown keyword also returns INVALID_PARAM with `valid_keys`.
 
 **Definitions to implement (keep them simple and documented in the tool description)**
 - Triangulate n-gons by fan for area, volume and adjacency.
@@ -134,8 +118,8 @@ Top-level unknown keys are rejected by the MCP schema (`additionalProperties: fa
 
 **Files**
 - New: scripts/modules/blinder/sculpt/__init__.py, scripts/modules/blinder/sculpt/mesh.py (numpy positions, triangles, edge adjacency CSR, bounding box, from a mesh object), scripts/modules/blinder/sculpt/regions.py, scripts/modules/blinder/sculpt/falloff.py, scripts/modules/blinder/sculpt/measure.py (the tool function and validation).
-- Edit: scripts/modules/blinder/production.py: add `"blinder_sculpt_measure": Operation("sculpt.measure", ..., read_only=True)`. The method string is `sculpt.measure` (module `sculpt`, function `measure`). `Operation.invoke` splits on exactly one dot, so `sculpt.measure.measure` is not a valid method. Entries in `production.TOOLS` are exposed as MCP tools automatically (mcp.py extends MCP_TOOLS from production.TOOLS and dispatches them), so no separate mcp.py entry is needed.
-- Edit: tests/blinder/mcp_test.py tool-list assertion. tests/blinder/optimize_test.py only checks that `blinder_optimize_mesh` is present, so it does not list this tool.
+- Edit: scripts/modules/blinder/production.py: add `"blinder_sculpt_measure": Operation("sculpt.measure", ..., read_only=True)` (same style as neighbouring entries, e.g. `reconstruct.project_silhouette`). The method string is exactly `sculpt.measure`: `Operation.invoke` splits on one dot, so `sculpt.measure.measure` is not a valid registration. Entries in `production.TOOLS` are exposed as MCP tools automatically (mcp.py lines 2004 and 2412), so no separate mcp.py entry is needed. If production operations are not exposed as MCP tools automatically, also add the MCP entry the same way existing production tools are exposed (check mcp.py first; do not invent a new route).
+- Edit: tests/blinder/mcp_test.py and tests/blinder/optimize_test.py tool-list assertions, if they enumerate tools.
 - New test: tests/blinder/sculpt_measure_test.py; run_suite.py --include-all picks up every *_test.py beside it; no registration needed.
 
 **Tool description requirements**
@@ -152,8 +136,6 @@ The description and inputSchema list every parameter, every Region key, every Me
 8. Errors: unknown key, unknown region key, missing object, non-mesh object, empty region, unknown part -> the codes above, with valid names listed; mesh positions unchanged after every call (read-only), checked by compare or by re-measuring.
 9. Tool appears in tools/list with its schema.
 
-The band test uses the first resolved umbrella step. On a UV sphere one full umbrella step (lambda 1) shrinks the sphere by more than 0.05 mm at any density that is cheap to build, so a smooth sphere is measured at a cutoff below one mean edge, where the iteration count rounds to 0 and the RMS is 0. The 1 mm ripple is measured on the band from half an edge to one edge (0 iterations to 1), which stays within 50% of 1 mm on the test sphere (160 segments, 80 rings).
-
 **Proof**
 - Local run of tests/blinder/sculpt_measure_test.py, mcp_test.py and optimize_test.py against a built binary, with the command and output pasted in the PR description. If no build is available locally, say "not built" and rely on CI.
 - Linux x64 (blinder_agent_full) CI green on the PR head.
@@ -164,7 +146,7 @@ Tool count/list assertions in mcp_test.py and optimize_test.py; MCP tool-list si
 
 ### 2. blinder_sculpt with smooth, detail_smooth, inflate, guards, stats, checkpoint
 - Goal: one call applies an ordered op list to positions (no layers yet), with dry_run, keep_out, max_displacement, foldover clamp, stats (displacement, volume, foldovers, band_energy) and an auto checkpoint through the existing worker checkpoint path.
-- Files: sculpt/ops.py (smooth laplacian/taubin, detail_smooth as frequency split, inflate amount_m and volume_pct by bisection, remove_floaters), sculpt/guards.py, sculpt/stats.py, sculpt/run.py (envelope, errors), production.py; tests/blinder/sculpt_core_test.py; tool-list assertions.
+- Files: sculpt/ops.py (smooth laplacian/taubin, detail_smooth as frequency split, inflate amount_m and volume_pct by bisection). **[v2.3]** `remove_floaters` is not in this unit; it is added after tools unit T7 as a call into the T3 `meshtools` kernel, sculpt/guards.py, sculpt/stats.py, sculpt/run.py (envelope, errors), production.py; tests/blinder/sculpt_core_test.py; tool-list assertions.
 - New deps: none.
 - Proof: inflate 1 cm on r=0.5 m sphere gives 10 mm ±0.1 mm max disp, volume within 1% of analytic; volume_pct within 0.5% of target; taubin volume within 0.5%; dry_run leaves positions bit-equal; vertices outside the region bit-equal; zero new foldovers.
 - Could break: checkpoint naming (63-byte limit in worker.py `_create_checkpoint`); memfile undo memory on large meshes (measure and report, not checked yet).
@@ -216,11 +198,12 @@ Tool count/list assertions in mcp_test.py and optimize_test.py; MCP tool-list si
 ## Part C: GPU helper (outside Blinder)
 
 ### 9. Torch helper via the provider protocol, and CPU parity
-- Goal: an external torch helper in its own process, registered like the Direct3D-V3 provider, with its own venv under /opt (e.g. /opt/blinder-sculpt-accel) configured the way /etc/blinder/direct3d.json is. Independent of the Direct3D venv. `device:"cuda"` (and later "mps") on blinder_sculpt runs smooth, detail_smooth, inflate there; `auto` uses it when configured, else CPU with a warning.
+- Goal: an external torch helper in its own process, registered like the Direct3D-V3 provider, with its own venv under /opt (e.g. /opt/blinder-sculpt-accel) configured the way /etc/blinder/direct3d.json is. Independent of the old SteamBox Direct3D venv. `device:"cuda"` (and later "mps") on blinder_sculpt runs smooth, detail_smooth, inflate there; `auto` uses it when configured, else CPU with a warning.
 - Files: scripts/blinder_agent_kit/providers/sculpt_accel.py (adapter: request.json in, arrays and result.json out), sculpt/accel.py (host side through providers.py: write mesh arrays, run, read back, commit on the scene thread if base hash matches), provider config docs, tests/blinder/sculpt_accel_test.py, provider listing tests if they enumerate providers.
-- New deps: torch (BSD-3-Clause) in the helper venv only; not bundled; release package unchanged. CI: parity test needs a torch-CPU wheel download, which is still an open question; until answered, CI tests the protocol with the helper absent (DEPENDENCY_MISSING / cpu fallback) and parity runs manually.
-- Proof: CUDA parity on SteamBox by manual runs, tolerances per spec §24, with timings; DEPENDENCY_MISSING when unconfigured; auto falls back to CPU with a warning; package contents unchanged (package_release_test.py).
+- New deps: torch (BSD-3-Clause) in the helper venv only; not bundled; release package unchanged. CI: parity test needs a torch-CPU wheel download, which is still Mike's open question; until answered, CI tests the protocol with the helper absent (DEPENDENCY_MISSING / cpu fallback) and parity runs manually.
+- Proof: CUDA parity on SteamBox by manual runs (Mike), tolerances per spec §24, with timings; DEPENDENCY_MISSING when unconfigured; auto falls back to CPU with a warning; package contents unchanged (package_release_test.py).
 - Could break: provider catalog listing (providers_test.py); the one-heavy-GPU-job rule if it runs beside Direct3D.
+- **[v2.3]** Depends on tools unit T2 (GPU lease in ProviderPool): do not start until T2 is merged, so the helper never runs beside another GPU job.
 
 ### 10. blinder_sculpt_job: status, cancel, result for helper runs
 - Goal: `async:true` or helper runs return `job_id`; `blinder_sculpt_job` {job_id, action: status|cancel|result} reports progress, cancels (mesh untouched), and on result commits on the scene thread only if the base hash still matches (else EPOCH_MISMATCH / stale-base error).
@@ -228,6 +211,7 @@ Tool count/list assertions in mcp_test.py and optimize_test.py; MCP tool-list si
 - New deps: none.
 - Proof: cancel leaves positions bit-equal; result commits once; a second result call returns the same report without re-applying; base changed meanwhile -> not committed, error names it. Tested in CI with the CPU provider path (helper absent case) and on SteamBox with the torch helper.
 - Could break: provider job state handling (providers.py, read and reuse).
+- **[v2.3]** Depends on tools unit T2 (GPU lease in ProviderPool), through unit 9.
 
 ## Part D: the remaining tools and breadth
 
@@ -262,7 +246,7 @@ Tool count/list assertions in mcp_test.py and optimize_test.py; MCP tool-list si
 - Proof: 4M->low normal bake render diff mean abs < 0.02 on a CI-sized fixture; detail band transfer moves form < 0.1 mm.
 
 ### 17. Heatmap and mask renders
-- Goal: verify.renders modes heatmap_disp and mask:<name> via a temporary colour attribute and blinder_render_view; used by blinder_sculpt and blinder_sculpt_mask render.
+- Goal: verify.renders modes heatmap_disp and mask:<name> via a temporary colour attribute and blinder_render_view. **[v2.3]** Use tools unit T1's `attribute` render mode (with its `attribute`, `attribute_range`, `attribute_palette` parameters) instead of a separate colour-attribute path; needs T1 merged first; used by blinder_sculpt and blinder_sculpt_mask render.
 - Proof: pixel check (texture_pixels_test.py pattern) that a known displacement maps to the expected colours.
 
 ### 18. Procedural detail
@@ -287,10 +271,9 @@ Tool count/list assertions in mcp_test.py and optimize_test.py; MCP tool-list si
 | blinder_sculpt_transfer | 16 |
 | torch helper (not a tool) | 9, 19 |
 
-Later, each needs its own plan first: multires, dyntopo, SDF booleans, cloth/drape solver, erosion, tiling above 20M tris, a parts tool (not now).
+Later, each needs its own plan to Mike first: multires, dyntopo, SDF booleans, cloth/drape solver, erosion, tiling above 20M tris, a parts tool (Mike: not now).
 
-## Decisions made [v2.2]
-
+## Decisions made by Mike [v2.2]
 1. GPU: torch helper outside Blinder, own process via the provider protocol like Direct3D, not bundled, own venv under /opt, configured like /etc/blinder/direct3d.json, independent of the Direct3D venv.
 2. v1 ships all 9 tools.
 3. Layer export baked into the mesh by default; shape keys optional.
@@ -299,6 +282,5 @@ Later, each needs its own plan first: multires, dyntopo, SDF booleans, cloth/dra
 6. Go: start PR 1 (unit 1).
 
 ## Open questions
-
 1. May CI download a torch-CPU wheel to run the torch-vs-numpy parity test? If no, parity is manual on SteamBox only, and CI covers the helper-absent path.
 2. Helper config file name and keys (e.g. /etc/blinder/sculpt_accel.json with a "python" key): proposed to mirror direct3d.json; exact key names to confirm when unit 9 is written.

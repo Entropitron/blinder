@@ -20,6 +20,8 @@ import sys
 import traceback
 from typing import Any, TextIO
 
+from .render_modes import mode_names
+
 _ASSET_EXTS = {
     ".glb",
     ".gltf",
@@ -29,7 +31,6 @@ _ASSET_EXTS = {
     ".usdz",
 }
 _USD_EXTS = {".usd", ".usda", ".usdc", ".usdz"}
-_RENDER_MODES = ("beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id")
 
 
 def _is_scene_ir(path: str) -> bool:
@@ -482,7 +483,14 @@ def _build_render_parser() -> _CLIParser:
     parser.add_argument("--views", default=None, help="Comma-separated views for a multiview render.")
     parser.add_argument("--turntable", action="store_true", help="Render an orbiting turntable instead of a still.")
     parser.add_argument("--frames", type=int, default=8, help="Turntable frame count (default: 8).")
-    parser.add_argument("--mode", default="beauty", choices=_RENDER_MODES, help="Diagnostic shading mode (default: beauty).")
+    parser.add_argument(
+        "--mode",
+        default="beauty",
+        choices=mode_names(),
+        help="Diagnostic shading mode (default: beauty). "
+        "attribute, attribute_range, and attribute_palette are MCP parameters. "
+        "This command renders a still, a multiview, or a turntable, and does not expose those parameters.",
+    )
     parser.add_argument(
         "--resolution",
         type=_parse_resolution,

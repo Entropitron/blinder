@@ -14,6 +14,7 @@ from typing import Any
 
 from . import gltf_document, gltf_extensions, gltf_materials, gltf_optics, realtime, usd_author
 from .scene_ir_schema import validate_instance
+from .render_modes import RENDER_MODES, mode_catalog_sentence
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 
 
@@ -164,7 +165,38 @@ _OBSTRUCTION_VIEW = {
 }
 _RENDER_MODE = {
     "type": "string",
-    "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
+    "enum": list(RENDER_MODES),
+    "description": mode_catalog_sentence(),
+}
+_ATTRIBUTE_PROPS = {
+    "attribute": {
+        "type": "string",
+        "description": (
+            "Mesh attribute name. Required when mode is 'attribute'. "
+            "FLOAT_COLOR and BYTE_COLOR are shown as stored. "
+            "FLOAT, INT, INT8, and BOOLEAN are mapped through attribute_range and attribute_palette. "
+            "Point, corner, and face domains are read by the Attribute shader node."
+        ),
+    },
+    "attribute_range": {
+        "type": "array",
+        "items": {"type": "number"},
+        "minItems": 2,
+        "maxItems": 2,
+        "description": (
+            "Scalar map range [min, max]. Default is the attribute's own min and max "
+            "over the rendered meshes. Only valid when mode is 'attribute'."
+        ),
+    },
+    "attribute_palette": {
+        "type": "string",
+        "enum": ["gray", "turbo", "diverging"],
+        "description": (
+            "Scalar palette: 'gray' (default, black to white), 'turbo' "
+            "(fixed blue-cyan-green-yellow-red stops), or 'diverging' (blue-white-red). "
+            "Only valid when mode is 'attribute'."
+        ),
+    },
 }
 _SCAN_VIEW = {
     "type": "object", "additionalProperties": False, "required": ["image", "direction"],
@@ -1631,7 +1663,8 @@ TOOLS = {
         "Orbit a temporary camera through an azimuth arc and write PNG frames plus an optional contact sheet. "
         "Does not move scene objects or keyframes. isolate=true hides renderable non-targets for the arc "
         "and restores every hide_render value afterward, including when a frame fails. "
-        "start_deg and end_deg are inclusive. steps is the frame count.",
+        "start_deg and end_deg are inclusive. steps is the frame count. "
+        + mode_catalog_sentence(),
         {
             "output_dir": _STRING,
             "targets": _NAMES,
@@ -1654,6 +1687,7 @@ TOOLS = {
             "auto_light": {"type": "boolean", "default": True},
             "device": _STRING,
             "use_denoising": _BOOL,
+            **_ATTRIBUTE_PROPS,
         },
         ("output_dir",),
     ),

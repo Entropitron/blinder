@@ -26,6 +26,7 @@ from typing import Any, TextIO
 import blinder
 
 from . import production
+from .render_modes import RENDER_MODES, mode_catalog_sentence
 from .protocol import (
     ERR_INTERNAL,
     ERR_INVALID_PARAMS,
@@ -80,7 +81,7 @@ SERVER_INSTRUCTIONS = (
     "Light a subject with `blinder_setup_lighting` (studio three-point, product softbox, Blender 5.3 Nishita sky, "
     "dramatic rim, gallery spot, or an HDRI) and read presets from `blinder://lighting/presets`. "
     "Visually verify assets with `blinder_render_view` / `blinder_render_multiview` (returns base64 PNGs directly; "
-    "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
+    "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, object_id, matcap, normal, or attribute). "
     "An existing Blinder lighting rig is respected by renders instead of being replaced by the fallback studio light. "
     "Keyframe transforms, set or sample the current frame, and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
     "Write that camera move to a movie with `blinder_render_video` (`move`: `turntable` orbits azimuth, `arc` changes azimuth and elevation). "
@@ -161,6 +162,45 @@ def _tool_def(
             "openWorldHint": False,
         },
     }
+
+
+_RENDER_MODE_SCHEMA = {
+    "type": "string",
+    "enum": list(RENDER_MODES),
+    "default": "beauty",
+    "description": mode_catalog_sentence(),
+}
+_ATTRIBUTE_SCHEMA = {
+    "attribute": {
+        "type": "string",
+        "description": (
+            "Mesh attribute name. Required when mode is 'attribute'. "
+            "FLOAT_COLOR and BYTE_COLOR are shown as stored. "
+            "FLOAT, INT, INT8, and BOOLEAN are mapped through attribute_range and attribute_palette. "
+            "Point, corner, and face domains are read by the Attribute shader node. "
+            "A mesh that lacks the attribute renders magenta and is listed in attribute_missing."
+        ),
+    },
+    "attribute_range": {
+        "type": "array",
+        "items": {"type": "number"},
+        "minItems": 2,
+        "maxItems": 2,
+        "description": (
+            "Scalar map range [min, max]. Default is the attribute's own min and max "
+            "over the rendered meshes. Only valid when mode is 'attribute'."
+        ),
+    },
+    "attribute_palette": {
+        "type": "string",
+        "enum": ["gray", "turbo", "diverging"],
+        "description": (
+            "Scalar palette: 'gray' (default, black to white), 'turbo' "
+            "(fixed blue-cyan-green-yellow-red stops), or 'diverging' (blue-white-red). "
+            "Only valid when mode is 'attribute'."
+        ),
+    },
+}
 
 
 MCP_TOOLS: list[dict[str, Any]] = [
@@ -254,7 +294,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_render_view",
         "Render a diagnostic PNG of the scene or specific target objects from a named or custom camera angle, "
         "returning the PNG image directly in the tool output for visual inspection. "
-        "The camera frames the targets unless `look_at` and `distance` are both set, or `camera` names an existing camera.",
+        "The camera frames the targets unless `look_at` and `distance` are both set, or `camera` names an existing camera. "
+        + mode_catalog_sentence(),
         {
             "filepath": {"type": "string", "description": "Optional output PNG path. If omitted, renders to a managed session file."},
             "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to frame. Defaults to all scene meshes."},
@@ -271,12 +312,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "background_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4, "description": "Optional RGB/RGBA background color when auto_light creates a world."},
             "device": {"type": "string", "default": "AUTO", "description": "'AUTO', 'GPU', or 'CPU'."},
             "use_denoising": {"type": "boolean", "default": False},
-            "mode": {
-                "type": "string",
-                "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
-                "default": "beauty",
-                "description": "Diagnostic render mode: 'beauty', 'clay' (matte+AO), 'face_orientation' (blue=outward, red=flipped), 'uv_checker', 'wireframe', or 'object_id' (flat segmentation mask + color legend).",
-            },
+            "mode": _RENDER_MODE_SCHEMA,
+            **_ATTRIBUTE_SCHEMA,
             "inline_image": {"type": "boolean", "default": True, "description": "Include base64 PNG image directly in MCP tool content."},
             "compare_to": {
                 "type": "string",
@@ -304,7 +341,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_render_multiview",
-        "Render auto-framed multi-angle diagnostic views and stitch them into a contact sheet PNG returned directly in the tool output.",
+        "Render auto-framed multi-angle diagnostic views and stitch them into a contact sheet PNG returned directly in the tool output. "
+        + mode_catalog_sentence(),
         {
             "output_dir": {"type": "string", "description": "Optional output directory. If omitted, uses a managed session directory."},
             "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to frame."},
@@ -331,12 +369,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
             },
             "distance": {"type": "number", "exclusiveMinimum": 0},
             "camera": {"type": "string", "description": "Existing camera object. Its transform is left unchanged."},
-            "mode": {
-                "type": "string",
-                "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
-                "default": "beauty",
-                "description": "Diagnostic render mode: 'beauty', 'clay', 'face_orientation', 'uv_checker', 'wireframe', or 'object_id'.",
-            },
+            "mode": _RENDER_MODE_SCHEMA,
+            **_ATTRIBUTE_SCHEMA,
             "inline_image": {"type": "boolean", "default": True, "description": "Include contact sheet (or first view) PNG directly in MCP tool content."},
             "check_frame_obstruction": {
                 "type": "boolean",
@@ -925,7 +959,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_render_turntable",
-        "Render evenly spaced turntable frames (or evaluated scene-animation frames) and return an optional stitched contact-sheet PNG inline, just like `blinder_render_multiview`.",
+        "Render evenly spaced turntable frames (or evaluated scene-animation frames) and return an optional stitched contact-sheet PNG inline, just like `blinder_render_multiview`. "
+        + mode_catalog_sentence(),
         {
             "output_dir": {"type": "string", "description": "Optional output directory. If omitted, uses a managed session directory."},
             "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to frame."},
@@ -939,11 +974,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "default": [256, 256],
             },
             "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 8},
-            "mode": {
-                "type": "string",
-                "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
-                "default": "beauty",
-            },
+            "mode": _RENDER_MODE_SCHEMA,
+            **_ATTRIBUTE_SCHEMA,
             "engine": {"type": "string", "default": "CYCLES"},
             "contact_sheet": {"type": "boolean", "default": True},
             "sheet_columns": {"type": "integer", "minimum": 1, "default": 4},
@@ -963,7 +995,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "`move` `arc` interpolates azimuth and elevation from the start pose to `azimuth_end_deg` and `elevation_end_deg`. "
         "Each frame uses the `blinder_render_view` camera framing: targets, view, azimuth, elevation, resolution, samples, "
         "lens, margin, auto light, and device. Frames are written by the direct movie writer. The default format is mp4. "
-        "The result includes a probe of the file (codec and color tags). Omit `colorspace` for BT.709.",
+        "The result includes a probe of the file (codec and color tags). Omit `colorspace` for BT.709. "
+        + mode_catalog_sentence(),
         {
             "filepath": {"type": "string", "description": "Output movie path."},
             "move": {
@@ -1004,11 +1037,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "background_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4},
             "device": {"type": "string", "default": "AUTO", "description": "'AUTO', 'GPU', or 'CPU'."},
             "use_denoising": {"type": "boolean", "default": False},
-            "mode": {
-                "type": "string",
-                "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
-                "default": "beauty",
-            },
+            "mode": _RENDER_MODE_SCHEMA,
+            **_ATTRIBUTE_SCHEMA,
             "transparent": {"type": "boolean", "default": False},
             "timeout_s": {"type": "number", "minimum": 0},
         },

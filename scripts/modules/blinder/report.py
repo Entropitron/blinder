@@ -22,8 +22,10 @@ from typing import Any
 
 import blinder
 
+from .render_modes import report_modes
+
 _BEAUTY_VIEWS = ("front", "right", "back", "iso")
-_DIAGNOSTIC_MODES = ("clay", "face_orientation", "uv_checker", "object_id")
+_DIAGNOSTIC_MODES = report_modes()
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _WORKDIR_PREFIX = "blinder_qa_report_"
 
