@@ -14,6 +14,7 @@ from typing import Any
 
 from . import gltf_document, gltf_extensions, gltf_materials, gltf_optics, realtime, usd_author
 from .scene_ir_schema import validate_instance
+from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 
 
 @dataclass(frozen=True)
@@ -1655,6 +1656,60 @@ TOOLS = {
             "use_denoising": _BOOL,
         },
         ("output_dir",),
+    ),
+    "blinder_sculpt_measure": Operation(
+        "sculpt.measure",
+        _SCULPT_MEASURE_DESCRIPTION,
+        {
+            "object": {
+                **_STRING,
+                "description": "Mesh object name. Positions are read in object space and are not modified.",
+            },
+            "region_stats": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "object"},
+                "description": (
+                    "One stats entry per region. Region keys: all, volume (sphere, ellipsoid, capsule, box, "
+                    "half_space), vertex_group, part, anchor plus radius, not, and, or, sub, grow, shrink, blur. "
+                    "Optional falloff curve smooth, linear, or constant, hardness 0..1, on volume, anchor, grow, shrink."
+                ),
+            },
+            "measure": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "object"},
+                "description": (
+                    "Each item has exactly one key: distance, volume, area, width, height, or depth. "
+                    "distance is two points, each [x,y,z] or {vertex: index}. "
+                    "volume, area, width, height, and depth take an optional region. "
+                    "width, height, and depth are object-axis bounding-box extents in metres."
+                ),
+            },
+            "band_energy": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "object"},
+                "description": (
+                    "Items are {region, cutoff_m, bands_m}. bands_m is a list of [low_m, high_m]. "
+                    "Umbrella iterations n = min(64, round((cutoff_m / mean_edge_m)^2))."
+                ),
+            },
+            "symmetry": {
+                "description": "x, y, or z, or {plane: {point, normal} or x|y|z, tolerance_m}. Default tolerance is 0.001 m.",
+                "anyOf": [{"type": "string"}, {"type": "object"}],
+            },
+            "compare": {
+                "type": "object",
+                "description": "{with: mesh name}. Same vertex count and order, compared in object space.",
+            },
+            "list_fields": {
+                **_BOOL,
+                "description": "When true, list vertex group names and .sculpt_ or sculpt. attribute names.",
+            },
+        },
+        ("object",),
+        read_only=True,
     ),
 }
 
