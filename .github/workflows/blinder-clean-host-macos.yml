@@ -9,6 +9,16 @@ on:
       artifact:
         required: true
         type: string
+      environment:
+        description: "Required-reviewer environment. Empty keeps the hosted macOS runner."
+        required: false
+        type: string
+        default: ""
+      runner:
+        description: "JSON array of runs-on labels, used when environment is set."
+        required: false
+        type: string
+        default: '["macos-26"]'
 
 permissions:
   contents: read
@@ -16,6 +26,7 @@ permissions:
 jobs:
   installed:
     name: macOS arm64 installed production workflows
+    if: inputs.environment == ''
     runs-on: macos-26
     timeout-minutes: 30
     env:
@@ -39,6 +50,56 @@ jobs:
         run: |
           set -euo pipefail
           test ! -e scripts
+          py=""
+          for candidate in python3.13 python3.12 python3; do
+            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then
+              py="$(command -v "$candidate")"
+              break
+            fi
+          done
+          if [ -z "$py" ]; then
+            brew install python@3.13
+            py="$(brew --prefix python@3.13)/bin/python3.13"
+          fi
+          "$py" --version
+          "$py" tests/blinder/verify_install.py dist/*-macos-arm64.tar.gz
+          shasum -a 256 dist/*-macos-arm64.tar.gz >> "$GITHUB_STEP_SUMMARY"
+
+  installed-on-runner:
+    name: macOS arm64 installed production workflows
+    if: inputs.environment != ''
+    environment: ${{ inputs.environment }}
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 30
+    env:
+      BLINDER_DISABLE_GPU: "1"
+    steps:
+      - name: Put Homebrew on PATH
+        run: |
+          set -euo pipefail
+          if [ -x /opt/homebrew/bin/brew ]; then
+            echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Check out test drivers and fixtures only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/blinder
+
+      - name: Download this run's archive and checksum
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+
+      - name: Verify the installed kit without a build tree or library cache
+        run: |
+          set -euo pipefail
+          test ! -e scripts
+          if [ -x /opt/homebrew/bin/brew ]; then
+            export PATH="/opt/homebrew/bin:$PATH"
+          fi
           py=""
           for candidate in python3.13 python3.12 python3; do
             if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then

@@ -132,7 +132,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-10
+          key: blinder-lib-linux-x64-v5.3-11
           # A prefix hit is not an exact cache-hit. Keep that tree and prune it
           # instead of cloning again when the library host refuses the request.
           restore-keys: |
@@ -210,10 +210,20 @@ jobs:
             exit 0
           fi
           rm -rf /tmp/ffmpeg-src
-          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
-            https://projects.blender.org/blender/lib-linux_x64.git /tmp/ffmpeg-src
-          git -C /tmp/ffmpeg-src sparse-checkout set ffmpeg
-          git -C /tmp/ffmpeg-src lfs pull --include="ffmpeg/**"
+          for attempt in 1 2 3 4 5; do
+            rm -rf /tmp/ffmpeg-src
+            if git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+              https://projects.blender.org/blender/lib-linux_x64.git /tmp/ffmpeg-src \
+              && git -C /tmp/ffmpeg-src sparse-checkout set ffmpeg \
+              && git -C /tmp/ffmpeg-src lfs pull --include="ffmpeg/**"; then
+              break
+            fi
+            echo "FFmpeg fetch attempt ${attempt} failed" >&2
+            if [ "$attempt" -eq 5 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
           mkdir -p lib/linux_x64
           rm -rf lib/linux_x64/ffmpeg
           mv /tmp/ffmpeg-src/ffmpeg lib/linux_x64/ffmpeg
@@ -230,10 +240,20 @@ jobs:
             exit 0
           fi
           rm -rf /tmp/openjpeg-src
-          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
-            https://projects.blender.org/blender/lib-linux_x64.git /tmp/openjpeg-src
-          git -C /tmp/openjpeg-src sparse-checkout set openjpeg
-          git -C /tmp/openjpeg-src lfs pull --include="openjpeg/**"
+          for attempt in 1 2 3 4 5; do
+            rm -rf /tmp/openjpeg-src
+            if git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+              https://projects.blender.org/blender/lib-linux_x64.git /tmp/openjpeg-src \
+              && git -C /tmp/openjpeg-src sparse-checkout set openjpeg \
+              && git -C /tmp/openjpeg-src lfs pull --include="openjpeg/**"; then
+              break
+            fi
+            echo "OpenJPEG fetch attempt ${attempt} failed" >&2
+            if [ "$attempt" -eq 5 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
           mkdir -p lib/linux_x64
           rm -rf lib/linux_x64/openjpeg
           mv /tmp/openjpeg-src/openjpeg lib/linux_x64/openjpeg
@@ -303,10 +323,20 @@ jobs:
             exit 0
           fi
           rm -rf /tmp/fftw3-src
-          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
-            https://projects.blender.org/blender/lib-linux_x64.git /tmp/fftw3-src
-          git -C /tmp/fftw3-src sparse-checkout set fftw3
-          git -C /tmp/fftw3-src lfs pull --include="fftw3/**"
+          for attempt in 1 2 3 4 5; do
+            rm -rf /tmp/fftw3-src
+            if git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+              https://projects.blender.org/blender/lib-linux_x64.git /tmp/fftw3-src \
+              && git -C /tmp/fftw3-src sparse-checkout set fftw3 \
+              && git -C /tmp/fftw3-src lfs pull --include="fftw3/**"; then
+              break
+            fi
+            echo "FFTW3 fetch attempt ${attempt} failed" >&2
+            if [ "$attempt" -eq 5 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
           mkdir -p lib/linux_x64
           rm -rf lib/linux_x64/fftw3
           mv /tmp/fftw3-src/fftw3 lib/linux_x64/fftw3
@@ -317,7 +347,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-10
+          key: blinder-lib-linux-x64-v5.3-11
 
       - name: Restore USD built without volumes
         id: cache-usd
@@ -742,20 +772,20 @@ jobs:
           python3 build_files/blinder/package_release.py \
             --install-dir "$PWD/install_agent" \
             --output-dir "$PWD/dist" \
-            --version "1.1.0" \
+            --version "1.2.0" \
             --platform linux-x64 \
             --extra-lib-dir "$PWD/lib/linux_x64" \
             --strip-binaries \
             --report-json "$PWD/dist/size-report.json"
           rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
-          tar -xzf "$PWD/dist/blinder-1.1.0-linux-x64.tar.gz" -C /tmp/verify-reloc
-          python3 tests/blinder/ffmpeg_encode_test.py --linkage-only /tmp/verify-reloc/blinder-1.1.0-linux-x64
+          tar -xzf "$PWD/dist/blinder-1.2.0-linux-x64.tar.gz" -C /tmp/verify-reloc
+          python3 tests/blinder/ffmpeg_encode_test.py --linkage-only /tmp/verify-reloc/blinder-1.2.0-linux-x64
           if find /tmp/verify-reloc -name 'libOpenImageDenoise_device_cuda*' -o -name 'libOpenImageDenoise_device_hip*' -o -name 'libOpenImageDenoise_device_sycl*' | grep -q .; then
             echo "OIDN GPU device plugins were packaged" >&2
             exit 1
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
-          reloc=/tmp/verify-reloc/blinder-1.1.0-linux-x64
+          reloc=/tmp/verify-reloc/blinder-1.2.0-linux-x64
           if find "$reloc" -name 'Godot_v*' | grep -q .; then
             echo "Godot runtime was packaged" >&2
             exit 1
@@ -812,9 +842,9 @@ jobs:
             exit 1
           fi
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/smoke_test.py \
-            /tmp/verify-reloc/blinder-1.1.0-linux-x64/blinder
+            /tmp/verify-reloc/blinder-1.2.0-linux-x64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/usd_stack_test.py --require-full \
-            /tmp/verify-reloc/blinder-1.1.0-linux-x64/blinder
+            /tmp/verify-reloc/blinder-1.2.0-linux-x64/blinder
 
       - name: Transfer candidate to clean runner
         if: steps.package.outcome == 'success'
@@ -837,6 +867,10 @@ jobs:
 
   macos-arm64-agent:
     name: macOS arm64 (blinder_agent_full)
+    # Pull requests do not request a macos-26 runner. That pool is scarce, and
+    # a release publishes the Linux archive without waiting for it. Pushes to
+    # main and workflow_dispatch still run this job.
+    if: github.event_name != 'pull_request'
     # Standard GitHub-hosted Apple Silicon (macos-26): 3-core M1, 7 GB RAM.
     # Larger labels (macos-26-xlarge) are paid runners and are not used here.
     runs-on: macos-26
@@ -1488,21 +1522,21 @@ jobs:
           "${{ steps.py.outputs.bin }}" build_files/blinder/package_release.py \
             --install-dir "$PWD/install_agent" \
             --output-dir "$PWD/dist" \
-            --version "1.1.0" \
+            --version "1.2.0" \
             --platform macos-arm64 \
             --extra-lib-dir "$PWD/lib/macos_arm64" \
             --strip-binaries \
             --report-json "$PWD/dist/size-report.json"
           rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
-          tar -xzf "$PWD/dist/blinder-1.1.0-macos-arm64.tar.gz" -C /tmp/verify-reloc
+          tar -xzf "$PWD/dist/blinder-1.2.0-macos-arm64.tar.gz" -C /tmp/verify-reloc
           "${{ steps.py.outputs.bin }}" tests/blinder/ffmpeg_encode_test.py --linkage-only \
-            /tmp/verify-reloc/blinder-1.1.0-macos-arm64
+            /tmp/verify-reloc/blinder-1.2.0-macos-arm64
           if find /tmp/verify-reloc -name 'libOpenImageDenoise_device_cuda*' -o -name 'libOpenImageDenoise_device_hip*' -o -name 'libOpenImageDenoise_device_sycl*' | grep -q .; then
             echo "OIDN GPU device plugins were packaged" >&2
             exit 1
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
-          reloc=/tmp/verify-reloc/blinder-1.1.0-macos-arm64
+          reloc=/tmp/verify-reloc/blinder-1.2.0-macos-arm64
           if find "$reloc" -name 'Godot*' | grep -q .; then
             echo "Godot runtime was packaged" >&2
             exit 1
@@ -1552,9 +1586,9 @@ jobs:
             exit 1
           fi
           env -i PATH=/usr/bin:/bin HOME=/tmp BLINDER_DISABLE_GPU=1 "${{ steps.py.outputs.bin }}" tests/blinder/smoke_test.py \
-            /tmp/verify-reloc/blinder-1.1.0-macos-arm64/blinder
+            /tmp/verify-reloc/blinder-1.2.0-macos-arm64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp BLINDER_DISABLE_GPU=1 "${{ steps.py.outputs.bin }}" tests/blinder/usd_stack_test.py --require-full \
-            /tmp/verify-reloc/blinder-1.1.0-macos-arm64/blinder
+            /tmp/verify-reloc/blinder-1.2.0-macos-arm64/blinder
 
       - name: Transfer candidate to clean runner
         if: steps.package.outcome == 'success'
