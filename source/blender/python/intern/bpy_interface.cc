@@ -21,6 +21,7 @@
 
 #include "CLG_log.h"
 
+#include "BLD_fileops.hh"
 #include "BLD_path_utils.hh"
 #include "BLD_string.hh"
 #include "BLD_string_utf8.hh"
@@ -563,14 +564,26 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
         pystatus_exit_on_error(status);
 
 #  ifdef PYTHON_SSL_CERT_FILE
-        /* Point to the portable SSL certificate to support HTTPS access, see: #102300. */
-        const char *ssl_cert_file_env = "SSL_CERT_FILE";
-        if (BLD_getenv(ssl_cert_file_env) == nullptr) {
-          const char *ssl_cert_file_suffix = PYTHON_SSL_CERT_FILE;
-          char ssl_cert_file[FILE_MAX];
-          BLD_path_join(
-              ssl_cert_file, sizeof(ssl_cert_file), py_path_bundle->c_str(), ssl_cert_file_suffix);
-          BLD_setenv(ssl_cert_file_env, ssl_cert_file);
+        /* Point to the portable SSL certificate to support HTTPS access, see: #102300.
+         * Never leave SSL_CERT_FILE set to a missing path: OpenSSL, requests, and
+         * HuggingFace inherit it in provider subprocesses and fail every download. */
+        {
+          const char *ssl_cert_file_env = "SSL_CERT_FILE";
+          const char *existing = BLD_getenv(ssl_cert_file_env);
+          if (existing != nullptr && !BLD_is_file(existing)) {
+            BLD_setenv(ssl_cert_file_env, nullptr);
+            existing = nullptr;
+          }
+          if (existing == nullptr) {
+            char ssl_cert_file[FILE_MAX];
+            BLD_path_join(ssl_cert_file,
+                          sizeof(ssl_cert_file),
+                          py_path_bundle->c_str(),
+                          PYTHON_SSL_CERT_FILE);
+            if (BLD_is_file(ssl_cert_file)) {
+              BLD_setenv(ssl_cert_file_env, ssl_cert_file);
+            }
+          }
         }
 #  endif /* PYTHON_SSL_CERT_FILE */
       }

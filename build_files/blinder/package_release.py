@@ -179,7 +179,9 @@ _PYTHON_PRUNE_DIRS = frozenset(
     }
 )
 # Site-packages the agent does not import. numpy, MaterialX, zstandard, and
-# the pxr core stay. Requests stack is requests plus the packages it imports.
+# the pxr core stay. Keep certifi: bpy_interface.cc sets SSL_CERT_FILE to
+# site-packages/certifi/cacert.pem, and provider subprocesses inherit it.
+# Drop the rest of the requests stack (requests, urllib3, idna, charset_normalizer).
 _UNUSED_SITE_NAMES = frozenset(
     {
         "Cython",
@@ -194,7 +196,6 @@ _UNUSED_SITE_NAMES = frozenset(
         "requests",
         "urllib3",
         "idna",
-        "certifi",
         "charset_normalizer",
         "PyOpenColorIO",
         "OpenImageIO",
@@ -208,7 +209,6 @@ _UNUSED_SITE_PREFIXES = (
     "requests-",
     "urllib3-",
     "idna-",
-    "certifi-",
     "charset_normalizer-",
     "OpenEXR",
 )
@@ -420,8 +420,9 @@ def prune_unused_python(py_root: Path) -> int:
     Returns the number of bytes removed. Bytecode caches and the top-level
     stdlib prune dirs (including ensurepip) go first. Site-packages then lose
     the unused installers, PyOpenColorIO, the OpenImageIO and OpenEXR Python
-    modules. Preserve the OpenUSD schema bindings: plugins and utilities
-    load them transitively (for example, UsdUtils imports UsdUI).
+    modules. Keep ``certifi`` (``cacert.pem`` is ``SSL_CERT_FILE``). Preserve
+    the OpenUSD schema bindings: plugins and utilities load them transitively
+    (for example, UsdUtils imports UsdUI).
     """
     removed = 0
     lib_root = py_root / "lib"
