@@ -18,7 +18,7 @@ from .protocol import to_jsonable
 
 _GEOMETRY_NODE_SCOPE = (
     "Blinder compiles the shader nodes materials and lighting build, "
-    "and geometry nodes other than hair, volume, grease pencil, and simulation zones."
+    "and geometry nodes other than volume, grease pencil, simulation zones, SDF, and grids."
 )
 
 _SOCKET_TYPE_MAP: dict[str, str] = {

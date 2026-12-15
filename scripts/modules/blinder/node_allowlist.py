@@ -5,10 +5,11 @@
 """Node types the agent compiler and introspect will accept.
 
 Every registered shader node is allowed, including import, export, authoring,
-and niche types. Geometry and function nodes stay available except the
-hair and curves, volume, grease-pencil, and simulation-zone groups.
-Texture nodes are not part of the agent path. Still-image compositor
-nodes are. Movie clip, tracking, sequencer, and time nodes stay out.
+and niche types. Geometry and function nodes stay available except volume,
+grease-pencil, simulation-zone, SDF, and grid groups. Curve nodes stay,
+including Interpolate Curves and Deform Curves on Surface. Texture nodes
+are not part of the agent path. Still-image compositor nodes are. Movie
+clip, tracking, sequencer, and time nodes stay out.
 """
 
 from __future__ import annotations
@@ -148,19 +149,12 @@ _DROPPED_COMPOSITOR_NODES = frozenset(
 )
 
 
-_HAIR_CURVE_NODES = {
-    "GeometryNodeDeformCurvesOnSurface",
-    "GeometryNodeInterpolateCurves",
-}
-
-
 def geometry_node_is_kept(node_type: str) -> bool:
-    """Hair, volume grids, grease pencil, and simulation zones are outside the agent path.
+    """Volume grids, grease pencil, simulation zones, SDF, and grid nodes stay out.
 
-    Curve, spline, and NURBS nodes stay. Only the hair-grooming curve nodes are dropped.
+    Curve, spline, and NURBS nodes stay, including Interpolate Curves and
+    Deform Curves on Surface.
     """
-    if node_type in _HAIR_CURVE_NODES:
-        return False
     if any(token in node_type for token in ("GreasePencil", "Volume", "Hair")):
         return False
     if node_type in {"GeometryNodeSimulationInput", "GeometryNodeSimulationOutput"}:
