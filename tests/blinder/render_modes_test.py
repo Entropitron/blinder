@@ -243,8 +243,8 @@ def main() -> int:
         first = inspect(client, matcap_a, offset=18)
         second = inspect(client, matcap_b, offset=18)
         assert first["hash"] == second["hash"]
-        assert level_sum(first["centre"]) > level_sum(first["left"]) + 4
-        assert all(abs(int(first["left"][channel]) - int(first["right"][channel])) <= 2 for channel in range(3))
+        assert level_sum(first["centre"]) > level_sum(first["left"]) + 4, first
+        assert all(abs(int(first["left"][channel]) - int(first["right"][channel])) <= 2 for channel in range(3)), first
         print("[PASS] matcap: centre brighter, left/right within 2, two runs identical")
 
         normal_path = os.path.join(tmp, "normal.png")

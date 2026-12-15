@@ -855,14 +855,23 @@ def _prepare_attribute_shade(
 
 
 def _camera_space_normal(nt: blinder.types.NodeTree) -> blinder.types.NodeSocket:
-    """Geometry normal transformed from world space into camera space."""
+    """Geometry normal in camera space, with +Z facing the camera.
+
+    Vector Transform's camera space stores the Cycles convention, which flips
+    Z, so a surface facing the camera comes out near (0, 0, -1). Negating Z
+    makes that surface (0, 0, 1). ``n * 0.5 + 0.5`` is then about (0.5, 0.5, 1).
+    """
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     xform = nt.nodes.new("ShaderNodeVectorTransform")
     xform.vector_type = "NORMAL"
     xform.convert_from = "WORLD"
     xform.convert_to = "CAMERA"
     nt.links.new(geom.outputs["Normal"], xform.inputs["Vector"])
-    return xform.outputs["Vector"]
+    flip_z = nt.nodes.new("ShaderNodeVectorMath")
+    flip_z.operation = "MULTIPLY"
+    nt.links.new(xform.outputs["Vector"], flip_z.inputs[0])
+    flip_z.inputs[1].default_value = (1.0, 1.0, -1.0)
+    return flip_z.outputs["Vector"]
 
 
 def _emit_surface(nt: blinder.types.NodeTree, out: blinder.types.Node, color: blinder.types.NodeSocket) -> None:
