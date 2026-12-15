@@ -364,6 +364,8 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         assert flag_values(argv, "--seed") == ["2026"]
         assert result["metadata"]["seed"] == 2026
         assert result["metadata"]["coarse_seed"] == 2026
+        assert result["metadata"]["no_enhance"] is False
+        assert result["metadata"]["enhance_strength"] == 1.0
         assert "--no-enhance" not in argv
         assert Path(flag_values(argv, "--output")[0]).name == "output.obj"
 
@@ -379,6 +381,28 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         assert flag_values(seeded_argv, "--seed") == ["7"]
         assert "--coarse-seed" not in seeded_argv
         print(f"seed {seeded_result['metadata']['seed']} coarse_seed {seeded_result['metadata']['coarse_seed']}")
+
+        skipped = tmp / "skip-enhance-job"
+        skipped.mkdir()
+        write_request(skipped, parameters={"enhance_strength": 0, "output_format": "obj"}, inputs=[image])
+        skipped_run = run_adapter(["--config", str(config_path)], cwd=skipped, env=env)
+        assert skipped_run.returncode == 0, skipped_run.stderr
+        skipped_meta = json.loads((skipped / "result.json").read_text(encoding="utf-8"))["metadata"]
+        skipped_argv = json.loads((skipped / "received_argv.json").read_text(encoding="utf-8"))["argv"]
+        assert skipped_meta["no_enhance"] is True
+        assert skipped_meta["enhance_strength"] == 0.0
+        assert "--no-enhance" in skipped_argv
+
+        clash_enhance = tmp / "enhance-clash-job"
+        clash_enhance.mkdir()
+        write_request(
+            clash_enhance,
+            parameters={"no_enhance": True, "enhance_strength": 0.5, "output_format": "obj"},
+            inputs=[image],
+        )
+        clash_enhance_run = run_adapter(["--config", str(config_path)], cwd=clash_enhance, env=env)
+        assert clash_enhance_run.returncode != 0
+        assert "mutually exclusive" in json.loads((clash_enhance / "error.json").read_text(encoding="utf-8"))["error"]
 
         published = tmp / "published.obj"
         publish_job = tmp / "publish-job"
@@ -1134,6 +1158,78 @@ def test_coarse_seed() -> None:
         )
 
 
+def test_enhance_strength() -> None:
+    """A partial strength blends the Qwen image toward the original. 1 and a leaked env do not."""
+    adapter = _load_adapter()
+    with tempfile.TemporaryDirectory() as tmp_name:
+        root = Path(tmp_name)
+        (root / "diffusers.py").write_text(
+            "class QwenImage21Pipeline:\n"
+            "    def __call__(self, *args, **kwargs):\n"
+            "        image = kwargs['image']\n"
+            "        white = image.from_rgb(image.size, bytes([255]) * len(image.tobytes()))\n"
+            "        class Result:\n"
+            "            pass\n"
+            "        result = Result()\n"
+            "        result.images = [white]\n"
+            "        return result\n",
+            encoding="utf-8",
+        )
+        (root / "infer.py").write_text(
+            "import json\n"
+            "import sys\n"
+            "from pathlib import Path\n"
+            "sys.path.insert(0, str(Path(__file__).resolve().parent))\n"
+            "import diffusers\n"
+            "class RGB:\n"
+            "    def __init__(self, size, data):\n"
+            "        self.size = size\n"
+            "        self._data = data\n"
+            "    def convert(self, mode):\n"
+            "        return self\n"
+            "    def resize(self, size):\n"
+            "        return self\n"
+            "    def tobytes(self):\n"
+            "        return self._data\n"
+            "    def getpixel(self, xy):\n"
+            "        return tuple(self._data[:3])\n"
+            "    def from_rgb(self, size, data):\n"
+            "        return RGB(size, data)\n"
+            "source = RGB((2, 2), bytes([0, 0, 0]) * 4)\n"
+            "result = diffusers.QwenImage21Pipeline()(image=source, prompt='normal')\n"
+            "Path('pixel.json').write_text(json.dumps({'pixel': list(result.images[0].getpixel((0, 0)))}))\n"
+            "print('output.glb (1 triangles)', flush=True)\n",
+            encoding="utf-8",
+        )
+        infer = root / "infer.py"
+        job = root / "job"
+        job.mkdir()
+        previous = Path.cwd()
+        previous_path = os.environ.get("PYTHONPATH")
+        os.environ["PYTHONPATH"] = str(root)
+        os.environ["BLINDER_DIRECT3D_ENHANCE_STRENGTH"] = "0.25"
+        os.chdir(job)
+        try:
+            adapter._run_infer(Path(sys.executable), infer, ["--seed", "1"], (512,))
+            full = json.loads((job / "pixel.json").read_text(encoding="utf-8"))
+            (job / "pixel.json").unlink()
+            adapter._run_infer(
+                Path(sys.executable), infer, ["--seed", "1"], (512,), enhance_strength=0.25
+            )
+            partial = json.loads((job / "pixel.json").read_text(encoding="utf-8"))
+        finally:
+            os.chdir(previous)
+            if previous_path is None:
+                os.environ.pop("PYTHONPATH", None)
+            else:
+                os.environ["PYTHONPATH"] = previous_path
+            os.environ.pop("BLINDER_DIRECT3D_ENHANCE_STRENGTH", None)
+        expected = tuple(int(255 * 0.25) for _ in range(3))
+        assert full["pixel"] == [255, 255, 255], full
+        assert partial["pixel"] == list(expected), partial
+        print(f"enhance full {full['pixel']} strength 0.25 {partial['pixel']}")
+
+
 def test_paced_progress(repo: Path, image: Path) -> None:
     """Poll progress.json while a stub emits tqdm carriage-return bars."""
     env = dropped_env()
@@ -1209,6 +1305,7 @@ def main() -> None:
     test_progress_events()
     test_marching_cubes_hook()
     test_coarse_seed()
+    test_enhance_strength()
     test_stage_timing_and_vram()
     if args.progress_only and not args.blinder_bin:
         with tempfile.TemporaryDirectory(prefix="blinder_direct3d_repo_") as tmp_name:
