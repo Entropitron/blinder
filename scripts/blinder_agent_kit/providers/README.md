@@ -179,7 +179,7 @@ the non-commercial Qwen Research License.
 Import the mesh with the existing Direct3D cleanup and an optional triangle cap:
 
 1. `blinder_submit_job` with `provider` `direct3d_v3`, `task` `generate_mesh`, one image input, and parameters such as `{"resolution": 1536, "target_faces": 4000000, "no_enhance": true}`.
-2. `blinder_job_status` until `state` is `completed` (or `failed` / `cancelled`). Join `directory` with each `result.artifacts[].path`.
+2. `blinder_job_status` until `state` is `completed` (or `failed` / `cancelled`). While `running`, `fraction` moves from 0 to 1 and `stage` names the current phase (`starting`, `vecshape`, `enhance`, `sampling-512`, `sampling-1024`, `sampling-1536`, or `export`). A sampling stage also reports `step` and `steps` from the infer.py tqdm bar. Join `directory` with each `result.artifacts[].path`.
 3. `blinder_import_asset(filepath=..., generator="direct3d", max_triangles=4000000)`.
 
 `max_triangles` decimates when any imported mesh, or the imported total,

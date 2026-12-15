@@ -1464,7 +1464,11 @@ TOOLS = {
         ("provider", "task"),
     ),
     "blinder_job_status": Operation(
-        "providers.status", "Read a provider job's state and completed artifact paths relative to directory.",
+        "providers.status",
+        "Read a provider job's state and completed artifact paths relative to directory. "
+        "A running job includes fraction from 0 to 1 when the provider writes progress. "
+        "Direct3D-V3 also reports stage (starting, vecshape, enhance, sampling-512, "
+        "sampling-1024, sampling-1536, or export) and, during sampling, step and steps.",
         {"job_id": _STRING}, ("job_id",), read_only=True,
     ),
     "blinder_cancel_job": Operation(
