@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib import import_module
+import json
+from pathlib import Path
 from typing import Any
 
 from . import gltf_document, gltf_extensions, gltf_materials, gltf_optics, realtime, usd_author
@@ -31,8 +33,68 @@ class Operation:
         })
         module, function = self.method.split(".")
         if module == "providers":
-            return getattr(worker.providers, function)(**arguments)
+            report = getattr(worker.providers, function)(**arguments)
+            if function == "status":
+                report = _import_direct3d_meshes(report)
+            return report
         return getattr(import_module("." + module, __package__), function)(**arguments)
+
+
+def _import_direct3d_meshes(report):
+    """Import a finished Direct3D mesh once, when the request asked for it.
+
+    The provider process only writes files. This runs on the status call, which
+    is the same thread as the other scene tools. A second status call reads
+    scene_import.json and does not import again.
+    """
+    if not isinstance(report, dict) or report.get("state") != "completed":
+        return report
+    directory = report.get("directory")
+    if not isinstance(directory, str) or not directory:
+        return report
+    root = Path(directory)
+    request_path = root / "request.json"
+    if not request_path.is_file():
+        return report
+    try:
+        request = json.loads(request_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return report
+    if not isinstance(request, dict) or request.get("provider") != "direct3d_v3":
+        return report
+    parameters = request.get("parameters") if isinstance(request.get("parameters"), dict) else {}
+    if parameters.get("import_mesh") is not True:
+        return report
+    marker = root / "scene_import.json"
+    if marker.is_file():
+        try:
+            saved = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            saved = None
+        if isinstance(saved, dict) and isinstance(saved.get("objects"), list):
+            report["imported_objects"] = saved["objects"]
+            return report
+    result = report.get("result") if isinstance(report.get("result"), dict) else {}
+    metadata = result.get("metadata") if isinstance(result.get("metadata"), dict) else {}
+    paths = metadata.get("output_paths")
+    if not isinstance(paths, list) or not paths:
+        paths = []
+        for item in result.get("artifacts") or []:
+            if isinstance(item, dict) and isinstance(item.get("absolute_path"), str):
+                paths.append(item["absolute_path"])
+    if not paths or not all(isinstance(path, str) and path for path in paths):
+        return report
+    from .api import import_asset
+
+    names = []
+    for path in paths:
+        for obj in import_asset(path, generator="direct3d"):
+            names.append(obj.name)
+    temporary = marker.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps({"objects": names}), encoding="utf-8")
+    temporary.replace(marker)
+    report["imported_objects"] = names
+    return report
 
 
 _STRING = {"type": "string", "minLength": 1}
@@ -1466,9 +1528,12 @@ TOOLS = {
     "blinder_job_status": Operation(
         "providers.status",
         "Read a provider job's state and completed artifact paths relative to directory. "
+        "Each completed artifact also includes absolute_path. "
         "A running job includes fraction from 0 to 1 when the provider writes progress. "
         "Direct3D-V3 also reports stage (starting, vecshape, enhance, sampling-512, "
-        "sampling-1024, sampling-1536, or export) and, during sampling, step and steps.",
+        "sampling-1024, sampling-1536, or export) and, during sampling, step and steps. "
+        "When that job's parameters set import_mesh, the first completed status imports "
+        "the mesh into the current scene and returns imported_objects.",
         {"job_id": _STRING}, ("job_id",), read_only=True,
     ),
     "blinder_cancel_job": Operation(

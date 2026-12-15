@@ -365,6 +365,57 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         assert "--no-enhance" not in argv
         assert Path(flag_values(argv, "--output")[0]).name == "output.obj"
 
+        published = tmp / "published.obj"
+        publish_job = tmp / "publish-job"
+        publish_job.mkdir()
+        write_request(
+            publish_job,
+            parameters={"output_format": "obj", "output_path": str(published), "import_mesh": True},
+            inputs=[image],
+        )
+        published_run = run_adapter(["--config", str(config_path)], cwd=publish_job, env=env)
+        assert published_run.returncode == 0, published_run.stderr
+        published_result = json.loads((publish_job / "result.json").read_text(encoding="utf-8"))
+        assert published_result["metadata"]["import_mesh"] is True
+        assert published_result["metadata"]["output_paths"] == [str(published.resolve())], published_result
+        assert published.read_bytes() == (publish_job / "output.obj").read_bytes()
+        print(f"published bytes {published.stat().st_size} path {published_result['metadata']['output_paths'][0]}")
+
+        relative = tmp / "relative-job"
+        relative.mkdir()
+        write_request(relative, parameters={"output_path": "mesh.obj"}, inputs=[image])
+        relative_run = run_adapter(["--config", str(config_path)], cwd=relative, env=env)
+        assert relative_run.returncode != 0
+        assert "absolute" in json.loads((relative / "error.json").read_text(encoding="utf-8"))["error"]
+
+        clash = tmp / "clash-job"
+        clash.mkdir()
+        existing = tmp / "existing.obj"
+        existing.write_text("already\n", encoding="utf-8")
+        write_request(clash, parameters={"output_format": "obj", "output_path": str(existing)}, inputs=[image])
+        clash_run = run_adapter(["--config", str(config_path)], cwd=clash, env=env)
+        assert clash_run.returncode != 0
+        assert existing.read_text(encoding="utf-8") == "already\n"
+        assert "already exists" in json.loads((clash / "error.json").read_text(encoding="utf-8"))["error"]
+
+        batch_dir = tmp / "batch-out"
+        batch_dir.mkdir()
+        batch_publish = tmp / "batch-publish"
+        batch_publish.mkdir()
+        write_request(
+            batch_publish,
+            parameters={"batch": True, "output_path": str(batch_dir)},
+            inputs=[image, second],
+        )
+        batch_pub = run_adapter(["--config", str(config_path)], cwd=batch_publish, env=env)
+        assert batch_pub.returncode == 0, batch_pub.stderr
+        copied_names = sorted(path.name for path in batch_dir.iterdir())
+        assert copied_names == sorted((f"{image.stem}.glb", f"{second.stem}.glb"))
+        batch_meta = json.loads((batch_publish / "result.json").read_text(encoding="utf-8"))
+        assert sorted(batch_meta["metadata"]["output_paths"]) == sorted(
+            str((batch_dir / name).resolve()) for name in copied_names
+        )
+
         missing = tmp / "missing-job"
         missing.mkdir()
         write_request(missing, parameters={}, inputs=[image])
@@ -562,6 +613,7 @@ def test_mcp(binary: str, repo: Path, image: Path, second: Path, coarse: Path) -
         assert report["result"]["metadata"]["command_flags"] == argv[1:]
         mesh_path = Path(report["directory"]) / report["result"]["artifacts"][0]["path"]
         assert mesh_path.read_bytes().startswith(b"glTF")
+        assert report["result"]["artifacts"][0]["absolute_path"] == str(mesh_path), report
 
         tool("scene_reset")
         imported = tool("import_asset", {
@@ -597,6 +649,32 @@ def test_mcp(binary: str, repo: Path, image: Path, second: Path, coarse: Path) -
         assert live["smooth"] is True, live
         assert live["generator"] == "direct3d-v3", live
         assert live["triangles"] == 12 and live["decimated"] is False
+
+        published = root / "published.glb"
+        tool("scene_reset")
+        copy_job = tool("submit_job", {
+            "provider": "direct3d_v3",
+            "task": "generate_mesh",
+            "parameters": {
+                "resolution": 512,
+                "no_enhance": True,
+                "output_path": str(published),
+                "import_mesh": True,
+            },
+            "inputs": [str(image)],
+        })
+        copied = finish(copy_job["job_id"])
+        assert copied["state"] == "completed", copied
+        assert published.is_file() and published.read_bytes().startswith(b"glTF")
+        assert copied["result"]["metadata"]["output_paths"] == [str(published.resolve())]
+        assert Path(copied["result"]["artifacts"][0]["absolute_path"]).read_bytes() == published.read_bytes()
+        assert copied["imported_objects"]
+        again = tool("job_status", {"job_id": copy_job["job_id"]})
+        assert again["imported_objects"] == copied["imported_objects"]
+        listed = tool("run_python", {"code": "result = sorted(obj.name for obj in blinder.data.objects)"})
+        assert listed["ok"] is True, listed
+        assert listed["result"] == sorted(copied["imported_objects"]), listed
+        print(f"imported {copied['imported_objects']} published bytes {published.stat().st_size}")
 
         steps = finish(tool("submit_job", {
             "provider": "direct3d_v3",
