@@ -157,8 +157,9 @@ unset(OSX_SDKROOT)
 
 
 # Minimum macOS deployment target.
-# APIs from newer SDK versions require availability checks.
-set(OSX_MIN_DEPLOYMENT_TARGET 13.0)
+# The 27 SDK headers are not annotated for a 13.0 deployment target, and
+# Blinder does not ship to macOS 26 or older.
+set(OSX_MIN_DEPLOYMENT_TARGET 27.0)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "${OSX_MIN_DEPLOYMENT_TARGET}" CACHE STRING "" FORCE)
 
