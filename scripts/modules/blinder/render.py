@@ -10,6 +10,7 @@ import colorsys
 import contextlib
 import math
 import os
+import tempfile
 import time
 from typing import Any, Iterable, Iterator, Sequence
 
@@ -2082,10 +2083,266 @@ def render_preview_arc(
 
 _check_frame_obstruction = check_frame_obstruction
 
+VIDEO_MOVES: tuple[str, ...] = ("turntable", "arc")
+_VIDEO_FORMATS = frozenset({"mp4", "mov", "apng"})
+
+
+def _finite_number(value: object, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{label} must be a finite number")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{label} must be a finite number")
+    return number
+
+
+def _video_resolution(resolution: tuple[int, int] | list[int]) -> tuple[int, int]:
+    if not isinstance(resolution, (list, tuple)) or len(resolution) != 2:
+        raise ValueError("'resolution' must be (width, height)")
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in resolution):
+        raise ValueError("'resolution' must be (width, height) of integers")
+    width, height = int(resolution[0]), int(resolution[1])
+    if width < 4 or height < 4 or width > 4096 or height > 4096:
+        raise ValueError(f"'resolution' must be within [4..4096], got {resolution!r}")
+    return width, height
+
+
+def _video_poses(
+    move: str,
+    frames: int,
+    azimuth_deg: float,
+    elevation_deg: float,
+    azimuth_end_deg: float | None,
+    elevation_end_deg: float | None,
+) -> list[tuple[float, float]]:
+    if move == "turntable":
+        if azimuth_end_deg is not None or elevation_end_deg is not None:
+            raise ValueError("azimuth_end_deg and elevation_end_deg apply to move='arc'")
+        step = 360.0 / float(frames)
+        return [(azimuth_deg + index * step, elevation_deg) for index in range(frames)]
+    if azimuth_end_deg is None:
+        azimuth_end_deg = azimuth_deg + 90.0
+    else:
+        azimuth_end_deg = _finite_number(azimuth_end_deg, "azimuth_end_deg")
+    if elevation_end_deg is None:
+        elevation_end_deg = elevation_deg + 25.0
+    else:
+        elevation_end_deg = _finite_number(elevation_end_deg, "elevation_end_deg")
+    if frames == 1:
+        return [(azimuth_deg, elevation_deg)]
+    poses: list[tuple[float, float]] = []
+    span = frames - 1
+    for index in range(frames):
+        t = index / float(span)
+        poses.append(
+            (
+                azimuth_deg + (azimuth_end_deg - azimuth_deg) * t,
+                elevation_deg + (elevation_end_deg - elevation_deg) * t,
+            )
+        )
+    return poses
+
+
+def _movie_frame_bytes(path: str, width: int, height: int, *, channels: int) -> bytes:
+    """Pack a render PNG into the top-down 8-bit frame MovieWriter expects."""
+    pixels = _load_rgba(path)
+    if int(pixels.shape[0]) != height or int(pixels.shape[1]) != width:
+        raise RuntimeError(
+            f"{path} is {int(pixels.shape[1])}x{int(pixels.shape[0])}, expected {width}x{height}"
+        )
+    # ``_load_rgba`` is bottom-up. Movie frames are top-down.
+    top = np.ascontiguousarray(pixels[::-1, :, :channels])
+    encoded = np.rint(np.clip(top, 0.0, 1.0) * 255.0).astype(np.uint8)
+    raw = encoded.tobytes()
+    expected = width * height * channels
+    if len(raw) != expected:
+        raise RuntimeError(f"frame is {len(raw)} bytes, expected {expected}")
+    return raw
+
+
+def render_video(
+    filepath: str,
+    *,
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
+    move: str = "turntable",
+    frames: int = 8,
+    fps: float = 24.0,
+    format: str = "mp4",
+    colorspace: str | None = None,
+    view: str = "iso",
+    azimuth_deg: float | None = None,
+    elevation_deg: float | None = None,
+    azimuth_end_deg: float | None = None,
+    elevation_end_deg: float | None = None,
+    resolution: tuple[int, int] = (512, 512),
+    samples: int = 32,
+    lens: float = 50.0,
+    margin: float = 1.18,
+    auto_light: bool = True,
+    background_color: Sequence[float] = (0.08, 0.08, 0.09, 1.0),
+    device: str = "AUTO",
+    use_denoising: bool | str = False,
+    mode: str = "beauty",
+    transparent: bool = False,
+) -> dict[str, Any]:
+    """Render a camera move to one movie file.
+
+    ``move='turntable'`` orbits azimuth across ``frames`` and holds elevation.
+    ``move='arc'`` interpolates azimuth and elevation from the start pose to
+    ``azimuth_end_deg`` and ``elevation_end_deg`` (defaults: plus 90 degrees
+    and plus 25 degrees). Each frame uses the camera framing in ``render_view``:
+    targets, view, azimuth, elevation, resolution, samples, lens, margin,
+    auto light, and device. That path is ``render_multiview``, which
+    ``render_view`` calls for one view. Frames are written with
+    ``MovieWriter``. The default format is mp4. The result includes
+    ``probe`` of the finished file.
+    """
+    from .movie import MovieWriter, probe
+
+    if not isinstance(filepath, str) or not filepath.strip():
+        raise ValueError("'filepath' must be a non-empty path")
+    if not isinstance(move, str):
+        raise ValueError(f"move must be 'turntable' or 'arc', got {move!r}")
+    move_key = move.strip().lower()
+    if move_key not in VIDEO_MOVES:
+        raise ValueError(f"move must be 'turntable' or 'arc', got {move!r}")
+    if isinstance(frames, bool) or not isinstance(frames, int) or frames < 1 or frames > 512:
+        raise ValueError("'frames' must be an integer in [1, 512]")
+    rate = _finite_number(fps, "fps")
+    if rate <= 0.0 or rate > 240.0:
+        raise ValueError(f"fps must be in (0, 240], got {fps!r}")
+    if not isinstance(format, str):
+        raise ValueError(f"format must be 'mp4', 'mov', or 'apng', got {format!r}")
+    format_key = format.strip().lower()
+    if format_key not in _VIDEO_FORMATS:
+        raise ValueError(f"format must be 'mp4', 'mov', or 'apng', got {format!r}")
+    if colorspace is not None:
+        if not isinstance(colorspace, str) or not colorspace.strip():
+            raise ValueError("'colorspace' must be a non-empty string or omitted")
+        colorspace = colorspace.strip()
+    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 1 or samples > 4096:
+        raise ValueError("'samples' must be an integer in [1, 4096]")
+    if not isinstance(auto_light, bool):
+        raise ValueError("'auto_light' must be a boolean")
+    if not isinstance(transparent, bool):
+        raise ValueError("'transparent' must be a boolean")
+    width, height = _video_resolution(resolution)
+    resolved = _resolve_view_spec(view, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg)
+    azimuth_start, elevation_start = resolved[1], resolved[2]
+    poses = _video_poses(
+        move_key,
+        frames,
+        azimuth_start,
+        elevation_start,
+        azimuth_end_deg,
+        elevation_end_deg,
+    )
+    views = [
+        {"name": move_key, "azimuth_deg": azimuth, "elevation_deg": elevation}
+        for azimuth, elevation in poses
+    ]
+    abs_path = os.path.abspath(filepath)
+    parent = os.path.dirname(abs_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    channels = 4 if transparent else 3
+
+    render_started = time.perf_counter()
+    with tempfile.TemporaryDirectory(prefix="blinder_render_video_") as tmp:
+        rendered = render_multiview(
+            tmp,
+            targets=targets,
+            views=views,
+            resolution=(width, height),
+            samples=samples,
+            lens=lens,
+            margin=margin,
+            transparent=transparent,
+            auto_light=auto_light,
+            background_color=background_color,
+            device=device,
+            use_denoising=use_denoising,
+            contact_sheet=False,
+            prefix="frame",
+            mode=mode,
+        )
+        if len(rendered["views"]) != frames:
+            raise RuntimeError(f"rendered {len(rendered['views'])} frames, expected {frames}")
+        render_seconds = time.perf_counter() - render_started
+        encode_started = time.perf_counter()
+        writer = MovieWriter(
+            abs_path,
+            width,
+            height,
+            rate,
+            format=format_key,
+            colorspace=colorspace,
+        )
+        try:
+            for view_info in rendered["views"]:
+                writer.write_frame(
+                    _movie_frame_bytes(view_info["filepath"], width, height, channels=channels)
+                )
+            written_format = writer.format
+        finally:
+            writer.close()
+        encode_seconds = time.perf_counter() - encode_started
+
+    info = probe(abs_path)
+    if int(info.get("frame_count") or 0) != frames:
+        raise RuntimeError(f"probed {info.get('frame_count')} frames, wrote {frames}")
+    if int(info.get("width") or 0) != width or int(info.get("height") or 0) != height:
+        raise RuntimeError(
+            f"probed {info.get('width')}x{info.get('height')}, rendered {width}x{height}"
+        )
+    if targets is None:
+        target_names: list[str] = []
+    else:
+        target_names = [obj.name for obj in api._resolve_objects(targets)]
+    device_report = rendered.get("device")
+    selected_device = None
+    if isinstance(device_report, dict):
+        selected = device_report.get("selected_device")
+        if isinstance(selected, str):
+            selected_device = selected
+    frame_records = []
+    for index, (pose, view_info) in enumerate(zip(poses, rendered["views"])):
+        frame_records.append(
+            {
+                "index": index,
+                "azimuth_deg": round(float(pose[0]), 6),
+                "elevation_deg": round(float(pose[1]), 6),
+                "camera_location": view_info["camera_location"],
+                "distance": view_info["distance"],
+            }
+        )
+    return {
+        "filepath": abs_path,
+        "format": written_format,
+        "move": move_key,
+        "frames": frames,
+        "fps": rate,
+        "resolution": [width, height],
+        "samples": samples,
+        "device": selected_device,
+        "colorspace": colorspace,
+        "targets": target_names,
+        "frame_records": frame_records,
+        "render_seconds": round(render_seconds, 6),
+        "encode_seconds": round(encode_seconds, 6),
+        "bytes": os.path.getsize(abs_path),
+        "codec": info.get("codec"),
+        "color_primaries": info.get("color_primaries"),
+        "color_transfer": info.get("color_transfer"),
+        "color_matrix": info.get("color_matrix"),
+        "probe": info,
+    }
+
 
 __all__ = [
     "NAMED_VIEWS",
     "RENDER_MODES",
+    "VIDEO_MOVES",
     "check_frame_obstruction",
     "configure_render",
     "probe_render_devices",
@@ -2093,5 +2350,6 @@ __all__ = [
     "register_reference",
     "render_multiview",
     "render_preview_arc",
+    "render_video",
     "render_view",
 ]

@@ -83,6 +83,8 @@ SERVER_INSTRUCTIONS = (
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
     "An existing Blinder lighting rig is respected by renders instead of being replaced by the fallback studio light. "
     "Keyframe transforms, set or sample the current frame, and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
+    "Write that camera move to a movie with `blinder_render_video` (`move`: `turntable` orbits azimuth, `arc` changes azimuth and elevation). "
+    "Each frame uses the same framing as `blinder_render_view` and is written by the direct movie writer. "
     "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.obj`, `.ply`, `.svg`) with `blinder_import_asset`. "
     "Pass `generator='direct3d'` for a Direct3D-V3 mesh and an optional sibling `.mp4`. "
     "Pass `max_triangles` to decimate an import that exceeds that triangle budget. "
@@ -953,6 +955,64 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "timeout_s": {"type": "number", "minimum": 0},
             "lighting_preset": {"type": "string", "description": "Optional lighting preset applied for the turntable frames, then removed."},
         },
+        read_only=True,
+    ),
+    _tool_def(
+        "blinder_render_video",
+        "Render a camera move to one movie file. `move` `turntable` orbits azimuth across `frames` and holds elevation. "
+        "`move` `arc` interpolates azimuth and elevation from the start pose to `azimuth_end_deg` and `elevation_end_deg`. "
+        "Each frame uses the `blinder_render_view` camera framing: targets, view, azimuth, elevation, resolution, samples, "
+        "lens, margin, auto light, and device. Frames are written by the direct movie writer. The default format is mp4. "
+        "The result includes a probe of the file (codec and color tags). Omit `colorspace` for BT.709.",
+        {
+            "filepath": {"type": "string", "description": "Output movie path."},
+            "move": {
+                "type": "string",
+                "enum": ["turntable", "arc"],
+                "default": "turntable",
+                "description": "turntable orbits azimuth. arc changes azimuth and elevation.",
+            },
+            "frames": {"type": "integer", "minimum": 1, "maximum": 512, "default": 8},
+            "fps": {"type": "number", "exclusiveMinimum": 0, "maximum": 240, "default": 24},
+            "format": {
+                "type": "string",
+                "enum": ["mp4", "mov", "apng"],
+                "default": "mp4",
+            },
+            "colorspace": {
+                "type": "string",
+                "description": "Optional movie colorspace. Omit for BT.709.",
+            },
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to frame."},
+            "view": {"type": "string", "default": "iso", "description": "Start view when azimuth_deg or elevation_deg is omitted."},
+            "azimuth_deg": {"type": "number", "description": "Start azimuth in degrees."},
+            "elevation_deg": {"type": "number", "description": "Start elevation in degrees. Held for a turntable."},
+            "azimuth_end_deg": {"type": "number", "description": "Arc end azimuth. Defaults to the start plus 90 degrees."},
+            "elevation_end_deg": {"type": "number", "description": "Arc end elevation. Defaults to the start plus 25 degrees."},
+            "resolution": {
+                "type": "array",
+                "items": {"type": "integer"},
+                "minItems": 2,
+                "maxItems": 2,
+                "default": [512, 512],
+                "description": "[width, height] in pixels.",
+            },
+            "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 32},
+            "lens": {"type": "number", "default": 50.0},
+            "margin": {"type": "number", "default": 1.18},
+            "auto_light": {"type": "boolean", "default": True},
+            "background_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4},
+            "device": {"type": "string", "default": "AUTO", "description": "'AUTO', 'GPU', or 'CPU'."},
+            "use_denoising": {"type": "boolean", "default": False},
+            "mode": {
+                "type": "string",
+                "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
+                "default": "beauty",
+            },
+            "transparent": {"type": "boolean", "default": False},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["filepath"],
         read_only=True,
     ),
     _tool_def(
@@ -2947,6 +3007,7 @@ class BlinderMcpServer:
                 "blinder_wrap_surface": "surface.wrap",
                 "blinder_sample_paint": "paint.sample",
                 "blinder_fracture": "mesh.fracture",
+                "blinder_render_video": "render.video",
                 "blinder_groom": "groom.create",
                 "blinder_groom_update": "groom.update",
                 "blinder_groom_guides": "groom.guides",
