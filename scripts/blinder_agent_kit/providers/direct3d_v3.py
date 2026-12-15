@@ -119,7 +119,18 @@ PARAMETER_SCHEMA = {
             "default": False,
             "description": (
                 "infer.py --no-enhance. When false, infer.py runs Qwen-Image-2.1-Turbo "
-                "under the non-commercial Qwen Research License."
+                "under the non-commercial Qwen Research License. Mutually exclusive with "
+                "enhance_strength except when that strength is 0."
+            ),
+        },
+        "enhance_strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": (
+                "How much of the Qwen surface-normal image replaces the original. "
+                "1 is the current full enhance. 0 skips Qwen, the same as no_enhance. "
+                "Values between blend the Qwen image back toward the original. Omit to keep the previous behavior."
             ),
         },
         "output_format": {
@@ -536,6 +547,21 @@ def _resolve_parameters(parameters: dict) -> dict:
     no_enhance = parameters.get("no_enhance", False)
     if not isinstance(no_enhance, bool):
         fail("no_enhance must be a boolean")
+    if "enhance_strength" in parameters:
+        raw_strength = parameters["enhance_strength"]
+        if isinstance(raw_strength, bool) or not isinstance(raw_strength, (int, float)):
+            fail("enhance_strength must be a number from 0 to 1")
+        enhance_strength = float(raw_strength)
+        if enhance_strength != enhance_strength or enhance_strength in (float("inf"), float("-inf")):
+            fail("enhance_strength must be a number from 0 to 1")
+        if not 0.0 <= enhance_strength <= 1.0:
+            fail("enhance_strength must be a number from 0 to 1")
+    else:
+        enhance_strength = None
+    if no_enhance and enhance_strength not in (None, 0.0):
+        fail("no_enhance and enhance_strength are mutually exclusive unless enhance_strength is 0")
+    if enhance_strength == 0.0:
+        no_enhance = True
     output_format = parameters.get("output_format", "glb")
     if not isinstance(output_format, str) or output_format.lower() not in OUTPUT_FORMATS:
         fail(f"output_format must be one of {list(OUTPUT_FORMATS)}")
@@ -580,6 +606,7 @@ def _resolve_parameters(parameters: dict) -> dict:
         "coarse_seed": coarse_seed,
         "batch": batch,
         "no_enhance": no_enhance,
+        "enhance_strength": enhance_strength,
         "output_format": output_format,
         "output_path": output_path,
         "import_mesh": import_mesh,
@@ -677,6 +704,54 @@ if coarse_seed:
             return _coarse(vecshape, image, _seed)
 
         inputs.generate_coarse_mesh = generate_coarse_mesh
+strength_text = os.environ.get("BLINDER_DIRECT3D_ENHANCE_STRENGTH")
+if strength_text:
+    strength = float(strength_text)
+    try:
+        import diffusers
+    except Exception:
+        diffusers = None
+    pipeline_cls = getattr(diffusers, "QwenImage21Pipeline", None) if diffusers is not None else None
+    if pipeline_cls is None:
+        print("blinder_enhance_strength unavailable", flush=True)
+    else:
+        _qwen_call = pipeline_cls.__call__
+
+        def _mixed_image(source, enhanced, amount):
+            source_rgb = source.convert("RGB")
+            if source_rgb.size != enhanced.size:
+                source_rgb = source_rgb.resize(enhanced.size)
+            enhanced_rgb = enhanced.convert("RGB")
+            inv = 1.0 - amount
+            mixed = bytes(
+                int(src * inv + dst * amount)
+                for src, dst in zip(source_rgb.tobytes(), enhanced_rgb.tobytes())
+            )
+            if hasattr(enhanced, "from_rgb"):
+                return enhanced.from_rgb(enhanced.size, mixed)
+            from PIL import Image
+
+            return Image.frombytes("RGB", enhanced.size, mixed)
+
+        def __call__(self, *args, **kwargs):
+            result = _qwen_call(self, *args, **kwargs)
+            images = list(getattr(result, "images", []) or [])
+            source = kwargs.get("image")
+            if not images or source is None or not hasattr(source, "convert"):
+                return result
+            images[0] = _mixed_image(source, images[0], strength)
+            try:
+                result.images = images
+            except Exception:
+                class _Blended:
+                    pass
+                blended = _Blended()
+                blended.images = images
+                return blended
+            return result
+
+        pipeline_cls.__call__ = __call__
+        print("blinder_enhance_strength ready", flush=True)
 runpy.run_path(infer, run_name="__main__")
 """
 
@@ -788,6 +863,7 @@ def _run_infer(
     stages: tuple[int, ...],
     vram_mib=None,
     coarse_seed: int | None = None,
+    enhance_strength: float | None = None,
 ) -> dict:
     _write_progress(0.02, "starting")
     env = os.environ.copy()
@@ -796,9 +872,14 @@ def _run_infer(
         env.pop("BLINDER_DIRECT3D_COARSE_SEED", None)
     else:
         env["BLINDER_DIRECT3D_COARSE_SEED"] = str(coarse_seed)
+    if enhance_strength is None:
+        env.pop("BLINDER_DIRECT3D_ENHANCE_STRENGTH", None)
+    else:
+        env["BLINDER_DIRECT3D_ENHANCE_STRENGTH"] = str(enhance_strength)
     command = [str(python), "-c", _INFER_LAUNCHER, str(infer), *flags]
     seen = {"fraction": 0.02, "rounded": 0.02, "stage": "starting", "step": None}
     captured: list[str] = []
+    enhance_ready = False
     stats = _RunStats(_nvidia_vram_mib if vram_mib is None else vram_mib)
     stop = threading.Event()
     poller = threading.Thread(target=_poll_vram, args=(stats, stop), daemon=True)
@@ -818,6 +899,8 @@ def _run_infer(
         assert process.stdout is not None
         for line in process.stdout:
             captured.append(line)
+            if "blinder_enhance_strength ready" in line:
+                enhance_ready = True
             if len(captured) > 80:
                 del captured[:-80]
             count = _marching_cubes_count(line)
@@ -846,6 +929,11 @@ def _run_infer(
         if tail:
             detail = f"{detail}: {tail}"
         fail(detail)
+    if enhance_strength is not None and not enhance_ready:
+        fail(
+            "enhance_strength could not wrap QwenImage21Pipeline. "
+            "The enhance pass would otherwise stay at full strength."
+        )
     stats.sample()
     return stats.finish()
 
@@ -1110,6 +1198,11 @@ def run_job(settings: dict[str, str]) -> None:
             flags,
             active_stages(resolved["resolution"]),
             coarse_seed=resolved["coarse_seed"],
+            enhance_strength=(
+                resolved["enhance_strength"]
+                if resolved["enhance_strength"] is not None and 0.0 < resolved["enhance_strength"] < 1.0
+                else None
+            ),
         )
     artifacts = _artifacts_for(resolved, images, work)
     result = {
@@ -1119,6 +1212,10 @@ def run_job(settings: dict[str, str]) -> None:
             "resolution": resolved["resolution"],
             "target_faces": resolved["target_faces"],
             "no_enhance": resolved["no_enhance"],
+            "enhance_strength": (
+                0.0 if resolved["no_enhance"] else
+                1.0 if resolved["enhance_strength"] is None else resolved["enhance_strength"]
+            ),
             "batch": resolved["batch"],
             "seed": resolved["seed"],
             "coarse_seed": resolved["seed"] if resolved["coarse_seed"] is None else resolved["coarse_seed"],
