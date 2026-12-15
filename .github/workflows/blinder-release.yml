@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version label (defaults to 1.2.0-dev for manual runs)"
+        description: "Release version label. A manual run packages this version and uploads the macOS archive onto the existing v<version> release."
         required: false
-        default: ""
+        default: "1.2.0"
 
 permissions:
   contents: read
@@ -21,6 +21,7 @@ permissions:
 jobs:
   build-linux-x64:
     name: Package Linux x64
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -747,7 +748,7 @@ jobs:
 
   attach-macos:
     name: Attach macOS arm64 to the release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: always() && needs.clean-host-macos.result == 'success' && (needs.publish-release.result == 'success' || needs.publish-release.result == 'skipped')
     needs: [publish-release, clean-host-macos]
     runs-on: ubuntu-24.04
     permissions:
@@ -764,7 +765,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF#refs/tags/}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG="v${{ inputs.version }}"
+          fi
           cd release-assets
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'SHA256SUMS.txt' --clobber
           cat *.sha256 >> SHA256SUMS.txt
