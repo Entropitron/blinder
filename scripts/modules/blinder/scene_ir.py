@@ -54,7 +54,7 @@ _PRIMITIVE_BUILDERS = {
 }
 
 _VALID_OBJECT_KINDS = frozenset(
-    set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import", "generator", "geometry_nodes"}
+    set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import", "generator", "geometry_nodes", "groom"}
 )
 
 # Keys accepted by the primitive builders. `location`, `rotation`, `scale`, and
@@ -468,6 +468,12 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             for gn_def in gn_specs:
                 if isinstance(gn_def, dict) and isinstance(gn_def.get("spec"), dict):
                     _validate_geometry_node_group_refs(name, gn_def["spec"], set(node_groups))
+        elif kind == "groom":
+            surface_name = obj_def.get("surface")
+            if not isinstance(surface_name, str) or not surface_name.strip():
+                raise ValueError(f"Object {name!r} kind 'groom' requires a surface mesh name")
+            if not isinstance(obj_def.get("groom"), dict):
+                raise ValueError(f"Object {name!r} kind 'groom' requires a 'groom' parameter object")
         else:
             present = [key for key in _MESH_SURFACE_FIELDS if obj_def.get(key) is not None]
             if present:
@@ -508,19 +514,19 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         if "auto_uv" in obj_def and not isinstance(obj_def.get("auto_uv"), bool):
             raise TypeError(f"Object {name!r} auto_uv must be a boolean")
         if "optimize" in obj_def and obj_def["optimize"] is not None:
-            if kind in ("camera", "light", "empty"):
+            if kind in ("camera", "light", "empty", "groom"):
                 raise ValueError(f"Object {name!r} kind {kind!r} cannot carry an optimize block")
             from . import optimize as optimize_mod
 
             optimize_mod.validate_optimize_spec(obj_def["optimize"], object_name=name)
         if "remesh" in obj_def and obj_def["remesh"] is not None:
-            if kind in ("camera", "light", "empty"):
+            if kind in ("camera", "light", "empty", "groom"):
                 raise ValueError(f"Object {name!r} kind {kind!r} cannot carry a remesh block")
             from .remesh import validate_remesh_spec
 
             validate_remesh_spec(obj_def["remesh"], object_name=name)
         if "collision" in obj_def and obj_def["collision"] is not None:
-            if kind in ("camera", "light", "empty"):
+            if kind in ("camera", "light", "empty", "groom"):
                 raise ValueError(f"Object {name!r} kind {kind!r} cannot carry a collision block")
             from .collision import validate_collision_spec
 
@@ -1190,6 +1196,22 @@ def _build_object(
             scale=scale,
             collection=collection,
         )
+    elif kind == "groom":
+        from .groom import groom_on_surface
+
+        groom_params = dict(obj_def.get("groom") or {})
+        surface_name = obj_def.get("surface")
+        if not isinstance(surface_name, str) or not surface_name.strip():
+            raise ValueError(f"Object {name!r} kind 'groom' requires a surface mesh name")
+        if not isinstance(groom_params, dict):
+            raise TypeError(f"Object {name!r} 'groom' must be an object")
+        # Guides are attached after every object exists.
+        groom_params.pop("guides", None)
+        material_name = obj_def.get("material")
+        if isinstance(material_name, str):
+            groom_params["material"] = material_name
+        created = groom_on_surface(surface_name, groom_name=name, **groom_params)
+        obj = blinder.data.objects[created["groom"]]
     elif kind == "import":
         abs_fp = _resolve_rel_path(obj_def["filepath"], base_dir)
         imported_objs = api.import_asset(abs_fp, collection=collection)
@@ -1281,7 +1303,7 @@ def _build_object(
         mat = materials_map.get(mat_ref) or blinder.data.materials.get(mat_ref)
         if mat is None:
             raise KeyError(f"Object {name!r} references unknown material {mat_ref!r}")
-        if obj.type == "MESH":
+        if obj.type in {"MESH", "CURVES"}:
             api.assign_material(obj, mat)
 
     return obj
@@ -1425,8 +1447,10 @@ def compile_scene_ir(
             )
 
         objects_map: dict[str, blinder.types.Object] = {}
+        ordered_objects = [obj for obj in normalized["objects"] if obj.get("kind") != "groom"]
+        ordered_objects.extend(obj for obj in normalized["objects"] if obj.get("kind") == "groom")
         with api.batch():
-            for obj_def in normalized["objects"]:
+            for obj_def in ordered_objects:
                 before_names = set(blinder.data.objects.keys())
                 try:
                     obj = _build_object(
@@ -1445,6 +1469,17 @@ def compile_scene_ir(
 
             for node in normalized.get("runtime", {}).get("nodes", []):
                 objects_map[node["name"]][_RUNTIME_ID] = node["id"]
+
+            from .groom import groom_guides, restore_guide_curves
+
+            for obj_def in ordered_objects:
+                if obj_def.get("kind") != "groom":
+                    continue
+                restore_guide_curves(obj_def.get("guide_curves") or [])
+                guide_names = obj_def.get("guides")
+                if guide_names:
+                    groom_obj = objects_map[obj_def["name"]]
+                    groom_guides(groom_obj.name, guide_names)
 
             # Resolve parent links once all objects exist.
             for obj_def in normalized["objects"]:
@@ -2169,6 +2204,13 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
                 "clip_end": round(float(obj.data.clip_end), 6),
                 "look_at_point": None,
             }
+        elif obj.type == "CURVES":
+            from .groom import extract_groom_fields
+
+            groom_fields = extract_groom_fields(obj)
+            if groom_fields is None:
+                continue
+            entry.update(groom_fields)
         elif obj.type == "LIGHT":
             entry["kind"] = "light"
             light_params: dict[str, Any] = {
@@ -2181,6 +2223,17 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
             entry["params"] = light_params
         else:
             continue
+
+        if obj.type == "CURVES":
+            from .groom import extract_groom_fields
+
+            groom_fields = extract_groom_fields(obj)
+            if groom_fields is None:
+                continue
+            entry["kind"] = "groom"
+            for stale in ("params", "generator", "filepath", "uv_project", "apply_scale"):
+                entry.pop(stale, None)
+            entry.update(groom_fields)
 
         rig_parent = obj.parent is not None and bool(obj.parent.get(rigging.RIG_PROP))
         if rig_parent or obj.get(rigging._BIND_ARMATURE):

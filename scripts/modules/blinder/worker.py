@@ -3097,42 +3097,44 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"mesh.fracture failed: {exc}", {"reports": self._drain_reports()}) from exc
 
-    def _handle_groom_create(self, params: dict[str, Any]) -> dict[str, Any]:
-        from .groom import groom_on_surface
-
-        name = params.get("name")
-        if not isinstance(name, str) or not name.strip():
-            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh name")
-        unknown = set(params.keys()) - {"name", "count", "length", "seed", "points", "groom_name", "timeout_s"}
+    def _run_groom(
+        self,
+        params: dict[str, Any],
+        allowed: set[str] | frozenset[str],
+        label: str,
+        invoke: Any,
+    ) -> dict[str, Any]:
+        unknown = set(params.keys()) - allowed
         if unknown:
-            raise RpcError(ERR_INVALID_PARAMS, f"Unknown groom.create params: {sorted(unknown)}")
-        kwargs: dict[str, Any] = {}
-        if "count" in params:
-            kwargs["count"] = params["count"]
-        if "length" in params:
-            kwargs["length"] = params["length"]
-        if "seed" in params:
-            kwargs["seed"] = params["seed"]
-        if "points" in params:
-            kwargs["points"] = params["points"]
-        if "groom_name" in params:
-            groom_name = params["groom_name"]
-            if not isinstance(groom_name, str) or not groom_name.strip():
-                raise RpcError(ERR_INVALID_PARAMS, "'groom_name' must be a non-empty string")
-            kwargs["groom_name"] = groom_name
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown {label} params: {sorted(unknown)}")
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
-                result = groom_on_surface(name, **kwargs)
+                result = invoke(params)
             result["reports"] = self._drain_reports()
             return result
         except RequestTimeoutError as exc:
             raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
-        except (FileNotFoundError, ValueError, TypeError) as exc:
+        except (FileNotFoundError, ValueError, TypeError, KeyError) as exc:
             raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
         except Exception as exc:
-            raise RpcError(ERR_EXECUTION, f"groom.create failed: {exc}", {"reports": self._drain_reports()}) from exc
+            raise RpcError(ERR_EXECUTION, f"{label} failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_groom_create(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .groom import CREATE_PARAM_KEYS, groom_from_rpc
+
+        return self._run_groom(params, CREATE_PARAM_KEYS, "groom.create", groom_from_rpc)
+
+    def _handle_groom_update(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .groom import UPDATE_PARAM_KEYS, groom_update_from_rpc
+
+        return self._run_groom(params, UPDATE_PARAM_KEYS, "groom.update", groom_update_from_rpc)
+
+    def _handle_groom_guides(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .groom import GUIDES_PARAM_KEYS, groom_guides_from_rpc
+
+        return self._run_groom(params, GUIDES_PARAM_KEYS, "groom.guides", groom_guides_from_rpc)
 
     def _handle_groom_cards(self, params: dict[str, Any]) -> dict[str, Any]:
         from .groom import hair_cards
@@ -3576,6 +3578,8 @@ class BlinderWorker:
             "paint.sample": self._handle_paint_sample,
             "mesh.fracture": self._handle_mesh_fracture,
             "groom.create": self._handle_groom_create,
+            "groom.update": self._handle_groom_update,
+            "groom.guides": self._handle_groom_guides,
             "groom.cards": self._handle_groom_cards,
             "shape.key": self._handle_shape_key,
             "bake.geometry": self._handle_bake_geometry,
