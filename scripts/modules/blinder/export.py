@@ -878,6 +878,205 @@ def _bool_option(name: str, value: Any) -> bool:
     return value
 
 
+def _pop_named_bool(options: dict[str, Any] | None, name: str) -> bool | None:
+    if not options or name not in options:
+        return None
+    return _bool_option(name, options.pop(name))
+
+
+def _operator_flag(op_kwargs: dict[str, Any], key: str, default: bool) -> bool:
+    if key not in op_kwargs:
+        return default
+    return bool(op_kwargs[key])
+
+
+def _gltf_tangents_requested(cfg: dict[str, Any], op_kwargs: dict[str, Any]) -> bool:
+    """True when the glTF exporter will call ``mesh.calc_tangents()``."""
+    if cfg.get("format") != "GLTF":
+        return False
+    # Operator defaults: tangents off, normals on. Profiles override both.
+    return _operator_flag(op_kwargs, "export_tangents", False) and _operator_flag(op_kwargs, "export_normals", True)
+
+
+def _count_ngons(mesh: Any) -> int:
+    polygons = getattr(mesh, "polygons", None)
+    if not polygons:
+        return 0
+    return sum(1 for poly in polygons if poly.loop_total > 4)
+
+
+def _exported_mesh_is_evaluated(obj: Any, export_apply: bool) -> bool:
+    """Match the glTF exporter: modifiers select the evaluated mesh when apply is on."""
+    return bool(export_apply and len(getattr(obj, "modifiers", ())) > 0)
+
+
+def _ngons_on_exported_mesh(obj: Any, *, export_apply: bool) -> int:
+    if getattr(obj, "type", None) != "MESH":
+        return 0
+    data = getattr(obj, "data", None)
+    if data is None or not hasattr(data, "polygons"):
+        return 0
+    if not _exported_mesh_is_evaluated(obj, export_apply):
+        return _count_ngons(data)
+    depsgraph = blinder.context.evaluated_depsgraph_get()
+    evaluated = obj.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    try:
+        return _count_ngons(mesh)
+    finally:
+        evaluated.to_mesh_clear()
+
+
+def _tangent_ngon_offenders(objects: Iterable[Any], op_kwargs: dict[str, Any]) -> list[dict[str, Any]]:
+    export_apply = _operator_flag(op_kwargs, "export_apply", False)
+    found: list[dict[str, Any]] = []
+    for obj in objects:
+        count = _ngons_on_exported_mesh(obj, export_apply=export_apply)
+        if count <= 0:
+            continue
+        found.append(
+            {
+                "name": obj.name,
+                "ngons": count,
+                "object": obj,
+                "evaluated": _exported_mesh_is_evaluated(obj, export_apply),
+            }
+        )
+    found.sort(key=lambda item: item["name"])
+    return found
+
+
+_TANGENT_NGON_REMEDY = (
+    "Pass triangulate_ngons=True or run blinder_optimize_mesh(action='cleanup', triangulate=True)."
+)
+
+
+def _tangent_ngon_finding(item: dict[str, Any], severity: str) -> dict[str, Any]:
+    name = item["name"]
+    count = int(item["ngons"])
+    return {
+        "code": "tangent_ngons",
+        "severity": severity,
+        "object": name,
+        "message": (
+            f"Mesh {name!r} has {count} n-gon face(s) (>4 vertices). "
+            "glTF tangent export calls mesh.calc_tangents(), which fails on n-gons and omits TANGENT. "
+            + _TANGENT_NGON_REMEDY
+        ),
+        "details": {"ngons": count},
+    }
+
+
+def _merge_qa_findings(report: dict[str, Any], findings: list[dict[str, Any]]) -> None:
+    report["findings"].extend(findings)
+    severity_order = {"error": 0, "warning": 1}
+    report["findings"].sort(
+        key=lambda finding: (
+            severity_order.get(finding["severity"], 2),
+            finding.get("object") or "",
+            finding["code"],
+        )
+    )
+    error_count = sum(1 for finding in report["findings"] if finding["severity"] == "error")
+    warning_count = sum(1 for finding in report["findings"] if finding["severity"] == "warning")
+    summary = report.setdefault("summary", {})
+    summary["error_count"] = error_count
+    summary["warning_count"] = warning_count
+    report["passed"] = error_count == 0 and (not report.get("fail_on_warnings") or warning_count == 0)
+
+
+def _tangent_preflight_report(findings: list[dict[str, Any]]) -> dict[str, Any]:
+    errors = [finding for finding in findings if finding["severity"] == "error"]
+    warnings = [finding for finding in findings if finding["severity"] == "warning"]
+    return {
+        "passed": not errors,
+        "preset": "tangent_preflight",
+        "evaluated": True,
+        "fail_on_warnings": False,
+        "target_objects": [finding["object"] for finding in findings if finding.get("object")],
+        "summary": {
+            "error_count": len(errors),
+            "warning_count": len(warnings),
+        },
+        "checks": {"limits": {}, "rules": {"tangent_ngons": "error" if errors else "warning"}},
+        "findings": findings,
+    }
+
+
+def _triangulate_ngon_faces(obj: Any) -> int:
+    """Split only n-gon faces on ``obj.data``. Quads, triangles, UVs, and materials stay put."""
+    import bmesh
+
+    mesh = obj.data
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        ngons = [face for face in bm.faces if len(face.verts) > 4]
+        count = len(ngons)
+        if not ngons:
+            return 0
+        bmesh.ops.triangulate(bm, faces=ngons, quad_method="BEAUTY", ngon_method="BEAUTY")
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    return count
+
+
+def _add_ngon_triangulate_modifier(obj: Any) -> Any:
+    """Evaluated export keeps the modifier stack. Triangulate only faces with 5 or more vertices."""
+    name = "blinder_triangulate_ngons"
+    existing = {modifier.name for modifier in obj.modifiers}
+    index = 1
+    while name in existing:
+        index += 1
+        name = f"blinder_triangulate_ngons.{index:03d}"
+    modifier = obj.modifiers.new(name, "TRIANGULATE")
+    if hasattr(modifier, "quad_method"):
+        modifier.quad_method = "BEAUTY"
+    if hasattr(modifier, "ngon_method"):
+        modifier.ngon_method = "BEAUTY"
+    if hasattr(modifier, "min_vertices"):
+        modifier.min_vertices = 5
+    if hasattr(modifier, "keep_custom_normals"):
+        modifier.keep_custom_normals = True
+    return modifier
+
+
+def _triangulate_tangent_ngons(
+    offenders: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[tuple[Any, Any]]]:
+    """Triangulate the mesh ``calc_tangents`` will see.
+
+    Base meshes are edited in place, matching ``auto_uv``. Modifier stacks are left intact
+    and gain a temporary triangulate modifier for this export only.
+    """
+    done: list[dict[str, Any]] = []
+    temporary: list[tuple[Any, Any]] = []
+    for item in offenders:
+        obj = item["object"]
+        if item["evaluated"]:
+            temporary.append((obj, _add_ngon_triangulate_modifier(obj)))
+            method = "modifier"
+        else:
+            _triangulate_ngon_faces(obj)
+            method = "bmesh"
+        done.append({"object": item["name"], "ngons": int(item["ngons"]), "method": method})
+    return done, temporary
+
+
+def _remove_temporary_modifiers(entries: list[tuple[Any, Any]]) -> None:
+    for obj, modifier in entries:
+        modifiers = getattr(obj, "modifiers", None)
+        name = getattr(modifier, "name", None)
+        if modifiers is None or not name:
+            continue
+        current = {item.name: item for item in modifiers}
+        if name not in current:
+            continue
+        modifiers.remove(current[name])
+
+
 def _tangent_precision_digits(value: Any) -> int:
     """Map ``tangent_precision`` to exporter rounding digits. ``0`` and ``-1`` keep float32."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -963,15 +1162,25 @@ def export_asset(
     auto_uv: bool = True,
     post_export_audit: bool | None = None,
     audit_strict: bool = False,
+    triangulate_ngons: bool = False,
 ) -> dict[str, Any]:
     """Export scene or target objects using a standardized profile with optional pre-export QA gating.
 
     When `qa_enabled=True` and `qa_strict=True`, raises `AssetValidationError` (carrying `.report`)
     without writing the export file if validation fails.
+
+    `triangulate_ngons` (also accepted inside `options`, which wins when both are set) splits n-gon
+    faces before glTF tangent export. The default is false. With tangents requested and n-gons left
+    in place, `qa_strict` fails before the file is written; otherwise the result carries a preflight warning.
     """
     import blinder
+    if not isinstance(triangulate_ngons, bool):
+        raise TypeError("triangulate_ngons must be a boolean")
     profile_name, cfg, abs_path = _resolve_profile_and_path(filepath, profile)
     options, audit_aliases = _pop_gltf_export_aliases(options)
+    option_triangulate = _pop_named_bool(options, "triangulate_ngons")
+    if option_triangulate is not None:
+        triangulate_ngons = option_triangulate
     if post_export_audit is not None and not isinstance(post_export_audit, bool):
         raise TypeError("post_export_audit must be a boolean")
     if not isinstance(audit_strict, bool):
@@ -1041,130 +1250,80 @@ def export_asset(
         if eff_fmt in ("GLTF_SEPARATE", "GLTF_EMBEDDED") and ext_lower != ".gltf":
             raise ValueError(f"glTF export_format={eff_fmt!r} requires '.gltf' extension, got {ext_lower!r}")
 
-    # Sync depsgraph before QA & export so batched edits are always reflected.
+    # Sync depsgraph before tangent preflight, QA, and export so batched edits are reflected.
     api.sync()
 
-    qa_report: dict[str, Any] | None = None
-    if qa_enabled:
-        preset_to_use = qa_preset if qa_preset is not None else cfg["default_qa_preset"]
-        if qa_options is not None and not isinstance(qa_options, dict):
-            raise TypeError("'qa_options' must be a dict")
-        extra_qa = dict(qa_options) if qa_options is not None else {}
-        if "targets" in extra_qa or "preset" in extra_qa:
-            raise ValueError("Pass 'targets' and 'qa_preset' directly to export_asset, not inside 'qa_options'")
-        qa_report = qa.validate_asset(
-            targets=resolved_objs if targets is not None else None,
-            preset=preset_to_use,
-            **extra_qa,
-        )
-        if qa_strict and not qa_report["passed"]:
-            raise qa.AssetValidationError(qa_report)
-
-    parent_dir = os.path.dirname(abs_path)
-    if create_dirs and parent_dir:
-        os.makedirs(parent_dir, exist_ok=True)
-
-    # USD skips hide_render objects, which would drop collision proxies out of the file.
-    revealed = [obj for obj in resolved_objs if obj.get("blinder_physics") and obj.hide_render]
-    for obj in revealed:
-        obj.hide_render = False
+    triangulated_ngons: list[dict[str, Any]] = []
+    tangent_findings: list[dict[str, Any]] = []
+    temporary_modifiers: list[tuple[Any, Any]] = []
     try:
-        api._run_scoped_export(
-            op_fn,
-            abs_path,
-            targets=resolved_objs if targets is not None else None,
-            selection_kwarg=cfg["selection_kwarg"],
-            kwargs=op_kwargs,
-        )
-    finally:
+        if _gltf_tangents_requested(cfg, op_kwargs):
+            offenders = _tangent_ngon_offenders(resolved_objs, op_kwargs)
+            if offenders and triangulate_ngons:
+                triangulated_ngons, temporary_modifiers = _triangulate_tangent_ngons(offenders)
+                api.sync()
+            elif offenders:
+                severity = "error" if qa_strict else "warning"
+                tangent_findings = [_tangent_ngon_finding(item, severity) for item in offenders]
+
+        qa_report: dict[str, Any] | None = None
+        if qa_enabled:
+            preset_to_use = qa_preset if qa_preset is not None else cfg["default_qa_preset"]
+            if qa_options is not None and not isinstance(qa_options, dict):
+                raise TypeError("'qa_options' must be a dict")
+            extra_qa = dict(qa_options) if qa_options is not None else {}
+            if "targets" in extra_qa or "preset" in extra_qa:
+                raise ValueError("Pass 'targets' and 'qa_preset' directly to export_asset, not inside 'qa_options'")
+            qa_report = qa.validate_asset(
+                targets=resolved_objs if targets is not None else None,
+                preset=preset_to_use,
+                **extra_qa,
+            )
+            if tangent_findings:
+                _merge_qa_findings(qa_report, tangent_findings)
+            if qa_strict and not qa_report["passed"]:
+                raise qa.AssetValidationError(qa_report)
+        elif qa_strict and any(finding["severity"] == "error" for finding in tangent_findings):
+            raise qa.AssetValidationError(_tangent_preflight_report(tangent_findings))
+
+        parent_dir = os.path.dirname(abs_path)
+        if create_dirs and parent_dir:
+            os.makedirs(parent_dir, exist_ok=True)
+
+        # USD skips hide_render objects, which would drop collision proxies out of the file.
+        revealed = [obj for obj in resolved_objs if obj.get("blinder_physics") and obj.hide_render]
         for obj in revealed:
-            obj.hide_render = True
+            obj.hide_render = False
+        try:
+            api._run_scoped_export(
+                op_fn,
+                abs_path,
+                targets=resolved_objs if targets is not None else None,
+                selection_kwarg=cfg["selection_kwarg"],
+                kwargs=op_kwargs,
+            )
+        finally:
+            for obj in revealed:
+                obj.hide_render = True
 
-    if not os.path.isfile(abs_path):
-        raise RuntimeError(f"Exporter {cfg['operator']!r} finished but output file was not created: {abs_path!r}")
-    physics = _annotate_exported_physics(
-        abs_path,
-        resolved_objs,
-        yup=bool(cfg.get("options", {}).get("export_yup")),
-        file_format=cfg["format"],
-    )
-    size_bytes = os.path.getsize(abs_path)
-    if size_bytes <= 0:
-        raise RuntimeError(f"Exporter {cfg['operator']!r} wrote an empty file: {abs_path!r}")
-
-    sidecar_files = _detect_sidecar_files(abs_path, cfg["format"], op_kwargs)
-    sha256 = _sha256_file(abs_path)
-    written = _describe_written_file(abs_path, cfg["format"])
-
-    udim_tiles = _collect_udim_tiles(resolved_objs)
-    result: dict[str, Any] = {
-        "filepath": abs_path,
-        "profile": profile_name,
-        "format": cfg["format"],
-        "coordinate_system": dict(cfg["coordinate_system"]),
-        "primitive_count": written["primitive_count"],
-        "material_count": written["material_count"],
-        "image_count": written["image_count"],
-        "up_axis": written["up_axis"],
-        "units": written["units"],
-        "size_bytes": size_bytes,
-        "sha256": sha256,
-        "sidecar_files": sidecar_files,
-        "target_objects": sorted(o.name for o in resolved_objs),
-        "options_applied": json_kwargs,
-        "qa": qa_report,
-        "manifest_path": None,
-        "auto_uv": auto_uv_objects,
-        "warnings": [],
-        "physics": physics,
-    }
-    if udim_tiles:
-        if cfg["format"] == "GLTF":
-            result["udim"] = {
-                "tiles": udim_tiles,
-                "gltf_fallback": "one_material_per_tile",
-                "note": (
-                    "glTF 2.0 has no UDIM. Each tile is exported as its own material and mesh primitive. "
-                    "UV 0-1 selects tile 1001 and UV 1-2 selects tile 1002."
-                ),
-            }
-        elif cfg["format"] == "USD":
-            result["udim"] = {
-                "tiles": udim_tiles,
-                "asset_path": "<UDIM>",
-                "note": "USD writes one texture path containing the <UDIM> token and copies each tile file.",
-            }
-    if omitted_curves:
-        result["warnings"].append(
-            "glTF has no curve primitive; omitted groom curves: "
-            + ", ".join(omitted_curves)
-            + ". Hair cards are the mesh."
+        if not os.path.isfile(abs_path):
+            raise RuntimeError(f"Exporter {cfg['operator']!r} finished but output file was not created: {abs_path!r}")
+        physics = _annotate_exported_physics(
+            abs_path,
+            resolved_objs,
+            yup=bool(cfg.get("options", {}).get("export_yup")),
+            file_format=cfg["format"],
         )
+        size_bytes = os.path.getsize(abs_path)
+        if size_bytes <= 0:
+            raise RuntimeError(f"Exporter {cfg['operator']!r} wrote an empty file: {abs_path!r}")
 
-    if post_export_audit:
-        from .gltf_audit import GlTFAuditError, audit_gltf
+        sidecar_files = _detect_sidecar_files(abs_path, cfg["format"], op_kwargs)
+        sha256 = _sha256_file(abs_path)
+        written = _describe_written_file(abs_path, cfg["format"])
 
-        audit_kwargs = {
-            key: audit_aliases[key]
-            for key in ("max_normal_tangent_dot", "max_unit_error", "require_tangents_for_normal_map")
-            if key in audit_aliases
-        }
-        gltf_report = audit_gltf(abs_path, **audit_kwargs)
-        result["gltf_audit"] = gltf_report
-        if not gltf_report["ok"]:
-            codes = [
-                f"{item['code']} x{item.get('count', 1)}"
-                for item in gltf_report["findings"]
-                if item.get("severity") == "error"
-            ]
-            result["warnings"].append("glTF geometry audit failed: " + ", ".join(codes))
-            if audit_strict:
-                raise GlTFAuditError(gltf_report)
-
-    if write_manifest:
-        manifest_path = abs_path + ".blinder.json"
-        manifest_payload = {
-            "blinder_version": blinder.app.version_string,
+        udim_tiles = _collect_udim_tiles(resolved_objs)
+        result: dict[str, Any] = {
             "filepath": abs_path,
             "profile": profile_name,
             "format": cfg["format"],
@@ -1177,17 +1336,88 @@ def export_asset(
             "size_bytes": size_bytes,
             "sha256": sha256,
             "sidecar_files": sidecar_files,
-            "target_objects": result["target_objects"],
+            "target_objects": sorted(o.name for o in resolved_objs),
             "options_applied": json_kwargs,
             "qa": qa_report,
+            "manifest_path": None,
+            "auto_uv": auto_uv_objects,
+            "warnings": [finding["message"] for finding in tangent_findings if finding["severity"] == "warning"],
+            "physics": physics,
         }
-        with open(manifest_path, "w", encoding="utf-8") as fh:
-            json.dump(manifest_payload, fh, indent=2)
-            fh.write("\n")
-        result["manifest_path"] = manifest_path
-        result["sidecar_files"] = sidecar_files + [manifest_path]
+        if triangulated_ngons:
+            result["triangulated_ngons"] = triangulated_ngons
+        if udim_tiles:
+            if cfg["format"] == "GLTF":
+                result["udim"] = {
+                    "tiles": udim_tiles,
+                    "gltf_fallback": "one_material_per_tile",
+                    "note": (
+                        "glTF 2.0 has no UDIM. Each tile is exported as its own material and mesh primitive. "
+                        "UV 0-1 selects tile 1001 and UV 1-2 selects tile 1002."
+                    ),
+                }
+            elif cfg["format"] == "USD":
+                result["udim"] = {
+                    "tiles": udim_tiles,
+                    "asset_path": "<UDIM>",
+                    "note": "USD writes one texture path containing the <UDIM> token and copies each tile file.",
+                }
+        if omitted_curves:
+            result["warnings"].append(
+                "glTF has no curve primitive; omitted groom curves: "
+                + ", ".join(omitted_curves)
+                + ". Hair cards are the mesh."
+            )
 
-    return result
+        if post_export_audit:
+            from .gltf_audit import GlTFAuditError, audit_gltf
+
+            audit_kwargs = {
+                key: audit_aliases[key]
+                for key in ("max_normal_tangent_dot", "max_unit_error", "require_tangents_for_normal_map")
+                if key in audit_aliases
+            }
+            gltf_report = audit_gltf(abs_path, **audit_kwargs)
+            result["gltf_audit"] = gltf_report
+            if not gltf_report["ok"]:
+                codes = [
+                    f"{item['code']} x{item.get('count', 1)}"
+                    for item in gltf_report["findings"]
+                    if item.get("severity") == "error"
+                ]
+                result["warnings"].append("glTF geometry audit failed: " + ", ".join(codes))
+                if audit_strict:
+                    raise GlTFAuditError(gltf_report)
+
+        if write_manifest:
+            manifest_path = abs_path + ".blinder.json"
+            manifest_payload = {
+                "blinder_version": blinder.app.version_string,
+                "filepath": abs_path,
+                "profile": profile_name,
+                "format": cfg["format"],
+                "coordinate_system": dict(cfg["coordinate_system"]),
+                "primitive_count": written["primitive_count"],
+                "material_count": written["material_count"],
+                "image_count": written["image_count"],
+                "up_axis": written["up_axis"],
+                "units": written["units"],
+                "size_bytes": size_bytes,
+                "sha256": sha256,
+                "sidecar_files": sidecar_files,
+                "target_objects": result["target_objects"],
+                "options_applied": json_kwargs,
+                "qa": qa_report,
+            }
+            with open(manifest_path, "w", encoding="utf-8") as fh:
+                json.dump(manifest_payload, fh, indent=2)
+                fh.write("\n")
+            result["manifest_path"] = manifest_path
+            result["sidecar_files"] = sidecar_files + [manifest_path]
+
+        return result
+    finally:
+        _remove_temporary_modifiers(temporary_modifiers)
 
 
 __all__ = [
