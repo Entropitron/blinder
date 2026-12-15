@@ -10,6 +10,7 @@ set(INC_SYS
 )
 
 set(SRC
+  MOV_direct.hh
   MOV_enums.hh
   MOV_read.hh
   MOV_util.hh
@@ -25,6 +26,7 @@ set(SRC
   intern/movie_write.cc
   intern/movie_write.hh
   intern/movie_write_audio.cc
+  intern/movie_direct.cc
 )
 
 set(LIB

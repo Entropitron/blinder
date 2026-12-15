@@ -45,6 +45,10 @@ struct Scene;
 struct ReportList;
 struct StampData;
 
+namespace ocio {
+class ColorSpace;
+}
+
 struct MovieWriter {
   int ffmpeg_type = 0;
   AVCodecID ffmpeg_codec = {};
@@ -83,6 +87,9 @@ struct MovieWriter {
   int audio_sample_size = 0;
 
   StampData *stamp_data = nullptr;
+
+  /** When set, tag the stream with this space instead of the image display. */
+  const ocio::ColorSpace *colorspace_override = nullptr;
 
 #  ifdef WITH_AUDASPACE
   AUD_Device audio_mixdown_device;

@@ -22,6 +22,10 @@ namespace bke {
 class BlenderProject;
 }
 
+namespace ocio {
+class ColorSpace;
+}
+
 MovieWriter *MOV_write_begin(const Scene *scene,
                              const bke::BlenderProject *project,
                              const RenderData *rd,
@@ -30,7 +34,8 @@ MovieWriter *MOV_write_begin(const Scene *scene,
                              int recty,
                              ReportList *reports,
                              bool preview,
-                             const char *suffix);
+                             const char *suffix,
+                             const ocio::ColorSpace *colorspace_override = nullptr);
 bool MOV_write_append(MovieWriter *writer,
                       const Scene *scene,
                       const bke::BlenderProject *project,
