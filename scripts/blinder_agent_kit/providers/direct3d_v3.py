@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -575,6 +576,147 @@ def _prepare_batch(images: list[Path], meshes: list[Path], staging: Path) -> tup
     return image_dir, coarse_dir
 
 
+def _mesh_file_counts(path: Path) -> dict[str, int] | None:
+    """Best-effort vertex and triangle counts for a generated mesh file.
+
+    Import-time decimation and cleanup happen later inside Blender, so this
+    only describes the raw file the provider wrote. Any parse failure returns
+    None and the job still succeeds.
+    """
+    try:
+        suffix = path.suffix.lower()
+        if suffix == ".glb":
+            return _glb_counts(path)
+        if suffix == ".gltf":
+            return _gltf_counts(path)
+        if suffix == ".obj":
+            return _obj_counts(path)
+        if suffix == ".ply":
+            return _ply_counts(path)
+    except (OSError, UnicodeError, ValueError, TypeError, json.JSONDecodeError, struct.error):
+        return None
+    return None
+
+
+def _glb_counts(path: Path) -> dict[str, int]:
+    blob = path.read_bytes()
+    if len(blob) < 20 or blob[:4] != b"glTF":
+        raise ValueError("not a GLB")
+    length = struct.unpack_from("<I", blob, 12)[0]
+    if blob[16:20] != b"JSON" or 20 + length > len(blob):
+        raise ValueError("GLB JSON chunk is missing")
+    return _gltf_document_counts(json.loads(blob[20 : 20 + length]))
+
+
+def _gltf_counts(path: Path) -> dict[str, int]:
+    return _gltf_document_counts(json.loads(path.read_text(encoding="utf-8")))
+
+
+def _gltf_document_counts(document: object) -> dict[str, int]:
+    if not isinstance(document, dict):
+        raise ValueError("glTF document is not an object")
+    accessors = document.get("accessors")
+    if not isinstance(accessors, list):
+        accessors = []
+    vertices = 0
+    triangles = 0
+    meshes = document.get("meshes")
+    if not isinstance(meshes, list):
+        raise ValueError("glTF has no meshes")
+    for mesh in meshes:
+        if not isinstance(mesh, dict):
+            continue
+        primitives = mesh.get("primitives")
+        if not isinstance(primitives, list):
+            continue
+        for prim in primitives:
+            if not isinstance(prim, dict):
+                continue
+            attributes = prim.get("attributes")
+            pos_index = attributes.get("POSITION") if isinstance(attributes, dict) else None
+            if isinstance(pos_index, int) and 0 <= pos_index < len(accessors):
+                accessor = accessors[pos_index]
+                if isinstance(accessor, dict):
+                    vertices += int(accessor.get("count") or 0)
+            mode = int(prim.get("mode", 4))
+            index_id = prim.get("indices")
+            if mode != 4:
+                continue
+            if isinstance(index_id, int) and 0 <= index_id < len(accessors):
+                accessor = accessors[index_id]
+                if isinstance(accessor, dict):
+                    triangles += int(accessor.get("count") or 0) // 3
+            elif isinstance(pos_index, int) and 0 <= pos_index < len(accessors):
+                accessor = accessors[pos_index]
+                if isinstance(accessor, dict):
+                    triangles += int(accessor.get("count") or 0) // 3
+    if vertices <= 0 or triangles <= 0:
+        raise ValueError("glTF mesh has no triangles")
+    return {"vertices": vertices, "triangles": triangles}
+
+
+def _obj_counts(path: Path) -> dict[str, int]:
+    vertices = 0
+    triangles = 0
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if line.startswith("v "):
+            vertices += 1
+        elif line.startswith("f "):
+            corners = [token for token in line.split()[1:] if token and not token.startswith("#")]
+            if len(corners) >= 3:
+                triangles += len(corners) - 2
+    if vertices <= 0 or triangles <= 0:
+        raise ValueError("OBJ has no faces")
+    return {"vertices": vertices, "triangles": triangles}
+
+
+def _ply_counts(path: Path) -> dict[str, int]:
+    blob = path.read_bytes()
+    header_at = blob.find(b"end_header")
+    if header_at < 0:
+        raise ValueError("PLY header is missing")
+    header = blob[:header_at].decode("ascii", errors="replace")
+    vertices = 0
+    faces = 0
+    current = ""
+    for line in header.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[0] == "element":
+            current = parts[1]
+            count = int(parts[2])
+            if current == "vertex":
+                vertices = count
+            elif current == "face":
+                faces = count
+    if vertices <= 0 or faces <= 0:
+        raise ValueError("PLY has no faces")
+    return {"vertices": vertices, "triangles": faces}
+
+
+def _stage_metrics_for(artifacts: list[dict], work: Path) -> dict | None:
+    rows = []
+    for item in artifacts:
+        rel = item.get("path")
+        if not isinstance(rel, str) or not rel:
+            continue
+        counts = _mesh_file_counts(work / rel)
+        if counts is None:
+            continue
+        rows.append({"path": rel, **counts})
+    if not rows:
+        return None
+    if len(rows) == 1:
+        raw: dict = dict(rows[0])
+    else:
+        raw = {
+            "vertices": sum(row["vertices"] for row in rows),
+            "triangles": sum(row["triangles"] for row in rows),
+            "objects": rows,
+        }
+    return {"raw": raw}
+
+
 def _artifacts_for(resolved: dict, images: list[Path], work: Path) -> list[dict]:
     if resolved["batch"]:
         found = []
@@ -633,6 +775,12 @@ def run_job(settings: dict[str, str]) -> None:
             "command_flags": flags,
         },
     }
+    # Optional. The provider protocol allows extra metadata. Decimation and
+    # cleanup counts are recorded later by Blender import; this is only the
+    # raw file that infer.py wrote. A file we cannot parse is omitted.
+    stage_metrics = _stage_metrics_for(artifacts, work)
+    if stage_metrics is not None:
+        result["metadata"]["stage_metrics"] = stage_metrics
     Path("result.json").write_text(json.dumps(result), encoding="utf-8")
 
 

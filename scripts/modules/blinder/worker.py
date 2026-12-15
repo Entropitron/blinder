@@ -657,7 +657,15 @@ class BlinderWorker:
         filepath = params.get("filepath")
         if not isinstance(filepath, str) or not filepath.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
-        allowed = {"format", "collection", "options", "generator", "max_triangles"}
+        allowed = {
+            "format",
+            "collection",
+            "options",
+            "generator",
+            "max_triangles",
+            "preserve_normals",
+            "retain_metrics",
+        }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene.import_asset params: {sorted(unknown)}")
@@ -666,6 +674,9 @@ class BlinderWorker:
             raise RpcError(ERR_INVALID_PARAMS, "'options' must be an object")
         if "generator" in kwargs and kwargs["generator"] is not None and not isinstance(kwargs["generator"], str):
             raise RpcError(ERR_INVALID_PARAMS, "'generator' must be a string")
+        for flag in ("preserve_normals", "retain_metrics"):
+            if flag in kwargs and not isinstance(kwargs[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
         if "max_triangles" in kwargs and kwargs["max_triangles"] is not None:
             cap = kwargs["max_triangles"]
             if isinstance(cap, bool) or not isinstance(cap, int) or cap < 1:
@@ -675,6 +686,7 @@ class BlinderWorker:
         try:
             with self._timeout_guard(timeout_s):
                 imported = blinder_api.import_asset(filepath, **kwargs)
+            stage_metrics = blinder_api.take_import_stage_metrics()
             self._check_budgets("post_import")
             imported_meshes = [o for o in imported if o.type == "MESH"]
             agg_bounds: dict[str, Any] | None = None
@@ -728,6 +740,8 @@ class BlinderWorker:
                     "decimated": any(row["decimated"] for row in rows),
                     "objects": rows,
                 }
+            if stage_metrics is not None:
+                report["stage_metrics"] = stage_metrics
             return report
         except RequestTimeoutError as exc:
             raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
@@ -2388,6 +2402,7 @@ class BlinderWorker:
             "dissolve_degenerate",
             "recalc_normals",
             "triangulate",
+            "guard_topology",
             "timeout_s",
         }
         unknown = set(params.keys()) - allowed
@@ -2396,7 +2411,7 @@ class BlinderWorker:
         target = params.get("target")
         if not isinstance(target, str) or not target.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
-        for flag in ("remove_loose", "dissolve_degenerate", "recalc_normals", "triangulate"):
+        for flag in ("remove_loose", "dissolve_degenerate", "recalc_normals", "triangulate", "guard_topology"):
             if flag in params and not isinstance(params[flag], bool):
                 raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
         kwargs = {key: params[key] for key in allowed - {"target", "timeout_s"} if key in params}

@@ -18,6 +18,7 @@ Design principles:
 from __future__ import annotations
 
 import contextlib
+import json
 import math
 import os
 from typing import Any, Iterable, Iterator, Sequence
@@ -2855,6 +2856,32 @@ def export_usd(
     )
 
 
+_IMPORT_STAGE_METRICS: dict[str, Any] | None = None
+
+
+def take_import_stage_metrics() -> dict[str, Any] | None:
+    """Return and clear stage metrics recorded by the last ``import_asset`` call."""
+    global _IMPORT_STAGE_METRICS
+    metrics = _IMPORT_STAGE_METRICS
+    _IMPORT_STAGE_METRICS = None
+    return metrics
+
+
+def _direct3d_stage(objects: list[blinder.types.Object]) -> dict[str, Any]:
+    from .optimize import mesh_stage_counts
+
+    rows = []
+    for obj in objects:
+        if getattr(obj, "type", None) != "MESH" or obj.data is None:
+            continue
+        rows.append(mesh_stage_counts(obj))
+    return {
+        "vertices": sum(int(row["vertices"]) for row in rows),
+        "triangles": sum(int(row["triangles"]) for row in rows),
+        "objects": rows,
+    }
+
+
 _IMPORT_EXT_MAP: dict[str, str] = {
     ".glb": "GLTF",
     ".gltf": "GLTF",
@@ -2959,6 +2986,8 @@ def import_asset(
     options: dict[str, Any] | None = None,
     generator: str | None = None,
     max_triangles: int | None = None,
+    preserve_normals: bool = False,
+    retain_metrics: bool = False,
 ) -> list[blinder.types.Object]:
     """Import an external 3D asset without mutating selection state.
 
@@ -2969,14 +2998,30 @@ def import_asset(
     when the file has none, and a sibling ``.mp4`` recorded when that file
     exists. A missing preview does not fail the import.
 
+    ``preserve_normals`` keeps incoming custom/split normals on a Direct3D
+    import: cleanup does not recalculate face normals, and ``shade_smooth`` is
+    skipped on meshes that already have a custom normal layer.
+
     ``max_triangles`` decimates when any imported mesh, or the imported total,
     exceeds that positive integer. Each mesh records ``blinder_raw_triangles``,
     ``blinder_final_triangles``, and ``blinder_decimated``. Direct3D cleanup
     still runs after decimation.
 
+    Direct3D imports record ``stage_metrics`` (raw counts and topology, the
+    post-decimation snapshot when ``max_triangles`` is set, the post-cleanup
+    snapshot, and ``normals_preserved``). ``take_import_stage_metrics`` returns
+    that dict. ``retain_metrics`` also stores it as the ``blinder_stage_metrics``
+    JSON custom property on each imported mesh.
+
     Returns the list of newly imported objects sorted by name.
     """
     import blinder
+    global _IMPORT_STAGE_METRICS
+    _IMPORT_STAGE_METRICS = None
+    if not isinstance(preserve_normals, bool):
+        raise TypeError(f"preserve_normals must be a boolean, got {preserve_normals!r}")
+    if not isinstance(retain_metrics, bool):
+        raise TypeError(f"retain_metrics must be a boolean, got {retain_metrics!r}")
     if max_triangles is not None and (
         isinstance(max_triangles, bool) or not isinstance(max_triangles, int) or max_triangles < 1
     ):
@@ -3049,11 +3094,38 @@ def import_asset(
         imported = [o for o in blinder.data.objects if o.as_pointer() not in before_ptrs]
         imported.sort(key=lambda o: o.name)
 
+    raw_stage = _direct3d_stage(imported) if generator_id == "direct3d-v3" else None
+
     if max_triangles is not None:
         _enforce_triangle_cap(imported, max_triangles)
 
+    decimated_stage = None
+    if generator_id == "direct3d-v3" and max_triangles is not None:
+        decimated_stage = _direct3d_stage(imported)
+        mesh_rows = decimated_stage["objects"]
+        meshes = [obj for obj in imported if getattr(obj, "type", None) == "MESH" and obj.data is not None]
+        flags = []
+        for row, obj in zip(mesh_rows, meshes):
+            flag = bool(obj.get("blinder_decimated"))
+            row["decimated"] = flag
+            flags.append(flag)
+        decimated_stage["max_triangles"] = int(max_triangles)
+        decimated_stage["decimated"] = any(flags)
+
     if generator_id == "direct3d-v3":
-        apply_direct3d_cleanup(imported, abs_path)
+        apply_direct3d_cleanup(imported, abs_path, preserve_normals=preserve_normals)
+        stage_metrics = {
+            "raw": raw_stage,
+            "decimated": decimated_stage,
+            "cleanup": _direct3d_stage(imported),
+            "normals_preserved": bool(preserve_normals),
+        }
+        _IMPORT_STAGE_METRICS = stage_metrics
+        if retain_metrics:
+            encoded = json.dumps(stage_metrics)
+            for obj in imported:
+                if getattr(obj, "type", None) == "MESH" and obj.data is not None:
+                    obj["blinder_stage_metrics"] = encoded
 
     if collection is not None and imported:
         target_col = _resolve_collection(collection)

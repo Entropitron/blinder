@@ -235,8 +235,40 @@ def load_mesh_file(
     return [api.create_mesh(stem, vertices, faces, collection=collection)]
 
 
-def apply_direct3d_cleanup(objects: list[Any], mesh_path: str) -> str | None:
-    """Normals, smooth shading, a clay material when none exists, and the sidecar."""
+def _mesh_has_custom_normals(mesh: Any) -> bool:
+    """True when the mesh carries a custom/split normal layer.
+
+    Blender 5.x stores those as a corner-domain ``custom_normal`` attribute
+    (int16 pairs in the sharp-face fan). ``Mesh.has_custom_normals`` reports
+    that layer. ``shade_smooth`` only deletes ``sharp_face``, which rebuilds
+    the fan and makes the stored pairs decode to different vectors.
+    """
+    if getattr(mesh, "has_custom_normals", False):
+        return True
+    attributes = getattr(mesh, "attributes", None)
+    if attributes is None:
+        return False
+    try:
+        return attributes.get("custom_normal") is not None
+    except (AttributeError, TypeError, RuntimeError):
+        return False
+
+
+def apply_direct3d_cleanup(
+    objects: list[Any],
+    mesh_path: str,
+    *,
+    preserve_normals: bool = False,
+) -> str | None:
+    """Normals, smooth shading, a clay material when none exists, and the sidecar.
+
+    ``preserve_normals`` skips ``recalc_normals``. Meshes that already have
+    custom/split normals are also left unshaded, so ``shade_smooth`` cannot
+    drop ``sharp_face`` and reinterpret those normals. Meshes without a custom
+    normal layer are still shaded smooth.
+    """
+    if not isinstance(preserve_normals, bool):
+        raise TypeError(f"preserve_normals must be a boolean, got {preserve_normals!r}")
     meshes = [obj for obj in objects if getattr(obj, "type", None) == "MESH"]
     if not meshes:
         raise ValueError(f"Direct3D-V3 import produced no mesh: {mesh_path!r}")
@@ -254,9 +286,14 @@ def apply_direct3d_cleanup(objects: list[Any], mesh_path: str) -> str | None:
                 metallic=0.0,
             )
         api.assign_material(untextured, clay)
-    for obj in meshes:
-        api.recalc_normals(obj)
-    api.shade_smooth(meshes)
+    if preserve_normals:
+        plain = [obj for obj in meshes if not _mesh_has_custom_normals(obj.data)]
+        if plain:
+            api.shade_smooth(plain)
+    else:
+        for obj in meshes:
+            api.recalc_normals(obj)
+        api.shade_smooth(meshes)
     for obj in meshes:
         obj["blinder_generator"] = GENERATOR_ID
         obj["blinder_generator_preview"] = preview or ""

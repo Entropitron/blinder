@@ -26,7 +26,14 @@ from . import api
 ObjectRef = api.ObjectRef
 
 CLEANUP_KEYS = frozenset(
-    {"merge_distance", "remove_loose", "dissolve_degenerate", "recalc_normals", "triangulate"}
+    {
+        "merge_distance",
+        "remove_loose",
+        "dissolve_degenerate",
+        "recalc_normals",
+        "triangulate",
+        "guard_topology",
+    }
 )
 DECIMATE_KEYS = frozenset({"target_triangles", "ratio", "mode", "preserve_uvs", "triangulate"})
 REMESH_KEYS = frozenset({"voxel_size", "adaptivity", "smooth_normals", "project_uvs"})
@@ -47,6 +54,93 @@ def _counts_from_bmesh(bm: bmesh.types.BMesh) -> dict[str, int]:
         "faces": len(bm.faces),
         "triangles": triangles,
     }
+
+
+def _topology_from_bmesh(bm: bmesh.types.BMesh) -> dict[str, Any]:
+    """Edge classes and watertightness, using the same rules as mesh inspection.
+
+    A wire edge has no faces, a boundary edge has one, and a non-manifold edge
+    has any other count that is not exactly two. `is_watertight` also rejects
+    non-manifold vertices, non-contiguous windings, and loose vertices.
+    """
+    bm.verts.ensure_lookup_table()
+    bm.edges.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    wire_edges = 0
+    boundary_edges = 0
+    non_manifold_edges = 0
+    non_contiguous_edges = 0
+    loose_verts = 0
+    non_manifold_verts = 0
+    for edge in bm.edges:
+        n_faces = len(edge.link_faces)
+        if n_faces == 0:
+            wire_edges += 1
+        elif n_faces == 1:
+            boundary_edges += 1
+        elif not edge.is_manifold:
+            non_manifold_edges += 1
+        elif not edge.is_contiguous:
+            non_contiguous_edges += 1
+    for vert in bm.verts:
+        if not vert.link_edges:
+            loose_verts += 1
+        elif not vert.is_manifold:
+            non_manifold_verts += 1
+    face_count = len(bm.faces)
+    is_manifold = (
+        face_count > 0
+        and non_manifold_edges == 0
+        and non_manifold_verts == 0
+        and non_contiguous_edges == 0
+    )
+    is_watertight = (
+        face_count > 0
+        and is_manifold
+        and boundary_edges == 0
+        and wire_edges == 0
+        and loose_verts == 0
+    )
+    return {
+        "non_manifold_edges": non_manifold_edges,
+        "boundary_edges": boundary_edges,
+        "wire_edges": wire_edges,
+        "is_watertight": is_watertight,
+    }
+
+
+def _cleanup_snapshot(bm: bmesh.types.BMesh) -> dict[str, Any]:
+    counts = _counts_from_bmesh(bm)
+    counts.update(_topology_from_bmesh(bm))
+    return counts
+
+
+def _topology_delta(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
+    delta = {
+        "non_manifold_edges": int(after["non_manifold_edges"]) - int(before["non_manifold_edges"]),
+        "boundary_edges": int(after["boundary_edges"]) - int(before["boundary_edges"]),
+        "wire_edges": int(after["wire_edges"]) - int(before["wire_edges"]),
+    }
+    delta["regressed"] = bool(
+        delta["non_manifold_edges"] > 0
+        or delta["boundary_edges"] > 0
+        or delta["wire_edges"] > 0
+        or (bool(before["is_watertight"]) and not bool(after["is_watertight"]))
+    )
+    return delta
+
+
+def mesh_stage_counts(obj: blinder.types.Object) -> dict[str, Any]:
+    """Vertex and triangle counts plus edge topology for one mesh."""
+    mesh = api._require_mesh(obj)
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        counts = _cleanup_snapshot(bm)
+    finally:
+        bm.free()
+    counts["name"] = obj.name
+    return counts
 
 
 def _counts_from_mesh(mesh: blinder.types.Mesh) -> dict[str, int]:
@@ -218,11 +312,22 @@ def cleanup_mesh(
     dissolve_degenerate: bool = True,
     recalc_normals: bool = True,
     triangulate: bool = False,
+    guard_topology: bool = False,
 ) -> dict[str, Any]:
     """Weld, delete loose geometry, dissolve degenerates, and optionally triangulate via `bmesh`.
 
+    `before` and `after` keep the vertex, edge, face, and triangle counts and also
+    report `non_manifold_edges`, `boundary_edges`, `wire_edges`, and `is_watertight`.
+    `topology_delta` is the change in those edge counts plus `regressed`. With
+    `guard_topology`, a cleanup that adds non-manifold, boundary, or wire edges,
+    or that opens a watertight mesh, is discarded: the mesh data is left as it
+    was, `reverted` is true, `after` matches `before`, and `attempted_after` is
+    the snapshot that was rejected. `topology_delta` still describes that attempt.
+
     The call does not change selection, the active object, or object mode.
     """
+    if not isinstance(guard_topology, bool):
+        raise TypeError(f"guard_topology must be a boolean, got {guard_topology!r}")
     obj = api.get_object(target)
     mesh = _ensure_single_user_mesh(obj)
     distance = float(merge_distance)
@@ -230,9 +335,11 @@ def cleanup_mesh(
         raise ValueError(f"merge_distance must be >= 0, got {merge_distance!r}")
 
     bm = bmesh.new()
+    reverted = False
+    attempted_after: dict[str, Any] | None = None
     try:
         bm.from_mesh(mesh)
-        before = _counts_from_bmesh(bm)
+        before = _cleanup_snapshot(bm)
         if distance > 0.0 and bm.verts:
             bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=distance)
         if remove_loose:
@@ -248,12 +355,28 @@ def cleanup_mesh(
             bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
         if triangulate and bm.faces:
             bmesh.ops.triangulate(bm, faces=list(bm.faces), quad_method="BEAUTY", ngon_method="BEAUTY")
-        after = _counts_from_bmesh(bm)
-        bm.to_mesh(mesh)
+        attempted_after = _cleanup_snapshot(bm)
+        delta = _topology_delta(before, attempted_after)
+        reverted = bool(guard_topology and delta["regressed"])
+        if reverted:
+            after = dict(before)
+        else:
+            bm.to_mesh(mesh)
+            after = attempted_after
     finally:
         bm.free()
-    mesh.update()
-    return {"object": obj, "before": before, "after": after}
+    if not reverted:
+        mesh.update()
+    result: dict[str, Any] = {
+        "object": obj,
+        "before": before,
+        "after": after,
+        "topology_delta": delta,
+        "reverted": reverted,
+    }
+    if reverted:
+        result["attempted_after"] = attempted_after
+    return result
 
 
 def _face_components(bm: bmesh.types.BMesh) -> list[list[bmesh.types.BMFace]]:
@@ -1121,12 +1244,10 @@ def rpc_view(result: dict[str, Any]) -> dict[str, Any]:
                 out[key] = value.name
             except ReferenceError:
                 out[key] = None
-    before = out.get("before")
-    after = out.get("after")
-    if isinstance(before, dict):
-        out["before"] = dict(before)
-    if isinstance(after, dict):
-        out["after"] = dict(after)
+    for key in ("before", "after", "attempted_after", "topology_delta"):
+        value = out.get(key)
+        if isinstance(value, dict):
+            out[key] = dict(value)
     lods = out.get("lods")
     if isinstance(lods, list):
         out["lods"] = [dict(entry) for entry in lods]
