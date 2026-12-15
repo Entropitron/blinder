@@ -319,6 +319,8 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_rigidbody_bake",
             "blinder_wrap_surface",
             "blinder_sample_paint",
+            "blinder_check_frame_obstruction",
+            "blinder_render_preview_arc",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         assert len(tools) == len(tool_names), "Duplicate MCP tool names"

@@ -60,6 +60,29 @@ NAMED_VIEWS: dict[str, tuple[float, float]] = {
     "iso_back_left": (-142.0, 28.0),
 }
 
+# Front, side (camera +X), and three-quarter. Used by the pre-delivery obstruction check.
+_OBSTRUCTION_VIEWS: tuple[str, ...] = ("front", "right", "iso")
+_VIEW_ALIASES = {
+    "side": "right",
+    "three_quarter": "iso",
+    "three-quarter": "iso",
+    "threequarter": "iso",
+}
+_RENDERABLE_TYPES = frozenset(
+    {
+        "MESH",
+        "CURVE",
+        "SURFACE",
+        "META",
+        "FONT",
+        "VOLUME",
+        "CURVES",
+        "POINTCLOUD",
+        "GPENCIL",
+        "GREASEPENCIL",
+    }
+)
+
 
 def _get_cycles_native_caps() -> dict[str, bool]:
     try:
@@ -401,6 +424,31 @@ def _fixed_camera_pose(
     return aim, dist
 
 
+def _camera_basis(azimuth_deg: float, elevation_deg: float) -> tuple[Vector, Vector, Vector, Vector]:
+    """Return (cam_dir, right, up, forward) for a diagnostic orbit pose.
+
+    ``cam_dir`` points from the subject toward the camera (camera local +Z).
+    ``forward`` is the view direction, opposite ``cam_dir``. Azimuth 0 looks
+    from -Y toward +Y. Elevation is degrees above the XY plane.
+    """
+    az = math.radians(azimuth_deg)
+    el = math.radians(elevation_deg)
+    cam_dir = Vector(
+        (
+            math.sin(az) * math.cos(el),
+            -math.cos(az) * math.cos(el),
+            math.sin(el),
+        )
+    ).normalized()
+    forward = -cam_dir
+    world_up = Vector((0.0, 0.0, 1.0))
+    if abs(forward.dot(world_up)) > 0.999:
+        world_up = Vector((0.0, 1.0, 0.0))
+    right = forward.cross(world_up).normalized()
+    up = right.cross(forward).normalized()
+    return cam_dir, right, up, forward
+
+
 def _compute_camera_pose(
     corners: Sequence[Vector],
     center: Vector,
@@ -416,25 +464,7 @@ def _compute_camera_pose(
     distance: float | None = None,
 ) -> tuple[Vector, Any, float]:
     """Compute exact camera location & rotation quaternion framing all corners with `margin`."""
-    az = math.radians(azimuth_deg)
-    el = math.radians(elevation_deg)
-
-    # Direction from center toward camera (az=0 -> -Y front, az=90 -> +X right).
-    cam_dir = Vector(
-        (
-            math.sin(az) * math.cos(el),
-            -math.cos(az) * math.cos(el),
-            math.sin(el),
-        )
-    ).normalized()
-
-    forward = -cam_dir
-    world_up = Vector((0.0, 0.0, 1.0))
-    if abs(forward.dot(world_up)) > 0.999:
-        world_up = Vector((0.0, 1.0, 0.0))
-
-    right = forward.cross(world_up).normalized()
-    up = right.cross(forward).normalized()
+    cam_dir, right, up, _forward = _camera_basis(azimuth_deg, elevation_deg)
 
     # Exact camera horizontal/vertical half-tan matching Blinder's `AUTO` sensor fit.
     aspect = float(width) / float(height)
@@ -823,6 +853,9 @@ def render_multiview(
     look_at: Sequence[float] | None = None,
     distance: float | None = None,
     camera: str | None = None,
+    check_frame_obstruction: bool = False,
+    max_obstructed_fraction: float = 0.05,
+    obstruction_grid: int = 8,
 ) -> dict[str, Any]:
     """Render one or more Cycles diagnostic views cleanly without mutating scene state.
 
@@ -834,8 +867,14 @@ def render_multiview(
     An existing ``BlinderLightingRig`` (or any light tagged ``blinder_lighting_rig``) is left
     in place instead of adding the flat fallback studio rig. ``lighting_preset`` temporarily
     builds that preset for the render and removes it before returning.
+
+    ``check_frame_obstruction`` runs the geometric blocker/frustum test for the same
+    views before Cycles starts and attaches it as ``frame_obstruction``. The render
+    still runs; use ``blinder_check_frame_obstruction`` alone to skip the render.
     """
     import blinder
+    if not isinstance(check_frame_obstruction, bool):
+        raise ValueError("'check_frame_obstruction' must be a boolean")
     scene = blinder.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
@@ -847,6 +886,20 @@ def render_multiview(
 
     os.makedirs(output_dir, exist_ok=True)
     started = time.monotonic()
+    obstruction_report: dict[str, Any] | None = None
+    if check_frame_obstruction:
+        obstruction_report = _check_frame_obstruction(
+            targets,
+            views=None if camera is not None else views,
+            camera=camera,
+            look_at=look_at,
+            distance=distance,
+            grid=obstruction_grid,
+            max_obstructed_fraction=max_obstructed_fraction,
+            resolution=resolution,
+            lens=lens,
+            margin=margin,
+        )
 
     aim, fixed_distance = _fixed_camera_pose(look_at, distance)
     if camera is not None and (aim is not None or fixed_distance is not None):
@@ -1024,6 +1077,8 @@ def render_multiview(
         }
         if legend is not None:
             res_payload["object_id_legend"] = legend
+        if obstruction_report is not None:
+            res_payload["frame_obstruction"] = obstruction_report
         return res_payload
     finally:
         # Camera teardown, temporary preset removal, and render-state restore are
@@ -1263,13 +1318,780 @@ def render_view(
     return out
 
 
+def _frustum_half_tan(
+    lens: float,
+    sensor_width: float,
+    sensor_height: float,
+    sensor_fit: str,
+    width: int,
+    height: int,
+) -> tuple[float, float]:
+    aspect = float(width) / float(height)
+    fit = str(sensor_fit or "AUTO").upper()
+    if fit == "VERTICAL" or (fit == "AUTO" and aspect < 1.0):
+        tan_hy = (float(sensor_height) * 0.5) / float(lens)
+        tan_hx = tan_hy * aspect
+    else:
+        tan_hx = (float(sensor_width) * 0.5) / float(lens)
+        tan_hy = tan_hx / aspect
+    if tan_hx <= 1e-8 or tan_hy <= 1e-8:
+        raise ValueError("camera frustum is degenerate; check lens and sensor size")
+    return tan_hx, tan_hy
+
+
+def _as_vec3(value: Sequence[float], label: str) -> Vector:
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence) or len(value) != 3:
+        raise ValueError(f"{label} must be [x, y, z]")
+    vec = Vector((float(value[0]), float(value[1]), float(value[2])))
+    if not all(math.isfinite(float(component)) for component in vec):
+        raise ValueError(f"{label} must be finite")
+    return vec
+
+
+def _round_vec(vec: Vector) -> list[float]:
+    return [round(float(vec.x), 6), round(float(vec.y), 6), round(float(vec.z), 6)]
+
+
+def _canonical_view_name(name: str) -> str:
+    key = str(name).strip().lower()
+    return _VIEW_ALIASES.get(key, key)
+
+
+def _obstruction_target_trees(
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
+    *,
+    evaluated: bool,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
+    from .spatial import _build_world_mesh_bvh
+
+    if targets is None:
+        roots = [
+            obj
+            for obj in api.list_objects()
+            if obj.type == "MESH" and obj.data is not None and not obj.hide_render
+        ]
+    else:
+        roots = api._resolve_objects(targets)
+        if not roots:
+            raise ValueError("targets must not be empty; pass targets=None to check every visible mesh")
+    target_names: set[str] = set()
+    stack = list(roots)
+    while stack:
+        obj = stack.pop()
+        if obj.name in target_names:
+            continue
+        target_names.add(obj.name)
+        stack.extend(list(obj.children))
+
+    api.sync()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
+    target_infos: list[dict[str, Any]] = []
+    other_infos: list[dict[str, Any]] = []
+    for obj in api.list_objects():
+        if obj.type != "MESH" or obj.data is None:
+            continue
+        is_target = obj.name in target_names
+        if not is_target and obj.hide_render:
+            continue
+        info = _build_world_mesh_bvh(obj, depsgraph, evaluated=evaluated)
+        if info is None or info["bvh"] is None:
+            continue
+        if is_target:
+            target_infos.append(info)
+        else:
+            other_infos.append(info)
+    if not target_infos:
+        raise ValueError("No target meshes with faces to check for frame obstruction")
+    target_infos.sort(key=lambda item: item["name"])
+    other_infos.sort(key=lambda item: item["name"])
+    return target_infos, other_infos, [item["name"] for item in target_infos]
+
+
+def _world_aabb_corners(infos: Sequence[dict[str, Any]]) -> tuple[list[Vector], Vector, float]:
+    min_v = Vector((float("inf"), float("inf"), float("inf")))
+    max_v = Vector((float("-inf"), float("-inf"), float("-inf")))
+    for info in infos:
+        min_v.x = min(min_v.x, float(info["min"].x))
+        min_v.y = min(min_v.y, float(info["min"].y))
+        min_v.z = min(min_v.z, float(info["min"].z))
+        max_v.x = max(max_v.x, float(info["max"].x))
+        max_v.y = max(max_v.y, float(info["max"].y))
+        max_v.z = max(max_v.z, float(info["max"].z))
+    corners = [
+        Vector((x, y, z))
+        for x in (min_v.x, max_v.x)
+        for y in (min_v.y, max_v.y)
+        for z in (min_v.z, max_v.z)
+    ]
+    center = (min_v + max_v) * 0.5
+    radius = max(float((max_v - min_v).length) * 0.5, 0.5)
+    return corners, center, radius
+
+
+def _closest_bvh_hit(
+    infos: Sequence[dict[str, Any]],
+    origin: Vector,
+    direction: Vector,
+    clip_start: float,
+    clip_end: float,
+) -> tuple[float, str] | None:
+    best_dist: float | None = None
+    best_name = ""
+    for info in infos:
+        loc, _normal, _index, dist = info["bvh"].ray_cast(origin, direction, clip_end)
+        if loc is None:
+            continue
+        hit_dist = float(dist)
+        if hit_dist < clip_start or hit_dist > clip_end:
+            continue
+        if best_dist is None or hit_dist < best_dist:
+            best_dist = hit_dist
+            best_name = info["name"]
+    if best_dist is None:
+        return None
+    return best_dist, best_name
+
+
+def check_frame_obstruction(
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
+    *,
+    views: Sequence[str | dict[str, Any]] | None = None,
+    camera: str | None = None,
+    look_at: Sequence[float] | None = None,
+    distance: float | None = None,
+    grid: int = 8,
+    max_obstructed_fraction: float = 0.05,
+    resolution: tuple[int, int] = (256, 256),
+    lens: float = 50.0,
+    margin: float = 1.18,
+    evaluated: bool = True,
+) -> dict[str, Any]:
+    """Raycast diagnostic views for foreground blockers and out-of-frame corners.
+
+    No pixels are rendered. Each view casts a grid of rays from the camera through
+    the target's projected bounds. A ray counts as obstructed when a non-target
+    mesh is hit closer than the target. The target's eight world-AABB corners are
+    tested against the camera frustum and near/far clip. ``ok`` is true when
+    ``obstructed_fraction`` is at most ``max_obstructed_fraction`` and every corner
+    is inside the frustum.
+
+    Named views default to front, side (``right``), and three-quarter (``iso``).
+    ``side`` and ``three-quarter`` are accepted aliases. A view dict may set
+    ``azimuth_deg`` / ``elevation_deg``, ``location`` + ``rotation_euler``, or
+    ``camera`` (an existing camera object, used as-is).
+    """
+    if isinstance(grid, bool) or not isinstance(grid, int) or grid < 1 or grid > 64:
+        raise ValueError("'grid' must be an integer in [1, 64]")
+    if (
+        isinstance(max_obstructed_fraction, bool)
+        or not isinstance(max_obstructed_fraction, (int, float))
+        or not math.isfinite(float(max_obstructed_fraction))
+        or not 0.0 <= float(max_obstructed_fraction) <= 1.0
+    ):
+        raise ValueError("'max_obstructed_fraction' must be a finite number in [0, 1]")
+    if not isinstance(evaluated, bool):
+        raise ValueError("'evaluated' must be a boolean")
+    if not isinstance(resolution, (list, tuple)) or len(resolution) != 2:
+        raise ValueError("'resolution' must be (width, height)")
+    width, height = int(resolution[0]), int(resolution[1])
+    if width < 4 or height < 4 or width > 65536 or height > 65536:
+        raise ValueError(f"resolution must be within [4..65536], got {resolution!r}")
+    lens_value = float(lens)
+    if isinstance(lens, bool) or not math.isfinite(lens_value) or lens_value <= 0.0:
+        raise ValueError("'lens' must be a positive finite number")
+    margin_value = float(margin)
+    if isinstance(margin, bool) or not math.isfinite(margin_value) or margin_value <= 0.0:
+        raise ValueError("'margin' must be a positive finite number")
+
+    shared_aim, shared_distance = _fixed_camera_pose(look_at, distance)
+    if camera is not None and not isinstance(camera, str):
+        raise ValueError("'camera' must be a camera object name")
+    if views is None:
+        view_specs: Sequence[str | dict[str, Any]] = () if camera else _OBSTRUCTION_VIEWS
+    else:
+        if isinstance(views, (str, bytes)) or not isinstance(views, Sequence):
+            raise ValueError("'views' must be a sequence of view names or dicts")
+        view_specs = views
+    if camera is None and len(view_specs) == 0:
+        raise ValueError("views must contain at least one viewpoint")
+
+    target_infos, other_infos, target_names = _obstruction_target_trees(targets, evaluated=evaluated)
+    corners, center, radius = _world_aabb_corners(target_infos)
+    clip_start_default = max(radius * 0.002, 0.01)
+    clip_end_default = max(radius * 200.0, 1000.0)
+    if shared_distance is not None:
+        clip_end_default = max(clip_end_default, float(shared_distance) * 4.0)
+
+    poses = _obstruction_poses(
+        view_specs,
+        camera=camera,
+        corners=corners,
+        center=center,
+        lens=lens_value,
+        width=width,
+        height=height,
+        margin=margin_value,
+        shared_aim=shared_aim,
+        shared_distance=shared_distance,
+        clip_start_default=clip_start_default,
+        clip_end_default=clip_end_default,
+    )
+
+    max_fraction = float(max_obstructed_fraction)
+    view_reports: list[dict[str, Any]] = []
+    for pose in poses:
+        view_reports.append(
+            _obstruction_one_view(
+                pose,
+                corners=corners,
+                target_infos=target_infos,
+                other_infos=other_infos,
+                grid=grid,
+                max_fraction=max_fraction,
+                width=width,
+                height=height,
+            )
+        )
+
+    return {
+        "ok": all(item["ok"] for item in view_reports),
+        "targets": target_names,
+        "max_obstructed_fraction": max_fraction,
+        "grid": int(grid),
+        "resolution": [width, height],
+        "views": view_reports,
+    }
+
+
+def _obstruction_poses(
+    view_specs: Sequence[str | dict[str, Any]],
+    *,
+    camera: str | None,
+    corners: Sequence[Vector],
+    center: Vector,
+    lens: float,
+    width: int,
+    height: int,
+    margin: float,
+    shared_aim: Vector | None,
+    shared_distance: float | None,
+    clip_start_default: float,
+    clip_end_default: float,
+) -> list[dict[str, Any]]:
+    poses: list[dict[str, Any]] = []
+    if camera is not None:
+        poses.append(
+            _pose_from_camera_object(
+                camera,
+                center=center,
+                width=width,
+                height=height,
+                lens_override=None,
+            )
+        )
+    for spec in view_specs:
+        poses.append(
+            _pose_from_spec(
+                spec,
+                corners=corners,
+                center=center,
+                lens=lens,
+                width=width,
+                height=height,
+                margin=margin,
+                shared_aim=shared_aim,
+                shared_distance=shared_distance,
+                clip_start_default=clip_start_default,
+                clip_end_default=clip_end_default,
+            )
+        )
+    return poses
+
+
+def _pose_from_camera_object(
+    camera_name: str,
+    *,
+    center: Vector,
+    width: int,
+    height: int,
+    lens_override: float | None,
+) -> dict[str, Any]:
+    obj = api.get_object(camera_name)
+    if obj.type != "CAMERA" or obj.data is None:
+        raise TypeError(f"{obj.name!r} is {obj.type}, expected CAMERA")
+    data = obj.data
+    matrix = obj.matrix_world
+    right = Vector(matrix.col[0].xyz).normalized()
+    up = Vector(matrix.col[1].xyz).normalized()
+    cam_dir = Vector(matrix.col[2].xyz).normalized()
+    forward = (-cam_dir).normalized()
+    location = Vector(matrix.translation)
+    lens_value = float(lens_override if lens_override is not None else data.lens)
+    return {
+        "name": obj.name,
+        "location": location,
+        "right": right,
+        "up": up,
+        "forward": forward,
+        "lens": lens_value,
+        "sensor_width": float(data.sensor_width),
+        "sensor_height": float(data.sensor_height),
+        "sensor_fit": str(data.sensor_fit),
+        "clip_start": float(data.clip_start),
+        "clip_end": float(data.clip_end),
+        "azimuth_deg": None,
+        "elevation_deg": None,
+        "distance": round(float((location - center).length), 6),
+        "look_at": _round_vec(center),
+        "framed": False,
+        "width": width,
+        "height": height,
+    }
+
+
+def _pose_from_spec(
+    spec: str | dict[str, Any],
+    *,
+    corners: Sequence[Vector],
+    center: Vector,
+    lens: float,
+    width: int,
+    height: int,
+    margin: float,
+    shared_aim: Vector | None,
+    shared_distance: float | None,
+    clip_start_default: float,
+    clip_end_default: float,
+) -> dict[str, Any]:
+    if isinstance(spec, str):
+        spec_dict: dict[str, Any] = {"name": spec}
+    elif isinstance(spec, dict):
+        spec_dict = spec
+    else:
+        raise ValueError(f"view must be a name or dict, got {spec!r}")
+
+    if spec_dict.get("camera"):
+        return _pose_from_camera_object(
+            str(spec_dict["camera"]),
+            center=center,
+            width=width,
+            height=height,
+            lens_override=float(spec_dict["lens"]) if "lens" in spec_dict else None,
+        )
+
+    lens_value = float(spec_dict.get("lens", lens))
+    if not math.isfinite(lens_value) or lens_value <= 0.0:
+        raise ValueError("'lens' must be a positive finite number")
+
+    if "location" in spec_dict or "rotation_euler" in spec_dict:
+        if "location" not in spec_dict or "rotation_euler" not in spec_dict:
+            raise ValueError("location and rotation_euler must be set together")
+        from mathutils import Euler
+
+        location = _as_vec3(spec_dict["location"], "location")
+        euler_vals = _as_vec3(spec_dict["rotation_euler"], "rotation_euler")
+        rot = Euler((float(euler_vals.x), float(euler_vals.y), float(euler_vals.z)), "XYZ").to_matrix()
+        right = Vector((rot[0][0], rot[1][0], rot[2][0])).normalized()
+        up = Vector((rot[0][1], rot[1][1], rot[2][1])).normalized()
+        cam_dir = Vector((rot[0][2], rot[1][2], rot[2][2])).normalized()
+        name = str(spec_dict.get("name") or "camera")
+        return {
+            "name": name,
+            "location": location,
+            "right": right,
+            "up": up,
+            "forward": (-cam_dir).normalized(),
+            "lens": lens_value,
+            "sensor_width": 36.0,
+            "sensor_height": 24.0,
+            "sensor_fit": "AUTO",
+            "clip_start": clip_start_default,
+            "clip_end": clip_end_default,
+            "azimuth_deg": None,
+            "elevation_deg": None,
+            "distance": round(float((location - center).length), 6),
+            "look_at": _round_vec(center),
+            "framed": False,
+            "width": width,
+            "height": height,
+        }
+
+    raw_name = spec_dict.get("view") or spec_dict.get("name") or "custom"
+    key = _canonical_view_name(str(raw_name))
+    if key in NAMED_VIEWS and "azimuth_deg" not in spec_dict and "elevation_deg" not in spec_dict:
+        azimuth, elevation = NAMED_VIEWS[key]
+        name = key
+    else:
+        name, azimuth, elevation = _resolve_view_spec(
+            key if key in NAMED_VIEWS else str(raw_name),
+            azimuth_deg=spec_dict.get("azimuth_deg"),
+            elevation_deg=spec_dict.get("elevation_deg"),
+        )
+        if key in NAMED_VIEWS:
+            base_az, base_el = NAMED_VIEWS[key]
+            if "azimuth_deg" not in spec_dict:
+                azimuth = base_az
+            if "elevation_deg" not in spec_dict:
+                elevation = base_el
+            name = key
+
+    aim = shared_aim
+    dist = shared_distance
+    if "look_at" in spec_dict or "distance" in spec_dict:
+        aim, dist = _fixed_camera_pose(spec_dict.get("look_at", shared_aim), spec_dict.get("distance", shared_distance))
+        if aim is None or dist is None:
+            raise ValueError("look_at and distance must be set together")
+
+    _cam_dir, right, up, forward = _camera_basis(azimuth, elevation)
+    cam_loc, _euler, req_dist = _compute_camera_pose(
+        corners,
+        center,
+        azimuth_deg=azimuth,
+        elevation_deg=elevation,
+        lens=lens_value,
+        sensor_width=36.0,
+        width=width,
+        height=height,
+        margin=margin,
+        look_at=aim,
+        distance=dist,
+    )
+    clip_end = clip_end_default
+    if dist is not None:
+        clip_end = max(clip_end, float(dist) * 4.0)
+    aim_point = aim if aim is not None else center
+    return {
+        "name": name,
+        "location": cam_loc,
+        "right": right,
+        "up": up,
+        "forward": forward,
+        "lens": lens_value,
+        "sensor_width": 36.0,
+        "sensor_height": 24.0,
+        "sensor_fit": "AUTO",
+        "clip_start": clip_start_default,
+        "clip_end": clip_end,
+        "azimuth_deg": float(azimuth),
+        "elevation_deg": float(elevation),
+        "distance": round(float(req_dist), 6),
+        "look_at": _round_vec(aim_point),
+        "framed": aim is None,
+        "width": width,
+        "height": height,
+    }
+
+
+def _obstruction_one_view(
+    pose: dict[str, Any],
+    *,
+    corners: Sequence[Vector],
+    target_infos: Sequence[dict[str, Any]],
+    other_infos: Sequence[dict[str, Any]],
+    grid: int,
+    max_fraction: float,
+    width: int,
+    height: int,
+) -> dict[str, Any]:
+    tan_hx, tan_hy = _frustum_half_tan(
+        pose["lens"],
+        pose["sensor_width"],
+        pose["sensor_height"],
+        pose["sensor_fit"],
+        width,
+        height,
+    )
+    origin: Vector = pose["location"]
+    right: Vector = pose["right"]
+    up: Vector = pose["up"]
+    forward: Vector = pose["forward"]
+    clip_start = float(pose["clip_start"])
+    clip_end = float(pose["clip_end"])
+
+    projected: list[tuple[float, float]] = []
+    out_of_frame: list[dict[str, Any]] = []
+    clipped: list[dict[str, Any]] = []
+    for index, corner in enumerate(corners):
+        rel = corner - origin
+        depth = float(rel.dot(forward))
+        reasons: list[str] = []
+        sx: float | None = None
+        sy: float | None = None
+        if depth <= 1e-8:
+            reasons.append("behind_camera")
+            reasons.append("outside_frustum")
+        elif depth <= clip_start:
+            reasons.append("near_clip")
+        elif depth >= clip_end:
+            reasons.append("far_clip")
+        if depth > 1e-8:
+            sx = (float(rel.dot(right)) / depth) / tan_hx
+            sy = (float(rel.dot(up)) / depth) / tan_hy
+            if abs(sx) > 1.0 + 1e-4 or abs(sy) > 1.0 + 1e-4:
+                reasons.append("outside_frustum")
+            if depth > clip_start:
+                projected.append((sx, sy))
+        record = {"index": index, "world": _round_vec(corner), "reasons": reasons}
+        if reasons:
+            out_of_frame.append(record)
+        if any(reason in ("behind_camera", "near_clip", "far_clip") for reason in reasons):
+            clipped.append(record)
+
+    rays = 0
+    target_hits = 0
+    obstructed_rays = 0
+    blocker_counts: dict[str, int] = {}
+    if projected:
+        sx0 = max(min(item[0] for item in projected), -1.0)
+        sx1 = min(max(item[0] for item in projected), 1.0)
+        sy0 = max(min(item[1] for item in projected), -1.0)
+        sy1 = min(max(item[1] for item in projected), 1.0)
+        if sx1 > sx0 and sy1 > sy0:
+            for i in range(grid):
+                for j in range(grid):
+                    u = sx0 + (sx1 - sx0) * ((i + 0.5) / float(grid))
+                    v = sy0 + (sy1 - sy0) * ((j + 0.5) / float(grid))
+                    direction = (right * (u * tan_hx) + up * (v * tan_hy) + forward).normalized()
+                    rays += 1
+                    target_hit = _closest_bvh_hit(target_infos, origin, direction, clip_start, clip_end)
+                    if target_hit is None:
+                        continue
+                    target_hits += 1
+                    other_hit = _closest_bvh_hit(other_infos, origin, direction, clip_start, clip_end)
+                    if other_hit is not None and other_hit[0] < target_hit[0] - 1e-4:
+                        obstructed_rays += 1
+                        blocker_counts[other_hit[1]] = blocker_counts.get(other_hit[1], 0) + 1
+
+    fraction = (obstructed_rays / float(target_hits)) if target_hits else 0.0
+    fraction = round(fraction, 6)
+    blocking = [
+        {"name": name, "hit_count": count}
+        for name, count in sorted(blocker_counts.items(), key=lambda item: (-item[1], item[0]))
+    ]
+    in_frame = not out_of_frame and not clipped
+    ok = fraction <= max_fraction + 1e-9 and in_frame
+    return {
+        "name": pose["name"],
+        "azimuth_deg": None if pose["azimuth_deg"] is None else round(float(pose["azimuth_deg"]), 6),
+        "elevation_deg": None if pose["elevation_deg"] is None else round(float(pose["elevation_deg"]), 6),
+        "camera_location": _round_vec(origin),
+        "distance": pose["distance"],
+        "look_at": pose["look_at"],
+        "framed": bool(pose["framed"]),
+        "rays": rays,
+        "target_hits": target_hits,
+        "obstructed_rays": obstructed_rays,
+        "obstructed_fraction": fraction,
+        "blocking_objects": blocking,
+        "clipped_corners": clipped,
+        "out_of_frame_corners": out_of_frame,
+        "corner_count": len(corners),
+        "ok": ok,
+    }
+
+
+def _hide_non_targets(targets: api.ObjectRef | Iterable[api.ObjectRef] | None, saved: list[tuple[str, bool]]) -> list[str]:
+    """Set hide_render on renderable non-targets. Append prior state to ``saved`` first."""
+    if targets is None:
+        roots = [
+            obj
+            for obj in api.list_objects()
+            if obj.type in _RENDERABLE_TYPES and not obj.hide_render
+        ]
+    else:
+        roots = api._resolve_objects(targets)
+        if not roots:
+            raise ValueError("targets must not be empty when isolate=True")
+    keep: set[str] = set()
+    stack = list(roots)
+    while stack:
+        obj = stack.pop()
+        if obj.name in keep:
+            continue
+        keep.add(obj.name)
+        stack.extend(list(obj.children))
+    hidden: list[str] = []
+    for obj in list(blinder.data.objects):
+        if obj.name in keep or obj.type not in _RENDERABLE_TYPES:
+            continue
+        saved.append((obj.name, bool(obj.hide_render)))
+        obj.hide_render = True
+        hidden.append(obj.name)
+    hidden.sort()
+    return hidden
+
+
+def _restore_hide_render(saved: Sequence[tuple[str, bool]]) -> None:
+    for name, previous in saved:
+        obj = blinder.data.objects.get(name)
+        if obj is None:
+            continue
+        try:
+            obj.hide_render = previous
+        except ReferenceError:
+            continue
+
+
+def render_preview_arc(
+    output_dir: str,
+    *,
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
+    start_deg: float = 0.0,
+    end_deg: float = 90.0,
+    steps: int = 8,
+    elevation_deg: float = 15.0,
+    distance: float | None = None,
+    look_at: Sequence[float] | None = None,
+    resolution: tuple[int, int] = (128, 128),
+    samples: int = 4,
+    lens: float = 50.0,
+    margin: float = 1.1,
+    isolate: bool = False,
+    contact_sheet: bool = True,
+    prefix: str = "arc",
+    mode: str = "beauty",
+    transparent: bool = False,
+    auto_light: bool = True,
+    device: str = "AUTO",
+    use_denoising: bool | str = False,
+) -> dict[str, Any]:
+    """Orbit a temporary camera through an azimuth arc and write preview PNGs.
+
+    Scene objects and their keyframes are not moved. The camera exists only for
+    each ``render_view`` call. With ``isolate=True``, renderable objects that are
+    not ``targets`` (and not their descendants) get ``hide_render`` for the arc
+    and the previous value is restored in a ``finally`` block, including when a
+    frame fails. Lights and cameras stay visible so the preview stays lit.
+    """
+    if not isinstance(output_dir, str) or not output_dir.strip():
+        raise ValueError("'output_dir' must be a non-empty directory path")
+    if isinstance(steps, bool) or not isinstance(steps, int) or steps < 1:
+        raise ValueError("'steps' must be an integer >= 1")
+    start = float(start_deg)
+    end = float(end_deg)
+    elevation = float(elevation_deg)
+    if not all(math.isfinite(value) for value in (start, end, elevation)):
+        raise ValueError("start_deg, end_deg, and elevation_deg must be finite")
+    if not isinstance(isolate, bool):
+        raise ValueError("'isolate' must be a boolean")
+    if not isinstance(contact_sheet, bool):
+        raise ValueError("'contact_sheet' must be a boolean")
+    if not isinstance(resolution, (list, tuple)) or len(resolution) != 2:
+        raise ValueError("'resolution' must be (width, height)")
+    width, height = int(resolution[0]), int(resolution[1])
+    if width < 4 or height < 4:
+        raise ValueError(f"resolution must be at least 4 pixels, got {resolution!r}")
+    sample_count = int(samples)
+    if isinstance(samples, bool) or sample_count < 1:
+        raise ValueError("'samples' must be an integer >= 1")
+    mode_key = str(mode).strip().lower()
+    if mode_key not in RENDER_MODES:
+        raise ValueError(f"Unknown render mode {mode!r}; supported modes: {list(RENDER_MODES)}")
+
+    if steps == 1:
+        angles = [start]
+    else:
+        span = end - start
+        angles = [start + span * (index / float(steps - 1)) for index in range(steps)]
+
+    aim_vec, dist_val = (None, None)
+    if distance is not None or look_at is not None:
+        aim_source = look_at
+        if aim_source is None:
+            _corners, bounds = _collect_target_corners(targets)
+            aim_source = bounds["center"]
+        aim_vec, dist_val = _fixed_camera_pose(aim_source, distance)
+
+    os.makedirs(output_dir, exist_ok=True)
+    abs_dir = os.path.abspath(output_dir)
+    safe_prefix = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in str(prefix)) or "arc"
+    saved: list[tuple[str, bool]] = []
+    hidden: list[str] = []
+    frames: list[dict[str, Any]] = []
+    image_paths: list[str] = []
+    try:
+        if isolate:
+            hidden = _hide_non_targets(targets, saved)
+            api.sync()
+        for index, azimuth in enumerate(angles):
+            filepath = os.path.join(abs_dir, f"{safe_prefix}_{index:03d}.png")
+            rendered = render_view(
+                filepath,
+                targets=targets,
+                view="preview_arc",
+                azimuth_deg=azimuth,
+                elevation_deg=elevation,
+                resolution=(width, height),
+                samples=sample_count,
+                lens=lens,
+                margin=margin,
+                transparent=transparent,
+                auto_light=auto_light,
+                device=device,
+                use_denoising=use_denoising,
+                mode=mode_key,
+                look_at=None if aim_vec is None else (float(aim_vec.x), float(aim_vec.y), float(aim_vec.z)),
+                distance=dist_val,
+            )
+            view_info = rendered["view"]
+            image_paths.append(view_info["filepath"])
+            frames.append(
+                {
+                    "index": index,
+                    "azimuth_deg": round(float(azimuth), 6),
+                    "elevation_deg": round(elevation, 6),
+                    "filepath": view_info["filepath"],
+                    "camera_location": view_info["camera_location"],
+                    "distance": view_info["distance"],
+                    "look_at": view_info["look_at"],
+                    "width": int(view_info["width"]),
+                    "height": int(view_info["height"]),
+                    "bytes": int(view_info["bytes"]),
+                }
+            )
+        sheet_path: str | None = None
+        if contact_sheet and image_paths:
+            sheet_path = os.path.join(abs_dir, f"{safe_prefix}_contact_sheet.png")
+            _build_contact_sheet(image_paths, sheet_path, cols=min(4, len(image_paths)))
+    finally:
+        _restore_hide_render(saved)
+        if saved:
+            api.sync()
+
+    target_names: list[str]
+    if targets is None:
+        target_names = []
+    else:
+        target_names = [obj.name for obj in api._resolve_objects(targets)]
+    return {
+        "output_dir": abs_dir,
+        "frame_count": len(frames),
+        "frames": frames,
+        "contact_sheet": sheet_path,
+        "isolate": isolate,
+        "isolated_objects": hidden,
+        "targets": target_names,
+        "start_deg": start,
+        "end_deg": end,
+        "steps": steps,
+        "elevation_deg": elevation,
+        "mode": mode_key,
+        "resolution": [width, height],
+    }
+
+
+_check_frame_obstruction = check_frame_obstruction
+
+
 __all__ = [
     "NAMED_VIEWS",
     "RENDER_MODES",
+    "check_frame_obstruction",
     "configure_render",
     "probe_render_devices",
     "compare_to_reference",
     "register_reference",
     "render_multiview",
+    "render_preview_arc",
     "render_view",
 ]
