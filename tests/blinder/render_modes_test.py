@@ -106,6 +106,13 @@ def level_sum(pixel: list[int]) -> int:
     return int(pixel[0]) + int(pixel[1]) + int(pixel[2])
 
 
+def opaque_span(inspected: dict[str, Any]) -> tuple[int, int]:
+    """First and last opaque column on the centre row. The projected centre can sit between pixels."""
+    columns = [index for index, alpha in enumerate(inspected["alpha"]) if alpha >= 250]
+    assert len(columns) >= 8, len(columns)
+    return columns[0], columns[-1]
+
+
 INSPECT = r"""
 import hashlib
 import numpy as np
@@ -199,7 +206,7 @@ def main() -> int:
         client.python(
             "import blinder\n"
             "blinder.context.scene.render.filter_size = 0.01\n"
-            "blinder.ops.mesh.primitive_uv_sphere_add(radius=0.5, segments=32, ring_count=16)\n"
+            "blinder.ops.mesh.primitive_uv_sphere_add(radius=0.5, segments=64, ring_count=32)\n"
             "blinder.context.active_object.name = 'Ball'\n"
             "result = 'Ball'\n"
         )
@@ -240,18 +247,32 @@ def main() -> int:
         matcap_b = os.path.join(tmp, "matcap_b.png")
         render(client, matcap_a, mode="matcap", view="front", targets=["Ball"])
         render(client, matcap_b, mode="matcap", view="front", targets=["Ball"])
-        first = inspect(client, matcap_a, offset=18)
-        second = inspect(client, matcap_b, offset=18)
+        first = inspect(client, matcap_a)
+        second = inspect(client, matcap_b)
         assert first["hash"] == second["hash"]
-        assert level_sum(first["centre"]) > level_sum(first["left"]) + 4, first
-        assert all(abs(int(first["left"][channel]) - int(first["right"][channel])) <= 2 for channel in range(3)), first
+        span_left, span_right = opaque_span(first)
+        inset = 3
+        rim_left = first["row"][span_left + inset]
+        rim_right = first["row"][span_right - inset]
+        mid = first["row"][(span_left + span_right) // 2]
+        assert level_sum(mid) > level_sum(rim_left) + 4, (mid, rim_left, rim_right)
+        for column in range(span_left, span_right + 1):
+            mirror = first["row"][span_left + span_right - column]
+            pixel = first["row"][column]
+            assert all(abs(int(pixel[channel]) - int(mirror[channel])) <= 2 for channel in range(3)), (
+                column,
+                pixel,
+                mirror,
+            )
         print("[PASS] matcap: centre brighter, left/right within 2, two runs identical")
 
         normal_path = os.path.join(tmp, "normal.png")
         render(client, normal_path, mode="normal", view="front", targets=["Ball"])
         normal = inspect(client, normal_path)
         expected = tuple(linear_to_srgb_u8(channel) for channel in (0.5, 0.5, 1.0))
-        assert near(normal["centre"], expected), (normal["centre"], expected)
+        span_left, span_right = opaque_span(normal)
+        facing = normal["row"][(span_left + span_right) // 2]
+        assert near(facing, expected), (facing, expected)
         client.python(
             "import blinder\n"
             "for obj in list(blinder.data.objects):\n"
