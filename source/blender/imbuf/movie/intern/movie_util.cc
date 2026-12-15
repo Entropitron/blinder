@@ -659,13 +659,16 @@ void MOV_validate_output_settings(RenderData *rd, const ImageFormatData *imf)
 #ifdef WITH_FFMPEG
 
   if (imf->imtype == R_IMF_IMTYPE_FFMPEG) {
-    if (rd->ffcodecdata.type <= 0 || rd->ffcodecdata.codec_id_get() <= 0 ||
+    const int chosen_type = rd->ffcodecdata.type;
+    if (chosen_type <= 0 || rd->ffcodecdata.codec_id_get() <= 0 ||
         rd->ffcodecdata.video_bitrate <= 1)
     {
       ffmpeg_preset_set(rd, FFMPEG_PRESET_H264);
       rd->ffcodecdata.constant_rate_factor = FFM_CRF_MEDIUM;
       rd->ffcodecdata.ffmpeg_preset = FFM_PRESET_GOOD;
-      rd->ffcodecdata.type = FFMPEG_MKV;
+      /* The H.264 preset selects AVI. An explicit container is kept. An unset
+       * container becomes MP4 so the movie writer can apply +faststart. */
+      rd->ffcodecdata.type = (chosen_type > 0) ? chosen_type : FFMPEG_MPEG4;
     }
     if (rd->ffcodecdata.type == FFMPEG_OGG) {
       rd->ffcodecdata.type = FFMPEG_MPEG2;

@@ -278,9 +278,31 @@ add_bundled_libraries(openexr/lib)
 add_bundled_libraries(imath/lib)
 add_bundled_libraries(openjph/lib)
 
-if(WITH_IMAGE_OPENJPEG)
-  find_package_wrapper(OpenJPEG)
-  set_and_warn_library_found("OpenJPEG" OPENJPEG_FOUND WITH_IMAGE_OPENJPEG)
+if(WITH_IMAGE_OPENJPEG OR WITH_CODEC_FFMPEG)
+  # libavcodec.a references OpenJPEG. Prefer the precompiled static archive
+  # that ships beside FFmpeg. Finding it does not enable JPEG 2000 stills;
+  # that remains WITH_IMAGE_OPENJPEG.
+  if(DEFINED LIBDIR AND EXISTS ${LIBDIR}/openjpeg/lib/libopenjp2.a)
+    set(OPENJPEG_LIBRARIES ${LIBDIR}/openjpeg/lib/libopenjp2.a)
+    set(OPENJPEG_INCLUDE_DIRS ${LIBDIR}/openjpeg/include)
+    set(OPENJPEG_FOUND TRUE)
+  else()
+    if(DEFINED LIBDIR)
+      set(OPENJPEG_ROOT_DIR ${LIBDIR}/openjpeg)
+    endif()
+    find_package_wrapper(OpenJPEG)
+    if(OPENJPEG_FOUND AND DEFINED LIBDIR)
+      add_bundled_libraries(openjpeg/lib)
+    endif()
+  endif()
+  if(WITH_IMAGE_OPENJPEG)
+    set_and_warn_library_found("OpenJPEG" OPENJPEG_FOUND WITH_IMAGE_OPENJPEG)
+  elseif(BLINDER_REQUIRE_FFMPEG AND NOT OPENJPEG_FOUND)
+    message(FATAL_ERROR
+      "Static FFmpeg needs the precompiled OpenJPEG archive at "
+      "'${LIBDIR}/openjpeg/lib/libopenjp2.a'. The binary must not depend on "
+      "a host libopenjp2.")
+  endif()
 endif()
 
 if(WITH_OPENAL)
@@ -307,8 +329,6 @@ if(WITH_CODEC_FFMPEG)
     # included with precompiled libraries, and to ensure correct link order.
     set(FFMPEG_FIND_COMPONENTS
       avformat avdevice avfilter avcodec avutil swresample swscale
-      sndfile
-      FLAC
       mp3lame
       opus
       theora theoradec theoraenc
@@ -316,6 +336,14 @@ if(WITH_CODEC_FFMPEG)
       vpx
       x264
     )
+    # Host libsndfile / libFLAC are shared libraries. Only link the static
+    # copies that ship inside the precompiled FFmpeg tree.
+    if(EXISTS ${LIBDIR}/ffmpeg/lib/libsndfile.a)
+      list(APPEND FFMPEG_FIND_COMPONENTS sndfile)
+    endif()
+    if(EXISTS ${LIBDIR}/ffmpeg/lib/libFLAC.a)
+      list(APPEND FFMPEG_FIND_COMPONENTS FLAC)
+    endif()
     if(EXISTS ${LIBDIR}/ffmpeg/lib/libx265.a)
       list(APPEND FFMPEG_FIND_COMPONENTS x265)
     endif()
@@ -330,6 +358,19 @@ if(WITH_CODEC_FFMPEG)
     set(FFMPEG_ROOT_DIR ${FFMPEG})
   endif()
   find_package(FFmpeg)
+  if(BLINDER_REQUIRE_FFMPEG AND NOT FFMPEG_FOUND)
+    message(FATAL_ERROR
+      "FFmpeg is required by the full agent preset but was not found under "
+      "'${FFMPEG_ROOT_DIR}'. Keep the precompiled lib/<platform>/ffmpeg "
+      "directory. The binary links those static libraries and must not depend "
+      "on a host libavcodec.")
+  endif()
+  if(FFMPEG_FOUND)
+    # The precompiled tree is static archives, so this glob is empty. A shared
+    # library placed here is installed next to blinder instead of being left
+    # on the host linker path.
+    add_bundled_libraries(ffmpeg/lib)
+  endif()
 
   set_and_warn_library_found("FFmpeg" FFMPEG_FOUND WITH_CODEC_FFMPEG)
 endif()

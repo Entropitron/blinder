@@ -87,15 +87,53 @@ jobs:
             echo "lib/linux_x64 is absent; nothing to prune"
             exit 0
           fi
+          # ffmpeg stays. The full preset links the precompiled static FFmpeg.
           prune=(
-            alembic ffmpeg fribidi harfbuzz haru openal openpgl potrace rubberband
+            alembic fribidi harfbuzz haru openal openpgl potrace rubberband
             shaderc sndfile spnav thorvg tracy wayland wayland-protocols wayland_weston
             xml2 abseil ceres hiprt jolt llvm opentimelineio osl sdl vulkan
-            xr_openxr_sdk dpcpp level-zero openjpeg
+            xr_openxr_sdk dpcpp level-zero
           )
           for name in "${prune[@]}"; do
             rm -rf "lib/linux_x64/${name}"
           done
+
+      - name: Fetch FFmpeg when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/ffmpeg/lib/libavcodec.a ]; then
+            echo "FFmpeg is already in lib/linux_x64/ffmpeg"
+            exit 0
+          fi
+          rm -rf /tmp/ffmpeg-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/ffmpeg-src
+          git -C /tmp/ffmpeg-src sparse-checkout set ffmpeg
+          git -C /tmp/ffmpeg-src lfs pull --include="ffmpeg/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/ffmpeg
+          mv /tmp/ffmpeg-src/ffmpeg lib/linux_x64/ffmpeg
+          rm -rf /tmp/ffmpeg-src
+          test -f lib/linux_x64/ffmpeg/lib/libavcodec.a
+          test ! -e lib/linux_x64/ffmpeg/lib/libfdk-aac.a
+
+      - name: Fetch OpenJPEG when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/openjpeg/lib/libopenjp2.a ]; then
+            echo "OpenJPEG is already in lib/linux_x64/openjpeg"
+            exit 0
+          fi
+          rm -rf /tmp/openjpeg-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/openjpeg-src
+          git -C /tmp/openjpeg-src sparse-checkout set openjpeg
+          git -C /tmp/openjpeg-src lfs pull --include="openjpeg/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/openjpeg
+          mv /tmp/openjpeg-src/openjpeg lib/linux_x64/openjpeg
+          rm -rf /tmp/openjpeg-src
+          test -f lib/linux_x64/openjpeg/lib/libopenjp2.a
 
       - name: Fetch libktx when the library cache does not have it
         run: |
@@ -281,6 +319,7 @@ jobs:
           rm -rf /tmp/verify-blinder && mkdir -p /tmp/verify-blinder
           tar -xzf "$PWD/dist/blinder-${{ steps.ver.outputs.version }}-linux-x64.tar.gz" -C /tmp/verify-blinder
           BIN="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-linux-x64/blinder"
+          python3 tests/blinder/ffmpeg_encode_test.py --linkage-only "$(dirname "${BIN}")"
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/run_suite.py --jobs 4 --blinder "${BIN}" --include-all tests/blinder/usd_stack_test.py:--require-full tests/blinder/stage_validation_test.py:--require-registry tests/blinder/leather_test.py:--require-native
 
       - name: Upload Linux x64 release artifact
@@ -368,14 +407,52 @@ jobs:
             echo "lib/macos_arm64 is absent; nothing to prune"
             exit 0
           fi
+          # ffmpeg stays. The full preset links the precompiled static FFmpeg.
           prune=(
-            alembic ffmpeg fribidi harfbuzz haru openal openpgl potrace rubberband
+            alembic fribidi harfbuzz haru openal openpgl potrace rubberband
             shaderc sndfile thorvg tracy xml2 abseil ceres jolt llvm opentimelineio
-            osl sdl vulkan xr_openxr_sdk openjpeg
+            osl sdl vulkan xr_openxr_sdk
           )
           for name in "${prune[@]}"; do
             rm -rf "lib/macos_arm64/${name}"
           done
+
+      - name: Fetch FFmpeg when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if [ -f lib/macos_arm64/ffmpeg/lib/libavcodec.a ]; then
+            echo "FFmpeg is already in lib/macos_arm64/ffmpeg"
+            exit 0
+          fi
+          rm -rf /tmp/ffmpeg-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/ffmpeg-src
+          git -C /tmp/ffmpeg-src sparse-checkout set ffmpeg
+          git -C /tmp/ffmpeg-src lfs pull --include="ffmpeg/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/ffmpeg
+          mv /tmp/ffmpeg-src/ffmpeg lib/macos_arm64/ffmpeg
+          rm -rf /tmp/ffmpeg-src
+          test -f lib/macos_arm64/ffmpeg/lib/libavcodec.a
+          test ! -e lib/macos_arm64/ffmpeg/lib/libfdk-aac.a
+
+      - name: Fetch OpenJPEG when the library cache does not have it
+        run: |
+          set -euo pipefail
+          if compgen -G "lib/macos_arm64/openjpeg/lib/libopenjp2*" > /dev/null; then
+            echo "OpenJPEG is already in lib/macos_arm64/openjpeg"
+            exit 0
+          fi
+          rm -rf /tmp/openjpeg-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/openjpeg-src
+          git -C /tmp/openjpeg-src sparse-checkout set openjpeg
+          git -C /tmp/openjpeg-src lfs pull --include="openjpeg/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/openjpeg
+          mv /tmp/openjpeg-src/openjpeg lib/macos_arm64/openjpeg
+          rm -rf /tmp/openjpeg-src
+          compgen -G "lib/macos_arm64/openjpeg/lib/libopenjp2*" > /dev/null
 
       - name: Fetch libktx when the library cache does not have it
         run: |
@@ -543,6 +620,7 @@ jobs:
           rm -rf /tmp/verify-blinder && mkdir -p /tmp/verify-blinder
           tar -xzf "$PWD/dist/blinder-${{ steps.ver.outputs.version }}-macos-arm64.tar.gz" -C /tmp/verify-blinder
           BIN="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-macos-arm64/blinder"
+          "${{ steps.py.outputs.bin }}" tests/blinder/ffmpeg_encode_test.py --linkage-only "$(dirname "${BIN}")"
           env -i PATH=/usr/bin:/bin HOME=/tmp BLINDER_DISABLE_GPU=1 "${{ steps.py.outputs.bin }}" tests/blinder/run_suite.py --jobs 2 --blinder "${BIN}" --include-all tests/blinder/usd_stack_test.py:--require-full tests/blinder/stage_validation_test.py:--require-registry tests/blinder/leather_test.py:--require-native
 
       - name: Upload macOS arm64 release artifact
