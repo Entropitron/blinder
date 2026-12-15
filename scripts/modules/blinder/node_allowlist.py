@@ -7,9 +7,10 @@
 Every registered shader node is allowed, including import, export, authoring,
 and niche types. Geometry and function nodes stay available except volume,
 grease-pencil, simulation-zone, SDF, and grid groups. Curve nodes stay,
-including Interpolate Curves and Deform Curves on Surface. Texture nodes
-are not part of the agent path. Still-image compositor nodes are. Movie
-clip, tracking, sequencer, and time nodes stay out.
+including Interpolate Curves and Deform Curves on Surface. The five Blinder
+hair grooming nodes stay as well. Texture nodes are not part of the agent
+path. Still-image compositor nodes are. Movie clip, tracking, sequencer, and
+time nodes stay out.
 """
 
 from __future__ import annotations
@@ -133,6 +134,18 @@ _ALLOWED_SHADER_NODES = frozenset(
 )
 
 
+# Native hair grooming. The generic "Hair" token below would reject these names.
+_BLINDER_HAIR_GEOMETRY_NODES = frozenset(
+    {
+        "GeometryNodeBlinderHairGenerate",
+        "GeometryNodeBlinderHairShape",
+        "GeometryNodeBlinderHairClump",
+        "GeometryNodeBlinderHairFrizzCurl",
+        "GeometryNodeBlinderHairPart",
+    }
+)
+
+
 # Video, tracking, and time nodes. Their implementations stay deleted.
 _DROPPED_COMPOSITOR_NODES = frozenset(
     {
@@ -153,8 +166,10 @@ def geometry_node_is_kept(node_type: str) -> bool:
     """Volume grids, grease pencil, simulation zones, SDF, and grid nodes stay out.
 
     Curve, spline, and NURBS nodes stay, including Interpolate Curves and
-    Deform Curves on Surface.
+    Deform Curves on Surface. Blinder hair grooming nodes stay too.
     """
+    if node_type in _BLINDER_HAIR_GEOMETRY_NODES:
+        return True
     if any(token in node_type for token in ("GreasePencil", "Volume", "Hair")):
         return False
     if node_type in {"GeometryNodeSimulationInput", "GeometryNodeSimulationOutput"}:
