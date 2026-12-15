@@ -165,6 +165,9 @@ def run(binary, root, *, installed=False):
         job = launch("local")
         result = finish(job)
         assert result["state"] == "completed" and not result["cached"], result
+        finished_item = result["result"]["artifacts"][0]
+        assert finished_item["absolute_path"] == str(Path(result["directory"]) / finished_item["path"])
+        assert Path(finished_item["absolute_path"]).is_file()
         assert tool("job_status", job_id=slow)["state"] == "running"
         deadline = time.monotonic() + 5
         while tool("job_status", job_id=slow).get("fraction") != .2:

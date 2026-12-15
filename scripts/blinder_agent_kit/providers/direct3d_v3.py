@@ -120,6 +120,23 @@ PARAMETER_SCHEMA = {
             "default": "glb",
             "description": "Single-mesh suffix. Batch mode always writes {stem}.glb.",
         },
+        "output_path": {
+            "type": "string",
+            "minLength": 1,
+            "description": (
+                "Absolute destination outside the provider cache. "
+                "A single mesh is copied to this file. Batch mode copies each {stem}.glb into this existing directory. "
+                "Refuses to overwrite."
+            ),
+        },
+        "import_mesh": {
+            "type": "boolean",
+            "default": False,
+            "description": (
+                "When true, the first completed blinder_job_status imports the mesh into the current scene. "
+                "The provider process does not modify the scene."
+            ),
+        },
         "batch": {
             "type": "boolean",
             "default": False,
@@ -511,6 +528,16 @@ def _resolve_parameters(parameters: dict) -> dict:
     if not isinstance(output_format, str) or output_format.lower() not in OUTPUT_FORMATS:
         fail(f"output_format must be one of {list(OUTPUT_FORMATS)}")
     output_format = output_format.lower()
+    output_path = parameters.get("output_path")
+    if output_path is not None:
+        if not isinstance(output_path, str) or not output_path.strip():
+            fail("output_path must be an absolute path")
+        output_path = str(Path(output_path))
+        if not Path(output_path).is_absolute():
+            fail("output_path must be an absolute path")
+    import_mesh = parameters.get("import_mesh", False)
+    if not isinstance(import_mesh, bool):
+        fail("import_mesh must be a boolean")
     if batch and output_format != "glb":
         fail("Direct3D-V3 batch mode writes {stem}.glb for each image. output_format must be \"glb\" when batch is true.")
     stages = active_stages(resolution)
@@ -541,6 +568,8 @@ def _resolve_parameters(parameters: dict) -> dict:
         "batch": batch,
         "no_enhance": no_enhance,
         "output_format": output_format,
+        "output_path": output_path,
+        "import_mesh": import_mesh,
         "steps": steps,
         "cfg": cfg,
         "max_tokens": max_tokens,
@@ -951,6 +980,45 @@ def _stage_metrics_for(artifacts: list[dict], work: Path) -> dict | None:
     return {"simplified": simplified}
 
 
+def _publish_outputs(resolved: dict, artifacts: list[dict], work: Path) -> list[str]:
+    """Copy finished meshes to output_path. The cache copy stays in the job directory."""
+    destination = resolved.get("output_path")
+    if destination is None:
+        return []
+    dest = Path(destination)
+    try:
+        dest.resolve().relative_to(work.resolve())
+    except ValueError:
+        outside = True
+    else:
+        outside = False
+    if not outside:
+        fail("output_path must be outside the provider job directory")
+    written: list[str] = []
+    if resolved["batch"]:
+        if not dest.is_dir() or dest.is_symlink():
+            fail("output_path must be an existing directory when batch is true")
+        targets = []
+        for item in artifacts:
+            target = dest / Path(item["path"]).name
+            if target.exists() or target.is_symlink():
+                fail(f"output_path already has {target.name}")
+            targets.append((work / item["path"], target))
+        for source, target in targets:
+            shutil.copy2(source, target)
+            written.append(str(target.resolve()))
+        return written
+    if dest.exists() or dest.is_symlink():
+        fail(f"output_path already exists: {dest}")
+    suffix = f".{resolved['output_format']}"
+    if dest.suffix.lower() != suffix:
+        fail(f"output_path must end with {suffix}")
+    if not dest.parent.is_dir():
+        fail("output_path parent directory does not exist")
+    shutil.copy2(work / artifacts[0]["path"], dest)
+    return [str(dest.resolve())]
+
+
 def _artifacts_for(resolved: dict, images: list[Path], work: Path) -> list[dict]:
     if resolved["batch"]:
         found = []
@@ -1006,10 +1074,14 @@ def run_job(settings: dict[str, str]) -> None:
             "no_enhance": resolved["no_enhance"],
             "batch": resolved["batch"],
             "seed": resolved["seed"],
+            "import_mesh": resolved["import_mesh"],
             "command_flags": flags,
             "timing": measured["timing"],
         },
     }
+    output_paths = _publish_outputs(resolved, artifacts, work)
+    if output_paths:
+        result["metadata"]["output_paths"] = output_paths
     if "peak_vram_mib" in measured:
         result["metadata"]["peak_vram_mib"] = measured["peak_vram_mib"]
     # Optional. The provider protocol allows extra metadata. Decimation and
