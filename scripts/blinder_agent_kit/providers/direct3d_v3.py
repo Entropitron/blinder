@@ -74,7 +74,15 @@ PARAMETER_SCHEMA = {
             "default": True,
             "description": "false passes infer.py --no-simplify and keeps every triangle.",
         },
-        "seed": {"type": "integer", "default": DEFAULT_SEED, "description": "infer.py --seed."},
+        "seed": {
+            "type": "integer",
+            "default": DEFAULT_SEED,
+            "description": "infer.py --seed. Drives Qwen enhancement and the Direct3D pass. Also drives VecShape when coarse_seed is omitted.",
+        },
+        "coarse_seed": {
+            "type": "integer",
+            "description": "VecShape coarse-mesh seed. When omitted, seed is used for VecShape as well, which is the previous single-seed call.",
+        },
         "steps": {
             "anyOf": [
                 {"type": "integer", "minimum": 1},
@@ -518,6 +526,10 @@ def _resolve_parameters(parameters: dict) -> dict:
         seed = _require_int(parameters["seed"], "seed")
     else:
         seed = DEFAULT_SEED
+    if "coarse_seed" in parameters:
+        coarse_seed = _require_int(parameters["coarse_seed"], "coarse_seed")
+    else:
+        coarse_seed = None
     batch = parameters.get("batch", False)
     if not isinstance(batch, bool):
         fail("batch must be a boolean")
@@ -565,6 +577,7 @@ def _resolve_parameters(parameters: dict) -> dict:
         "target_faces": target_faces,
         "no_simplify": no_simplify,
         "seed": seed,
+        "coarse_seed": coarse_seed,
         "batch": batch,
         "no_enhance": no_enhance,
         "output_format": output_format,
@@ -623,8 +636,11 @@ def _marching_cubes_count(line: str) -> int | None:
 
 # Runs inside the host Python, not this process. infer.py prints the face count
 # only after export_mesh has simplified, so the child patches that function and
-# prints the marching-cubes length first. A clone without the pipeline still runs.
+# prints the marching-cubes length first. When BLINDER_DIRECT3D_COARSE_SEED is
+# set, VecShape uses that seed and infer.py --seed still drives Qwen and Direct3D.
+# A clone without those modules still runs.
 _INFER_LAUNCHER = r"""
+import os
 import runpy
 import sys
 
@@ -647,6 +663,20 @@ if pipeline is not None and callable(getattr(pipeline, "export_mesh", None)):
         return _original(vertices, faces, target_faces)
 
     pipeline.export_mesh = export_mesh
+coarse_seed = os.environ.get("BLINDER_DIRECT3D_COARSE_SEED")
+if coarse_seed:
+    try:
+        import direct3d.utils.inputs as inputs
+    except Exception:
+        inputs = None
+    if inputs is not None and callable(getattr(inputs, "generate_coarse_mesh", None)):
+        _coarse = inputs.generate_coarse_mesh
+        _seed = int(coarse_seed)
+
+        def generate_coarse_mesh(vecshape, image, seed, _coarse=_coarse, _seed=_seed):
+            return _coarse(vecshape, image, _seed)
+
+        inputs.generate_coarse_mesh = generate_coarse_mesh
 runpy.run_path(infer, run_name="__main__")
 """
 
@@ -751,10 +781,21 @@ def _poll_vram(stats: _RunStats, stop: threading.Event) -> None:
         stop.wait(0.25)
 
 
-def _run_infer(python: Path, infer: Path, flags: list[str], stages: tuple[int, ...], vram_mib=None) -> dict:
+def _run_infer(
+    python: Path,
+    infer: Path,
+    flags: list[str],
+    stages: tuple[int, ...],
+    vram_mib=None,
+    coarse_seed: int | None = None,
+) -> dict:
     _write_progress(0.02, "starting")
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
+    if coarse_seed is None:
+        env.pop("BLINDER_DIRECT3D_COARSE_SEED", None)
+    else:
+        env["BLINDER_DIRECT3D_COARSE_SEED"] = str(coarse_seed)
     command = [str(python), "-c", _INFER_LAUNCHER, str(infer), *flags]
     seen = {"fraction": 0.02, "rounded": 0.02, "stage": "starting", "step": None}
     captured: list[str] = []
@@ -1063,7 +1104,13 @@ def run_job(settings: dict[str, str]) -> None:
             output=output_arg,
             coarse=coarse_arg,
         )
-        measured = _run_infer(python, infer, flags, active_stages(resolved["resolution"]))
+        measured = _run_infer(
+            python,
+            infer,
+            flags,
+            active_stages(resolved["resolution"]),
+            coarse_seed=resolved["coarse_seed"],
+        )
     artifacts = _artifacts_for(resolved, images, work)
     result = {
         "version": 1,
@@ -1074,6 +1121,7 @@ def run_job(settings: dict[str, str]) -> None:
             "no_enhance": resolved["no_enhance"],
             "batch": resolved["batch"],
             "seed": resolved["seed"],
+            "coarse_seed": resolved["seed"] if resolved["coarse_seed"] is None else resolved["coarse_seed"],
             "import_mesh": resolved["import_mesh"],
             "command_flags": flags,
             "timing": measured["timing"],
