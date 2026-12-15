@@ -1223,6 +1223,61 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"render.view failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_render_video(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import render as blinder_render
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty string")
+        allowed = {
+            "targets",
+            "move",
+            "frames",
+            "fps",
+            "format",
+            "colorspace",
+            "view",
+            "azimuth_deg",
+            "elevation_deg",
+            "azimuth_end_deg",
+            "elevation_end_deg",
+            "resolution",
+            "samples",
+            "lens",
+            "margin",
+            "auto_light",
+            "device",
+            "use_denoising",
+            "mode",
+            "transparent",
+            "background_color",
+        }
+        unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown render.video params: {sorted(unknown)}")
+        kwargs = {key: params[key] for key in params if key in allowed}
+        if "resolution" in kwargs:
+            self._coerce_resolution(kwargs["resolution"])
+        if "samples" in kwargs:
+            self._coerce_samples(kwargs["samples"])
+        if "frames" in kwargs:
+            frame_count = kwargs["frames"]
+            if isinstance(frame_count, bool) or not isinstance(frame_count, int) or frame_count < 1 or frame_count > 512:
+                raise RpcError(ERR_INVALID_PARAMS, "'frames' must be an integer in [1..512]")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_render.render_video(filepath, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"render.video failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_reference_register(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import render as blinder_render
 
@@ -3577,6 +3632,7 @@ class BlinderWorker:
             "export.asset": self._handle_export_asset,
             "render.probe": self._handle_render_probe,
             "render.view": self._handle_render_view,
+            "render.video": self._handle_render_video,
             "render.multiview": self._handle_render_multiview,
             "lighting.presets": self._handle_lighting_presets,
             "lighting.setup": self._handle_lighting_setup,

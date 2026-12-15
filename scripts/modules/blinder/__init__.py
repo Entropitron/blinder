@@ -216,6 +216,7 @@ from .render import (
     probe_render_devices,
     render_multiview,
     render_preview_arc,
+    render_video,
     render_view,
 )
 from .report import generate_qa_report
@@ -395,6 +396,7 @@ __all__ = [
     "render_multiview",
     "render_preview_arc",
     "render_turntable",
+    "render_video",
     "remesh_quadriflow",
     "groom_on_surface",
     "groom_update",

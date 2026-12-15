@@ -295,6 +295,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_usd_stage",
             "blinder_animate",
             "blinder_render_turntable",
+            "blinder_render_video",
             "blinder_setup_lighting",
             "blinder_generate_asset",
             "blinder_scatter",
