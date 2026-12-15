@@ -8,6 +8,8 @@
 
 #include "BLD_string.hh"
 
+#include "BLK_hair_reflectance.hh"
+
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
@@ -250,6 +252,101 @@ static int node_shader_gpu_hair_principled(GPUMaterial *mat,
       mat, node, "node_bsdf_hair_principled", in, out, GPU_kernel_globals(), GPU_shading_data());
 }
 
+static float socket_float(const bNode &node, const UString name, const float fallback)
+{
+  const bNodeSocket *sock = bke::node_find_socket(node, SOCK_IN, name);
+  if (sock == nullptr || sock->type != SOCK_FLOAT) {
+    return fallback;
+  }
+  return sock->default_value_typed<bNodeSocketValueFloat>()->value;
+}
+
+static void socket_color(const bNode &node,
+                         const UString name,
+                         float r_color[3],
+                         const float fallback[3])
+{
+  const float *source = fallback;
+  const bNodeSocket *sock = bke::node_find_socket(node, SOCK_IN, name);
+  if (sock != nullptr && sock->type == SOCK_RGBA) {
+    source = sock->default_value_typed<bNodeSocketValueRGBA>()->value;
+  }
+  else if (sock != nullptr && sock->type == SOCK_VECTOR) {
+    source = sock->default_value_typed<bNodeSocketValueVector>()->value;
+  }
+  r_color[0] = source[0];
+  r_color[1] = source[1];
+  r_color[2] = source[2];
+}
+
+/** Same reflectance UsdPreviewSurface uses, so MaterialX standard-surface stand-ins match it. */
+static void hair_principled_base_color(const bNode &node, float r_color[3])
+{
+  const NodeShaderHairPrincipled *storage = static_cast<const NodeShaderHairPrincipled *>(
+      node.storage);
+  const int parametrization = storage != nullptr ? storage->parametrization :
+                                                   SHD_PRINCIPLED_HAIR_REFLECTANCE;
+  if (parametrization == SHD_PRINCIPLED_HAIR_PIGMENT_CONCENTRATION) {
+    const float white[3] = {1.0f, 1.0f, 1.0f};
+    float tint[3];
+    socket_color(node, "Tint"_ustr, tint, white);
+    bke::hair_melanin_reflectance(socket_float(node, "Melanin"_ustr, 0.8f),
+                                  socket_float(node, "Melanin Redness"_ustr, 1.0f),
+                                  tint,
+                                  socket_float(node, "Radial Roughness"_ustr, 0.3f),
+                                  r_color);
+    return;
+  }
+  if (parametrization == SHD_PRINCIPLED_HAIR_DIRECT_ABSORPTION) {
+    const float fallback[3] = {0.245531f, 0.52f, 1.365f};
+    float coefficient[3];
+    socket_color(node, "Absorption Coefficient"_ustr, coefficient, fallback);
+    bke::hair_absorption_reflectance(coefficient, r_color);
+    return;
+  }
+  const float fallback[3] = {0.017513f, 0.005763f, 0.002059f};
+  socket_color(node, "Color"_ustr, r_color, fallback);
+}
+
+NODE_SHADER_MATERIALX_BEGIN
+#ifdef WITH_MATERIALX
+{
+  if (!ELEM(to_type_, NodeItem::Type::BSDF, NodeItem::Type::SurfaceShader)) {
+    return empty();
+  }
+
+  float rgb[3];
+  hair_principled_base_color(*node_, rgb);
+  const bNodeSocket *color_sock = bke::node_find_socket(*node_, SOCK_IN, "Color"_ustr);
+  const NodeShaderHairPrincipled *storage = static_cast<const NodeShaderHairPrincipled *>(
+      node_->storage);
+  const bool color_linked = color_sock != nullptr && color_sock->link != nullptr &&
+                            storage != nullptr &&
+                            storage->parametrization == SHD_PRINCIPLED_HAIR_REFLECTANCE;
+  NodeItem color = color_linked ? get_input_value("Color", NodeItem::Type::Color3) :
+                                  val(MaterialX::Color3(rgb[0], rgb[1], rgb[2]));
+  NodeItem roughness = get_input_value("Roughness", NodeItem::Type::Float);
+  NodeItem ior = get_input_value("IOR", NodeItem::Type::Float);
+  NodeItem coat = get_input_value("Coat", NodeItem::Type::Float);
+
+  if (to_type_ == NodeItem::Type::SurfaceShader) {
+    return create_node("open_pbr_surface",
+                       NodeItem::Type::SurfaceShader,
+                       {{"base_weight", val(1.0f)},
+                        {"base_color", color},
+                        {"base_diffuse_roughness", roughness},
+                        {"specular_weight", val(0.5f)},
+                        {"specular_roughness", roughness},
+                        {"specular_ior", ior},
+                        {"coat_weight", coat}});
+  }
+  return create_node("oren_nayar_diffuse_bsdf",
+                     NodeItem::Type::BSDF,
+                     {{"color", color}, {"roughness", roughness}});
+}
+#endif
+NODE_SHADER_MATERIALX_END
+
 }  // namespace nodes::node_shader_bsdf_hair_principled_cc
 
 /* node type definition */
@@ -272,6 +369,7 @@ void register_node_type_sh_bsdf_hair_principled()
   ntype.initfunc = file_ns::node_shader_init_hair_principled;
   ntype.updatefunc = file_ns::node_shader_update_hair_principled;
   ntype.gpu_fn = file_ns::node_shader_gpu_hair_principled;
+  ntype.materialx_fn = file_ns::node_shader_materialx;
   bke::node_type_storage(
       ntype, "NodeShaderHairPrincipled", node_free_standard_storage, node_copy_standard_storage);
 

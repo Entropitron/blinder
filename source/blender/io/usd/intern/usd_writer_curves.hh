@@ -5,6 +5,8 @@
 
 #include "usd_writer_abstract.hh"
 
+#include <vector>
+
 #include <pxr/usd/usdGeom/basisCurves.h>
 #include <pxr/usd/usdGeom/curves.h>
 #include <pxr/usd/usdGeom/nurbsCurves.h>
@@ -30,6 +32,11 @@ class USDCurvesWriter final : public USDAbstractWriter {
 
  private:
   int8_t first_frame_curve_type = -1;
+  /* First authored frame. USD BasisCurves can store time-varying points, but a
+   * changing curveVertexCounts array breaks most importers. */
+  int first_frame_curves_num = -1;
+  std::vector<int> first_frame_vertex_counts;
+  bool topology_change_warned = false;
   pxr::UsdGeomBasisCurves DefineUsdGeomBasisCurves(pxr::VtValue curve_basis,
                                                    bool cyclic,
                                                    bool cubic) const;
@@ -56,6 +63,10 @@ class USDCurvesWriter final : public USDAbstractWriter {
   void write_velocities(const bke::CurvesGeometry &curves, const pxr::UsdGeomCurves &usd_curves);
 
   void write_custom_data(const bke::CurvesGeometry &curves, const pxr::UsdGeomCurves &usd_curves);
+
+  void warn_if_topology_changed(int curves_num,
+                                const pxr::VtIntArray &vertex_counts,
+                                pxr::UsdTimeCode time);
 };
 
 }  // namespace io::usd

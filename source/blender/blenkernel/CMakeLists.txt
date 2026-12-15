@@ -424,6 +424,7 @@ set(SRC
   BLK_grease_pencil_vertex_groups.hh
   BLK_gtest_base.hh
   BLK_gtest_setup.hh
+  BLK_hair_reflectance.hh
   BLK_icons.hh
   BLK_id_hash.hh
   BLK_idprop.hh

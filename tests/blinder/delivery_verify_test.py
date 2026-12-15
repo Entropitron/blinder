@@ -68,7 +68,12 @@ def assert_clean(report, directory, profile, *, clips=None, budgets=None):
     assert report["files"] == {
         "checked": len(saved["sha256"]), "missing": [], "extra": [], "mismatched": [],
     }
-    assert report["features"]["recorded"] == report["features"]["actual"] == saved["features_written"]
+    tracked = ("animation", "cameras", "lights", "morphs")
+    written = {key: saved["features_written"][key] for key in tracked}
+    assert report["features"]["recorded"] == report["features"]["actual"] == written
+    if profile.startswith("usd"):
+        for key in ("curves", "animated_curves", "curves_with_widths"):
+            assert isinstance(saved["features_written"][key], int), saved["features_written"]
     assert report["features"]["actual"]["animation"] > 0
     assert report["runtime"]["ok"] and report["runtime"]["scene_id"] == "lamp"
     assert report["runtime"]["sidecar"] == report["file"] + ".runtime.json"

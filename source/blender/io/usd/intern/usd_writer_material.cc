@@ -9,6 +9,8 @@
 #include "usd_hook.hh"
 #include "usd_utils.hh"
 
+#include "BLK_colorband.hh"
+#include "BLK_hair_reflectance.hh"
 #include "BLK_image.hh"
 #include "BLK_image_format.hh"
 #include "BLK_library.hh"
@@ -149,6 +151,11 @@ static std::string get_tex_image_asset_filepath(const USDExporterContext &usd_ex
                                                 const bNode *node);
 static const InputSpecMap &preview_surface_input_map();
 static const bNodeLink *traverse_channel(const bNodeSocket *input, short target_type);
+static const bNodeSocket *input_socket(const bNode &node, const UString name);
+static bool socket_float_value(const bNodeSocket *sock, float &r_value);
+static bool color_socket_uses_image(const bNode &node);
+static bool hair_preview_diffuse(const bNode &node, float r_color[3]);
+static void set_preview_diffuse_color(pxr::UsdShadeShader &shader, const float color[3]);
 
 void set_transmission_opacity_range(pxr::UsdShadeShader &usd_shader,
                                     const InputSpec &input_spec,
@@ -556,6 +563,27 @@ static void create_usd_preview_surface_material(const USDExporterContext &usd_ex
   /* Handle the primary "surface" output. */
   process_inputs(
       usd_export_context, usd_material, preview_surface, surface_node, active_uvmap_name, reports);
+
+  if (ELEM(surface_node->type_legacy, SH_NODE_BSDF_HAIR_PRINCIPLED, SH_NODE_BSDF_HAIR)) {
+    const bool direct_color = surface_node->type_legacy == SH_NODE_BSDF_HAIR ||
+                              (surface_node->storage != nullptr &&
+                               static_cast<const NodeShaderHairPrincipled *>(surface_node->storage)
+                                       ->parametrization == SHD_PRINCIPLED_HAIR_REFLECTANCE);
+    /* An Image Texture on Color is already connected to diffuseColor. */
+    if (!(direct_color && color_socket_uses_image(*surface_node))) {
+      float color[3];
+      if (hair_preview_diffuse(*surface_node, color)) {
+        set_preview_diffuse_color(preview_surface, color);
+      }
+    }
+    if (surface_node->type_legacy == SH_NODE_BSDF_HAIR) {
+      float roughness = 0.1f;
+      socket_float_value(input_socket(*surface_node, "RoughnessU"_ustr), roughness);
+      preview_surface.CreateInput(usdtokens::roughness, pxr::SdfValueTypeNames->Float)
+          .Set(roughness);
+    }
+  }
+
   export_gltf_occlusion(
       usd_export_context, material, usd_material, preview_surface, active_uvmap_name, reports);
 
@@ -723,6 +751,7 @@ static const InputSpecMap &preview_surface_input_map()
     /* Note that for the Normal input set_default_value is false. */
     map.add_new("Normal", {usdtokens::normal, pxr::SdfValueTypeNames->Normal3f, false});
     map.add_new("Coat Weight", {usdtokens::clearcoat, pxr::SdfValueTypeNames->Float, true});
+    map.add_new("Coat", {usdtokens::clearcoat, pxr::SdfValueTypeNames->Float, true});
     map.add_new("Coat Roughness",
                 {usdtokens::clearcoatRoughness, pxr::SdfValueTypeNames->Float, true});
     map.add_new("Height", {usdtokens::displacement, pxr::SdfValueTypeNames->Float, false});
@@ -1185,17 +1214,166 @@ static const bNodeLink *traverse_channel(const bNodeSocket *input, const short t
   return nullptr;
 }
 
-/* Returns the first occurrence of a principled BSDF or a diffuse BSDF node found in the given
- * material's node tree.  Returns null if no instance of either type was found. */
+static const bNodeSocket *input_socket(const bNode &node, const UString name)
+{
+  return bke::node_find_socket(node, SOCK_IN, name);
+}
+
+static bool copy_socket_rgb(const bNodeSocket &sock, float r_color[3])
+{
+  if (sock.type == SOCK_RGBA) {
+    copy_v3_v3(r_color, sock.default_value_typed<bNodeSocketValueRGBA>()->value);
+    return true;
+  }
+  if (sock.type == SOCK_VECTOR) {
+    copy_v3_v3(r_color, sock.default_value_typed<bNodeSocketValueVector>()->value);
+    return true;
+  }
+  return false;
+}
+
+/** Constant value, or the value of an upstream Value node. Unresolved links keep the fallback. */
+static bool socket_float_value(const bNodeSocket *sock, float &r_value)
+{
+  if (sock == nullptr) {
+    return false;
+  }
+  if (sock->link == nullptr || sock->link->fromnode == nullptr) {
+    if (sock->type != SOCK_FLOAT) {
+      return false;
+    }
+    r_value = sock->default_value_typed<bNodeSocketValueFloat>()->value;
+    return true;
+  }
+
+  const bNode &from = *sock->link->fromnode;
+  if (from.type_legacy == SH_NODE_VALUE) {
+    if (const bNodeSocket *out = bke::node_find_socket(from, SOCK_OUT, "Value"_ustr)) {
+      r_value = out->default_value_typed<bNodeSocketValueFloat>()->value;
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Constant color, an RGB node, or a Color Ramp evaluated at a constant factor.
+ * Image textures are left to the UsdUVTexture connection built by #process_inputs.
+ */
+static bool socket_color_value(const bNodeSocket *sock, float r_color[3])
+{
+  if (sock == nullptr) {
+    return false;
+  }
+  if (sock->link == nullptr || sock->link->fromnode == nullptr) {
+    return copy_socket_rgb(*sock, r_color);
+  }
+
+  const bNode &from = *sock->link->fromnode;
+  if (from.type_legacy == SH_NODE_RGB) {
+    if (const bNodeSocket *out = bke::node_find_socket(from, SOCK_OUT, "Color"_ustr)) {
+      return copy_socket_rgb(*out, r_color);
+    }
+  }
+  if (from.type_legacy == SH_NODE_VALTORGB && from.storage != nullptr) {
+    float fac = 0.5f;
+    if (const bNodeSocket *fac_sock = bke::node_find_socket(from, SOCK_IN, "Fac"_ustr)) {
+      socket_float_value(fac_sock, fac);
+    }
+    float evaluated[4];
+    if (BLK_colorband_evaluate(static_cast<const ColorBand *>(from.storage), fac, evaluated)) {
+      copy_v3_v3(r_color, evaluated);
+      return true;
+    }
+  }
+  return copy_socket_rgb(*sock, r_color);
+}
+
+static bool color_socket_uses_image(const bNode &node)
+{
+  const bNodeSocket *sock = input_socket(node, "Color"_ustr);
+  return sock != nullptr && traverse_channel(sock, SH_NODE_TEX_IMAGE) != nullptr;
+}
+
+/** View color for hair BSDFs. Returns false for nodes this exporter does not treat as hair. */
+static bool hair_preview_diffuse(const bNode &node, float r_color[3])
+{
+  if (node.type_legacy == SH_NODE_BSDF_HAIR) {
+    if (!socket_color_value(input_socket(node, "Color"_ustr), r_color)) {
+      r_color[0] = r_color[1] = r_color[2] = 0.8f;
+    }
+    return true;
+  }
+  if (node.type_legacy != SH_NODE_BSDF_HAIR_PRINCIPLED) {
+    return false;
+  }
+
+  const NodeShaderHairPrincipled *storage = static_cast<const NodeShaderHairPrincipled *>(
+      node.storage);
+  const int parametrization = storage != nullptr ? storage->parametrization :
+                                                   SHD_PRINCIPLED_HAIR_REFLECTANCE;
+
+  if (parametrization == SHD_PRINCIPLED_HAIR_PIGMENT_CONCENTRATION) {
+    float melanin = 0.8f;
+    float redness = 1.0f;
+    float tint[3] = {1.0f, 1.0f, 1.0f};
+    float radial = 0.3f;
+    socket_float_value(input_socket(node, "Melanin"_ustr), melanin);
+    socket_float_value(input_socket(node, "Melanin Redness"_ustr), redness);
+    socket_color_value(input_socket(node, "Tint"_ustr), tint);
+    socket_float_value(input_socket(node, "Radial Roughness"_ustr), radial);
+    bke::hair_melanin_reflectance(melanin, redness, tint, radial, r_color);
+    return true;
+  }
+
+  if (parametrization == SHD_PRINCIPLED_HAIR_DIRECT_ABSORPTION) {
+    float coefficient[3] = {0.245531f, 0.52f, 1.365f};
+    socket_color_value(input_socket(node, "Absorption Coefficient"_ustr), coefficient);
+    bke::hair_absorption_reflectance(coefficient, r_color);
+    return true;
+  }
+
+  if (!socket_color_value(input_socket(node, "Color"_ustr), r_color)) {
+    r_color[0] = 0.017513f;
+    r_color[1] = 0.005763f;
+    r_color[2] = 0.002059f;
+  }
+  return true;
+}
+
+static void set_preview_diffuse_color(pxr::UsdShadeShader &shader, const float color[3])
+{
+  pxr::UsdShadeInput input = shader.GetInput(usdtokens::diffuse_color);
+  if (input && input.HasConnectedSource()) {
+    return;
+  }
+  if (!input) {
+    input = shader.CreateInput(usdtokens::diffuse_color, pxr::SdfValueTypeNames->Color3f);
+  }
+  input.Set(pxr::GfVec3f(color[0], color[1], color[2]));
+}
+
+/* Returns the first principled or diffuse BSDF, otherwise the first hair BSDF.
+ * Principled and diffuse keep priority so existing surface materials are unchanged. */
 static bNode *find_bsdf_node(const Material *material)
 {
+  if (material->nodetree == nullptr) {
+    return nullptr;
+  }
+
+  bNode *hair_node = nullptr;
   for (bNode *node : material->nodetree->all_nodes()) {
     if (ELEM(node->type_legacy, SH_NODE_BSDF_PRINCIPLED, SH_NODE_BSDF_DIFFUSE)) {
       return node;
     }
+    if (hair_node == nullptr &&
+        ELEM(node->type_legacy, SH_NODE_BSDF_HAIR_PRINCIPLED, SH_NODE_BSDF_HAIR))
+    {
+      hair_node = node;
+    }
   }
 
-  return nullptr;
+  return hair_node;
 }
 
 /**
@@ -1239,7 +1417,9 @@ static pxr::UsdShadeShader create_usd_preview_shader(const USDExporterContext &u
       break;
     }
     case SH_NODE_BSDF_DIFFUSE:
-    case SH_NODE_BSDF_PRINCIPLED: {
+    case SH_NODE_BSDF_PRINCIPLED:
+    case SH_NODE_BSDF_HAIR:
+    case SH_NODE_BSDF_HAIR_PRINCIPLED: {
       shader.CreateIdAttr(pxr::VtValue(usdtokens::preview_surface));
       material.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), usdtokens::surface);
       break;

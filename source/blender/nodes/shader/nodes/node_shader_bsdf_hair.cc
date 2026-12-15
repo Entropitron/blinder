@@ -58,6 +58,31 @@ static int node_shader_gpu_bsdf_hair(GPUMaterial *mat,
       mat, node, "node_bsdf_hair", in, out, GPU_kernel_globals(), GPU_shading_data());
 }
 
+NODE_SHADER_MATERIALX_BEGIN
+#ifdef WITH_MATERIALX
+{
+  if (!ELEM(to_type_, NodeItem::Type::BSDF, NodeItem::Type::SurfaceShader)) {
+    return empty();
+  }
+
+  NodeItem color = get_input_value("Color", NodeItem::Type::Color3);
+  NodeItem roughness = get_input_value("RoughnessU", NodeItem::Type::Float);
+  if (to_type_ == NodeItem::Type::SurfaceShader) {
+    return create_node("open_pbr_surface",
+                       NodeItem::Type::SurfaceShader,
+                       {{"base_weight", val(1.0f)},
+                        {"base_color", color},
+                        {"base_diffuse_roughness", roughness},
+                        {"specular_weight", val(0.5f)},
+                        {"specular_roughness", roughness},
+                        {"specular_ior", val(1.55f)}});
+  }
+  return create_node(
+      "oren_nayar_diffuse_bsdf", NodeItem::Type::BSDF, {{"color", color}, {"roughness", roughness}});
+}
+#endif
+NODE_SHADER_MATERIALX_END
+
 }  // namespace nodes::node_shader_bsdf_hair_cc
 
 /* node type definition */
@@ -78,6 +103,7 @@ void register_node_type_sh_bsdf_hair()
   ntype.draw_buttons = file_ns::node_shader_buts_hair;
   ntype.default_width = bke::NodeWidth::_160;
   ntype.gpu_fn = file_ns::node_shader_gpu_bsdf_hair;
+  ntype.materialx_fn = file_ns::node_shader_materialx;
 
   bke::node_register_type(ntype);
 }

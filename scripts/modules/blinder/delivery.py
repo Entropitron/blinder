@@ -226,13 +226,24 @@ def inspect_delivery(filepath):
     from pxr import Usd
 
     stage = Usd.Stage.Open(str(path))
-    counts = dict.fromkeys(("animation", "cameras", "lights", "morphs"), 0)
+    counts = dict.fromkeys(
+        ("animation", "cameras", "lights", "morphs", "curves", "animated_curves", "curves_with_widths"),
+        0,
+    )
     for prim in stage.Traverse():
         kind = prim.GetTypeName()
         counts["cameras"] += kind == "Camera"
         counts["lights"] += kind.endswith("Light")
         counts["morphs"] += kind == "BlendShape"
         counts["animation"] += sum(attr.GetNumTimeSamples() > 1 for attr in prim.GetAttributes())
+        if kind == "BasisCurves":
+            counts["curves"] += 1
+            points = prim.GetAttribute("points")
+            if points and points.GetNumTimeSamples() > 0:
+                counts["animated_curves"] += 1
+            widths = prim.GetAttribute("widths")
+            if widths and widths.HasAuthoredValue():
+                counts["curves_with_widths"] += 1
     return counts
 
 

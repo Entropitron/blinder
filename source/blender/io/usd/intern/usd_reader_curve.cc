@@ -352,6 +352,9 @@ void USDBasisCurvesReader::read_curve_sample(Curves *curves_id, const pxr::UsdTi
       const bool is_catmull_varying_interp = (type == pxr::UsdGeomTokens->cubic &&
                                               basis == pxr::UsdGeomTokens->catmullRom &&
                                               widths_interp == pxr::UsdGeomTokens->varying);
+      /* Pinned Catmull-Rom varying data has one width per control point, same as vertex.
+       * The endpoint-duplication path below is only for non-pinned cubic varying (count = n - 2). */
+      const bool pinned = wrap == pxr::UsdGeomTokens->pinned;
       if (is_bezier_vertex_interp) {
         /* Blinder does not support bezier 'vertex' interpolation.
          * Assign the widths as-if it were 'varying' only. */
@@ -372,7 +375,7 @@ void USDBasisCurvesReader::read_curve_sample(Curves *curves_id, const pxr::UsdTi
           usd_point_offset += usd_point_count;
         }
       }
-      else if (!is_cyclic && (is_bspline_varying_interp || is_catmull_varying_interp)) {
+      else if (!is_cyclic && !pinned && (is_bspline_varying_interp || is_catmull_varying_interp)) {
         /* Blinder does not support general cubic 'varying' interpolation. Duplicate the first/last
          * radius values as a best-effort solution. */
         int radii_offset = 0;

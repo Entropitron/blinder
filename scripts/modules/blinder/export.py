@@ -240,6 +240,10 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
             "convert_scene_units": "METERS",
             "export_cameras": False,
             "export_lights": False,
+            # Curves objects use export_curves. Particle hair uses export_hair, which
+            # defaults to false, so profiles set both explicitly.
+            "export_curves": True,
+            "export_hair": True,
         },
     },
     "usd_ascii": {
@@ -270,6 +274,8 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
             "convert_scene_units": "METERS",
             "export_cameras": False,
             "export_lights": False,
+            "export_curves": True,
+            "export_hair": True,
         },
     },
     "usd_arkit": {
@@ -299,6 +305,8 @@ EXPORT_PROFILES: dict[str, dict[str, Any]] = {
             "usdz_downscale_size": "2048",
             "export_cameras": False,
             "export_lights": False,
+            "export_curves": True,
+            "export_hair": True,
         },
     },
 }
