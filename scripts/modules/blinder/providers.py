@@ -15,6 +15,7 @@ A content change invalidates reuse even when the version string is unchanged.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import copy
 import hashlib
 import json
 import os
@@ -152,6 +153,27 @@ def _consume_stderr(pipe, bucket):
                 del bucket[:-_STDERR_TAIL_BYTES]
     except Exception:
         return
+
+
+def _with_absolute_paths(directory, result):
+    """Copy a completed result and add an absolute path for each artifact.
+
+    The stored result.json keeps protocol-relative paths. The cache directory
+    is only known after the job directory is renamed into place, so the
+    absolute path is attached when status is reported.
+    """
+    reported = copy.deepcopy(result)
+    root = Path(directory)
+    artifacts = reported.get("artifacts")
+    if not isinstance(artifacts, list):
+        return reported
+    for item in artifacts:
+        if not isinstance(item, dict):
+            continue
+        rel = item.get("path")
+        if isinstance(rel, str) and rel and not Path(rel).is_absolute():
+            item["absolute_path"] = str(root / rel)
+    return reported
 
 
 def _read_result(root, provider):
@@ -350,7 +372,9 @@ class ProviderPool:
 
     def status(self, job_id):
         if job_id not in self._jobs:
-            return {"job_id": job_id, "state": "completed", **self._restore(job_id)}
+            restored = self._restore(job_id)
+            restored["result"] = _with_absolute_paths(restored["directory"], restored["result"])
+            return {"job_id": job_id, "state": "completed", **restored}
         future, _ = self._jobs[job_id]
         report = {"job_id": job_id}
         if not future.done():
@@ -365,7 +389,9 @@ class ProviderPool:
         elif future.result() is None:
             report["state"] = "cancelled"
         else:
-            report.update(state="completed", **future.result())
+            payload = dict(future.result())
+            payload["result"] = _with_absolute_paths(payload["directory"], payload["result"])
+            report.update(state="completed", **payload)
         return report
 
     def cancel(self, job_id):

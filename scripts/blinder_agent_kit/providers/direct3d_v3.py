@@ -6,9 +6,10 @@
 """Direct3D-V3 provider adapter. Blinder Provider Protocol v1.
 
 The host runs this executable in a fresh working directory that already
-contains request.json. This script does not vendor weights and does not
-import the Direct3D-V3 package. It shells out to infer.py from a clone the
-host configured.
+contains request.json. This script does not vendor weights. It shells out to
+infer.py from a clone the host configured. The child counts marching-cubes
+faces on ``direct3d.pipeline.export_mesh`` before that function simplifies,
+and records stage wall time and peak GPU memory while infer.py runs.
 
 Configuration comes from the environment or from ``--config path.json`` on
 this command. Request parameters never carry paths to the install.
@@ -28,6 +29,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 RESOLUTIONS = (512, 1024, 1536)
@@ -71,7 +74,15 @@ PARAMETER_SCHEMA = {
             "default": True,
             "description": "false passes infer.py --no-simplify and keeps every triangle.",
         },
-        "seed": {"type": "integer", "default": DEFAULT_SEED, "description": "infer.py --seed."},
+        "seed": {
+            "type": "integer",
+            "default": DEFAULT_SEED,
+            "description": "infer.py --seed. Drives Qwen enhancement and the Direct3D pass. Also drives VecShape when coarse_seed is omitted.",
+        },
+        "coarse_seed": {
+            "type": "integer",
+            "description": "VecShape coarse-mesh seed. When omitted, seed is used for VecShape as well, which is the previous single-seed call.",
+        },
         "steps": {
             "anyOf": [
                 {"type": "integer", "minimum": 1},
@@ -108,7 +119,18 @@ PARAMETER_SCHEMA = {
             "default": False,
             "description": (
                 "infer.py --no-enhance. When false, infer.py runs Qwen-Image-2.1-Turbo "
-                "under the non-commercial Qwen Research License."
+                "under the non-commercial Qwen Research License. Mutually exclusive with "
+                "enhance_strength except when that strength is 0."
+            ),
+        },
+        "enhance_strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": (
+                "How much of the Qwen surface-normal image replaces the original. "
+                "1 is the current full enhance. 0 skips Qwen, the same as no_enhance. "
+                "Values between blend the Qwen image back toward the original. Omit to keep the previous behavior."
             ),
         },
         "output_format": {
@@ -116,6 +138,23 @@ PARAMETER_SCHEMA = {
             "enum": list(OUTPUT_FORMATS),
             "default": "glb",
             "description": "Single-mesh suffix. Batch mode always writes {stem}.glb.",
+        },
+        "output_path": {
+            "type": "string",
+            "minLength": 1,
+            "description": (
+                "Absolute destination outside the provider cache. "
+                "A single mesh is copied to this file. Batch mode copies each {stem}.glb into this existing directory. "
+                "Refuses to overwrite."
+            ),
+        },
+        "import_mesh": {
+            "type": "boolean",
+            "default": False,
+            "description": (
+                "When true, the first completed blinder_job_status imports the mesh into the current scene. "
+                "The provider process does not modify the scene."
+            ),
         },
         "batch": {
             "type": "boolean",
@@ -310,6 +349,7 @@ def _stage_values(value, label: str, stages: tuple[int, ...], *, integer: bool) 
 # Those bars redraw with a carriage return. Text-mode pipes turn each redraw
 # into its own line. The cascade is the long part of a 1024 or 1536 run.
 _SAMPLING_RESOLUTION = re.compile(r"sampling\s+(\d+)", re.IGNORECASE)
+_MARCHING_CUBES = re.compile(r"blinder_marching_cubes_triangles\s+(\d+)\b")
 _SAMPLING_STEP = re.compile(r"(\d+)\s*/\s*(\d+)")
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _SAMPLING_START = 0.32
@@ -497,16 +537,45 @@ def _resolve_parameters(parameters: dict) -> dict:
         seed = _require_int(parameters["seed"], "seed")
     else:
         seed = DEFAULT_SEED
+    if "coarse_seed" in parameters:
+        coarse_seed = _require_int(parameters["coarse_seed"], "coarse_seed")
+    else:
+        coarse_seed = None
     batch = parameters.get("batch", False)
     if not isinstance(batch, bool):
         fail("batch must be a boolean")
     no_enhance = parameters.get("no_enhance", False)
     if not isinstance(no_enhance, bool):
         fail("no_enhance must be a boolean")
+    if "enhance_strength" in parameters:
+        raw_strength = parameters["enhance_strength"]
+        if isinstance(raw_strength, bool) or not isinstance(raw_strength, (int, float)):
+            fail("enhance_strength must be a number from 0 to 1")
+        enhance_strength = float(raw_strength)
+        if enhance_strength != enhance_strength or enhance_strength in (float("inf"), float("-inf")):
+            fail("enhance_strength must be a number from 0 to 1")
+        if not 0.0 <= enhance_strength <= 1.0:
+            fail("enhance_strength must be a number from 0 to 1")
+    else:
+        enhance_strength = None
+    if no_enhance and enhance_strength not in (None, 0.0):
+        fail("no_enhance and enhance_strength are mutually exclusive unless enhance_strength is 0")
+    if enhance_strength == 0.0:
+        no_enhance = True
     output_format = parameters.get("output_format", "glb")
     if not isinstance(output_format, str) or output_format.lower() not in OUTPUT_FORMATS:
         fail(f"output_format must be one of {list(OUTPUT_FORMATS)}")
     output_format = output_format.lower()
+    output_path = parameters.get("output_path")
+    if output_path is not None:
+        if not isinstance(output_path, str) or not output_path.strip():
+            fail("output_path must be an absolute path")
+        output_path = str(Path(output_path))
+        if not Path(output_path).is_absolute():
+            fail("output_path must be an absolute path")
+    import_mesh = parameters.get("import_mesh", False)
+    if not isinstance(import_mesh, bool):
+        fail("import_mesh must be a boolean")
     if batch and output_format != "glb":
         fail("Direct3D-V3 batch mode writes {stem}.glb for each image. output_format must be \"glb\" when batch is true.")
     stages = active_stages(resolution)
@@ -534,9 +603,13 @@ def _resolve_parameters(parameters: dict) -> dict:
         "target_faces": target_faces,
         "no_simplify": no_simplify,
         "seed": seed,
+        "coarse_seed": coarse_seed,
         "batch": batch,
         "no_enhance": no_enhance,
+        "enhance_strength": enhance_strength,
         "output_format": output_format,
+        "output_path": output_path,
+        "import_mesh": import_mesh,
         "steps": steps,
         "cfg": cfg,
         "max_tokens": max_tokens,
@@ -581,36 +654,273 @@ def _build_flags(
     return flags
 
 
-def _run_infer(python: Path, infer: Path, flags: list[str], stages: tuple[int, ...]) -> None:
+def _marching_cubes_count(line: str) -> int | None:
+    match = _MARCHING_CUBES.search(line)
+    if match is None:
+        return None
+    return int(match.group(1))
+
+
+# Runs inside the host Python, not this process. infer.py prints the face count
+# only after export_mesh has simplified, so the child patches that function and
+# prints the marching-cubes length first. When BLINDER_DIRECT3D_COARSE_SEED is
+# set, VecShape uses that seed and infer.py --seed still drives Qwen and Direct3D.
+# A clone without those modules still runs.
+_INFER_LAUNCHER = r"""
+import os
+import runpy
+import sys
+
+infer = sys.argv[1]
+sys.argv = [infer, *sys.argv[2:]]
+try:
+    import direct3d.pipeline as pipeline
+except Exception:
+    pipeline = None
+if pipeline is not None and callable(getattr(pipeline, "export_mesh", None)):
+    _original = pipeline.export_mesh
+
+    def export_mesh(vertices, faces, target_faces, _original=_original):
+        try:
+            count = len(faces)
+        except TypeError:
+            count = None
+        if type(count) is int and count >= 0:
+            print(f"blinder_marching_cubes_triangles {count}", flush=True)
+        return _original(vertices, faces, target_faces)
+
+    pipeline.export_mesh = export_mesh
+coarse_seed = os.environ.get("BLINDER_DIRECT3D_COARSE_SEED")
+if coarse_seed:
+    try:
+        import direct3d.utils.inputs as inputs
+    except Exception:
+        inputs = None
+    if inputs is not None and callable(getattr(inputs, "generate_coarse_mesh", None)):
+        _coarse = inputs.generate_coarse_mesh
+        _seed = int(coarse_seed)
+
+        def generate_coarse_mesh(vecshape, image, seed, _coarse=_coarse, _seed=_seed):
+            return _coarse(vecshape, image, _seed)
+
+        inputs.generate_coarse_mesh = generate_coarse_mesh
+strength_text = os.environ.get("BLINDER_DIRECT3D_ENHANCE_STRENGTH")
+if strength_text:
+    strength = float(strength_text)
+    try:
+        import diffusers
+    except Exception:
+        diffusers = None
+    pipeline_cls = getattr(diffusers, "QwenImage21Pipeline", None) if diffusers is not None else None
+    if pipeline_cls is None:
+        print("blinder_enhance_strength unavailable", flush=True)
+    else:
+        _qwen_call = pipeline_cls.__call__
+
+        def _mixed_image(source, enhanced, amount):
+            source_rgb = source.convert("RGB")
+            if source_rgb.size != enhanced.size:
+                source_rgb = source_rgb.resize(enhanced.size)
+            enhanced_rgb = enhanced.convert("RGB")
+            inv = 1.0 - amount
+            mixed = bytes(
+                int(src * inv + dst * amount)
+                for src, dst in zip(source_rgb.tobytes(), enhanced_rgb.tobytes())
+            )
+            if hasattr(enhanced, "from_rgb"):
+                return enhanced.from_rgb(enhanced.size, mixed)
+            from PIL import Image
+
+            return Image.frombytes("RGB", enhanced.size, mixed)
+
+        def __call__(self, *args, **kwargs):
+            result = _qwen_call(self, *args, **kwargs)
+            images = list(getattr(result, "images", []) or [])
+            source = kwargs.get("image")
+            if not images or source is None or not hasattr(source, "convert"):
+                return result
+            images[0] = _mixed_image(source, images[0], strength)
+            try:
+                result.images = images
+            except Exception:
+                class _Blended:
+                    pass
+                blended = _Blended()
+                blended.images = images
+                return blended
+            return result
+
+        pipeline_cls.__call__ = __call__
+        print("blinder_enhance_strength ready", flush=True)
+runpy.run_path(infer, run_name="__main__")
+"""
+
+
+def _nvidia_vram_mib() -> int | None:
+    """Device-wide memory.used, in MiB. None when nvidia-smi is missing or silent."""
+    try:
+        proc = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    values = []
+    for line in proc.stdout.splitlines():
+        token = line.strip().split(" ", 1)[0] if line.strip() else ""
+        if token.isdigit():
+            values.append(int(token))
+    if not values:
+        return None
+    return max(values)
+
+
+class _RunStats:
+    """Wall time per progress stage and the peak VRAM sample seen during the run."""
+
+    def __init__(self, probe) -> None:
+        self._probe = probe
+        self._lock = threading.Lock()
+        self._t0 = time.monotonic()
+        self._stage = "starting"
+        self._stage_t = self._t0
+        self._stage_peak: int | None = None
+        self._stages: list[dict] = []
+        self._peak: int | None = None
+        self._mc = 0
+        self._mc_seen = False
+        self._closed = False
+
+    def sample(self) -> None:
+        try:
+            value = self._probe()
+        except Exception:
+            return
+        if type(value) is not int or value < 0 or value > 1_000_000_000:
+            return
+        with self._lock:
+            if self._closed:
+                return
+            self._peak = value if self._peak is None else max(self._peak, value)
+            self._stage_peak = value if self._stage_peak is None else max(self._stage_peak, value)
+
+    def advance(self, stage: str) -> None:
+        now = time.monotonic()
+        with self._lock:
+            if self._closed or stage == self._stage:
+                return
+            self._close_locked(now)
+            self._stage = stage
+            self._stage_t = now
+            self._stage_peak = None
+        self.sample()
+
+    def add_mc(self, count: int) -> None:
+        with self._lock:
+            self._mc += count
+            self._mc_seen = True
+
+    def _close_locked(self, now: float) -> None:
+        row = {"stage": self._stage, "seconds": round(now - self._stage_t, 3)}
+        if self._stage_peak is not None:
+            row["peak_vram_mib"] = self._stage_peak
+        self._stages.append(row)
+
+    def finish(self) -> dict:
+        now = time.monotonic()
+        with self._lock:
+            if not self._closed:
+                self._close_locked(now)
+                self._closed = True
+            payload = {
+                "timing": {
+                    "total_seconds": round(now - self._t0, 3),
+                    "stages": list(self._stages),
+                }
+            }
+            if self._peak is not None:
+                payload["peak_vram_mib"] = self._peak
+            if self._mc_seen:
+                payload["marching_cubes_triangles"] = self._mc
+            return payload
+
+
+def _poll_vram(stats: _RunStats, stop: threading.Event) -> None:
+    while not stop.is_set():
+        stats.sample()
+        stop.wait(0.25)
+
+
+def _run_infer(
+    python: Path,
+    infer: Path,
+    flags: list[str],
+    stages: tuple[int, ...],
+    vram_mib=None,
+    coarse_seed: int | None = None,
+    enhance_strength: float | None = None,
+) -> dict:
     _write_progress(0.02, "starting")
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
-    command = [str(python), str(infer), *flags]
+    if coarse_seed is None:
+        env.pop("BLINDER_DIRECT3D_COARSE_SEED", None)
+    else:
+        env["BLINDER_DIRECT3D_COARSE_SEED"] = str(coarse_seed)
+    if enhance_strength is None:
+        env.pop("BLINDER_DIRECT3D_ENHANCE_STRENGTH", None)
+    else:
+        env["BLINDER_DIRECT3D_ENHANCE_STRENGTH"] = str(enhance_strength)
+    command = [str(python), "-c", _INFER_LAUNCHER, str(infer), *flags]
     seen = {"fraction": 0.02, "rounded": 0.02, "stage": "starting", "step": None}
     captured: list[str] = []
-    process = subprocess.Popen(
-        command,
-        cwd=os.getcwd(),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        env=env,
-    )
+    enhance_ready = False
+    stats = _RunStats(_nvidia_vram_mib if vram_mib is None else vram_mib)
+    stop = threading.Event()
+    poller = threading.Thread(target=_poll_vram, args=(stats, stop), daemon=True)
+    poller.start()
+    stats.sample()
+    process = None
     try:
+        process = subprocess.Popen(
+            command,
+            cwd=os.getcwd(),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            env=env,
+        )
         assert process.stdout is not None
         for line in process.stdout:
             captured.append(line)
+            if "blinder_enhance_strength ready" in line:
+                enhance_ready = True
             if len(captured) > 80:
                 del captured[:-80]
+            count = _marching_cubes_count(line)
+            if count is not None:
+                stats.add_mc(count)
             event = _progress_event(line, stages)
             if event is not None:
+                previous = seen["stage"]
                 seen = _note_progress(seen, event)
+                if seen["stage"] != previous:
+                    stats.advance(seen["stage"])
         code = process.wait()
     except BaseException:
-        process.kill()
-        process.wait(timeout=5)
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
         raise
+    finally:
+        stop.set()
+        poller.join(timeout=3)
     if code != 0:
         tail = " ".join("".join(captured).split())
         if len(tail) > 2000:
@@ -619,6 +929,13 @@ def _run_infer(python: Path, infer: Path, flags: list[str], stages: tuple[int, .
         if tail:
             detail = f"{detail}: {tail}"
         fail(detail)
+    if enhance_strength is not None and not enhance_ready:
+        fail(
+            "enhance_strength could not wrap QwenImage21Pipeline. "
+            "The enhance pass would otherwise stay at full strength."
+        )
+    stats.sample()
+    return stats.finish()
 
 
 def _prepare_batch(images: list[Path], meshes: list[Path], staging: Path) -> tuple[Path, Path | None]:
@@ -654,9 +971,9 @@ def _prepare_batch(images: list[Path], meshes: list[Path], staging: Path) -> tup
 def _mesh_file_counts(path: Path) -> dict[str, int] | None:
     """Best-effort vertex and triangle counts for a generated mesh file.
 
-    Import-time decimation and cleanup happen later inside Blender, so this
-    only describes the raw file the provider wrote. Any parse failure returns
-    None and the job still succeeds.
+    Import-time decimation and cleanup happen later inside Blender. This is
+    the file infer.py wrote, which is already simplified when target_faces is
+    set. Any parse failure returns None and the job still succeeds.
     """
     try:
         suffix = path.suffix.lower()
@@ -782,14 +1099,53 @@ def _stage_metrics_for(artifacts: list[dict], work: Path) -> dict | None:
     if not rows:
         return None
     if len(rows) == 1:
-        raw: dict = dict(rows[0])
+        simplified: dict = dict(rows[0])
     else:
-        raw = {
+        simplified = {
             "vertices": sum(row["vertices"] for row in rows),
             "triangles": sum(row["triangles"] for row in rows),
             "objects": rows,
         }
-    return {"raw": raw}
+    return {"simplified": simplified}
+
+
+def _publish_outputs(resolved: dict, artifacts: list[dict], work: Path) -> list[str]:
+    """Copy finished meshes to output_path. The cache copy stays in the job directory."""
+    destination = resolved.get("output_path")
+    if destination is None:
+        return []
+    dest = Path(destination)
+    try:
+        dest.resolve().relative_to(work.resolve())
+    except ValueError:
+        outside = True
+    else:
+        outside = False
+    if not outside:
+        fail("output_path must be outside the provider job directory")
+    written: list[str] = []
+    if resolved["batch"]:
+        if not dest.is_dir() or dest.is_symlink():
+            fail("output_path must be an existing directory when batch is true")
+        targets = []
+        for item in artifacts:
+            target = dest / Path(item["path"]).name
+            if target.exists() or target.is_symlink():
+                fail(f"output_path already has {target.name}")
+            targets.append((work / item["path"], target))
+        for source, target in targets:
+            shutil.copy2(source, target)
+            written.append(str(target.resolve()))
+        return written
+    if dest.exists() or dest.is_symlink():
+        fail(f"output_path already exists: {dest}")
+    suffix = f".{resolved['output_format']}"
+    if dest.suffix.lower() != suffix:
+        fail(f"output_path must end with {suffix}")
+    if not dest.parent.is_dir():
+        fail("output_path parent directory does not exist")
+    shutil.copy2(work / artifacts[0]["path"], dest)
+    return [str(dest.resolve())]
 
 
 def _artifacts_for(resolved: dict, images: list[Path], work: Path) -> list[dict]:
@@ -836,7 +1192,18 @@ def run_job(settings: dict[str, str]) -> None:
             output=output_arg,
             coarse=coarse_arg,
         )
-        _run_infer(python, infer, flags, active_stages(resolved["resolution"]))
+        measured = _run_infer(
+            python,
+            infer,
+            flags,
+            active_stages(resolved["resolution"]),
+            coarse_seed=resolved["coarse_seed"],
+            enhance_strength=(
+                resolved["enhance_strength"]
+                if resolved["enhance_strength"] is not None and 0.0 < resolved["enhance_strength"] < 1.0
+                else None
+            ),
+        )
     artifacts = _artifacts_for(resolved, images, work)
     result = {
         "version": 1,
@@ -845,16 +1212,31 @@ def run_job(settings: dict[str, str]) -> None:
             "resolution": resolved["resolution"],
             "target_faces": resolved["target_faces"],
             "no_enhance": resolved["no_enhance"],
+            "enhance_strength": (
+                0.0 if resolved["no_enhance"] else
+                1.0 if resolved["enhance_strength"] is None else resolved["enhance_strength"]
+            ),
             "batch": resolved["batch"],
             "seed": resolved["seed"],
+            "coarse_seed": resolved["seed"] if resolved["coarse_seed"] is None else resolved["coarse_seed"],
+            "import_mesh": resolved["import_mesh"],
             "command_flags": flags,
+            "timing": measured["timing"],
         },
     }
+    output_paths = _publish_outputs(resolved, artifacts, work)
+    if output_paths:
+        result["metadata"]["output_paths"] = output_paths
+    if "peak_vram_mib" in measured:
+        result["metadata"]["peak_vram_mib"] = measured["peak_vram_mib"]
     # Optional. The provider protocol allows extra metadata. Decimation and
-    # cleanup counts are recorded later by Blender import; this is only the
-    # raw file that infer.py wrote. A file we cannot parse is omitted.
-    stage_metrics = _stage_metrics_for(artifacts, work)
-    if stage_metrics is not None:
+    # cleanup counts are recorded later by Blender import. ``simplified`` is
+    # the file infer.py wrote. ``marching_cubes_triangles`` is the face count
+    # before export_mesh simplifies, when the child could read it.
+    stage_metrics = _stage_metrics_for(artifacts, work) or {}
+    if "marching_cubes_triangles" in measured:
+        stage_metrics["marching_cubes_triangles"] = measured["marching_cubes_triangles"]
+    if stage_metrics:
         result["metadata"]["stage_metrics"] = stage_metrics
     Path("result.json").write_text(json.dumps(result), encoding="utf-8")
 

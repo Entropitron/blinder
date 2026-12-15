@@ -226,6 +226,9 @@ STUB = textwrap.dedent(
             path.write_text("\n".join(body) + "\n", encoding="utf-8")
         else:
             fail(f"unsupported output {path}")
+        mc_path = ROOT / "stub_mc.txt"
+        mc = int(mc_path.read_text(encoding="utf-8").strip()) if mc_path.is_file() else triangle_count * 10
+        print(f"blinder_marching_cubes_triangles {mc}", flush=True)
         print(f"{path} ({triangle_count:,} triangles)", flush=True)
 
 
@@ -333,6 +336,25 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         progress = json.loads((job / "progress.json").read_text(encoding="utf-8"))
         assert progress["stage"] == "export", progress
         assert progress["fraction"] == 0.96, progress
+        metrics = result["metadata"]["stage_metrics"]
+        assert "raw" not in metrics, metrics
+        assert metrics["simplified"]["triangles"] == 12, metrics
+        assert metrics["simplified"]["path"] == "output.obj"
+        assert metrics["marching_cubes_triangles"] == 120, metrics
+        timing = result["metadata"]["timing"]
+        assert isinstance(timing["total_seconds"], (int, float)) and timing["total_seconds"] >= 0, timing
+        stage_names = [row["stage"] for row in timing["stages"]]
+        assert stage_names[0] == "starting" and stage_names[-1] == "export", timing
+        assert "vecshape" in stage_names and "sampling-512" in stage_names, timing
+        peak = result["metadata"].get("peak_vram_mib")
+        if peak is not None:
+            assert type(peak) is int and peak >= 0
+        print(
+            f"result simplified {metrics['simplified']['triangles']}"
+            f" marching_cubes {metrics['marching_cubes_triangles']}"
+            f" total_seconds {timing['total_seconds']}"
+            f" peak_vram_mib {peak}"
+        )
         argv = json.loads((job / "received_argv.json").read_text(encoding="utf-8"))["argv"]
         assert flag_values(argv, "--resolution") == ["512"]
         assert flag_values(argv, "--steps") == ["7"]
@@ -340,8 +362,98 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         assert flag_values(argv, "--model") == [MODEL]
         assert flag_values(argv, "--vecshape-model") == [VECSHAPE]
         assert flag_values(argv, "--seed") == ["2026"]
+        assert result["metadata"]["seed"] == 2026
+        assert result["metadata"]["coarse_seed"] == 2026
+        assert result["metadata"]["no_enhance"] is False
+        assert result["metadata"]["enhance_strength"] == 1.0
         assert "--no-enhance" not in argv
         assert Path(flag_values(argv, "--output")[0]).name == "output.obj"
+
+        seeded = tmp / "seed-job"
+        seeded.mkdir()
+        write_request(seeded, parameters={"seed": 7, "coarse_seed": 11, "output_format": "obj"}, inputs=[image])
+        seeded_run = run_adapter(["--config", str(config_path)], cwd=seeded, env=env)
+        assert seeded_run.returncode == 0, seeded_run.stderr
+        seeded_result = json.loads((seeded / "result.json").read_text(encoding="utf-8"))
+        seeded_argv = json.loads((seeded / "received_argv.json").read_text(encoding="utf-8"))["argv"]
+        assert seeded_result["metadata"]["seed"] == 7
+        assert seeded_result["metadata"]["coarse_seed"] == 11
+        assert flag_values(seeded_argv, "--seed") == ["7"]
+        assert "--coarse-seed" not in seeded_argv
+        print(f"seed {seeded_result['metadata']['seed']} coarse_seed {seeded_result['metadata']['coarse_seed']}")
+
+        skipped = tmp / "skip-enhance-job"
+        skipped.mkdir()
+        write_request(skipped, parameters={"enhance_strength": 0, "output_format": "obj"}, inputs=[image])
+        skipped_run = run_adapter(["--config", str(config_path)], cwd=skipped, env=env)
+        assert skipped_run.returncode == 0, skipped_run.stderr
+        skipped_meta = json.loads((skipped / "result.json").read_text(encoding="utf-8"))["metadata"]
+        skipped_argv = json.loads((skipped / "received_argv.json").read_text(encoding="utf-8"))["argv"]
+        assert skipped_meta["no_enhance"] is True
+        assert skipped_meta["enhance_strength"] == 0.0
+        assert "--no-enhance" in skipped_argv
+
+        clash_enhance = tmp / "enhance-clash-job"
+        clash_enhance.mkdir()
+        write_request(
+            clash_enhance,
+            parameters={"no_enhance": True, "enhance_strength": 0.5, "output_format": "obj"},
+            inputs=[image],
+        )
+        clash_enhance_run = run_adapter(["--config", str(config_path)], cwd=clash_enhance, env=env)
+        assert clash_enhance_run.returncode != 0
+        assert "mutually exclusive" in json.loads((clash_enhance / "error.json").read_text(encoding="utf-8"))["error"]
+
+        published = tmp / "published.obj"
+        publish_job = tmp / "publish-job"
+        publish_job.mkdir()
+        write_request(
+            publish_job,
+            parameters={"output_format": "obj", "output_path": str(published), "import_mesh": True},
+            inputs=[image],
+        )
+        published_run = run_adapter(["--config", str(config_path)], cwd=publish_job, env=env)
+        assert published_run.returncode == 0, published_run.stderr
+        published_result = json.loads((publish_job / "result.json").read_text(encoding="utf-8"))
+        assert published_result["metadata"]["import_mesh"] is True
+        assert published_result["metadata"]["output_paths"] == [str(published.resolve())], published_result
+        assert published.read_bytes() == (publish_job / "output.obj").read_bytes()
+        print(f"published bytes {published.stat().st_size} path {published_result['metadata']['output_paths'][0]}")
+
+        relative = tmp / "relative-job"
+        relative.mkdir()
+        write_request(relative, parameters={"output_path": "mesh.obj"}, inputs=[image])
+        relative_run = run_adapter(["--config", str(config_path)], cwd=relative, env=env)
+        assert relative_run.returncode != 0
+        assert "absolute" in json.loads((relative / "error.json").read_text(encoding="utf-8"))["error"]
+
+        clash = tmp / "clash-job"
+        clash.mkdir()
+        existing = tmp / "existing.obj"
+        existing.write_text("already\n", encoding="utf-8")
+        write_request(clash, parameters={"output_format": "obj", "output_path": str(existing)}, inputs=[image])
+        clash_run = run_adapter(["--config", str(config_path)], cwd=clash, env=env)
+        assert clash_run.returncode != 0
+        assert existing.read_text(encoding="utf-8") == "already\n"
+        assert "already exists" in json.loads((clash / "error.json").read_text(encoding="utf-8"))["error"]
+
+        batch_dir = tmp / "batch-out"
+        batch_dir.mkdir()
+        batch_publish = tmp / "batch-publish"
+        batch_publish.mkdir()
+        write_request(
+            batch_publish,
+            parameters={"batch": True, "output_path": str(batch_dir)},
+            inputs=[image, second],
+        )
+        batch_pub = run_adapter(["--config", str(config_path)], cwd=batch_publish, env=env)
+        assert batch_pub.returncode == 0, batch_pub.stderr
+        copied_names = sorted(path.name for path in batch_dir.iterdir())
+        assert copied_names == sorted((f"{image.stem}.glb", f"{second.stem}.glb"))
+        batch_meta = json.loads((batch_publish / "result.json").read_text(encoding="utf-8"))
+        assert sorted(batch_meta["metadata"]["output_paths"]) == sorted(
+            str((batch_dir / name).resolve()) for name in copied_names
+        )
 
         missing = tmp / "missing-job"
         missing.mkdir()
@@ -372,6 +484,9 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         batch_argv = json.loads((batch / "received_argv.json").read_text(encoding="utf-8"))["argv"]
         assert "--no-simplify" in batch_argv and "--target-faces" not in batch_argv
         assert Path(flag_values(batch_argv, "--image")[0]).name == "images"
+        batch_metrics = batch_result["metadata"]["stage_metrics"]
+        assert batch_metrics["simplified"]["triangles"] == 24, batch_metrics
+        assert batch_metrics["marching_cubes_triangles"] == 240, batch_metrics
 
 
 def provider_spec(command: list[str], *, timeout_s: int = 60) -> dict:
@@ -537,6 +652,7 @@ def test_mcp(binary: str, repo: Path, image: Path, second: Path, coarse: Path) -
         assert report["result"]["metadata"]["command_flags"] == argv[1:]
         mesh_path = Path(report["directory"]) / report["result"]["artifacts"][0]["path"]
         assert mesh_path.read_bytes().startswith(b"glTF")
+        assert report["result"]["artifacts"][0]["absolute_path"] == str(mesh_path), report
 
         tool("scene_reset")
         imported = tool("import_asset", {
@@ -572,6 +688,32 @@ def test_mcp(binary: str, repo: Path, image: Path, second: Path, coarse: Path) -
         assert live["smooth"] is True, live
         assert live["generator"] == "direct3d-v3", live
         assert live["triangles"] == 12 and live["decimated"] is False
+
+        published = root / "published.glb"
+        tool("scene_reset")
+        copy_job = tool("submit_job", {
+            "provider": "direct3d_v3",
+            "task": "generate_mesh",
+            "parameters": {
+                "resolution": 512,
+                "no_enhance": True,
+                "output_path": str(published),
+                "import_mesh": True,
+            },
+            "inputs": [str(image)],
+        })
+        copied = finish(copy_job["job_id"])
+        assert copied["state"] == "completed", copied
+        assert published.is_file() and published.read_bytes().startswith(b"glTF")
+        assert copied["result"]["metadata"]["output_paths"] == [str(published.resolve())]
+        assert Path(copied["result"]["artifacts"][0]["absolute_path"]).read_bytes() == published.read_bytes()
+        assert copied["imported_objects"]
+        again = tool("job_status", {"job_id": copy_job["job_id"]})
+        assert again["imported_objects"] == copied["imported_objects"]
+        listed = tool("run_python", {"code": "result = sorted(obj.name for obj in blinder.data.objects)"})
+        assert listed["ok"] is True, listed
+        assert listed["result"] == sorted(copied["imported_objects"]), listed
+        print(f"imported {copied['imported_objects']} published bytes {published.stat().st_size}")
 
         steps = finish(tool("submit_job", {
             "provider": "direct3d_v3",
@@ -835,6 +977,10 @@ def test_progress_events() -> None:
     ) is None
     exported = adapter._progress_event("/tmp/output.glb (1,234,567 triangles)", stages)
     assert exported == {"fraction": 0.96, "stage": "export"}
+    assert adapter._marching_cubes_count("/tmp/output.glb (1,234,567 triangles)") is None
+    marker = "blinder_marching_cubes_triangles 8000000"
+    assert adapter._marching_cubes_count(marker) == 8000000
+    assert adapter._progress_event(marker, stages) == {"fraction": 0.96, "stage": "export"}
     print(
         "progress fractions:"
         f" vecshape {vecshape['fraction']}"
@@ -844,6 +990,244 @@ def test_progress_events() -> None:
         f" sampling-1536@15/15 {late['fraction']:.4f}"
         f" export {exported['fraction']}"
     )
+
+
+def _load_adapter():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("direct3d_v3_adapter_metrics", ADAPTER)
+    assert spec is not None and spec.loader is not None
+    adapter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(adapter)
+    return adapter
+
+
+def test_marching_cubes_hook() -> None:
+    """The launcher prints len(faces) before export_mesh shortens the mesh."""
+    adapter = _load_adapter()
+    with tempfile.TemporaryDirectory() as tmp_name:
+        root = Path(tmp_name)
+        package = root / "direct3d"
+        package.mkdir()
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "pipeline.py").write_text(
+            "def export_mesh(vertices, faces, target_faces):\n"
+            "    if target_faces is None or len(faces) <= target_faces:\n"
+            "        return faces\n"
+            "    return faces[:target_faces]\n",
+            encoding="utf-8",
+        )
+        infer = root / "infer.py"
+        infer.write_text(
+            "from direct3d.pipeline import export_mesh\n"
+            "faces = list(range(50))\n"
+            "result = export_mesh(None, faces, 10)\n"
+            "print(f'output.glb ({len(result)} triangles)', flush=True)\n",
+            encoding="utf-8",
+        )
+        job = root / "job"
+        job.mkdir()
+        previous = Path.cwd()
+        os.chdir(job)
+        previous_path = os.environ.get("PYTHONPATH")
+        os.environ["PYTHONPATH"] = str(root)
+        try:
+            measured = adapter._run_infer(Path(sys.executable), infer, ["--seed", "1"], (512,))
+        finally:
+            os.chdir(previous)
+            if previous_path is None:
+                os.environ.pop("PYTHONPATH", None)
+            else:
+                os.environ["PYTHONPATH"] = previous_path
+        assert measured["marching_cubes_triangles"] == 50, measured
+        names = [row["stage"] for row in measured["timing"]["stages"]]
+        assert names[0] == "starting" and names[-1] == "export", measured
+        print(
+            f"hook marching_cubes {measured['marching_cubes_triangles']}"
+            f" total_seconds {measured['timing']['total_seconds']}"
+        )
+
+
+def test_stage_timing_and_vram() -> None:
+    """Stage durations follow the log, and peak VRAM is the max sample."""
+    adapter = _load_adapter()
+    with tempfile.TemporaryDirectory() as tmp_name:
+        root = Path(tmp_name)
+        infer = root / "infer.py"
+        infer.write_text(
+            "import time\n"
+            "print('Generating coarse mesh with VecShape: a.png', flush=True)\n"
+            "time.sleep(0.3)\n"
+            "print('Sampling 512³ shape=(1,): 100%| | 1/1', flush=True)\n"
+            "time.sleep(0.3)\n"
+            "print('blinder_marching_cubes_triangles 8000000', flush=True)\n"
+            "print('mesh.glb (4,000,000 triangles)', flush=True)\n",
+            encoding="utf-8",
+        )
+        seen = {"n": 0}
+
+        def probe():
+            seen["n"] += 1
+            return 1000 * seen["n"]
+
+        job = root / "job"
+        job.mkdir()
+        previous = Path.cwd()
+        os.chdir(job)
+        try:
+            measured = adapter._run_infer(
+                Path(sys.executable), infer, ["--seed", "1"], (512,), vram_mib=probe
+            )
+        finally:
+            os.chdir(previous)
+        stages = measured["timing"]["stages"]
+        by_name = {}
+        for row in stages:
+            by_name[row["stage"]] = by_name.get(row["stage"], 0) + row["seconds"]
+        assert by_name["vecshape"] >= 0.2, stages
+        assert by_name["sampling-512"] >= 0.2, stages
+        assert measured["marching_cubes_triangles"] == 8000000, measured
+        peak = measured["peak_vram_mib"]
+        stage_peaks = [row["peak_vram_mib"] for row in stages if "peak_vram_mib" in row]
+        assert peak == max(stage_peaks), (peak, stages)
+        assert peak >= 1000 and peak % 1000 == 0, measured
+        print(
+            f"stage seconds vecshape {by_name['vecshape']}"
+            f" sampling-512 {by_name['sampling-512']}"
+            f" total {measured['timing']['total_seconds']}"
+            f" peak_vram_mib {peak}"
+        )
+
+
+def test_coarse_seed() -> None:
+    """coarse_seed reaches VecShape. An omitted coarse seed, and a leaked env var, keep --seed."""
+    adapter = _load_adapter()
+    with tempfile.TemporaryDirectory() as tmp_name:
+        root = Path(tmp_name)
+        package = root / "direct3d"
+        utils = package / "utils"
+        utils.mkdir(parents=True)
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (utils / "__init__.py").write_text("", encoding="utf-8")
+        (package / "pipeline.py").write_text(
+            "def export_mesh(vertices, faces, target_faces):\n    return faces\n",
+            encoding="utf-8",
+        )
+        (utils / "inputs.py").write_text(
+            "def generate_coarse_mesh(vecshape, image, seed):\n    return seed\n",
+            encoding="utf-8",
+        )
+        infer = root / "infer.py"
+        infer.write_text(
+            "import json\n"
+            "import sys\n"
+            "from pathlib import Path\n"
+            "from direct3d.utils.inputs import generate_coarse_mesh\n"
+            "seed = int(sys.argv[sys.argv.index('--seed') + 1])\n"
+            "received = generate_coarse_mesh(None, 'a.png', seed)\n"
+            "Path('seeds.json').write_text(json.dumps({'argv_seed': seed, 'coarse_seed': received}))\n"
+            "print('output.glb (1 triangles)', flush=True)\n",
+            encoding="utf-8",
+        )
+        job = root / "job"
+        job.mkdir()
+        previous = Path.cwd()
+        previous_path = os.environ.get("PYTHONPATH")
+        os.environ["PYTHONPATH"] = str(root)
+        os.environ["BLINDER_DIRECT3D_COARSE_SEED"] = "999"
+        os.chdir(job)
+        try:
+            adapter._run_infer(Path(sys.executable), infer, ["--seed", "7"], (512,))
+            leaked = json.loads((job / "seeds.json").read_text(encoding="utf-8"))
+            (job / "seeds.json").unlink()
+            adapter._run_infer(Path(sys.executable), infer, ["--seed", "7"], (512,), coarse_seed=11)
+            split = json.loads((job / "seeds.json").read_text(encoding="utf-8"))
+        finally:
+            os.chdir(previous)
+            if previous_path is None:
+                os.environ.pop("PYTHONPATH", None)
+            else:
+                os.environ["PYTHONPATH"] = previous_path
+            os.environ.pop("BLINDER_DIRECT3D_COARSE_SEED", None)
+        assert leaked == {"argv_seed": 7, "coarse_seed": 7}, leaked
+        assert split == {"argv_seed": 7, "coarse_seed": 11}, split
+        print(
+            f"coarse seed omitted {leaked['coarse_seed']}"
+            f" separate {split['coarse_seed']}"
+            f" direct3d {split['argv_seed']}"
+        )
+
+
+def test_enhance_strength() -> None:
+    """A partial strength blends the Qwen image toward the original. 1 and a leaked env do not."""
+    adapter = _load_adapter()
+    with tempfile.TemporaryDirectory() as tmp_name:
+        root = Path(tmp_name)
+        (root / "diffusers.py").write_text(
+            "class QwenImage21Pipeline:\n"
+            "    def __call__(self, *args, **kwargs):\n"
+            "        image = kwargs['image']\n"
+            "        white = image.from_rgb(image.size, bytes([255]) * len(image.tobytes()))\n"
+            "        class Result:\n"
+            "            pass\n"
+            "        result = Result()\n"
+            "        result.images = [white]\n"
+            "        return result\n",
+            encoding="utf-8",
+        )
+        (root / "infer.py").write_text(
+            "import json\n"
+            "import sys\n"
+            "from pathlib import Path\n"
+            "sys.path.insert(0, str(Path(__file__).resolve().parent))\n"
+            "import diffusers\n"
+            "class RGB:\n"
+            "    def __init__(self, size, data):\n"
+            "        self.size = size\n"
+            "        self._data = data\n"
+            "    def convert(self, mode):\n"
+            "        return self\n"
+            "    def resize(self, size):\n"
+            "        return self\n"
+            "    def tobytes(self):\n"
+            "        return self._data\n"
+            "    def getpixel(self, xy):\n"
+            "        return tuple(self._data[:3])\n"
+            "    def from_rgb(self, size, data):\n"
+            "        return RGB(size, data)\n"
+            "source = RGB((2, 2), bytes([0, 0, 0]) * 4)\n"
+            "result = diffusers.QwenImage21Pipeline()(image=source, prompt='normal')\n"
+            "Path('pixel.json').write_text(json.dumps({'pixel': list(result.images[0].getpixel((0, 0)))}))\n"
+            "print('output.glb (1 triangles)', flush=True)\n",
+            encoding="utf-8",
+        )
+        infer = root / "infer.py"
+        job = root / "job"
+        job.mkdir()
+        previous = Path.cwd()
+        previous_path = os.environ.get("PYTHONPATH")
+        os.environ["PYTHONPATH"] = str(root)
+        os.environ["BLINDER_DIRECT3D_ENHANCE_STRENGTH"] = "0.25"
+        os.chdir(job)
+        try:
+            adapter._run_infer(Path(sys.executable), infer, ["--seed", "1"], (512,))
+            full = json.loads((job / "pixel.json").read_text(encoding="utf-8"))
+            (job / "pixel.json").unlink()
+            adapter._run_infer(
+                Path(sys.executable), infer, ["--seed", "1"], (512,), enhance_strength=0.25
+            )
+            partial = json.loads((job / "pixel.json").read_text(encoding="utf-8"))
+        finally:
+            os.chdir(previous)
+            if previous_path is None:
+                os.environ.pop("PYTHONPATH", None)
+            else:
+                os.environ["PYTHONPATH"] = previous_path
+            os.environ.pop("BLINDER_DIRECT3D_ENHANCE_STRENGTH", None)
+        expected = tuple(int(255 * 0.25) for _ in range(3))
+        assert full["pixel"] == [255, 255, 255], full
+        assert partial["pixel"] == list(expected), partial
+        print(f"enhance full {full['pixel']} strength 0.25 {partial['pixel']}")
 
 
 def test_paced_progress(repo: Path, image: Path) -> None:
@@ -919,6 +1303,10 @@ def main() -> None:
     parser.add_argument("--progress-only", action="store_true")
     args = parser.parse_args()
     test_progress_events()
+    test_marching_cubes_hook()
+    test_coarse_seed()
+    test_enhance_strength()
+    test_stage_timing_and_vram()
     if args.progress_only and not args.blinder_bin:
         with tempfile.TemporaryDirectory(prefix="blinder_direct3d_repo_") as tmp_name:
             repo = Path(tmp_name)
