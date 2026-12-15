@@ -24,9 +24,10 @@ import textwrap
 import time
 from typing import Any
 
+from demo_artifact import demo_path
+
 
 MARKER = "BLINDER_TRIBBLE_JSON:"
-ARTIFACT = "/opt/cursor/artifacts/tribble.png"
 PREVIEW = "/tmp/tribble-preview.png"
 
 
@@ -62,7 +63,7 @@ def png_size(path: str) -> tuple[int, int]:
 def test_tribble(blinder_bin: str) -> dict[str, Any]:
     start = time.monotonic()
     out = tempfile.mkdtemp(prefix="blinder_tribble_")
-    os.makedirs(os.path.dirname(ARTIFACT), exist_ok=True)
+    ARTIFACT = demo_path("tribble.png")
     try:
         script = f"""
             import json
