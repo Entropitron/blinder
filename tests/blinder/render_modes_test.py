@@ -125,10 +125,20 @@ image.pixels.foreach_get(buf)
 blinder.data.images.remove(image)
 pixels = np.rint(np.clip(buf, 0.0, 1.0) * 255.0).astype(np.uint8).reshape(height, width, 4)
 row = int(height // 2)
+opaque = np.argwhere(pixels[:, :, 3] >= 250)
+if len(opaque) == 0:
+    bbox_centre = pixels[row, width // 2, :3].tolist()
+else:
+    y0, y1 = int(opaque[:, 0].min()), int(opaque[:, 0].max())
+    x0, x1 = int(opaque[:, 1].min()), int(opaque[:, 1].max())
+    cy = int(round((y0 + y1) / 2.0))
+    cx = int(round((x0 + x1) / 2.0))
+    bbox_centre = pixels[cy, cx, :3].tolist()
 result = {{
     "width": width,
     "height": height,
     "centre": pixels[row, width // 2, :3].tolist(),
+    "bbox_centre": bbox_centre,
     "left": pixels[row, width // 2 - {offset}, :3].tolist(),
     "right": pixels[row, width // 2 + {offset}, :3].tolist(),
     "hash": hashlib.sha256(pixels.tobytes()).hexdigest(),
@@ -267,12 +277,18 @@ def main() -> int:
         print("[PASS] matcap: centre brighter, left/right within 2, two runs identical")
 
         normal_path = os.path.join(tmp, "normal.png")
-        render(client, normal_path, mode="normal", view="front", targets=["Ball"])
+        render(
+            client,
+            normal_path,
+            mode="normal",
+            view="front",
+            targets=["Ball"],
+            resolution=[256, 256],
+        )
         normal = inspect(client, normal_path)
         expected = tuple(linear_to_srgb_u8(channel) for channel in (0.5, 0.5, 1.0))
-        span_left, span_right = opaque_span(normal)
-        facing = normal["row"][(span_left + span_right) // 2]
-        assert near(facing, expected), (facing, expected)
+        facing = normal["bbox_centre"]
+        assert near(facing, expected), (facing, expected, normal["centre"])
         client.python(
             "import blinder\n"
             "for obj in list(blinder.data.objects):\n"
