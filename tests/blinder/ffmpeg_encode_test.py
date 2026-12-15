@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -208,37 +207,78 @@ def _encode(blinder_bin: Path, output: Path) -> float:
     return elapsed
 
 
-def _ffprobe(path: Path) -> dict:
-    ffprobe = shutil.which("ffprobe")
-    if ffprobe is None:
-        raise SystemExit("ffprobe is not on PATH")
-    proc = subprocess.run(
-        [
-            ffprobe,
-            "-v",
-            "error",
-            "-select_streams",
-            "v:0",
-            "-show_entries",
-            "stream=codec_type,codec_name,color_primaries,color_transfer,color_space",
-            "-of",
-            "json",
-            str(path),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    print(proc.stdout.strip())
-    payload = json.loads(proc.stdout)
-    streams = payload.get("streams") or []
-    if len(streams) != 1 or streams[0].get("codec_type") != "video":
-        raise SystemExit(f"expected one video stream, got {payload}")
-    stream = streams[0]
-    for key in ("color_primaries", "color_transfer", "color_space"):
-        if stream.get(key) != "bt709":
-            raise SystemExit(f"{key} is {stream.get(key)!r}, expected bt709")
-    return stream
+# ISO/IEC 23091-2. BT.709 is 1 for primaries, transfer, and matrix.
+_BT709 = 1
+_H264_ENTRIES = {b"avc1", b"avc3"}
+_CONTAINERS = {
+    b"moov",
+    b"trak",
+    b"mdia",
+    b"minf",
+    b"stbl",
+    b"dinf",
+    b"edts",
+    b"udta",
+    b"mvex",
+}
+
+
+def _box(buf: bytes, offset: int, end: int) -> tuple[bytes, int, int] | None:
+    if offset + 8 > end:
+        return None
+    size, kind = struct.unpack_from(">I4s", buf, offset)
+    header = 8
+    if size == 1:
+        if offset + 16 > end:
+            return None
+        size = struct.unpack_from(">Q", buf, offset + 8)[0]
+        header = 16
+    elif size == 0:
+        size = end - offset
+    if size < header or offset + size > end:
+        return None
+    return kind, offset + header, offset + size
+
+
+def _walk_color(buf: bytes, start: int, end: int, found: dict) -> None:
+    offset = start
+    while offset < end:
+        box = _box(buf, offset, end)
+        if box is None:
+            return
+        kind, payload, stop = box
+        if kind in _CONTAINERS:
+            _walk_color(buf, payload, stop, found)
+        elif kind == b"stsd" and payload + 8 <= stop:
+            count = struct.unpack_from(">I", buf, payload + 4)[0]
+            entry = payload + 8
+            for _ in range(count):
+                sample = _box(buf, entry, stop)
+                if sample is None:
+                    break
+                sample_kind, sample_payload, sample_stop = sample
+                found.setdefault("entries", []).append(sample_kind)
+                # VisualSampleEntry children start after the 78-byte fixed header.
+                child = sample_payload + 78
+                if child < sample_stop:
+                    _walk_color(buf, child, sample_stop, found)
+                entry = sample_stop
+        elif kind == b"colr" and payload + 10 <= stop and buf[payload:payload + 4] == b"nclx":
+            found["nclx"] = struct.unpack_from(">HHH", buf, payload + 4)
+        offset = stop
+
+
+def _assert_bt709(path: Path) -> None:
+    """Read the nclx colr box. CI does not install the ffmpeg CLI."""
+    found: dict = {}
+    _walk_color(path.read_bytes(), 0, path.stat().st_size, found)
+    entries = found.get("entries") or []
+    if len(entries) != 1 or entries[0] not in _H264_ENTRIES:
+        raise SystemExit(f"expected one H264 sample entry, got {entries}")
+    nclx = found.get("nclx")
+    if nclx != (_BT709, _BT709, _BT709):
+        raise SystemExit(f"nclx primaries/transfer/matrix is {nclx}, expected BT.709 (1, 1, 1)")
+    print("color_primaries=bt709 color_transfer=bt709 color_space=bt709")
 
 
 def check_encode(blinder_bin: Path) -> None:
@@ -254,7 +294,7 @@ def check_encode(blinder_bin: Path) -> None:
             raise SystemExit(f"mp4 is missing moov or mdat: {boxes}")
         if offsets["moov"] > offsets["mdat"]:
             raise SystemExit(f"moov follows mdat (faststart missing): {boxes}")
-        _ffprobe(output)
+        _assert_bt709(output)
         print(f"mp4_bytes={output.stat().st_size}")
 
 
