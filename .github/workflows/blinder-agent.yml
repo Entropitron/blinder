@@ -132,7 +132,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-10
+          key: blinder-lib-linux-x64-v5.3-11
           # A prefix hit is not an exact cache-hit. Keep that tree and prune it
           # instead of cloning again when the library host refuses the request.
           restore-keys: |
@@ -210,10 +210,20 @@ jobs:
             exit 0
           fi
           rm -rf /tmp/ffmpeg-src
-          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
-            https://projects.blender.org/blender/lib-linux_x64.git /tmp/ffmpeg-src
-          git -C /tmp/ffmpeg-src sparse-checkout set ffmpeg
-          git -C /tmp/ffmpeg-src lfs pull --include="ffmpeg/**"
+          for attempt in 1 2 3 4 5; do
+            rm -rf /tmp/ffmpeg-src
+            if git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+              https://projects.blender.org/blender/lib-linux_x64.git /tmp/ffmpeg-src \
+              && git -C /tmp/ffmpeg-src sparse-checkout set ffmpeg \
+              && git -C /tmp/ffmpeg-src lfs pull --include="ffmpeg/**"; then
+              break
+            fi
+            echo "FFmpeg fetch attempt ${attempt} failed" >&2
+            if [ "$attempt" -eq 5 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
           mkdir -p lib/linux_x64
           rm -rf lib/linux_x64/ffmpeg
           mv /tmp/ffmpeg-src/ffmpeg lib/linux_x64/ffmpeg
@@ -230,10 +240,20 @@ jobs:
             exit 0
           fi
           rm -rf /tmp/openjpeg-src
-          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
-            https://projects.blender.org/blender/lib-linux_x64.git /tmp/openjpeg-src
-          git -C /tmp/openjpeg-src sparse-checkout set openjpeg
-          git -C /tmp/openjpeg-src lfs pull --include="openjpeg/**"
+          for attempt in 1 2 3 4 5; do
+            rm -rf /tmp/openjpeg-src
+            if git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+              https://projects.blender.org/blender/lib-linux_x64.git /tmp/openjpeg-src \
+              && git -C /tmp/openjpeg-src sparse-checkout set openjpeg \
+              && git -C /tmp/openjpeg-src lfs pull --include="openjpeg/**"; then
+              break
+            fi
+            echo "OpenJPEG fetch attempt ${attempt} failed" >&2
+            if [ "$attempt" -eq 5 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
           mkdir -p lib/linux_x64
           rm -rf lib/linux_x64/openjpeg
           mv /tmp/openjpeg-src/openjpeg lib/linux_x64/openjpeg
@@ -303,10 +323,20 @@ jobs:
             exit 0
           fi
           rm -rf /tmp/fftw3-src
-          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
-            https://projects.blender.org/blender/lib-linux_x64.git /tmp/fftw3-src
-          git -C /tmp/fftw3-src sparse-checkout set fftw3
-          git -C /tmp/fftw3-src lfs pull --include="fftw3/**"
+          for attempt in 1 2 3 4 5; do
+            rm -rf /tmp/fftw3-src
+            if git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+              https://projects.blender.org/blender/lib-linux_x64.git /tmp/fftw3-src \
+              && git -C /tmp/fftw3-src sparse-checkout set fftw3 \
+              && git -C /tmp/fftw3-src lfs pull --include="fftw3/**"; then
+              break
+            fi
+            echo "FFTW3 fetch attempt ${attempt} failed" >&2
+            if [ "$attempt" -eq 5 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
           mkdir -p lib/linux_x64
           rm -rf lib/linux_x64/fftw3
           mv /tmp/fftw3-src/fftw3 lib/linux_x64/fftw3
@@ -317,7 +347,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-10
+          key: blinder-lib-linux-x64-v5.3-11
 
       - name: Restore USD built without volumes
         id: cache-usd
