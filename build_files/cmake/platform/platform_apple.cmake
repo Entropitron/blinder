@@ -185,11 +185,38 @@ if(WITH_CODEC_FFMPEG)
     list(APPEND FFMPEG_FIND_COMPONENTS xvidcore)
   endif()
   find_package(FFmpeg)
+  if(BLINDER_REQUIRE_FFMPEG AND NOT FFMPEG_FOUND)
+    message(FATAL_ERROR
+      "FFmpeg is required by the full agent preset but was not found under "
+      "'${FFMPEG_ROOT_DIR}'. Keep the precompiled lib/<platform>/ffmpeg "
+      "directory. The binary links those static libraries and must not depend "
+      "on a host libavcodec.")
+  endif()
+  if(FFMPEG_FOUND)
+    add_bundled_libraries(ffmpeg/lib)
+  endif()
 endif()
 
 if(WITH_IMAGE_OPENJPEG OR WITH_CODEC_FFMPEG)
-  # use openjpeg from libdir that is linked into ffmpeg
-  find_package(OpenJPEG)
+  # libavcodec.a references OpenJPEG. Prefer the precompiled static archive.
+  # A shared library, if that is all the precompiled tree has, is installed
+  # next to blinder. This does not by itself enable JPEG 2000 stills.
+  if(EXISTS ${LIBDIR}/openjpeg/lib/libopenjp2.a)
+    set(OPENJPEG_LIBRARIES ${LIBDIR}/openjpeg/lib/libopenjp2.a)
+    set(OPENJPEG_INCLUDE_DIRS ${LIBDIR}/openjpeg/include)
+    set(OPENJPEG_FOUND TRUE)
+  else()
+    set(OPENJPEG_ROOT_DIR ${LIBDIR}/openjpeg)
+    find_package(OpenJPEG)
+    if(OPENJPEG_FOUND)
+      add_bundled_libraries(openjpeg/lib)
+    endif()
+  endif()
+  if(WITH_CODEC_FFMPEG AND BLINDER_REQUIRE_FFMPEG AND NOT OPENJPEG_FOUND)
+    message(FATAL_ERROR
+      "Static FFmpeg needs OpenJPEG under '${LIBDIR}/openjpeg'. "
+      "The binary must not depend on a host libopenjp2.")
+  endif()
 endif()
 
 find_library(SYSTEMSTUBS_LIBRARY

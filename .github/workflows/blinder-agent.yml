@@ -162,9 +162,12 @@ jobs:
             exit 0
           fi
           # Configure never finds these. Drop them before the library cache is saved.
+          # ffmpeg and openjpeg stay out of this list. The full preset links the
+          # precompiled static FFmpeg (GPL-3.0-or-later, libx264, no nonfree)
+          # and the OpenJPEG archive that libavcodec.a references. An older
+          # library cache that was saved after a prune is filled back in below.
           prune=(
             alembic
-            ffmpeg
             fribidi
             harfbuzz
             haru
@@ -193,11 +196,49 @@ jobs:
             xr_openxr_sdk
             dpcpp
             level-zero
-            openjpeg
           )
           for name in "${prune[@]}"; do
             rm -rf "lib/linux_x64/${name}"
           done
+
+      - name: Fetch FFmpeg when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/ffmpeg/lib/libavcodec.a ]; then
+            echo "FFmpeg is already in lib/linux_x64/ffmpeg"
+            exit 0
+          fi
+          rm -rf /tmp/ffmpeg-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/ffmpeg-src
+          git -C /tmp/ffmpeg-src sparse-checkout set ffmpeg
+          git -C /tmp/ffmpeg-src lfs pull --include="ffmpeg/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/ffmpeg
+          mv /tmp/ffmpeg-src/ffmpeg lib/linux_x64/ffmpeg
+          rm -rf /tmp/ffmpeg-src
+          test -f lib/linux_x64/ffmpeg/lib/libavcodec.a
+          test ! -e lib/linux_x64/ffmpeg/lib/libfdk-aac.a
+
+      - name: Fetch OpenJPEG when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -f lib/linux_x64/openjpeg/lib/libopenjp2.a ]; then
+            echo "OpenJPEG is already in lib/linux_x64/openjpeg"
+            exit 0
+          fi
+          rm -rf /tmp/openjpeg-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git /tmp/openjpeg-src
+          git -C /tmp/openjpeg-src sparse-checkout set openjpeg
+          git -C /tmp/openjpeg-src lfs pull --include="openjpeg/**"
+          mkdir -p lib/linux_x64
+          rm -rf lib/linux_x64/openjpeg
+          mv /tmp/openjpeg-src/openjpeg lib/linux_x64/openjpeg
+          rm -rf /tmp/openjpeg-src
+          test -f lib/linux_x64/openjpeg/lib/libopenjp2.a
 
       - name: Fetch libktx when the library cache does not have it
         if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
@@ -395,6 +436,7 @@ jobs:
           fi
           test -x "$PWD/install_agent/blinder"
           test -d "$PWD/install_agent/lib"
+          python3 tests/blinder/ffmpeg_encode_test.py --linkage-only "$PWD/install_agent"
 
       - name: Save ccache
         if: ${{ !cancelled() && steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-ccache.outputs.cache-hit != 'true' && steps.cold.outputs.enabled != 'true' }}
@@ -707,6 +749,7 @@ jobs:
             --report-json "$PWD/dist/size-report.json"
           rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
           tar -xzf "$PWD/dist/blinder-1.1.0-linux-x64.tar.gz" -C /tmp/verify-reloc
+          python3 tests/blinder/ffmpeg_encode_test.py --linkage-only /tmp/verify-reloc/blinder-1.1.0-linux-x64
           if find /tmp/verify-reloc -name 'libOpenImageDenoise_device_cuda*' -o -name 'libOpenImageDenoise_device_hip*' -o -name 'libOpenImageDenoise_device_sycl*' | grep -q .; then
             echo "OIDN GPU device plugins were packaged" >&2
             exit 1
@@ -938,9 +981,9 @@ jobs:
             echo "lib/macos_arm64 is absent; nothing to prune"
             exit 0
           fi
+          # ffmpeg and openjpeg stay. Static FFmpeg references libopenjp2.
           prune=(
             alembic
-            ffmpeg
             fribidi
             harfbuzz
             haru
@@ -962,11 +1005,49 @@ jobs:
             sdl
             vulkan
             xr_openxr_sdk
-            openjpeg
           )
           for name in "${prune[@]}"; do
             rm -rf "lib/macos_arm64/${name}"
           done
+
+      - name: Fetch FFmpeg when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if [ -f lib/macos_arm64/ffmpeg/lib/libavcodec.a ]; then
+            echo "FFmpeg is already in lib/macos_arm64/ffmpeg"
+            exit 0
+          fi
+          rm -rf /tmp/ffmpeg-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/ffmpeg-src
+          git -C /tmp/ffmpeg-src sparse-checkout set ffmpeg
+          git -C /tmp/ffmpeg-src lfs pull --include="ffmpeg/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/ffmpeg
+          mv /tmp/ffmpeg-src/ffmpeg lib/macos_arm64/ffmpeg
+          rm -rf /tmp/ffmpeg-src
+          test -f lib/macos_arm64/ffmpeg/lib/libavcodec.a
+          test ! -e lib/macos_arm64/ffmpeg/lib/libfdk-aac.a
+
+      - name: Fetch OpenJPEG when the library cache does not have it
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if compgen -G "lib/macos_arm64/openjpeg/lib/libopenjp2*" > /dev/null; then
+            echo "OpenJPEG is already in lib/macos_arm64/openjpeg"
+            exit 0
+          fi
+          rm -rf /tmp/openjpeg-src
+          git clone --depth 1 --filter=blob:none --sparse --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git /tmp/openjpeg-src
+          git -C /tmp/openjpeg-src sparse-checkout set openjpeg
+          git -C /tmp/openjpeg-src lfs pull --include="openjpeg/**"
+          mkdir -p lib/macos_arm64
+          rm -rf lib/macos_arm64/openjpeg
+          mv /tmp/openjpeg-src/openjpeg lib/macos_arm64/openjpeg
+          rm -rf /tmp/openjpeg-src
+          compgen -G "lib/macos_arm64/openjpeg/lib/libopenjp2*" > /dev/null
 
       - name: Fetch libktx when the library cache does not have it
         if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
@@ -1123,6 +1204,7 @@ jobs:
           fi
           test -x "$PWD/install_agent/blinder"
           test -d "$PWD/install_agent/lib"
+          python3 tests/blinder/ffmpeg_encode_test.py --linkage-only "$PWD/install_agent"
 
       - name: Save ccache
         if: ${{ !cancelled() && steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-ccache.outputs.cache-hit != 'true' && steps.cold.outputs.enabled != 'true' }}
@@ -1413,6 +1495,8 @@ jobs:
             --report-json "$PWD/dist/size-report.json"
           rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
           tar -xzf "$PWD/dist/blinder-1.1.0-macos-arm64.tar.gz" -C /tmp/verify-reloc
+          "${{ steps.py.outputs.bin }}" tests/blinder/ffmpeg_encode_test.py --linkage-only \
+            /tmp/verify-reloc/blinder-1.1.0-macos-arm64
           if find /tmp/verify-reloc -name 'libOpenImageDenoise_device_cuda*' -o -name 'libOpenImageDenoise_device_hip*' -o -name 'libOpenImageDenoise_device_sycl*' | grep -q .; then
             echo "OIDN GPU device plugins were packaged" >&2
             exit 1

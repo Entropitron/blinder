@@ -21,6 +21,9 @@
 #   - KTX2 / BasisU for glTF (KHR_texture_basisu). USD does not write KTX2.
 #   - Still-image compositor (FFTW3 glare and convolve). Video, tracking,
 #     and sequencer nodes stay out.
+#   - Movie output through Blender's precompiled static FFmpeg (GPL-3.0-or-later,
+#     libx264, no nonfree). MP4/MOV defaults are +faststart and BT.709.
+#     Audaspace and the video sequence editor stay off.
 #   - Bullet rigid bodies. The base preset leaves WITH_BULLET off.
 #   - Manifold booleans (Apache-2.0). The base preset leaves WITH_MANIFOLD off.
 #     Exact GMP and Float stay available. The result is still a mesh.
@@ -33,6 +36,12 @@ include("${CMAKE_CURRENT_LIST_DIR}/blinder_agent.cmake")
 # Headless asset builds do not use the video sequence editor. Repeated here so
 # the full preset keeps it off even if the base preset changes.
 set(WITH_SEQUENCER            OFF CACHE BOOL "" FORCE)
+# Movie output without Audaspace. The slim preset leaves WITH_CODEC_FFMPEG off.
+# This links Blender's precompiled static FFmpeg (GPL-3.0-or-later, libx264,
+# no libfdk_aac, no nonfree) from lib/<platform>/ffmpeg.
+set(WITH_CODEC_FFMPEG         ON  CACHE BOOL "" FORCE)
+set(WITH_AUDASPACE            OFF CACHE BOOL "" FORCE)
+set(BLINDER_REQUIRE_FFMPEG    ON  CACHE BOOL "" FORCE)
 # Repeated so the full preset keeps the editors off even if the base preset changes.
 set(WITH_SCULPT_PAINT         OFF CACHE BOOL "" FORCE)
 set(WITH_GREASE_PENCIL_EDITOR OFF CACHE BOOL "" FORCE)

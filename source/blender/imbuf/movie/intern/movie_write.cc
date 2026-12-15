@@ -916,12 +916,20 @@ static void set_colorspace_options(AVCodecContext *c, const ColorSpace *colorspa
     c->colorspace = (is_rgb_format) ? AVCOL_SPC_RGB : AVColorSpace(cicp[2]);
     /* CICP 1 means full range, FFmpeg enum is the other way around. */
     c->color_range = (is_rgb_format || cicp[3] == 1) ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG;
+    /* The default sRGB display is Rec.709 primaries with an sRGB transfer.
+     * Tag that default as BT.709. A scene that picked another display
+     * (Display P3, Rec.2020, PQ, HLG) keeps the CICP values above. */
+    if (!is_rgb_format && c->color_primaries == AVCOL_PRI_BT709 &&
+        c->color_trc == AVCOL_TRC_IEC61966_2_1 && c->colorspace == AVCOL_SPC_BT709)
+    {
+      c->color_trc = AVCOL_TRC_BT709;
+    }
   }
   else if (!is_rgb_format) {
-    /* Most colorspaces will have valid CICP values from the above but if not
-     * set to unspecified (which most players treat as sRGB) */
-    c->color_primaries = AVCOL_PRI_UNSPECIFIED;
-    c->color_trc = AVCOL_TRC_UNSPECIFIED;
+    /* No display colorspace resolved to CICP. Agent encodes default to BT.709
+     * primaries, transfer, and matrix. */
+    c->color_primaries = AVCOL_PRI_BT709;
+    c->color_trc = AVCOL_TRC_BT709;
     c->colorspace = AVCOL_SPC_BT709;
     /* TODO(sergey): Consider making the range an option to cover more use-cases. */
     c->color_range = AVCOL_RANGE_MPEG;
@@ -1309,6 +1317,8 @@ static bool start_ffmpeg_impl(MovieWriter *context,
   char filepath[FILE_MAX], error[1024];
   const char **exts;
   int ret = 0;
+  /* Declared before any `goto fail` so those jumps do not cross its initialization. */
+  AVDictionary *mux_opts = nullptr;
 
   context->ffmpeg_type = rd->ffcodecdata.type;
   context->ffmpeg_codec = mov_av_codec_id_get(rd->ffcodecdata.codec_id_get());
@@ -1511,7 +1521,14 @@ static bool start_ffmpeg_impl(MovieWriter *context,
         &of->metadata, context->stamp_data, ffmpeg_add_metadata_callback, false);
   }
 
-  ret = avformat_write_header(of, nullptr);
+  /* MP4 and QuickTime: move the moov atom ahead of mdat so players can start
+   * without reading the whole file. The '+' keeps any other movflags. */
+  if (ELEM(context->ffmpeg_type, FFMPEG_MPEG4, FFMPEG_MOV, FFMPEG_AV1)) {
+    av_dict_set(&mux_opts, "movflags", "+faststart", 0);
+  }
+
+  ret = avformat_write_header(of, &mux_opts);
+  av_dict_free(&mux_opts);
   if (ret < 0) {
     BLK_report(reports,
                RPT_ERROR,

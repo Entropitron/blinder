@@ -7081,7 +7081,7 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
   BLR_def_property_enum_bitflag_sdna(prop, nullptr, "type");
   BLR_def_property_clear_flag(prop, PROP_ANIMATABLE);
   BLR_def_property_enum_items(prop, ffmpeg_format_items);
-  BLR_def_property_enum_default(prop, FFMPEG_MKV);
+  BLR_def_property_enum_default(prop, FFMPEG_MPEG4);
   BLR_def_property_ui_text(prop, "Container", "Output file container");
 
   prop = BLR_def_property(srna, "codec", PROP_ENUM, PROP_NONE);
