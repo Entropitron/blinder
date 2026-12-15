@@ -113,7 +113,7 @@ def test_correctness(blinder_bin: str) -> None:
                 "name": "HairDrop",
                 "spec": {
                     "nodes": [
-                        {"id": "hair", "type": "GeometryNodeDeformCurvesOnSurface"},
+                        {"id": "sim", "type": "GeometryNodeSimulationInput"},
                         {"id": "out", "type": "NodeGroupOutput"},
                     ],
                     "links": [],
@@ -121,7 +121,7 @@ def test_correctness(blinder_bin: str) -> None:
             },
             expect_error=True,
         )
-        assert "hair" in refused["error"], refused
+        assert "GeometryNodeSimulationInput" in refused["error"], refused
 
         made = client.tool(
             "blinder_run_python",

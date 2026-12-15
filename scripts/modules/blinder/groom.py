@@ -6,8 +6,7 @@
 
 USD already writes ``OB_CURVES`` as ``UsdGeomBasisCurves``. glTF has no curve
 primitive, so the card mesh is the exchange surface and the export report says
-the groom curves were omitted. Hair geometry nodes stay rejected: cards are
-built from the curve points here.
+the groom curves were omitted. Cards are built from the curve points here.
 """
 
 from __future__ import annotations
