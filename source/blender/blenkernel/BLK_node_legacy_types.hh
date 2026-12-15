@@ -469,6 +469,12 @@
 // #define GEO_NODE_OFFSET_SDF_VOLUME 1198
 #define GEO_NODE_INDEX_OF_NEAREST 1199
 /* Function nodes use the range starting at 1200. */
+/* Blinder hair grooming. 1600+ is unused by upstream geometry and function nodes. */
+#define GEO_NODE_BLINDER_HAIR_GENERATE 1600
+#define GEO_NODE_BLINDER_HAIR_SHAPE 1601
+#define GEO_NODE_BLINDER_HAIR_CLUMP 1602
+#define GEO_NODE_BLINDER_HAIR_FRIZZ_CURL 1603
+#define GEO_NODE_BLINDER_HAIR_PART 1604
 #define GEO_NODE_SIMULATION_INPUT 2100
 #define GEO_NODE_SIMULATION_OUTPUT 2101
 // #define GEO_NODE_INPUT_SIGNED_DISTANCE 2102

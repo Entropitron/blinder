@@ -11097,6 +11097,11 @@ static void rna_def_nodes(BlenderRNA *brna)
   define("GeometryNode", "GeometryNodeAttributeDomainSize");
   define("GeometryNode", "GeometryNodeAttributeStatistic");
   define("GeometryNode", "GeometryNodeBake", rna_def_geo_bake);
+  define("GeometryNode", "GeometryNodeBlinderHairClump");
+  define("GeometryNode", "GeometryNodeBlinderHairFrizzCurl");
+  define("GeometryNode", "GeometryNodeBlinderHairGenerate");
+  define("GeometryNode", "GeometryNodeBlinderHairPart");
+  define("GeometryNode", "GeometryNodeBlinderHairShape");
   define("GeometryNode", "GeometryNodeBlurAttribute");
   define("GeometryNode", "GeometryNodeBoneInfo");
   define("GeometryNode", "GeometryNodeBoundBox");
