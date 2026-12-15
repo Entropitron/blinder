@@ -362,8 +362,23 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         assert flag_values(argv, "--model") == [MODEL]
         assert flag_values(argv, "--vecshape-model") == [VECSHAPE]
         assert flag_values(argv, "--seed") == ["2026"]
+        assert result["metadata"]["seed"] == 2026
+        assert result["metadata"]["coarse_seed"] == 2026
         assert "--no-enhance" not in argv
         assert Path(flag_values(argv, "--output")[0]).name == "output.obj"
+
+        seeded = tmp / "seed-job"
+        seeded.mkdir()
+        write_request(seeded, parameters={"seed": 7, "coarse_seed": 11, "output_format": "obj"}, inputs=[image])
+        seeded_run = run_adapter(["--config", str(config_path)], cwd=seeded, env=env)
+        assert seeded_run.returncode == 0, seeded_run.stderr
+        seeded_result = json.loads((seeded / "result.json").read_text(encoding="utf-8"))
+        seeded_argv = json.loads((seeded / "received_argv.json").read_text(encoding="utf-8"))["argv"]
+        assert seeded_result["metadata"]["seed"] == 7
+        assert seeded_result["metadata"]["coarse_seed"] == 11
+        assert flag_values(seeded_argv, "--seed") == ["7"]
+        assert "--coarse-seed" not in seeded_argv
+        print(f"seed {seeded_result['metadata']['seed']} coarse_seed {seeded_result['metadata']['coarse_seed']}")
 
         published = tmp / "published.obj"
         publish_job = tmp / "publish-job"
@@ -1060,6 +1075,65 @@ def test_stage_timing_and_vram() -> None:
         )
 
 
+def test_coarse_seed() -> None:
+    """coarse_seed reaches VecShape. An omitted coarse seed, and a leaked env var, keep --seed."""
+    adapter = _load_adapter()
+    with tempfile.TemporaryDirectory() as tmp_name:
+        root = Path(tmp_name)
+        package = root / "direct3d"
+        utils = package / "utils"
+        utils.mkdir(parents=True)
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (utils / "__init__.py").write_text("", encoding="utf-8")
+        (package / "pipeline.py").write_text(
+            "def export_mesh(vertices, faces, target_faces):\n    return faces\n",
+            encoding="utf-8",
+        )
+        (utils / "inputs.py").write_text(
+            "def generate_coarse_mesh(vecshape, image, seed):\n    return seed\n",
+            encoding="utf-8",
+        )
+        infer = root / "infer.py"
+        infer.write_text(
+            "import json\n"
+            "import sys\n"
+            "from pathlib import Path\n"
+            "from direct3d.utils.inputs import generate_coarse_mesh\n"
+            "seed = int(sys.argv[sys.argv.index('--seed') + 1])\n"
+            "received = generate_coarse_mesh(None, 'a.png', seed)\n"
+            "Path('seeds.json').write_text(json.dumps({'argv_seed': seed, 'coarse_seed': received}))\n"
+            "print('output.glb (1 triangles)', flush=True)\n",
+            encoding="utf-8",
+        )
+        job = root / "job"
+        job.mkdir()
+        previous = Path.cwd()
+        previous_path = os.environ.get("PYTHONPATH")
+        os.environ["PYTHONPATH"] = str(root)
+        os.environ["BLINDER_DIRECT3D_COARSE_SEED"] = "999"
+        os.chdir(job)
+        try:
+            adapter._run_infer(Path(sys.executable), infer, ["--seed", "7"], (512,))
+            leaked = json.loads((job / "seeds.json").read_text(encoding="utf-8"))
+            (job / "seeds.json").unlink()
+            adapter._run_infer(Path(sys.executable), infer, ["--seed", "7"], (512,), coarse_seed=11)
+            split = json.loads((job / "seeds.json").read_text(encoding="utf-8"))
+        finally:
+            os.chdir(previous)
+            if previous_path is None:
+                os.environ.pop("PYTHONPATH", None)
+            else:
+                os.environ["PYTHONPATH"] = previous_path
+            os.environ.pop("BLINDER_DIRECT3D_COARSE_SEED", None)
+        assert leaked == {"argv_seed": 7, "coarse_seed": 7}, leaked
+        assert split == {"argv_seed": 7, "coarse_seed": 11}, split
+        print(
+            f"coarse seed omitted {leaked['coarse_seed']}"
+            f" separate {split['coarse_seed']}"
+            f" direct3d {split['argv_seed']}"
+        )
+
+
 def test_paced_progress(repo: Path, image: Path) -> None:
     """Poll progress.json while a stub emits tqdm carriage-return bars."""
     env = dropped_env()
@@ -1134,6 +1208,7 @@ def main() -> None:
     args = parser.parse_args()
     test_progress_events()
     test_marching_cubes_hook()
+    test_coarse_seed()
     test_stage_timing_and_vram()
     if args.progress_only and not args.blinder_bin:
         with tempfile.TemporaryDirectory(prefix="blinder_direct3d_repo_") as tmp_name:
