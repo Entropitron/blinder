@@ -78,6 +78,31 @@ _SAMPLE_FRAME = {**_NUMBER, "minimum": -1048574, "maximum": 1048574}
 _FRAMES = {"type": "array", "minItems": 1, "maxItems": 512, "items": _SAMPLE_FRAME}
 
 
+_OBSTRUCTION_VIEW = {
+    "anyOf": [
+        _STRING,
+        {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "name": _STRING,
+                "view": _STRING,
+                "azimuth_deg": _NUMBER,
+                "elevation_deg": _NUMBER,
+                "distance": {"type": "number", "exclusiveMinimum": 0},
+                "look_at": _vector(3),
+                "location": _vector(3),
+                "rotation_euler": _vector(3),
+                "camera": _STRING,
+                "lens": {"type": "number", "exclusiveMinimum": 0},
+            },
+        },
+    ],
+}
+_RENDER_MODE = {
+    "type": "string",
+    "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
+}
 _SCAN_VIEW = {
     "type": "object", "additionalProperties": False, "required": ["image", "direction"],
     "properties": {"image": _STRING, "direction": _vector(3),
@@ -1506,6 +1531,61 @@ TOOLS = {
         },
         ("output_dir",),
         read_only=True,
+    ),
+    "blinder_check_frame_obstruction": Operation(
+        "render.check_frame_obstruction",
+        "Geometric pre-delivery check. Cast a grid of rays from each camera through the target's "
+        "projected bounds and test the target's 8 world AABB corners against the frustum. Reports "
+        "obstructed_fraction, blocking_objects, clipped_corners, and out_of_frame_corners per view. "
+        "ok is true when the fraction is within max_obstructed_fraction (default 0.05) and every corner "
+        "is inside the frustum. Defaults to front, side, and three-quarter. No Cycles render.",
+        {
+            "targets": _NAMES,
+            "views": {"type": "array", "items": _OBSTRUCTION_VIEW, "minItems": 1},
+            "camera": _STRING,
+            "look_at": _vector(3),
+            "distance": {"type": "number", "exclusiveMinimum": 0},
+            "grid": {"type": "integer", "minimum": 1, "maximum": 64, "default": 8},
+            "max_obstructed_fraction": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.05},
+            "resolution": {"type": "array", "items": {"type": "integer", "minimum": 4, "maximum": 4096},
+                           "minItems": 2, "maxItems": 2},
+            "lens": {"type": "number", "exclusiveMinimum": 0, "default": 50},
+            "margin": {"type": "number", "exclusiveMinimum": 0, "default": 1.18},
+            "evaluated": {"type": "boolean", "default": True},
+        },
+        (),
+        read_only=True,
+    ),
+    "blinder_render_preview_arc": Operation(
+        "render.render_preview_arc",
+        "Orbit a temporary camera through an azimuth arc and write PNG frames plus an optional contact sheet. "
+        "Does not move scene objects or keyframes. isolate=true hides renderable non-targets for the arc "
+        "and restores every hide_render value afterward, including when a frame fails. "
+        "start_deg and end_deg are inclusive. steps is the frame count.",
+        {
+            "output_dir": _STRING,
+            "targets": _NAMES,
+            "start_deg": {"type": "number", "default": 0},
+            "end_deg": {"type": "number", "default": 90},
+            "steps": {"type": "integer", "minimum": 1, "maximum": 256, "default": 8},
+            "elevation_deg": {"type": "number", "default": 15},
+            "distance": {"type": "number", "exclusiveMinimum": 0},
+            "look_at": _vector(3),
+            "resolution": {"type": "array", "items": {"type": "integer", "minimum": 4, "maximum": 4096},
+                           "minItems": 2, "maxItems": 2},
+            "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 4},
+            "lens": {"type": "number", "exclusiveMinimum": 0, "default": 50},
+            "margin": {"type": "number", "exclusiveMinimum": 0, "default": 1.1},
+            "isolate": {"type": "boolean", "default": False},
+            "contact_sheet": {"type": "boolean", "default": True},
+            "prefix": _STRING,
+            "mode": _RENDER_MODE,
+            "transparent": _BOOL,
+            "auto_light": {"type": "boolean", "default": True},
+            "device": _STRING,
+            "use_denoising": _BOOL,
+        },
+        ("output_dir",),
     ),
 }
 

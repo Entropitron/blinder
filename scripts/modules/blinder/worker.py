@@ -1264,6 +1264,9 @@ class BlinderWorker:
             "look_at",
             "distance",
             "camera",
+            "check_frame_obstruction",
+            "max_obstructed_fraction",
+            "obstruction_grid",
         }
         unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
         if unknown:
@@ -1501,12 +1504,20 @@ class BlinderWorker:
             "socket_pairs",
             "respect_socket_metadata",
             "include_socketed",
+            "include_contact_report",
         }
         unknown = set(params.keys()) - allowed - {"timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial.intersections params: {sorted(unknown)}")
         kwargs = {k: params[k] for k in params if k in allowed}
-        for bkey in ("evaluated", "ignore_parent_child", "include_touching", "respect_socket_metadata", "include_socketed"):
+        for bkey in (
+            "evaluated",
+            "ignore_parent_child",
+            "include_touching",
+            "respect_socket_metadata",
+            "include_socketed",
+            "include_contact_report",
+        ):
             if bkey in kwargs and not isinstance(kwargs[bkey], bool):
                 raise RpcError(ERR_INVALID_PARAMS, f"{bkey!r} must be a boolean")
         timeout_s = self._effective_timeout(params)
@@ -1752,6 +1763,9 @@ class BlinderWorker:
             "per_material_texel_density",
             "stacked_materials",
             "tiled_uv_layers",
+            "check_frame_obstruction",
+            "max_obstructed_fraction",
+            "obstruction_grid",
         }
         unknown = set(params.keys()) - allowed - {"timeout_s"}
         if unknown:
@@ -1764,6 +1778,7 @@ class BlinderWorker:
             "allow_exact_uv_stacks",
             "cross_material_uv_overlaps",
             "per_material_texel_density",
+            "check_frame_obstruction",
         ):
             if bool_key in kwargs and not isinstance(kwargs[bool_key], bool):
                 raise RpcError(ERR_INVALID_PARAMS, f"{bool_key!r} must be a boolean")

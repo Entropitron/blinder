@@ -211,9 +211,11 @@ from .qa import AssetValidationError, QA_PRESETS, validate_asset
 from .render import (
     NAMED_VIEWS,
     RENDER_MODES,
+    check_frame_obstruction,
     configure_render,
     probe_render_devices,
     render_multiview,
+    render_preview_arc,
     render_view,
 )
 from .report import generate_qa_report
@@ -302,6 +304,7 @@ __all__ = [
     "bounds",
     "build_geometry_nodes",
     "build_shader_graph",
+    "check_frame_obstruction",
     "check_grounding",
     "check_intersections",
     "cleanup_mesh",
@@ -390,6 +393,7 @@ __all__ = [
     "raycast",
     "recalc_normals",
     "render_multiview",
+    "render_preview_arc",
     "render_turntable",
     "remesh_quadriflow",
     "groom_on_surface",

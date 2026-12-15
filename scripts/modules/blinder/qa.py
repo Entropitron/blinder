@@ -459,6 +459,9 @@ def validate_asset(
     per_material_texel_density: bool = True,
     stacked_materials: list[Any] | None = None,
     tiled_uv_layers: list[Any] | None = None,
+    check_frame_obstruction: bool = False,
+    max_obstructed_fraction: float = 0.05,
+    obstruction_grid: int = 8,
 ) -> dict[str, Any]:
     """Run deterministic pre-export QA validation on target objects (or the entire scene).
 
@@ -515,6 +518,7 @@ def validate_asset(
         resolved_limits["max_dimension"] = float(max_dimension)
         resolved_rules["max_dimension"] = "error"
 
+    check_frame_obstruction = _require_bool(check_frame_obstruction, "check_frame_obstruction")
     allow_exact_uv_stacks = _require_bool(allow_exact_uv_stacks, "allow_exact_uv_stacks")
     cross_material_uv_overlaps = _require_bool(cross_material_uv_overlaps, "cross_material_uv_overlaps")
     per_material_texel_density = _require_bool(per_material_texel_density, "per_material_texel_density")
@@ -1068,6 +1072,14 @@ def validate_asset(
     }
     if include_mesh_reports:
         report["meshes"] = mesh_reports
+    if check_frame_obstruction:
+        from .render import check_frame_obstruction as _check_frame_obstruction
+
+        report["frame_obstruction"] = _check_frame_obstruction(
+            targets,
+            grid=obstruction_grid,
+            max_obstructed_fraction=max_obstructed_fraction,
+        )
     return report
 
 

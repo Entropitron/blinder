@@ -220,6 +220,92 @@ def _parse_socket_pairs(
     return declared
 
 
+def _build_contact_report(
+    declared_sockets: dict[tuple[str, str], tuple[str, str]],
+    intersections: Sequence[dict[str, Any]],
+    socketed: Sequence[dict[str, Any]],
+    detached_sockets: Sequence[dict[str, Any]],
+) -> dict[str, Any]:
+    """Separate host-insert seating from insert-insert crossings and other intersections.
+
+    Declared socket pairs stay out of ``intersections``. Two declared inserts that
+    penetrate each other stay in ``intersections`` and are also listed here, with
+    the host each insert belongs to.
+    """
+    insert_hosts: dict[str, list[str]] = {}
+    for host, insert in declared_sockets.values():
+        hosts = insert_hosts.setdefault(insert, [])
+        if host not in hosts:
+            hosts.append(host)
+
+    seating: list[dict[str, Any]] = []
+    for rec in socketed:
+        key = _canonical_pair(rec["object_a"], rec["object_b"])
+        host, insert = declared_sockets[key]
+        kind = rec.get("contact_kind") or "intersecting"
+        status = "touching" if kind == "touching" else "seated"
+        seating.append(
+            {
+                "host": host,
+                "insert": insert,
+                "status": status,
+                "overlap_depth": rec["min_overlap_depth"],
+                "overlapping_triangle_pairs": rec["overlapping_triangle_pairs"],
+                "contact_center": list(rec["contact_center"]),
+                "min_distance": 0.0,
+                "contact_kind": kind,
+            }
+        )
+    for rec in detached_sockets:
+        seating.append(
+            {
+                "host": rec["object_a"],
+                "insert": rec["object_b"],
+                "status": "detached",
+                "overlap_depth": 0.0,
+                "overlapping_triangle_pairs": 0,
+                "contact_center": None,
+                "min_distance": rec["min_distance"],
+                "contact_kind": None,
+            }
+        )
+    seating.sort(key=lambda item: (item["host"], item["insert"], item["status"]))
+
+    insert_names = set(insert_hosts)
+    crossings: list[dict[str, Any]] = []
+    unclassified: list[dict[str, Any]] = []
+    for rec in intersections:
+        name_a = rec["object_a"]
+        name_b = rec["object_b"]
+        if name_a in insert_names and name_b in insert_names:
+            hosts_a = list(insert_hosts[name_a])
+            hosts_b = list(insert_hosts[name_b])
+            shared = [host for host in hosts_a if host in set(hosts_b)]
+            enriched = dict(rec)
+            enriched["hosts"] = {name_a: hosts_a, name_b: hosts_b}
+            enriched["shared_hosts"] = shared
+            enriched["shared_host"] = shared[0] if len(shared) == 1 else None
+            crossings.append(enriched)
+        else:
+            unclassified.append(dict(rec))
+    crossings.sort(key=lambda item: (item["object_a"], item["object_b"]))
+    unclassified.sort(key=lambda item: (item["object_a"], item["object_b"]))
+
+    return {
+        "host_insert_seating": seating,
+        "insert_crossings": crossings,
+        "unclassified_intersections": unclassified,
+        "summary": {
+            "host_insert_seating": len(seating),
+            "seated": sum(1 for item in seating if item["status"] == "seated"),
+            "touching": sum(1 for item in seating if item["status"] == "touching"),
+            "detached": sum(1 for item in seating if item["status"] == "detached"),
+            "insert_crossings": len(crossings),
+            "unclassified_intersections": len(unclassified),
+        },
+    }
+
+
 def check_intersections(
     targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
     *,
@@ -230,14 +316,25 @@ def check_intersections(
     socket_pairs: Sequence[Sequence[str]] | None = None,
     respect_socket_metadata: bool = True,
     include_socketed: bool = False,
+    include_contact_report: bool = False,
 ) -> dict[str, Any]:
-    """Detect exact BVH mesh-vs-mesh intersections (distinguishing flush contact from penetration)."""
+    """Detect exact BVH mesh-vs-mesh intersections (distinguishing flush contact from penetration).
+
+    Declared host/insert sockets (``socket_pairs`` or a ``blinder_socket_parent``
+    property) are reported as seating, not as intersections. When any socket is
+    declared, or when ``include_contact_report`` is true, the result also
+    includes ``contact_report`` with ``host_insert_seating``, ``insert_crossings``,
+    and ``unclassified_intersections``. Insert-insert penetrations stay in
+    ``intersections`` and are repeated under ``contact_report["insert_crossings"]``.
+    """
     if not isinstance(touch_epsilon, (int, float)) or isinstance(touch_epsilon, bool) or touch_epsilon < 0:
         raise ValueError("'touch_epsilon' must be a non-negative number")
     if not isinstance(respect_socket_metadata, bool):
         raise ValueError("'respect_socket_metadata' must be a boolean")
     if not isinstance(include_socketed, bool):
         raise ValueError("'include_socketed' must be a boolean")
+    if not isinstance(include_contact_report, bool):
+        raise ValueError("'include_contact_report' must be a boolean")
     eps = float(touch_epsilon)
     declared_sockets = _parse_socket_pairs(socket_pairs)
 
@@ -357,6 +454,13 @@ def check_intersections(
         result["detached_socket_count"] = len(detached_sockets)
         result["socketed"] = socketed
         result["detached_sockets"] = detached_sockets
+    if include_contact_report or include_socketed or socket_pairs is not None or declared_sockets:
+        result["contact_report"] = _build_contact_report(
+            declared_sockets,
+            intersections,
+            socketed,
+            detached_sockets,
+        )
     return result
 
 

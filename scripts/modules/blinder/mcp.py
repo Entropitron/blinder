@@ -72,6 +72,10 @@ SERVER_INSTRUCTIONS = (
     "`blinder_bake_material` so glTF, USD, Unity, and Unreal match the Cycles look. "
     "Eliminate floating or clipping parts using `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) "
     "and verify zero collisions/floating via `blinder_spatial_check` and `blinder_spatial_raycast`. "
+    "Declared sockets return `contact_report`, which separates host-insert seating from insert-insert crossings. "
+    "Before a delivery render, call `blinder_check_frame_obstruction` (or pass `check_frame_obstruction` to "
+    "`blinder_render_multiview` / `blinder_qa_validate`) to catch foreground blockers and out-of-frame corners without Cycles. "
+    "Orbit a subject in place with `blinder_render_preview_arc` (`isolate: true` hides every other renderable object, then restores `hide_render`). "
     "Light a subject with `blinder_setup_lighting` (studio three-point, product softbox, Blender 5.3 Nishita sky, "
     "dramatic rim, gallery spot, or an HDRI) and read presets from `blinder://lighting/presets`. "
     "Visually verify assets with `blinder_render_view` / `blinder_render_multiview` (returns base64 PNGs directly; "
@@ -329,6 +333,13 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "Diagnostic render mode: 'beauty', 'clay', 'face_orientation', 'uv_checker', 'wireframe', or 'object_id'.",
             },
             "inline_image": {"type": "boolean", "default": True, "description": "Include contact sheet (or first view) PNG directly in MCP tool content."},
+            "check_frame_obstruction": {
+                "type": "boolean",
+                "default": False,
+                "description": "Before rendering, raycast each view for foreground blockers and out-of-frame corners. Attaches frame_obstruction. Does not skip the render.",
+            },
+            "max_obstructed_fraction": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.05},
+            "obstruction_grid": {"type": "integer", "minimum": 1, "maximum": 64, "default": 8},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         read_only=True,
@@ -470,6 +481,13 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "items": {"anyOf": [{"type": "integer"}, {"type": "string"}]},
                 "description": "UV layer names or indices that may tile outside [0, 1].",
             },
+            "check_frame_obstruction": {
+                "type": "boolean",
+                "default": False,
+                "description": "Also run blinder_check_frame_obstruction on the targets and attach frame_obstruction. Does not change passed.",
+            },
+            "max_obstructed_fraction": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.05},
+            "obstruction_grid": {"type": "integer", "minimum": 1, "maximum": 64, "default": 8},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         read_only=True,
@@ -544,7 +562,10 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_spatial_check",
-        "Check 3D spatial integrity across meshes: exact BVH mesh-vs-mesh intersections/clipping and grounding/support status (grounded, supported, floating, sinking).",
+        "Check 3D spatial integrity across meshes: exact BVH mesh-vs-mesh intersections/clipping and grounding/support status (grounded, supported, floating, sinking). "
+        "Declared host/insert sockets are seating, not intersections. When any socket is declared, intersections.contact_report separates "
+        "host_insert_seating (seated, touching, detached), insert_crossings (two inserts penetrating; still listed in intersections), "
+        "and unclassified_intersections.",
         {
             "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional mesh names. Defaults to all scene meshes."},
             "check_intersections": {"type": "boolean", "default": True},
@@ -561,6 +582,11 @@ MCP_TOOLS: list[dict[str, Any]] = [
             },
             "respect_socket_metadata": {"type": "boolean", "default": True},
             "include_socketed": {"type": "boolean", "default": False},
+            "include_contact_report": {
+                "type": "boolean",
+                "default": False,
+                "description": "Always attach contact_report. Socket declarations attach it even when this is false.",
+            },
             "evaluated": {"type": "boolean", "default": True},
             "timeout_s": {"type": "number", "minimum": 0},
         },
@@ -2214,6 +2240,7 @@ class BlinderMcpServer:
                             "socket_pairs",
                             "respect_socket_metadata",
                             "include_socketed",
+                            "include_contact_report",
                             "timeout_s",
                         )
                         if k in args
