@@ -3145,12 +3145,14 @@ class BlinderWorker:
             raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty curves object name")
         if not isinstance(atlas_path, str) or not atlas_path.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'atlas_path' must be a non-empty file path")
-        unknown = set(params.keys()) - {"name", "width", "atlas_path", "card_name", "timeout_s"}
+        unknown = set(params.keys()) - {"name", "width", "atlas_path", "card_name", "lod_levels", "timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown groom.cards params: {sorted(unknown)}")
         kwargs: dict[str, Any] = {"atlas_path": atlas_path}
         if "width" in params:
             kwargs["width"] = params["width"]
+        if "lod_levels" in params:
+            kwargs["lod_levels"] = params["lod_levels"]
         if "card_name" in params:
             card_name = params["card_name"]
             if not isinstance(card_name, str) or not card_name.strip():
@@ -3169,6 +3171,42 @@ class BlinderWorker:
             raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"groom.cards failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_groom_shells(self, params: dict[str, Any]) -> dict[str, Any]:
+        from .groom import fur_shells
+
+        name = params.get("name")
+        atlas_path = params.get("atlas_path")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh or curves object name")
+        if not isinstance(atlas_path, str) or not atlas_path.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'atlas_path' must be a non-empty file path")
+        unknown = set(params.keys()) - {"name", "layers", "thickness", "atlas_path", "shell_name", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown groom.shells params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {"atlas_path": atlas_path}
+        if "layers" in params:
+            kwargs["layers"] = params["layers"]
+        if "thickness" in params:
+            kwargs["thickness"] = params["thickness"]
+        if "shell_name" in params:
+            shell_name = params["shell_name"]
+            if not isinstance(shell_name, str) or not shell_name.strip():
+                raise RpcError(ERR_INVALID_PARAMS, "'shell_name' must be a non-empty string")
+            kwargs["shell_name"] = shell_name
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = fur_shells(name, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"groom.shells failed: {exc}", {"reports": self._drain_reports()}) from exc
 
     def _handle_collision_proxy(self, params: dict[str, Any]) -> dict[str, Any]:
         from .collision import make_collision_proxies
@@ -3581,6 +3619,7 @@ class BlinderWorker:
             "groom.update": self._handle_groom_update,
             "groom.guides": self._handle_groom_guides,
             "groom.cards": self._handle_groom_cards,
+            "groom.shells": self._handle_groom_shells,
             "shape.key": self._handle_shape_key,
             "bake.geometry": self._handle_bake_geometry,
             "texture.make": self._handle_texture_make,

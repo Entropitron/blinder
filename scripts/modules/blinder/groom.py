@@ -13,7 +13,8 @@ native generate node.
 
 USD already writes ``OB_CURVES`` as ``UsdGeomBasisCurves``. glTF has no curve
 primitive, so the card mesh is the exchange surface and the export report says
-the groom curves were omitted. Cards are built from the curve points here.
+the groom curves were omitted. A groom with clump ids becomes one card per
+clump. Coarser card meshes and fur shells copy the surface skin.
 """
 
 from __future__ import annotations
@@ -1085,66 +1086,164 @@ def hair_cards(
     width: float = 0.004,
     atlas_path: str,
     card_name: str | None = None,
+    lod_levels: int = 2,
 ) -> dict[str, Any]:
-    """Build one ribbon mesh per groom curve and a shared strand atlas.
+    """Build glTF hair cards, a strand atlas, and coarser LOD meshes.
 
-    The ribbons use the curve points as the centerline. glTF exports this mesh
-    and the atlas; it does not export the curves.
+    Without a clump, one ribbon is built per curve on the curves datablock.
+    When the groom's clump node is active and the evaluated curves carry
+    ``clump_id``, one card is built per clump, wide enough to cover it. The
+    atlas is one PNG grid of root-to-tip strand looks; each card samples a
+    cell. ``lod_levels`` coarser meshes (fewer cards, wider cards) are named
+    ``<cards>_LOD1`` and parented to the base mesh. Cards copy the surface
+    armature weights from each strand's ``surface_uv_coordinate``.
     """
     groom = api.get_object(name)
     if groom.type != "CURVES" or groom.data is None:
         raise ValueError(f"{name!r} is not a hair curves object")
     if isinstance(width, bool) or not isinstance(width, (int, float)) or float(width) <= 0:
         raise ValueError("'width' must be a number > 0")
-    if not isinstance(atlas_path, str) or not atlas_path.strip():
-        raise ValueError("'atlas_path' must be a non-empty file path")
+    atlas = _require_atlas_path(atlas_path)
     width_f = float(width)
-    curves_id = groom.data
-    if len(curves_id.curves) == 0:
+    lod_count = _positive_int(lod_levels, "lod_levels", minimum=0, maximum=4)
+    if card_name is not None and (not isinstance(card_name, str) or not card_name.strip()):
+        raise ValueError("'card_name' must be a non-empty string")
+    if len(groom.data.curves) == 0:
         raise ValueError(f"{groom.name!r} has no curves")
 
-    vertices: list[tuple[float, float, float]] = []
-    faces: list[tuple[int, int, int, int]] = []
-    loop_uvs: list[tuple[float, float]] = []
-    for curve in curves_id.curves:
-        pts = [Vector(point.position) for point in curve.points]
-        if len(pts) < 2:
-            continue
-        base = len(vertices)
-        steps = len(pts) - 1
-        for index, point in enumerate(pts):
-            side = _ribbon_side(pts, index)
-            half = side * (width_f * 0.5)
-            vertices.append(tuple(point - half))
-            vertices.append(tuple(point + half))
-        for step in range(steps):
-            a = base + step * 2
-            b = a + 1
-            c = base + (step + 1) * 2 + 1
-            d = base + (step + 1) * 2
-            faces.append((a, b, c, d))
-            u0 = step / steps
-            u1 = (step + 1) / steps
-            loop_uvs.extend(((u0, 0.0), (u0, 1.0), (u1, 1.0), (u1, 0.0)))
-    if not faces:
+    mode, cards = _card_strands(groom, width_f)
+    if not cards:
         raise ValueError(f"{groom.name!r} has no curves long enough for cards")
+    levels = [cards]
+    current = cards
+    for _level in range(lod_count):
+        current = _fewer_wider(current, _LOD_WIDEN)
+        if not current:
+            break
+        levels.append(current)
 
-    card = api.create_mesh(card_name or f"{groom.name}_cards", vertices, faces)
-    mesh = card.data
-    uv_layer = mesh.uv_layers.new(name="UVMap")
-    for index, uv in enumerate(loop_uvs):
-        uv_layer.data[index].uv = uv
-    atlas = _write_strand_atlas(os.path.abspath(atlas_path))
-    material = _strand_material(f"{card.name}_mat", atlas)
-    mesh.materials.append(material)
-    _link_matching_surface(card, groom)
+    atlas_file = _write_strand_atlas(atlas)
+    base_name = card_name.strip() if isinstance(card_name, str) else f"{groom.name}_cards"
+    surface = _groom_surface_object(groom)
+    armature = _armature_from_mesh(surface)
+    material = _strand_material(f"{base_name}_mat", atlas_file)
+    world = groom.matrix_world.copy()
+    parent = armature if armature is not None else groom
+
+    objects: list[blinder.types.Object] = []
+    face_counts: list[int] = []
+    for level, level_cards in enumerate(levels):
+        mesh_name = base_name if level == 0 else f"{base_name}_LOD{level}"
+        obj, face_count = _create_card_object(
+            mesh_name,
+            level_cards,
+            material,
+            surface,
+            armature,
+            world,
+            parent if level == 0 else None,
+            level,
+        )
+        objects.append(obj)
+        face_counts.append(face_count)
+    base = objects[0]
+    for lod in objects[1:]:
+        _adopt(lod, base, base.matrix_world.copy())
+        lod.hide_render = True
+
+    group_names = [group.name for group in base.vertex_groups]
+    ribbons = len(groom.data.curves) if mode == "strand" else len(cards)
     return {
         "groom": groom.name,
-        "cards": card.name,
-        "ribbons": len(curves_id.curves),
-        "faces": len(faces),
-        "atlas": atlas,
+        "cards": base.name,
+        "ribbons": ribbons,
+        "faces": face_counts[0],
+        "atlas": atlas_file,
         "width": width_f,
+        "mode": mode,
+        "clumps": len(cards) if mode == "clump" else 0,
+        "card_width": _max_width(cards),
+        "lods": [obj.name for obj in objects[1:]],
+        "lod_ribbons": [len(level) for level in levels[1:]],
+        "lod_faces": face_counts[1:],
+        "lod_widths": [_max_width(level) for level in levels[1:]],
+        "atlas_grid": [_ATLAS_COLS, _ATLAS_ROWS],
+        "skinned": bool(group_names) and armature is not None,
+        "armature": armature.name if armature is not None and group_names else None,
+        "vertex_groups": group_names,
+    }
+
+
+def fur_shells(
+    name: str,
+    *,
+    layers: int = 3,
+    thickness: float = 0.02,
+    atlas_path: str,
+    shell_name: str | None = None,
+) -> dict[str, Any]:
+    """Bake concentric fur shells offset along the surface normal.
+
+    ``name`` is a groom or the surface mesh. Each layer is a copy of the
+    surface pushed out along its normals. The shell PNG keeps a fur mask in
+    alpha. Shell vertices copy the surface armature weights so a posed
+    armature deforms the stack. This is the fallback when cards are not wanted.
+    """
+    layer_count = _positive_int(layers, "layers", minimum=2, maximum=8)
+    if isinstance(thickness, bool) or not isinstance(thickness, (int, float)) or float(thickness) <= 0:
+        raise ValueError("'thickness' must be a number > 0")
+    if shell_name is not None and (not isinstance(shell_name, str) or not shell_name.strip()):
+        raise ValueError("'shell_name' must be a non-empty string")
+    atlas = _require_atlas_path(atlas_path)
+    thickness_f = float(thickness)
+    source = api.get_object(name)
+    groom = None
+    if source.type == "CURVES":
+        groom = source
+        surface = _groom_surface_object(source)
+        if surface is None:
+            raise ValueError(f"{source.name!r} has no surface mesh for fur shells")
+    elif source.type == "MESH" and source.data is not None:
+        surface = source
+    else:
+        raise ValueError(f"{name!r} is not a mesh or hair curves object")
+    if len(surface.data.polygons) == 0:
+        raise ValueError(f"{surface.name!r} has no faces to grow fur shells on")
+
+    vertices, faces, loop_uvs, owners = _shell_geometry(surface, layer_count, thickness_f)
+    mesh_name = shell_name.strip() if isinstance(shell_name, str) else f"{surface.name}_shells"
+    shell = api.create_mesh(mesh_name, vertices, faces)
+    mesh = shell.data
+    if loop_uvs:
+        uv_layer = mesh.uv_layers.new(name="UVMap")
+        for index, uv in enumerate(loop_uvs):
+            uv_layer.data[index].uv = uv
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    atlas_file = _write_fur_mask(atlas)
+    material = _strand_material(f"{shell.name}_mat", atlas_file)
+    mesh.materials.append(material)
+    armature = _armature_from_mesh(surface)
+    group_names: list[str] = []
+    if armature is not None:
+        rows = _vertex_weight_rows(surface)
+        if rows:
+            per_vertex = [dict(rows[index]) for index in owners]
+            group_names = _assign_weight_rows(shell, per_vertex, armature)
+    world = surface.matrix_world.copy()
+    _adopt(shell, armature if armature is not None else surface, world)
+    return {
+        "surface": surface.name,
+        "groom": None if groom is None else groom.name,
+        "shells": shell.name,
+        "layers": layer_count,
+        "faces": len(faces),
+        "vertices": len(vertices),
+        "atlas": atlas_file,
+        "thickness": thickness_f,
+        "skinned": bool(group_names),
+        "armature": armature.name if armature is not None and group_names else None,
+        "vertex_groups": group_names,
     }
 
 
@@ -1232,18 +1331,88 @@ def _link_matching_surface(obj: blinder.types.Object, source: blinder.types.Obje
     obj.matrix_world = world
 
 
+_ATLAS_COLS = 4
+_ATLAS_ROWS = 2
+_ATLAS_CELL_W = 16
+_ATLAS_CELL_H = 32
+_LOD_WIDEN = 2.0
+_ATLAS_COLORS = (
+    (0.72, 0.48, 0.28),
+    (0.55, 0.32, 0.16),
+    (0.80, 0.62, 0.40),
+    (0.46, 0.26, 0.14),
+    (0.66, 0.42, 0.24),
+    (0.84, 0.66, 0.44),
+    (0.52, 0.30, 0.18),
+    (0.70, 0.50, 0.32),
+)
+
+
+def _require_atlas_path(atlas_path: str) -> str:
+    if not isinstance(atlas_path, str) or not atlas_path.strip():
+        raise ValueError("'atlas_path' must be a non-empty file path")
+    return os.path.abspath(atlas_path)
+
+
 def _write_strand_atlas(path: str) -> str:
-    parent = os.path.dirname(path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    width, height = 16, 64
+    """One PNG grid. Each cell is a strand look: color, width, root-to-tip alpha."""
+    cols, rows = _ATLAS_COLS, _ATLAS_ROWS
+    cell_w, cell_h = _ATLAS_CELL_W, _ATLAS_CELL_H
+    width, height = cols * cell_w, rows * cell_h
+    pixels = [0.0] * (width * height * 4)
+    for row in range(rows):
+        for col in range(cols):
+            color = _ATLAS_COLORS[(row * cols + col) % len(_ATLAS_COLORS)]
+            narrow = 0.62 if col % 2 else 1.0
+            for y in range(cell_h):
+                along = y / (cell_h - 1)
+                tip = 1.0 - along * 0.38
+                for x in range(cell_w):
+                    across = abs(x - (cell_w - 1) / 2.0) / (cell_w / 2.0)
+                    shade = max(0.45, 1.0 - across * 0.4)
+                    edge = max(0.0, 1.0 - across / narrow)
+                    alpha = min(1.0, tip * (0.72 + 0.28 * edge))
+                    px = col * cell_w + x
+                    py = row * cell_h + y
+                    index = (py * width + px) * 4
+                    pixels[index] = color[0] * shade
+                    pixels[index + 1] = color[1] * shade
+                    pixels[index + 2] = color[2] * shade
+                    pixels[index + 3] = alpha
+    return _save_image("HairAtlas", width, height, pixels, path)
+
+
+def _write_fur_mask(path: str) -> str:
+    """Shell texture. Alpha is a fiber mask; RGB stays in the card albedo range."""
+    width = height = 128
     pixels: list[float] = []
     for y in range(height):
         for x in range(width):
-            band = abs(x - (width - 1) / 2.0) / (width / 2.0)
-            shade = max(0.15, 1.0 - band)
-            pixels.extend((0.72 * shade, 0.48 * shade, 0.28 * shade, 1.0))
-    image = blinder.data.images.new("HairAtlas", width, height, alpha=True, float_buffer=False)
+            column = x % 5
+            on_fiber = column in (1, 2)
+            broken = _hash01(x // 2, y // 4)
+            if on_fiber and broken > 0.22:
+                noise = _hash01(x, y)
+                alpha = 0.45 + 0.55 * noise
+                shade = 0.62 + 0.38 * noise
+            else:
+                alpha = 0.04
+                shade = 0.45
+            pixels.extend((0.55 * shade, 0.34 * shade, 0.18 * shade, alpha))
+    return _save_image("FurMask", width, height, pixels, path)
+
+
+def _hash01(x: int, y: int) -> float:
+    value = (int(x) * 374761393 + int(y) * 668265263) & 0xFFFFFFFF
+    value = (value ^ (value >> 13)) * 1274126177 & 0xFFFFFFFF
+    return ((value ^ (value >> 16)) & 255) / 255.0
+
+
+def _save_image(name: str, width: int, height: int, pixels: list[float], path: str) -> str:
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    image = blinder.data.images.new(name, width, height, alpha=True, float_buffer=False)
     image.pixels.foreach_set(pixels)
     image.filepath_raw = path
     image.file_format = "PNG"
@@ -1256,6 +1425,8 @@ def _strand_material(name: str, atlas_path: str) -> blinder.types.Material:
     image.colorspace_settings.name = "sRGB"
     mat = blinder.data.materials.new(name=name)
     mat.use_nodes = True
+    if hasattr(mat, "surface_render_method"):
+        mat.surface_render_method = "BLENDED"
     tree = mat.node_tree
     if tree is None:
         raise RuntimeError(f"Material {name!r} has no node tree")
@@ -1266,5 +1437,569 @@ def _strand_material(name: str, atlas_path: str) -> blinder.types.Material:
     tex.image = image
     tex.interpolation = "Linear"
     tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    if "Alpha" in tex.outputs and "Alpha" in bsdf.inputs:
+        tree.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
     tree.links.new(bsdf.outputs["BSDF"], output.inputs["Surface"])
     return mat
+
+
+def _card_strands(groom: blinder.types.Object, width: float) -> tuple[str, list[dict[str, Any]]]:
+    if _clump_strength(groom) <= 1e-8:
+        return "strand", _datablock_cards(groom, width)
+    strands = _read_evaluated_strands(groom)
+    if not any(strand["clump_id"] is not None and strand["clump_id"] >= 0 for strand in strands):
+        return "strand", [_strand_card(strand, width, index) for index, strand in enumerate(strands)]
+    grouped: dict[int, list[dict[str, Any]]] = {}
+    order: list[int] = []
+    singles: list[dict[str, Any]] = []
+    for strand in strands:
+        clump_id = strand["clump_id"]
+        if clump_id is None or clump_id < 0:
+            singles.append(strand)
+            continue
+        if clump_id not in grouped:
+            grouped[clump_id] = []
+            order.append(clump_id)
+        grouped[clump_id].append(strand)
+    cards: list[dict[str, Any]] = []
+    cell = 0
+    for clump_id in order:
+        cards.append(_clump_card(grouped[clump_id], width, cell))
+        cell += 1
+    for strand in singles:
+        cards.append(_strand_card(strand, width, cell))
+        cell += 1
+    return "clump", [card for card in cards if len(card["points"]) >= 2]
+
+
+def _clump_strength(groom: blinder.types.Object) -> float:
+    modifier = _groom_modifier(groom)
+    if modifier is None or modifier.node_group is None:
+        return 0.0
+    node = _find_node(modifier.node_group, "clump", "GeometryNodeBlinderHairClump")
+    if node is None or "Clump Strength" not in node.inputs:
+        return 0.0
+    try:
+        return max(0.0, float(node.inputs["Clump Strength"].default_value))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _datablock_cards(groom: blinder.types.Object, width: float) -> list[dict[str, Any]]:
+    data = groom.data
+    uvs = _curve_float2_attr(data, "surface_uv_coordinate")
+    cards: list[dict[str, Any]] = []
+    cell = 0
+    for index, curve in enumerate(data.curves):
+        points = [Vector((float(point.position[0]), float(point.position[1]), float(point.position[2]))) for point in curve.points]
+        if len(points) < 2:
+            continue
+        uv = None if uvs is None else uvs[index]
+        cards.append(_strand_card({"points": points, "uv": uv}, width, cell))
+        cell += 1
+    return cards
+
+
+def _read_evaluated_strands(groom: blinder.types.Object) -> list[dict[str, Any]]:
+    api.sync()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
+    evaluated = groom.evaluated_get(depsgraph)
+    data = evaluated.data
+    if not hasattr(data, "curves") or len(data.curves) == 0:
+        raise ValueError(f"{groom.name!r} did not evaluate to hair curves")
+    clump_ids = _curve_int_attr(data, "clump_id")
+    uvs = _curve_float2_attr(data, "surface_uv_coordinate")
+    if uvs is None:
+        uvs = _curve_float2_attr(groom.data, "surface_uv_coordinate")
+    strands: list[dict[str, Any]] = []
+    for index, curve in enumerate(data.curves):
+        points = [
+            Vector((float(point.position[0]), float(point.position[1]), float(point.position[2])))
+            for point in curve.points
+        ]
+        if len(points) < 2:
+            continue
+        clump_id = None if clump_ids is None or index >= len(clump_ids) else clump_ids[index]
+        uv = None if uvs is None or index >= len(uvs) else uvs[index]
+        strands.append({"points": points, "uv": uv, "clump_id": clump_id})
+    if not strands:
+        raise ValueError(f"{groom.name!r} has no curves long enough for cards")
+    return strands
+
+
+def _curve_int_attr(data: Any, name: str) -> list[int] | None:
+    attr = data.attributes.get(name)
+    if attr is None or getattr(attr, "domain", "CURVE") != "CURVE":
+        return None
+    count = len(data.curves)
+    if count == 0:
+        return []
+    values = [0] * count
+    attr.data.foreach_get("value", values)
+    return [int(value) for value in values]
+
+
+def _curve_float2_attr(data: Any, name: str) -> list[tuple[float, float]] | None:
+    attr = data.attributes.get(name)
+    if attr is None or getattr(attr, "domain", "CURVE") != "CURVE":
+        return None
+    count = len(data.curves)
+    if count == 0:
+        return []
+    values = [0.0] * (count * 2)
+    attr.data.foreach_get("vector", values)
+    return [(float(values[index]), float(values[index + 1])) for index in range(0, len(values), 2)]
+
+
+def _strand_card(strand: dict[str, Any], width: float, cell: int) -> dict[str, Any]:
+    points = [Vector(point) for point in strand["points"]]
+    return {
+        "points": points,
+        "widths": [float(width)] * len(points),
+        "uv": strand.get("uv"),
+        "cell": cell % (_ATLAS_COLS * _ATLAS_ROWS),
+    }
+
+
+def _clump_card(members: list[dict[str, Any]], width: float, cell: int) -> dict[str, Any]:
+    count = max(len(member["points"]) for member in members)
+    resampled = [_resample_points(member["points"], count) for member in members]
+    points: list[Vector] = []
+    for index in range(count):
+        center = Vector((0.0, 0.0, 0.0))
+        for strand in resampled:
+            center += strand[index]
+        points.append(center / len(resampled))
+    widths: list[float] = []
+    for index, center in enumerate(points):
+        radius = 0.0
+        for strand in resampled:
+            radius = max(radius, (strand[index] - center).length)
+        widths.append(max(float(width), radius * 2.0))
+    uv = next((member["uv"] for member in members if member.get("uv") is not None), None)
+    return {
+        "points": points,
+        "widths": widths,
+        "uv": uv,
+        "cell": cell % (_ATLAS_COLS * _ATLAS_ROWS),
+    }
+
+
+def _fewer_wider(cards: list[dict[str, Any]], widen: float) -> list[dict[str, Any]]:
+    if not cards:
+        return []
+    if len(cards) == 1:
+        only = cards[0]
+        return [_copy_card(only, [value * widen for value in only["widths"]])]
+    order = sorted(range(len(cards)), key=lambda index: _root_key(cards[index]))
+    merged: list[dict[str, Any]] = []
+    step = 0
+    while step < len(order):
+        if step + 1 < len(order):
+            merged.append(_merge_cards(cards[order[step]], cards[order[step + 1]], widen))
+            step += 2
+        else:
+            last = cards[order[step]]
+            merged.append(_copy_card(last, [value * widen for value in last["widths"]]))
+            step += 1
+    return merged
+
+
+def _copy_card(card: dict[str, Any], widths: list[float]) -> dict[str, Any]:
+    return {
+        "points": [Vector(point) for point in card["points"]],
+        "widths": list(widths),
+        "uv": card.get("uv"),
+        "cell": card["cell"],
+    }
+
+
+def _merge_cards(left: dict[str, Any], right: dict[str, Any], widen: float) -> dict[str, Any]:
+    count = max(len(left["points"]), len(right["points"]))
+    a = _resample_points(left["points"], count)
+    b = _resample_points(right["points"], count)
+    points = [(a[index] + b[index]) * 0.5 for index in range(count)]
+    widths: list[float] = []
+    for index, center in enumerate(points):
+        cover = max((a[index] - center).length, (b[index] - center).length) * 2.0
+        src = max(
+            _sample_series(left["widths"], index, count),
+            _sample_series(right["widths"], index, count),
+        )
+        widths.append(max(src, cover) * widen)
+    return {
+        "points": points,
+        "widths": widths,
+        "uv": left.get("uv") if left.get("uv") is not None else right.get("uv"),
+        "cell": left["cell"],
+    }
+
+
+def _sample_series(values: list[float], index: int, count: int) -> float:
+    if not values:
+        return 0.0
+    if len(values) == 1 or count <= 1:
+        return float(values[0])
+    position = (index / (count - 1)) * (len(values) - 1)
+    lower = int(position)
+    upper = min(lower + 1, len(values) - 1)
+    frac = position - lower
+    return float(values[lower]) * (1.0 - frac) + float(values[upper]) * frac
+
+
+def _root_key(card: dict[str, Any]) -> tuple[float, float, float]:
+    root = card["points"][0]
+    return (float(root.x), float(root.y), float(root.z))
+
+
+def _resample_points(points: list[Vector], count: int) -> list[Vector]:
+    if len(points) == count:
+        return [Vector(point) for point in points]
+    if len(points) < 2:
+        return [Vector(points[0]) for _ in range(count)]
+    lengths = [0.0]
+    for index in range(1, len(points)):
+        lengths.append(lengths[-1] + (points[index] - points[index - 1]).length)
+    total = lengths[-1]
+    if total <= 1e-8:
+        return [Vector(points[0]) for _ in range(count)]
+    resampled: list[Vector] = []
+    for index in range(count):
+        distance = total * index / (count - 1)
+        segment = 1
+        while segment < len(lengths) - 1 and lengths[segment] < distance:
+            segment += 1
+        span = lengths[segment] - lengths[segment - 1]
+        if span <= 1e-8:
+            resampled.append(Vector(points[segment]))
+            continue
+        factor = (distance - lengths[segment - 1]) / span
+        resampled.append(points[segment - 1].lerp(points[segment], factor))
+    return resampled
+
+
+def _max_width(cards: list[dict[str, Any]]) -> float:
+    peak = 0.0
+    for card in cards:
+        if card["widths"]:
+            peak = max(peak, max(card["widths"]))
+    return peak
+
+
+def _atlas_uv(along: float, across: float, cell: int) -> tuple[float, float]:
+    col = cell % _ATLAS_COLS
+    row = (cell // _ATLAS_COLS) % _ATLAS_ROWS
+    inset_u = 0.5 / _ATLAS_CELL_W
+    inset_v = 0.5 / _ATLAS_CELL_H
+    u = (col + inset_u + across * (1.0 - 2.0 * inset_u)) / _ATLAS_COLS
+    v = (row + inset_v + along * (1.0 - 2.0 * inset_v)) / _ATLAS_ROWS
+    return (u, v)
+
+
+def _ribbon_geometry(
+    cards: list[dict[str, Any]],
+) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int, int]], list[tuple[float, float]], list[int]]:
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, int, int, int]] = []
+    loop_uvs: list[tuple[float, float]] = []
+    owners: list[int] = []
+    for card_index, card in enumerate(cards):
+        points = card["points"]
+        widths = card["widths"]
+        if len(points) < 2:
+            continue
+        base = len(vertices)
+        steps = len(points) - 1
+        for index, point in enumerate(points):
+            side = _ribbon_side(points, index)
+            half = side * (float(widths[index]) * 0.5)
+            left = point - half
+            right = point + half
+            vertices.append((float(left.x), float(left.y), float(left.z)))
+            vertices.append((float(right.x), float(right.y), float(right.z)))
+            owners.extend((card_index, card_index))
+        for step in range(steps):
+            a = base + step * 2
+            b = a + 1
+            c = base + (step + 1) * 2 + 1
+            d = base + (step + 1) * 2
+            faces.append((a, b, c, d))
+            along0 = step / steps
+            along1 = (step + 1) / steps
+            loop_uvs.extend(
+                (
+                    _atlas_uv(along0, 0.0, card["cell"]),
+                    _atlas_uv(along0, 1.0, card["cell"]),
+                    _atlas_uv(along1, 1.0, card["cell"]),
+                    _atlas_uv(along1, 0.0, card["cell"]),
+                )
+            )
+    return vertices, faces, loop_uvs, owners
+
+
+def _create_card_object(
+    name: str,
+    cards: list[dict[str, Any]],
+    material: blinder.types.Material,
+    surface: blinder.types.Object | None,
+    armature: blinder.types.Object | None,
+    world: Any,
+    parent: blinder.types.Object | None,
+    level: int,
+) -> tuple[blinder.types.Object, int]:
+    vertices, faces, loop_uvs, owners = _ribbon_geometry(cards)
+    if not faces:
+        raise ValueError(f"{name!r} has no curves long enough for cards")
+    obj = api.create_mesh(name, vertices, faces)
+    mesh = obj.data
+    uv_layer = mesh.uv_layers.new(name="UVMap")
+    if len(loop_uvs) != len(uv_layer.data):
+        raise RuntimeError(f"{name!r} UV loop count does not match the card mesh")
+    for index, uv in enumerate(loop_uvs):
+        uv_layer.data[index].uv = uv
+    mesh.materials.append(material)
+    if armature is not None and surface is not None:
+        _transfer_card_weights(obj, owners, cards, surface, armature, world)
+    if parent is not None:
+        _adopt(obj, parent, world)
+    obj["blinder_hair_lod"] = int(level)
+    return obj, len(faces)
+
+
+def _transfer_card_weights(
+    obj: blinder.types.Object,
+    owners: list[int],
+    cards: list[dict[str, Any]],
+    surface: blinder.types.Object,
+    armature: blinder.types.Object,
+    world: Any,
+) -> None:
+    rows = _vertex_weight_rows(surface)
+    if not rows:
+        return
+    attachments: list[dict[str, float]] = []
+    for card in cards:
+        root = world @ card["points"][0]
+        attachments.append(_attachment_weights(surface, rows, card.get("uv"), root))
+    per_vertex = [dict(attachments[owner]) for owner in owners]
+    _assign_weight_rows(obj, per_vertex, armature)
+
+
+def _shell_geometry(
+    surface: blinder.types.Object,
+    layers: int,
+    thickness: float,
+) -> tuple[list[tuple[float, float, float]], list[tuple[int, ...]], list[tuple[float, float]], list[int]]:
+    mesh = surface.data
+    mesh.update()
+    coords = [Vector(vert.co) for vert in mesh.vertices]
+    normals: list[Vector] = []
+    for vert in mesh.vertices:
+        normal = Vector(vert.normal)
+        if normal.length <= 1e-8:
+            normal = Vector(vert.co)
+        if normal.length <= 1e-8:
+            normal = Vector((0.0, 0.0, 1.0))
+        normals.append(normal.normalized())
+    src_uvs = _mesh_loop_uvs(mesh)
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, ...]] = []
+    loop_uvs: list[tuple[float, float]] = []
+    owners: list[int] = []
+    vert_count = len(coords)
+    for layer in range(layers):
+        distance = thickness * (layer + 1) / layers
+        offset = layer * vert_count
+        for co, normal in zip(coords, normals):
+            point = co + normal * distance
+            vertices.append((float(point.x), float(point.y), float(point.z)))
+            owners.append(len(owners) % vert_count if vert_count else 0)
+        for poly in mesh.polygons:
+            faces.append(tuple(int(index) + offset for index in poly.vertices))
+        if src_uvs:
+            shift_u = layer * 0.17
+            shift_v = layer * 0.11
+            loop_uvs.extend((uv[0] + shift_u, uv[1] + shift_v) for uv in src_uvs)
+    # owners was appended with a running length; rebuild as the source vertex index.
+    owners = [index % vert_count for index in range(len(vertices))]
+    return vertices, faces, loop_uvs, owners
+
+
+def _mesh_loop_uvs(mesh: blinder.types.Mesh) -> list[tuple[float, float]]:
+    if not mesh.uv_layers:
+        return []
+    layer = mesh.uv_layers.active or mesh.uv_layers[0]
+    uvs: list[tuple[float, float]] = []
+    for poly in mesh.polygons:
+        for loop_index in poly.loop_indices:
+            uv = layer.data[loop_index].uv
+            uvs.append((float(uv[0]), float(uv[1])))
+    return uvs
+
+
+def _groom_surface_object(groom: blinder.types.Object) -> blinder.types.Object | None:
+    surface = getattr(groom.data, "surface", None)
+    if surface is not None and getattr(surface, "type", None) == "MESH":
+        return surface
+    modifier = _groom_modifier(groom)
+    if modifier is not None and modifier.node_group is not None:
+        node = _find_node(modifier.node_group, "surface", "GeometryNodeObjectInfo")
+        if node is not None:
+            surface_name = _socket_object_name(node, "Object")
+            if surface_name:
+                obj = blinder.data.objects.get(surface_name)
+                if obj is not None and obj.type == "MESH":
+                    return obj
+    if groom.parent is not None and groom.parent.type == "MESH":
+        return groom.parent
+    return None
+
+
+def _armature_from_mesh(mesh_obj: blinder.types.Object | None) -> blinder.types.Object | None:
+    if mesh_obj is None:
+        return None
+    for modifier in mesh_obj.modifiers:
+        if modifier.type == "ARMATURE" and getattr(modifier, "object", None) is not None:
+            return modifier.object
+    return None
+
+
+def _vertex_weight_rows(mesh_obj: blinder.types.Object) -> list[dict[str, float]]:
+    if not mesh_obj.vertex_groups:
+        return []
+    names = {group.index: group.name for group in mesh_obj.vertex_groups}
+    rows: list[dict[str, float]] = []
+    for vert in mesh_obj.data.vertices:
+        row: dict[str, float] = {}
+        for item in vert.groups:
+            name = names.get(item.group)
+            if name and item.weight > 1e-8:
+                row[name] = float(item.weight)
+        rows.append(row)
+    return rows
+
+
+def _attachment_weights(
+    surface: blinder.types.Object,
+    rows: list[dict[str, float]],
+    uv: tuple[float, float] | None,
+    root_world: Vector,
+) -> dict[str, float]:
+    if uv is not None and surface.data.uv_layers:
+        found = _weights_for_uv(surface.data, uv, rows)
+        if found:
+            return found
+    return _nearest_weight(surface, rows, root_world)
+
+
+def _weights_for_uv(
+    mesh: blinder.types.Mesh,
+    uv: tuple[float, float],
+    rows: list[dict[str, float]],
+) -> dict[str, float] | None:
+    layer = mesh.uv_layers.active or mesh.uv_layers[0]
+    point = Vector((float(uv[0]), float(uv[1])))
+    best: dict[str, float] | None = None
+    best_dist: float | None = None
+    for poly in mesh.polygons:
+        loops = list(zip(poly.loop_indices, poly.vertices))
+        if len(loops) < 3:
+            continue
+        uvs = [Vector((float(layer.data[loop_index].uv[0]), float(layer.data[loop_index].uv[1]))) for loop_index, _ in loops]
+        verts = [vert_index for _, vert_index in loops]
+        for index in range(1, len(verts) - 1):
+            bary = _barycentric_uv(point, uvs[0], uvs[index], uvs[index + 1])
+            if bary is None:
+                continue
+            ids = (verts[0], verts[index], verts[index + 1])
+            if all(component >= -1e-5 for component in bary):
+                return _blend_weights(rows, ids, bary)
+            clamped = tuple(max(0.0, component) for component in bary)
+            scale = sum(clamped) or 1.0
+            clamped = tuple(component / scale for component in clamped)
+            projected = uvs[0] * clamped[0] + uvs[index] * clamped[1] + uvs[index + 1] * clamped[2]
+            dist = (projected - point).length
+            if best_dist is None or dist < best_dist:
+                best_dist = dist
+                best = _blend_weights(rows, ids, clamped)
+    return best
+
+
+def _barycentric_uv(point: Vector, a: Vector, b: Vector, c: Vector) -> tuple[float, float, float] | None:
+    v0 = b - a
+    v1 = c - a
+    v2 = point - a
+    det = v0.x * v1.y - v1.x * v0.y
+    if abs(det) < 1e-12:
+        return None
+    v = (v2.x * v1.y - v1.x * v2.y) / det
+    w = (v0.x * v2.y - v2.x * v0.y) / det
+    u = 1.0 - v - w
+    return (u, v, w)
+
+
+def _blend_weights(
+    rows: list[dict[str, float]],
+    verts: tuple[int, int, int],
+    bary: tuple[float, float, float],
+) -> dict[str, float]:
+    acc: dict[str, float] = {}
+    for vert, weight in zip(verts, bary):
+        if weight <= 0.0 or vert >= len(rows):
+            continue
+        for name, value in rows[vert].items():
+            acc[name] = acc.get(name, 0.0) + value * weight
+    total = sum(acc.values())
+    if total > 1e-8:
+        acc = {name: value / total for name, value in acc.items()}
+    return acc
+
+
+def _nearest_weight(
+    surface: blinder.types.Object,
+    rows: list[dict[str, float]],
+    root_world: Vector,
+) -> dict[str, float]:
+    if not rows:
+        return {}
+    local = surface.matrix_world.inverted() @ root_world
+    best_index = 0
+    best_dist: float | None = None
+    for vert in surface.data.vertices:
+        dist = (vert.co - local).length_squared
+        if best_dist is None or dist < best_dist:
+            best_dist = dist
+            best_index = vert.index
+    if best_index >= len(rows):
+        return {}
+    return dict(rows[best_index])
+
+
+def _assign_weight_rows(
+    obj: blinder.types.Object,
+    per_vertex: list[dict[str, float]],
+    armature: blinder.types.Object,
+) -> list[str]:
+    names = sorted({name for row in per_vertex for name in row})
+    if not names:
+        return []
+    groups = {name: obj.vertex_groups.new(name=name) for name in names}
+    for index, row in enumerate(per_vertex):
+        for name, weight in row.items():
+            if name in groups and weight > 1e-8:
+                groups[name].add([index], float(weight), "REPLACE")
+    modifier = obj.modifiers.new(name="Armature", type="ARMATURE")
+    modifier.object = armature
+    modifier.use_vertex_groups = True
+    modifier.use_bone_envelopes = False
+    return names
+
+
+def _adopt(obj: blinder.types.Object, parent: blinder.types.Object, world: Any) -> None:
+    collections = list(parent.users_collection) or [blinder.context.scene.collection]
+    for collection in collections:
+        if obj.name not in collection.objects:
+            collection.objects.link(obj)
+    obj.matrix_world = world.copy()
+    obj.parent = parent
+    obj.matrix_world = world.copy()

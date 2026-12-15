@@ -120,7 +120,8 @@ SERVER_INSTRUCTIONS = (
     "Drape a cloth mesh onto a collider with `blinder_cloth_drape` and bake the drop as shape keys. "
     "Fracture one mesh into separate Voronoi pieces with `blinder_fracture`. "
     "Grow a curve groom with `blinder_groom`, restyle it with `blinder_groom_update`, and drive it from guide curves with `blinder_groom_guides`. "
-    "`blinder_hair_cards` turns those curves into a ribbon mesh and a strand atlas. "
+    "`blinder_hair_cards` turns those curves into clump or strand cards, a strand atlas, and coarser LOD meshes. "
+    "`blinder_fur_shells` bakes concentric shell meshes with a fur mask when cards are not wanted. "
     "USD writes the curves as BasisCurves. glTF has no curve primitive, so it exports the cards and the report says the curves were omitted. "
     "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
     "`blinder_render_view` to get the silhouette intersection-over-union against that image. "
@@ -1734,13 +1735,51 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_hair_cards",
-        "Build one ribbon mesh per curve of a groom and a shared strand atlas PNG. "
-        "glTF exports this mesh and the atlas. It does not export the curves.",
+        "Build hair cards for a groom and one strand-atlas PNG. Without a clump, one ribbon is built per curve. "
+        "When the clump node wrote clump_id and clump strength is above zero, one card is built per clump, wide enough to cover it. "
+        "The atlas is a grid of root-to-tip strand looks and each card samples one cell. "
+        "lod_levels coarser meshes use fewer, wider cards and are parented to the base mesh. "
+        "Cards copy the surface armature weights from surface_uv_coordinate. "
+        "glTF exports these meshes and the atlas. It does not export the curves.",
         {
             "name": {"type": "string", "description": "Hair curves object from blinder_groom."},
             "width": {"type": "number", "exclusiveMinimum": 0, "default": 0.004},
             "atlas_path": {"type": "string", "description": "PNG path for the shared strand atlas."},
             "card_name": {"type": "string", "description": "Optional card mesh object name."},
+            "lod_levels": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4,
+                "default": 2,
+                "description": "Number of coarser card meshes. Each level has fewer, wider cards.",
+            },
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name", "atlas_path"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_fur_shells",
+        "Bake a stack of concentric fur shell meshes offset along the surface normal. "
+        "The shell PNG stores a fur mask in alpha. Shells copy the surface armature weights. "
+        "Pass a groom or the surface mesh. This is the fallback when hair cards are not wanted.",
+        {
+            "name": {"type": "string", "description": "Groom curves object or the surface mesh."},
+            "layers": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 8,
+                "default": 3,
+                "description": "Number of concentric shells.",
+            },
+            "thickness": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "default": 0.02,
+                "description": "Distance from the surface to the outer shell.",
+            },
+            "atlas_path": {"type": "string", "description": "PNG path for the shell fur mask."},
+            "shell_name": {"type": "string", "description": "Optional shell mesh object name."},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["name", "atlas_path"],
@@ -2912,6 +2951,7 @@ class BlinderMcpServer:
                 "blinder_groom_update": "groom.update",
                 "blinder_groom_guides": "groom.guides",
                 "blinder_hair_cards": "groom.cards",
+                "blinder_fur_shells": "groom.shells",
                 "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
                 "blinder_build_geometry_nodes": "nodes.build_geometry",

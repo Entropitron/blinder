@@ -145,7 +145,7 @@ from .organic import (
     extract_ortho_profiles,
     merge_anatomical_parts,
 )
-from .groom import groom_guides, groom_on_surface, groom_update, hair_cards
+from .groom import fur_shells, groom_guides, groom_on_surface, groom_update, hair_cards
 from .fracture import fracture_mesh
 from .cloth import cloth_drape
 from .rigidbody import rigidbody_bake
@@ -400,6 +400,7 @@ __all__ = [
     "groom_update",
     "groom_guides",
     "hair_cards",
+    "fur_shells",
     "fracture_mesh",
     "cloth_drape",
     "rigidbody_bake",
