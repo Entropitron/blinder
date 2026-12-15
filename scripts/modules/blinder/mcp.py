@@ -62,7 +62,8 @@ SERVER_INSTRUCTIONS = (
     "(inspect live state anytime via resource `blinder://scene/ir`). "
     "Build geometry with named tools: `blinder_compile_scene` for primitives and `blinder_build_geometry_nodes` for procedural meshes. "
     "Run Python in this process with `blinder_run_python`. The `blinder` module is the data API (`blinder.data`, `blinder.ops`) and the agent helpers (`blinder.create_mesh`). "
-    "`bpy` does not exist; use `blinder`. "
+    "`bpy` does not exist; use `blinder`, not `bpy`. "
+    "Convert `mathutils` (`Vector`, `Matrix`, `Euler`, `Quaternion`) and `numpy` scalars or arrays to plain Python `float`, `int`, or `list` before assigning `result`, so JSON serialization succeeds. "
     "Set `result` to return a JSON value. `--no-python` or `BLINDER_NO_PYTHON` hides that tool. "
     "Create checkpoints via `blinder_checkpoint_create` before major edits. "
     "Author Cycles/MaterialX materials declaratively with `blinder_build_shader` (supports 8 curated procedural PBR presets: "
@@ -524,6 +525,18 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "qa_enabled": {"type": "boolean", "default": True},
             "qa_preset": {"type": "string"},
             "qa_strict": {"type": "boolean", "default": True, "description": "Block export if QA fails."},
+            "triangulate_ngons": {
+                "type": "boolean",
+                "default": False,
+                "description": (
+                    "When glTF tangents are exported, split only n-gon faces (>4 vertices) so "
+                    "mesh.calc_tangents() can write TANGENT. Default false. If false, an explicit "
+                    "export_tangents=True on a profile that does not already export tangents fails "
+                    "qa_strict. gltf_game already exports tangents; n-gon caps there are a warning "
+                    "so existing scenes still publish, and the exporter omits TANGENT on those "
+                    "primitives. Names each object and its n-gon count. Also accepted inside options."
+                ),
+            },
             "qa_options": {"type": "object"},
             "options": {"type": "object", "description": "Per-call exporter keyword overrides."},
             "create_dirs": {"type": "boolean", "default": True},
@@ -1744,7 +1757,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_run_python",
         "Execute Python in the Blinder worker. `blinder` is in scope: it is the data module (`blinder.data`, `blinder.ops`, `blinder.types`) and the agent API (`blinder.create_mesh`, `blinder.assign_material`). "
-        "`bpy` does not exist; use `blinder`. "
+        "`bpy` does not exist; use `blinder`, not `bpy`. "
+        "Convert `mathutils` (`Vector`, `Matrix`, `Euler`, `Quaternion`) and `numpy` scalars or arrays to plain Python `float`, `int`, or `list` before assigning `result`, so JSON serialization succeeds. "
         "Assign `result` to return a JSON-serializable value. stdout and stderr are captured. A raised exception returns its traceback and leaves the worker running. "
         "Hidden when the server is started with `--no-python` or `BLINDER_NO_PYTHON`.",
         {

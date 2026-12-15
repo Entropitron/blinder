@@ -1853,13 +1853,14 @@ class BlinderWorker:
             "auto_uv",
             "post_export_audit",
             "audit_strict",
+            "triangulate_ngons",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown export.asset params: {sorted(unknown)}")
         kwargs = {k: params[k] for k in params if k in allowed}
         for bool_key in ("qa_enabled", "qa_strict", "create_dirs", "write_manifest", "auto_uv",
-                         "post_export_audit", "audit_strict"):
+                         "post_export_audit", "audit_strict", "triangulate_ngons"):
             if bool_key in kwargs and not isinstance(kwargs[bool_key], bool):
                 raise RpcError(ERR_INVALID_PARAMS, f"{bool_key!r} must be a boolean")
 

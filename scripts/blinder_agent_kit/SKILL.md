@@ -41,7 +41,7 @@ Live resources: `blinder://scene/ir`, `blinder://scene/summary`, `blinder://info
 
 For a trusted agent, remove `--no-python` to allow arbitrary Python in the same process as the scene. In compact mode call `blinder_run_python` directly, not through `blinder_invoke`. Python can change files and the scene; an exception does not undo those edits. This is not a sandbox: use a dedicated workspace and trusted providers. BLINDER_NO_PYTHON set to 1, true, yes, or on disables Python even when the flag is omitted.
 
-`blinder_run_python` takes `code`. Assign `result` to return JSON. `blinder` is already in scope (`blinder.data`, `blinder.ops`, `blinder.create_mesh`). `bpy` does not exist. A saved recipe is not a lossless archive of arbitrary Python edits, and revision hashes do not track those edits or external file bytes.
+`blinder_run_python` takes `code`. Assign `result` to return JSON. `blinder` is already in scope (`blinder.data`, `blinder.ops`, `blinder.create_mesh`). Use `blinder`, not `bpy` (`bpy` does not exist). Convert `mathutils` values (`Vector`, `Matrix`, `Euler`, `Quaternion`) and `numpy` scalars or arrays to plain Python `float`, `int`, or `list` before assigning `result`, so JSON serialization succeeds. A saved recipe is not a lossless archive of arbitrary Python edits, and revision hashes do not track those edits or external file bytes.
 
 ## Revise a recipe
 
