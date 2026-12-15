@@ -702,6 +702,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "`generator` `direct3d` imports a Direct3D-V3 mesh (`.glb` by default; also `.obj` and `.ply`) and records a sibling `.mp4` when that file exists. "
         "A missing preview still imports. No model weights are bundled, and the MP4 is not decoded. "
         "`max_triangles` decimates when any imported mesh, or the imported total, exceeds that count, then Direct3D cleanup still runs. "
+        "`preserve_normals` keeps incoming custom/split normals: Direct3D cleanup skips recalc and does not shade-smooth a mesh that already has custom normals. "
+        "Direct3D imports return `stage_metrics` for the raw mesh, the decimated mesh when `max_triangles` is set, and the mesh after cleanup, plus `normals_preserved`. "
+        "`retain_metrics` also stores that JSON on each mesh as `blinder_stage_metrics`. "
         "Returns newly imported object names, world bounds, and the preview path when present. "
         "When `max_triangles` is set, `triangles` reports `raw_triangles`, `final_triangles`, and `decimated`.",
         {
@@ -726,6 +729,16 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "type": "integer",
                 "minimum": 1,
                 "description": "Optional triangle budget. Meshes above this count, or a total above it, are decimated.",
+            },
+            "preserve_normals": {
+                "type": "boolean",
+                "default": False,
+                "description": "Direct3D import: keep incoming custom/split normals instead of recalculating them and shade-smoothing over them.",
+            },
+            "retain_metrics": {
+                "type": "boolean",
+                "default": False,
+                "description": "Direct3D import: also store stage_metrics JSON on each mesh as the blinder_stage_metrics custom property.",
             },
             "timeout_s": {"type": "number", "minimum": 0},
         },
@@ -1036,6 +1049,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_optimize_mesh",
         "Clean, decimate, voxel-remesh, or build an automatic LOD chain for one mesh, including a USD LOD VariantSet. "
         "`cleanup` welds doubles, drops loose geometry, dissolves degenerates, and recalculates outward normals. "
+        "It reports non-manifold, boundary, and wire edges plus whether the mesh stayed watertight. "
+        "`guard_topology` discards a cleanup that adds those edges or opens a watertight mesh and leaves the original mesh in place. "
         "`repair` fills holes, deletes small face islands, recalculates flipped normals, mirrors negative UV islands, and dissolves degenerates. "
         "`decimate` collapses to `ratio` or `target_triangles` and keeps existing UVs. "
         "`remesh` runs a voxel remesh and reports whether the result is watertight. "
@@ -1054,6 +1069,11 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "dissolve_degenerate": {"type": "boolean", "default": True},
             "recalc_normals": {"type": "boolean", "default": True},
             "triangulate": {"type": "boolean", "default": False},
+            "guard_topology": {
+                "type": "boolean",
+                "default": False,
+                "description": "When true, keep the original mesh if cleanup adds non-manifold, boundary, or wire edges, or opens a watertight mesh. The result then sets reverted and attempted_after.",
+            },
             "target_triangles": {
                 "description": "Triangle budget. An integer for decimate, or an array of integers aligned with ratios for lod_chain.",
             },
@@ -2445,6 +2465,7 @@ class BlinderMcpServer:
                         "dissolve_degenerate",
                         "recalc_normals",
                         "triangulate",
+                        "guard_topology",
                         "timeout_s",
                     )
                     result = self.worker.dispatch("optimize.cleanup", {k: args[k] for k in keys if k in args})
