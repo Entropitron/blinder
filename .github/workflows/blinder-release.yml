@@ -13,7 +13,7 @@ on:
       version:
         description: "Release version label. A manual run packages this version and uploads the macOS archive onto the existing v<version> release."
         required: false
-        default: "1.2.0"
+        default: "1.3.0"
 
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
           elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF#refs/tags/v}"
           else
-            VER="1.2.0-dev-${GITHUB_SHA::7}"
+            VER="1.3.0-dev-${GITHUB_SHA::7}"
           fi
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
@@ -407,7 +407,7 @@ jobs:
           elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF#refs/tags/v}"
           else
-            VER="1.2.0-dev-${GITHUB_SHA::7}"
+            VER="1.3.0-dev-${GITHUB_SHA::7}"
           fi
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
@@ -727,6 +727,23 @@ jobs:
           ## Blinder ${TAG}
 
           Relocatable headless build for Linux x64. The macOS arm64 archive is added to this release after the \`mini\` environment is approved and that runner finishes the build and the clean-host check. \`linux_arm64\` is not built.
+
+          ### Changes
+
+          Hair grooming and movie output are in this build. They landed before the 1.2.0 tag. That release published the Linux archive only.
+
+          - Native hair grooming, USD hair curves, the agent groom API, clump cards, fur shells, and a rigged tribble (#227, #228, #229, #231, #232).
+          - Static FFmpeg movie output, a direct movie writer, and \`blinder_render_video\` turntable and arc movies (#233, #234, #235).
+
+          New since the 1.2.0 tag:
+
+          - macOS release builds target macOS 27 (#238).
+          - Direct3D-V3 reports stage progress while a job runs (#239).
+          - Direct3D-V3 records per-stage timing and peak VRAM, and reports the marching-cubes triangle count separately from the simplified count (#240).
+          - Direct3D-V3 can copy the mesh to an output path and import it into the scene (#242).
+          - Direct3D-V3 can vary the VecShape coarse seed without changing the Qwen and Direct3D seed (#243).
+          - Direct3D-V3 \`enhance_strength\` blends the Qwen image toward the original. 1 is the full enhance. 0 skips Qwen (#244).
+          - macOS release checks write demo files to a temp directory when \`/opt/cursor\` is not writable (#241).
 
           ### Quickstart
 
