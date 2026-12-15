@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -304,30 +305,105 @@ def _stage_values(value, label: str, stages: tuple[int, ...], *, integer: bool) 
     return rendered
 
 
-def _write_progress(fraction: float) -> None:
-    payload = json.dumps({"fraction": round(float(fraction), 4)})
+# infer.py prints VecShape and Qwen lines, then tqdm bars from sample_x0:
+# "Sampling 512³ shape=(...):  40%| | 6/15 [00:40<01:00, 6.67s/it]"
+# Those bars redraw with a carriage return. Text-mode pipes turn each redraw
+# into its own line. The cascade is the long part of a 1024 or 1536 run.
+_SAMPLING_RESOLUTION = re.compile(r"sampling\s+(\d+)", re.IGNORECASE)
+_SAMPLING_STEP = re.compile(r"(\d+)\s*/\s*(\d+)")
+_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+_SAMPLING_START = 0.32
+_SAMPLING_END = 0.92
+
+
+def _write_progress(
+    fraction: float,
+    stage: str,
+    *,
+    step: int | None = None,
+    steps: int | None = None,
+) -> None:
+    payload: dict = {"fraction": round(float(fraction), 4), "stage": stage}
+    if step is not None:
+        payload["step"] = int(step)
+    if steps is not None:
+        payload["steps"] = int(steps)
     temporary = Path("progress.json.tmp")
-    temporary.write_text(payload, encoding="utf-8")
+    temporary.write_text(json.dumps(payload), encoding="utf-8")
     temporary.replace(Path("progress.json"))
 
 
-def _fraction_for_line(line: str) -> float | None:
-    low = line.lower()
+def _sampling_bounds(stages: tuple[int, ...]) -> dict[int, tuple[float, float]]:
+    if not stages:
+        return {}
+    width = (_SAMPLING_END - _SAMPLING_START) / len(stages)
+    return {
+        stage: (_SAMPLING_START + index * width, _SAMPLING_START + (index + 1) * width)
+        for index, stage in enumerate(stages)
+    }
+
+
+def _progress_event(line: str, stages: tuple[int, ...]) -> dict | None:
+    """Map one infer.py line to a progress snapshot. Unrelated bars are ignored."""
+    text = _ANSI.sub("", line).strip()
+    if not text:
+        return None
+    low = text.lower()
     if "vecshape" in low:
-        return 0.15
+        return {"fraction": 0.15, "stage": "vecshape"}
     if "qwen" in low:
-        return 0.35
-    marked = any(token in low for token in ("stage", "resolution", "cascade"))
-    if marked and "1536" in low:
-        return 0.80
-    if marked and "1024" in low:
-        return 0.62
-    if marked and "512" in low:
-        return 0.45
-    stripped = low.strip()
-    if "triangles" in low or "export" in low or stripped.endswith((".glb", ".obj", ".ply")):
-        return 0.95
+        return {"fraction": 0.28, "stage": "enhance"}
+    if "sampling" in low:
+        match = _SAMPLING_RESOLUTION.search(text)
+        if match is None:
+            return None
+        resolution = int(match.group(1))
+        bounds = _sampling_bounds(stages)
+        if resolution not in bounds:
+            return None
+        step_match = _SAMPLING_STEP.search(text)
+        done = 0
+        total = 1
+        if step_match is not None:
+            done = int(step_match.group(1))
+            total = int(step_match.group(2))
+            if total < 1 or done < 0:
+                return None
+            done = min(done, total)
+        start, end = bounds[resolution]
+        fraction = start + (end - start) * (done / total)
+        return {
+            "fraction": fraction,
+            "stage": f"sampling-{resolution}",
+            "step": done,
+            "steps": total,
+        }
+    if "triangles" in low or low.endswith((".glb", ".obj", ".ply")):
+        return {"fraction": 0.96, "stage": "export"}
     return None
+
+
+def _note_progress(seen: dict, event: dict) -> dict:
+    fraction = float(event["fraction"])
+    if fraction < float(seen["fraction"]) - 1e-6:
+        return seen
+    rounded = round(fraction, 4)
+    step = event.get("step")
+    if rounded == seen["rounded"] and event["stage"] == seen["stage"] and step == seen["step"]:
+        return seen
+    raw_steps = event.get("steps")
+    _write_progress(
+        fraction,
+        event["stage"],
+        step=step if isinstance(step, int) else None,
+        steps=raw_steps if isinstance(raw_steps, int) else None,
+    )
+    return {
+        "fraction": max(float(seen["fraction"]), fraction),
+        "rounded": rounded,
+        "stage": event["stage"],
+        "step": step,
+    }
 
 
 def _read_request() -> dict:
@@ -505,12 +581,12 @@ def _build_flags(
     return flags
 
 
-def _run_infer(python: Path, infer: Path, flags: list[str]) -> None:
-    _write_progress(0.02)
+def _run_infer(python: Path, infer: Path, flags: list[str], stages: tuple[int, ...]) -> None:
+    _write_progress(0.02, "starting")
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
     command = [str(python), str(infer), *flags]
-    seen = 0.02
+    seen = {"fraction": 0.02, "rounded": 0.02, "stage": "starting", "step": None}
     captured: list[str] = []
     process = subprocess.Popen(
         command,
@@ -527,10 +603,9 @@ def _run_infer(python: Path, infer: Path, flags: list[str]) -> None:
             captured.append(line)
             if len(captured) > 80:
                 del captured[:-80]
-            fraction = _fraction_for_line(line)
-            if fraction is not None and fraction >= seen:
-                seen = fraction
-                _write_progress(fraction)
+            event = _progress_event(line, stages)
+            if event is not None:
+                seen = _note_progress(seen, event)
         code = process.wait()
     except BaseException:
         process.kill()
@@ -761,7 +836,7 @@ def run_job(settings: dict[str, str]) -> None:
             output=output_arg,
             coarse=coarse_arg,
         )
-        _run_infer(python, infer, flags)
+        _run_infer(python, infer, flags, active_stages(resolved["resolution"]))
     artifacts = _artifacts_for(resolved, images, work)
     result = {
         "version": 1,

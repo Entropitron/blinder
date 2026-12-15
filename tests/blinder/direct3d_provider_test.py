@@ -98,17 +98,34 @@ STUB = textwrap.dedent(
             time.sleep(0.05)
 
     pace = (ROOT / "pace").is_file()
+    if pace:
+        # Leave the adapter's "starting" snapshot visible before the first infer.py line.
+        time.sleep(0.2)
 
     def say(line, pause):
         print(line, flush=True)
         if pace:
             time.sleep(pause)
 
-    say("Generating coarse mesh with VecShape: input", 0.35)
+    say("Generating coarse mesh with VecShape: input", 0.25)
     say("Generating surface normal map with Qwen-Image-2.1-Turbo: input", 0.12)
-    say("stage resolution 512", 0.08)
-    say("stage resolution 1024", 0.08)
-    say("stage resolution 1536", 0.08)
+
+    def bars(resolution, steps, pause):
+        for step in range(steps + 1):
+            # Carriage returns match tqdm in direct3d/schedulers/x0_prediction_sampler.py.
+            print(
+                f"\rSampling {resolution}\u00b3 shape=(8, 64): "
+                f"{int(100 * step / steps)}%|##| {step}/{steps} [00:01<00:01, 1.00s/it]",
+                end="",
+                flush=True,
+            )
+            if pace:
+                time.sleep(pause)
+        print(flush=True)
+
+    bars(512, 4, 0.1)
+    bars(1024, 4, 0.1)
+    bars(1536, 4, 0.1)
 
 
     def grid(triangle_count):
@@ -313,6 +330,9 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         result = json.loads((job / "result.json").read_text(encoding="utf-8"))
         assert result["artifacts"] == [{"type": "mesh", "path": "output.obj"}]
         assert (job / "output.obj").read_text(encoding="utf-8").startswith("v ")
+        progress = json.loads((job / "progress.json").read_text(encoding="utf-8"))
+        assert progress["stage"] == "export", progress
+        assert progress["fraction"] == 0.96, progress
         argv = json.loads((job / "received_argv.json").read_text(encoding="utf-8"))["argv"]
         assert flag_values(argv, "--resolution") == ["512"]
         assert flag_values(argv, "--steps") == ["7"]
@@ -468,18 +488,39 @@ def test_mcp(binary: str, repo: Path, image: Path, second: Path, coarse: Path) -
             "inputs": [str(image)],
         })
         seen = []
+        stages = []
         deadline = time.monotonic() + 20
         report = None
         while time.monotonic() < deadline:
             report = tool("job_status", {"job_id": started["job_id"]})
             if "fraction" in report:
-                seen.append(report["fraction"])
+                seen.append((report.get("stage"), report["fraction"], report.get("step")))
+            stage = report.get("stage")
+            if stage and (not stages or stages[-1] != stage):
+                stages.append(stage)
             if report["state"] not in ("running", "queued"):
                 break
             time.sleep(0.02)
         (repo / "pace").unlink()
         assert report is not None and report["state"] == "completed", report
-        assert any(value >= 0.15 for value in seen), seen
+        assert any(item[1] >= 0.15 for item in seen), seen
+        for name in ("vecshape", "enhance", "sampling-512", "sampling-1024", "sampling-1536"):
+            assert name in stages, stages
+        assert (
+            stages.index("vecshape")
+            < stages.index("enhance")
+            < stages.index("sampling-512")
+            < stages.index("sampling-1024")
+            < stages.index("sampling-1536")
+        ), stages
+        sampling = [(stage, fraction) for stage, fraction, _step in seen if stage and stage.startswith("sampling-")]
+        assert sampling, seen
+        assert max(fraction for stage, fraction in sampling if stage == "sampling-512") < max(
+            fraction for stage, fraction in sampling if stage == "sampling-1536"
+        ), sampling
+        stepped = [item for item in seen if item[0] == "sampling-1024" and item[2] is not None]
+        assert stepped, seen
+        assert all(0 <= item[2] <= 4 for item in stepped), stepped
         argv = json.loads((Path(report["directory"]) / "received_argv.json").read_text(encoding="utf-8"))["argv"]
         assert flag_values(argv, "--resolution") == ["1536"]
         assert flag_values(argv, "--target-faces") == ["4000000"]
@@ -673,7 +714,7 @@ def test_mcp(binary: str, repo: Path, image: Path, second: Path, coarse: Path) -
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline:
                 running = tool("job_status", {"job_id": slow["job_id"]})
-                if running["state"] == "running" and running.get("fraction", 0) >= 0.15:
+                if running["state"] == "running" and running.get("stage") == "vecshape" and running.get("fraction", 0) >= 0.15:
                     break
                 time.sleep(0.02)
             assert running is not None and running["state"] == "running", running
@@ -754,10 +795,144 @@ def test_mcp(binary: str, repo: Path, image: Path, second: Path, coarse: Path) -
         os.environ.update(saved)
 
 
+def test_progress_events() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("direct3d_v3_adapter", ADAPTER)
+    assert spec is not None and spec.loader is not None
+    adapter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(adapter)
+    stages = (512, 1024, 1536)
+    # The old matcher treated this fake line as cascade progress. infer.py never prints it.
+    assert adapter._progress_event("stage resolution 512", stages) is None
+    assert adapter._progress_event(
+        "model.safetensors: 45%|##| 4/9 [00:01<00:01, 1.00s/it]", stages
+    ) is None
+    vecshape = adapter._progress_event("Generating coarse mesh with VecShape: /tmp/a.png", stages)
+    enhance = adapter._progress_event(
+        "Generating surface normal map with Qwen-Image-2.1-Turbo: /tmp/a.png", stages
+    )
+    assert vecshape == {"fraction": 0.15, "stage": "vecshape"}
+    assert enhance == {"fraction": 0.28, "stage": "enhance"}
+    sampling = adapter._progress_event(
+        "Sampling 1024³ shape=(180000, 4096):  40%|##| 6/15 [00:40<01:00, 6.67s/it]",
+        stages,
+    )
+    assert sampling["stage"] == "sampling-1024", sampling
+    assert sampling["step"] == 6 and sampling["steps"] == 15, sampling
+    assert round(sampling["fraction"], 4) == 0.6, sampling
+    early = adapter._progress_event(
+        "Sampling 512³ shape=(8, 64):   0%| | 0/15 [00:00<?, ?it/s]", stages
+    )
+    late = adapter._progress_event(
+        "Sampling 1536³ shape=(8, 64): 100%|##| 15/15 [02:00<00:00, 8.00s/it]", stages
+    )
+    assert round(early["fraction"], 4) == 0.32, early
+    assert round(late["fraction"], 4) == 0.92, late
+    assert early["fraction"] < sampling["fraction"] < late["fraction"]
+    assert adapter._progress_event(
+        "Sampling 1536³ shape=(1, 1): 100%|##| 15/15", (512, 1024)
+    ) is None
+    exported = adapter._progress_event("/tmp/output.glb (1,234,567 triangles)", stages)
+    assert exported == {"fraction": 0.96, "stage": "export"}
+    print(
+        "progress fractions:"
+        f" vecshape {vecshape['fraction']}"
+        f" enhance {enhance['fraction']}"
+        f" sampling-512@0/15 {early['fraction']:.4f}"
+        f" sampling-1024@6/15 {sampling['fraction']:.4f}"
+        f" sampling-1536@15/15 {late['fraction']:.4f}"
+        f" export {exported['fraction']}"
+    )
+
+
+def test_paced_progress(repo: Path, image: Path) -> None:
+    """Poll progress.json while a stub emits tqdm carriage-return bars."""
+    env = dropped_env()
+    with tempfile.TemporaryDirectory() as tmp_name:
+        tmp = Path(tmp_name)
+        config_path = tmp / "direct3d.json"
+        config_path.write_text(json.dumps({
+            "direct3d_dir": str(repo),
+            "python": sys.executable,
+            "device": "cuda",
+        }), encoding="utf-8")
+        job = tmp / "job"
+        job.mkdir()
+        write_request(job, parameters={"resolution": 1536, "no_enhance": True}, inputs=[image])
+        pace = repo / "pace"
+        pace.write_text("1\n", encoding="utf-8")
+        seen: list[tuple] = []
+        proc = subprocess.Popen(
+            [sys.executable, str(ADAPTER), "--config", str(config_path)],
+            cwd=job,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        try:
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                path = job / "progress.json"
+                if path.is_file():
+                    data = json.loads(path.read_text(encoding="utf-8"))
+                    token = (data.get("stage"), data.get("fraction"), data.get("step"), data.get("steps"))
+                    if not seen or seen[-1] != token:
+                        seen.append(token)
+                if proc.poll() is not None:
+                    break
+                time.sleep(0.02)
+            stdout, _ = proc.communicate(timeout=20)
+            path = job / "progress.json"
+            if path.is_file():
+                data = json.loads(path.read_text(encoding="utf-8"))
+                token = (data.get("stage"), data.get("fraction"), data.get("step"), data.get("steps"))
+                if not seen or seen[-1] != token:
+                    seen.append(token)
+        finally:
+            if pace.exists():
+                pace.unlink()
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+        assert proc.returncode == 0, stdout
+        stages = []
+        for stage, _fraction, _step, _steps in seen:
+            if stage and (not stages or stages[-1] != stage):
+                stages.append(stage)
+        for name in ("starting", "vecshape", "enhance", "sampling-512", "sampling-1024", "sampling-1536", "export"):
+            assert name in stages, (stages, seen)
+        assert stages.index("sampling-512") < stages.index("sampling-1024") < stages.index("sampling-1536")
+        steps = [step for stage, _fraction, step, steps_total in seen if stage == "sampling-1024"]
+        assert 0 in steps and 4 in steps, seen
+        fractions = [fraction for stage, fraction, _step, _steps in seen if stage == "sampling-1024"]
+        assert fractions == sorted(fractions), fractions
+        assert fractions[0] < fractions[-1], fractions
+        print(f"paced progress samples {len(seen)} stages {stages}")
+        print(f"sampling-1024 fractions {fractions[0]} .. {fractions[-1]}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the Direct3D-V3 provider adapter test.")
-    parser.add_argument("blinder_bin")
+    parser.add_argument("blinder_bin", nargs="?")
+    parser.add_argument("--progress-only", action="store_true")
     args = parser.parse_args()
+    test_progress_events()
+    if args.progress_only and not args.blinder_bin:
+        with tempfile.TemporaryDirectory(prefix="blinder_direct3d_repo_") as tmp_name:
+            repo = Path(tmp_name)
+            (repo / "infer.py").write_text(STUB, encoding="utf-8")
+            image = repo / "front.png"
+            second = repo / "side.png"
+            write_png(image)
+            write_png(second)
+            test_paced_progress(repo, image)
+            test_adapter_cli(repo, image, second)
+        print("[PASS] direct3d progress")
+        return
+    if not args.blinder_bin:
+        parser.error("blinder binary is required")
     with tempfile.TemporaryDirectory(prefix="blinder_direct3d_repo_") as tmp_name:
         repo = Path(tmp_name)
         (repo / "infer.py").write_text(STUB, encoding="utf-8")
@@ -767,6 +942,7 @@ def main() -> None:
         write_png(image)
         write_png(second)
         coarse.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", encoding="utf-8")
+        test_paced_progress(repo, image)
         test_adapter_cli(repo, image, second)
         test_mcp(args.blinder_bin, repo, image, second, coarse)
     print("[PASS] direct3d_provider_test")

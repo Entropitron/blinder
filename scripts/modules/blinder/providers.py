@@ -175,6 +175,25 @@ def _read_result(root, provider):
     return result
 
 
+def _read_progress(path: Path) -> dict:
+    """Read one progress snapshot. Extra keys are ignored. A bad file raises."""
+    payload = json.loads(path.read_text(encoding="utf-8")[:4096])
+    if not isinstance(payload, dict):
+        raise TypeError("progress payload")
+    fraction = payload.get("fraction")
+    if type(fraction) not in (int, float) or not 0 <= float(fraction) <= 1:
+        raise ValueError("progress fraction")
+    snap = {"fraction": float(fraction)}
+    stage = payload.get("stage")
+    if isinstance(stage, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", stage):
+        snap["stage"] = stage
+    for key in ("step", "steps"):
+        value = payload.get(key)
+        if type(value) is int and 0 <= value <= 1_000_000:
+            snap[key] = value
+    return snap
+
+
 class ProviderPool:
     """One pool per server; a job never owns or mutates the live scene."""
 
@@ -286,11 +305,8 @@ class ProviderPool:
                         # Optional progress snapshots are advisory; a partial write
                         # must not turn a successful build into a failed job.
                         try:
-                            with (root / "progress.json").open(encoding="utf-8") as stream:
-                                fraction = json.loads(stream.read(1024))["fraction"]
-                            if type(fraction) in (int, float) and 0 <= fraction <= 1:
-                                self._progress[key] = fraction
-                        except (OSError, ValueError, KeyError, TypeError):
+                            self._progress[key] = _read_progress(root / "progress.json")
+                        except (OSError, UnicodeError, ValueError, KeyError, TypeError):
                             pass
                         if cancel.wait(.05) or time.monotonic() >= deadline:
                             process.kill()
@@ -339,8 +355,9 @@ class ProviderPool:
         report = {"job_id": job_id}
         if not future.done():
             report["state"] = "running" if future.running() else "queued"
-            if job_id in self._progress:
-                report["fraction"] = self._progress[job_id]
+            snap = self._progress.get(job_id)
+            if isinstance(snap, dict):
+                report.update(snap)
         elif future.cancelled():
             report["state"] = "cancelled"
         elif future.exception():
