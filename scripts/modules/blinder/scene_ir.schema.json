@@ -260,6 +260,43 @@
         "use_self": {"type": "boolean"}
       }
     },
+    "groom_part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {"enum": ["plane", "field"]},
+        "point": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "normal": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "id": {"type": "integer", "minimum": 0},
+        "attribute": {"type": "string", "minLength": 1},
+        "push": {"type": "number", "minimum": 0},
+        "width": {"type": "number", "minimum": 0.001}
+      }
+    },
+    "groom_params": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Native hair-node parameters for a groom object.",
+      "properties": {
+        "count": {"type": "integer", "minimum": 1, "maximum": 4096},
+        "length": {"type": "number", "exclusiveMinimum": 0},
+        "seed": {"type": "integer", "minimum": 0},
+        "points": {"type": "integer", "minimum": 2, "maximum": 32},
+        "density": {"type": "number", "minimum": 0},
+        "root_radius": {"type": "number", "minimum": 0},
+        "tip_radius": {"type": "number", "minimum": 0},
+        "taper": {"type": "number", "minimum": 0.05},
+        "gravity": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "fall": {"type": "number", "minimum": 0},
+        "clump_strength": {"type": "number", "minimum": 0, "maximum": 1},
+        "clump_count": {"type": "integer", "minimum": 1, "maximum": 100000},
+        "frizz": {"type": "number", "minimum": 0},
+        "curl": {"type": "number", "minimum": 0},
+        "part": {"$ref": "#/$defs/groom_part"},
+        "deform_surface": {"type": "string", "minLength": 1}
+      }
+    },
     "geometry_nodes_entry": {
       "type": "object",
       "additionalProperties": true,
@@ -294,9 +331,36 @@
             "mesh",
             "import",
             "generator",
-            "geometry_nodes"
+            "geometry_nodes",
+            "groom"
           ]
         },
+        "surface": {"type": "string", "minLength": 1, "description": "Mesh a groom is grown on."},
+        "guides": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Guide curve objects for Interpolate Curves.",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "guide_curves": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Control points for plain guide curves that are not themselves grooms.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "counts", "positions"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "counts": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 2}},
+              "positions": {"type": "array", "minItems": 6, "items": {"type": "number"}},
+              "location": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+              "rotation": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+              "scale": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}
+            }
+          }
+        },
+        "groom": {"$ref": "#/$defs/groom_params"},
         "material": {"type": ["string", "null"]},
         "material_slots": {
           "type": "array",
@@ -433,6 +497,15 @@
             "properties": {"kind": {"const": "mesh"}}
           },
           "then": {"required": ["verts", "faces"]}
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {"kind": {"const": "groom"}}
+          },
+          "then": {
+            "required": ["surface", "groom"]
+          }
         },
         {
           "if": {

@@ -313,6 +313,8 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_reference",
             "blinder_remesh",
             "blinder_groom",
+            "blinder_groom_update",
+            "blinder_groom_guides",
             "blinder_hair_cards",
             "blinder_fracture",
             "blinder_cloth_drape",

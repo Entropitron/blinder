@@ -119,7 +119,8 @@ SERVER_INSTRUCTIONS = (
     "Remesh a mesh to quads with `blinder_remesh` (QuadriFlow: target face count, preserve sharp edges, seed). "
     "Drape a cloth mesh onto a collider with `blinder_cloth_drape` and bake the drop as shape keys. "
     "Fracture one mesh into separate Voronoi pieces with `blinder_fracture`. "
-    "Grow a short curve groom with `blinder_groom`. `blinder_hair_cards` turns those curves into a ribbon mesh and a strand atlas. "
+    "Grow a curve groom with `blinder_groom`, restyle it with `blinder_groom_update`, and drive it from guide curves with `blinder_groom_guides`. "
+    "`blinder_hair_cards` turns those curves into a ribbon mesh and a strand atlas. "
     "USD writes the curves as BasisCurves. glTF has no curve primitive, so it exports the cards and the report says the curves were omitted. "
     "Register a reference image for an object and view with `blinder_reference`, then pass `compare_to` to "
     "`blinder_render_view` to get the silhouette intersection-over-union against that image. "
@@ -778,7 +779,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
                     "Mesh.set_sharp_from_angle). Extract writes sharp_edges (vertex pairs) when "
                     "edges are sharp and no angle was stored. "
                     "kind 'geometry_nodes' creates an empty mesh and attaches the object's geometry_nodes list, "
-                    "so no placeholder primitive is required. Top-level node_groups holds shared geometry-node "
+                    "so no placeholder primitive is required. kind 'groom' rebuilds a hair curves object from "
+                    "surface, groom node parameters, optional guides, and its Principled Hair material. "
+                    "Top-level node_groups holds shared geometry-node "
                     "specs referenced by GeometryNodeGroup nodes via node_group (a group name). "
                     "modifiers run before geometry nodes unless after_geometry_nodes is true. "
                     "uv_project on an object with live geometry nodes is applied to the evaluated mesh. "
@@ -1613,9 +1616,13 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_groom",
-        "Grow a short poly-curve groom on one mesh. `count` strands, each with `points` control points, "
-        "follow the sampled face normal for `length` in object-local units. The same `seed` repeats the roots. "
-        "The curves object is parented to the mesh. USD export writes it as BasisCurves.",
+        "Grow a poly-curve groom on one mesh and style it with the native hair geometry nodes. "
+        "`count` strands, each with `points` control points, follow the sampled face normal for `length`. "
+        "The same `seed` repeats the roots. Optional density, taper (`root_radius`, `tip_radius`, `taper`), "
+        "`gravity` and `fall`, clump, frizz, curl, and `part` (plane or field) drive Generate, Shape, Clump, "
+        "FrizzCurl, and Part. `deform_surface` adds Deform Curves on Surface. "
+        "The curves object is parented to the mesh and gets a Principled Hair material. "
+        "USD export writes it as BasisCurves.",
         {
             "name": {"type": "string", "description": "Surface mesh object."},
             "count": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 24},
@@ -1623,9 +1630,106 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "seed": {"type": "integer", "minimum": 0, "default": 0},
             "points": {"type": "integer", "minimum": 2, "maximum": 32, "default": 4},
             "groom_name": {"type": "string", "description": "Optional curves object name."},
+            "density": {"type": "number", "minimum": 0, "default": 1},
+            "root_radius": {"type": "number", "minimum": 0, "default": 0.002},
+            "tip_radius": {"type": "number", "minimum": 0, "default": 0.0003},
+            "taper": {"type": "number", "minimum": 0.05, "default": 1},
+            "gravity": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {"type": "number"},
+                "description": "Gravity direction. Length is ignored.",
+            },
+            "fall": {"type": "number", "minimum": 0, "default": 0, "description": "How far tips fall toward gravity."},
+            "clump_strength": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+            "clump_count": {"type": "integer", "minimum": 1, "maximum": 100000, "default": 64},
+            "frizz": {"type": "number", "minimum": 0, "default": 0},
+            "curl": {"type": "number", "minimum": 0, "default": 0},
+            "part": {
+                "type": "object",
+                "description": "Parting. mode plane uses point and normal. mode field uses id or attribute.",
+                "properties": {
+                    "mode": {"type": "string", "enum": ["plane", "field"]},
+                    "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "id": {"type": "integer", "minimum": 0},
+                    "attribute": {"type": "string"},
+                    "push": {"type": "number", "minimum": 0},
+                    "width": {"type": "number", "minimum": 0.001},
+                },
+            },
+            "part_mode": {"type": "string", "enum": ["plane", "field"]},
+            "part_point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "part_normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "part_id": {"type": "integer", "minimum": 0},
+            "part_attribute": {"type": "string"},
+            "part_push": {"type": "number", "minimum": 0},
+            "part_width": {"type": "number", "minimum": 0.001},
+            "deform_surface": {
+                "type": "string",
+                "description": "Mesh for Deform Curves on Surface. Omit to leave the deform node out.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["name"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_groom_update",
+        "Change styling on an existing groom. Updates the native hair node sockets and keeps "
+        "`curve_id` and the surface UV attachment on the curves datablock. "
+        "Unknown parameters are rejected the same way as blinder_groom.",
+        {
+            "name": {"type": "string", "description": "Existing groom curves object."},
+            "count": {"type": "integer", "minimum": 1, "maximum": 4096},
+            "length": {"type": "number", "exclusiveMinimum": 0},
+            "seed": {"type": "integer", "minimum": 0},
+            "points": {"type": "integer", "minimum": 2, "maximum": 32},
+            "density": {"type": "number", "minimum": 0},
+            "root_radius": {"type": "number", "minimum": 0},
+            "tip_radius": {"type": "number", "minimum": 0},
+            "taper": {"type": "number", "minimum": 0.05},
+            "gravity": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+            "fall": {"type": "number", "minimum": 0},
+            "clump_strength": {"type": "number", "minimum": 0, "maximum": 1},
+            "clump_count": {"type": "integer", "minimum": 1, "maximum": 100000},
+            "frizz": {"type": "number", "minimum": 0},
+            "curl": {"type": "number", "minimum": 0},
+            "part": {"type": "object"},
+            "part_mode": {"type": "string", "enum": ["plane", "field"]},
+            "part_point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "part_normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "part_id": {"type": "integer", "minimum": 0},
+            "part_attribute": {"type": "string"},
+            "part_push": {"type": "number", "minimum": 0},
+            "part_width": {"type": "number", "minimum": 0.001},
+            "deform_surface": {"type": ["string", "null"]},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_groom_guides",
+        "Drive GeometryNodeInterpolateCurves on a surface groom from explicit guide curve objects. "
+        "Guides stay curve objects in the scene; the groom node reads them through Object Info.",
+        {
+            "name": {"type": "string", "description": "Existing groom curves object."},
+            "guides": {
+                "description": "One curve object name, or a list of curve object names.",
+                "anyOf": [
+                    {"type": "string", "minLength": 1},
+                    {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {"type": "string", "minLength": 1},
+                    },
+                ],
+            },
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["name", "guides"],
         destructive=True,
     ),
     _tool_def(
@@ -2805,6 +2909,8 @@ class BlinderMcpServer:
                 "blinder_sample_paint": "paint.sample",
                 "blinder_fracture": "mesh.fracture",
                 "blinder_groom": "groom.create",
+                "blinder_groom_update": "groom.update",
+                "blinder_groom_guides": "groom.guides",
                 "blinder_hair_cards": "groom.cards",
                 "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
