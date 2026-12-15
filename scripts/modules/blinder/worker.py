@@ -2246,8 +2246,13 @@ class BlinderWorker:
                         angle_limit_deg=float(params.get("angle_limit_deg", 66.0)),
                         island_margin=float(params.get("island_margin", 0.02)),
                         uv_layer=params.get("uv_layer"),
+                        adaptive_margin=_flag("adaptive_margin", True),
+                        margin_budget=float(params.get("margin_budget", 0.25)),
                     )
                     result = {"object": target, "action": action}
+                    margin_report = blinder_api.last_uv_margin_report()
+                    if margin_report:
+                        result["margin_report"] = margin_report
                 elif action == "unwrap":
                     blinder_api.uv_unwrap(
                         target,
@@ -2294,9 +2299,14 @@ class BlinderWorker:
                         rotate=bool(params.get("rotate", True)),
                         scale=bool(params.get("scale", True)),
                         uv_layer=params.get("uv_layer"),
+                        adaptive_margin=_flag("adaptive_margin", True),
+                        margin_budget=float(params.get("margin_budget", 0.25)),
                         **scope,
                     )
                     result = {"object": target, "action": action}
+                    margin_report = blinder_api.last_uv_margin_report()
+                    if margin_report:
+                        result["margin_report"] = margin_report
                 elif action == "repack_local":
                     report = blinder_api.uv_repack_local(
                         target,
@@ -2304,6 +2314,8 @@ class BlinderWorker:
                         uv_layer=params.get("uv_layer"),
                         keep_stacks=_flag("keep_stacks", False),
                         stack_tolerance=float(params.get("stack_tolerance", 1e-4)),
+                        adaptive_margin=_flag("adaptive_margin", True),
+                        margin_budget=float(params.get("margin_budget", 0.25)),
                         **scope,
                     )
                     result = {"action": action, **report}
@@ -2318,6 +2330,9 @@ class BlinderWorker:
                         margin=float(params.get("margin", 0.01)),
                         split_seams=_flag("split_seams", True),
                         unwrap=_flag("unwrap", True),
+                        adaptive_margin=_flag("adaptive_margin", True),
+                        margin_budget=float(params.get("margin_budget", 0.25)),
+                        max_unwrap_faces=int(params.get("max_unwrap_faces", 4096)),
                         **scope,
                     )
                     result = {"action": action, **report}

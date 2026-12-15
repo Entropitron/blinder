@@ -1366,6 +1366,72 @@ def _restore_uv_snapshot(mesh: blinder.types.Mesh, saved: list[tuple[str, int, f
         layer.data[loop_index].uv = (u, v)
 
 
+_LAST_UV_MARGIN_REPORT: dict[str, Any] | None = None
+
+
+def last_uv_margin_report() -> dict[str, Any] | None:
+    """Margin applied by the most recent smart project or island pack."""
+    if _LAST_UV_MARGIN_REPORT is None:
+        return None
+    return dict(_LAST_UV_MARGIN_REPORT)
+
+
+def _publish_margin_report(report: dict[str, Any]) -> None:
+    global _LAST_UV_MARGIN_REPORT
+    _LAST_UV_MARGIN_REPORT = dict(report)
+
+
+def _margin_budget_value(value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"margin_budget must be a number in (0, 1), got {value!r}")
+    budget = float(value)
+    if not math.isfinite(budget) or budget <= 0.0 or budget >= 1.0:
+        raise ValueError(f"margin_budget must be in (0, 1), got {value!r}")
+    return budget
+
+
+def _count_mesh_islands(mesh: blinder.types.Mesh, face_indices: set[int] | None = None) -> int:
+    from .uv_islands import uv_islands
+
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        layer = bm.loops.layers.uv.active
+        if layer is None:
+            return 0
+        return len(uv_islands(bm, layer, face_indices=face_indices))
+    finally:
+        bm.free()
+
+
+def _pack_active_uv(obj: blinder.types.Object, *, margin: float, rotate: bool = True, scale: bool = True) -> None:
+    """Pack every UV island on the active layer with Blender's SCALED margin."""
+    tool = blinder.context.scene.tool_settings
+    prev_sync = getattr(tool, "use_uv_select_sync", None)
+    try:
+        if prev_sync is not None and hasattr(tool, "use_uv_select_sync"):
+            tool.use_uv_select_sync = True
+        with _scoped_selection([obj], active=obj, mode="EDIT"):
+            blinder.ops.mesh.select_all(action="SELECT")
+            bm = bmesh.from_edit_mesh(obj.data)
+            uv_layer = bm.loops.layers.uv.active
+            if uv_layer is not None:
+                for face in bm.faces:
+                    for loop in face.loops:
+                        loop_uv = loop[uv_layer]
+                        if hasattr(loop_uv, "select"):
+                            loop_uv.select = True
+                        if hasattr(loop_uv, "select_edge"):
+                            loop_uv.select_edge = True
+                bmesh.update_edit_mesh(obj.data)
+            res = blinder.ops.uv.pack_islands(rotate=bool(rotate), scale=bool(scale), margin=float(margin))
+    finally:
+        if prev_sync is not None and hasattr(tool, "use_uv_select_sync"):
+            tool.use_uv_select_sync = prev_sync
+    if "FINISHED" not in res:
+        raise RuntimeError(f"uv.pack_islands failed: {sorted(res)}")
+
+
 def uv_smart_project(
     target: ObjectRef,
     *,
@@ -1375,9 +1441,22 @@ def uv_smart_project(
     correct_aspect: bool = True,
     scale_to_bounds: bool = False,
     uv_layer: str | None = None,
+    adaptive_margin: bool = True,
+    margin_budget: float = 0.25,
 ) -> blinder.types.Object:
-    """Run Smart UV Project on `target` in an isolated Edit-mode scope."""
-    import blinder
+    """Run Smart UV Project on `target` in an isolated Edit-mode scope.
+
+    When `adaptive_margin` is set and the island count would make the SCALED
+    margin eat the chart, the islands are packed again with a capped margin.
+    Meshes whose island count already fits the request keep the single operator
+    result. `last_uv_margin_report` records the margin that was applied.
+    """
+    if not isinstance(adaptive_margin, bool):
+        raise TypeError("adaptive_margin must be a boolean")
+    budget = _margin_budget_value(margin_budget)
+    requested = float(island_margin)
+    if not math.isfinite(requested) or requested < 0.0 or requested > 1.0:
+        raise ValueError(f"island_margin must be in [0, 1], got {island_margin!r}")
     obj = get_object(target)
     mesh = _require_mesh(obj)
     if uv_layer is not None:
@@ -1390,13 +1469,35 @@ def uv_smart_project(
         blinder.ops.mesh.select_all(action="SELECT")
         res = blinder.ops.uv.smart_project(
             angle_limit=math.radians(float(angle_limit_deg)),
-            island_margin=float(island_margin),
+            island_margin=requested,
             area_weight=float(area_weight),
             correct_aspect=bool(correct_aspect),
             scale_to_bounds=bool(scale_to_bounds),
         )
         if "FINISHED" not in res:
             raise RuntimeError(f"uv.smart_project failed: {sorted(res)}")
+    from .uv_islands import capped_scaled_margin
+
+    island_count = None
+    effective = requested
+    capped = False
+    if adaptive_margin and requested > 0.0 and len(mesh.polygons) > 16:
+        island_count = _count_mesh_islands(mesh)
+        effective = capped_scaled_margin(requested, island_count, budget)
+        if effective + 1e-12 < requested:
+            _pack_active_uv(obj, margin=effective, rotate=True, scale=True)
+            capped = True
+    _publish_margin_report(
+        {
+            "requested_margin": requested,
+            "effective_margin": effective,
+            "margin_method": "SCALED",
+            "island_count": island_count,
+            "adaptive_margin": adaptive_margin,
+            "capped": capped,
+            "margin_budget": budget,
+        }
+    )
     return obj
 
 
@@ -1542,15 +1643,36 @@ def uv_pack_islands(
     material_slots: Any = None,
     face_indices: Any = None,
     island_ids: Any = None,
+    adaptive_margin: bool = True,
+    margin_budget: float = 0.25,
 ) -> blinder.types.Object:
-    """Pack UV islands for `target` in an isolated Edit-mode scope."""
-    import blinder
+    """Pack UV islands for `target` in an isolated Edit-mode scope.
+
+    `adaptive_margin` lowers a SCALED margin that would otherwise collapse a
+    dense island set. The call still scales into the unit square when `scale`
+    is true. `last_uv_margin_report` records the margin that was applied.
+    """
+    if not isinstance(adaptive_margin, bool):
+        raise TypeError("adaptive_margin must be a boolean")
+    budget = _margin_budget_value(margin_budget)
+    requested = float(margin)
+    if not math.isfinite(requested) or requested < 0.0 or requested > 1.0:
+        raise ValueError(f"margin must be in [0, 1], got {margin!r}")
     obj = get_object(target)
     mesh = _require_mesh(obj)
     _ensure_uv_layer(mesh, uv_layer)
     if not mesh.uv_layers:
         raise ValueError(f"Mesh {obj.name!r} has no UV layer to pack")
     scope = _resolve_uv_scope(mesh, material_slots=material_slots, face_indices=face_indices, island_ids=island_ids)
+    from .uv_islands import capped_scaled_margin
+
+    island_count = None
+    effective = requested
+    capped = False
+    if adaptive_margin and scale and requested > 0.0 and len(mesh.polygons) > 16:
+        island_count = _count_mesh_islands(mesh, scope)
+        effective = capped_scaled_margin(requested, island_count, budget)
+        capped = effective + 1e-12 < requested
     tool = blinder.context.scene.tool_settings
     prev_sync = getattr(tool, "use_uv_select_sync", None)
     try:
@@ -1559,13 +1681,24 @@ def uv_pack_islands(
             res = blinder.ops.uv.pack_islands(
                 rotate=bool(rotate),
                 scale=bool(scale),
-                margin=float(margin),
+                margin=effective,
             )
             if "FINISHED" not in res:
                 raise RuntimeError(f"uv.pack_islands failed: {sorted(res)}")
     finally:
         if prev_sync is not None and hasattr(tool, "use_uv_select_sync"):
             tool.use_uv_select_sync = prev_sync
+    _publish_margin_report(
+        {
+            "requested_margin": requested,
+            "effective_margin": effective,
+            "margin_method": "SCALED",
+            "island_count": island_count,
+            "adaptive_margin": adaptive_margin,
+            "capped": capped,
+            "margin_budget": budget,
+        }
+    )
     return obj
 
 
@@ -1794,6 +1927,8 @@ def uv_repack_local(
     island_ids: Any = None,
     keep_stacks: bool = False,
     stack_tolerance: float = 1e-4,
+    adaptive_margin: bool = True,
+    margin_budget: float = 0.25,
 ) -> dict[str, Any]:
     """Repack one material, island, or face selection into `[0, 1]`.
 
@@ -1803,6 +1938,9 @@ def uv_repack_local(
 
     if not isinstance(keep_stacks, bool):
         raise TypeError("keep_stacks must be a boolean")
+    if not isinstance(adaptive_margin, bool):
+        raise TypeError("adaptive_margin must be a boolean")
+    budget = _margin_budget_value(margin_budget)
     obj = get_object(target)
     mesh = _require_mesh(obj)
     _ensure_uv_layer(mesh, uv_layer)
@@ -1817,6 +1955,8 @@ def uv_repack_local(
             margin=margin,
             keep_stacks=keep_stacks,
             stack_tolerance=stack_tolerance,
+            adaptive_margin=adaptive_margin,
+            margin_budget=budget,
         )
         after = uv_quality(bm, layer, texture_size=1.0)
         bm.to_mesh(mesh)
@@ -1847,13 +1987,20 @@ def uv_repair_overlaps(
     material_slots: Any = None,
     face_indices: Any = None,
     island_ids: Any = None,
+    adaptive_margin: bool = True,
+    margin_budget: float = 0.25,
+    max_unwrap_faces: int = 4096,
 ) -> dict[str, Any]:
     """Separate unintentional UV overlaps per material and repack those atlases.
 
     Exact stacks stay stacked when `allow_exact_uv_stacks` is true. Other
     materials and other UV layers are restored if an operator touches them.
+    Self-overlapping islands are split, then every island of an affected
+    material is packed with an adaptive gutter. Passes repeat until the
+    unintentional overlap count is zero or four passes have run. Unwrap is
+    skipped once the offending set is larger than `max_unwrap_faces`.
     """
-    from .uv_islands import mesh_uv_policy, repack_faces, uv_quality
+    from .uv_islands import mesh_uv_policy, overlap_conflicts, repack_overlap_groups, uv_quality
 
     if not isinstance(allow_exact_uv_stacks, bool):
         raise TypeError("allow_exact_uv_stacks must be a boolean")
@@ -1861,6 +2008,14 @@ def uv_repair_overlaps(
         raise TypeError("cross_material must be a boolean")
     if not isinstance(split_seams, bool) or not isinstance(unwrap, bool):
         raise TypeError("split_seams and unwrap must be booleans")
+    if not isinstance(adaptive_margin, bool):
+        raise TypeError("adaptive_margin must be a boolean")
+    if isinstance(max_unwrap_faces, bool) or not isinstance(max_unwrap_faces, int) or max_unwrap_faces < 0:
+        raise ValueError("max_unwrap_faces must be a non-negative integer")
+    budget = _margin_budget_value(margin_budget)
+    requested_margin = float(margin)
+    if not math.isfinite(requested_margin) or requested_margin < 0.0 or requested_margin > 1.0:
+        raise ValueError(f"margin must be in [0, 1], got {margin!r}")
     obj = get_object(target)
     mesh = _require_mesh(obj)
     _ensure_uv_layer(mesh, uv_layer)
@@ -1914,46 +2069,109 @@ def uv_repair_overlaps(
         bm.free()
     mesh.update()
     layer_name = mesh.uv_layers.active.name
-    if repair_faces and unwrap:
+    movable: set[int] = set()
+    if repair_faces:
+        for poly in mesh.polygons:
+            if int(poly.material_index) in repair_materials and (scope is None or poly.index in scope):
+                movable.add(int(poly.index))
+        if not movable:
+            movable = set(repair_faces)
+    if repair_faces and unwrap and len(repair_faces) <= max_unwrap_faces:
         saved = _snapshot_protected_uvs(mesh, layer_name, repair_faces)
         try:
             uv_unwrap(obj, margin=0.0, uv_layer=layer_name, face_indices=sorted(repair_faces))
         except (RuntimeError, ValueError):
             pass
         _restore_uv_snapshot(mesh, saved)
-    if repair_faces:
-        saved = _snapshot_protected_uvs(mesh, layer_name, repair_faces)
-        bm, layer = _active_uv_bmesh(mesh)
+
+    def _measure() -> dict[str, Any]:
+        measured_bm, measured_layer = _active_uv_bmesh(mesh)
         try:
-            repack_faces(
-                bm,
-                layer,
-                repair_faces,
-                margin=margin,
-                keep_stacks=allow_exact_uv_stacks,
+            return uv_quality(
+                measured_bm,
+                measured_layer,
+                texture_size=1.0,
+                cross_material=cross_material,
+                allow_exact_uv_stacks=allow_exact_uv_stacks,
+                stacked_materials=merged_stacked,
                 stack_tolerance=stack_tolerance,
+                material_names=slot_names,
+                offending_limit=None,
+                uv_layer=layer_name,
             )
-            bm.to_mesh(mesh)
         finally:
-            bm.free()
-        mesh.update()
-        _restore_uv_snapshot(mesh, saved)
-    bm, layer = _active_uv_bmesh(mesh)
-    try:
-        after = uv_quality(
-            bm,
-            layer,
-            texture_size=1.0,
-            cross_material=cross_material,
-            allow_exact_uv_stacks=allow_exact_uv_stacks,
-            stacked_materials=merged_stacked,
-            stack_tolerance=stack_tolerance,
-            material_names=slot_names,
-            offending_limit=None,
-            uv_layer=layer_name,
-        )
-    finally:
-        bm.free()
+            measured_bm.free()
+
+    passes = 0
+    effective_margin = requested_margin
+    after: dict[str, Any] | None = None
+    if repair_faces:
+        for _pass in range(4):
+            passes += 1
+            saved = _snapshot_protected_uvs(mesh, layer_name, movable)
+            bm, layer = _active_uv_bmesh(mesh)
+            try:
+                conflicts, exclusive = overlap_conflicts(
+                    bm,
+                    layer,
+                    movable,
+                    stack_tolerance=stack_tolerance,
+                    allow_exact_uv_stacks=allow_exact_uv_stacks,
+                    stacked_materials=merged_stacked,
+                    material_names=slot_names,
+                    cross_material=cross_material,
+                )
+                used_margins: list[float] = []
+                if cross_material:
+                    stats = repack_overlap_groups(
+                        bm,
+                        layer,
+                        movable,
+                        conflicts,
+                        exclusive,
+                        margin=requested_margin,
+                        keep_stacks=allow_exact_uv_stacks,
+                        stack_tolerance=stack_tolerance,
+                        adaptive_margin=adaptive_margin,
+                        margin_budget=budget,
+                        split_seams=split_seams,
+                    )
+                    used_margins.append(float(stats["effective_margin"]))
+                else:
+                    for mat in sorted(repair_materials):
+                        faces = {
+                            face.index
+                            for face in bm.faces
+                            if int(face.material_index) == mat and face.index in movable
+                        }
+                        if not faces:
+                            continue
+                        stats = repack_overlap_groups(
+                            bm,
+                            layer,
+                            faces,
+                            conflicts,
+                            exclusive,
+                            margin=requested_margin,
+                            keep_stacks=allow_exact_uv_stacks,
+                            stack_tolerance=stack_tolerance,
+                            adaptive_margin=adaptive_margin,
+                            margin_budget=budget,
+                            split_seams=split_seams,
+                        )
+                        used_margins.append(float(stats["effective_margin"]))
+                if used_margins:
+                    effective_margin = min(used_margins)
+                bm.to_mesh(mesh)
+            finally:
+                bm.free()
+            mesh.update()
+            _restore_uv_snapshot(mesh, saved)
+            after = _measure()
+            if int(after["overlapping_uv_faces"]) == 0:
+                break
+    if after is None:
+        after = _measure()
     return {
         "object": obj.name,
         "action": "repair_overlaps",
@@ -1962,6 +2180,10 @@ def uv_repair_overlaps(
         "after_overlaps": int(after["overlapping_uv_faces"]),
         "repaired_materials": _material_labels(mesh, repair_materials),
         "repaired_faces": sorted(repair_faces),
+        "requested_margin": requested_margin,
+        "effective_margin": effective_margin,
+        "repair_passes": passes,
+        "adaptive_margin": adaptive_margin,
         "before": before,
         "after": after,
     }
