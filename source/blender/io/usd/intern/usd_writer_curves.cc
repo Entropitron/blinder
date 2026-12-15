@@ -29,8 +29,10 @@
 #include "BLK_attribute.hh"
 #include "BLK_curve_legacy_convert.hh"
 #include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
 #include "BLK_lib_id.hh"
 #include "BLK_material.hh"
+#include "BLK_object_types.hh"
 #include "BLK_report.hh"
 
 #include "BLDT_translation.hh"
@@ -91,6 +93,7 @@ static pxr::TfToken get_curve_width_interpolation(const pxr::VtArray<float> &wid
                                                   const pxr::VtArray<int> &segments,
                                                   const pxr::VtIntArray &control_point_counts,
                                                   const bool is_cyclic,
+                                                  const bool is_cubic,
                                                   ReportList *reports)
 {
   if (widths.empty()) {
@@ -100,16 +103,21 @@ static pxr::TfToken get_curve_width_interpolation(const pxr::VtArray<float> &wid
   const size_t accumulated_control_point_count = std::accumulate(
       control_point_counts.begin(), control_point_counts.end(), 0);
 
-  /* For Blinder curves, radii are always stored per point. For linear curves, this should match
-   * with USD's vertex interpolation. For cubic curves, this should match with USD's varying
-   * interpolation. */
-  if (widths.size() == accumulated_control_point_count) {
-    return pxr::UsdGeomTokens->vertex;
-  }
-
   size_t expectedVaryingSize = std::accumulate(segments.begin(), segments.end(), 0);
   if (!is_cyclic) {
     expectedVaryingSize += control_point_counts.size();
+  }
+
+  /* Radii are stored per control point. Linear curves author that array as vertex data.
+   * Cubic curves (including pinned Catmull-Rom, where the varying count equals the
+   * point count) author it as varying so width is interpolated linearly along segments.
+   * Test cubic varying first: pinned Catmull-Rom varying and vertex arrays are the same size. */
+  if (is_cubic && widths.size() == expectedVaryingSize) {
+    return pxr::UsdGeomTokens->varying;
+  }
+
+  if (widths.size() == accumulated_control_point_count) {
+    return pxr::UsdGeomTokens->vertex;
   }
 
   if (widths.size() == expectedVaryingSize) {
@@ -150,7 +158,9 @@ static void populate_curve_verts(const bke::CurvesGeometry &curves,
       segments[i_curve] = tot_points;
     }
     else if (is_cubic) {
-      segments[i_curve] = (tot_points - 4) + 1;
+      /* This path exports Catmull-Rom with wrap=pinned. Pinned segment count is
+       * (curveVertexCount - 2) + 1, so varying widths have one value per point. */
+      segments[i_curve] = tot_points > 0 ? tot_points - 1 : 0;
     }
     else {
       segments[i_curve] = tot_points - 1;
@@ -177,7 +187,7 @@ static void populate_curve_props(const bke::CurvesGeometry &curves,
 
   populate_curve_widths(curves, widths);
   interpolation = get_curve_width_interpolation(
-      widths, segments, control_point_counts, is_cyclic, reports);
+      widths, segments, control_point_counts, is_cyclic, is_cubic, reports);
 }
 
 static void populate_curve_verts_for_bezier(const bke::CurvesGeometry &curves,
@@ -270,7 +280,7 @@ static void populate_curve_props_for_bezier(const bke::CurvesGeometry &curves,
 
   populate_curve_widths(curves, widths);
   interpolation = get_curve_width_interpolation(
-      widths, segments, control_point_counts, is_cyclic, reports);
+      widths, segments, control_point_counts, is_cyclic, true, reports);
 }
 
 static void populate_curve_props_for_nurbs(const bke::CurvesGeometry &curves,
@@ -546,6 +556,61 @@ void USDCurvesWriter::write_custom_data(const bke::CurvesGeometry &curves,
   });
 }
 
+/**
+ * Geometry Nodes writes the evaluated Curves into `geometry_set_eval` and then assigns that
+ * same ID to the evaluated object's data. Prefer the geometry set so a live groom
+ * (generate, style, deform-on-surface) is sampled at the frame currently on the depsgraph.
+ * Fall back to object data for legacy curves and for objects that have not been evaluated.
+ */
+static Curves *evaluated_curves_for_export(Object &object)
+{
+  if (object.type == OB_CURVES && object.runtime != nullptr &&
+      object.runtime->geometry_set_eval != nullptr)
+  {
+    if (const Curves *curves = object.runtime->geometry_set_eval->get_curves()) {
+      return const_cast<Curves *>(curves);
+    }
+  }
+  return id_cast<Curves *>(object.data);
+}
+
+void USDCurvesWriter::warn_if_topology_changed(const int curves_num,
+                                               const pxr::VtIntArray &vertex_counts,
+                                               const pxr::UsdTimeCode time)
+{
+  if (first_frame_curves_num < 0) {
+    first_frame_curves_num = curves_num;
+    first_frame_vertex_counts.assign(vertex_counts.begin(), vertex_counts.end());
+    return;
+  }
+  if (topology_change_warned) {
+    return;
+  }
+
+  bool changed = curves_num != first_frame_curves_num ||
+                 first_frame_vertex_counts.size() != vertex_counts.size();
+  if (!changed) {
+    for (size_t i = 0; i < vertex_counts.size(); i++) {
+      if (first_frame_vertex_counts[i] != vertex_counts[i]) {
+        changed = true;
+        break;
+      }
+    }
+  }
+  if (!changed) {
+    return;
+  }
+
+  topology_change_warned = true;
+  BLK_reportf(reports(),
+              RPT_WARNING,
+              "USD curve topology changed on frame %.0f (curves %d -> %d). Later samples were "
+              "still written; importers that need a constant curveVertexCounts array may drop them",
+              time.GetValue(),
+              first_frame_curves_num,
+              curves_num);
+}
+
 void USDCurvesWriter::do_write(HierarchyContext &context)
 {
   Curves *curves_id;
@@ -562,7 +627,7 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
       break;
     }
     case OB_CURVES:
-      curves_id = id_cast<Curves *>(context.object->data);
+      curves_id = evaluated_curves_for_export(*context.object);
       break;
     default:
       BLD_assert_unreachable();
@@ -678,6 +743,8 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
     default:
       BLD_assert_unreachable();
   }
+
+  this->warn_if_topology_changed(curves.curves_num(), control_point_counts, time);
 
   this->set_writer_attributes(
       *usd_curves, verts, control_point_counts, widths, time, interpolation);
