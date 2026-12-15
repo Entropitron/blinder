@@ -1215,9 +1215,13 @@ static AVStream *alloc_video_stream(MovieWriter *context,
     c->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
   }
 
-  /* Set colorspace based on display space of image. */
-  const ColorSpace *display_colorspace = IMB_colormangement_display_get_color_space(
-      &imf->view_settings, &imf->display_settings);
+  /* Set colorspace based on display space of image. A direct encode may pass
+   * another space; an empty override keeps this lookup, which tags BT.709 when
+   * the display does not resolve to CICP. */
+  const ColorSpace *display_colorspace =
+      (context->colorspace_override != nullptr) ?
+          context->colorspace_override :
+          IMB_colormangement_display_get_color_space(&imf->view_settings, &imf->display_settings);
   set_colorspace_options(c, display_colorspace);
 
   /* xasp & yasp got float lately... */
@@ -1714,7 +1718,8 @@ static MovieWriter *ffmpeg_movie_open(const Scene *scene,
                                       int recty,
                                       ReportList *reports,
                                       bool preview,
-                                      const char *suffix)
+                                      const char *suffix,
+                                      const ColorSpace *colorspace_override)
 {
   MovieWriter *context = MEM_new<MovieWriter>("new FFMPEG context");
 
@@ -1729,6 +1734,7 @@ static MovieWriter *ffmpeg_movie_open(const Scene *scene,
 
   context->ffmpeg_autosplit_count = 0;
   context->ffmpeg_preview = preview;
+  context->colorspace_override = colorspace_override;
   context->stamp_data = BLK_stamp_info_from_scene_static(scene);
 
   bool success = start_ffmpeg_impl(
@@ -1877,7 +1883,8 @@ MovieWriter *MOV_write_begin(const Scene *scene,
                              int recty,
                              ReportList *reports,
                              bool preview,
-                             const char *suffix)
+                             const char *suffix,
+                             const ocio::ColorSpace *colorspace_override)
 {
   if (imf->imtype != R_IMF_IMTYPE_FFMPEG) {
     BLK_report(reports, RPT_ERROR, "Image format is not a movie format");
@@ -1886,9 +1893,10 @@ MovieWriter *MOV_write_begin(const Scene *scene,
 
   MovieWriter *writer = nullptr;
 #ifdef WITH_FFMPEG
-  writer = ffmpeg_movie_open(scene, project, rd, imf, rectx, recty, reports, preview, suffix);
+  writer = ffmpeg_movie_open(
+      scene, project, rd, imf, rectx, recty, reports, preview, suffix, colorspace_override);
 #else
-  UNUSED_VARS(scene, project, rd, imf, rectx, recty, reports, preview, suffix);
+  UNUSED_VARS(scene, project, rd, imf, rectx, recty, reports, preview, suffix, colorspace_override);
 #endif
   return writer;
 }
