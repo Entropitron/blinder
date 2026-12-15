@@ -25,7 +25,6 @@ import time
 from pathlib import Path
 
 MARKER = "BLINDER_RENDER_VIDEO_JSON:"
-ARTIFACT = Path("/opt/cursor/artifacts/tribble-turntable.mp4")
 
 
 def _top_level_boxes(path: Path) -> list[tuple[str, int]]:
@@ -339,8 +338,11 @@ def main() -> None:
             raise SystemExit("tribble path did not hide the raw curves")
         if payload["tribble"].get("cards") != "TribbleCards" or payload["tribble"].get("shells") != "TribbleShells":
             raise SystemExit(f"tribble path did not render cards and shells: {payload['tribble']}")
-        ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
-        ARTIFACT.write_bytes(tribble_path.read_bytes())
+        # The in-process Blender run re-executes this file and does not copy the demo.
+        from demo_artifact import demo_path
+
+        artifact = Path(demo_path("tribble-turntable.mp4"))
+        artifact.write_bytes(tribble_path.read_bytes())
         tribble = payload["tribble"]
         arc = payload["arc"]
         print(
