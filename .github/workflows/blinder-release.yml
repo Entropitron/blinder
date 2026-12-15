@@ -364,14 +364,29 @@ jobs:
 
   build-macos-arm64:
     name: Package macOS arm64
-    runs-on: macos-26
+    # The mini stays Waiting until that environment is approved. Linux publish
+    # does not need this job. runs-on matches the runner's default labels.
+    environment: mini
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 240
     env:
       # Hosted macOS runners expose a paravirtual Metal GPU. Cycles AUTO would
       # pick it and compile Metal kernels in every test process.
       BLINDER_DISABLE_GPU: "1"
     steps:
+      - name: Put Homebrew on PATH
+        if: runner.environment == 'self-hosted'
+        run: |
+          set -euo pipefail
+          if [ -x /opt/homebrew/bin/brew ]; then
+            echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+            export PATH="/opt/homebrew/bin:$PATH"
+          fi
+          brew list git-lfs >/dev/null 2>&1 || brew install git-lfs
+          git lfs install
+
       - name: Free disk space for precompiled 5.3 libraries and build tree
+        if: runner.environment == 'github-hosted'
         run: |
           sudo rm -rf /Library/Developer/CoreSimulator || true
           rm -rf "$HOME/Library/Developer/CoreSimulator" || true
@@ -674,6 +689,8 @@ jobs:
     uses: ./.github/workflows/blinder-clean-host-macos.yml
     with:
       artifact: blinder-macos-arm64
+      environment: mini
+      runner: '["self-hosted","macOS","ARM64"]'
 
   publish-release:
     name: Publish GitHub Release
@@ -708,7 +725,7 @@ jobs:
             --notes "$(cat <<EOF
           ## Blinder ${TAG}
 
-          Relocatable headless build for Linux x64. The macOS arm64 archive is added to this release after a macOS runner is acquired and the clean-host check passes. \`linux_arm64\` is not built.
+          Relocatable headless build for Linux x64. The macOS arm64 archive is added to this release after the \`mini\` environment is approved and that runner finishes the build and the clean-host check. \`linux_arm64\` is not built.
 
           ### Quickstart
 
