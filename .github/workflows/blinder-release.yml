@@ -678,16 +678,16 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-linux-x64, clean-host, build-macos-arm64, clean-host-macos]
+    needs: [build-linux-x64, clean-host]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - name: Download release artifacts
+      - name: Download the Linux release artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: blinder-linux-x64
           path: release-assets
-          merge-multiple: true
 
       - name: Generate combined SHA256SUMS.txt
         run: |
@@ -708,12 +708,12 @@ jobs:
             --notes "$(cat <<EOF
           ## Blinder ${TAG}
 
-          Relocatable headless builds for Linux x64 and macOS arm64 (\`linux_arm64\` is not built).
+          Relocatable headless build for Linux x64. The macOS arm64 archive is added to this release after a macOS runner is acquired and the clean-host check passes. \`linux_arm64\` is not built.
 
           ### Quickstart
 
           \`\`\`bash
-          # Unpack the tarball for your platform (linux-x64 or macos-arm64)
+          # Unpack the Linux tarball. The macOS archive uses the same layout when it is attached.
           tar -xzf blinder-${VER}-linux-x64.tar.gz
           cd blinder-${VER}-linux-x64
           ./blinder --version
@@ -727,3 +727,31 @@ jobs:
           Verify downloads against \`SHA256SUMS.txt\` (\`sha256sum -c SHA256SUMS.txt\` or \`shasum -a 256 -c SHA256SUMS.txt\`).
           EOF
           )"
+
+  attach-macos:
+    name: Attach macOS arm64 to the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [publish-release, clean-host-macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the macOS release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: blinder-macos-arm64
+          path: release-assets
+
+      - name: Upload the macOS archive onto the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF#refs/tags/}"
+          cd release-assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'SHA256SUMS.txt' --clobber
+          cat *.sha256 >> SHA256SUMS.txt
+          sort -u SHA256SUMS.txt -o SHA256SUMS.txt
+          gh release upload "$TAG" *.tar.gz *.sha256 SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber

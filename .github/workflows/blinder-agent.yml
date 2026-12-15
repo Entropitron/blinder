@@ -867,6 +867,10 @@ jobs:
 
   macos-arm64-agent:
     name: macOS arm64 (blinder_agent_full)
+    # Pull requests do not request a macos-26 runner. That pool is scarce, and
+    # a release publishes the Linux archive without waiting for it. Pushes to
+    # main and workflow_dispatch still run this job.
+    if: github.event_name != 'pull_request'
     # Standard GitHub-hosted Apple Silicon (macos-26): 3-core M1, 7 GB RAM.
     # Larger labels (macos-26-xlarge) are paid runners and are not used here.
     runs-on: macos-26
