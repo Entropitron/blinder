@@ -226,6 +226,9 @@ STUB = textwrap.dedent(
             path.write_text("\n".join(body) + "\n", encoding="utf-8")
         else:
             fail(f"unsupported output {path}")
+        mc_path = ROOT / "stub_mc.txt"
+        mc = int(mc_path.read_text(encoding="utf-8").strip()) if mc_path.is_file() else triangle_count * 10
+        print(f"blinder_marching_cubes_triangles {mc}", flush=True)
         print(f"{path} ({triangle_count:,} triangles)", flush=True)
 
 
@@ -333,6 +336,25 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         progress = json.loads((job / "progress.json").read_text(encoding="utf-8"))
         assert progress["stage"] == "export", progress
         assert progress["fraction"] == 0.96, progress
+        metrics = result["metadata"]["stage_metrics"]
+        assert "raw" not in metrics, metrics
+        assert metrics["simplified"]["triangles"] == 12, metrics
+        assert metrics["simplified"]["path"] == "output.obj"
+        assert metrics["marching_cubes_triangles"] == 120, metrics
+        timing = result["metadata"]["timing"]
+        assert isinstance(timing["total_seconds"], (int, float)) and timing["total_seconds"] >= 0, timing
+        stage_names = [row["stage"] for row in timing["stages"]]
+        assert stage_names[0] == "starting" and stage_names[-1] == "export", timing
+        assert "vecshape" in stage_names and "sampling-512" in stage_names, timing
+        peak = result["metadata"].get("peak_vram_mib")
+        if peak is not None:
+            assert type(peak) is int and peak >= 0
+        print(
+            f"result simplified {metrics['simplified']['triangles']}"
+            f" marching_cubes {metrics['marching_cubes_triangles']}"
+            f" total_seconds {timing['total_seconds']}"
+            f" peak_vram_mib {peak}"
+        )
         argv = json.loads((job / "received_argv.json").read_text(encoding="utf-8"))["argv"]
         assert flag_values(argv, "--resolution") == ["512"]
         assert flag_values(argv, "--steps") == ["7"]
@@ -372,6 +394,9 @@ def test_adapter_cli(repo: Path, image: Path, second: Path) -> None:
         batch_argv = json.loads((batch / "received_argv.json").read_text(encoding="utf-8"))["argv"]
         assert "--no-simplify" in batch_argv and "--target-faces" not in batch_argv
         assert Path(flag_values(batch_argv, "--image")[0]).name == "images"
+        batch_metrics = batch_result["metadata"]["stage_metrics"]
+        assert batch_metrics["simplified"]["triangles"] == 24, batch_metrics
+        assert batch_metrics["marching_cubes_triangles"] == 240, batch_metrics
 
 
 def provider_spec(command: list[str], *, timeout_s: int = 60) -> dict:
@@ -835,6 +860,10 @@ def test_progress_events() -> None:
     ) is None
     exported = adapter._progress_event("/tmp/output.glb (1,234,567 triangles)", stages)
     assert exported == {"fraction": 0.96, "stage": "export"}
+    assert adapter._marching_cubes_count("/tmp/output.glb (1,234,567 triangles)") is None
+    marker = "blinder_marching_cubes_triangles 8000000"
+    assert adapter._marching_cubes_count(marker) == 8000000
+    assert adapter._progress_event(marker, stages) == {"fraction": 0.96, "stage": "export"}
     print(
         "progress fractions:"
         f" vecshape {vecshape['fraction']}"
@@ -844,6 +873,113 @@ def test_progress_events() -> None:
         f" sampling-1536@15/15 {late['fraction']:.4f}"
         f" export {exported['fraction']}"
     )
+
+
+def _load_adapter():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("direct3d_v3_adapter_metrics", ADAPTER)
+    assert spec is not None and spec.loader is not None
+    adapter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(adapter)
+    return adapter
+
+
+def test_marching_cubes_hook() -> None:
+    """The launcher prints len(faces) before export_mesh shortens the mesh."""
+    adapter = _load_adapter()
+    with tempfile.TemporaryDirectory() as tmp_name:
+        root = Path(tmp_name)
+        package = root / "direct3d"
+        package.mkdir()
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "pipeline.py").write_text(
+            "def export_mesh(vertices, faces, target_faces):\n"
+            "    if target_faces is None or len(faces) <= target_faces:\n"
+            "        return faces\n"
+            "    return faces[:target_faces]\n",
+            encoding="utf-8",
+        )
+        infer = root / "infer.py"
+        infer.write_text(
+            "from direct3d.pipeline import export_mesh\n"
+            "faces = list(range(50))\n"
+            "result = export_mesh(None, faces, 10)\n"
+            "print(f'output.glb ({len(result)} triangles)', flush=True)\n",
+            encoding="utf-8",
+        )
+        job = root / "job"
+        job.mkdir()
+        previous = Path.cwd()
+        os.chdir(job)
+        previous_path = os.environ.get("PYTHONPATH")
+        os.environ["PYTHONPATH"] = str(root)
+        try:
+            measured = adapter._run_infer(Path(sys.executable), infer, ["--seed", "1"], (512,))
+        finally:
+            os.chdir(previous)
+            if previous_path is None:
+                os.environ.pop("PYTHONPATH", None)
+            else:
+                os.environ["PYTHONPATH"] = previous_path
+        assert measured["marching_cubes_triangles"] == 50, measured
+        names = [row["stage"] for row in measured["timing"]["stages"]]
+        assert names[0] == "starting" and names[-1] == "export", measured
+        print(
+            f"hook marching_cubes {measured['marching_cubes_triangles']}"
+            f" total_seconds {measured['timing']['total_seconds']}"
+        )
+
+
+def test_stage_timing_and_vram() -> None:
+    """Stage durations follow the log, and peak VRAM is the max sample."""
+    adapter = _load_adapter()
+    with tempfile.TemporaryDirectory() as tmp_name:
+        root = Path(tmp_name)
+        infer = root / "infer.py"
+        infer.write_text(
+            "import time\n"
+            "print('Generating coarse mesh with VecShape: a.png', flush=True)\n"
+            "time.sleep(0.3)\n"
+            "print('Sampling 512³ shape=(1,): 100%| | 1/1', flush=True)\n"
+            "time.sleep(0.3)\n"
+            "print('blinder_marching_cubes_triangles 8000000', flush=True)\n"
+            "print('mesh.glb (4,000,000 triangles)', flush=True)\n",
+            encoding="utf-8",
+        )
+        seen = {"n": 0}
+
+        def probe():
+            seen["n"] += 1
+            return 1000 * seen["n"]
+
+        job = root / "job"
+        job.mkdir()
+        previous = Path.cwd()
+        os.chdir(job)
+        try:
+            measured = adapter._run_infer(
+                Path(sys.executable), infer, ["--seed", "1"], (512,), vram_mib=probe
+            )
+        finally:
+            os.chdir(previous)
+        stages = measured["timing"]["stages"]
+        by_name = {}
+        for row in stages:
+            by_name[row["stage"]] = by_name.get(row["stage"], 0) + row["seconds"]
+        assert by_name["vecshape"] >= 0.2, stages
+        assert by_name["sampling-512"] >= 0.2, stages
+        assert measured["marching_cubes_triangles"] == 8000000, measured
+        peak = measured["peak_vram_mib"]
+        stage_peaks = [row["peak_vram_mib"] for row in stages if "peak_vram_mib" in row]
+        assert peak == max(stage_peaks), (peak, stages)
+        assert peak >= 1000 and peak % 1000 == 0, measured
+        print(
+            f"stage seconds vecshape {by_name['vecshape']}"
+            f" sampling-512 {by_name['sampling-512']}"
+            f" total {measured['timing']['total_seconds']}"
+            f" peak_vram_mib {peak}"
+        )
 
 
 def test_paced_progress(repo: Path, image: Path) -> None:
@@ -919,6 +1055,8 @@ def main() -> None:
     parser.add_argument("--progress-only", action="store_true")
     args = parser.parse_args()
     test_progress_events()
+    test_marching_cubes_hook()
+    test_stage_timing_and_vram()
     if args.progress_only and not args.blinder_bin:
         with tempfile.TemporaryDirectory(prefix="blinder_direct3d_repo_") as tmp_name:
             repo = Path(tmp_name)
