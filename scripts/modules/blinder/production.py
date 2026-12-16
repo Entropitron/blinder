@@ -1832,6 +1832,18 @@ TOOLS = {
                 ),
                 "anyOf": [{"type": "string"}, {"type": "object"}],
             },
+            "device": {
+                "type": "string",
+                "description": (
+                    "auto (default), cpu, cuda, or mps. "
+                    "cpu is the numpy path and does not start a provider. "
+                    "cuda and mps run smooth, detail_smooth, and inflate in the external helper "
+                    "configured by /etc/blinder/sculpt_accel.json. "
+                    "auto uses the helper when sculpt_accel is configured and otherwise falls back to cpu "
+                    "with a warning. symmetrize and fit_silhouette stay on cpu. "
+                    "An unknown value is INVALID_PARAM and lists auto, cpu, cuda, and mps."
+                ),
+            },
         },
         ("object", "ops"),
     ),

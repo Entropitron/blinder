@@ -10,12 +10,16 @@ mirrors each op's region field before the op runs, then mirrors that op's
 displacement the same way. Optional ``layer`` stores the call on a named
 sculpt layer. There is no remove_floaters. ``fit_silhouette`` pushes vertices
 toward calibrated silhouette masks and refuses a step whose IoU got worse.
-The device is always cpu. A checkpoint is pushed through
-the worker before positions are written, unless the call is a dry_run or
-checkpoint is false. Names stay within 63 UTF-8 bytes.
+``device`` is auto (default), cpu, cuda, or mps. cpu is the numpy path in
+this process. cuda and mps run smooth, detail_smooth, and inflate in the
+external helper; symmetrize and fit_silhouette stay on cpu. auto uses the
+helper when sculpt_accel is configured and otherwise stays on cpu with a
+warning. A checkpoint is pushed through the worker before positions are
+written, unless the call is a dry_run or checkpoint is false. Names stay
+within 63 UTF-8 bytes.
 
-``timeout_s`` starts when the call starts. There is no queue, so ``queued_ms``
-is 0.
+``timeout_s`` starts when the call starts. The cpu path has no queue, so
+``queued_ms`` is 0. A helper run reports the provider queue time.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ import time
 
 import numpy as np
 
-from . import stats as stats_mod
+from . import accel, stats as stats_mod
 # sculpt.layers is the tool function, so it shadows this module on the package.
 from .layers import absorb_base, has_layers, parse_call_layer, sculpt_origin, store_displacement
 from .guards import clamp_foldovers, hold_vertices, limit_displacement, parse_guards
@@ -46,7 +50,13 @@ DESCRIPTION = (
     "A later sculpt without layer uses the current evaluated mesh as its base; editing a layer does not move that base. "
     "No remove_floaters in this unit. "
     "mirror_copy and break_symmetry are later. "
-    "Device is always cpu. queued_ms is 0. "
+    "device is auto (default), cpu, cuda, or mps. "
+    "cpu is numpy in this process and does not start a provider. "
+    "cuda and mps run smooth, detail_smooth, and inflate in the sculpt_accel helper "
+    "from /etc/blinder/sculpt_accel.json. symmetrize and fit_silhouette stay on cpu. "
+    "auto uses that helper when it is configured, otherwise cpu, and warns DEVICE_FALLBACK. "
+    "An unconfigured cuda or mps returns DEPENDENCY_MISSING and does not move the mesh. "
+    "queued_ms is 0 on the cpu path. "
     "dry_run computes stats and writes nothing, and does not create or change a layer. "
     "checkpoint defaults to true when dry_run is false: a memfile undo step is pushed before the write. "
     "The name is the checkpoint string, or sculpt:<request_id>, or sculpt. It must be at most 63 UTF-8 bytes. "
@@ -121,6 +131,7 @@ _TOP_KEYS = (
     "seed",
     "symmetry",
     "layer",
+    "device",
 )
 
 
@@ -231,6 +242,7 @@ def run(
     seed: int = 0,
     symmetry=None,
     layer=None,
+    device: str = "auto",
     **extra,
 ):
     """Apply ``ops`` to ``object``. Returns the envelope, or ``{ok: false, error}``."""
@@ -266,6 +278,9 @@ def run(
             )
         if not isinstance(ops, list) or not ops:
             raise InputError("INVALID_PARAM", "ops must be a non-empty list.", "ops", {"valid_ops": list(OP_NAMES)})
+        plan = accel.plan_device(device, getattr(worker, "providers", None))
+        if plan.error is not None:
+            return plan.error
         layer_name = parse_call_layer(layer)
         obj = _lookup(object, "object")
         mesh = from_object(obj)
@@ -281,8 +296,13 @@ def run(
         if _want_checkpoint(dry_run, checkpoint):
             _checkpoint_name(checkpoint, request_id)
         current = original.copy()
+        start_f32 = _read_f32(obj) if plan.hardware else None
         warnings = []
+        if plan.warning is not None:
+            warnings.append(plan.warning)
         tripped = []
+        accel_ran = False
+        queued_ms = 0
         per_op = []
         held = None
         if keep_out is not None:
@@ -295,7 +315,14 @@ def run(
             name = spec.get("op") if isinstance(spec, dict) else None
             try:
                 weights = _weights(spec if isinstance(spec, dict) else {}, mesh, obj, keep_out, path, mirrored)
-                proposed, warning, info = apply_op(spec, current, mesh, weights, path, obj)
+                if plan.hardware and isinstance(spec, dict) and spec.get("op") in accel.ACCEL_OPS:
+                    proposed, warning, info, waited = accel.apply(
+                        worker.providers, plan.hardware, spec, current, mesh, weights, path
+                    )
+                    accel_ran = True
+                    queued_ms += waited
+                else:
+                    proposed, warning, info = apply_op(spec, current, mesh, weights, path, obj)
             except InputError as exc:
                 if on_error == "skip_op" and exc.code == "REGION_EMPTY":
                     warnings.append({"code": exc.code, "message": exc.message, "path": exc.path})
@@ -361,6 +388,13 @@ def run(
         checkpoint_info = None
         committed = False
         if ran and not dry_run:
+            if accel_ran:
+                live = _read_f32(obj)
+                if start_f32 is None or not accel.base_unchanged(start_f32, live):
+                    return accel.base_changed_error(
+                        _hash_positions(original),
+                        _hash_positions(np.ascontiguousarray(live, dtype=np.float64)),
+                    )
             if _want_checkpoint(dry_run, checkpoint):
                 name = _checkpoint_name(checkpoint, request_id)
                 checkpoint_info = worker._create_checkpoint(name)
@@ -380,13 +414,22 @@ def run(
             "request_id": request_id,
             "committed": committed,
             "epoch": 0,
-            "device": {
-                "used": "cpu",
-                "name": "cpu",
-                "queued_ms": 0,
-                "elapsed_ms": elapsed_ms,
-                "threads": 1,
-            },
+            "device": (
+                {
+                    "used": plan.hardware,
+                    "name": plan.hardware,
+                    "queued_ms": queued_ms,
+                    "elapsed_ms": elapsed_ms,
+                }
+                if accel_ran
+                else {
+                    "used": "cpu",
+                    "name": "cpu",
+                    "queued_ms": 0,
+                    "elapsed_ms": elapsed_ms,
+                    "threads": 1,
+                }
+            ),
             "determinism": {
                 "seed": seed,
                 "base_hash": _hash_positions(original),
