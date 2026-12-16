@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""blinder_retopo geometry: lite preset, align_to, learned, UV loss, sphere gate, density.
+
+Usage:
+    python3 tests/blinder/retopo_test.py /path/to/blinder
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import textwrap
+import time
+from typing import Any
+
+
+MARKER = "BLINDER_RETOPO_JSON:"
+
+
+def run_blinder(blinder_bin: str, args: list[str], timeout: int = 900) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([blinder_bin, *args], capture_output=True, text=True, timeout=timeout)
+
+
+def extract_json_marker(stdout: str) -> dict[str, Any]:
+    found: dict[str, Any] | None = None
+    for line in stdout.splitlines():
+        if line.startswith(MARKER):
+            found = json.loads(line[len(MARKER) :])
+    if found is None:
+        raise AssertionError(f"Expected marker {MARKER!r} in stdout.\nSTDOUT:\n{stdout}")
+    return found
+
+
+def launch_script(blinder_bin: str, source: str, *, timeout: int = 900) -> dict[str, Any]:
+    tmp = tempfile.mkdtemp(prefix="blinder_retopo_")
+    script_path = os.path.join(tmp, "script.py")
+    try:
+        with open(script_path, "w", encoding="utf-8") as handle:
+            handle.write(textwrap.dedent(source).lstrip("\n"))
+        proc = run_blinder(blinder_bin, ["--python", script_path], timeout=timeout)
+        if proc.returncode != 0:
+            raise AssertionError(
+                f"script failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+            )
+        return extract_json_marker(proc.stdout)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+_SCRIPT = """
+import json
+import bmesh
+import blinder
+import numpy as np
+from blinder.api import create_cube, create_uv_sphere
+from blinder.meshtools.compare import compare
+from blinder.meshtools.retopo import retopo
+from blinder.production import TOOLS
+
+MARKER = __MARKER__
+
+def names():
+    return {obj.name for obj in blinder.data.objects}
+
+def snapshot(obj):
+    mesh = obj.data
+    count = len(mesh.vertices)
+    co = np.empty(count * 3, dtype=np.float64)
+    if count:
+        mesh.vertices.foreach_get("co", co)
+    loops = len(mesh.loops)
+    index = np.empty(loops, dtype=np.int32)
+    if loops:
+        mesh.loops.foreach_get("vertex_index", index)
+    uvs = tuple(layer.name for layer in mesh.uv_layers)
+    return (count, len(mesh.polygons), co.tobytes(), index.tobytes(), uvs)
+
+def closed_manifold(obj):
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(obj.data)
+        if not bm.faces or not bm.verts:
+            return False
+        if not all(vert.is_manifold and vert.link_edges for vert in bm.verts):
+            return False
+        return all(len(edge.link_faces) == 2 and edge.is_manifold and edge.is_contiguous for edge in bm.edges)
+    finally:
+        bm.free()
+
+def quad_frac(obj):
+    mesh = obj.data
+    faces = len(mesh.polygons)
+    quads = sum(1 for poly in mesh.polygons if len(poly.vertices) == 4)
+    return (quads / faces) if faces else 0.0
+
+def radius_of(obj):
+    count = len(obj.data.vertices)
+    co = np.empty((count, 3), dtype=np.float64)
+    obj.data.vertices.foreach_get("co", co.ravel())
+    extent = co.max(axis=0) - co.min(axis=0)
+    return float(0.5 * np.max(extent))
+
+def positions(obj):
+    count = len(obj.data.vertices)
+    co = np.empty((count, 3), dtype=np.float64)
+    obj.data.vertices.foreach_get("co", co.ravel())
+    return co
+
+def half_edge_means(obj):
+    mesh = obj.data
+    co = positions(obj)
+    edges = np.empty((len(mesh.edges), 2), dtype=np.int32)
+    mesh.edges.foreach_get("vertices", edges.ravel())
+    a = co[edges[:, 0]]
+    b = co[edges[:, 1]]
+    mid_z = 0.5 * (a[:, 2] + b[:, 2])
+    length = np.linalg.norm(a - b, axis=1)
+    positive = length[mid_z > 0.0]
+    negative = length[mid_z < 0.0]
+    assert positive.size > 10 and negative.size > 10, (int(positive.size), int(negative.size))
+    return float(positive.mean()), float(negative.mean())
+
+assert "blinder_retopo" in TOOLS
+assert TOOLS["blinder_retopo"].method == "meshtools.retopo"
+
+blinder.ops.wm.read_factory_settings(use_empty=True)
+
+if not hasattr(blinder.ops.object, "quadriflow_remesh"):
+    cube = create_cube("LiteCube", size=1.0)
+    before = snapshot(cube)
+    before_names = names()
+    lite = retopo(None, source=cube.name, target={"faces": 200}, seed=1)
+    assert lite["ok"] is False, lite
+    assert lite["error"]["code"] == "DEPENDENCY_MISSING", lite
+    assert lite["committed"] is False, lite
+    message = lite["error"]["message"]
+    assert "WITH_QUADRIFLOW" in message and "full agent preset" in message, message
+    assert snapshot(cube) == before
+    assert names() == before_names
+    aligned = retopo(None, source=cube.name, flow={"align_to": "principal_curvature"})
+    assert aligned["ok"] is False, aligned
+    assert aligned["error"]["code"] == "UNSUPPORTED_IN_V1", aligned
+    assert aligned["committed"] is False
+    assert names() == before_names
+    assert snapshot(cube) == before
+    learned = retopo(None, source=cube.name, method="learned")
+    assert learned["ok"] is False, learned
+    assert learned["error"]["code"] == "DEPENDENCY_MISSING", learned
+    assert "learned" in learned["error"]["message"]
+    assert names() == before_names
+    assert snapshot(cube) == before
+    print(MARKER + json.dumps({
+        "lite": True,
+        "lite_ok": True,
+        "message": message,
+        "align_code": aligned["error"]["code"],
+        "learned_code": learned["error"]["code"],
+        "source_unchanged": True,
+    }))
+else:
+    sphere = create_uv_sphere("ProofSphere", radius=1.0, segments=128, rings=64, calc_uvs=True)
+    input_faces = len(sphere.data.polygons)
+    assert input_faces > 4000, input_faces
+    assert len(sphere.data.uv_layers) >= 1
+    before = snapshot(sphere)
+    before_names = names()
+    aligned = retopo(None, source=sphere.name, flow={"align_to": "principal_curvature"}, target={"faces": 2000})
+    assert aligned["ok"] is False, aligned
+    assert aligned["error"]["code"] == "UNSUPPORTED_IN_V1", aligned
+    assert aligned["error"]["path"] == "flow.align_to"
+    assert names() == before_names
+    assert snapshot(sphere) == before
+    learned = retopo(None, source=sphere.name, method="learned", target={"faces": 2000})
+    assert learned["ok"] is False, learned
+    assert learned["error"]["code"] == "DEPENDENCY_MISSING", learned
+    assert "learned" in learned["error"]["message"]
+    assert names() == before_names
+    assert snapshot(sphere) == before
+
+    payload = retopo(
+        None,
+        source=sphere.name,
+        preset="generic_quad",
+        target={"faces": 2000},
+        seed=1,
+        output={"name": "ProofRetopo"},
+    )
+    assert payload["ok"] is True, payload
+    assert payload["committed"] is True, payload
+    assert payload["source"] == sphere.name
+    assert payload["source_unchanged"] is True, payload
+    assert snapshot(sphere) == before
+    assert len(sphere.data.uv_layers) >= 1
+    result_name = payload["objects"][0]["name"]
+    assert result_name == "ProofRetopo", payload
+    result = blinder.data.objects[result_name]
+    assert result is not sphere
+    assert len(result.data.uv_layers) == 0, [layer.name for layer in result.data.uv_layers]
+    warning_codes = [item["code"] for item in payload["warnings"]]
+    assert "UV_LOST" in warning_codes, payload["warnings"]
+    assert "ADAPTIVITY_UNSUPPORTED" in warning_codes, payload["warnings"]
+    assert payload["quad_quality"]["quad_frac"] >= 0.95, payload["quad_quality"]
+    assert payload["quad_quality"]["poles_per_1k_faces"] < 20, payload["quad_quality"]
+    assert payload["manifold"] is True, payload
+    radius = radius_of(sphere)
+    assert abs(radius - 1.0) < 1e-5, radius
+    hausdorff = payload["fidelity"]["hausdorff_m"]
+    assert hausdorff < 0.005 * radius, payload["fidelity"]
+    assert quad_frac(result) >= 0.95
+    assert closed_manifold(result)
+    report = compare(sphere.name, result_name, metrics=["hausdorff"])
+    assert report["ok"] is True, report
+    measured = report["stats"]["distance"]["hausdorff_m"]
+    assert abs(measured - hausdorff) < 1e-6, (measured, hausdorff)
+    assert measured < 0.005 * radius
+    assert payload["source_faces"] == input_faces, payload
+    assert "retopo_prep" not in "".join(names())
+
+    hemi = create_uv_sphere("HemiSrc", radius=1.0, segments=64, rings=32, calc_uvs=False)
+    hemi_before = snapshot(hemi)
+    # half_space keeps dot(p - point, normal) <= 0. normal (0, 0, -1) selects +z.
+    dense = retopo(
+        None,
+        source=hemi.name,
+        preset="generic_quad",
+        target={"faces": 1500},
+        seed=1,
+        flow={"preserve": []},
+        density={
+            "adaptive": 0,
+            "regions": [{
+                "region": {"volume": {"half_space": {"point": [0.0, 0.0, 0.0], "normal": [0.0, 0.0, -1.0]}}},
+                "scale": 2,
+            }],
+        },
+        output={"name": "HemiRetopo"},
+    )
+    assert dense["ok"] is True, dense
+    assert snapshot(hemi) == hemi_before
+    hemi_name = dense["objects"][0]["name"]
+    hemi_result = blinder.data.objects[hemi_name]
+    mean_pos, mean_neg = half_edge_means(hemi_result)
+    ratio = mean_pos / mean_neg
+    target_ratio = 2.0 ** -0.5
+    assert abs(ratio - target_ratio) / target_ratio <= 0.20, (ratio, target_ratio, mean_pos, mean_neg)
+    assert dense["quad_quality"]["quad_frac"] >= 0.95, dense["quad_quality"]
+    print(MARKER + json.dumps({
+        "lite": False,
+        "input_faces": input_faces,
+        "quad_frac": payload["quad_quality"]["quad_frac"],
+        "hausdorff_m": hausdorff,
+        "radius_m": radius,
+        "manifold": True,
+        "source_unchanged": True,
+        "uv_lost": True,
+        "result_uvs": len(result.data.uv_layers),
+        "source_uvs": len(sphere.data.uv_layers),
+        "retried": payload["retried"],
+        "result_faces": payload["objects"][0]["faces"],
+        "presimplify": payload["prep"]["presimplify"]["applied"],
+        "edge_ratio": ratio,
+        "target_ratio": target_ratio,
+        "mean_pos": mean_pos,
+        "mean_neg": mean_neg,
+        "density_faces": dense["objects"][0]["faces"],
+        "align_code": aligned["error"]["code"],
+        "learned_code": learned["error"]["code"],
+        "density_source_unchanged": True,
+    }))
+"""
+
+
+def test_retopo(blinder_bin: str) -> None:
+    start = time.monotonic()
+    source = _SCRIPT.replace("__MARKER__", repr(MARKER))
+    result = launch_script(blinder_bin, source)
+    elapsed = time.monotonic() - start
+    if result.get("lite"):
+        assert result["lite_ok"], result
+        assert result["align_code"] == "UNSUPPORTED_IN_V1", result
+        assert result["learned_code"] == "DEPENDENCY_MISSING", result
+        assert result["source_unchanged"] is True, result
+        assert "full agent preset" in result["message"], result
+        print(f"[PASS] test_retopo lite preset ({elapsed:.3f}s): {result['message']}")
+        return
+    assert result["source_unchanged"] is True, result
+    assert result["density_source_unchanged"] is True, result
+    assert result["uv_lost"] is True, result
+    assert result["result_uvs"] == 0, result
+    assert result["source_uvs"] >= 1, result
+    assert result["quad_frac"] >= 0.95, result
+    assert result["hausdorff_m"] < 0.005 * result["radius_m"], result
+    assert result["manifold"] is True, result
+    assert result["input_faces"] > 4000, result
+    assert result["align_code"] == "UNSUPPORTED_IN_V1", result
+    assert result["learned_code"] == "DEPENDENCY_MISSING", result
+    target_ratio = result["target_ratio"]
+    ratio = result["edge_ratio"]
+    assert abs(ratio - target_ratio) / target_ratio <= 0.20, result
+    print(
+        f"[PASS] test_retopo ({elapsed:.3f}s): "
+        f"input_faces {result['input_faces']}, result_faces {result['result_faces']}, "
+        f"quad_frac {result['quad_frac']:.4f}, hausdorff_m {result['hausdorff_m']:.6g}, "
+        f"edge_ratio {ratio:.4f} (target {target_ratio:.4f}), retried {result['retried']}"
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("blinder", help="Path to the blinder binary")
+    args = parser.parse_args()
+    if not os.path.isfile(args.blinder):
+        raise SystemExit(f"blinder binary not found: {args.blinder}")
+    test_retopo(args.blinder)
+
+
+if __name__ == "__main__":
+    main()
