@@ -22,7 +22,8 @@ Boolean union of those shells only (exact, then manifold, then float). The
 union is triangulated with ear clipping, because a cut box face is an
 L-shaped n-gon and a fan from its first vertex covers the missing corner.
 A vertex that lands in the middle of an edge it does not belong to is
-welded into that edge, so the pair test does not count the T-junction.
+welded into that edge. A triangle pair that still crosses shares one new
+vertex at the crossing, which the pair test then ignores.
 That is a local stitch along the overlap, not a voxel remesh of the whole mesh.
 Positions going in are object-space. Pair tests and volumes use world space,
 so the reported volume change is in cubic metres.
@@ -329,6 +330,167 @@ def _split_tjunctions(bm, tol: float = 1e-6) -> None:
         bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=tol)
 
 
+def _segment_factor(start, end, point, tol: float):
+    """Return the open-segment parameter of ``point`` on ``start`` to ``end``."""
+    span = end - start
+    length2 = float(span.length_squared)
+    if length2 <= tol * tol:
+        return None
+    factor = float(span.dot(point - start) / length2)
+    if factor <= 0.0 or factor >= 1.0:
+        return None
+    length = length2 ** 0.5
+    if factor * length <= tol or (1.0 - factor) * length <= tol:
+        return None
+    closest = start + span * factor
+    if float((closest - point).length) > tol:
+        return None
+    return factor
+
+
+def _point_inside_triangle(point, a, b, c, tol: float) -> bool:
+    """True when ``point`` is in the triangle and within ``tol`` of its plane."""
+    normal = (b - a).cross(c - a)
+    area = float(normal.length)
+    if area <= tol:
+        return False
+    if abs(float((point - a).dot(normal))) / area > tol:
+        return False
+    edge_ab = b - a
+    edge_ac = c - a
+    offset = point - a
+    dot00 = float(edge_ab.dot(edge_ab))
+    dot01 = float(edge_ab.dot(edge_ac))
+    dot02 = float(edge_ab.dot(offset))
+    dot11 = float(edge_ac.dot(edge_ac))
+    dot12 = float(edge_ac.dot(offset))
+    denom = dot00 * dot11 - dot01 * dot01
+    if abs(denom) <= tol * tol:
+        return False
+    inv = 1.0 / denom
+    along_b = (dot11 * dot02 - dot01 * dot12) * inv
+    along_c = (dot00 * dot12 - dot01 * dot02) * inv
+    return along_b > tol and along_c > tol and along_b + along_c < 1.0 - tol
+
+
+def _poke_face(bm, face, vert) -> None:
+    corners = [loop.vert for loop in face.loops]
+    bm.faces.remove(face)
+    for index, corner in enumerate(corners):
+        nxt = corners[(index + 1) % len(corners)]
+        if corner == vert or nxt == vert:
+            continue
+        try:
+            bm.faces.new((corner, nxt, vert))
+        except ValueError:
+            continue
+
+
+def _split_crossings(bm, tol: float = 1e-7) -> None:
+    """Give each crossing triangle pair one shared vertex.
+
+    The pair test ignores triangles that share a vertex. Exact Boolean output
+    can still cross: an edge passes through the other triangle, two coplanar
+    edges cross, or a vertex lies in the other triangle. One split at that
+    point makes the pair share a vertex without moving the solid.
+    """
+    import bmesh
+    from mathutils.geometry import intersect_line_line, intersect_ray_tri
+
+    def locate(face_a, face_b):
+        if any(vert in face_b.verts for vert in face_a.verts):
+            return None
+        for vert in face_a.verts:
+            corners = [corner.co for corner in face_b.verts]
+            if len(corners) != 3:
+                return None
+            if _point_inside_triangle(vert.co, corners[0], corners[1], corners[2], tol):
+                return ("inside", face_b, vert)
+        for edge in face_a.edges:
+            start = edge.verts[0]
+            end = edge.verts[1]
+            for other in face_b.edges:
+                pair = intersect_line_line(start.co, end.co, other.verts[0].co, other.verts[1].co)
+                if pair is None:
+                    continue
+                left, right = pair
+                if float((left - right).length) > tol:
+                    continue
+                factor_a = _segment_factor(start.co, end.co, left, tol)
+                factor_b = _segment_factor(other.verts[0].co, other.verts[1].co, right, tol)
+                if factor_a is None or factor_b is None:
+                    continue
+                return ("cross", edge, start, factor_a, other, other.verts[0], factor_b, left)
+            corners = [corner.co for corner in face_b.verts]
+            if len(corners) != 3:
+                continue
+            direction = end.co - start.co
+            hit = intersect_ray_tri(corners[0], corners[1], corners[2], direction, start.co, True)
+            if hit is None:
+                continue
+            factor = _segment_factor(start.co, end.co, hit, tol)
+            if factor is None:
+                continue
+            return ("pierce", edge, start, factor, face_b, hit)
+        return None
+
+    for _unused in range(32):
+        faces = [face for face in bm.faces if face.is_valid and len(face.verts) == 3]
+        found = None
+        for index, face_a in enumerate(faces):
+            for face_b in faces[index + 1:]:
+                if not face_a.is_valid or not face_b.is_valid:
+                    continue
+                found = locate(face_a, face_b)
+                if found is None:
+                    found = locate(face_b, face_a)
+                if found is not None:
+                    break
+            if found is not None:
+                break
+        if found is None:
+            break
+        kind = found[0]
+        if kind == "inside":
+            _face, vert = found[1], found[2]
+            if _face.is_valid and vert.is_valid:
+                _poke_face(bm, _face, vert)
+        elif kind == "cross":
+            _edge, origin, factor, other, other_origin, other_factor, point = found[1:]
+            if _edge.is_valid and other.is_valid:
+                _near, created = bmesh.utils.edge_split(_edge, origin, factor)
+                _far, created_other = bmesh.utils.edge_split(other, other_origin, other_factor)
+                created.co = point
+                created_other.co = point
+                bmesh.ops.remove_doubles(bm, verts=[created, created_other], dist=max(tol, 1e-6))
+        else:
+            _edge, origin, factor, face_b, point = found[1:]
+            if _edge.is_valid:
+                _near, created = bmesh.utils.edge_split(_edge, origin, factor)
+                created.co = point
+                boundary = None
+                if face_b.is_valid:
+                    for edge in face_b.edges:
+                        if not edge.is_valid:
+                            continue
+                        place = _segment_factor(edge.verts[0].co, edge.verts[1].co, created.co, max(tol, 1e-6))
+                        if place is not None:
+                            boundary = (edge, edge.verts[0], place)
+                            break
+                if boundary is not None:
+                    edge, edge_origin, place = boundary
+                    _far, created_other = bmesh.utils.edge_split(edge, edge_origin, place)
+                    created_other.co = created.co
+                    bmesh.ops.remove_doubles(bm, verts=[created, created_other], dist=max(tol, 1e-6))
+                elif face_b.is_valid and created.is_valid:
+                    _poke_face(bm, face_b, created)
+        wide = [face for face in bm.faces if face.is_valid and len(face.verts) > 3]
+        if wide:
+            bmesh.ops.triangulate(bm, faces=wide, quad_method="BEAUTY", ngon_method="EAR_CLIP")
+    if bm.verts:
+        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-6)
+
+
 def _triangulate(positions: np.ndarray, faces: list[tuple[int, ...]]):
     """Replace n-gons with triangles that stay inside the polygon.
 
@@ -365,6 +527,7 @@ def _triangulate(positions: np.ndarray, faces: list[tuple[int, ...]]):
                 ngon_method="EAR_CLIP",
             )
         _split_tjunctions(bm)
+        _split_crossings(bm)
         bm.verts.index_update()
         bm.verts.ensure_lookup_table()
         bm.faces.ensure_lookup_table()
