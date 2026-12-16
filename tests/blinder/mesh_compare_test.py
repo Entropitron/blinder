@@ -205,6 +205,7 @@ def edge_split_sphere(src, name, radius):
     return "edge_midpoint"
 
 method = edge_split_sphere(sphere, "SphereSub", RADIUS)
+sub = blinder.data.objects["SphereSub"]
 
 shift = copy_mesh(sphere, "SphereShift")
 count = len(shift.data.vertices)
