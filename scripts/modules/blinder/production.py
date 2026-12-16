@@ -15,6 +15,7 @@ from typing import Any
 from . import gltf_document, gltf_extensions, gltf_materials, gltf_optics, realtime, usd_author
 from .scene_ir_schema import validate_instance
 from .render_modes import RENDER_MODES, mode_catalog_sentence
+from .meshtools import DESCRIPTION as _MESH_STATS_DESCRIPTION
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 
@@ -1785,6 +1786,139 @@ TOOLS = {
             },
         },
         ("object", "ops"),
+    ),
+    "blinder_mesh_stats": Operation(
+        "meshtools.run",
+        _MESH_STATS_DESCRIPTION,
+        {
+            "object": {
+                **_STRING,
+                "description": "One mesh object name. Positions are read and not modified.",
+            },
+            "objects": {
+                "type": "array",
+                "items": _STRING,
+                "minItems": 1,
+                "description": "Mesh object names. One report per object. Do not pass object as well.",
+            },
+            "checks": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "string",
+                    "enum": [
+                        "geometry",
+                        "topology",
+                        "parts",
+                        "holes",
+                        "degenerate",
+                        "normals",
+                        "edge_quality",
+                        "self_intersection",
+                        "curvature",
+                        "symmetry",
+                        "bands",
+                        "uv",
+                        "attributes",
+                    ],
+                },
+                "description": (
+                    "Default: geometry, topology, parts, holes, degenerate, normals, edge_quality. "
+                    "self_intersection, curvature, symmetry, and bands are opt-in. "
+                    "uv and attributes are later and return INVALID_PARAM."
+                ),
+            },
+            "thresholds": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "merge_dist": {"type": "number", "minimum": 0},
+                    "degenerate_area_rel": {"type": "number", "minimum": 0},
+                    "sliver_aspect": {"type": "number", "minimum": 0, "default": 20},
+                    "floater": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "max_faces_frac": {"type": "number", "minimum": 0, "default": 0.002},
+                            "max_volume_frac": {"type": "number", "minimum": 0, "default": 0.001},
+                            "max_dist_rel": {"type": "number", "minimum": 0, "default": 0.02},
+                        },
+                    },
+                    "hole": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "max_edges_tiny": {"type": "integer", "minimum": 0, "default": 8},
+                        },
+                    },
+                },
+            },
+            "self_intersection": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "mode": {"type": "string", "enum": ["exact", "sampled"], "default": "exact"},
+                    "scope": {"type": "string", "enum": ["all"], "default": "all"},
+                    "max_pairs": {"type": "integer", "minimum": 1, "default": 10000},
+                    "ignore_adjacent": {"type": "boolean", "default": True},
+                },
+                "description": (
+                    "Opt-in. exact overlaps a BVHTree with itself. sampled draws a deterministic "
+                    "triangle subset and reports exact false. ignore_adjacent drops pairs that share a vertex."
+                ),
+            },
+            "curvature": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "scales": {"type": "array"},
+                },
+                "description": (
+                    "Opt-in. One-ring cotangent mean curvature (about 2/radius on a sphere) and "
+                    "angle-defect Gaussian curvature. scales is accepted and reported as later."
+                ),
+            },
+            "symmetry": {
+                "description": "Opt-in. auto, x, y, or z, or {axis, tolerance}. Calls sculpt.measure.",
+                "anyOf": [
+                    {"type": "string", "enum": ["auto", "x", "y", "z"]},
+                    {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "axis": {"type": "string", "enum": ["auto", "x", "y", "z"]},
+                            "tolerance": {"type": "number", "minimum": 0},
+                        },
+                    },
+                ],
+            },
+            "bands": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "cutoffs_m": {
+                        "type": "array",
+                        "items": {"type": "number", "minimum": 0},
+                        "minItems": 1,
+                    },
+                    "region": {"type": "object"},
+                },
+                "description": "Opt-in. Calls sculpt.measure band_energy. Default cutoffs are 0.04, 0.01, 0.004.",
+            },
+            "request_id": _STRING,
+            "device": {
+                "type": "string",
+                "enum": ["auto", "cpu"],
+                "default": "cpu",
+                "description": "This unit always runs on cpu. cuda and mps are later.",
+            },
+            "dry_run": {
+                **_BOOL,
+                "description": "Accepted. The tool never writes, so dry_run does not change the result.",
+            },
+        },
+        (),
+        read_only=True,
     ),
 }
 
