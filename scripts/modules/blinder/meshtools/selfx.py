@@ -296,7 +296,7 @@ def _triangulate(positions: np.ndarray, faces: list[tuple[int, ...]]):
             bm,
             faces=list(bm.faces),
             quad_method="BEAUTY",
-            ngon_method="CLIP",
+            ngon_method="EAR_CLIP",
         )
         bm.faces.ensure_lookup_table()
         used: dict[int, int] = {}
