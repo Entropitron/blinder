@@ -6,7 +6,10 @@
 """Opt-in CUDA/MPS comparison for the sculpt accelerator. Off by default.
 
 CI runs this file with no flag. That path does not import torch, does not
-read the helper config, and does not download anything. It exits 0.
+read the helper config, and does not download anything. It does build the
+numpy meshes the GPU run sends, including the icosphere noise from
+``numpy.random.default_rng``, and exits 0. The Linux runner's Python has no
+numpy, so that path re-execs with the interpreter beside the blinder binary.
 
 On SteamBox, from a plain checkout, with the helper venv on ``PATH`` only
 through the config file:
@@ -389,12 +392,105 @@ def _grid(mesh_mod, numpy):
     return _mesh(mesh_mod, positions, triangles), triangles
 
 
-def _brushes(command, device: str, mesh_mod, ops, strokes) -> None:
+def _brush_case(mesh_mod, numpy):
+    """Grid, plus one weight-0 vertex. Shared by the stub path and the GPU run."""
+    arrays, _triangles = _grid(mesh_mod, numpy)
+    weights = numpy.ones(len(arrays.positions), dtype=numpy.float64)
+    weights[0] = 0.0
+    return arrays, weights
+
+
+def _bundled_python(blinder: Path) -> Path | None:
+    """Python next to an installed ``blinder`` binary. That interpreter has numpy."""
+    root = blinder.resolve().parent
+    directories = [root / "resources" / "python" / "bin", root / "python" / "bin"]
+    for directory in directories:
+        for name in ("python3.13", "python3"):
+            candidate = directory / name
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return candidate
+        if directory.is_dir():
+            found = [
+                path for path in sorted(directory.glob("python3*"))
+                if path.is_file() and os.access(path, os.X_OK)
+            ]
+            if found:
+                return found[-1]
+    return None
+
+
+def _ensure_numpy() -> None:
+    """Use this Python when it has numpy. Otherwise re-exec with Blender's.
+
+    ``run_suite.py`` launches this file with the host interpreter and passes
+    the ``blinder`` binary. That host Python has no numpy. The stub path still
+    builds the comparison inputs, so it needs the bundled interpreter.
+    """
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        pass
+    else:
+        return
+    if len(sys.argv) < 2:
+        _fail(
+            "numpy is not installed for this Python. "
+            "Pass the blinder binary so the test can use its bundled interpreter."
+        )
+    python = _bundled_python(Path(sys.argv[1]))
+    if python is None:
+        _fail(f"numpy is missing and no bundled Python was found beside {sys.argv[1]}")
+    script = str(Path(__file__).resolve())
+    os.execv(str(python), [str(python), script, *sys.argv[1:]])
+
+
+def _case_inputs():
+    """Meshes the helper comparison uses. No torch, no config, no device.
+
+    The skipped CI path calls this. ``numpy.random.default_rng`` is the call
+    SteamBox hit; building the inputs here fails that mistake before a GPU run.
+    """
     import numpy as np
 
-    arrays, triangles = _grid(mesh_mod, np)
-    weights = np.ones(len(arrays.positions), dtype=np.float64)
-    weights[0] = 0.0
+    diff_test = _load(DIFF_TEST, "sculpt_fit_diff_for_gpu")
+    fit, accel, _run_mod = diff_test._install_blinder()
+    import blinder.sculpt.mesh as mesh_mod
+    import blinder.sculpt.ops as ops
+    import blinder.sculpt.strokes as strokes
+
+    if "torch" in sys.modules:
+        _fail("the comparison driver imported torch; only the helper process may import it")
+    positions, triangles = diff_test._icosphere()
+    rng = np.random.default_rng(0)
+    noisy = positions + rng.normal(0.0, 0.01, positions.shape)
+    weights = np.ones(len(noisy), dtype=np.float64)
+    arrays = _mesh(mesh_mod, noisy, triangles)
+    brush_arrays, brush_weights = _brush_case(mesh_mod, np)
+    fit_weights = np.ones(len(positions), dtype=np.float64)
+    for label, block in (("deformed", arrays.positions), ("brush", brush_arrays.positions)):
+        if not np.isfinite(block).all():
+            _fail(f"{label} GPU inputs are not finite")
+    if len(arrays.positions) != len(weights) or len(brush_arrays.positions) != len(brush_weights):
+        _fail("GPU inputs dropped vertices")
+    return {
+        "diff_test": diff_test,
+        "fit": fit,
+        "accel": accel,
+        "mesh_mod": mesh_mod,
+        "ops": ops,
+        "strokes": strokes,
+        "positions": positions,
+        "triangles": triangles,
+        "arrays": arrays,
+        "weights": weights,
+        "fit_weights": fit_weights,
+        "brush_arrays": brush_arrays,
+        "brush_weights": brush_weights,
+    }
+
+
+def _brushes(command, device: str, strokes, arrays, weights) -> None:
+    import numpy as np
     path = [[-0.4, 0.0, 0.1], [0.0, 0.0, 0.1], [0.4, 0.15, 0.1]]
     cases = [
         (
@@ -474,40 +570,39 @@ def run() -> None:
         _fail(f"{CONFIG_PATH} device is {device} but providers.json hardware is {hardware}")
     print(f"sculpt_gpu: command={' '.join(command)}")
     print(f"sculpt_gpu: helper={python} device={device}")
-    diff_test = _load(DIFF_TEST, "sculpt_fit_diff_for_gpu")
-    fit, accel, _run_mod = diff_test._install_blinder()
-    import blinder.sculpt.mesh as mesh_mod
-    import blinder.sculpt.ops as ops
-    import blinder.sculpt.strokes as strokes
-
-    if "torch" in sys.modules:
-        _fail("the comparison driver imported torch; only the helper process may import it")
-    positions, triangles = diff_test._icosphere()
-    rng = numpy_module().default_rng(0)
-    noisy = positions + rng.normal(0.0, 0.01, positions.shape)
-    weights = numpy_module().ones(len(noisy), dtype=numpy_module().float64)
-    arrays = _mesh(mesh_mod, noisy, triangles)
-    _deterministic(command, device, ops, mesh_mod, arrays, weights)
-    _brushes(command, device, mesh_mod, ops, strokes)
-    fit_weights = numpy_module().ones(len(positions), dtype=numpy_module().float64)
+    built = _case_inputs()
+    diff_test = built["diff_test"]
+    accel = built["accel"]
+    mesh_mod = built["mesh_mod"]
+    ops = built["ops"]
+    strokes = built["strokes"]
+    _deterministic(command, device, ops, mesh_mod, built["arrays"], built["weights"])
+    _brushes(command, device, strokes, built["brush_arrays"], built["brush_weights"])
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_gpu")
-    _fit(command, device, diff_test, fit, diff, mesh_mod, positions, triangles, fit_weights)
+    _fit(
+        command,
+        device,
+        diff_test,
+        built["fit"],
+        diff,
+        mesh_mod,
+        built["positions"],
+        built["triangles"],
+        built["fit_weights"],
+    )
     if accel.PARITY_SINGLE_PASS != 1e-6 or accel.PARITY_ITERATIVE != 1e-5:
         _fail("spec §24 constants changed")
     print("sculpt_gpu: passed")
 
 
-def numpy_module():
-    import numpy
-
-    return numpy
-
-
 def main() -> None:
+    _ensure_numpy()
     if not _enabled():
+        _case_inputs()
         print(
-            "sculpt_gpu: skipped. Set BLINDER_SCULPT_GPU=1 to compare the helper "
-            "with the CPU path. See scripts/blinder_agent_kit/providers/SCULPT_ACCEL.md."
+            "sculpt_gpu: skipped. Comparison inputs were built with numpy. "
+            "Set BLINDER_SCULPT_GPU=1 to compare the helper with the CPU path. "
+            "See scripts/blinder_agent_kit/providers/SCULPT_ACCEL.md."
         )
         return
     run()
