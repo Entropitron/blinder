@@ -180,6 +180,32 @@ faces[first] = tuple(copy_index if v == target else v for v in faces[first])
 blinder.create_mesh("Dup", verts, faces)
 
 blinder.create_empty("EmptyMarker")
+
+# An open triangle is its own boundary. Harmonic fill used to call faces.new
+# on that existing face and the worker reported the ValueError as JSON-RPC -32602.
+blinder.create_mesh("OpenTri", [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)], [(0, 1, 2)])
+blinder.create_mesh(
+    "OpenTriPipe",
+    [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 0.0)],
+    [(0, 1, 2)],
+)
+# Three faces on one edge. Splitting must not escape as a raw bmesh error.
+blinder.create_mesh(
+    "NonManifold",
+    [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.5, 0.5, 0.0), (0.5, -0.5, 0.0), (0.5, 0.0, 0.5)],
+    [(0, 1, 2), (0, 1, 3), (0, 1, 4)],
+)
+# Edges of 1e-5 m. QuadriFlow rejects anything under 1e-4. The default dissolve does not.
+blinder.create_mesh(
+    "Sliver",
+    [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1e-5, 0.0), (0.0, 1e-5, 0.0)],
+    [(0, 1, 2, 3)],
+)
+blinder.create_mesh(
+    "SliverKeep",
+    [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1e-5, 0.0), (0.0, 1e-5, 0.0)],
+    [(0, 1, 2, 3)],
+)
 result = {"radius": RADIUS, "edges": EDGES, "dup_verts": len(verts)}
 """
 
@@ -341,6 +367,49 @@ def test_mesh_repair(blinder_bin: str) -> None:
         later = [warning for warning in preset["warnings"] if warning["code"] == "STEP_LATER"]
         assert later and "remove_internal" in later[0]["message"]
         assert "denoise" not in later[0]["message"]
+
+        # The open triangle is already a face. Fill skips it instead of faces.new.
+        opened = client.tool("blinder_mesh_repair", {
+            "object": "OpenTri",
+            "pipeline": [{"op": "fill_holes", "method": "harmonic"}],
+        })
+        assert opened["ok"] is True, opened
+        assert opened["steps"][0]["counts"]["holes_filled"] == 0, opened
+        assert opened["steps"][0]["counts"]["holes_skipped"] == 1, opened
+        assert opened["steps"][0]["skipped"][0]["reason"] == "existing_face", opened
+        piped = client.tool("blinder_mesh_repair", {
+            "object": "OpenTriPipe",
+            "pipeline": [
+                {"op": "weld"},
+                {"op": "fix_non_manifold"},
+                {"op": "fill_holes", "method": "harmonic"},
+            ],
+        })
+        assert piped["ok"] is True, piped
+        assert "faces.new" not in str(piped)
+        messy = client.tool("blinder_mesh_repair", {
+            "object": "NonManifold",
+            "pipeline": [
+                {"op": "weld"},
+                {"op": "fix_non_manifold"},
+                {"op": "fill_holes", "method": "harmonic"},
+            ],
+        })
+        assert messy["ok"] is True or messy["error"]["code"] == "MESH_OP_FAILED", messy
+        if messy["ok"] is False:
+            assert messy["committed"] is False
+        assert "faces.new" not in str(messy)
+        kept = client.tool("blinder_mesh_repair", {
+            "object": "SliverKeep",
+            "pipeline": [{"op": "remove_degenerate"}],
+        })
+        assert kept["ok"] is True and kept["steps"][0]["counts"]["faces_removed"] == 0, kept
+        dissolved = client.tool("blinder_mesh_repair", {
+            "object": "Sliver",
+            "pipeline": [{"op": "remove_degenerate", "min_edge": 1e-4}],
+        })
+        assert dissolved["ok"] is True, dissolved
+        assert dissolved["steps"][0]["counts"]["faces_removed"] + dissolved["steps"][0]["counts"]["verts_removed"] > 0, dissolved
 
         # Errors.
         missing = client.tool("blinder_mesh_repair", {"object": "NoSuchMesh", "preset": "minimal"})

@@ -447,6 +447,14 @@ def _failure(exc: Exception, request_id) -> dict:
         payload["committed"] = False
         return payload
     code = "INVALID_PARAM" if isinstance(exc, (ValueError, TypeError)) else "REMESH_FAILED"
+    if isinstance(exc, RuntimeError):
+        from ..meshtools.quadriflow_errors import classify_quadriflow_failure
+
+        classified = classify_quadriflow_failure(str(exc))
+        if classified == "DEPENDENCY_MISSING" or (
+            classified == "QUADRIFLOW_REJECTED" and "quadriflow" in str(exc).lower()
+        ):
+            code = classified
     return {
         "ok": False,
         "request_id": request_id,

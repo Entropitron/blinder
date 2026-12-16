@@ -4,9 +4,10 @@
 
 """``blinder_retopo`` geometry: a new quad object, the source left untouched.
 
-Prep runs on a duplicate and calls ``meshtools.repair`` (weld, floaters,
-non-manifold, holes, normals). It does not grow a second repair stack. A
-repair helper that cannot run is a ``PREP_FALLBACK`` warning; QuadriFlow still
+Prep runs on a duplicate and calls ``meshtools.repair`` (weld, degenerate
+edges shorter than 0.0001 m, floaters, non-manifold, holes, normals). It does
+not grow a second repair stack. A repair helper that cannot run is a
+``PREP_FALLBACK`` warning; QuadriFlow still
 runs when the copy is a closed manifold.
 
 The copy is presimplified when it has more than 12 triangles per requested
@@ -23,7 +24,8 @@ adaptivity is reported as unsupported and is not applied.
 ``flow.align_to`` (anything other than omitted or ``none``) returns
 ``UNSUPPORTED_IN_V1`` and does not remesh. ``method:"learned"`` returns
 ``DEPENDENCY_MISSING``. The lite preset (no ``object.quadriflow_remesh``)
-returns ``DEPENDENCY_MISSING`` and names the full agent preset.
+returns ``DEPENDENCY_MISSING`` and names the full agent preset. A cancelled
+QuadriFlow remesh is ``QUADRIFLOW_REJECTED``, not a missing build.
 
 The quality gate is quad ratio, poles per thousand faces, a closed manifold,
 and Hausdorff from ``meshtools.compare``. A miss retries once at 1.5 times
@@ -49,9 +51,12 @@ import math
 
 import numpy as np
 
+from .quadriflow_errors import classify_quadriflow_failure
+
 DESCRIPTION = (
     "Retopologize one mesh into a new quad object. The source object is not modified. "
-    "Prep copies the mesh and runs blinder_mesh_repair steps weld, remove_floaters, "
+    "Prep copies the mesh and runs blinder_mesh_repair steps weld, remove_degenerate "
+    "(edges shorter than 0.0001 m, which QuadriFlow rejects), remove_floaters, "
     "fix_non_manifold, fill_holes, and fix_normals. A helper that cannot run is a "
     "PREP_FALLBACK warning; the copy is still remeshed when it is a closed manifold. "
     "The copy is decimated (presimplify) when it has more than 12 triangles per requested face. "
@@ -63,6 +68,7 @@ DESCRIPTION = (
     "flow.align_to other than none returns UNSUPPORTED_IN_V1 and does not remesh. "
     "method learned returns DEPENDENCY_MISSING (no model). "
     "Without object.quadriflow_remesh the call returns DEPENDENCY_MISSING and names the full agent preset. "
+    "A cancelled QuadriFlow remesh is QUADRIFLOW_REJECTED (the mesh is not a consistent manifold). "
     "The gate is quad ratio >= 0.95, poles_per_1k < 20, a closed manifold, and Hausdorff under "
     "0.5% of the object-space radius (half the longest bounding-box side) via blinder_mesh_compare. "
     "A miss retries once at 1.5x faces, then QUALITY_GATE with the numbers. "
@@ -112,8 +118,11 @@ _PREP_KEYS = ("repair", "presmooth", "presimplify_tris")
 _OUTPUT_KEYS = ("name", "collection", "hide_source")
 _ALIGN = ("principal_curvature", "axis", "none")
 _PRESERVE = ("boundary", "sharp", "uv_seams", "material_boundaries")
+# QuadriFlow's manifold check rejects edges shorter than 1e-4 (object_remesh.cc).
+_QUADRIFLOW_MIN_EDGE_M = 1e-4
 _PREP_STEPS = (
     {"op": "weld"},
+    {"op": "remove_degenerate", "min_edge": _QUADRIFLOW_MIN_EDGE_M},
     {"op": "remove_floaters", "mode": "small"},
     {"op": "fix_non_manifold", "strategy": "auto"},
     {"op": "fill_holes"},
@@ -1480,10 +1489,11 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 text = str(exc)
                 _discard(attempt)
                 attempt = None
-                if "WITH_QUADRIFLOW" in text or "full agent preset" in text:
+                code = classify_quadriflow_failure(text)
+                if code == "DEPENDENCY_MISSING":
                     _fail("DEPENDENCY_MISSING", _LITE_MESSAGE, "method", {"error": text})
                 _fail(
-                    "QUADRIFLOW_FAILED",
+                    code,
                     text,
                     "target",
                     {"hint": "Retry with a lower target or prep.presimplify_tris.", "target_faces": faces_now},
