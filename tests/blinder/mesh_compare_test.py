@@ -102,7 +102,6 @@ result = {name: digest(name) for name in names}
 _SETUP = r"""
 import math
 
-import bmesh
 import numpy as np
 
 import blinder
@@ -144,30 +143,68 @@ half = coarse_edge * 0.5
 # sphere is this far from the coarse edge. Longest edge, largest sagitta.
 sagitta = RADIUS - math.sqrt(max(RADIUS * RADIUS - half * half, 0.0))
 
-sub = copy_mesh(sphere, "SphereSub")
-bm = bmesh.new()
-bm.from_mesh(sub.data)
-bm.edges.ensure_lookup_table()
-method = "use_sphere"
-try:
-    bmesh.ops.subdivide_edges(
-        bm,
-        edges=list(bm.edges),
-        cuts=1,
-        smooth=RADIUS,
-        use_sphere=True,
-        use_grid_fill=False,
-    )
-except (TypeError, AttributeError):
-    method = "smooth"
-    bm.free()
-    bm = bmesh.new()
-    bm.from_mesh(sub.data)
-    bm.edges.ensure_lookup_table()
-    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=1, smooth=1.0, use_grid_fill=False)
-bm.to_mesh(sub.data)
-sub.data.update()
-bm.free()
+# One cut per coarse edge. New vertices are the edge midpoints projected back
+# onto the sphere, so each one sits at most `sagitta` off the coarse surface.
+# A face-center vertex from subdivide_edges can sit farther out than that.
+def edge_split_sphere(src, name, radius):
+    mesh = src.data
+    count = len(mesh.vertices)
+    coords = np.empty(count * 3, dtype=np.float64)
+    mesh.vertices.foreach_get("co", coords)
+    coords = coords.reshape(-1, 3)
+    edge_count = len(mesh.edges)
+    edges = np.empty(edge_count * 2, dtype=np.int32)
+    mesh.edges.foreach_get("vertices", edges)
+    edges = edges.reshape(-1, 2)
+    face_count = len(mesh.polygons)
+    starts = np.empty(face_count, dtype=np.int32)
+    totals = np.empty(face_count, dtype=np.int32)
+    mesh.polygons.foreach_get("loop_start", starts)
+    mesh.polygons.foreach_get("loop_total", totals)
+    loops = np.empty(len(mesh.loops), dtype=np.int32)
+    mesh.loops.foreach_get("vertex_index", loops)
+    edge_key = {}
+    midpoints = []
+    for a, b in edges.tolist():
+        key = (a, b) if a < b else (b, a)
+        if key in edge_key:
+            continue
+        mid = coords[key[0]] + coords[key[1]]
+        norm = float(np.linalg.norm(mid))
+        if norm > 0.0:
+            mid = mid * (radius / norm)
+        edge_key[key] = count + len(midpoints)
+        midpoints.append((float(mid[0]), float(mid[1]), float(mid[2])))
+    faces = []
+    for start, total in zip(starts.tolist(), totals.tolist()):
+        ring = [int(loops[int(start) + i]) for i in range(int(total))]
+        mids = []
+        for i, a in enumerate(ring):
+            b = ring[(i + 1) % len(ring)]
+            key = (a, b) if a < b else (b, a)
+            mids.append(edge_key[key])
+        if len(ring) == 4:
+            a, b, c, d = ring
+            ab, bc, cd, da = mids
+            faces.append((a, ab, da))
+            faces.append((b, bc, ab))
+            faces.append((c, cd, bc))
+            faces.append((d, da, cd))
+            faces.append((ab, bc, cd, da))
+        elif len(ring) == 3:
+            a, b, c = ring
+            ab, bc, ca = mids
+            faces.append((a, ab, ca))
+            faces.append((b, bc, ab))
+            faces.append((c, ca, bc))
+            faces.append((ab, bc, ca))
+        else:
+            raise RuntimeError(f"unexpected face size {len(ring)}")
+    verts = [(float(p[0]), float(p[1]), float(p[2])) for p in coords] + midpoints
+    blinder.create_mesh(name, verts, faces)
+    return "edge_midpoint"
+
+method = edge_split_sphere(sphere, "SphereSub", RADIUS)
 
 shift = copy_mesh(sphere, "SphereShift")
 count = len(shift.data.vertices)
