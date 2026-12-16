@@ -144,7 +144,12 @@ _SCRIPT = """
             depth[index] = ndc.z
         error = np.hypot(pixels[:, 0] - expected[:, 0], pixels[:, 1] - expected[:, 1])
         mask = front & (depth > 0.0)
-        assert np.any(mask), "no vertex projects in front of the camera"
+        assert np.any(mask), (
+            camera.name,
+            int(np.count_nonzero(front)),
+            float(np.max(depth)) if len(depth) else None,
+            tuple(float(v) for v in camera.matrix_world.translation),
+        )
         return float(error[mask].max())
 
     def snapshot():
@@ -226,7 +231,7 @@ _SCRIPT = """
     plane_pos = local_positions(plane)
     stripe = 0.08 + 0.84 * (0.5 + 0.5 * np.sin(plane_pos[:, 0] * (2.0 * math.pi * STRIPE_CYCLES / 2.0)))
     paint_color(plane, np.repeat(stripe[:, None], 3, axis=1))
-    stripe_camera = make_camera("StripeCam", (0.0, 0.0, 4.0), look=None, rotation=(0.0, 0.0, 0.0))
+    stripe_camera = make_camera("StripeCam", (0.0, 0.0, 4.0), look=(0.0, 0.0, 0.0), rotation=None)
     direction_projection = projection_error(stripe_camera, plane)
     assert direction_projection < 0.05, direction_projection
     stripe_path = os.path.join(OUT, "stripe.png")
