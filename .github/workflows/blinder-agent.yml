@@ -772,6 +772,7 @@ jobs:
         if: github.event_name != 'pull_request' || steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true'
         run: |
           set -euo pipefail
+          ver="$(python3 build_files/blinder/product_version.py)"
           if ! command -v patchelf >/dev/null 2>&1; then
             sudo apt-get update
             sudo apt-get install -y -o Acquire::Retries=5 --fix-missing patchelf
@@ -783,20 +784,20 @@ jobs:
           python3 build_files/blinder/package_release.py \
             --install-dir "$PWD/install_agent" \
             --output-dir "$PWD/dist" \
-            --version "1.3.0" \
+            --version "$ver" \
             --platform linux-x64 \
             --extra-lib-dir "$PWD/lib/linux_x64" \
             --strip-binaries \
             --report-json "$PWD/dist/size-report.json"
           rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
-          tar -xzf "$PWD/dist/blinder-1.3.0-linux-x64.tar.gz" -C /tmp/verify-reloc
-          python3 tests/blinder/ffmpeg_encode_test.py --linkage-only /tmp/verify-reloc/blinder-1.3.0-linux-x64
+          tar -xzf "$PWD/dist/blinder-${ver}-linux-x64.tar.gz" -C /tmp/verify-reloc
+          python3 tests/blinder/ffmpeg_encode_test.py --linkage-only /tmp/verify-reloc/blinder-${ver}-linux-x64
           if find /tmp/verify-reloc -name 'libOpenImageDenoise_device_cuda*' -o -name 'libOpenImageDenoise_device_hip*' -o -name 'libOpenImageDenoise_device_sycl*' | grep -q .; then
             echo "OIDN GPU device plugins were packaged" >&2
             exit 1
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
-          reloc=/tmp/verify-reloc/blinder-1.3.0-linux-x64
+          reloc=/tmp/verify-reloc/blinder-${ver}-linux-x64
           if find "$reloc" -name 'Godot_v*' | grep -q .; then
             echo "Godot runtime was packaged" >&2
             exit 1
@@ -853,9 +854,9 @@ jobs:
             exit 1
           fi
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/smoke_test.py \
-            /tmp/verify-reloc/blinder-1.3.0-linux-x64/blinder
+            /tmp/verify-reloc/blinder-${ver}-linux-x64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/usd_stack_test.py --require-full \
-            /tmp/verify-reloc/blinder-1.3.0-linux-x64/blinder
+            /tmp/verify-reloc/blinder-${ver}-linux-x64/blinder
 
       - name: Transfer candidate to clean runner
         if: steps.package.outcome == 'success'
@@ -1526,6 +1527,7 @@ jobs:
         if: github.event_name != 'pull_request' || steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true'
         run: |
           set -euo pipefail
+          ver="$("${{ steps.py.outputs.bin }}" build_files/blinder/product_version.py)"
           if [ ! -d "$PWD/lib/macos_arm64" ] || [ -z "$(ls -A "$PWD/lib/macos_arm64")" ]; then
             echo "lib/macos_arm64 is required for package_release.py --extra-lib-dir" >&2
             exit 1
@@ -1533,21 +1535,21 @@ jobs:
           "${{ steps.py.outputs.bin }}" build_files/blinder/package_release.py \
             --install-dir "$PWD/install_agent" \
             --output-dir "$PWD/dist" \
-            --version "1.3.0" \
+            --version "$ver" \
             --platform macos-arm64 \
             --extra-lib-dir "$PWD/lib/macos_arm64" \
             --strip-binaries \
             --report-json "$PWD/dist/size-report.json"
           rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
-          tar -xzf "$PWD/dist/blinder-1.3.0-macos-arm64.tar.gz" -C /tmp/verify-reloc
+          tar -xzf "$PWD/dist/blinder-${ver}-macos-arm64.tar.gz" -C /tmp/verify-reloc
           "${{ steps.py.outputs.bin }}" tests/blinder/ffmpeg_encode_test.py --linkage-only \
-            /tmp/verify-reloc/blinder-1.3.0-macos-arm64
+            /tmp/verify-reloc/blinder-${ver}-macos-arm64
           if find /tmp/verify-reloc -name 'libOpenImageDenoise_device_cuda*' -o -name 'libOpenImageDenoise_device_hip*' -o -name 'libOpenImageDenoise_device_sycl*' | grep -q .; then
             echo "OIDN GPU device plugins were packaged" >&2
             exit 1
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
-          reloc=/tmp/verify-reloc/blinder-1.3.0-macos-arm64
+          reloc=/tmp/verify-reloc/blinder-${ver}-macos-arm64
           if find "$reloc" -name 'Godot*' | grep -q .; then
             echo "Godot runtime was packaged" >&2
             exit 1
@@ -1597,9 +1599,9 @@ jobs:
             exit 1
           fi
           env -i PATH=/usr/bin:/bin HOME=/tmp BLINDER_DISABLE_GPU=1 "${{ steps.py.outputs.bin }}" tests/blinder/smoke_test.py \
-            /tmp/verify-reloc/blinder-1.3.0-macos-arm64/blinder
+            /tmp/verify-reloc/blinder-${ver}-macos-arm64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp BLINDER_DISABLE_GPU=1 "${{ steps.py.outputs.bin }}" tests/blinder/usd_stack_test.py --require-full \
-            /tmp/verify-reloc/blinder-1.3.0-macos-arm64/blinder
+            /tmp/verify-reloc/blinder-${ver}-macos-arm64/blinder
 
       - name: Transfer candidate to clean runner
         if: steps.package.outcome == 'success'

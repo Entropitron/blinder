@@ -43,7 +43,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
-_PURE_PYTHON_SCRIPTS = frozenset({"package_release_test.py", "run_suite_test.py"})
+_PURE_PYTHON_SCRIPTS = frozenset(
+    {"package_release_test.py", "product_version_test.py", "run_suite_test.py"}
+)
 
 
 @dataclass
