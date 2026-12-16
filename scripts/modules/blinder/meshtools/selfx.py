@@ -19,11 +19,11 @@ triangles or the reported pairs hit ``max_pairs``.
 that do not appear in an intersection pair are copied through with their
 original object-space coordinates. Intersecting shells are replaced by a
 Boolean union of those shells only (exact, then manifold, then float). The
-union is triangulated with ear clipping, because a cut box face is an
-L-shaped n-gon and a fan from its first vertex covers the missing corner.
-A vertex that lands in the middle of an edge it does not belong to is
-welded into that edge. A triangle pair that still crosses shares one new
-vertex at the crossing, which the pair test then ignores.
+union is triangulated by an ear clip that keeps every triangle inside its
+face. A fan of an L-shaped cut face covers the missing corner, and the pair
+test counts those triangles. A vertex that lands in the middle of an edge it
+does not belong to is welded into that edge. An edge crossing is split only
+when that keeps a closed manifold and removes the crossing.
 That is a local stitch along the overlap, not a voxel remesh of the whole mesh.
 Positions going in are object-space. Pair tests and volumes use world space,
 so the reported volume change is in cubic metres.
@@ -373,122 +373,282 @@ def _point_inside_triangle(point, a, b, c, tol: float) -> bool:
     return along_b > tol and along_c > tol and along_b + along_c < 1.0 - tol
 
 
-def _poke_face(bm, face, vert) -> None:
-    corners = [loop.vert for loop in face.loops]
-    bm.faces.remove(face)
-    for index, corner in enumerate(corners):
-        nxt = corners[(index + 1) % len(corners)]
-        if corner == vert or nxt == vert:
-            continue
+def _bm_snapshot(bm):
+    bm.verts.index_update()
+    coords = [(float(vert.co.x), float(vert.co.y), float(vert.co.z)) for vert in bm.verts]
+    faces = [tuple(int(vert.index) for vert in face.verts) for face in bm.faces if face.is_valid]
+    return coords, faces
+
+
+def _bm_restore(bm, snapshot) -> None:
+    import bmesh
+
+    coords, faces = snapshot
+    if bm.verts:
+        bmesh.ops.delete(bm, geom=list(bm.verts), context="VERTS")
+    verts = [bm.verts.new(point) for point in coords]
+    bm.verts.ensure_lookup_table()
+    for face in faces:
         try:
-            bm.faces.new((corner, nxt, vert))
-        except ValueError:
+            bm.faces.new([verts[index] for index in face])
+        except (ValueError, IndexError):
             continue
+
+
+def _link_counts(bm) -> tuple[int, int]:
+    nonmanifold = sum(1 for edge in bm.edges if edge.is_valid and len(edge.link_faces) > 2)
+    boundary = sum(1 for edge in bm.edges if edge.is_valid and len(edge.link_faces) == 1)
+    return nonmanifold, boundary
+
+
+def _bm_volume(bm) -> float:
+    from ..sculpt.mesh import fan_triangles, signed_volume
+
+    if not bm.faces:
+        return 0.0
+    bm.verts.index_update()
+    count = len(bm.verts)
+    positions = np.zeros((count, 3), dtype=np.float64)
+    for vert in bm.verts:
+        positions[int(vert.index)] = (float(vert.co.x), float(vert.co.y), float(vert.co.z))
+    faces = [tuple(int(vert.index) for vert in face.verts) for face in bm.faces if face.is_valid]
+    starts, totals, loops = _loops_from_faces(faces)
+    triangles = fan_triangles(starts, totals, loops)
+    return float(signed_volume(positions, triangles))
+
+
+def _bm_pairs(bm) -> int:
+    if not bm.faces:
+        return 0
+    bm.verts.index_update()
+    count = len(bm.verts)
+    positions = np.zeros((count, 3), dtype=np.float64)
+    for vert in bm.verts:
+        positions[int(vert.index)] = (float(vert.co.x), float(vert.co.y), float(vert.co.z))
+    faces = [tuple(int(vert.index) for vert in face.verts) for face in bm.faces if face.is_valid]
+    _triangles, _volume, pairs = _measure(positions, faces)
+    return int(pairs)
 
 
 def _split_crossings(bm, tol: float = 1e-7) -> None:
-    """Give each crossing triangle pair one shared vertex.
+    """Split crossing edges when that removes a pair and keeps the solid.
 
-    The pair test ignores triangles that share a vertex. Exact Boolean output
-    can still cross: an edge passes through the other triangle, two coplanar
-    edges cross, or a vertex lies in the other triangle. One split at that
-    point makes the pair share a vertex without moving the solid.
+    The pair test ignores triangles that share a vertex. Two edges that cross
+    are split and the new vertices are welded. A result that keeps the pair,
+    opens a boundary, adds a non-manifold edge, or moves the volume by more
+    than 1e-4 m³ is restored, and that crossing is not tried again.
     """
     import bmesh
-    from mathutils.geometry import intersect_line_line, intersect_ray_tri
+    from mathutils.geometry import intersect_line_line
 
-    def locate(face_a, face_b):
-        if any(vert in face_b.verts for vert in face_a.verts):
-            return None
-        for vert in face_a.verts:
-            corners = [corner.co for corner in face_b.verts]
-            if len(corners) != 3:
-                return None
-            if _point_inside_triangle(vert.co, corners[0], corners[1], corners[2], tol):
-                return ("inside", face_b, vert)
-        for edge in face_a.edges:
-            start = edge.verts[0]
-            end = edge.verts[1]
-            for other in face_b.edges:
-                pair = intersect_line_line(start.co, end.co, other.verts[0].co, other.verts[1].co)
-                if pair is None:
-                    continue
-                left, right = pair
-                if float((left - right).length) > tol:
-                    continue
-                factor_a = _segment_factor(start.co, end.co, left, tol)
-                factor_b = _segment_factor(other.verts[0].co, other.verts[1].co, right, tol)
-                if factor_a is None or factor_b is None:
-                    continue
-                return ("cross", edge, start, factor_a, other, other.verts[0], factor_b, left)
-            corners = [corner.co for corner in face_b.verts]
-            if len(corners) != 3:
-                continue
-            direction = end.co - start.co
-            hit = intersect_ray_tri(corners[0], corners[1], corners[2], direction, start.co, True)
-            if hit is None:
-                continue
-            factor = _segment_factor(start.co, end.co, hit, tol)
-            if factor is None:
-                continue
-            return ("pierce", edge, start, factor, face_b, hit)
-        return None
+    base_volume = _bm_volume(bm)
+    base_links = _link_counts(bm)
+    skipped: set[tuple] = set()
 
-    for _unused in range(32):
+    def locate():
+        bm.verts.index_update()
         faces = [face for face in bm.faces if face.is_valid and len(face.verts) == 3]
-        found = None
         for index, face_a in enumerate(faces):
             for face_b in faces[index + 1:]:
                 if not face_a.is_valid or not face_b.is_valid:
                     continue
-                found = locate(face_a, face_b)
-                if found is None:
-                    found = locate(face_b, face_a)
-                if found is not None:
-                    break
-            if found is not None:
-                break
+                if any(vert in face_b.verts for vert in face_a.verts):
+                    continue
+                for edge in face_a.edges:
+                    if not edge.is_valid:
+                        continue
+                    start = edge.verts[0]
+                    end = edge.verts[1]
+                    for other in face_b.edges:
+                        if not other.is_valid or other == edge:
+                            continue
+                        pair = intersect_line_line(start.co, end.co, other.verts[0].co, other.verts[1].co)
+                        if pair is None:
+                            continue
+                        left, right = pair
+                        if float((left - right).length) > tol:
+                            continue
+                        factor_a = _segment_factor(start.co, end.co, left, tol)
+                        factor_b = _segment_factor(other.verts[0].co, other.verts[1].co, right, tol)
+                        if factor_a is None or factor_b is None:
+                            continue
+                        key = tuple(sorted((
+                            tuple(sorted((int(start.index), int(end.index)))),
+                            tuple(sorted((int(other.verts[0].index), int(other.verts[1].index)))),
+                        )))
+                        if key in skipped:
+                            continue
+                        return key, edge, start, factor_a, other, other.verts[0], factor_b
+        return None
+
+    def acceptable() -> bool:
+        links = _link_counts(bm)
+        if links[0] > base_links[0] or links[1] > base_links[1]:
+            return False
+        return abs(_bm_volume(bm) - base_volume) <= 1e-4
+
+    for _unused in range(16):
+        found = locate()
         if found is None:
             break
-        kind = found[0]
-        if kind == "inside":
-            _face, vert = found[1], found[2]
-            if _face.is_valid and vert.is_valid:
-                _poke_face(bm, _face, vert)
-        elif kind == "cross":
-            _edge, origin, factor, other, other_origin, other_factor, point = found[1:]
-            if _edge.is_valid and other.is_valid:
-                _near, created = bmesh.utils.edge_split(_edge, origin, factor)
-                _far, created_other = bmesh.utils.edge_split(other, other_origin, other_factor)
-                created.co = point
-                created_other.co = point
-                bmesh.ops.remove_doubles(bm, verts=[created, created_other], dist=max(tol, 1e-6))
-        else:
-            _edge, origin, factor, face_b, point = found[1:]
-            if _edge.is_valid:
-                _near, created = bmesh.utils.edge_split(_edge, origin, factor)
-                created.co = point
-                boundary = None
-                if face_b.is_valid:
-                    for edge in face_b.edges:
-                        if not edge.is_valid:
-                            continue
-                        place = _segment_factor(edge.verts[0].co, edge.verts[1].co, created.co, max(tol, 1e-6))
-                        if place is not None:
-                            boundary = (edge, edge.verts[0], place)
-                            break
-                if boundary is not None:
-                    edge, edge_origin, place = boundary
-                    _far, created_other = bmesh.utils.edge_split(edge, edge_origin, place)
-                    created_other.co = created.co
-                    bmesh.ops.remove_doubles(bm, verts=[created, created_other], dist=max(tol, 1e-6))
-                elif face_b.is_valid and created.is_valid:
-                    _poke_face(bm, face_b, created)
-        wide = [face for face in bm.faces if face.is_valid and len(face.verts) > 3]
-        if wide:
-            bmesh.ops.triangulate(bm, faces=wide, quad_method="BEAUTY", ngon_method="EAR_CLIP")
-    if bm.verts:
-        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-6)
+        key, edge, origin, factor, other, other_origin, other_factor = found
+        pairs_before = _bm_pairs(bm)
+        snapshot = _bm_snapshot(bm)
+        try:
+            _near, created = bmesh.utils.edge_split(edge, origin, factor)
+            _far, created_other = bmesh.utils.edge_split(other, other_origin, other_factor)
+            midpoint = (created.co + created_other.co) * 0.5
+            created.co = midpoint
+            created_other.co = midpoint
+            bmesh.ops.remove_doubles(bm, verts=[created, created_other], dist=max(tol, 1e-6))
+            wide = [face for face in bm.faces if face.is_valid and len(face.verts) > 3]
+            if wide:
+                bmesh.ops.triangulate(bm, faces=wide, quad_method="BEAUTY", ngon_method="EAR_CLIP")
+            kept = acceptable() and _bm_pairs(bm) < pairs_before
+        except (ValueError, RuntimeError, IndexError, TypeError):
+            kept = False
+        if not kept:
+            _bm_restore(bm, snapshot)
+            skipped.add(key)
+
+
+def _vec_sub(left, right):
+    return (left[0] - right[0], left[1] - right[1], left[2] - right[2])
+
+
+def _vec_dot(left, right) -> float:
+    return left[0] * right[0] + left[1] * right[1] + left[2] * right[2]
+
+
+def _vec_cross(left, right):
+    return (
+        left[1] * right[2] - left[2] * right[1],
+        left[2] * right[0] - left[0] * right[2],
+        left[0] * right[1] - left[1] * right[0],
+    )
+
+
+def _vec_length(value) -> float:
+    return math.sqrt(_vec_dot(value, value))
+
+
+def _newell_normal(points):
+    normal = [0.0, 0.0, 0.0]
+    count = len(points)
+    for index, point in enumerate(points):
+        nxt = points[(index + 1) % count]
+        normal[0] += (point[1] - nxt[1]) * (point[2] + nxt[2])
+        normal[1] += (point[2] - nxt[2]) * (point[0] + nxt[0])
+        normal[2] += (point[0] - nxt[0]) * (point[1] + nxt[1])
+    return (normal[0], normal[1], normal[2])
+
+
+def _tuple_in_triangle(point, a, b, c) -> bool:
+    """True when ``point`` is strictly inside the triangle."""
+    normal = _vec_cross(_vec_sub(b, a), _vec_sub(c, a))
+    area = _vec_length(normal)
+    if area <= 1e-12:
+        return False
+    if abs(_vec_dot(_vec_sub(point, a), normal)) / area > 1e-8:
+        return False
+    edge_ab = _vec_sub(b, a)
+    edge_ac = _vec_sub(c, a)
+    offset = _vec_sub(point, a)
+    dot00 = _vec_dot(edge_ab, edge_ab)
+    dot01 = _vec_dot(edge_ab, edge_ac)
+    dot02 = _vec_dot(edge_ab, offset)
+    dot11 = _vec_dot(edge_ac, edge_ac)
+    dot12 = _vec_dot(edge_ac, offset)
+    denom = dot00 * dot11 - dot01 * dot01
+    if abs(denom) <= 1e-18:
+        return False
+    inv = 1.0 / denom
+    along_b = (dot11 * dot02 - dot01 * dot12) * inv
+    along_c = (dot00 * dot12 - dot01 * dot02) * inv
+    return along_b > 1e-9 and along_c > 1e-9 and along_b + along_c < 1.0 - 1e-9
+
+
+def _ear_clip_polygon(points: list[tuple[float, float, float]]):
+    """Triangles of a simple polygon, or None when the clip leaves the face.
+
+    The covered area has to match the polygon. A fan of a concave face is
+    larger than the face, and those extra triangles cross the neighboring
+    shell.
+    """
+    count = len(points)
+    if count < 3:
+        return None
+    if count == 3:
+        return [(0, 1, 2)]
+    normal = _newell_normal(points)
+    polygon_area = 0.5 * _vec_length(normal)
+    if polygon_area <= 1e-12:
+        return None
+    indices = list(range(count))
+    triangles: list[tuple[int, int, int]] = []
+    guard = 0
+    while len(indices) > 3 and guard < count * count:
+        guard += 1
+        clipped = False
+        size = len(indices)
+        for slot in range(size):
+            first = indices[(slot - 1) % size]
+            middle = indices[slot]
+            last = indices[(slot + 1) % size]
+            span = _vec_cross(
+                _vec_sub(points[middle], points[first]),
+                _vec_sub(points[last], points[first]),
+            )
+            if _vec_dot(span, normal) <= 1e-12:
+                continue
+            if any(
+                _tuple_in_triangle(points[other], points[first], points[middle], points[last])
+                for other in indices
+                if other not in (first, middle, last)
+            ):
+                continue
+            triangles.append((first, middle, last))
+            del indices[slot]
+            clipped = True
+            break
+        if not clipped:
+            return None
+    if len(indices) != 3:
+        return None
+    triangles.append((indices[0], indices[1], indices[2]))
+    covered = 0.0
+    for first, middle, last in triangles:
+        covered += 0.5 * _vec_length(
+            _vec_cross(
+                _vec_sub(points[middle], points[first]),
+                _vec_sub(points[last], points[first]),
+            )
+        )
+    if abs(covered - polygon_area) > max(1e-8, 1e-6 * polygon_area):
+        return None
+    return triangles
+
+
+def _ear_clip_mesh(positions: np.ndarray, faces: list[tuple[int, ...]]):
+    """Replace each simple n-gon with triangles that cover that face only."""
+    source = np.asarray(positions, dtype=np.float64)
+    clipped: list[tuple[int, ...]] = []
+    for face in faces:
+        loop = tuple(int(index) for index in face)
+        if len(loop) < 3 or len(set(loop)) != len(loop):
+            return None
+        if any(index < 0 or index >= len(source) for index in loop):
+            return None
+        if len(loop) == 3:
+            clipped.append(loop)
+            continue
+        points = [tuple(float(value) for value in source[index]) for index in loop]
+        triangles = _ear_clip_polygon(points)
+        if not triangles:
+            return None
+        for first, middle, last in triangles:
+            clipped.append((loop[first], loop[middle], loop[last]))
+    return clipped
 
 
 def _triangulate(positions: np.ndarray, faces: list[tuple[int, ...]]):
@@ -496,13 +656,17 @@ def _triangulate(positions: np.ndarray, faces: list[tuple[int, ...]]):
 
     A Boolean union of two overlapping boxes keeps each cut face as one
     L-shaped n-gon. Fanning that n-gon from its first vertex covers the
-    bite, and the pair test counts those triangles. Ear clipping does not.
-    Vertices that land on another edge are welded into that edge afterwards.
+    bite, and the pair test counts those triangles. The ear clip here keeps
+    each triangle inside its face. Vertices that land on another edge are
+    welded into that edge afterwards.
     """
     import bmesh
 
     if not faces:
         return positions, faces
+    clipped = _ear_clip_mesh(positions, faces)
+    if clipped is not None:
+        faces = clipped
     source = np.asarray(positions, dtype=np.float64)
     bm = bmesh.new()
     try:
