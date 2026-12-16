@@ -300,6 +300,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_generate_asset",
             "blinder_scatter",
             "blinder_sculpt",
+            "blinder_sculpt_brush",
             "blinder_sculpt_job",
             "blinder_sculpt_layers",
             "blinder_sculpt_mask",

@@ -2,7 +2,8 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Position ops for ``blinder_sculpt``: smooth, detail_smooth, inflate, and symmetrize.
+"""Position ops for ``blinder_sculpt``: smooth, detail_smooth, inflate, symmetrize,
+clay, crease, pinch, and stroke.
 
 ``fit_silhouette`` is the CPU distance-field silhouette push in ``fit.py``.
 
@@ -26,7 +27,17 @@ from . import symmetry
 from .mesh import lowpass, signed_volume, smooth_iterations, umbrella_once
 from .regions import InputError, length_m
 
-OP_NAMES = ("smooth", "detail_smooth", "inflate", "symmetrize", "fit_silhouette")
+OP_NAMES = (
+    "smooth",
+    "detail_smooth",
+    "inflate",
+    "symmetrize",
+    "fit_silhouette",
+    "clay",
+    "crease",
+    "pinch",
+    "stroke",
+)
 LATER_OPS = ("mirror_copy", "break_symmetry")
 SMOOTH_METHODS = ("laplacian", "taubin")
 DETAIL_METHODS = ("frequency_split",)
@@ -387,6 +398,26 @@ def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
         result, warning = _detail(spec, positions, mesh, weights, path)
     elif name == "inflate":
         result = _inflate(spec, positions, mesh, weights, path)
+        warning = None
+    elif name == "clay":
+        from .strokes import apply_clay
+
+        result = apply_clay(spec, positions, mesh, weights, path)
+        warning = None
+    elif name == "crease":
+        from .strokes import apply_crease
+
+        result = apply_crease(spec, positions, mesh, weights, path, kind="crease")
+        warning = None
+    elif name == "pinch":
+        from .strokes import apply_crease
+
+        result = apply_crease(spec, positions, mesh, weights, path, kind="pinch")
+        warning = None
+    elif name == "stroke":
+        from .strokes import apply_stroke
+
+        result = apply_stroke(spec, positions, mesh, weights, path)
         warning = None
     elif name == "fit_silhouette":
         from .fit import apply_fit
