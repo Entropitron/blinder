@@ -254,11 +254,18 @@ def remesh_quadriflow(
             and current.attributes.get(_DENSITY_ATTR) is not None
         ):
             current.attributes.remove(current.attributes.get(_DENSITY_ATTR))
+    if result == {"CANCELLED"}:
+        # Do not mention WITH_QUADRIFLOW. Callers treat that phrase as a lite build.
+        # CANCELLED means the operator ran and rejected the mesh.
+        raise RuntimeError(
+            f"QuadriFlow remesh of {obj.name!r} was cancelled ({result}). "
+            "The mesh needs to be manifold and have face normals that point in a consistent "
+            "direction. Edges shorter than 0.0001 m, wire edges, and flipped faces are rejected."
+        )
     if result != {"FINISHED"}:
         raise RuntimeError(
             f"QuadriFlow remesh of {obj.name!r} did not finish ({result}). "
-            "The mesh must be manifold with consistent face normals, and this build must "
-            "be configured with WITH_QUADRIFLOW."
+            "A full agent build is configured with WITH_QUADRIFLOW."
         )
     mesh = obj.data
     faces = len(mesh.polygons)

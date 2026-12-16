@@ -6,7 +6,7 @@
 """Run Blinder test suites in parallel and report per-suite timing.
 
 Each suite is an isolated ``python3`` subprocess. A spec is either a script
-path or ``path:extra args`` (shell-split). ``package_release_test.py`` and
+path or ``path:extra args`` (shell-split). ``package_release_test.py``, ``quadriflow_error_test.py``, and
 ``run_suite_test.py`` are pure Python and are not given the Blinder binary.
 Every other suite is invoked as:
 
@@ -47,6 +47,7 @@ _PURE_PYTHON_SCRIPTS = frozenset(
     {
         "package_release_test.py",
         "product_version_test.py",
+        "quadriflow_error_test.py",
         "reset_partial_checkout_test.py",
         "run_suite_test.py",
     }

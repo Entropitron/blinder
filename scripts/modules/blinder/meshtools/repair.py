@@ -55,6 +55,8 @@ DESCRIPTION = (
     "with presets ai_generated, scan, and minimal. "
     "Floaters are small separated shells (blinder_mesh_stats parts rule); the main shell is never removed. "
     "fill_holes method flat or harmonic (matrix-free conjugate gradient, harmonic_order 1 or 2, default 2). "
+    "A hole that is not a single boundary, or whose fill triangle already exists, is skipped and the rest of the pipeline continues. "
+    "An unexpected bmesh error is MESH_OP_FAILED and writes nothing. "
     "max_edges / max_perimeter / max_perimeter_rel choose which holes fill; keep_open lists hole indices "
     "(ids from blinder_mesh_stats holes), {hole: i}, or {near: [x,y,z], radius_m} that stay open. "
     "weld merge_dist defaults to 1e-6 of the bounding-box diagonal. "
@@ -432,11 +434,15 @@ def _step_degenerate(bm, spec, path, ctx):
     positions, *_ = _arrays(bm)
     diag = _diagonal(positions)
     area_rel = _positive(spec.get("min_area_rel"), f"{path}.min_area_rel", 1e-12)
+    if spec.get("min_edge") is None:
+        dist = max(1e-9 * diag, 1e-12)
+    else:
+        dist = _positive(spec.get("min_edge"), f"{path}.min_edge", None)
     faces_before = len(bm.faces)
     verts_before = len(bm.verts)
     touched = [v for v in bm.verts if v.link_faces]
     if bm.edges:
-        bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=max(1e-9 * diag, 1e-12))
+        bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=dist)
     flat = [f for f in bm.faces if f.calc_area() <= area_rel * diag * diag]
     if flat:
         bmesh.ops.delete(bm, geom=flat, context="FACES_ONLY")
@@ -444,6 +450,7 @@ def _step_degenerate(bm, spec, path, ctx):
     return {
         "faces_removed": faces_before - len(bm.faces),
         "verts_removed": verts_before - len(bm.verts),
+        "min_edge": dist,
     }, {}
 
 
@@ -519,7 +526,13 @@ def _split_edge_faces(bm, edge) -> int:
             continue
         copies = {a: bm.verts.new(a.co), b: bm.verts.new(b.co)}
         loop = [copies.get(v, v) for v in face.verts]
-        bm.faces.new(loop, face)
+        try:
+            bm.faces.new(loop, face)
+        except ValueError:
+            for vert in copies.values():
+                if vert.is_valid and not vert.link_faces:
+                    bm.verts.remove(vert)
+            continue
         bm.faces.remove(face)
         moved += 1
     return moved
@@ -574,11 +587,27 @@ def _step_non_manifold(bm, spec, path, ctx):
             if len(fans) < 2:
                 break
             copy = bm.verts.new(vert.co)
+            placed = False
             for face in fans[-1]:
+                if not face.is_valid:
+                    continue
                 loop = [copy if v is vert else v for v in face.verts]
-                bm.faces.new(loop, face)
+                try:
+                    bm.faces.new(loop, face)
+                except ValueError:
+                    break
                 bm.faces.remove(face)
-            fixed += 1
+                placed = True
+            if placed:
+                fixed += 1
+            elif copy.is_valid and not copy.link_faces:
+                bm.verts.remove(copy)
+    wires = [edge for edge in bm.edges if edge.is_valid and not edge.link_faces]
+    if wires:
+        touched = {vert for edge in wires for vert in edge.verts}
+        bmesh.ops.delete(bm, geom=wires, context="EDGES")
+        _drop_orphans(bm, touched)
+        fixed += len(wires)
     after = _counts(bm)["non_manifold_edges"]
     return {"non_manifold_fixed": fixed, "non_manifold_edges_before": before, "non_manifold_edges_after": after}, {
         "method": used
@@ -636,6 +665,35 @@ def _keep_open_ids(keep_open, loops, items, positions, path: str) -> set[int]:
     return chosen
 
 
+def _discard_created(bm, faces, verts) -> None:
+    """Drop faces and verts created for a hole fill that cannot be committed."""
+    import bmesh
+
+    live_faces = [face for face in faces if face.is_valid]
+    if live_faces:
+        bmesh.ops.delete(bm, geom=live_faces, context="FACES_ONLY")
+    live_verts = [vert for vert in verts if vert.is_valid and not vert.link_faces]
+    if live_verts:
+        bmesh.ops.delete(bm, geom=live_verts, context="VERTS")
+
+
+def _boundary_loop_ok(bm, loop: list[int]) -> bool:
+    """True when ``loop`` is a simple closed boundary of edges used by exactly one face."""
+    if len(loop) < 3 or len(set(loop)) != len(loop):
+        return False
+    bm.verts.ensure_lookup_table()
+    count = len(loop)
+    for index in range(count):
+        a = bm.verts[loop[index]]
+        b = bm.verts[loop[(index + 1) % count]]
+        if not a.is_valid or not b.is_valid:
+            return False
+        edge = bm.edges.get((a, b))
+        if edge is None or len(edge.link_faces) != 1:
+            return False
+    return True
+
+
 def _edge_direction_sign(bm, a: int, b: int) -> int:
     """+1 when the lone face uses a -> b, -1 when it uses b -> a."""
     edge = bm.edges.get((bm.verts[a], bm.verts[b]))
@@ -657,9 +715,23 @@ def _fill_one_harmonic(bm, loop: list[int], order: int, max_disp, ctx) -> dict:
     created = [bm.verts.new(tuple(float(c) for c in p)) for p in seed]
     nodes = boundary + created
     new_faces = []
-    for tri in triangles:
-        a, b, c = (nodes[i] for i in tri)
-        new_faces.append(bm.faces.new((a, c, b)))
+    try:
+        for tri in triangles:
+            a, b, c = (nodes[i] for i in tri)
+            if bm.faces.get((a, c, b)) is not None:
+                raise ValueError("face already exists")
+            new_faces.append(bm.faces.new((a, c, b)))
+    except ValueError:
+        _discard_created(bm, new_faces, created)
+        return {
+            "edges": n,
+            "new_verts": 0,
+            "new_faces": 0,
+            "rings": rings,
+            "method": "harmonic",
+            "skipped": True,
+            "reason": "existing_face",
+        }
     bm.verts.index_update()
     result = {"edges": n, "new_verts": len(created), "new_faces": len(new_faces), "rings": rings, "method": "harmonic"}
     if not created:
@@ -765,15 +837,29 @@ def _step_fill_holes(bm, spec, path, ctx):
     for index in chosen:
         loop = loops[index]
         # Earlier fills only add vertices after the originals, so loop ids stay valid.
-        if method == "flat":
-            edges = [bm.edges.get((bm.verts[loop[i]], bm.verts[loop[(i + 1) % len(loop)]])) for i in range(len(loop))]
-            result = bmesh.ops.holes_fill(bm, edges=edges, sides=len(loop))
-            reports.append({"edges": len(loop), "new_faces": len(result.get("faces", [])), "method": "flat"})
-        else:
-            reports.append(_fill_one_harmonic(bm, loop, order, max_disp, ctx))
+        if not _boundary_loop_ok(bm, loop):
+            skipped.append({"hole": index, "edges": len(loop), "reason": "not_boundary"})
+            continue
+        try:
+            if method == "flat":
+                edges = [bm.edges.get((bm.verts[loop[i]], bm.verts[loop[(i + 1) % len(loop)]])) for i in range(len(loop))]
+                result = bmesh.ops.holes_fill(bm, edges=edges, sides=len(loop))
+                reports.append({"edges": len(loop), "new_faces": len(result.get("faces", [])), "method": "flat"})
+            else:
+                outcome = _fill_one_harmonic(bm, loop, order, max_disp, ctx)
+                if outcome.get("skipped"):
+                    skipped.append({
+                        "hole": index,
+                        "edges": len(loop),
+                        "reason": outcome.get("reason", "existing_face"),
+                    })
+                else:
+                    reports.append(outcome)
+        except ValueError as exc:
+            skipped.append({"hole": index, "edges": len(loop), "reason": "face_exists", "detail": str(exc)})
         bm.verts.ensure_lookup_table()
     return {
-        "holes_filled": len(chosen),
+        "holes_filled": len(reports),
         "holes_skipped": len(skipped),
         "faces_added": len(bm.faces) - faces_before,
     }, {"method": method, "filled": reports, "skipped": skipped}
@@ -1595,7 +1681,7 @@ def _step_denoise(bm, spec, path, ctx):
 
 _STEPS = {
     "weld": (_step_weld, ("merge_dist",)),
-    "remove_degenerate": (_step_degenerate, ("min_area_rel",)),
+    "remove_degenerate": (_step_degenerate, ("min_area_rel", "min_edge")),
     "remove_floaters": (_step_floaters, ("mode", "max_faces_frac", "max_volume_frac", "max_gap_rel")),
     "fix_non_manifold": (_step_non_manifold, ("strategy", "max_iterations")),
     "fill_holes": (_step_fill_holes, None),
@@ -1799,7 +1885,17 @@ def _execute(worker, obj, steps, source, warnings, guard_values, dry_run, want_c
             step_before = _counts(bm)
             step_started = time.perf_counter()
             func = _STEPS[spec["op"]][0]
-            counts, extra = func(bm, spec, path, ctx)
+            try:
+                counts, extra = func(bm, spec, path, ctx)
+            except RepairError:
+                raise
+            except (ValueError, RuntimeError) as exc:
+                raise RepairError(
+                    "MESH_OP_FAILED",
+                    f"{spec['op']} stopped: {exc}. Nothing was written.",
+                    path,
+                    {"op": spec["op"], "exception": type(exc).__name__},
+                ) from exc
             bm.verts.index_update()
             bm.faces.index_update()
             step_after = _counts(bm)

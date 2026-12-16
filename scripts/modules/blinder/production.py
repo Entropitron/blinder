@@ -2634,7 +2634,7 @@ TOOLS = {
             "prep": {
                 "type": "object",
                 "description": (
-                    "repair defaults to true (weld, floaters, non-manifold, holes, normals) on a copy. "
+                    "repair defaults to true (weld, degenerate edges under 0.0001 m, floaters, non-manifold, holes, normals) on a copy. "
                     "presmooth is {iterations}. presimplify_tris decimates the copy when it is denser than that."
                 ),
             },
