@@ -47,9 +47,16 @@ void Parametrizer::Load(const char* filename) {
 void Parametrizer::Initialize(int faces) {
     ComputeMeshStatus();
     //ComputeCurvature(V, F, rho);
+    /* A varying user density is written into rho for the original vertices.
+     * Uniform 1 (or no density) stores 1, which is the historical field. */
+    const bool user_density = flag_user_density && !input_density.empty();
     rho.resize(V.cols(), 1);
     for (int i = 0; i < V.cols(); ++i) {
-        rho[i] = 1;
+        if (user_density && i < (int)input_density.size()) {
+            rho[i] = input_density[i];
+        } else {
+            rho[i] = 1;
+        }
     }
 #ifdef PERFORMANCE_TEST
     scale = sqrt(surface_area / (V.cols() * 10));
@@ -68,12 +75,18 @@ void Parametrizer::Initialize(int faces) {
     if (target_len < max_edge_length) {
         while (!compute_direct_graph(V, F, V2E, E2E, boundary, nonManifold))
             ;
-        subdivide(F, V, rho, V2E, E2E, boundary, nonManifold, target_len);
+        subdivide(F, V, rho, V2E, E2E, boundary, nonManifold, target_len, user_density);
     }
     
     while (!compute_direct_graph(V, F, V2E, E2E, boundary, nonManifold))
         ;
     generate_adjacency_matrix_uniform(F, V2E, E2E, nonManifold, adj);
+
+    /* Keep the subdivided density before the neighbour-min smooth. The smooth
+     * still runs on rho (optimize_scale reads it when adaptive scale is on). */
+    if (user_density) {
+        density_field = rho;
+    }
 
     for (int iter = 0; iter < 5; ++iter) {
         VectorXd r(rho.size());
@@ -102,6 +115,35 @@ void Parametrizer::Initialize(int faces) {
     hierarchy.mE2E = std::move(E2E);
     hierarchy.mF = std::move(F);
     hierarchy.Initialize(scale, flag_adaptive_scale);
+}
+
+void Parametrizer::ApplyDensityScale() {
+    /* Density is a relative face density. Local edge length scales as
+     * 1/sqrt(density), so 2 yields edges about 1/sqrt(2) as long. */
+    if (!flag_user_density || density_field.size() == 0 || hierarchy.mS.empty()) {
+        return;
+    }
+    MatrixXd &S = hierarchy.mS[0];
+    const int n = std::min((int)S.cols(), (int)density_field.size());
+    for (int i = 0; i < n; ++i) {
+        const double d = std::max(density_field[i], 1e-8);
+        const double mul = 1.0 / std::sqrt(d);
+        S(0, i) *= mul;
+        S(1, i) *= mul;
+    }
+    for (int l = 0; l < (int)hierarchy.mS.size() - 1; ++l) {
+        const MatrixXd &Sl = hierarchy.mS[l];
+        MatrixXd &S_next = hierarchy.mS[l + 1];
+        const MatrixXi &toUpper = hierarchy.mToUpper[l];
+        for (int i = 0; i < toUpper.cols(); ++i) {
+            Vector2i upper = toUpper.col(i);
+            Vector2d scale = Sl.col(upper[0]);
+            if (upper[1] != -1) {
+                scale = (scale + Sl.col(upper[1])) * 0.5;
+            }
+            S_next.col(i) = scale;
+        }
+    }
 }
 
 void Parametrizer::ComputeMeshStatus() {

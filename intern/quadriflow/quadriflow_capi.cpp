@@ -2,6 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include <cmath>
 #include <unordered_map>
 
 #include "MEM_guardedalloc.h"
@@ -41,6 +42,21 @@ struct ObjVertexHash {
 };
 
 using VertexMap = std::unordered_map<ObjVertex, uint32_t, ObjVertexHash>;
+
+/* Relative face density. 1 keeps the default quad size. */
+static double quadriflow_sanitize_density(double value)
+{
+  if (!std::isfinite(value)) {
+    return 1.0;
+  }
+  if (value < 0.25) {
+    return 0.25;
+  }
+  if (value > 4.0) {
+    return 4.0;
+  }
+  return value;
+}
 
 static int check_if_canceled(float progress,
                              void (*update_cb)(void *, float progress, int *cancel),
@@ -126,6 +142,29 @@ void QFLOW_quadriflow_remesh(QuadriflowRemeshData *qrd,
     field.V.col(i) = positions.at(vertices[i].p);
   }
 
+  /* Internal vertex i is input vertex vertices[i].p: the vertex list is first
+   * appearance of corner indices, keyed on the position index p. A uniform
+   * density of 1 leaves the historical rho path untouched. */
+  if (qrd->density != nullptr && qrd->density_size > 0 && !vertices.empty()) {
+    std::vector<double> density(vertices.size(), 1.0);
+    bool varies = false;
+    for (uint32_t i = 0; i < vertices.size(); ++i) {
+      const uint32_t src = vertices[i].p;
+      double value = 1.0;
+      if (static_cast<int>(src) < qrd->density_size) {
+        value = quadriflow_sanitize_density(static_cast<double>(qrd->density[src]));
+      }
+      density[i] = value;
+      if (std::abs(value - 1.0) > 1e-5) {
+        varies = true;
+      }
+    }
+    if (varies) {
+      field.input_density = std::move(density);
+      field.flag_user_density = 1;
+    }
+  }
+
   if (check_if_canceled(0.1f, update_cb, update_cb_data)) {
     return;
   }
@@ -176,7 +215,14 @@ void QFLOW_quadriflow_remesh(QuadriflowRemeshData *qrd,
     return;
   }
 
+  /* EstimateSlope writes curvature into hierarchy.mK. It does not overwrite
+   * rho. optimize_scale turns that curvature into the per-vertex scale S.
+   * The user density then multiplies S (1/sqrt(density)), including when
+   * adaptive scale is off and S is 1. */
   Optimizer::optimize_scale(field.hierarchy, field.rho, field.flag_adaptive_scale);
+  if (field.flag_user_density) {
+    field.ApplyDensityScale();
+  }
   field.flag_adaptive_scale = 1;
 
   Optimizer::optimize_positions(field.hierarchy, field.flag_adaptive_scale);

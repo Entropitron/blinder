@@ -27,6 +27,11 @@ struct QuadriflowRemeshData {
   bool minimum_cost_flow;
   bool aggresive_sat;
   int rng_seed;
+
+  /* Per input vertex, indexed like `verts`. Null means no density.
+   * 1 = default quad size. Values outside 0.25..4 are clamped by the solver. */
+  const float *density;
+  int density_size;
 };
 
 void QFLOW_quadriflow_remesh(QuadriflowRemeshData *qrd,

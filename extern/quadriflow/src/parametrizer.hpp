@@ -12,6 +12,7 @@
 #include <map>
 #include <set>
 #include <unordered_set>
+#include <vector>
 #include "adjacent-matrix.hpp"
 #include "disajoint-tree.hpp"
 #include "field-math.hpp"
@@ -97,6 +98,17 @@ class Parametrizer {
 
     // data structures
     VectorXd rho;
+    /* Optional per-vertex density for the mesh passed to Initialize.
+     * Indexed like the original V columns. 1 = default quad size. Empty means
+     * the caller did not supply a density. */
+    std::vector<double> input_density;
+    /* rho after subdivision and before the neighbour-min smooth. The scale
+     * multiply reads this so the min filter cannot erase a region. */
+    VectorXd density_field;
+    /* Non-zero when input_density varies from 1. Uniform 1 stays off so the
+     * solve matches a run with no density. */
+    int flag_user_density = 0;
+    void ApplyDensityScale();
     VectorXi V2E;
     VectorXi E2E;
     VectorXi boundary;

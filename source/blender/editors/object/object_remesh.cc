@@ -11,12 +11,15 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 #include "MEM_guardedalloc.h"
 
+#include "BLD_array.hh"
 #include "BLD_bounds.hh"
 #include "BLD_math_geom_c.hh"
 #include "BLD_math_matrix_c.hh"
+#include "BLD_meshdata_types.h"
 #include "BLD_string_utf8.hh"
 #include "BLD_utildefines.hh"
 
@@ -27,6 +30,7 @@
 
 #include "BLK_attribute.hh"
 #include "BLK_context.hh"
+#include "BLK_deform.hh"
 #include "BLK_global.hh"
 #include "BLK_lib_id.hh"
 #include "BLK_library.hh"
@@ -653,6 +657,8 @@ enum eQuadreFlowStatus {
   QUADRIFLOW_STATUS_FAIL = 0,
   QUADRIFLOW_STATUS_CANCELED = -1,
   QUADRIFLOW_STATUS_NONMANIFOLD = -2,
+  QUADRIFLOW_STATUS_DENSITY_SYMMETRY = -3,
+  QUADRIFLOW_STATUS_DENSITY_MISSING = -4,
 };
 
 enum eSymmetryAxes {
@@ -679,6 +685,9 @@ struct QuadriFlowJob {
 
   bool preserve_attributes;
   bool smooth_normals;
+
+  /* Owned. Null when the caller did not name a density. */
+  std::string *density_attribute;
 
   eQuadreFlowStatus status;
   bool is_nonblocking_job;
@@ -746,6 +755,9 @@ static bool mesh_is_manifold_consistent(Mesh *mesh)
 static void quadriflow_free_job(void *customdata)
 {
   QuadriFlowJob *qj = static_cast<QuadriFlowJob *>(customdata);
+  if (qj->density_attribute != nullptr) {
+    MEM_delete(qj->density_attribute);
+  }
   MEM_delete(qj);
 }
 
@@ -848,6 +860,65 @@ static Mesh *remesh_symmetry_mirror(Object *ob, Mesh *mesh, eSymmetryAxes symmet
   return mesh_mirror;
 }
 
+/** Clamp to the documented density range. Non-finite values become 1. */
+static int quadriflow_clamp_density(MutableSpan<float> density)
+{
+  int clamped = 0;
+  for (float &value : density) {
+    if (!std::isfinite(value)) {
+      value = 1.0f;
+      clamped++;
+    }
+    else if (value < 0.25f) {
+      value = 0.25f;
+      clamped++;
+    }
+    else if (value > 4.0f) {
+      value = 4.0f;
+      clamped++;
+    }
+  }
+  return clamped;
+}
+
+/**
+ * Read a POINT float attribute, or a vertex group when that attribute is absent.
+ * Missing vertex-group weights are 1.
+ */
+static bool quadriflow_load_density(Object *ob,
+                                    const Mesh *mesh,
+                                    const StringRef name,
+                                    Array<float> &r_density)
+{
+  const bke::AttributeAccessor attributes = mesh->attributes();
+  if (const std::optional<bke::AttributeMetaData> meta = attributes.lookup_meta_data(name)) {
+    if (meta->domain == bke::AttrDomain::Point && meta->data_type == bke::AttrType::Float) {
+      const bke::AttributeReader<float> reader = attributes.lookup<float>(name);
+      if (reader && reader.varray.size() == mesh->verts_num) {
+        r_density.reinitialize(mesh->verts_num);
+        reader.varray.materialize(r_density.as_mutable_span());
+        return true;
+      }
+    }
+  }
+
+  const int group_index = BLK_object_defgroup_name_index(ob, name);
+  if (group_index < 0) {
+    return false;
+  }
+  const Span<MDeformVert> dverts = mesh->deform_verts();
+  r_density.reinitialize(mesh->verts_num);
+  for (int i = 0; i < mesh->verts_num; i++) {
+    if (dverts.is_empty()) {
+      r_density[i] = 1.0f;
+      continue;
+    }
+    const MDeformWeight *weight = BLK_defvert_find_index(&dverts[i], group_index);
+    r_density[i] = (weight != nullptr) ? weight->weight : 1.0f;
+  }
+  return true;
+}
+
 static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_status)
 {
   QuadriFlowJob *qj = static_cast<QuadriFlowJob *>(customdata);
@@ -870,6 +941,28 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
     return;
   }
 
+  const bool has_density = qj->density_attribute != nullptr && !qj->density_attribute->empty();
+  /* Symmetry bisects the mesh and changes vertex order. Reject rather than drop the density. */
+  if (has_density && qj->use_mesh_symmetry) {
+    qj->status = QUADRIFLOW_STATUS_DENSITY_SYMMETRY;
+    return;
+  }
+
+  Array<float> density_values;
+  if (has_density) {
+    if (!quadriflow_load_density(ob, mesh, *qj->density_attribute, density_values)) {
+      qj->status = QUADRIFLOW_STATUS_DENSITY_MISSING;
+      return;
+    }
+    const int clamped = quadriflow_clamp_density(density_values.as_mutable_span());
+    if (clamped > 0 && worker_status->reports != nullptr) {
+      BLK_reportf(worker_status->reports,
+                  RPT_INFO,
+                  "QuadriFlow: clamped %d density values to 0.25..4",
+                  clamped);
+    }
+  }
+
   /* Run Quadriflow bisect operations on a copy of the mesh to keep the code readable without
    * freeing the original ID */
   bisect_mesh = BLK_mesh_copy_for_eval(*mesh);
@@ -888,7 +981,8 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
                                         false,
 #endif
                                         quadriflow_update_job,
-                                        static_cast<void *>(qj));
+                                        static_cast<void *>(qj),
+                                        density_values.as_span());
 
   BLK_id_free(nullptr, bisect_mesh);
 
@@ -962,12 +1056,24 @@ static void quadriflow_end_job(void *customdata)
                  "QuadriFlow: The mesh needs to be manifold and have face normals that point in a "
                  "consistent direction");
       break;
+    case QUADRIFLOW_STATUS_DENSITY_SYMMETRY:
+      BLK_report(reports,
+                 RPT_ERROR,
+                 "QuadriFlow: Density cannot be used with mesh symmetry. Turn off Use Mesh "
+                 "Symmetry, or omit the density attribute");
+      break;
+    case QUADRIFLOW_STATUS_DENSITY_MISSING:
+      BLK_report(reports,
+                 RPT_ERROR,
+                 "QuadriFlow: Density was not found as a POINT float attribute or a vertex group");
+      break;
   }
 }
 
 static wmOperatorStatus quadriflow_remesh_exec(bContext *C, wmOperator *op)
 {
   QuadriFlowJob *job = MEM_new_uninitialized<QuadriFlowJob>("QuadriFlowJob");
+  job->density_attribute = nullptr;
 
   job->op = op;
   job->owner = CTX_data_active_object(C);
@@ -987,6 +1093,13 @@ static wmOperatorStatus quadriflow_remesh_exec(bContext *C, wmOperator *op)
 
   job->preserve_attributes = BLR_boolean_get(op->ptr, "preserve_attributes");
   job->smooth_normals = BLR_boolean_get(op->ptr, "smooth_normals");
+
+  {
+    std::string density_name = BLR_string_get(op->ptr, "density_attribute");
+    if (!density_name.empty()) {
+      job->density_attribute = MEM_new<std::string>(__func__, std::move(density_name));
+    }
+  }
 
   /* Update the target face count if symmetry is enabled */
   Object *ob = CTX_data_active_object(C);
@@ -1250,6 +1363,17 @@ void OBJECT_OT_quadriflow_remesh(wmOperatorType *ot)
               "come up with different quad layouts on the mesh",
               0,
               255);
+
+  BLR_def_string(ot->srna,
+                 "density_attribute",
+                 nullptr,
+                 0,
+                 "Density Attribute",
+                 "Optional per-vertex density. A POINT float attribute, or a vertex group when "
+                 "no such attribute exists. 1 keeps the default quad size; 2 packs about twice "
+                 "as many quads per area (edges near 1/sqrt(2)). Missing vertex-group weights "
+                 "are 1. Values outside 0.25 to 4 are clamped. Cannot be combined with mesh "
+                 "symmetry");
 }
 
 /** \} */
