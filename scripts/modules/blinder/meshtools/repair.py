@@ -69,6 +69,7 @@ DESCRIPTION = (
     "volume_delta_m3 in cubic metres. Shells with no intersection pair keep their coordinates. "
     "voxel_resolve and remove_and_fill are later. "
     "denoise calls sculpt detail_smooth (method frequency_split, the existing low-pass). scale is metres. "
+    "Boundary vertices stay put so an open shell does not shrink. "
     "bilateral and taubin are not a second smoother. "
     "Presets: ai_generated = weld, remove_degenerate, remove_floaters, fix_non_manifold, "
     "fill_holes(max_edges 16, harmonic), fix_normals, denoise(frequency_split), decimate(ratio 0.95, error_budget 0.5 m). "
@@ -1545,6 +1546,17 @@ def _step_denoise(bm, spec, path, ctx):
             raise RepairError(exc.code, exc.message, exc.path, exc.details) from exc
     if preserve is not None:
         weights = weights * _feature_weights(bm, preserve)
+    # The low-pass replaces a boundary vertex with its neighbour average, which
+    # walks a grid corner inward. Hold every boundary vertex so only interior
+    # detail moves.
+    bm.edges.ensure_lookup_table()
+    for edge in bm.edges:
+        if len(edge.link_faces) != 1:
+            continue
+        for vert in edge.verts:
+            index = int(vert.index)
+            if 0 <= index < len(weights):
+                weights[index] = 0.0
     try:
         new_positions, warning, _info = apply_op(
             {
