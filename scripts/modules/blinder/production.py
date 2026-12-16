@@ -2544,12 +2544,26 @@ TOOLS = {
                 "items": {"type": "object"},
                 "description": (
                     "Ordered steps, overrides preset. op is weld, remove_degenerate, remove_floaters, "
-                    "fix_non_manifold, fill_holes, or fix_normals. decimate, denoise, fix_self_intersections are later."
+                    "fix_non_manifold, fill_holes, fix_normals, decimate, denoise, or fix_self_intersections. "
+                    "remove_internal, voxel_remesh, quad_remesh, close_shell, recenter, triangulate, and quadify are later."
                 ),
             },
             "guards": {
                 "type": "object",
-                "description": "max_displacement_m: a harmonic fill vertex that moves farther than this from its flat seed keeps the seed.",
+                "additionalProperties": False,
+                "description": (
+                    "max_displacement_m: a harmonic fill vertex that moves farther than this from its flat seed keeps the seed. "
+                    "max_hausdorff_m and max_hausdorff_rel bound decimate. "
+                    "require_silhouette_iou is {min, cameras: canonical6}; decimate defaults min to 0.995. "
+                    "max_volume_change_pct, when set, refuses a step whose volume change exceeds it. Lengths are metres."
+                ),
+                "properties": {
+                    "max_displacement_m": {"type": "number", "exclusiveMinimum": 0},
+                    "max_hausdorff_m": {"type": "number", "exclusiveMinimum": 0},
+                    "max_hausdorff_rel": {"type": "number", "exclusiveMinimum": 0},
+                    "max_volume_change_pct": {"type": "number", "exclusiveMinimum": 0},
+                    "require_silhouette_iou": {"type": "object"},
+                },
             },
             "dry_run": {**_BOOL, "default": False, "description": "Plan and run on a copy. Write nothing."},
             "checkpoint": {
