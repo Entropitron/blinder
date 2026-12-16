@@ -141,7 +141,7 @@ def _laplacian(positions: np.ndarray, mesh, lam: float, iterations: int) -> np.n
     return current
 
 
-def _smooth(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+def _smooth_parameters(spec: dict, path: str) -> dict:
     _keys(spec, _SMOOTH_KEYS, path)
     method = spec.get("method", "laplacian")
     if method not in SMOOTH_METHODS:
@@ -150,23 +150,38 @@ def _smooth(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: 
             f"{path}.method",
             {"valid": list(SMOOTH_METHODS)},
         )
-    iterations = _iterations(spec, path)
-    lam = _factor(spec.get("lambda", 0.5), f"{path}.lambda", -1.0, 1.0)
+    parsed = {
+        "op": "smooth",
+        "method": method,
+        "iterations": _iterations(spec, path),
+        "lambda": _factor(spec.get("lambda", 0.5), f"{path}.lambda", -1.0, 1.0),
+        "strength": _strength(spec, path),
+    }
     if method == "taubin":
-        mu = _factor(spec.get("mu", -0.53), f"{path}.mu", -1.0, 1.0)
+        parsed["mu"] = _factor(spec.get("mu", -0.53), f"{path}.mu", -1.0, 1.0)
+    elif "mu" in spec:
+        _fail("mu is only used by taubin.", f"{path}.mu", {"valid_methods": list(SMOOTH_METHODS)})
+    return parsed
+
+
+def _smooth(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+    parsed = _smooth_parameters(spec, path)
+    method = parsed["method"]
+    iterations = parsed["iterations"]
+    lam = parsed["lambda"]
+    if method == "taubin":
+        mu = parsed["mu"]
         current = np.array(positions, dtype=np.float64, copy=True)
         for _ in range(iterations):
             current = _laplacian(current, mesh, lam, 1)
             current = _laplacian(current, mesh, mu, 1)
         target = current
     else:
-        if "mu" in spec:
-            _fail("mu is only used by taubin.", f"{path}.mu", {"valid_methods": list(SMOOTH_METHODS)})
         target = _laplacian(positions, mesh, lam, iterations)
-    return _blend(positions, target, weights, _strength(spec, path))
+    return _blend(positions, target, weights, parsed["strength"])
 
 
-def _detail(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+def _detail_parameters(spec: dict, mesh, path: str):
     _keys(spec, _DETAIL_KEYS, path)
     method = spec.get("method", "frequency_split")
     if method not in DETAIL_METHODS:
@@ -179,23 +194,36 @@ def _detail(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: 
         _fail("detail_smooth requires cutoff (metres or {rel}).", f"{path}.cutoff", {})
     cutoff = length_m(spec["cutoff"], mesh.diagonal_m, f"{path}.cutoff")
     strength = _strength(spec, path)
-    # strength 0 keeps the input bit-for-bit. low + (p - low) is not that.
-    if strength == 0.0:
-        return np.array(positions, dtype=np.float64, copy=True), None
     steps = smooth_iterations(cutoff, mesh.mean_edge_m)
     raw_steps = 0
     if cutoff > 0.0 and mesh.mean_edge_m > 0.0:
         raw_steps = int(round((cutoff / mesh.mean_edge_m) ** 2))
-    low = lowpass(positions, mesh.offsets, mesh.neighbors, steps)
-    # strength 1 keeps only the low-pass.
-    target = low + (positions - low) * (1.0 - strength)
-    result = _blend(positions, target, weights, 1.0)
     warning = None
-    if raw_steps > 64:
+    # strength 0 returns before the cap warning on the CPU path.
+    if strength != 0.0 and raw_steps > 64:
         warning = {
             "code": "SMOOTH_CAPPED",
             "message": "detail_smooth cutoff asked for more than 64 umbrella steps; the low-pass stopped at 64.",
         }
+    return {
+        "op": "detail_smooth",
+        "method": method,
+        "steps": steps,
+        "strength": strength,
+    }, warning
+
+
+def _detail(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+    parsed, warning = _detail_parameters(spec, mesh, path)
+    strength = parsed["strength"]
+    # strength 0 keeps the input bit-for-bit. low + (p - low) is not that.
+    if strength == 0.0:
+        return np.array(positions, dtype=np.float64, copy=True), None
+    steps = parsed["steps"]
+    low = lowpass(positions, mesh.offsets, mesh.neighbors, steps)
+    # strength 1 keeps only the low-pass.
+    target = low + (positions - low) * (1.0 - strength)
+    result = _blend(positions, target, weights, 1.0)
     return result, warning
 
 
@@ -249,7 +277,7 @@ def _amount_for_volume(positions, mesh, normals, weights, strength, target, path
     return best
 
 
-def _inflate(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+def _inflate_parameters(spec: dict, path: str) -> dict:
     _keys(spec, _INFLATE_KEYS, path)
     has_amount = "amount_m" in spec
     has_pct = "volume_pct" in spec
@@ -259,20 +287,52 @@ def _inflate(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
             path,
             {"valid": ["amount_m", "volume_pct"]},
         )
-    strength = _strength(spec, path)
-    normals = smoothed_normals(positions, mesh)
+    parsed = {"op": "inflate", "strength": _strength(spec, path)}
     if has_amount:
         amount = spec["amount_m"]
         if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not np.isfinite(amount):
             _fail("amount_m must be a finite number of metres.", f"{path}.amount_m", {})
-        return _displace(positions, normals, float(amount), weights, strength)
+        parsed["amount_m"] = float(amount)
+        return parsed
     pct = spec["volume_pct"]
     if isinstance(pct, bool) or not isinstance(pct, (int, float)) or not np.isfinite(pct):
         _fail("volume_pct must be a finite number.", f"{path}.volume_pct", {})
+    parsed["volume_pct"] = float(pct)
+    return parsed
+
+
+def _inflate(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+    parsed = _inflate_parameters(spec, path)
+    strength = parsed["strength"]
+    normals = smoothed_normals(positions, mesh)
+    if "amount_m" in parsed:
+        return _displace(positions, normals, parsed["amount_m"], weights, strength)
     base = signed_volume(positions, mesh.triangles)
-    target = base * (1.0 + float(pct) / 100.0)
+    target = base * (1.0 + parsed["volume_pct"] / 100.0)
     amount = _amount_for_volume(positions, mesh, normals, weights, strength, target, path)
     return _displace(positions, normals, amount, weights, strength)
+
+
+def accel_parameters(spec: dict, mesh, path: str):
+    """Validate one helper op. Returns ``(parameters, warning)``.
+
+    The numeric fields match the CPU op. ``symmetrize`` and ``fit_silhouette``
+    are not helper ops.
+    """
+    if not isinstance(spec, dict):
+        _fail("Each op must be an object.", path, {"valid_ops": list(OP_NAMES)})
+    name = spec.get("op")
+    if name == "smooth":
+        return _smooth_parameters(spec, path), None
+    if name == "detail_smooth":
+        return _detail_parameters(spec, mesh, path)
+    if name == "inflate":
+        return _inflate_parameters(spec, path), None
+    _fail(
+        f"Op {name!r} does not run on the sculpt accelerator.",
+        f"{path}.op",
+        {"accel_ops": ["smooth", "detail_smooth", "inflate"]},
+    )
 
 
 def _symmetrize(spec: dict, positions: np.ndarray, _mesh, weights: np.ndarray, path: str):

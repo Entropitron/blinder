@@ -193,3 +193,29 @@ shading, and the `Direct3DClay` material when the file has none. The payload's
 `build_files/blinder/package_release.py` copies `scripts/blinder_agent_kit`
 with `shutil.copytree` into `agent-kit/`. `providers/direct3d_v3.py` is
 included with the other provider scripts. There is no separate file list.
+
+## Sculpt accelerator
+
+[`sculpt_accel.py`](sculpt_accel.py) runs smooth, detail_smooth, and inflate
+outside Blinder. Torch stays in the helper venv. The release package does
+not bundle it. The venv is independent of the Direct3D venv.
+
+The config file is `/etc/blinder/sculpt_accel.json`. Environment variables
+override the same keys.
+
+| Key / variable | Required | Meaning |
+| --- | --- | --- |
+| `python` / `BLINDER_SCULPT_ACCEL_PYTHON` | yes, to run | Helper venv Python, for example `/opt/blinder-sculpt-accel/bin/python` |
+| `device` / `BLINDER_SCULPT_ACCEL_DEVICE` | no | `cuda` (default) or `mps`. This becomes registry `hardware` |
+
+`hardware` of `cuda` or `mps` takes the provider pool's single GPU lease, so
+this helper does not run beside Direct3D. `--print-registry` does not import
+torch and does not need the config file. Point `command` at this script with
+`--config /etc/blinder/sculpt_accel.json`.
+
+`blinder_sculpt` `device` `cpu` stays in-process. `auto` uses this helper when
+the `sculpt_accel` provider is registered, and otherwise uses cpu and warns.
+`cuda` or `mps` without that provider returns `DEPENDENCY_MISSING` and does
+not move the mesh. symmetrize and fit_silhouette stay on cpu. The sculpt call
+waits for the helper and commits on the scene thread only when the base hash
+still matches.
