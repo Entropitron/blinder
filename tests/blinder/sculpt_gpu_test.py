@@ -9,7 +9,8 @@ CI runs this file with no flag. That path does not import torch, does not
 read the helper config, and does not download anything. It runs every op
 branch — smooth, detail_smooth, inflate, clay, crease, pinch,
 offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill,
-scrape, relax, blob, and fit_silhouette — against a stub helper that writes the CPU positions back,
+scrape, relax, blob, noise_displace, scatter_stamp, wear, pattern, and
+fit_silhouette — against a stub helper that writes the CPU positions back,
 then prints the same comparison lines. A NameError in any branch fails CI.
 The Linux runner's Python has no numpy, so that path re-execs with the
 interpreter beside the blinder binary.
@@ -715,6 +716,45 @@ def _neighborhood(command, device: str, ops, grid, grid_weights, sphere, sphere_
     _neighborhood_cases(command, device, ops, sphere, _neighborhood_weights(np, sphere_weights), volume, runtime)
 
 
+def _detail(command, device: str, ops, arrays, weights, runtime: str = "torch") -> None:
+    """Noise, stamps, wear, and pattern. The hash is SplitMix64 on both sides."""
+    import numpy as np
+
+    import blinder.sculpt.detail as detail
+
+    local = np.array(weights, dtype=np.float64, copy=True)
+    local[0] = 0.0
+    if len(local) > 2:
+        local[1] = 0.35
+    cases = [
+        {"op": "noise_displace", "amplitude_m": 0.01, "wavelength_m": 0.2, "seed": 7, "strength": 1.0},
+        {"op": "noise_displace", "amplitude_m": -0.004, "wavelength_m": 0.05, "seed": -3, "strength": 0.5},
+        {"op": "scatter_stamp", "count": 4, "radius_m": 0.18, "amount_m": 0.01, "seed": 3, "strength": 1.0},
+        {"op": "scatter_stamp", "count": 8, "radius_m": 0.35, "amount_m": -0.006, "seed": 11, "strength": 0.8},
+        {"op": "wear", "depth_m": 0.004, "strength": 1.0},
+        {"op": "wear", "depth_m": 0.002, "strength": 0.4},
+        {"op": "pattern", "kind": "stripes", "amplitude_m": 0.008, "wavelength_m": 0.25, "axis": "z", "strength": 1.0},
+        {"op": "pattern", "kind": "checker", "amplitude_m": 0.005, "wavelength_m": 0.23, "axis": "x", "strength": 1.0},
+    ]
+    for spec in cases:
+        label = spec["op"]
+        packed = detail.helper_parameters(spec, label)
+        params = dict(packed)
+        params["device"] = device
+        cpu = detail.apply_detail(label, spec, arrays.positions, arrays, local, label)
+        with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-detail-") as name:
+            directory = Path(name)
+            inputs = _save_arrays(directory, arrays, local)
+            _plant_reference(directory, cpu)
+            gpu, wall = _run(command, directory, params, inputs, runtime)
+        limit = _limit(ops_accel(ops), label, arrays.diagonal_m)
+        _compare_positions(label, gpu, cpu, arrays.diagonal_m, limit, wall)
+        if float(np.max(np.abs(cpu - arrays.positions))) < 1e-8:
+            _fail(f"{label} CPU reference did not move the mesh")
+        if not np.allclose(gpu["positions"][0], arrays.positions[0]):
+            _fail(f"{label} moved the weight-0 vertex")
+
+
 def run() -> None:
     try:
         importlib.import_module("numpy")
@@ -748,6 +788,7 @@ def run() -> None:
         built["weights"],
         "torch",
     )
+    _detail(command, device, ops, built["arrays"], built["weights"], "torch")
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_gpu")
     _fit(
         command,
@@ -891,6 +932,7 @@ def _stub() -> None:
         built["weights"],
         runtime,
     )
+    _detail(command, "cpu", ops, built["arrays"], built["weights"], runtime)
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_stub")
     _fit(
         command,

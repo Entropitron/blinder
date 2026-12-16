@@ -60,6 +60,10 @@ ACCEL_OPS = (
     "scrape",
     "relax",
     "blob",
+    "noise_displace",
+    "scatter_stamp",
+    "wear",
+    "pattern",
 )
 ARRAYS = ("positions.npy", "offsets.npy", "neighbors.npy", "triangles.npy", "weights.npy")
 # Spec §24. SteamBox only.
@@ -94,6 +98,10 @@ def parity_limit(op: str, diagonal_m: float) -> float:
         "fill",
         "scrape",
         "blob",
+        "noise_displace",
+        "scatter_stamp",
+        "wear",
+        "pattern",
     ):
         return PARITY_SINGLE_PASS * float(diagonal_m)
     if op in ("smooth", "detail_smooth", "relax"):

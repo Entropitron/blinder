@@ -313,3 +313,74 @@ _OPS = {
 def apply_detail(name: str, spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str) -> np.ndarray:
     """Run one procedural detail op. The input array is not modified."""
     return _OPS[name](spec, positions, mesh, weights, path)
+
+
+def helper_parameters(spec: dict, path: str) -> dict:
+    """Validate one detail op and return JSON the helper can run.
+
+    The hash, the stamp centres, the convex test, and the vertex normals are
+    computed on the device. ``seed`` is sent as the same integer the CPU hash
+    uses.
+    """
+    if not isinstance(spec, dict):
+        _fail("Each op must be an object.", path, {})
+    name = spec.get("op")
+    if name == "noise_displace":
+        _keys(spec, _NOISE_KEYS, path)
+        _require(spec, "amplitude_m", path, "noise_displace requires amplitude_m (metres).")
+        _require(spec, "wavelength_m", path, "noise_displace requires wavelength_m (metres).")
+        return {
+            "op": "noise_displace",
+            "amplitude_m": _metres(spec["amplitude_m"], f"{path}.amplitude_m", "amplitude_m"),
+            "wavelength_m": _positive_metres(spec["wavelength_m"], f"{path}.wavelength_m", "wavelength_m"),
+            "seed": _seed(spec, path),
+            "strength": _strength(spec, path),
+        }
+    if name == "scatter_stamp":
+        _keys(spec, _STAMP_KEYS, path)
+        _require(spec, "count", path, "scatter_stamp requires count (an integer >= 1).")
+        _require(spec, "radius_m", path, "scatter_stamp requires radius_m (metres).")
+        _require(spec, "amount_m", path, "scatter_stamp requires amount_m (metres).")
+        count = spec["count"]
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            _fail("count must be an integer >= 1.", f"{path}.count", {})
+        return {
+            "op": "scatter_stamp",
+            "count": int(count),
+            "radius_m": _positive_metres(spec["radius_m"], f"{path}.radius_m", "radius_m"),
+            "amount_m": _metres(spec["amount_m"], f"{path}.amount_m", "amount_m"),
+            "seed": _seed(spec, path),
+            "strength": _strength(spec, path),
+        }
+    if name == "wear":
+        _keys(spec, _WEAR_KEYS, path)
+        _require(spec, "depth_m", path, "wear requires depth_m (metres).")
+        return {
+            "op": "wear",
+            "depth_m": _metres(spec["depth_m"], f"{path}.depth_m", "depth_m"),
+            "strength": _strength(spec, path),
+        }
+    if name == "pattern":
+        _keys(spec, _PATTERN_KEYS, path)
+        _require(spec, "kind", path, "pattern requires kind stripes or checker.")
+        _require(spec, "amplitude_m", path, "pattern requires amplitude_m (metres).")
+        _require(spec, "wavelength_m", path, "pattern requires wavelength_m (metres).")
+        kind = spec["kind"]
+        if kind not in _KINDS:
+            _fail(f"kind {kind!r} is not one of {list(_KINDS)}.", f"{path}.kind", {"valid": list(_KINDS)})
+        axis = spec.get("axis", "x")
+        if axis not in _AXES:
+            _fail(f"axis {axis!r} is not one of {list(_AXES)}.", f"{path}.axis", {"valid": list(_AXES)})
+        return {
+            "op": "pattern",
+            "kind": kind,
+            "amplitude_m": _metres(spec["amplitude_m"], f"{path}.amplitude_m", "amplitude_m"),
+            "wavelength_m": _positive_metres(spec["wavelength_m"], f"{path}.wavelength_m", "wavelength_m"),
+            "axis": axis,
+            "strength": _strength(spec, path),
+        }
+    _fail(
+        f"Op {name!r} does not run on the sculpt accelerator.",
+        f"{path}.op",
+        {"accel_ops": ["noise_displace", "scatter_stamp", "wear", "pattern"]},
+    )

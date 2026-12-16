@@ -197,7 +197,7 @@ included with the other provider scripts. There is no separate file list.
 ## Sculpt accelerator
 
 [`sculpt_accel.py`](sculpt_accel.py) runs smooth, detail_smooth, inflate,
-fit_silhouette, clay, crease, pinch, offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill, scrape, relax, and blob outside Blinder. On `cuda` and `mps`, fit_silhouette is the
+fit_silhouette, clay, crease, pinch, offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill, scrape, relax, blob, noise_displace, scatter_stamp, wear, and pattern outside Blinder. On `cuda` and `mps`, fit_silhouette is the
 torch soft-silhouette step in [`fit_silhouette_diff.py`](fit_silhouette_diff.py):
 the coverage, the loss, backward, and the SGD steps stay on that device. The
 numpy function in that file is the reference for `cpu` and for CI. Torch stays

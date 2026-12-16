@@ -392,6 +392,10 @@ def accel_parameters(spec: dict, mesh, path: str):
         from .shape import helper_parameters as shape_parameters
 
         return shape_parameters(spec, path), None
+    if name in ("noise_displace", "scatter_stamp", "wear", "pattern"):
+        from .detail import helper_parameters as detail_parameters
+
+        return detail_parameters(spec, path), None
     _fail(
         f"Op {name!r} does not run on the sculpt accelerator.",
         f"{path}.op",
@@ -416,6 +420,10 @@ def accel_parameters(spec: dict, mesh, path: str):
                 "scrape",
                 "relax",
                 "blob",
+                "noise_displace",
+                "scatter_stamp",
+                "wear",
+                "pattern",
             ]
         },
     )
