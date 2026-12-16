@@ -580,7 +580,7 @@ Unit 1 holds positions, fan triangles, and a directed edge CSR. It does not allo
 - `result_hash` is a later-unit field. Unit 1 tests compare numbers with tolerance.
 - Parity tolerance for later GPU ops: single-pass ops max |GPU - CPU| < 1e-6 x bbox diagonal; iterative ops < 1e-5 x bbox diagonal. inflate, clay, crease, and pinch are single-pass. smooth and detail_smooth are iterative.
 - `fit_silhouette` is not one of those bit-stable kernels. The opt-in GPU test compares it with the CPU distance-field fit: mean hard IoU at least the CPU IoU minus 0.05, and symmetric vertex-to-mesh Hausdorff at most 0.10 times the starting bbox diagonal.
-- CI does not download a torch wheel. `tests/blinder/sculpt_gpu_test.py` stays skipped unless `BLINDER_SCULPT_GPU=1`. That command is the SteamBox CUDA/MPS run. No self-hosted GPU runner.
+- CI does not download a torch wheel. `tests/blinder/sculpt_gpu_test.py` without `BLINDER_SCULPT_GPU=1` runs every op branch against a stub helper that writes the CPU positions back. `BLINDER_SCULPT_GPU=1` is the SteamBox CUDA/MPS run. No self-hosted GPU runner.
 
 ## 25. Test plan [v2.1]
 

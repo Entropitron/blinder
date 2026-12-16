@@ -100,8 +100,9 @@ From the checkout, with `BLINDER_PROVIDERS` set:
 BLINDER_SCULPT_GPU=1 /opt/blinder-sculpt-accel/bin/python tests/blinder/sculpt_gpu_test.py
 ```
 
-`--gpu` selects the same mode. Unset, the file prints `sculpt_gpu: skipped`
-and exits 0. CI leaves it unset, so CI never downloads torch.
+`--gpu` selects the same mode. Unset, the file runs every op branch against
+a stub helper that writes the CPU positions back, prints the comparison
+lines, and exits 0. CI leaves the flag unset, so CI never downloads torch.
 
 The test runs every helper op through the providers.json command and
 compares it with the CPU path:
