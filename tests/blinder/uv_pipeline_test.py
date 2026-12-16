@@ -257,7 +257,8 @@ _SCRIPT = """
     usdz_mesh = reimport(usdz)
     usdz_uv_name = usdz_mesh.data.uv_layers.active.name
     usdz_delta = max_uv_delta(before_loops, loops(usdz_mesh))
-    assert usdz_uv_name == "UVMap", usdz_uv_name
+    # USD writes the active map as primvar st and reads that name back.
+    assert usdz_uv_name in ("UVMap", "st"), usdz_uv_name
     assert glb_delta < 1e-5, glb_delta
     assert usdz_delta < 1e-5, usdz_delta
 
