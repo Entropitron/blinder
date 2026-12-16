@@ -2,8 +2,9 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Sculpt core. PR 1 exposes the read-only ``measure`` tool."""
+"""Sculpt core. ``measure`` is read-only. ``run`` applies smooth, detail_smooth, and inflate."""
 
 from .measure import measure
+from .run import run
 
-__all__ = ["measure"]
+__all__ = ["measure", "run"]

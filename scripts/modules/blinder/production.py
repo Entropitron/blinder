@@ -16,6 +16,7 @@ from . import gltf_document, gltf_extensions, gltf_materials, gltf_optics, realt
 from .scene_ir_schema import validate_instance
 from .render_modes import RENDER_MODES, mode_catalog_sentence
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
+from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,10 @@ class Operation:
             if function == "status":
                 report = _import_direct3d_meshes(report)
             return report
-        return getattr(import_module("." + module, __package__), function)(**arguments)
+        target = import_module("." + module, __package__)
+        if module == "sculpt" and function == "run":
+            return getattr(target, function)(worker, **arguments)
+        return getattr(target, function)(**arguments)
 
 
 def _import_direct3d_meshes(report):
@@ -1746,6 +1750,41 @@ TOOLS = {
         },
         ("object",),
         read_only=True,
+    ),
+    "blinder_sculpt": Operation(
+        "sculpt.run",
+        _SCULPT_RUN_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object name. Positions are edited in object space."},
+            "ops": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "object"},
+                "description": "Ordered ops. Each object has op smooth, detail_smooth, or inflate.",
+            },
+            "guards": {
+                "type": "object",
+                "description": "keep_out is a region held at the start positions. max_displacement_m caps distance from the start.",
+            },
+            "dry_run": {**_BOOL, "default": False, "description": "Compute stats and write nothing."},
+            "checkpoint": {
+                "description": "true (default when not a dry_run), false, or an undo name of at most 63 UTF-8 bytes.",
+                "anyOf": [{"type": "boolean"}, {"type": "string", "minLength": 1}],
+            },
+            "request_id": {**_STRING, "description": "Echoed. Used in the checkpoint name when checkpoint is not a string."},
+            "on_error": {
+                "type": "string",
+                "enum": ["abort", "skip_op"],
+                "default": "abort",
+                "description": "abort leaves the mesh unchanged. skip_op skips an empty region and continues.",
+            },
+            "seed": {
+                "type": "integer",
+                "default": 0,
+                "description": "Echoed. These ops do not draw random numbers.",
+            },
+        },
+        ("object", "ops"),
     ),
 }
 
