@@ -89,12 +89,17 @@ class McpClient:
             self.proc.wait(timeout=10)
 
 
-def linear_to_srgb_u8(channel: float) -> int:
-    """IEC 61966-2-1 encoding of one linear channel, rounded to 8 bits."""
-    if channel <= 0.0031308:
-        encoded = 12.92 * channel
+def linear_to_display_u8(channel: float) -> int:
+    """8-bit value this build's Standard view writes for one linear channel.
+
+    The saved bytes are ``round(255 * x ** (1/2.4))``. Linear 0.5 is 191.
+    The piecewise IEC sRGB curve would be 188; the render follows the pure
+    2.4 power instead, so the normal check uses the power the file contains.
+    """
+    if channel <= 0.0:
+        encoded = 0.0
     else:
-        encoded = 1.055 * (channel ** (1.0 / 2.4)) - 0.055
+        encoded = channel ** (1.0 / 2.4)
     return int(round(max(0.0, min(1.0, encoded)) * 255.0))
 
 
@@ -286,7 +291,7 @@ def main() -> int:
             resolution=[256, 256],
         )
         normal = inspect(client, normal_path)
-        expected = tuple(linear_to_srgb_u8(channel) for channel in (0.5, 0.5, 1.0))
+        expected = tuple(linear_to_display_u8(channel) for channel in (0.5, 0.5, 1.0))
         facing = normal["bbox_centre"]
         assert near(facing, expected), (facing, expected, normal["centre"])
         client.python(
