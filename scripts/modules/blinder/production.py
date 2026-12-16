@@ -350,6 +350,20 @@ _DELIVERY = {
     },
 }
 
+_SCULPT_RENDERS = {
+    "type": "array",
+    "items": {"type": "object"},
+    "description": (
+        "Optional verification renders. Each item is {mode, path, w, h} "
+        "and may set camera, attribute_palette (gray, turbo, or diverging; default gray), "
+        "and attribute_range ([min, max]; metres for displacement, default [0, 1] for a mask). "
+        "mode heatmap_disp renders displacement length in metres through render mode attribute. "
+        "mode mask:<name> renders the float mask .sculpt_mask_<name> through render mode attribute. "
+        "An unknown mode is INVALID_PARAM and lists heatmap_disp and mask:<name>. "
+        "When renders is omitted, the result has no renders key."
+    ),
+}
+
 TOOLS = {
     "blinder_derive_pose_lod": Operation(
         "pose_lod.derive",
@@ -1867,6 +1881,7 @@ TOOLS = {
                     "A synchronous base mismatch is BASE_CHANGED. The job result mismatch is EPOCH_MISMATCH."
                 ),
             },
+            "renders": _SCULPT_RENDERS,
         },
         ("object", "ops"),
     ),
@@ -2118,6 +2133,7 @@ TOOLS = {
                 "type": "string",
                 "description": "Export path. The mask attribute is written only for this action, as _sculpt_mask_<name>.",
             },
+            "renders": _SCULPT_RENDERS,
         },
         ("object", "action"),
     ),
