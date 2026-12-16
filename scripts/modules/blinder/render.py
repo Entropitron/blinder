@@ -8,8 +8,12 @@ from __future__ import annotations
 
 import colorsys
 import contextlib
+import difflib
+import hashlib
+import json
 import math
 import os
+import shutil
 import tempfile
 import time
 from typing import Any, Iterable, Iterator, Sequence
@@ -2784,6 +2788,522 @@ def render_video(
     return video_result
 
 
+# --- Labeled contact sheet ---------------------------------------------------
+# New code. _build_contact_sheet above is unchanged and still serves
+# render_multiview, render_preview_arc, and animation.
+
+_SHEET_SENSOR_MM = 36.0  # sensor_width of the camera render_multiview creates
+_SHEET_VIEW_PRESETS = {
+    "front": (0.0, 0.0),
+    "side": (90.0, 0.0),
+    "three_quarter": (38.0, 20.0),
+}
+_SHEET_MAX_PIXELS = 64_000_000
+_SHEET_LATER_ITEM_KEYS = ("group", "material", "transform", "variant")
+_SHEET_BAR_H = 6
+_SHEET_LABEL_FG = (0.92, 0.92, 0.92)
+
+
+class _SheetError(Exception):
+    def __init__(self, code: str, message: str, path: str, details: dict | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.path = path
+        self.details = details or {}
+
+
+def _sheet_fail(exc: "_SheetError", request: str) -> dict[str, Any]:
+    return {
+        "ok": False,
+        "request_id": request,
+        "committed": False,
+        "error": {"code": exc.code, "message": exc.message, "path": exc.path, "details": exc.details},
+    }
+
+
+def _sheet_int(value: Any, path: str, minimum: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise _SheetError("INVALID_PARAM", f"{path} must be an integer >= {minimum}.", path)
+    return int(value)
+
+
+def _sheet_color(value: Any, path: str) -> tuple[float, float, float]:
+    if isinstance(value, str):
+        text = value.strip().lstrip("#")
+        if len(text) == 6:
+            try:
+                return tuple(int(text[i : i + 2], 16) / 255.0 for i in (0, 2, 4))  # type: ignore[return-value]
+            except ValueError:
+                pass
+        raise _SheetError("INVALID_PARAM", f"{path} must be '#rrggbb' or [r, g, b].", path)
+    if (
+        not isinstance(value, (list, tuple))
+        or len(value) != 3
+        or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.0 <= v <= 1.0 for v in value)
+    ):
+        raise _SheetError("INVALID_PARAM", f"{path} must be '#rrggbb' or [r, g, b] in 0..1.", path)
+    return (float(value[0]), float(value[1]), float(value[2]))
+
+
+def _sheet_parse(
+    items, views, layout, framing, shading, labels, annotate, output, scale_bar_m, samples, engine
+) -> dict[str, Any]:
+    if not isinstance(items, list) or not items:
+        raise _SheetError("INVALID_PARAM", "items must be a non-empty list.", "items")
+    parsed_items: list[tuple[str, str]] = []
+    for index, entry in enumerate(items):
+        path = f"items[{index}]"
+        if isinstance(entry, str):
+            name, label = entry, entry
+        elif isinstance(entry, dict):
+            for key in _SHEET_LATER_ITEM_KEYS:
+                if key in entry:
+                    raise _SheetError("INVALID_PARAM", f"{path}.{key} is later and is not part of blinder_contact_sheet yet.", f"{path}.{key}")
+            extra = sorted(set(entry) - {"object", "label"})
+            if extra:
+                raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"{path}.{extra[0]}")
+            name = entry.get("object")
+            label = entry.get("label", name)
+            if not isinstance(label, str):
+                raise _SheetError("INVALID_PARAM", f"{path}.label must be a string.", f"{path}.label")
+        else:
+            raise _SheetError("INVALID_PARAM", f"{path} must be an object name or {{object, label}}.", path)
+        if not isinstance(name, str) or not name:
+            raise _SheetError("INVALID_PARAM", f"{path}.object must be a non-empty string.", path)
+        parsed_items.append((name, label))
+
+    parsed_views: list[dict[str, Any]] = []
+    for index, view in enumerate(views if views is not None else [{"preset": "front"}]):
+        path = f"views[{index}]"
+        if isinstance(view, str):
+            view = {"preset": view}
+        if not isinstance(view, dict):
+            raise _SheetError("INVALID_PARAM", f"{path} must be a view object.", path)
+        if "turntable" in view:
+            raise _SheetError("INVALID_PARAM", "views.turntable is later and is not part of blinder_contact_sheet yet.", f"{path}.turntable")
+        if "preset" in view:
+            preset = view["preset"]
+            if preset not in _SHEET_VIEW_PRESETS:
+                raise _SheetError("INVALID_PARAM", f"Unknown preset {preset!r}; supported: {sorted(_SHEET_VIEW_PRESETS)}.", f"{path}.preset")
+            az, el = _SHEET_VIEW_PRESETS[preset]
+            name = preset
+        elif "azimuth_deg" in view or "elevation_deg" in view:
+            az, el, name = float(view.get("azimuth_deg", 0.0)), float(view.get("elevation_deg", 0.0)), "custom"
+        else:
+            raise _SheetError("INVALID_PARAM", f"{path} needs preset or azimuth_deg/elevation_deg; camera and look_at views are later.", path)
+        parsed_views.append({"name": name, "azimuth_deg": az, "elevation_deg": el})
+    if not parsed_views:
+        raise _SheetError("INVALID_PARAM", "views must not be empty.", "views")
+
+    layout = layout if layout is not None else {}
+    if not isinstance(layout, dict):
+        raise _SheetError("INVALID_PARAM", "layout must be an object.", "layout")
+    extra = sorted(set(layout) - {"mode", "columns", "cell_px", "gap_px", "margin_px", "background"})
+    if extra:
+        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"layout.{extra[0]}")
+    if layout.get("mode", "grid") != "grid":
+        raise _SheetError("INVALID_PARAM", "layout.mode other than grid is later.", "layout.mode")
+    n_cells = len(parsed_items) * len(parsed_views)
+    default_cols = len(parsed_views) if len(parsed_views) > 1 else min(n_cells, 4)
+    columns = _sheet_int(layout["columns"], "layout.columns", 1) if "columns" in layout else default_cols
+    columns = min(columns, n_cells)
+    cell_px = layout.get("cell_px", [768, 768])
+    if not isinstance(cell_px, (list, tuple)) or len(cell_px) != 2:
+        raise _SheetError("INVALID_PARAM", "layout.cell_px must be [width, height].", "layout.cell_px")
+    cell_w = _sheet_int(cell_px[0], "layout.cell_px[0]", 4)
+    cell_h = _sheet_int(cell_px[1], "layout.cell_px[1]", 4)
+    gap = _sheet_int(layout.get("gap_px", 8), "layout.gap_px", 0)
+    margin = _sheet_int(layout.get("margin_px", 8), "layout.margin_px", 0)
+    background = _sheet_color(layout.get("background", [0.06, 0.06, 0.07]), "layout.background")
+
+    framing = framing if framing is not None else {}
+    if not isinstance(framing, dict):
+        raise _SheetError("INVALID_PARAM", "framing must be an object.", "framing")
+    extra = sorted(set(framing) - {"scale", "margin"})
+    if extra:
+        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}; fixed_m, pivot, fov_deg, and ortho are later.", f"framing.{extra[0]}")
+    scale_mode = framing.get("scale", "common")
+    if scale_mode not in ("common", "fit_each"):
+        raise _SheetError("INVALID_PARAM", "framing.scale must be common or fit_each; fixed_m is later.", "framing.scale")
+    frame_margin = framing.get("margin", 0.08)
+    if isinstance(frame_margin, bool) or not isinstance(frame_margin, (int, float)) or not 0.0 <= frame_margin < 1.0:
+        raise _SheetError("INVALID_PARAM", "framing.margin must be in [0, 1).", "framing.margin")
+
+    shading = shading if shading is not None else {}
+    if not isinstance(shading, dict):
+        raise _SheetError("INVALID_PARAM", "shading must be an object.", "shading")
+    if "heatmap" in shading or shading.get("mode") == "heatmap":
+        raise _SheetError("INVALID_PARAM", "shading heatmap is later and is not part of blinder_contact_sheet yet.", "shading.mode")
+    extra = sorted(set(shading) - {"mode"})
+    if extra:
+        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"shading.{extra[0]}")
+    mode = shading.get("mode", "clay")
+    if mode not in RENDER_MODES or mode == "attribute":
+        raise _SheetError("INVALID_PARAM", f"shading.mode {mode!r} is not supported; use one of {[m for m in RENDER_MODES if m != 'attribute']}.", "shading.mode")
+
+    labels = labels if labels is not None else {}
+    if not isinstance(labels, dict):
+        raise _SheetError("INVALID_PARAM", "labels must be an object.", "labels")
+    extra = sorted(set(labels) - {"show", "font_px"})
+    if extra:
+        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}; template and per_cell are later.", f"labels.{extra[0]}")
+    show = labels.get("show", True)
+    if not isinstance(show, bool):
+        raise _SheetError("INVALID_PARAM", "labels.show must be a boolean.", "labels.show")
+    font_px = _sheet_int(labels.get("font_px", 16), "labels.font_px", 7)
+
+    annotate = annotate if annotate is not None else []
+    if not isinstance(annotate, list):
+        raise _SheetError("INVALID_PARAM", "annotate must be a list.", "annotate")
+    for entry in annotate:
+        if entry != "scale_bar":
+            raise _SheetError("INVALID_PARAM", f"annotate {entry!r} is later; only scale_bar is supported.", "annotate")
+    want_bar = "scale_bar" in annotate
+    if want_bar and scale_mode != "common":
+        raise _SheetError("INVALID_PARAM", "scale_bar needs framing.scale common; fit_each cells have different scales.", "annotate")
+    if scale_bar_m is not None:
+        if isinstance(scale_bar_m, bool) or not isinstance(scale_bar_m, (int, float)) or not scale_bar_m > 0:
+            raise _SheetError("INVALID_PARAM", "scale_bar_m must be a positive number.", "scale_bar_m")
+        scale_bar_m = float(scale_bar_m)
+
+    output = output if output is not None else {}
+    if not isinstance(output, dict):
+        raise _SheetError("INVALID_PARAM", "output must be an object.", "output")
+    extra = sorted(set(output) - {"path", "format"})
+    if extra:
+        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"output.{extra[0]}")
+    fmt = output.get("format", "png")
+    if fmt in ("gif", "webm", "mp4", "mov", "apng"):
+        raise _SheetError("INVALID_PARAM", f"output.format {fmt!r} is later; a sheet is a png.", "output.format")
+    if fmt != "png":
+        raise _SheetError("INVALID_PARAM", "output.format must be png.", "output.format")
+    out_path = output.get("path")
+    if out_path is not None and (not isinstance(out_path, str) or not out_path):
+        raise _SheetError("INVALID_PARAM", "output.path must be a non-empty string.", "output.path")
+
+    samples = 16 if samples is None else _sheet_int(samples, "samples", 1)
+    if engine not in (None, "default", "cycles"):
+        raise _SheetError("INVALID_PARAM", f"engine {engine!r} is later; blinder_render_view renders with Cycles.", "engine")
+
+    return {
+        "items": parsed_items, "views": parsed_views, "columns": columns, "cell_w": cell_w, "cell_h": cell_h,
+        "gap": gap, "margin": margin, "background": background, "scale_mode": scale_mode,
+        "frame_margin": float(frame_margin), "mode": mode, "show_labels": show, "font_px": font_px,
+        "want_bar": want_bar, "scale_bar_m": scale_bar_m, "output_path": out_path, "samples": samples,
+    }
+
+
+def _sheet_layout(spec: dict[str, Any]) -> dict[str, Any]:
+    """Pixel rectangles, [x, y, w, h] with the origin at the top left.
+
+    Label strips are always reserved, shown or not, so the same request with
+    labels off has the same cell and strip rectangles.
+
+    width  = 2*margin + columns*cell_w + (columns-1)*gap
+    height = 2*margin + rows*(cell_h + label_h) + (rows-1)*gap + footer_h
+    label_h = 11 * glyph_scale, glyph_scale = max(1, font_px // 8)
+    footer_h = 0, or with scale_bar 4 + bar_h(6) + 4 + 7*glyph_scale + 4
+    """
+    n_cells = len(spec["items"]) * len(spec["views"])
+    cols = spec["columns"]
+    rows = math.ceil(n_cells / cols)
+    cw, ch, gap, margin = spec["cell_w"], spec["cell_h"], spec["gap"], spec["margin"]
+    glyph_scale = max(1, spec["font_px"] // 8)
+    label_h = 11 * glyph_scale
+    footer_h = (4 + _SHEET_BAR_H + 4 + 7 * glyph_scale + 4) if spec["want_bar"] else 0
+    width = 2 * margin + cols * cw + (cols - 1) * gap
+    height = 2 * margin + rows * (ch + label_h) + (rows - 1) * gap + footer_h
+    if width * height > _SHEET_MAX_PIXELS:
+        raise _SheetError(
+            "CELL_TOO_LARGE",
+            f"The sheet would be {width}x{height} px, over {_SHEET_MAX_PIXELS} px. Use fewer cells or a smaller cell_px.",
+            "layout.cell_px",
+            {"size_px": [width, height], "limit_px": _SHEET_MAX_PIXELS},
+        )
+    cells = []
+    n_views = len(spec["views"])
+    for index in range(n_cells):
+        r, c = divmod(index, cols)
+        x = margin + c * (cw + gap)
+        y = margin + r * (ch + label_h + gap)
+        cells.append(
+            {
+                "item": index // n_views,
+                "view": index % n_views,
+                "rect": [x, y, cw, ch],
+                "label_rect": [x, y + ch, cw, label_h],
+            }
+        )
+    footer_y = margin + rows * (ch + label_h) + (rows - 1) * gap
+    return {
+        "size_px": [width, height],
+        "columns": cols,
+        "rows": rows,
+        "label_h": label_h,
+        "glyph_scale": glyph_scale,
+        "footer_rect": [0, footer_y, width, footer_h],
+        "cells": cells,
+    }
+
+
+def _sheet_view_distance(corners: Sequence[Vector], center: Vector, view: dict[str, Any], lens: float, w: int, h: int, factor: float) -> float:
+    cam_dir, right, up, _forward = _camera_basis(view["azimuth_deg"], view["elevation_deg"])
+    aspect = float(w) / float(h)
+    half = _SHEET_SENSOR_MM * 0.5 / lens
+    tan_hx, tan_hy = (half, half / aspect) if aspect >= 1.0 else (half * aspect, half)
+    need = 0.0
+    for corner in corners:
+        rel = corner - center
+        need = max(need, rel.dot(cam_dir) + max(abs(rel.dot(right)) / tan_hx, abs(rel.dot(up)) / tan_hy) * factor)
+    return max(need, 1e-6)
+
+
+def _sheet_m_per_px(distance: float, lens: float, w: int, h: int) -> float:
+    """World metres per pixel on the plane through the look-at point.
+
+    m_per_px = 2 * distance * (sensor/2 / lens) / max(w, h)
+    """
+    return 2.0 * distance * (_SHEET_SENSOR_MM * 0.5 / lens) / float(max(w, h))
+
+
+def _sheet_stamp_text(canvas: np.ndarray, text: str, x: int, y: int, scale: int, max_width: int, color) -> None:
+    from .meshtools import font as _font
+
+    mask = _font.render_text(text, scale, max_width)
+    if mask.size == 0:
+        return
+    canvas[y : y + mask.shape[0], x : x + mask.shape[1]][mask] = color
+
+
+def _sheet_read_top_down(path: str) -> np.ndarray:
+    return np.flipud(_load_rgba(path)).astype(np.float32)
+
+
+def contact_sheet(
+    items=None,
+    views=None,
+    layout=None,
+    framing=None,
+    shading=None,
+    labels=None,
+    annotate=None,
+    output=None,
+    dry_run=None,
+    request_id=None,
+    seed=None,
+    scale_bar_m=None,
+    samples=None,
+    engine=None,
+    turntable=None,
+    heatmap=None,
+) -> dict[str, Any]:
+    """Render every item under one setup and compose a labeled grid PNG.
+
+    Each cell is a ``render_view`` call with one lens, one resolution, one
+    background and one mode. With framing.scale ``common`` every cell uses the
+    largest camera distance any item needs, so equal objects have equal pixels
+    and size differences stay visible. The scene is not edited: other objects
+    are hidden from the render and restored, and no object moves.
+    """
+    request = request_id if isinstance(request_id, str) else ""
+    if request_id is not None and not isinstance(request_id, str):
+        return _sheet_fail(_SheetError("INVALID_PARAM", "request_id must be a string.", "request_id"), "")
+    started = time.perf_counter()
+    try:
+        for key, value in (("turntable", turntable), ("heatmap", heatmap)):
+            if value is not None:
+                raise _SheetError("INVALID_PARAM", f"{key} is later and is not part of blinder_contact_sheet yet.", key)
+        if dry_run is not None and not isinstance(dry_run, bool):
+            raise _SheetError("INVALID_PARAM", "dry_run must be a boolean.", "dry_run")
+        if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+            raise _SheetError("INVALID_PARAM", "seed must be an integer.", "seed")
+        spec = _sheet_parse(items, views, layout, framing, shading, labels, annotate, output, scale_bar_m, samples, engine)
+        geometry = _sheet_layout(spec)
+        lens = 50.0
+        factor = 1.0 + spec["frame_margin"]
+        cw, ch = spec["cell_w"], spec["cell_h"]
+
+        item_info: list[dict[str, Any]] = []
+        for name, label in spec["items"]:
+            obj = blinder.data.objects.get(name)
+            if obj is None:
+                names = sorted(o.name for o in blinder.data.objects)
+                raise _SheetError(
+                    "ITEM_NOT_FOUND",
+                    f"No object named {name!r}.",
+                    "items",
+                    {"object": name, "closest": difflib.get_close_matches(name, names, n=5)},
+                )
+            try:
+                corners, bounds = _collect_target_corners([name])
+            except ValueError as exc:
+                raise _SheetError("INVALID_PARAM", str(exc), "items", {"object": name}) from exc
+            item_info.append({"object": name, "label": label, "corners": corners, "bounds": bounds})
+
+        cell_plan = []
+        view_scales: list[float] = []
+        for v_index, view in enumerate(spec["views"]):
+            each = [
+                _sheet_view_distance(i["corners"], Vector(i["bounds"]["center"]), view, lens, cw, ch, factor)
+                for i in item_info
+            ]
+            common = max(each)
+            for i_index in range(len(item_info)):
+                d = common if spec["scale_mode"] == "common" else each[i_index]
+                cell_plan.append((i_index, v_index, d))
+            view_scales.append(_sheet_m_per_px(common, lens, cw, ch))
+        cell_plan.sort(key=lambda t: (t[0], t[1]))
+
+        bar: dict[str, Any] | None = None
+        if spec["want_bar"]:
+            scale0 = view_scales[0]
+            width_m = spec["scale_bar_m"]
+            if width_m is None:
+                limit = geometry["size_px"][0] // 4
+                width_m = 10.0 ** math.floor(math.log10(max(scale0 * limit, 1e-9)))
+                for mult in (5.0, 2.0):
+                    if width_m * mult / scale0 <= limit:
+                        width_m *= mult
+                        break
+            length_px = max(1, int(round(width_m / scale0)))
+            if length_px > geometry["size_px"][0] - 2 * spec["margin"]:
+                raise _SheetError(
+                    "INVALID_PARAM",
+                    f"scale_bar_m {width_m} is {length_px} px, wider than the sheet.",
+                    "scale_bar_m",
+                    {"length_px": length_px},
+                )
+            fx, fy, _fw, _fh = geometry["footer_rect"]
+            bar = {
+                "width_m": width_m,
+                "length_px": length_px,
+                "scale_m_per_px": scale0,
+                "view": 0,
+                "rect": [spec["margin"], fy + 4, length_px, _SHEET_BAR_H],
+                "caption": f"{width_m:g} M",
+            }
+
+        setup = {
+            "engine": "cycles",
+            "mode": spec["mode"],
+            "samples": spec["samples"],
+            "lens_mm": lens,
+            "sensor_mm": _SHEET_SENSOR_MM,
+            "framing": {"scale": spec["scale_mode"], "margin": spec["frame_margin"]},
+            "cameras": [
+                {"view": i, "azimuth_deg": v["azimuth_deg"], "elevation_deg": v["elevation_deg"], "name": v["name"],
+                 "ortho": False, "fov_deg": round(2 * math.degrees(math.atan(_SHEET_SENSOR_MM * 0.5 / lens)), 6)}
+                for i, v in enumerate(spec["views"])
+            ],
+            "distance_m": [round(d, 6) for (_i, _v, d) in cell_plan],
+            "scale_m_per_px": [round(s, 9) for s in view_scales],
+            "background": list(spec["background"]),
+            "light": "studio rig of blinder_render_view",
+        }
+        setup["setup_hash"] = hashlib.sha256(json.dumps(setup, sort_keys=True).encode()).hexdigest()
+
+        sheet_path = spec["output_path"] or os.path.join(tempfile.gettempdir(), f"blinder_contact_sheet_{os.getpid()}.png")
+        sheet_path = os.path.abspath(sheet_path)
+        payload: dict[str, Any] = {
+            "ok": True,
+            "request_id": request,
+            "committed": False,
+            "dry_run": bool(dry_run),
+            "device": {"engine": "cycles"},
+            "size_px": geometry["size_px"],
+            "layout": {
+                "columns": geometry["columns"],
+                "rows": geometry["rows"],
+                "cell_px": [cw, ch],
+                "gap_px": spec["gap"],
+                "margin_px": spec["margin"],
+                "label_h": geometry["label_h"],
+                "origin": "top_left",
+                "cells": geometry["cells"],
+                "footer_rect": geometry["footer_rect"],
+            },
+            "setup": setup,
+            "scale_m_per_px": view_scales,
+            "items": [{"object": i["object"], "label": i["label"], "bbox": i["bounds"]} for i in item_info],
+            "paths": {},
+            "warnings": [],
+        }
+        if bar is not None:
+            payload["scale_bar"] = bar
+        if dry_run:
+            payload["stats"] = {"cells": len(cell_plan), "render_ms": 0.0}
+            payload["duration_ms"] = round((time.perf_counter() - started) * 1000.0, 3)
+            return payload
+
+        scene_bg = (*spec["background"], 1.0)
+        tmp_dir = tempfile.mkdtemp(prefix="blinder_contact_sheet_")
+        width, height = geometry["size_px"]
+        canvas = np.empty((height, width, 4), dtype=np.float32)
+        canvas[:, :, :3] = np.asarray(spec["background"], dtype=np.float32)
+        canvas[:, :, 3] = 1.0
+        render_started = time.perf_counter()
+        try:
+            for slot, (i_index, v_index, dist) in enumerate(cell_plan):
+                info = item_info[i_index]
+                view = spec["views"][v_index]
+                cell_path = os.path.join(tmp_dir, f"cell_{slot:03d}.png")
+                saved: list[tuple[str, bool]] = []
+                try:
+                    _hide_non_targets([info["object"]], saved)
+                    render_view(
+                        cell_path,
+                        targets=[info["object"]],
+                        view=view["name"],
+                        azimuth_deg=view["azimuth_deg"],
+                        elevation_deg=view["elevation_deg"],
+                        resolution=(cw, ch),
+                        samples=spec["samples"],
+                        lens=lens,
+                        margin=factor,
+                        background_color=scene_bg,
+                        use_denoising=False,
+                        mode=spec["mode"],
+                        look_at=info["bounds"]["center"],
+                        distance=dist,
+                    )
+                finally:
+                    _restore_hide_render(saved)
+                tile = _sheet_read_top_down(cell_path)
+                rect = geometry["cells"][slot]["rect"]
+                x, y, w, h = rect
+                canvas[y : y + h, x : x + w, :] = tile[:h, :w, :]
+                if spec["show_labels"]:
+                    lx, ly, lw, lh = geometry["cells"][slot]["label_rect"]
+                    s = geometry["glyph_scale"]
+                    _sheet_stamp_text(canvas, info["label"], lx + 2, ly + (lh - 7 * s) // 2, s, lw - 4, _SHEET_LABEL_FG + (1.0,))
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+        render_ms = (time.perf_counter() - render_started) * 1000.0
+
+        if bar is not None:
+            bx, by, bw, bh = bar["rect"]
+            canvas[by : by + bh, bx : bx + bw, :3] = 1.0
+            s = geometry["glyph_scale"]
+            _sheet_stamp_text(canvas, bar["caption"], bx, by + bh + 4, s, width - bx, (1.0, 1.0, 1.0, 1.0))
+
+        os.makedirs(os.path.dirname(sheet_path) or ".", exist_ok=True)
+        out_img = blinder.data.images.new("__blinder_contact_sheet_labeled", width=width, height=height, alpha=True)
+        try:
+            out_img.pixels.foreach_set(np.flipud(canvas).ravel())
+            out_img.filepath_raw = sheet_path
+            out_img.file_format = "PNG"
+            out_img.save()
+        finally:
+            blinder.data.images.remove(out_img)
+        payload["paths"] = {"sheet": sheet_path}
+        payload["stats"] = {"cells": len(cell_plan), "render_ms": round(render_ms, 3)}
+        payload["duration_ms"] = round((time.perf_counter() - started) * 1000.0, 3)
+        return payload
+    except _SheetError as exc:
+        return _sheet_fail(exc, request)
+
+
 __all__ = [
     "NAMED_VIEWS",
     "RENDER_MODES",
@@ -2795,6 +3315,7 @@ __all__ = [
     "configure_render",
     "probe_render_devices",
     "compare_to_reference",
+    "contact_sheet",
     "register_reference",
     "render_multiview",
     "render_preview_arc",
