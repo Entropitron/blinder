@@ -18,7 +18,8 @@ file and does not need torch.
 Spec §24 parity is not a CI gate. ``tests/blinder/sculpt_gpu_test.py``
 with ``BLINDER_SCULPT_GPU=1`` runs it on SteamBox: single-pass ops
 (inflate, clay, crease, pinch, offset, grab, scale_region, rotate, twist,
-bend, flatten, draw, fill, scrape, blob) max |GPU-CPU| < 1e-6 × bbox diagonal;
+bend, flatten, draw, fill, scrape, blob, noise_displace, scatter_stamp,
+wear, pattern) max |GPU-CPU| < 1e-6 × bbox diagonal;
 iterative ops (smooth, detail_smooth, relax) < 1e-5 × bbox diagonal.
 ``fit_silhouette`` on cuda and mps
 runs the torch soft silhouette, loss, backward, and SGD steps in
@@ -62,6 +63,10 @@ SINGLE_PASS_OPS = (
     "fill",
     "scrape",
     "blob",
+    "noise_displace",
+    "scatter_stamp",
+    "wear",
+    "pattern",
 )
 ITERATIVE_OPS = ("smooth", "detail_smooth", "relax")
 
@@ -97,6 +102,10 @@ PARAMETER_SCHEMA = {
                 "scrape",
                 "relax",
                 "blob",
+                "noise_displace",
+                "scatter_stamp",
+                "wear",
+                "pattern",
             ],
         },
         "device": {"type": "string", "enum": ["cuda", "mps"]},
@@ -183,7 +192,17 @@ PARAMETER_SCHEMA = {
             ]
         },
         "frame": {"type": "string"},
-        "axis": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "axis": {
+            "oneOf": [
+                {"type": "string"},
+                {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+            ]
+        },
+        "kind": {"type": "string"},
+        "seed": {"type": "integer"},
+        "count": {"type": "integer", "minimum": 1},
+        "amplitude_m": {"type": "number"},
+        "wavelength_m": {"type": "number", "exclusiveMinimum": 0},
         "angle_deg": {"type": "number"},
         "amount": {"type": "number", "minimum": 0, "maximum": 1},
         "dir": {
@@ -638,6 +657,22 @@ def _shape_module():
     return module
 
 
+def _detail_module():
+    """Device noise_displace, scatter_stamp, wear, and pattern.
+
+    Imported only when one of those ops runs.
+    """
+    import importlib.util
+
+    path = Path(__file__).resolve().parent / "detail_torch.py"
+    spec = importlib.util.spec_from_file_location("detail_step", path)
+    if spec is None or spec.loader is None:
+        fail(f"Detail step is missing ({path}).")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _brush_module():
     """Device clay, crease, and pinch. Imported only when one of those ops runs."""
     import importlib.util
@@ -759,6 +794,10 @@ def run_worker() -> None:
         "scrape",
         "relax",
         "blob",
+        "noise_displace",
+        "scatter_stamp",
+        "wear",
+        "pattern",
     ):
         fail(f"Unsupported op {op!r}")
     if device_name not in DEVICES:
@@ -794,6 +833,11 @@ def run_worker() -> None:
             updated = _detail(torch, positions, offsets, neighbors, weights, params)
         elif op == "inflate":
             updated = _inflate(torch, positions, offsets, neighbors, triangles, weights, params)
+        elif op in ("noise_displace", "scatter_stamp", "wear", "pattern"):
+            try:
+                updated = _detail_module().run(torch, positions, weights, params, offsets, neighbors, triangles)
+            except ValueError as exc:
+                fail(str(exc))
         elif op in (
             "offset",
             "grab",

@@ -16,7 +16,8 @@ toward calibrated silhouette masks and refuses a step whose IoU got worse.
 ``device`` is auto (default), cpu, cuda, or mps. cpu is the numpy path in
 this process. cuda and mps run smooth, detail_smooth, inflate,
 fit_silhouette, clay, crease, pinch, offset, grab, scale_region, rotate,
-twist, bend, flatten, draw, fill, scrape, relax, and blob in the external helper.
+twist, bend, flatten, draw, fill, scrape, relax, blob, noise_displace,
+scatter_stamp, wear, and pattern in the external helper.
 fit_silhouette there is the differentiable soft-silhouette step, re-scored
 on cpu before commit.
 symmetrize, match_measurements, match_volume, and fit_mesh stay on cpu.
@@ -69,7 +70,8 @@ DESCRIPTION = (
     "device is auto (default), cpu, cuda, or mps. "
     "cpu is numpy in this process and does not start a provider. "
     "cuda and mps run smooth, detail_smooth, inflate, fit_silhouette, clay, crease, pinch, "
-    "offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill, scrape, relax, and blob "
+    "offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill, scrape, relax, blob, "
+    "noise_displace, scatter_stamp, wear, and pattern "
     "in the sculpt_accel helper "
     "from /etc/blinder/sculpt_accel.json. "
     "fit_silhouette on cuda or mps is a differentiable soft-silhouette step and is re-scored with project_silhouette before it is committed. "

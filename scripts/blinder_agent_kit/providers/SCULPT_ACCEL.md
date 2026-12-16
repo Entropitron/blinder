@@ -117,6 +117,7 @@ compares it with the CPU path:
 | `offset`, `grab`, `scale_region`, `rotate`, `twist`, `bend`, `flatten` | spec §24 single-pass: max \|GPU−CPU\| < 1e-6 × bbox diagonal |
 | `draw`, `fill`, `scrape`, `blob` | spec §24 single-pass: max \|GPU−CPU\| < 1e-6 × bbox diagonal |
 | `relax` | spec §24 iterative: max \|GPU−CPU\| < 1e-5 × bbox diagonal |
+| `noise_displace`, `scatter_stamp`, `wear`, `pattern` | spec §24 single-pass: max \|GPU−CPU\| < 1e-6 × bbox diagonal. `noise_displace` and `scatter_stamp` use the SplitMix64 hash |
 | `fit_silhouette` | mean hard IoU at least the CPU distance-field IoU minus 0.05, and symmetric vertex-to-mesh Hausdorff at most 0.10 × the starting bbox diagonal |
 
 `fit_silhouette` on cuda/mps is the torch soft silhouette, the soft IoU
