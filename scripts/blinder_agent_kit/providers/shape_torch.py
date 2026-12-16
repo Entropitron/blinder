@@ -2,12 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Analytic shape ops on a torch device.
+"""Shape ops on a torch device.
 
 The caller passes the torch module. This file does not import torch.
 The formulas match ``sculpt/shape.py`` for offset, grab, scale_region,
-rotate, twist, bend, and flatten. Draw, fill, scrape, relax, and blob
-stay on cpu.
+rotate, twist, bend, flatten, draw, fill, scrape, relax, and blob.
 """
 
 from __future__ import annotations
@@ -332,7 +331,184 @@ def _flatten(torch, positions, weights, params: dict):
     return _scaled(torch, positions, delta, weights, strength)
 
 
-_OPS = {
+def _umbrella(torch, positions, offsets, neighbors):
+    """Uniform umbrella. Segment sums follow neighbor order, with no atomics."""
+    counts = offsets[1:] - offsets[:-1]
+    out = positions.clone()
+    if int(neighbors.numel()) == 0:
+        return out
+    gathered = positions.index_select(0, neighbors)
+    csum = torch.cumsum(gathered, dim=0)
+    ends = offsets[1:] - 1
+    starts = offsets[:-1]
+    mask = counts > 0
+    if not bool(torch.any(mask)):
+        return out
+    total = csum.index_select(0, ends[mask])
+    start_index = starts[mask]
+    has_prev = start_index > 0
+    prev = torch.zeros_like(total)
+    if bool(torch.any(has_prev)):
+        prev[has_prev] = csum.index_select(0, start_index[has_prev] - 1)
+    total = total - prev
+    denom = counts[mask].to(dtype=positions.dtype).unsqueeze(1)
+    out[mask] = total / denom
+    return out
+
+
+def _vertex_normals(torch, positions, triangles):
+    """Area-weighted unit vertex normals. A zero sum stays zero."""
+    normals = torch.zeros_like(positions)
+    if int(triangles.numel()) == 0 or int(positions.shape[0]) == 0:
+        return normals
+    a = positions.index_select(0, triangles[:, 0])
+    b = positions.index_select(0, triangles[:, 1])
+    c = positions.index_select(0, triangles[:, 2])
+    face = torch.linalg.cross(b - a, c - a)
+    for column in range(3):
+        normals.index_add_(0, triangles[:, column], face)
+    lengths = torch.linalg.norm(normals, dim=1)
+    mask = lengths > 0
+    normals = normals.clone()
+    normals[mask] = normals[mask] / lengths[mask].unsqueeze(1)
+    return normals
+
+
+def _signed_volume(torch, positions, triangles) -> float:
+    if int(triangles.numel()) == 0 or int(positions.shape[0]) == 0:
+        return 0.0
+    a = positions.index_select(0, triangles[:, 0])
+    b = positions.index_select(0, triangles[:, 1])
+    c = positions.index_select(0, triangles[:, 2])
+    return float(torch.sum(a * torch.linalg.cross(b, c)).item()) / 6.0
+
+
+def _smoothed_normals(torch, positions, offsets, neighbors, triangles):
+    averaged = _umbrella(torch, _vertex_normals(torch, positions, triangles), offsets, neighbors)
+    lengths = torch.linalg.norm(averaged, dim=1)
+    normals = torch.zeros_like(averaged)
+    mask = lengths > 1e-12
+    normals[mask] = averaged[mask] / lengths[mask].unsqueeze(1)
+    if _signed_volume(torch, positions, triangles) < 0.0:
+        normals = -normals
+    return normals
+
+
+def _directions(torch, positions, triangles, weights, params: dict):
+    value = params.get("dir", "normal")
+    normals = _vertex_normals(torch, positions, triangles)
+    if value == "normal":
+        return normals
+    if value == "avg_normal":
+        mask = weights > 0
+        if not bool(mask.any()):
+            return torch.zeros_like(positions)
+        chosen = weights[mask]
+        total = (normals[mask] * chosen.unsqueeze(1)).sum(dim=0)
+        length = torch.linalg.norm(total)
+        if float(length) <= 1e-12:
+            direction = torch.zeros((3,), device=positions.device, dtype=positions.dtype)
+        else:
+            direction = total / length
+        return direction.expand_as(positions)
+    if isinstance(value, list):
+        return _unit(torch, value, positions.device, positions.dtype).expand_as(positions)
+    raise ShapeError("INVALID_PARAM: dir must be normal, avg_normal, or [x, y, z].")
+
+
+def _draw(torch, positions, weights, params, offsets, neighbors, triangles):
+    amount = float(params["amount_m"])
+    strength = float(params.get("strength", 1.0))
+    dirs = _directions(torch, positions, triangles, weights, params)
+    return _scaled(torch, positions, dirs * amount, weights, strength)
+
+
+def _cap(distance, max_depth):
+    if max_depth is None:
+        return distance
+    return distance.clamp(max=float(max_depth))
+
+
+def _surround(torch, positions, offsets, neighbors, triangles):
+    normals = _vertex_normals(torch, positions, triangles)
+    centre = _umbrella(torch, positions, offsets, neighbors)
+    signed = torch.sum((positions - centre) * normals, dim=1)
+    return signed, normals
+
+
+def _fill(torch, positions, weights, params, offsets, neighbors, triangles):
+    if params.get("level", "surround") != "surround":
+        raise ShapeError("INVALID_PARAM: fill level must be surround.")
+    strength = float(params.get("strength", 1.0))
+    signed, normals = _surround(torch, positions, offsets, neighbors, triangles)
+    below = signed < 0
+    distance = _cap(-signed, params.get("max_depth_m"))
+    delta = torch.where(below.unsqueeze(1), normals * distance.unsqueeze(1), torch.zeros_like(positions))
+    return _scaled(torch, positions, delta, weights, strength)
+
+
+def _scrape(torch, positions, weights, params, offsets, neighbors, triangles):
+    strength = float(params.get("strength", 1.0))
+    plane = params.get("plane", "surround")
+    if plane == "surround":
+        signed, normals = _surround(torch, positions, offsets, neighbors, triangles)
+    elif isinstance(plane, dict):
+        point = _vec(torch, plane["point"], positions.device, positions.dtype)
+        normal = _unit(torch, plane["normal"], positions.device, positions.dtype)
+        signed = (positions - point) @ normal
+        normals = normal.expand_as(positions)
+    else:
+        raise ShapeError("INVALID_PARAM: plane must be surround or {point, normal}.")
+    above = signed > 0
+    distance = _cap(signed, params.get("max_depth_m"))
+    delta = torch.where(above.unsqueeze(1), -normals * distance.unsqueeze(1), torch.zeros_like(positions))
+    return _scaled(torch, positions, delta, weights, strength)
+
+
+def _tangential_target(torch, positions, offsets, neighbors, triangles):
+    normals = _vertex_normals(torch, positions, triangles)
+    centre = _umbrella(torch, positions, offsets, neighbors)
+    delta = centre - positions
+    along = torch.sum(delta * normals, dim=1)
+    return positions + (delta - normals * along.unsqueeze(1))
+
+
+def _relax(torch, positions, weights, params, offsets, neighbors, triangles):
+    if params.get("mode", "tangential") != "tangential":
+        raise ShapeError("INVALID_PARAM: relax mode must be tangential.")
+    steps = int(params.get("iterations", 1))
+    strength = float(params.get("strength", 1.0))
+    current = positions
+    for _ in range(steps):
+        target = _tangential_target(torch, current, offsets, neighbors, triangles)
+        current = _scaled(torch, current, target - current, weights, strength)
+    return current
+
+
+def _blob(torch, positions, weights, params, offsets, neighbors, triangles):
+    amount = float(params["amount_m"])
+    roundness = float(params.get("roundness", 0.0))
+    strength = float(params.get("strength", 1.0))
+    normals = _smoothed_normals(torch, positions, offsets, neighbors, triangles)
+    inflate = normals * amount
+    mask = weights > 0
+    if not bool(mask.any()):
+        center = torch.zeros((3,), device=positions.device, dtype=positions.dtype)
+        radius = 0.0
+    else:
+        center = _centroid(torch, positions, weights)
+        distance = torch.linalg.norm(positions[mask] - center, dim=1)
+        radius = float(distance.max()) if int(distance.numel()) else 0.0
+    radial = positions - center
+    distance = torch.linalg.norm(radial, dim=1)
+    onto = torch.zeros_like(positions)
+    hit = distance > 1e-12
+    onto[hit] = radial[hit] * ((radius / distance[hit]) - 1.0).unsqueeze(1)
+    delta = (1.0 - roundness) * inflate + roundness * onto
+    return _scaled(torch, positions, delta, weights, strength)
+
+
+_ANALYTIC = {
     "offset": _offset,
     "grab": _grab,
     "scale_region": _scale_region,
@@ -342,12 +518,24 @@ _OPS = {
     "flatten": _flatten,
 }
 
+_NEIGHBOR = {
+    "draw": _draw,
+    "fill": _fill,
+    "scrape": _scrape,
+    "relax": _relax,
+    "blob": _blob,
+}
 
-def run(torch, positions, weights, params: dict):
+
+def run(torch, positions, weights, params: dict, offsets=None, neighbors=None, triangles=None):
     """Return updated positions on the same device as ``positions``."""
     if positions.device.type not in ("cuda", "mps", "cpu"):
         raise ShapeError(f"INVALID_PARAM: device {positions.device.type!r} is not cuda, mps, or cpu.")
     name = params.get("op")
-    if name not in _OPS:
-        raise ShapeError(f"INVALID_PARAM: {name!r} is not an analytic shape op.")
-    return _OPS[name](torch, positions, weights, params)
+    if name in _ANALYTIC:
+        return _ANALYTIC[name](torch, positions, weights, params)
+    if name in _NEIGHBOR:
+        if offsets is None or neighbors is None or triangles is None:
+            raise ShapeError("INVALID_PARAM: this op needs the mesh adjacency.")
+        return _NEIGHBOR[name](torch, positions, weights, params, offsets, neighbors, triangles)
+    raise ShapeError(f"INVALID_PARAM: {name!r} is not a shape op on the accelerator.")

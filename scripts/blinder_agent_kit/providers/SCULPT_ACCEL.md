@@ -115,6 +115,8 @@ compares it with the CPU path:
 | `inflate` (`amount_m` and `volume_pct`) | spec §24 single-pass: max \|GPU−CPU\| < 1e-6 × bbox diagonal |
 | `clay`, `crease`, `pinch` | spec §24 single-pass: max \|GPU−CPU\| < 1e-6 × bbox diagonal |
 | `offset`, `grab`, `scale_region`, `rotate`, `twist`, `bend`, `flatten` | spec §24 single-pass: max \|GPU−CPU\| < 1e-6 × bbox diagonal |
+| `draw`, `fill`, `scrape`, `blob` | spec §24 single-pass: max \|GPU−CPU\| < 1e-6 × bbox diagonal |
+| `relax` | spec §24 iterative: max \|GPU−CPU\| < 1e-5 × bbox diagonal |
 | `fit_silhouette` | mean hard IoU at least the CPU distance-field IoU minus 0.05, and symmetric vertex-to-mesh Hausdorff at most 0.10 × the starting bbox diagonal |
 
 `fit_silhouette` on cuda/mps is the torch soft silhouette, the soft IoU
