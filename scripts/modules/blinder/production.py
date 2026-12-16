@@ -1788,13 +1788,16 @@ TOOLS = {
                 "items": {"type": "object"},
                 "description": (
                     "Ordered ops. Each object has op smooth, detail_smooth, inflate, symmetrize, "
-                    "fit_silhouette, clay, crease, pinch, stroke, draw, offset, grab, scale_region, "
-                    "rotate, twist, bend, flatten, fill, scrape, relax, or blob. "
+                    "fit_silhouette, match_measurements, match_volume, fit_mesh, clay, crease, pinch, stroke, "
+                    "draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, or blob. "
                     "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and "
                     "direction (copy_left_to_right, copy_right_to_left, or both). "
                     "mirror_copy and break_symmetry are later. "
                     "fit_silhouette takes views (1 to 8 of {mask, projection}), "
                     "iterations (1 to 30, default 30), and allow_worse (boolean, default false). "
+                    "match_measurements takes measurements of {girth: {target_m, axis}}. "
+                    "match_volume takes volume_m3. fit_mesh takes target, another mesh object name. "
+                    "A worse goal step is refused with GOAL_WORSE unless allow_worse is true. "
                     "clay takes amount_m (metres). crease takes depth_m. pinch takes pinch. "
                     "stroke takes brush, directory, and path. Lengths are metres. "
                     "An unknown brush name is INVALID_PARAM and lists the names in the directory."
@@ -1848,7 +1851,7 @@ TOOLS = {
                     "cuda and mps run smooth, detail_smooth, and inflate in the external helper "
                     "configured by /etc/blinder/sculpt_accel.json. "
                     "auto uses the helper when sculpt_accel is configured and otherwise falls back to cpu "
-                    "with a warning. symmetrize and fit_silhouette stay on cpu. "
+                    "with a warning. symmetrize, fit_silhouette, match_measurements, match_volume, and fit_mesh stay on cpu. "
                     "An unknown value is INVALID_PARAM and lists auto, cpu, cuda, and mps."
                 ),
             },

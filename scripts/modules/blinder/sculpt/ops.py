@@ -6,6 +6,8 @@
 clay, crease, pinch, and stroke.
 
 ``fit_silhouette`` is the CPU distance-field silhouette push in ``fit.py``.
+``match_measurements``, ``match_volume``, and ``fit_mesh`` are the goal
+solvers in ``fit.py``. A step is committed only when its loss improves.
 Draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape,
 relax, and blob are the shape ops in ``shape.py``.
 
@@ -49,6 +51,9 @@ OP_NAMES = (
     "inflate",
     "symmetrize",
     "fit_silhouette",
+    "match_measurements",
+    "match_volume",
+    "fit_mesh",
     "clay",
     "crease",
     "pinch",
@@ -62,6 +67,7 @@ _SMOOTH_KEYS = _COMMON + ("method", "iterations", "lambda", "mu")
 _DETAIL_KEYS = _COMMON + ("method", "cutoff")
 _INFLATE_KEYS = _COMMON + ("amount_m", "volume_pct")
 _SYMMETRIZE_KEYS = _COMMON + ("plane", "direction", "tolerance_m")
+_GOAL_OPS = ("match_measurements", "match_volume", "fit_mesh")
 
 
 def _fail(message: str, path: str, details: dict | None = None) -> None:
@@ -387,8 +393,9 @@ def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
     """Return ``(positions, warning, info)``.
 
     ``warning`` is a dict or None. ``info`` is the symmetrize report, the
-    fit_silhouette loss report, or None. ``weights`` of 0 stay bit-equal to
-    ``positions``. ``obj`` is only used by ``fit_silhouette``.
+    fit_silhouette loss report, a goal-solver loss report, or None.
+    ``weights`` of 0 stay bit-equal to ``positions``. ``obj`` is used by
+    ``fit_silhouette`` and ``fit_mesh``.
     """
     if not isinstance(spec, dict):
         _fail("Each op must be an object.", path, {"valid_ops": list(OP_NAMES)})
@@ -444,6 +451,10 @@ def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
         from .fit import apply_fit
 
         result, warning, info = apply_fit(spec, positions, mesh, weights, obj, path)
+    elif name in _GOAL_OPS:
+        from .fit import apply_goal
+
+        result, warning, info = apply_goal(name, spec, positions, mesh, weights, obj, path)
     else:
         result, info = _symmetrize(spec, positions, mesh, weights, path)
         warning = None

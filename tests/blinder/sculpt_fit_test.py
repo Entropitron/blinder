@@ -3,7 +3,13 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""MCP coverage for fit_silhouette and silhouette_iou.
+"""MCP coverage for fit_silhouette, silhouette_iou, and the goal solvers.
+
+``match_measurements`` matches cylinder girth (``2 * pi`` times the mean radial
+distance about Z) within 0.1 percent. ``match_volume`` matches signed volume
+within 0.1 percent. ``fit_mesh`` fits a mesh to a displaced copy and drops
+mean chamfer by more than 95 percent. A goal that cannot improve is refused
+with ``GOAL_WORSE`` and the mesh digest stays at the start.
 
 Views match the visual-hull tests: each one is ``{mask, projection}`` with a
 full-rank 3x4 world-to-pixel matrix. The orthographic cameras are the same
@@ -121,7 +127,18 @@ def run(binary: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         sculpt = next(item for item in tools if item["name"] == "blinder_sculpt")
         measure_tool = next(item for item in tools if item["name"] == "blinder_sculpt_measure")
-        for phrase in ("fit_silhouette", "allow_worse", "GOAL_WORSE", "project_silhouette"):
+        for phrase in (
+            "fit_silhouette",
+            "allow_worse",
+            "GOAL_WORSE",
+            "project_silhouette",
+            "match_measurements",
+            "match_volume",
+            "fit_mesh",
+            "girth",
+            "volume_m3",
+            "chamfer",
+        ):
             assert phrase in sculpt["description"], phrase
         assert "silhouette_iou" in measure_tool["description"]
         assert sculpt["inputSchema"]["additionalProperties"] is False
@@ -137,6 +154,7 @@ def run(binary: str) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _fit(client, root)
+            _goals(client)
     finally:
         client.close()
 
@@ -308,6 +326,225 @@ def _fit(client: McpClient, root: Path) -> None:
         f"[PASS] sculpt_fit_test iou {iou['value']:.4f}"
         f" views {[round(view['iou'], 4) for view in iou['views']]}"
         f" iterations {report['goal']['committed_iterations']}"
+    )
+
+
+def _mesh_facts(client: McpClient, name: str) -> dict[str, Any]:
+    return client.python(
+        "import blinder\n"
+        "from blinder.sculpt.measure import girth_m\n"
+        "from blinder.sculpt.mesh import from_object, signed_volume\n"
+        f"obj = blinder.data.objects[{name!r}]\n"
+        "mesh = from_object(obj)\n"
+        "result = {\n"
+        "    'girth_z': girth_m(mesh.positions, 'z'),\n"
+        "    'volume_m3': signed_volume(mesh.positions, mesh.triangles),\n"
+        "    'vertices': int(mesh.vertex_count),\n"
+        "    'polygons': int(len(obj.data.polygons)),\n"
+        "}\n"
+    )
+
+
+def _chamfer(client: McpClient, source: str, target: str) -> float:
+    compared = client.tool(
+        "blinder_mesh_compare",
+        {"a": source, "b": target, "metrics": ["chamfer"]},
+    )
+    assert compared["ok"] is True, compared
+    return float(compared["stats"]["distance"]["chamfer_m"])
+
+
+def _goals(client: McpClient) -> None:
+    """Cylinder girth, signed volume, and chamfer to a displaced copy."""
+    import math
+
+    radius = 0.25
+    client.python(
+        "import blinder\n"
+        "import numpy as np\n"
+        "blinder.clear_scene()\n"
+        "for name in ('Girth', 'Volume', 'Stuck', 'Allow', 'Hold'):\n"
+        "    blinder.create_cylinder(name, radius=0.25, depth=1.0, segments=32, cap_ends=True, cap_tris=False, calc_uvs=False)\n"
+        "blinder.create_uv_sphere('Source', segments=24, rings=12, radius=0.4, calc_uvs=False)\n"
+        "blinder.create_uv_sphere('Copy', segments=24, rings=12, radius=0.4, calc_uvs=False)\n"
+        "obj = blinder.data.objects['Copy']\n"
+        "count = len(obj.data.vertices)\n"
+        "coords = np.empty((count, 3), dtype=np.float32)\n"
+        "obj.data.vertices.foreach_get('co', coords.ravel())\n"
+        "coords += np.array([0.03, -0.02, 0.015], dtype=np.float32)\n"
+        "obj.data.vertices.foreach_set('co', np.ascontiguousarray(coords).ravel())\n"
+        "obj.data.update()\n"
+        "result = True\n"
+    )
+    girth_before = _mesh_facts(client, "Girth")
+    analytic_girth = 2.0 * math.pi * radius
+    assert abs(girth_before["girth_z"] - analytic_girth) / analytic_girth < 1e-4, girth_before
+    target_girth = 2.0 * math.pi * 0.31
+    girth_digest = digest(client, "Girth")
+    fitted_girth = client.tool(
+        "blinder_sculpt",
+        {
+            "object": "Girth",
+            "checkpoint": False,
+            "ops": [{
+                "op": "match_measurements",
+                "measurements": [{"girth": {"target_m": target_girth}}],
+                "iterations": 8,
+            }],
+        },
+    )
+    assert fitted_girth["ok"] is True, fitted_girth
+    girth_report = fitted_girth["per_op"][0]
+    assert girth_report["op"] == "match_measurements"
+    assert girth_report["goal"]["committed_iterations"] >= 1
+    assert girth_report["goal"].get("code") is None, fitted_girth
+    assert len(girth_report["loss"]) >= 1
+    girth_after = _mesh_facts(client, "Girth")
+    girth_error = abs(girth_after["girth_z"] - target_girth) / target_girth
+    assert girth_error <= 0.001, girth_after
+    assert girth_after["vertices"] == girth_before["vertices"]
+    assert girth_after["polygons"] == girth_before["polygons"]
+    assert digest(client, "Girth") != girth_digest
+
+    volume_before = _mesh_facts(client, "Volume")
+    volume_target = float(volume_before["volume_m3"]) * 1.4
+    volume_digest = digest(client, "Volume")
+    fitted_volume = client.tool(
+        "blinder_sculpt",
+        {
+            "object": "Volume",
+            "checkpoint": False,
+            "ops": [{"op": "match_volume", "volume_m3": volume_target, "iterations": 8}],
+        },
+    )
+    assert fitted_volume["ok"] is True, fitted_volume
+    volume_report = fitted_volume["per_op"][0]
+    assert volume_report["goal"]["committed_iterations"] >= 1
+    assert volume_report["goal"].get("code") is None, fitted_volume
+    volume_after = _mesh_facts(client, "Volume")
+    volume_error = abs(volume_after["volume_m3"] - volume_target) / abs(volume_target)
+    assert volume_error <= 0.001, volume_after
+    assert volume_after["vertices"] == volume_before["vertices"]
+    assert volume_after["polygons"] == volume_before["polygons"]
+    assert digest(client, "Volume") != volume_digest
+
+    chamfer_before = _chamfer(client, "Source", "Copy")
+    assert chamfer_before > 0.0
+    source_faces = _mesh_facts(client, "Source")
+    fitted_mesh = client.tool(
+        "blinder_sculpt",
+        {
+            "object": "Source",
+            "checkpoint": False,
+            "ops": [{"op": "fit_mesh", "target": "Copy", "iterations": 8}],
+        },
+    )
+    assert fitted_mesh["ok"] is True, fitted_mesh
+    mesh_report = fitted_mesh["per_op"][0]
+    assert mesh_report["op"] == "fit_mesh"
+    assert mesh_report["goal"]["committed_iterations"] >= 1
+    assert len(mesh_report["loss"]) >= 1
+    assert all(isinstance(item, (int, float)) and not isinstance(item, bool) for item in mesh_report["loss"])
+    chamfer_after = _chamfer(client, "Source", "Copy")
+    drop = (chamfer_before - chamfer_after) / chamfer_before
+    assert drop > 0.95, (chamfer_before, chamfer_after, drop)
+    source_after = _mesh_facts(client, "Source")
+    assert source_after["vertices"] == source_faces["vertices"]
+    assert source_after["polygons"] == source_faces["polygons"]
+
+    stuck_facts = _mesh_facts(client, "Stuck")
+    stuck_before = digest(client, "Stuck")
+    refused = client.tool(
+        "blinder_sculpt",
+        {
+            "object": "Stuck",
+            "checkpoint": False,
+            "ops": [{
+                "op": "match_volume",
+                "volume_m3": stuck_facts["volume_m3"],
+                "iterations": 1,
+            }],
+        },
+    )
+    assert refused["ok"] is True, refused
+    refused_goal = refused["per_op"][0]["goal"]
+    assert refused_goal["code"] == "GOAL_WORSE", refused
+    assert refused_goal["committed_iterations"] == 0
+    assert refused_goal["allow_worse"] is False
+    assert len(refused["per_op"][0]["loss"]) >= 1
+    warning = next(item for item in refused["warnings"] if item.get("code") == "GOAL_WORSE")
+    assert "volume loss" in warning["message"], warning
+    assert digest(client, "Stuck") == stuck_before
+
+    allow_before = digest(client, "Allow")
+    allowed = client.tool(
+        "blinder_sculpt",
+        {
+            "object": "Allow",
+            "checkpoint": False,
+            "ops": [{
+                "op": "match_volume",
+                "volume_m3": _mesh_facts(client, "Allow")["volume_m3"],
+                "iterations": 1,
+                "allow_worse": True,
+            }],
+        },
+    )
+    assert allowed["ok"] is True, allowed
+    allow_goal = allowed["per_op"][0]["goal"]
+    assert allow_goal.get("code") is None, allowed
+    assert allow_goal["allow_worse"] is True
+    assert allow_goal["committed_iterations"] == 1
+    assert digest(client, "Allow") != allow_before
+
+    hold_before = digest(client, "Hold")
+    unknown_volume = client.tool(
+        "blinder_sculpt",
+        {
+            "object": "Hold",
+            "checkpoint": False,
+            "ops": [{"op": "match_volume", "volume_m3": 0.01, "nope": 1}],
+        },
+    )
+    assert unknown_volume["ok"] is False and unknown_volume["error"]["code"] == "INVALID_PARAM", unknown_volume
+    assert "nope" in unknown_volume["error"]["message"]
+    for key in ("op", "volume_m3", "iterations", "allow_worse", "region", "strength", "label"):
+        assert key in unknown_volume["error"]["details"]["valid_keys"], unknown_volume
+    unknown_girth = client.tool(
+        "blinder_sculpt",
+        {
+            "object": "Hold",
+            "checkpoint": False,
+            "ops": [{"op": "match_measurements", "measurements": [{"girth": {"target_m": 1.0, "nope": 1}}]}],
+        },
+    )
+    assert unknown_girth["ok"] is False and unknown_girth["error"]["code"] == "INVALID_PARAM", unknown_girth
+    assert "target_m" in unknown_girth["error"]["details"]["valid_keys"]
+    assert "axis" in unknown_girth["error"]["details"]["valid_keys"]
+    unknown_mesh = client.tool(
+        "blinder_sculpt",
+        {
+            "object": "Hold",
+            "checkpoint": False,
+            "ops": [{"op": "fit_mesh", "target": "Copy", "extra": True}],
+        },
+    )
+    assert unknown_mesh["ok"] is False and unknown_mesh["error"]["code"] == "INVALID_PARAM", unknown_mesh
+    assert "target" in unknown_mesh["error"]["details"]["valid_keys"]
+    missing_target = client.tool(
+        "blinder_sculpt",
+        {
+            "object": "Hold",
+            "checkpoint": False,
+            "ops": [{"op": "fit_mesh", "target": "NoSuchMesh"}],
+        },
+    )
+    assert missing_target["ok"] is False and missing_target["error"]["code"] == "OBJECT_NOT_FOUND", missing_target
+    assert digest(client, "Hold") == hold_before
+    print(
+        f"[PASS] sculpt_fit_goals girth_err {girth_error:.3e}"
+        f" volume_err {volume_error:.3e}"
+        f" chamfer {chamfer_before:.6f}->{chamfer_after:.6e} drop {drop:.4f}"
     )
 
 

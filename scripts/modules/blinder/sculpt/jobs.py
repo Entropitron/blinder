@@ -168,12 +168,9 @@ def _accept(job: _Job, proposed, warning, info, live: _Live) -> None:
         entry["label"] = label
     if warning is not None:
         entry["warnings"] = [warning]
-    name = live.spec.get("op") if isinstance(live.spec, dict) else None
-    if name == "fit_silhouette" and info is not None:
-        entry["loss"] = info["loss"]
-        entry["silhouette_iou"] = info["silhouette_iou"]
-        entry["goal"] = info["goal"]
-    elif info is not None:
+    from .fit import copy_goal_fields
+
+    if not copy_goal_fields(entry, info) and info is not None:
         entry["asymmetry"] = refresh_after(info, proposed)
     job.per_op.append(entry)
     job.current = proposed
