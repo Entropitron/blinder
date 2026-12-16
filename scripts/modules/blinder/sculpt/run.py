@@ -7,10 +7,10 @@
 This unit has smooth (laplacian, taubin), detail_smooth (frequency_split),
 inflate (amount_m or volume_pct), and symmetrize. A call-level symmetry
 mirrors each op's region field before the op runs, then mirrors that op's
-displacement the same way. There are no layers and
-no remove_floaters. ``fit_silhouette`` pushes vertices toward calibrated
-silhouette masks and refuses a step whose IoU got worse. The device is always
-cpu. A checkpoint is pushed through
+displacement the same way. Optional ``layer`` stores the call on a named
+sculpt layer. There is no remove_floaters. ``fit_silhouette`` pushes vertices
+toward calibrated silhouette masks and refuses a step whose IoU got worse.
+The device is always cpu. A checkpoint is pushed through
 the worker before positions are written, unless the call is a dry_run or
 checkpoint is false. Names stay within 63 UTF-8 bytes.
 
@@ -26,8 +26,10 @@ import time
 import numpy as np
 
 from . import stats as stats_mod
+# sculpt.layers is the tool function, so it shadows this module on the package.
+from .layers import absorb_base, has_layers, parse_call_layer, sculpt_origin, store_displacement
 from .guards import clamp_foldovers, hold_vertices, limit_displacement, parse_guards
-from .mesh import from_object
+from .mesh import bbox_of, from_object
 from .ops import OP_NAMES, apply_op
 from .regions import InputError, evaluate, require_some
 from .measure import _lookup
@@ -35,10 +37,17 @@ from .symmetry import mirror_motion, refresh_after, resolve_symmetry
 
 DESCRIPTION = (
     "Apply an ordered list of sculpt ops to one mesh's vertex positions. "
-    "Ops: smooth, detail_smooth, inflate, and symmetrize. No layers and no remove_floaters in this unit. "
+    "Ops: smooth, detail_smooth, inflate, and symmetrize. "
+    "Optional layer stores this call's net displacement (final positions minus the positions the op started from) "
+    "as the float vector attribute .sculpt_layer_<name> and leaves the mesh at the evaluated stack. "
+    "The op starts from the current evaluated mesh. "
+    "When layer names an existing layer, the op starts from the stack with that layer removed and replaces its displacement. "
+    "Omit layer and positions are written with no layer attribute. "
+    "A later sculpt without layer uses the current evaluated mesh as its base; editing a layer does not move that base. "
+    "No remove_floaters in this unit. "
     "mirror_copy and break_symmetry are later. "
     "Device is always cpu. queued_ms is 0. "
-    "dry_run computes stats and writes nothing. "
+    "dry_run computes stats and writes nothing, and does not create or change a layer. "
     "checkpoint defaults to true when dry_run is false: a memfile undo step is pushed before the write. "
     "The name is the checkpoint string, or sculpt:<request_id>, or sculpt. It must be at most 63 UTF-8 bytes. "
     "on_error is abort (default) or skip_op. skip_op skips an op whose region matches 0 vertices and continues. "
@@ -111,6 +120,7 @@ _TOP_KEYS = (
     "on_error",
     "seed",
     "symmetry",
+    "layer",
 )
 
 
@@ -169,14 +179,36 @@ def _weights(spec, mesh, obj, keep_out, path: str, mirrored) -> np.ndarray:
     return weights
 
 
-def _write(obj, original_f32: np.ndarray, original_f64: np.ndarray, final_f64: np.ndarray) -> None:
+def _output_positions(original_f32: np.ndarray, original_f64: np.ndarray, final_f64: np.ndarray) -> np.ndarray:
     changed = np.linalg.norm(final_f64 - original_f64, axis=1) > 0.0
     out = np.array(original_f32, dtype=np.float32, copy=True)
     if np.any(changed):
         out[changed] = final_f64[changed]
+    return out
+
+
+def _write(obj, original_f32: np.ndarray, original_f64: np.ndarray, final_f64: np.ndarray) -> None:
+    out = _output_positions(original_f32, original_f64, final_f64)
     mesh = obj.data
     mesh.vertices.foreach_set("co", np.ascontiguousarray(out, dtype=np.float32).ravel())
     mesh.update()
+
+
+def _retarget(mesh, positions_f32: np.ndarray) -> None:
+    """Point a MeshArrays at edit-start coordinates. Connectivity stays put."""
+    mesh.positions = np.ascontiguousarray(positions_f32, dtype=np.float64)
+    counts = np.diff(mesh.offsets)
+    if mesh.neighbors.size:
+        src = np.repeat(np.arange(mesh.vertex_count, dtype=np.int32), counts)
+        mesh.edge_lengths = np.linalg.norm(mesh.positions[mesh.neighbors] - mesh.positions[src], axis=1)
+        mesh.mean_edge_m = float(mesh.edge_lengths.mean())
+    else:
+        mesh.mean_edge_m = 0.0
+    mesh._adj = None
+    low, high, diagonal = bbox_of(mesh.positions)
+    mesh.bbox_min = low
+    mesh.bbox_max = high
+    mesh.diagonal_m = diagonal
 
 
 def _read_f32(obj) -> np.ndarray:
@@ -198,6 +230,7 @@ def run(
     on_error: str = "abort",
     seed: int = 0,
     symmetry=None,
+    layer=None,
     **extra,
 ):
     """Apply ``ops`` to ``object``. Returns the envelope, or ``{ok: false, error}``."""
@@ -233,8 +266,15 @@ def run(
             )
         if not isinstance(ops, list) or not ops:
             raise InputError("INVALID_PARAM", "ops must be a non-empty list.", "ops", {"valid_ops": list(OP_NAMES)})
+        layer_name = parse_call_layer(layer)
         obj = _lookup(object, "object")
         mesh = from_object(obj)
+        origin_f32 = None
+        editing = False
+        if layer_name is not None:
+            origin_f32, editing = sculpt_origin(obj, layer_name)
+            if editing:
+                _retarget(mesh, origin_f32)
         mirrored = resolve_symmetry(symmetry, mesh, "symmetry")
         original = np.array(mesh.positions, dtype=np.float64, copy=True)
         keep_out, max_m = parse_guards(guards, mesh.diagonal_m)
@@ -325,10 +365,17 @@ def run(
                 name = _checkpoint_name(checkpoint, request_id)
                 checkpoint_info = worker._create_checkpoint(name)
             original_f32 = _read_f32(obj)
-            _write(obj, original_f32, original, current)
+            if layer_name is None and not has_layers(obj):
+                _write(obj, original_f32, original, current)
+            elif layer_name is None:
+                written = _output_positions(original_f32, original, current)
+                absorb_base(obj, original_f32, written)
+            else:
+                written = _output_positions(origin_f32, original, current)
+                store_displacement(obj, origin_f32, written, layer_name, editing)
             committed = True
         elapsed_ms = int(round((time.perf_counter() - started) * 1000))
-        return {
+        payload = {
             "ok": True,
             "request_id": request_id,
             "committed": committed,
@@ -351,5 +398,8 @@ def run(
             "guards": {"tripped": tripped},
             "checkpoint": checkpoint_info,
         }
+        if layer_name is not None:
+            payload["layer"] = layer_name
+        return payload
     except InputError as exc:
         return exc.as_dict()

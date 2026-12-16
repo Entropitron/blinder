@@ -19,6 +19,7 @@ from .meshtools import DESCRIPTION as _MESH_STATS_DESCRIPTION
 from .meshtools.compare import DESCRIPTION as _MESH_COMPARE_DESCRIPTION
 from .meshtools.repair import DESCRIPTION as _MESH_REPAIR_DESCRIPTION
 from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
+from .sculpt.layers import DESCRIPTION as _SCULPT_LAYERS_DESCRIPTION
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 
@@ -1819,8 +1820,52 @@ TOOLS = {
                 ),
                 "anyOf": [{"type": "string"}, {"type": "object"}],
             },
+            "layer": {
+                "description": (
+                    "Optional layer name. The call's net displacement is stored as the float vector "
+                    "attribute .sculpt_layer_<name> and the mesh is left at the evaluated stack. "
+                    "Omit to write positions and create no layer attribute. "
+                    "dry_run does not create or change a layer."
+                ),
+                "anyOf": [{"type": "string"}, {"type": "object"}],
+            },
         },
         ("object", "ops"),
+    ),
+    "blinder_sculpt_layers": Operation(
+        "sculpt.layers",
+        _SCULPT_LAYERS_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object name."},
+            "action": {
+                "type": "string",
+                "description": "list, set, reorder, rename, delete, merge, or bake.",
+            },
+            "layer": {
+                "type": "string",
+                "description": "Layer name for set, rename, or delete. The attribute is .sculpt_layer_<name>.",
+            },
+            "name": {
+                "type": "string",
+                "description": "New name for rename, or the combined layer name for merge.",
+            },
+            "strength": {
+                **_NUMBER,
+                "description": "Finite number from 0 to 1. 0.5 is the midpoint of the base and the full layer.",
+            },
+            "enabled": {**_BOOL, "description": "When false, the layer does not move vertices."},
+            "order": {
+                "type": "array",
+                "items": _STRING,
+                "description": "Full ordered list of layer names for reorder.",
+            },
+            "layers": {
+                "type": "array",
+                "items": _STRING,
+                "description": "Layer names for delete, merge, or bake. Bake defaults to every layer.",
+            },
+        },
+        ("object", "action"),
     ),
     "blinder_mesh_stats": Operation(
         "meshtools.run",
