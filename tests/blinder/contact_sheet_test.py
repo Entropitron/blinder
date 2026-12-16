@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""MCP coverage for blinder_contact_sheet.
+
+There is no local blinder binary in the unit checkout. This file is the proof
+the plan names; py_compile is the local check. It is not claimed to have run.
+Cells are 64 px and render with Cycles at 4 samples through render_view.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from typing import Any
+
+
+class McpClient:
+    def __init__(self, blinder_bin: str) -> None:
+        self.proc = subprocess.Popen(
+            [blinder_bin, "-c", "mcp", "--default-timeout", "180"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+        self._id = 0
+
+    def call(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        self._id += 1
+        request: dict[str, Any] = {"jsonrpc": "2.0", "id": self._id, "method": method}
+        if params is not None:
+            request["params"] = params
+        assert self.proc.stdin is not None and self.proc.stdout is not None
+        self.proc.stdin.write(json.dumps(request) + "\n")
+        self.proc.stdin.flush()
+        line = self.proc.stdout.readline()
+        if not line:
+            stderr = self.proc.stderr.read() if self.proc.stderr else ""
+            raise AssertionError(f"EOF waiting for {method}. STDERR:\n{stderr}")
+        return json.loads(line)
+
+    def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        assert self.proc.stdin is not None
+        message: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            message["params"] = params
+        self.proc.stdin.write(json.dumps(message) + "\n")
+        self.proc.stdin.flush()
+
+    def tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        is_error, payload = self.tool_raw(name, arguments)
+        assert is_error is False, payload
+        return payload
+
+    def tool_raw(self, name: str, arguments: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
+        response = self.call("tools/call", {"name": name, "arguments": arguments})
+        assert "result" in response, response
+        result = response["result"]
+        payload = json.loads(result["content"][0]["text"])
+        return bool(result["isError"]), payload
+
+    def python(self, code: str) -> Any:
+        payload = self.tool("blinder_run_python", {"code": code, "timeout_s": 180})
+        assert payload["ok"] is True, payload
+        return payload["result"]
+
+    def close(self) -> None:
+        if self.proc.stdin and not self.proc.stdin.closed:
+            self.proc.stdin.close()
+        try:
+            self.proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait(timeout=10)
+
+
+
+_STATE = r"""
+import hashlib
+import numpy as np
+import blinder
+
+obj = blinder.data.objects["Sphere"]
+count = len(obj.data.vertices)
+coords = np.empty(count * 3, dtype=np.float32)
+obj.data.vertices.foreach_get("co", coords)
+result = {
+    "objects": len(blinder.data.objects),
+    "digest": hashlib.sha256(coords.tobytes()).hexdigest(),
+    "location": [float(v) for v in obj.location],
+}
+"""
+
+_SETUP = r"""
+import blinder
+
+blinder.clear_scene()
+sphere = blinder.create_uv_sphere("Sphere", radius=0.5, segments=32, rings=16, calc_uvs=False)
+sphere.location = (0.0, 0.0, 0.0)
+result = {"verts": len(sphere.data.vertices)}
+"""
+
+# Loads a sheet top-down (row 0 at the top, like the returned rectangles) and
+# evaluates `ANALYSIS`, which sets `result`.
+_ANALYZE = r"""
+import numpy as np
+import blinder
+
+def load_top_down(path):
+    img = blinder.data.images.load(path, check_existing=False)
+    try:
+        w, h = img.size[0], img.size[1]
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(buf)
+        return np.flipud(buf.reshape((h, w, 4)))[:, :, :3].copy()
+    finally:
+        blinder.data.images.remove(img)
+
+def crop(arr, rect):
+    x, y, w, h = rect
+    return arr[y:y + h, x:x + w]
+
+LEVEL = 1.0 / 255.0 + 1e-4
+arr = load_top_down(PATH)
+bg = arr[0, 0]
+"""
+
+
+def _analyze(path: str, body: str, **names: Any) -> Any:
+    header = f"PATH = {path!r}\n" + "".join(f"{key} = {json.loads(json.dumps(value))!r}\n" for key, value in names.items())
+    return header + _ANALYZE + body
+
+
+def test_contact_sheet(blinder_bin: str) -> None:
+    tmp = tempfile.mkdtemp(prefix="contact_sheet_test_")
+    client = McpClient(blinder_bin)
+    try:
+        client.call("initialize", {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {},
+            "clientInfo": {"name": "contact-sheet-test", "version": "1"},
+        })
+        client.notify("notifications/initialized")
+
+        # 1. Listed, described, read only.
+        tools = client.call("tools/list")["result"]["tools"]
+        listed = next(tool for tool in tools if tool["name"] == "blinder_contact_sheet")
+        description = listed["description"].lower()
+        assert "label" in description and "scale bar" in description, description
+        assert listed["annotations"]["readOnlyHint"] is True
+
+        client.python(_SETUP)
+        before = client.python(_STATE)
+
+        base = {
+            "items": ["Sphere", "Sphere"],
+            "views": [{"preset": "front"}],
+            "layout": {"columns": 2, "cell_px": [64, 64], "gap_px": 8, "margin_px": 8,
+                       "background": [0.06, 0.06, 0.07]},
+            "samples": 4,
+        }
+
+        # 2. The same sphere twice: equal cells within 1 level per channel.
+        off_path = os.path.join(tmp, "off.png")
+        off = client.tool("blinder_contact_sheet", {**base, "labels": {"show": False}, "output": {"path": off_path}})
+        assert off["ok"] is True, off
+        assert off["committed"] is False
+        assert off["paths"]["sheet"] == off_path and os.path.isfile(off_path)
+        cells = off["layout"]["cells"]
+        assert len(cells) == 2
+        same = client.python(_analyze(
+            off_path,
+            """
+a = crop(arr, RECT_A)
+b = crop(arr, RECT_B)
+result = {
+    "max_diff": float(np.abs(a - b).max()),
+    "spread": float(a.std()),
+    "level": LEVEL,
+}
+""",
+            RECT_A=cells[0]["rect"], RECT_B=cells[1]["rect"],
+        ))
+        print(f"cell diff={same['max_diff']} spread={same['spread']}")
+        assert same["spread"] > 0.01, "cell is blank"
+        assert same["max_diff"] <= same["level"], same
+
+        # 3. Labels on: the label strip has non-background pixels. Off: it is all background.
+        on_path = os.path.join(tmp, "on.png")
+        on = client.tool("blinder_contact_sheet", {
+            **base,
+            "items": [{"object": "Sphere", "label": "Sphere A"}, {"object": "Sphere", "label": "Sphere B"}],
+            "labels": {"show": True, "font_px": 16},
+            "output": {"path": on_path},
+        })
+        assert on["ok"] is True, on
+        assert on["layout"]["cells"] == off["layout"]["cells"], "label strips are reserved either way"
+        strip = on["layout"]["cells"][0]["label_rect"]
+        strip_check = """
+s = crop(arr, STRIP)
+result = {"non_bg": int((np.abs(s - bg).max(axis=2) > 0.2).sum()), "bg": [float(v) for v in bg]}
+"""
+        with_labels = client.python(_analyze(on_path, strip_check, STRIP=strip))
+        without_labels = client.python(_analyze(off_path, strip_check, STRIP=strip))
+        print(f"label pixels on={with_labels['non_bg']} off={without_labels['non_bg']}")
+        assert with_labels["non_bg"] > 0
+        assert without_labels["non_bg"] == 0
+        cells_still_equal = client.python(_analyze(
+            on_path,
+            "result = float(np.abs(crop(arr, A) - crop(arr, B)).max())",
+            A=on["layout"]["cells"][0]["rect"], B=on["layout"]["cells"][1]["rect"],
+        ))
+        assert cells_still_equal <= 1.0 / 255.0 + 1e-4
+
+        # 4. Scale bar. length_px == round(scale_bar_m / scale_m_per_px), where
+        # scale_m_per_px = 2 * distance_m * (sensor_mm / 2 / lens_mm) / max(cell_w, cell_h).
+        bar_path = os.path.join(tmp, "bar.png")
+        bar = client.tool("blinder_contact_sheet", {
+            **base,
+            "annotate": ["scale_bar"],
+            "scale_bar_m": 0.5,
+            "output": {"path": bar_path},
+        })
+        assert bar["ok"] is True, bar
+        scale = bar["scale_m_per_px"][0]
+        setup = bar["setup"]
+        formula = 2.0 * setup["distance_m"][0] * (setup["sensor_mm"] / 2.0 / setup["lens_mm"]) / 64.0
+        assert abs(scale - formula) <= 1e-6 * formula + 1e-9, (scale, formula)
+        expected = int(round(0.5 / scale))
+        info = bar["scale_bar"]
+        assert info["width_m"] == 0.5
+        assert info["length_px"] == expected, (info, expected)
+        cell_bottom = max(c["label_rect"][1] + c["label_rect"][3] for c in bar["layout"]["cells"])
+        assert info["rect"][1] >= cell_bottom, "the bar sits below the cells"
+        measured = client.python(_analyze(
+            bar_path,
+            """
+x, y, w, h = RECT
+row = arr[y + h // 2]
+white = row.min(axis=1) > 0.9
+run = 0
+while x + run < len(white) and white[x + run]:
+    run += 1
+result = {"run": run, "left_white": bool(white[x - 1]) if x > 0 else False}
+""",
+            RECT=info["rect"],
+        ))
+        print(f"scale_m_per_px={scale} bar px expected={expected} measured={measured['run']}")
+        assert measured["run"] == expected, measured
+        assert measured["left_white"] is False
+
+        # 5. dry_run writes nothing and leaves the scene alone.
+        dry_path = os.path.join(tmp, "dry.png")
+        dry = client.tool("blinder_contact_sheet", {
+            **base,
+            "annotate": ["scale_bar"],
+            "dry_run": True,
+            "output": {"path": dry_path},
+        })
+        assert dry["ok"] is True and dry["committed"] is False and dry["dry_run"] is True
+        assert not os.path.exists(dry_path)
+        assert dry["layout"]["cells"] and dry["setup"]["setup_hash"]
+        assert client.python(_STATE) == before
+
+        # Layout formula (spec test d): 7 cells, 4 columns.
+        seven = client.tool("blinder_contact_sheet", {
+            "items": ["Sphere"] * 7,
+            "layout": {"columns": 4, "cell_px": [64, 48], "gap_px": 5, "margin_px": 3},
+            "dry_run": True,
+        })
+        label_h = seven["layout"]["label_h"]
+        assert seven["layout"]["rows"] == 2 and len(seven["layout"]["cells"]) == 7
+        assert seven["size_px"] == [2 * 3 + 4 * 64 + 3 * 5, 2 * 3 + 2 * (48 + label_h) + 5]
+
+        # 6. Errors.
+        missing = client.tool("blinder_contact_sheet", {"items": ["Sphere", "NoSuchObject"], "dry_run": True})
+        assert missing["ok"] is False and missing["committed"] is False
+        assert missing["error"]["code"] == "ITEM_NOT_FOUND"
+        is_error, _ = client.tool_raw("blinder_contact_sheet", {"items": ["Sphere"], "not_a_field": 1})
+        assert is_error is True
+        for arguments in (
+            {"items": ["Sphere"], "views": [{"turntable": {"frames": 36}}]},
+            {"items": ["Sphere"], "heatmap": {"field": "d"}},
+            {"items": ["Sphere"], "shading": {"mode": "heatmap"}},
+            {"items": ["Sphere"], "output": {"format": "gif"}},
+        ):
+            later = client.tool("blinder_contact_sheet", {**arguments, "dry_run": True})
+            assert later["ok"] is False, arguments
+            assert later["error"]["code"] == "INVALID_PARAM"
+            assert "later" in later["error"]["message"]
+        assert client.python(_STATE) == before
+    finally:
+        client.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("usage: contact_sheet_test.py BLINDER", file=sys.stderr)
+        return 2
+    blinder_bin = os.path.abspath(sys.argv[1])
+    if not os.path.isfile(blinder_bin):
+        print(f"Blinder binary not found: {blinder_bin}", file=sys.stderr)
+        return 1
+    test_contact_sheet(blinder_bin)
+    print("[PASS] contact_sheet_test")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

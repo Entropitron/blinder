@@ -21,6 +21,20 @@ from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 
 
+_CONTACT_SHEET_DESCRIPTION = (
+    "Render N objects under one camera lens, light rig, material mode, resolution, and sample count, "
+    "and compose one labeled grid PNG. Labels are drawn with an in-repo numpy bitmap font under each cell. "
+    "annotate scale_bar draws a solid scale bar of a known world width (scale_bar_m) below the grid, outside the cells, "
+    "and returns scale_m_per_px; bar length in px is round(scale_bar_m / scale_m_per_px). "
+    "framing.scale common (default) gives every cell the largest camera distance any item needs, so size differences show; "
+    "fit_each frames each item alone. Cells are rendered through blinder_render_view. "
+    "The scene is not edited: committed is false, no undo step is pushed, no object moves. "
+    "The only file written is output.path (paths.sheet). dry_run writes nothing and returns the layout and setup. "
+    "Layout rectangles are [x, y, w, h] from the top left. Label strips are always reserved. "
+    "Turntables, heatmap shading, gif and webm are later and return INVALID_PARAM."
+)
+
+
 @dataclass(frozen=True)
 class Operation:
     method: str
@@ -2012,6 +2026,72 @@ TOOLS = {
             },
         },
         ("a", "b"),
+        read_only=True,
+    ),
+    "blinder_contact_sheet": Operation(
+        "render.contact_sheet",
+        _CONTACT_SHEET_DESCRIPTION,
+        {
+            "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "anyOf": [
+                        {**_STRING},
+                        {
+                            "type": "object",
+                            "properties": {"object": _STRING, "label": _STRING},
+                            "required": ["object"],
+                        },
+                    ],
+                },
+                "description": "Object names, or {object, label}. A name listed twice renders twice under the same setup.",
+            },
+            "views": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "object"},
+                "description": "Default one front view. {preset: front|side|three_quarter} or {azimuth_deg, elevation_deg}. {turntable} is later.",
+            },
+            "layout": {
+                "type": "object",
+                "description": "{columns, cell_px: [w, h] (default [768, 768]), gap_px (8), margin_px (8), background: '#rrggbb' or [r, g, b]}.",
+            },
+            "framing": {
+                "type": "object",
+                "description": "{scale: common|fit_each, margin: 0.08}.",
+            },
+            "shading": {
+                "type": "object",
+                "description": "{mode}: a render mode, default clay. heatmap is later.",
+            },
+            "labels": {
+                "type": "object",
+                "description": "{show: true, font_px: 16}. The label strip under each cell is reserved either way.",
+            },
+            "annotate": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "scale_bar. Other annotations are later.",
+            },
+            "scale_bar_m": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "World width of the scale bar in metres. Default is a round value near a quarter of the sheet width.",
+            },
+            "samples": {"type": "integer", "minimum": 1, "description": "Cycles samples per cell. Default 16."},
+            "engine": {"type": "string", "description": "default or cycles. Others are later."},
+            "turntable": {"type": "object", "description": "Later. Returns INVALID_PARAM."},
+            "heatmap": {"type": "object", "description": "Later. Returns INVALID_PARAM."},
+            "output": {
+                "type": "object",
+                "description": "{path}: where the sheet PNG goes. Default a temp file. Only png.",
+            },
+            "dry_run": {**_BOOL, "description": "Write no files and render nothing. Returns layout and setup."},
+            "request_id": _STRING,
+            "seed": {"type": "integer"},
+        },
+        ("items",),
         read_only=True,
     ),
 }
