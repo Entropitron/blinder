@@ -729,8 +729,9 @@ def _split_cube_faces(obj) -> None:
 
     The operator copies vertex positions into loop UVs. On a cube, a shared
     edge can receive the same UV segment from both faces, and ``uv_islands``
-    then welds the whole net into one chart. A per-face shift larger than the
-    weld tolerance keeps the projected shape. Pack places the faces afterwards.
+    then welds those faces. An integer shift can land another shared edge on
+    the same segment again. Each face is moved onto its own row, with a gap
+    wider than that face, so no shared edge can meet. Pack places them.
     """
     import bmesh
 
@@ -744,10 +745,21 @@ def _split_cube_faces(obj) -> None:
         if layer is None:
             return
         bm.faces.ensure_lookup_table()
+        charts = []
+        widest = 1.0
         for face in bm.faces:
-            shift = float(face.index + 1)
-            for loop in face.loops:
-                loop[layer].uv.x += shift
+            loops = list(face.loops)
+            coords = [(float(loop[layer].uv.x), float(loop[layer].uv.y)) for loop in loops]
+            min_u = min(u for u, _v in coords)
+            min_v = min(v for _u, v in coords)
+            width = max(u for u, _v in coords) - min_u
+            widest = max(widest, width)
+            charts.append((loops, coords, min_u, min_v))
+        gap = widest + 1.0
+        for index, (loops, coords, min_u, min_v) in enumerate(charts):
+            base = float(index) * gap
+            for loop, (u, v) in zip(loops, coords):
+                loop[layer].uv = (base + (u - min_u), v - min_v)
         bm.to_mesh(mesh)
     finally:
         bm.free()
