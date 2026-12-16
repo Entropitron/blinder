@@ -27,7 +27,9 @@ finite, keeps the flat seed for that hole (``flat_fallback``); and if the final 
 non-manifold edges than the input, or any non-finite coordinate, nothing is written
 (``aborted``).
 
-``decimate`` calls ``optimize._apply_decimate_modifier`` on a temporary object. A vertex-group
+``decimate`` calls ``optimize._apply_decimate_modifier`` on a temporary object. The guard
+vertex group is written in one pass (uniform weights, or one array), on the task pool
+past 4096 vertices. A vertex-group
 weight limits collapse (weight 0 is kept). Hausdorff and silhouette guards bisect the ratio
 when the first target misses the budget. The temporary group and the modifier are removed
 before the call returns. A miss after the retries is ``GUARD_ABORT`` and the caller's mesh is
@@ -1200,16 +1202,20 @@ def _planar_merge(bm, angle_deg: float) -> int:
 
 
 def _assign_guard_group(obj, weights: np.ndarray) -> str:
+    """Write decimate weights in one pass. A missing entry is never collapsed, so zeros stay unset."""
     existing = obj.vertex_groups.get(_GUARD_GROUP)
     if existing is not None:
         obj.vertex_groups.remove(existing)
     group = obj.vertex_groups.new(name=_GUARD_GROUP)
-    ones = [index for index, weight in enumerate(weights.tolist()) if weight >= 0.999]
-    partial = [(index, weight) for index, weight in enumerate(weights.tolist()) if 1e-8 < weight < 0.999]
-    if ones:
-        group.add(ones, 1.0, "REPLACE")
-    for index, weight in partial:
-        group.add([index], float(weight), "REPLACE")
+    if len(weights) == 0:
+        return _GUARD_GROUP
+    if float(np.min(weights)) >= 0.999:
+        group.assign_uniform(1.0)
+        return _GUARD_GROUP
+    stored = np.array(weights, dtype=np.float32, copy=True)
+    np.clip(stored, 0.0, 1.0, out=stored)
+    stored[stored <= np.float32(1e-8)] = np.float32(0.0)
+    group.assign_weights(np.ascontiguousarray(stored))
     return _GUARD_GROUP
 
 

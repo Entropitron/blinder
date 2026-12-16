@@ -90,6 +90,17 @@ void vgroup_mirror(Object *ob,
  */
 void vgroup_vert_add(Object *ob, bDeformGroup *dg, int vertnum, float weight, int assignmode);
 /**
+ * Write one weight per vertex in a single pass. ``count`` must match the vertex count.
+ * Weights at or below 1e-8 are removed from the group. Returns false when the
+ * count does not match or the group is missing, and writes nothing in that case.
+ * A mesh of at least 4096 vertices fills the weights on the task pool.
+ */
+bool vgroup_assign_weights(Object *ob, bDeformGroup *dg, const float *weights, int count);
+/**
+ * Write ``weight`` onto every vertex. Same cutoff and threading as #vgroup_assign_weights.
+ */
+bool vgroup_assign_uniform(Object *ob, bDeformGroup *dg, float weight);
+/**
  * Mesh object mode, lattice can be in edit-mode.
  */
 void vgroup_vert_remove(Object *ob, bDeformGroup *dg, int vertnum);

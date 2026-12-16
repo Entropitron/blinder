@@ -1994,6 +1994,47 @@ static void rna_Object_vgroup_clear(Object *ob, Main *bmain, ReportList *reports
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, ob);
 }
 
+static void rna_VertexGroup_assign_weights(ID *id,
+                                           bDeformGroup *def,
+                                           ReportList *reports,
+                                           const float *weights,
+                                           int weights_num)
+{
+  Object *ob = reinterpret_cast<Object *>(id);
+  if (BLK_object_is_in_editmode_vgroup(ob)) {
+    BLK_report(reports,
+               RPT_ERROR,
+               "VertexGroup.assign_weights(): cannot be called while object is in edit mode");
+    return;
+  }
+  if (!ed::object::vgroup_assign_weights(ob, def, weights, weights_num)) {
+    BLK_report(reports,
+               RPT_ERROR,
+               "VertexGroup.assign_weights(): weight count does not match the vertex count");
+  }
+  DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
+  WM_main_add_notifier(NC_GEOM | ND_DATA, ob->data);
+}
+
+static void rna_VertexGroup_assign_uniform(ID *id,
+                                           bDeformGroup *def,
+                                           ReportList *reports,
+                                           float weight)
+{
+  Object *ob = reinterpret_cast<Object *>(id);
+  if (BLK_object_is_in_editmode_vgroup(ob)) {
+    BLK_report(reports,
+               RPT_ERROR,
+               "VertexGroup.assign_uniform(): cannot be called while object is in edit mode");
+    return;
+  }
+  if (!ed::object::vgroup_assign_uniform(ob, def, weight)) {
+    BLK_report(reports, RPT_ERROR, "VertexGroup.assign_uniform(): vertex group was not found");
+  }
+  DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
+  WM_main_add_notifier(NC_GEOM | ND_DATA, ob->data);
+}
+
 static void rna_VertexGroup_vertex_add(ID *id,
                                        bDeformGroup *def,
                                        ReportList *reports,
@@ -2366,6 +2407,19 @@ static void rna_def_vertex_group(BlenderRNA *brna)
   BLR_def_property_clear_flag(prop, PROP_EDITABLE);
   BLR_def_property_int_funcs(prop, "rna_VertexGroup_index_get", nullptr, nullptr);
   BLR_def_property_ui_text(prop, "Index", "Index number of the vertex group");
+
+  func = BLR_def_function(srna, "assign_weights", "rna_VertexGroup_assign_weights");
+  BLR_def_function_ui_description(
+      func, "Set this group's weight on every vertex. The array length is the vertex count");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
+  parm = BLR_def_float_array(func, "weights", 1, nullptr, 0.0f, 1.0f, "", "Weights", 0.0f, 1.0f);
+  BLR_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+
+  func = BLR_def_function(srna, "assign_uniform", "rna_VertexGroup_assign_uniform");
+  BLR_def_function_ui_description(func, "Set one weight on every vertex of this group");
+  BLR_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
+  parm = BLR_def_float(func, "weight", 1.0f, 0.0f, 1.0f, "", "Vertex weight", 0.0f, 1.0f);
+  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   func = BLR_def_function(srna, "add", "rna_VertexGroup_vertex_add");
   BLR_def_function_ui_description(func, "Add vertices to the group");

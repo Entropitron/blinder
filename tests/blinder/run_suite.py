@@ -50,6 +50,7 @@ _PURE_PYTHON_SCRIPTS = frozenset(
         "quadriflow_error_test.py",
         "reset_partial_checkout_test.py",
         "run_suite_test.py",
+        "umbrella_speed_test.py",
     }
 )
 
