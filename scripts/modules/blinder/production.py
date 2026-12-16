@@ -20,6 +20,7 @@ from .meshtools.compare import DESCRIPTION as _MESH_COMPARE_DESCRIPTION
 from .meshtools.repair import DESCRIPTION as _MESH_REPAIR_DESCRIPTION
 from .meshtools.retopo import DESCRIPTION as _RETOPO_DESCRIPTION
 from .meshtools.uvpipe import DESCRIPTION as _UV_PIPELINE_DESCRIPTION
+from .meshtools.refmaps import DESCRIPTION as _REF_MAPS_DESCRIPTION
 from .sweep import DESCRIPTION as _SWEEP_DESCRIPTION
 from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.fields import DESCRIPTION as _SCULPT_MASK_DESCRIPTION
@@ -2792,6 +2793,56 @@ TOOLS = {
             "request_id": {**_STRING, "description": "Echoed."},
         },
         ("object",),
+    ),
+    "blinder_ref_maps": Operation(
+        "meshtools.ref_maps",
+        _REF_MAPS_DESCRIPTION,
+        {
+            "action": {
+                "type": "object",
+                "description": (
+                    "Exactly one of sample, inspect, edit, export, to_groom. "
+                    "sample writes visible mesh attributes (default prefix ref_): "
+                    "ref_color, ref_density, ref_length, ref_direction, ref_confidence, ref_length_source. "
+                    "They are not exported. Color is sampled from reference images through the camera projection. "
+                    "Direction is a structure tensor at scale_px, lifted to the tangent plane, and averaged with "
+                    "doubled-angle tensors. The sign comes from priors.direction_root. "
+                    "textures and export need a UV map and return NO_UV when the mesh has none. "
+                    "to_groom is route (a): it builds guide curves from direction, length, and density and describes "
+                    "a blinder_groom_guides call. dry_run returns guide_count and that call and creates no curves."
+                ),
+                "properties": {
+                    "sample": {
+                        "type": "object",
+                        "description": (
+                            "object, references[{image, camera, mask, weight, name, white_balance, exposure, role}], "
+                            "kind, maps, region, regions, priors, blend, fill, color, direction, density, length, "
+                            "attributes, textures, verify, write, dry_run, request_id."
+                        ),
+                    },
+                    "inspect": {
+                        "type": "object",
+                        "description": "object and optional maps. Stats of attributes already on the mesh. Warns MAPS_STALE when the surface revision changed.",
+                    },
+                    "edit": {
+                        "type": "object",
+                        "description": "object, map, region, op set|scale|blend|smooth|clamp|symmetrize, value, amount.",
+                    },
+                    "export": {
+                        "type": "object",
+                        "description": "object, maps, resolution, uv, dir, format png|exr, margin_px. Returns NO_UV without a UV map.",
+                    },
+                    "to_groom": {
+                        "type": "object",
+                        "description": (
+                            "object, optional groom, optional mapping, dry_run. "
+                            "dry_run reports guide_count and the blinder_groom_guides call and does not create curves or touch groom state."
+                        ),
+                    },
+                },
+            },
+        },
+        ("action",),
     ),
     "blinder_ref_compare": Operation(
         "refcompare.run",
