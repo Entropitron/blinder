@@ -21,6 +21,8 @@ original object-space coordinates. Intersecting shells are replaced by a
 Boolean union of those shells only (exact, then manifold, then float). The
 union is triangulated with ear clipping, because a cut box face is an
 L-shaped n-gon and a fan from its first vertex covers the missing corner.
+A vertex that lands in the middle of an edge it does not belong to is
+welded into that edge, so the pair test does not count the T-junction.
 That is a local stitch along the overlap, not a voxel remesh of the whole mesh.
 Positions going in are object-space. Pair tests and volumes use world space,
 so the reported volume change is in cubic metres.
@@ -265,17 +267,79 @@ def _outward(positions: np.ndarray, faces: list[tuple[int, ...]]) -> list[tuple[
     return faces
 
 
+def _split_tjunctions(bm, tol: float = 1e-6) -> None:
+    """Weld a vertex that lies on an edge into that edge.
+
+    Exact Boolean output of two boxes leaves each intersection vertex in the
+    middle of an edge that does not include it. The triangles overlap along
+    that segment and do not share the vertex, so the pair test counts them.
+    The split adds a vertex on the edge, then a weld within ``tol`` metres
+    makes the triangles share the existing vertex.
+    """
+    import bmesh
+
+    tol2 = tol * tol
+    for _unused in range(64):
+        bm.verts.ensure_lookup_table()
+        bm.edges.ensure_lookup_table()
+        verts = [vert for vert in bm.verts if vert.is_valid]
+        split = False
+        for edge in list(bm.edges):
+            if not edge.is_valid:
+                continue
+            start = edge.verts[0]
+            end = edge.verts[1]
+            span = end.co - start.co
+            length2 = float(span.length_squared)
+            if length2 <= tol2:
+                continue
+            length = length2 ** 0.5
+            target = None
+            factor = 0.0
+            for vert in verts:
+                if not vert.is_valid or vert == start or vert == end:
+                    continue
+                offset = vert.co - start.co
+                place = float(span.dot(offset) / length2)
+                if place <= 0.0 or place >= 1.0:
+                    continue
+                along = place * length
+                if along <= tol or (length - along) <= tol:
+                    continue
+                closest = start.co + span * place
+                if float((vert.co - closest).length_squared) > tol2:
+                    continue
+                target = vert
+                factor = place
+                break
+            if target is None:
+                continue
+            _near, created = bmesh.utils.edge_split(edge, start, factor)
+            created.co = target.co.copy()
+            split = True
+            break
+        if not split:
+            break
+    if bm.verts:
+        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=tol)
+    wide = [face for face in bm.faces if face.is_valid and len(face.verts) > 3]
+    if wide:
+        bmesh.ops.triangulate(bm, faces=wide, quad_method="BEAUTY", ngon_method="EAR_CLIP")
+    if bm.edges:
+        bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=tol)
+
+
 def _triangulate(positions: np.ndarray, faces: list[tuple[int, ...]]):
     """Replace n-gons with triangles that stay inside the polygon.
 
     A Boolean union of two overlapping boxes keeps each cut face as one
     L-shaped n-gon. Fanning that n-gon from its first vertex covers the
     bite, and the pair test counts those triangles. Ear clipping does not.
-    Faces that are already triangles are returned unchanged.
+    Vertices that land on another edge are welded into that edge afterwards.
     """
     import bmesh
 
-    if not faces or all(len(face) <= 3 for face in faces):
+    if not faces:
         return positions, faces
     source = np.asarray(positions, dtype=np.float64)
     bm = bmesh.new()
@@ -292,29 +356,35 @@ def _triangulate(positions: np.ndarray, faces: list[tuple[int, ...]]):
                 continue
         if not bm.faces:
             return positions, faces
-        bmesh.ops.triangulate(
-            bm,
-            faces=list(bm.faces),
-            quad_method="BEAUTY",
-            ngon_method="EAR_CLIP",
-        )
+        wide = [face for face in bm.faces if len(face.verts) > 3]
+        if wide:
+            bmesh.ops.triangulate(
+                bm,
+                faces=wide,
+                quad_method="BEAUTY",
+                ngon_method="EAR_CLIP",
+            )
+        _split_tjunctions(bm)
+        bm.verts.index_update()
+        bm.verts.ensure_lookup_table()
         bm.faces.ensure_lookup_table()
-        used: dict[int, int] = {}
-        chosen: list[int] = []
+        count = len(bm.verts)
+        coords = np.zeros((count, 3), dtype=np.float64)
+        for vert in bm.verts:
+            index = int(vert.index)
+            coords[index, 0] = float(vert.co.x)
+            coords[index, 1] = float(vert.co.y)
+            coords[index, 2] = float(vert.co.z)
         out_faces: list[tuple[int, ...]] = []
         for face in bm.faces:
-            loop: list[int] = []
-            for vert in face.verts:
-                key = int(vert.index)
-                if key not in used:
-                    used[key] = len(chosen)
-                    chosen.append(key)
-                loop.append(used[key])
-            if len(loop) >= 3:
-                out_faces.append(tuple(loop))
+            if not face.is_valid:
+                continue
+            loop = tuple(int(vert.index) for vert in face.verts)
+            if len(loop) >= 3 and len(set(loop)) == len(loop):
+                out_faces.append(loop)
         if not out_faces:
             return positions, faces
-        return source[np.asarray(chosen, dtype=np.int64)], out_faces
+        return coords, out_faces
     finally:
         bm.free()
 
