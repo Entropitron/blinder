@@ -1878,7 +1878,8 @@ TOOLS = {
                 "description": (
                     "auto (default), cpu, cuda, or mps. "
                     "cpu is the numpy path and does not start a provider. "
-                    "cuda and mps run smooth, detail_smooth, inflate, fit_silhouette, clay, crease, and pinch in the external helper "
+                    "cuda and mps run smooth, detail_smooth, inflate, fit_silhouette, clay, crease, pinch, "
+                    "offset, grab, scale_region, rotate, twist, bend, and flatten in the external helper "
                     "configured by /etc/blinder/sculpt_accel.json. "
                     "fit_silhouette on cuda or mps is a differentiable soft-silhouette step, re-scored on cpu before commit. "
                     "cpu, and auto with no helper, keep the distance-field fit_silhouette. "

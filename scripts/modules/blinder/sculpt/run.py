@@ -15,7 +15,8 @@ sculpt layer. There is no remove_floaters. ``fit_silhouette`` pushes vertices
 toward calibrated silhouette masks and refuses a step whose IoU got worse.
 ``device`` is auto (default), cpu, cuda, or mps. cpu is the numpy path in
 this process. cuda and mps run smooth, detail_smooth, inflate,
-fit_silhouette, clay, crease, and pinch in the external helper.
+fit_silhouette, clay, crease, pinch, offset, grab, scale_region, rotate,
+twist, bend, and flatten in the external helper.
 fit_silhouette there is the differentiable soft-silhouette step, re-scored
 on cpu before commit.
 symmetrize, match_measurements, match_volume, and fit_mesh stay on cpu.
@@ -67,7 +68,8 @@ DESCRIPTION = (
     "mirror_copy and break_symmetry are later. "
     "device is auto (default), cpu, cuda, or mps. "
     "cpu is numpy in this process and does not start a provider. "
-    "cuda and mps run smooth, detail_smooth, inflate, fit_silhouette, clay, crease, and pinch in the sculpt_accel helper "
+    "cuda and mps run smooth, detail_smooth, inflate, fit_silhouette, clay, crease, pinch, "
+    "offset, grab, scale_region, rotate, twist, bend, and flatten in the sculpt_accel helper "
     "from /etc/blinder/sculpt_accel.json. "
     "fit_silhouette on cuda or mps is a differentiable soft-silhouette step and is re-scored with project_silhouette before it is committed. "
     "A worse step is still GOAL_WORSE. Iterations stay capped at 30. "

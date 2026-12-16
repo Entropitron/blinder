@@ -17,7 +17,8 @@ file and does not need torch.
 
 Spec §24 parity is not a CI gate. ``tests/blinder/sculpt_gpu_test.py``
 with ``BLINDER_SCULPT_GPU=1`` runs it on SteamBox: single-pass ops
-(inflate, clay, crease, pinch) max |GPU-CPU| < 1e-6 × bbox diagonal;
+(inflate, clay, crease, pinch, offset, grab, scale_region, rotate, twist,
+bend, flatten) max |GPU-CPU| < 1e-6 × bbox diagonal;
 iterative ops (smooth, detail_smooth) < 1e-5 × bbox diagonal.
 ``fit_silhouette`` on cuda and mps
 runs the torch soft silhouette, loss, backward, and SGD steps in
@@ -45,7 +46,19 @@ ARRAYS = ("positions.npy", "offsets.npy", "neighbors.npy", "triangles.npy", "wei
 # Spec §24. Compared on SteamBox against the numpy path. Not a CI gate.
 PARITY_SINGLE_PASS = 1e-6
 PARITY_ITERATIVE = 1e-5
-SINGLE_PASS_OPS = ("inflate", "clay", "crease", "pinch")
+SINGLE_PASS_OPS = (
+    "inflate",
+    "clay",
+    "crease",
+    "pinch",
+    "offset",
+    "grab",
+    "scale_region",
+    "rotate",
+    "twist",
+    "bend",
+    "flatten",
+)
 ITERATIVE_OPS = ("smooth", "detail_smooth")
 
 _ENV_FROM_CONFIG = {
@@ -60,7 +73,22 @@ PARAMETER_SCHEMA = {
     "properties": {
         "op": {
             "type": "string",
-            "enum": ["smooth", "detail_smooth", "inflate", "fit_silhouette", "clay", "crease", "pinch"],
+            "enum": [
+                "smooth",
+                "detail_smooth",
+                "inflate",
+                "fit_silhouette",
+                "clay",
+                "crease",
+                "pinch",
+                "offset",
+                "grab",
+                "scale_region",
+                "rotate",
+                "twist",
+                "bend",
+                "flatten",
+            ],
         },
         "device": {"type": "string", "enum": ["cuda", "mps"]},
         "method": {"type": "string"},
@@ -109,8 +137,46 @@ PARAMETER_SCHEMA = {
                         }
                     },
                 },
+                {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["kind"],
+                    "properties": {
+                        "kind": {"type": "string"},
+                        "hardness": {"type": "number", "minimum": 0, "maximum": 1},
+                        "points": {
+                            "type": "array",
+                            "minItems": 2,
+                            "items": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 2,
+                                "items": {"type": "number"},
+                            },
+                        },
+                    },
+                },
             ]
         },
+        "vector": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "delta": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "mode": {"type": "string"},
+        "pivot": {
+            "oneOf": [
+                {"type": "string"},
+                {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+            ]
+        },
+        "scale": {
+            "oneOf": [
+                {"type": "number"},
+                {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+            ]
+        },
+        "frame": {"type": "string"},
+        "axis": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "angle_deg": {"type": "number"},
+        "amount": {"type": "number", "minimum": 0, "maximum": 1},
         "falloff": {
             "type": "object",
             "additionalProperties": False,
@@ -538,6 +604,22 @@ def _inflate(torch, positions, offsets, neighbors, triangles, weights, params: d
     return _displace(torch, positions, normals, amount, weights, strength)
 
 
+def _shape_module():
+    """Device offset, grab, scale_region, rotate, twist, bend, and flatten.
+
+    Imported only when one of those ops runs.
+    """
+    import importlib.util
+
+    path = Path(__file__).resolve().parent / "shape_torch.py"
+    spec = importlib.util.spec_from_file_location("shape_torch", path)
+    if spec is None or spec.loader is None:
+        fail(f"Shape step is missing ({path}).")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _brush_module():
     """Device clay, crease, and pinch. Imported only when one of those ops runs."""
     import importlib.util
@@ -639,7 +721,22 @@ def run_worker() -> None:
         fail("parameters must be an object")
     op = params.get("op")
     device_name = params.get("device")
-    if op not in ("smooth", "detail_smooth", "inflate", "fit_silhouette", "clay", "crease", "pinch"):
+    if op not in (
+        "smooth",
+        "detail_smooth",
+        "inflate",
+        "fit_silhouette",
+        "clay",
+        "crease",
+        "pinch",
+        "offset",
+        "grab",
+        "scale_region",
+        "rotate",
+        "twist",
+        "bend",
+        "flatten",
+    ):
         fail(f"Unsupported op {op!r}")
     if device_name not in DEVICES:
         fail(f"device {device_name!r} is not cuda or mps")
@@ -674,6 +771,11 @@ def run_worker() -> None:
             updated = _detail(torch, positions, offsets, neighbors, weights, params)
         elif op == "inflate":
             updated = _inflate(torch, positions, offsets, neighbors, triangles, weights, params)
+        elif op in ("offset", "grab", "scale_region", "rotate", "twist", "bend", "flatten"):
+            try:
+                updated = _shape_module().run(torch, positions, weights, params)
+            except ValueError as exc:
+                fail(str(exc))
         else:
             try:
                 updated = _brush_module().run(torch, positions, triangles, weights, params)

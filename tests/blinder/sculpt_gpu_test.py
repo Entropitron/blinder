@@ -7,7 +7,8 @@
 
 CI runs this file with no flag. That path does not import torch, does not
 read the helper config, and does not download anything. It runs every op
-branch — smooth, detail_smooth, inflate, clay, crease, pinch, and
+branch — smooth, detail_smooth, inflate, clay, crease, pinch,
+offset, grab, scale_region, rotate, twist, bend, flatten, and
 fit_silhouette — against a stub helper that writes the CPU positions back,
 then prints the same comparison lines. A NameError in any branch fails CI.
 The Linux runner's Python has no numpy, so that path re-execs with the
@@ -604,6 +605,56 @@ def _brushes(command, device: str, ops, strokes, arrays, weights, runtime: str =
             _fail(f"{label} moved the weight-0 vertex")
 
 
+def _shape_cloud(mesh_mod, numpy):
+    corners = [(x, y, z) for x in (0.0, 2.0) for y in (0.1, 0.6) for z in (-0.05, 0.15)]
+    corners.append((5.0, 5.0, 5.0))
+    positions = numpy.array(corners, dtype=numpy.float64)
+    triangles = numpy.array([[0, 1, 2], [0, 2, 3]], dtype=numpy.int32)
+    arrays = _mesh(mesh_mod, positions, triangles)
+    weights = numpy.ones(len(positions), dtype=numpy.float64)
+    weights[3] = 0.5
+    weights[-1] = 0.0
+    return arrays, weights
+
+
+def _shapes(command, device: str, ops, mesh_mod, runtime: str = "torch") -> None:
+    import numpy as np
+
+    import blinder.sculpt.shape as shape
+
+    arrays, weights = _shape_cloud(mesh_mod, np)
+    cases = [
+        {"op": "offset", "vector": [0, 2, 0], "amount_m": 0.02, "strength": 1.0},
+        {"op": "grab", "delta": [0.1, -0.02, 0.0], "mode": "rigid", "strength": 1.0},
+        {"op": "grab", "from": [0, 0, 0], "to": [0.05, 0.0, -0.02], "mode": "elastic", "strength": 0.8},
+        {"op": "scale_region", "pivot": "centroid", "scale": 1.25, "frame": "object", "strength": 1.0},
+        {"op": "scale_region", "pivot": [1.0, 0.3, 0.05], "scale": [1.0, 0.5, 2.0], "frame": "region_pca", "strength": 0.6},
+        {"op": "rotate", "axis": [0, 0, 1], "pivot": "centroid", "angle_deg": 30, "strength": 1.0},
+        {"op": "twist", "axis": [1, 0, 0], "pivot": "centroid", "angle_deg": 45, "strength": 1.0},
+        {"op": "twist", "axis": [0, 1, 0], "pivot": [1, 0.35, 0.05], "angle_deg": -20, "profile": {"curve": "smooth", "hardness": 0.25}, "strength": 1.0},
+        {"op": "bend", "axis": [0, 1, 0], "pivot": "centroid", "angle_deg": 40, "strength": 1.0},
+        {"op": "flatten", "plane": "fit", "amount": 0.5, "strength": 1.0},
+        {"op": "flatten", "plane": {"point": [0, 0, 0], "normal": [0, 0, 2]}, "amount": 1.0, "strength": 1.0},
+    ]
+    for spec in cases:
+        label = spec["op"]
+        packed = shape.helper_parameters(spec, label)
+        params = dict(packed)
+        params["device"] = device
+        cpu = shape.apply_shape(label, spec, arrays.positions, arrays, weights, label)
+        with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-shape-") as name:
+            directory = Path(name)
+            inputs = _save_arrays(directory, arrays, weights)
+            _plant_reference(directory, cpu)
+            gpu, wall = _run(command, directory, params, inputs, runtime)
+        limit = _limit(ops_accel(ops), label, arrays.diagonal_m)
+        _compare_positions(label, gpu, cpu, arrays.diagonal_m, limit, wall)
+        if float(np.max(np.abs(cpu - arrays.positions))) < 1e-8:
+            _fail(f"{label} CPU reference did not move the mesh")
+        if not np.allclose(gpu["positions"][-1], arrays.positions[-1]):
+            _fail(f"{label} moved the weight-0 vertex")
+
+
 def run() -> None:
     try:
         importlib.import_module("numpy")
@@ -626,6 +677,7 @@ def run() -> None:
     strokes = built["strokes"]
     _deterministic(command, device, ops, mesh_mod, built["arrays"], built["weights"], "torch")
     _brushes(command, device, ops, strokes, built["brush_arrays"], built["brush_weights"], "torch")
+    _shapes(command, device, ops, mesh_mod, "torch")
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_gpu")
     _fit(
         command,
@@ -758,6 +810,7 @@ def _stub() -> None:
     runtime = "stub"
     _deterministic(command, "cpu", ops, mesh_mod, built["arrays"], built["weights"], runtime)
     _brushes(command, "cpu", ops, strokes, built["brush_arrays"], built["brush_weights"], runtime)
+    _shapes(command, "cpu", ops, mesh_mod, runtime)
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_stub")
     _fit(
         command,
