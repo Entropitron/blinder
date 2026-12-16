@@ -561,6 +561,71 @@ def _apply_base(brush: Brush, positions, mesh, mask, points) -> np.ndarray:
     return _pinch_move(positions, mesh, points, mask * shaped, brush.depth_m, brush.pinch)
 
 
+def helper_parameters(spec: dict, path: str) -> dict:
+    """Validate a clay, crease, or pinch op and return JSON the helper can run.
+
+    The numeric fields are the ones ``apply_clay`` and ``apply_crease`` use.
+    ``stroke`` stays on cpu because it reads a brush file.
+    """
+    if not isinstance(spec, dict):
+        _fail("Each op must be an object.", path, {})
+    name = spec.get("op")
+    if name == "clay":
+        _keys(spec, _CLAY_KEYS, path)
+        if "amount_m" not in spec:
+            _fail("clay requires amount_m (metres).", f"{path}.amount_m", {})
+        amount = _metres(spec["amount_m"], f"{path}.amount_m")
+        plane = _plane_of(spec.get("plane", "local_avg"), f"{path}.plane")
+        accumulate = _bool(spec.get("accumulate", False), f"{path}.accumulate")
+        strength = _strength(spec, path)
+        has_path = "path" in spec
+        if has_path and "radius_m" not in spec:
+            _fail("clay path requires radius_m (metres).", f"{path}.radius_m", {})
+        if "radius_m" in spec and not has_path:
+            _fail("radius_m is only used when path is set.", f"{path}.radius_m", {})
+        if "falloff" in spec and not has_path:
+            _fail("falloff is only used when path is set.", f"{path}.falloff", {})
+        packed = {
+            "op": "clay",
+            "amount_m": amount,
+            "plane": plane,
+            "accumulate": accumulate,
+            "strength": strength,
+        }
+        if has_path:
+            points = _points(spec["path"], f"{path}.path")
+            packed["path"] = points.tolist()
+            packed["radius_m"] = _positive(spec["radius_m"], f"{path}.radius_m")
+            falloff = _falloff(spec["falloff"], f"{path}.falloff") if "falloff" in spec else {"curve": "smooth", "hardness": 0.0}
+            packed["falloff"] = falloff
+        return packed
+    if name in ("crease", "pinch"):
+        _keys(spec, _CREASE_KEYS, path)
+        if "path" not in spec:
+            _fail(f"{name} requires path.", f"{path}.path", {"required": ["path"]})
+        if "radius_m" not in spec:
+            _fail(f"{name} requires radius_m (metres).", f"{path}.radius_m", {})
+        if name == "crease" and "depth_m" not in spec:
+            _fail("crease requires depth_m (metres).", f"{path}.depth_m", {})
+        if name == "pinch" and "pinch" not in spec:
+            _fail("pinch requires pinch.", f"{path}.pinch", {})
+        points = _points(spec["path"], f"{path}.path")
+        packed = {
+            "op": name,
+            "path": points.tolist(),
+            "radius_m": _positive(spec["radius_m"], f"{path}.radius_m"),
+            "depth_m": _metres(spec.get("depth_m", 0.0), f"{path}.depth_m"),
+            "pinch": _metres(spec.get("pinch", 0.0), f"{path}.pinch"),
+            "profile": _profile_of(spec.get("profile", "v"), f"{path}.profile"),
+            "sharp_edge": _bool(spec.get("sharp_edge", False), f"{path}.sharp_edge"),
+            "strength": _strength(spec, path),
+        }
+        if "falloff" in spec:
+            packed["falloff"] = _falloff(spec["falloff"], f"{path}.falloff")
+        return packed
+    _fail(f"Op {name!r} is not a helper brush.", f"{path}.op", {"valid": ["clay", "crease", "pinch"]})
+
+
 def apply_stroke(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str) -> np.ndarray:
     """Apply the named brush along ``path``. Unknown names list the directory."""
     _keys(spec, _STROKE_KEYS, path)

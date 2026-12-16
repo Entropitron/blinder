@@ -16,9 +16,10 @@ independent of the Direct3D venv. ``--print-registry`` does not need that
 file and does not need torch.
 
 Spec §24 parity is not a CI gate. ``tests/blinder/sculpt_gpu_test.py``
-with ``BLINDER_SCULPT_GPU=1`` runs it on SteamBox: single-pass ops, including
-inflate, max |GPU-CPU| < 1e-6 × bbox diagonal; iterative ops (smooth,
-detail_smooth) < 1e-5 × bbox diagonal. ``fit_silhouette`` on cuda and mps
+with ``BLINDER_SCULPT_GPU=1`` runs it on SteamBox: single-pass ops
+(inflate, clay, crease, pinch) max |GPU-CPU| < 1e-6 × bbox diagonal;
+iterative ops (smooth, detail_smooth) < 1e-5 × bbox diagonal.
+``fit_silhouette`` on cuda and mps
 runs the torch soft silhouette, loss, backward, and SGD steps in
 ``fit_silhouette_diff.fit_torch``. The numpy reference stays for cpu and for
 CI. CI does not download torch.
@@ -44,7 +45,7 @@ ARRAYS = ("positions.npy", "offsets.npy", "neighbors.npy", "triangles.npy", "wei
 # Spec §24. Compared on SteamBox against the numpy path. Not a CI gate.
 PARITY_SINGLE_PASS = 1e-6
 PARITY_ITERATIVE = 1e-5
-SINGLE_PASS_OPS = ("inflate",)
+SINGLE_PASS_OPS = ("inflate", "clay", "crease", "pinch")
 ITERATIVE_OPS = ("smooth", "detail_smooth")
 
 _ENV_FROM_CONFIG = {
@@ -57,7 +58,10 @@ PARAMETER_SCHEMA = {
     "additionalProperties": False,
     "required": ["op", "device"],
     "properties": {
-        "op": {"type": "string", "enum": ["smooth", "detail_smooth", "inflate", "fit_silhouette"]},
+        "op": {
+            "type": "string",
+            "enum": ["smooth", "detail_smooth", "inflate", "fit_silhouette", "clay", "crease", "pinch"],
+        },
         "device": {"type": "string", "enum": ["cuda", "mps"]},
         "method": {"type": "string"},
         "iterations": {"type": "integer", "minimum": 1, "maximum": 64},
@@ -66,6 +70,61 @@ PARAMETER_SCHEMA = {
         "strength": {"type": "number", "minimum": 0, "maximum": 1},
         "steps": {"type": "integer", "minimum": 0, "maximum": 64},
         "amount_m": {"type": "number"},
+        "radius_m": {"type": "number", "exclusiveMinimum": 0},
+        "depth_m": {"type": "number"},
+        "pinch": {"type": "number"},
+        "accumulate": {"type": "boolean"},
+        "sharp_edge": {"type": "boolean"},
+        "plane": {
+            "oneOf": [
+                {"type": "string"},
+                {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["point", "normal"],
+                    "properties": {
+                        "point": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+                        "normal": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+                    },
+                },
+            ]
+        },
+        "profile": {
+            "oneOf": [
+                {"type": "string"},
+                {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["points"],
+                    "properties": {
+                        "points": {
+                            "type": "array",
+                            "minItems": 2,
+                            "items": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 2,
+                                "items": {"type": "number"},
+                            },
+                        }
+                    },
+                },
+            ]
+        },
+        "falloff": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "curve": {"type": "string"},
+                "hardness": {"type": "number", "minimum": 0, "maximum": 1},
+            },
+        },
+        "path": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 256,
+            "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        },
         "volume_pct": {"type": "number"},
         "diagonal_m": {"type": "number", "minimum": 0},
         "allow_worse": {"type": "boolean"},
@@ -479,6 +538,19 @@ def _inflate(torch, positions, offsets, neighbors, triangles, weights, params: d
     return _displace(torch, positions, normals, amount, weights, strength)
 
 
+def _brush_module():
+    """Device clay, crease, and pinch. Imported only when one of those ops runs."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parent / "brush_torch.py"
+    spec = importlib.util.spec_from_file_location("brush_torch", path)
+    if spec is None or spec.loader is None:
+        fail(f"Brush step is missing ({path}).")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _diff_module():
     """Numpy differentiable step. Imported only when a fit actually runs."""
     import importlib.util
@@ -567,7 +639,7 @@ def run_worker() -> None:
         fail("parameters must be an object")
     op = params.get("op")
     device_name = params.get("device")
-    if op not in ("smooth", "detail_smooth", "inflate", "fit_silhouette"):
+    if op not in ("smooth", "detail_smooth", "inflate", "fit_silhouette", "clay", "crease", "pinch"):
         fail(f"Unsupported op {op!r}")
     if device_name not in DEVICES:
         fail(f"device {device_name!r} is not cuda or mps")
@@ -600,8 +672,13 @@ def run_worker() -> None:
             updated = _smooth(torch, positions, offsets, neighbors, weights, params)
         elif op == "detail_smooth":
             updated = _detail(torch, positions, offsets, neighbors, weights, params)
-        else:
+        elif op == "inflate":
             updated = _inflate(torch, positions, offsets, neighbors, triangles, weights, params)
+        else:
+            try:
+                updated = _brush_module().run(torch, positions, triangles, weights, params)
+            except ValueError as exc:
+                fail(str(exc))
         if updated.device.type != device.type:
             fail(f"{op} did not stay on {device_name}.")
         if device.type == "cuda":

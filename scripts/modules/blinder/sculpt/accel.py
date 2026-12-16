@@ -4,8 +4,8 @@
 
 """Host side of the sculpt accelerator.
 
-``cuda`` and ``mps`` run smooth, detail_smooth, inflate, and fit_silhouette
-through ``providers.ProviderPool``. The pool's single GPU lease is taken
+``cuda`` and ``mps`` run smooth, detail_smooth, inflate, fit_silhouette, clay,
+crease, and pinch through ``providers.ProviderPool``. The pool's single GPU lease is taken
 because the helper registry sets ``hardware`` to ``cuda`` or ``mps``. The
 call submits, waits, and returns. Commit stays on the scene thread and only
 happens when the base positions still match.
@@ -40,7 +40,7 @@ PROVIDER = "sculpt_accel"
 TASK = "sculpt"
 DEVICES = ("auto", "cpu", "cuda", "mps")
 GPU_DEVICES = ("cuda", "mps")
-ACCEL_OPS = ("smooth", "detail_smooth", "inflate", "fit_silhouette")
+ACCEL_OPS = ("smooth", "detail_smooth", "inflate", "fit_silhouette", "clay", "crease", "pinch")
 ARRAYS = ("positions.npy", "offsets.npy", "neighbors.npy", "triangles.npy", "weights.npy")
 # Spec §24. SteamBox only.
 PARITY_SINGLE_PASS = 1e-6
@@ -58,7 +58,7 @@ class Plan:
 
 def parity_limit(op: str, diagonal_m: float) -> float:
     """Maximum |GPU-CPU| in metres. Not evaluated in CI."""
-    if op == "inflate":
+    if op in ("inflate", "clay", "crease", "pinch"):
         return PARITY_SINGLE_PASS * float(diagonal_m)
     if op in ("smooth", "detail_smooth"):
         return PARITY_ITERATIVE * float(diagonal_m)

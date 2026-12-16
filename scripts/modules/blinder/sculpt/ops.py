@@ -371,10 +371,14 @@ def accel_parameters(spec: dict, mesh, path: str):
         return _detail_parameters(spec, mesh, path)
     if name == "inflate":
         return _inflate_parameters(spec, path), None
+    if name in ("clay", "crease", "pinch"):
+        from .strokes import helper_parameters
+
+        return helper_parameters(spec, path), None
     _fail(
         f"Op {name!r} does not run on the sculpt accelerator.",
         f"{path}.op",
-        {"accel_ops": ["smooth", "detail_smooth", "inflate", "fit_silhouette"]},
+        {"accel_ops": ["smooth", "detail_smooth", "inflate", "fit_silhouette", "clay", "crease", "pinch"]},
     )
 
 

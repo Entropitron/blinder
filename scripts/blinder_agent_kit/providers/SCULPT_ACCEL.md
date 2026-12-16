@@ -85,7 +85,7 @@ The opt-in test does not need that install.
 Replace `/ABS/PATH/TO/blinder` with the checkout. Add `parameters` from
 `sculpt_accel.py --print-registry` before pointing a live Blinder server at
 the file. That object is the op schema (`smooth`, `detail_smooth`, `inflate`,
-`fit_silhouette`). The opt-in test writes `request.json` itself and does not
+`fit_silhouette`, `clay`, `crease`, `pinch`). The opt-in test writes `request.json` itself and does not
 read `parameters`. The command, version, tasks, outputs, deterministic,
 timeout, and hardware above are the fields the pool requires.
 
@@ -111,6 +111,7 @@ compares it with the CPU path:
 | `smooth` (laplacian and taubin) | spec §24 iterative: max \|GPU−CPU\| < 1e-5 × bbox diagonal |
 | `detail_smooth` | spec §24 iterative: max \|GPU−CPU\| < 1e-5 × bbox diagonal |
 | `inflate` (`amount_m` and `volume_pct`) | spec §24 single-pass: max \|GPU−CPU\| < 1e-6 × bbox diagonal |
+| `clay`, `crease`, `pinch` | spec §24 single-pass: max \|GPU−CPU\| < 1e-6 × bbox diagonal |
 | `fit_silhouette` | mean hard IoU at least the CPU distance-field IoU minus 0.05, and symmetric vertex-to-mesh Hausdorff at most 0.10 × the starting bbox diagonal |
 
 `fit_silhouette` on cuda/mps is the torch soft silhouette, the soft IoU
