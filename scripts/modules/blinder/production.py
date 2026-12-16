@@ -17,6 +17,7 @@ from .scene_ir_schema import validate_instance
 from .render_modes import RENDER_MODES, mode_catalog_sentence
 from .meshtools import DESCRIPTION as _MESH_STATS_DESCRIPTION
 from .meshtools.compare import DESCRIPTION as _MESH_COMPARE_DESCRIPTION
+from .meshtools.repair import DESCRIPTION as _MESH_REPAIR_DESCRIPTION
 from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
@@ -58,7 +59,7 @@ class Operation:
                 report = _import_direct3d_meshes(report)
             return report
         target = import_module("." + module, __package__)
-        if module == "sculpt" and function == "run":
+        if (module == "sculpt" and function == "run") or (module == "meshtools" and function == "repair"):
             return getattr(target, function)(worker, **arguments)
         return getattr(target, function)(**arguments)
 
@@ -2094,6 +2095,38 @@ TOOLS = {
         },
         ("items",),
         read_only=True,
+    ),
+    "blinder_mesh_repair": Operation(
+        "meshtools.repair",
+        _MESH_REPAIR_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object name. Edited in object space."},
+            "preset": {
+                "type": "string",
+                "description": "ai_generated, scan, or minimal. auto, cad_import, game_ready and print_ready are later.",
+            },
+            "pipeline": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "object"},
+                "description": (
+                    "Ordered steps, overrides preset. op is weld, remove_degenerate, remove_floaters, "
+                    "fix_non_manifold, fill_holes, or fix_normals. decimate, denoise, fix_self_intersections are later."
+                ),
+            },
+            "guards": {
+                "type": "object",
+                "description": "max_displacement_m: a harmonic fill vertex that moves farther than this from its flat seed keeps the seed.",
+            },
+            "dry_run": {**_BOOL, "default": False, "description": "Plan and run on a copy. Write nothing."},
+            "checkpoint": {
+                "description": "true (default when not a dry_run), false, or an undo name of at most 63 UTF-8 bytes.",
+                "anyOf": [{"type": "boolean"}, {"type": "string", "minLength": 1}],
+            },
+            "request_id": {**_STRING, "description": "Echoed. Used in the checkpoint name when checkpoint is not a string."},
+            "seed": {"type": "integer", "default": 0, "description": "Echoed. These ops are deterministic."},
+        },
+        ("object",),
     ),
     "blinder_ref_compare": Operation(
         "refcompare.run",

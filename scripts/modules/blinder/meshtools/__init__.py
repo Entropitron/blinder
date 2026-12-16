@@ -5,6 +5,8 @@
 """Mesh kernels: components, holes, self-intersection, curvature, and compare."""
 
 from .compare import compare
+from .repair import DESCRIPTION as REPAIR_DESCRIPTION
+from .repair import repair
 from .stats import DESCRIPTION, curvature_report, run
 
-__all__ = ["DESCRIPTION", "compare", "curvature_report", "run"]
+__all__ = ["DESCRIPTION", "REPAIR_DESCRIPTION", "compare", "curvature_report", "repair", "run"]

@@ -305,6 +305,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_mesh_compare",
             "blinder_contact_sheet",
             "blinder_ref_compare",
+            "blinder_mesh_repair",
             "blinder_optimize_mesh",
             "blinder_uv",
             "blinder_boolean",
