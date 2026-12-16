@@ -237,7 +237,24 @@ def run(binary: str) -> None:
         assert schema["required"] == ["action", "directory"]
         assert set(schema["properties"]) >= {"action", "directory", "name", "brush", "filepath"}
         sculpt = next(item for item in tools if item["name"] == "blinder_sculpt")
-        for phrase in ("stroke", "clay", "crease", "pinch"):
+        for phrase in (
+            "stroke",
+            "clay",
+            "crease",
+            "pinch",
+            "draw",
+            "offset",
+            "grab",
+            "scale_region",
+            "rotate",
+            "twist",
+            "bend",
+            "flatten",
+            "fill",
+            "scrape",
+            "relax",
+            "blob",
+        ):
             assert phrase in sculpt["description"], phrase
 
         client.python(
