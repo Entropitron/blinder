@@ -395,6 +395,10 @@ def _boolean_union(parts: list[tuple[np.ndarray, list[tuple[int, ...]]]]):
     Each attempt builds fresh objects. A failed solver does not leave those
     objects, their meshes, or a Boolean modifier behind. Shells with a negative
     signed volume are flipped first so the union keeps the outside.
+
+    The exact solver can return the right solid with triangles that still
+    cross. The first solver whose triangulated result has no intersection
+    pairs is the one returned. If none is clean, the fewest pairs wins.
     """
     import blinder
 
@@ -402,6 +406,7 @@ def _boolean_union(parts: list[tuple[np.ndarray, list[tuple[int, ...]]]]):
 
     parts = [(positions, _outward(positions, faces)) for positions, faces in parts]
     errors: list[str] = []
+    best: tuple | None = None
     for solver in ("EXACT", "MANIFOLD", "FLOAT"):
         objects = []
         try:
@@ -437,11 +442,18 @@ def _boolean_union(parts: list[tuple[np.ndarray, list[tuple[int, ...]]]]):
                         target.modifiers.remove(target.modifiers[mod_name])
             positions, faces = _read_object_mesh(target)
             positions, faces = _triangulate(positions, faces)
-            return positions, faces, solver
+            _triangles, _volume, pairs = _measure(positions, faces)
+            if best is None or pairs < best[0]:
+                best = (pairs, positions, faces, solver)
+            if pairs == 0:
+                return positions, faces, solver
         except Exception as exc:
             errors.append(f"{solver}: {exc}")
         finally:
             _purge_objects(objects)
+    if best is not None:
+        _pairs, positions, faces, solver = best
+        return positions, faces, solver
     raise SelfXError(
         "DEPENDENCY_MISSING",
         "No Boolean solver could union the intersecting shells. Tried EXACT, MANIFOLD, FLOAT.",
