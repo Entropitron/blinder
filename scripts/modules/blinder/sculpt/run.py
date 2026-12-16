@@ -7,7 +7,8 @@
 This unit has smooth (laplacian, taubin), detail_smooth (frequency_split),
 inflate (amount_m or volume_pct), and symmetrize. Shape ops draw, offset, grab,
 scale_region, rotate, twist, bend, flatten, fill, scrape, relax, and blob are
-in ``shape.py``. A call-level symmetry
+in ``shape.py``. Procedural detail ops noise_displace, scatter_stamp, wear,
+and pattern are in ``detail.py``. A call-level symmetry
 mirrors each op's region field before the op runs, then mirrors that op's
 displacement the same way. Optional ``layer`` stores the call on a named
 sculpt layer. There is no remove_floaters. ``fit_silhouette`` pushes vertices
@@ -50,7 +51,8 @@ from .symmetry import mirror_motion, refresh_after, resolve_symmetry
 DESCRIPTION = (
     "Apply an ordered list of sculpt ops to one mesh's vertex positions. "
     "Ops: smooth, detail_smooth, inflate, symmetrize, fit_silhouette, match_measurements, match_volume, fit_mesh, clay, crease, pinch, stroke, "
-    "draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, and blob. "
+    "draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, blob, "
+    "noise_displace, scatter_stamp, wear, and pattern. "
     "Optional layer stores this call's net displacement (final positions minus the positions the op started from) "
     "as the float vector attribute .sculpt_layer_<name> and leaves the mesh at the evaluated stack. "
     "The op starts from the current evaluated mesh. "
@@ -135,6 +137,22 @@ DESCRIPTION = (
     "roundness 1 moves each weighted vertex onto the sphere whose centre is the weighted centroid "
     "and whose radius is the maximum distance from that centroid to a weighted vertex. "
     "In between, the two displacements are blended. "
+    "noise_displace takes amplitude_m and wavelength_m in metres, and an integer seed (default 0). "
+    "It moves each vertex by amplitude_m times a value in [-1, 1] along the vertex normal. "
+    "That value is a hash of the seed and the lattice cell of size wavelength_m that contains the vertex. "
+    "The same seed on the same positions writes the same result. "
+    "scatter_stamp takes count (an integer >= 1), radius_m, amount_m, and an integer seed (default 0). "
+    "It adds count smooth bumps of height amount_m inside radius_m of seeded surface vertices, along the normal, "
+    "and does not change connectivity. "
+    "wear takes depth_m in metres. "
+    "A vertex is convex when its one-ring centroid lies inside the tangent plane, past a small epsilon: "
+    "dot(vertex - neighbor mean, outward normal) is positive. "
+    "Only those vertices move, opposite the outward normal, by depth_m. A concave or flat vertex stays. "
+    "pattern takes kind stripes or checker, amplitude_m, wavelength_m, and axis x, y, or z (default x). "
+    "stripes is sin(2 * pi * coord / wavelength_m), in [-1, 1], times amplitude_m, along the normal. "
+    "checker multiplies amplitude_m by the sign of that sine and the sign of the sine on the next axis "
+    "(x then y, y then z, z then x). "
+    "All four scale by the region weight and by strength. "
     "Each op may set region (same region keys as blinder_sculpt_measure), strength 0..1 (default 1), and label. "
     "Weight 0 vertices stay bit-equal to the positions at the start of that op. "
     "symmetry is a call argument, not an op key. Omitted or none leaves the region field unchanged. "
