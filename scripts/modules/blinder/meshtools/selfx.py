@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Self-intersection pairs.
+"""Self-intersection pairs and a local fix.
 
 Exact mode builds ``mathutils.bvhtree.BVHTree`` from the fan triangles and
 overlaps the tree with itself, the same overlap query ``spatial.py`` uses
@@ -14,6 +14,14 @@ Sampled mode keeps a deterministic evenly spaced subset of triangles whose
 pair budget is about ``max_pairs``, then runs that same overlap on the
 subset. ``exact`` is false. ``truncated`` is true when the subset dropped
 triangles or the reported pairs hit ``max_pairs``.
+
+``fix_local`` resolves intersections between face-connected shells. Shells
+that do not appear in an intersection pair are copied through with their
+original object-space coordinates. Intersecting shells are replaced by a
+Boolean union of those shells only (exact, then manifold, then float). That
+is a local stitch along the overlap, not a voxel remesh of the whole mesh.
+Positions going in are object-space. Pair tests and volumes use world space,
+so the reported volume change is in cubic metres.
 """
 
 from __future__ import annotations
@@ -59,6 +67,7 @@ def _overlap(
     max_pairs: int,
     ignore_adjacent: bool,
     subset: np.ndarray | None,
+    collect: list | None = None,
 ) -> tuple[int, int, bool]:
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
@@ -91,11 +100,13 @@ def _overlap(
             break
         kept += 1
         if origin is None:
-            faces.add(int(left))
-            faces.add(int(right))
+            pair = (int(left), int(right))
         else:
-            faces.add(int(origin[left]))
-            faces.add(int(origin[right]))
+            pair = (int(origin[left]), int(origin[right]))
+        faces.add(pair[0])
+        faces.add(pair[1])
+        if collect is not None:
+            collect.append(pair)
     return kept, len(faces), truncated
 
 
@@ -137,3 +148,309 @@ def intersect_report(
         "exact": exact,
         "truncated": truncated,
     }
+
+
+class SelfXError(Exception):
+    def __init__(self, code: str, message: str, details: dict | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.details = details or {}
+
+
+def _to_space(points: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    """Apply a 4x4 matrix. ``matrix @ point`` matches ``(homo @ matrix.T)``."""
+    coords = np.asarray(points, dtype=np.float64).reshape(-1, 3)
+    if len(coords) == 0:
+        return coords.reshape(0, 3)
+    transform = np.asarray(matrix, dtype=np.float64)
+    if transform.shape != (4, 4) or np.allclose(transform, np.eye(4), atol=1e-12, rtol=0.0):
+        return np.array(coords, dtype=np.float64, copy=True)
+    homo = np.concatenate([coords, np.ones((len(coords), 1), dtype=np.float64)], axis=1)
+    return (homo @ transform.T)[:, :3]
+
+
+def _loops_from_faces(faces: list[tuple[int, ...]]):
+    starts: list[int] = []
+    totals: list[int] = []
+    verts: list[int] = []
+    cursor = 0
+    for face in faces:
+        starts.append(cursor)
+        count = len(face)
+        totals.append(count)
+        verts.extend(int(index) for index in face)
+        cursor += count
+    return (
+        np.asarray(starts, dtype=np.int32),
+        np.asarray(totals, dtype=np.int32),
+        np.asarray(verts, dtype=np.int32),
+    )
+
+
+def _triangle_owners(totals: np.ndarray) -> np.ndarray:
+    owners: list[int] = []
+    for face, total in enumerate(totals.tolist()):
+        count = int(total)
+        if count >= 3:
+            owners.extend([face] * (count - 2))
+    if not owners:
+        return np.zeros(0, dtype=np.int32)
+    return np.asarray(owners, dtype=np.int32)
+
+
+def _extract(positions: np.ndarray, faces: list[tuple[int, ...]], chosen: list[int]):
+    remap: dict[int, int] = {}
+    used: list[int] = []
+    out_faces: list[tuple[int, ...]] = []
+    for index in chosen:
+        face = faces[index]
+        rewritten = []
+        for vert in face:
+            key = int(vert)
+            if key not in remap:
+                remap[key] = len(used)
+                used.append(key)
+            rewritten.append(remap[key])
+        if len(rewritten) >= 3:
+            out_faces.append(tuple(rewritten))
+    if not used:
+        return np.zeros((0, 3), dtype=np.float64), []
+    return np.asarray(positions[np.asarray(used, dtype=np.int64)], dtype=np.float64), out_faces
+
+
+def _read_object_mesh(obj):
+    mesh = obj.data
+    mesh.update()
+    count = len(mesh.vertices)
+    positions = np.empty((count, 3), dtype=np.float64)
+    if count:
+        mesh.vertices.foreach_get("co", positions.ravel())
+    faces: list[tuple[int, ...]] = []
+    face_count = len(mesh.polygons)
+    if face_count:
+        starts = np.empty(face_count, dtype=np.int32)
+        totals = np.empty(face_count, dtype=np.int32)
+        mesh.polygons.foreach_get("loop_start", starts)
+        mesh.polygons.foreach_get("loop_total", totals)
+        loops = np.empty(len(mesh.loops), dtype=np.int32)
+        if len(mesh.loops):
+            mesh.loops.foreach_get("vertex_index", loops)
+        for start, total in zip(starts.tolist(), totals.tolist()):
+            faces.append(tuple(int(index) for index in loops[int(start):int(start) + int(total)]))
+    return positions, faces
+
+
+def _purge_objects(objects) -> None:
+    import blinder
+
+    for obj in objects:
+        mesh = obj.data
+        blinder.data.objects.remove(obj, do_unlink=True)
+        if mesh is not None and getattr(mesh, "users", 1) == 0:
+            blinder.data.meshes.remove(mesh)
+
+
+def _outward(positions: np.ndarray, faces: list[tuple[int, ...]]) -> list[tuple[int, ...]]:
+    from ..sculpt.mesh import fan_triangles, signed_volume
+
+    if not faces:
+        return faces
+    starts, totals, loops = _loops_from_faces(faces)
+    triangles = fan_triangles(starts, totals, loops)
+    if signed_volume(positions, triangles) < 0.0:
+        return [tuple(reversed(face)) for face in faces]
+    return faces
+
+
+def _boolean_union(parts: list[tuple[np.ndarray, list[tuple[int, ...]]]]):
+    """Union ``parts`` (world-space positions) and return world-space geometry.
+
+    Each attempt builds fresh objects. A failed solver does not leave those
+    objects, their meshes, or a Boolean modifier behind. Shells with a negative
+    signed volume are flipped first so the union keeps the outside.
+    """
+    import blinder
+
+    from ..api import apply_modifier
+
+    parts = [(positions, _outward(positions, faces)) for positions, faces in parts]
+    errors: list[str] = []
+    for solver in ("EXACT", "MANIFOLD", "FLOAT"):
+        objects = []
+        try:
+            for index, (positions, faces) in enumerate(parts):
+                mesh = blinder.data.meshes.new(f"_blinder_selfx_{solver}_{index}")
+                mesh.from_pydata(
+                    np.asarray(positions, dtype=np.float64).tolist(),
+                    [],
+                    [tuple(int(vert) for vert in face) for face in faces],
+                )
+                mesh.validate(verbose=False)
+                mesh.update()
+                obj = blinder.data.objects.new(mesh.name, mesh)
+                blinder.context.scene.collection.objects.link(obj)
+                objects.append(obj)
+            target = objects[0]
+            for cutter in objects[1:]:
+                mod = target.modifiers.new(name="BlinderRepairSelfX", type="BOOLEAN")
+                mod_name = mod.name
+                try:
+                    mod.operation = "UNION"
+                    mod.solver = solver
+                    mod.operand_type = "OBJECT"
+                    mod.object = cutter
+                    mod.use_self = False
+                    if solver == "EXACT" and hasattr(mod, "use_hole_tolerant"):
+                        mod.use_hole_tolerant = False
+                    apply_modifier(target, mod_name)
+                finally:
+                    # modifier_apply drops the modifier. Touching the RNA
+                    # pointer after that raises. The saved name is safe.
+                    if mod_name in target.modifiers:
+                        target.modifiers.remove(target.modifiers[mod_name])
+            positions, faces = _read_object_mesh(target)
+            return positions, faces, solver
+        except Exception as exc:
+            errors.append(f"{solver}: {exc}")
+        finally:
+            _purge_objects(objects)
+    raise SelfXError(
+        "DEPENDENCY_MISSING",
+        "No Boolean solver could union the intersecting shells. Tried EXACT, MANIFOLD, FLOAT.",
+        {"errors": errors},
+    )
+
+
+def _measure(positions: np.ndarray, faces: list[tuple[int, ...]]):
+    from ..sculpt.mesh import fan_triangles, signed_volume
+
+    if len(positions) == 0 or not faces:
+        empty = np.zeros((0, 3), dtype=np.int32)
+        return empty, 0.0, 0
+    starts, totals, loops = _loops_from_faces(faces)
+    triangles = fan_triangles(starts, totals, loops)
+    volume = float(signed_volume(positions, triangles))
+    found: list[tuple[int, int]] = []
+    _overlap(
+        positions,
+        triangles,
+        max_pairs=1000000,
+        ignore_adjacent=True,
+        subset=None,
+        collect=found,
+    )
+    return triangles, volume, len(found)
+
+
+def fix_local(positions: np.ndarray, faces: list[tuple[int, ...]], matrix_world: np.ndarray) -> dict:
+    """Resolve intersecting shells. Untouched shells keep their coordinates.
+
+    ``positions`` are object-space. The returned positions are object-space too.
+    ``volume_*`` and the pair counts are measured in world space.
+    """
+    from ..sculpt.mesh import fan_triangles
+
+    from .components import face_component_ids
+
+    local = np.asarray(positions, dtype=np.float64).reshape(-1, 3)
+    matrix = np.asarray(matrix_world, dtype=np.float64)
+    if matrix.shape != (4, 4):
+        raise SelfXError("INVALID_PARAM", "The object matrix is not 4x4.", {})
+    try:
+        inverse = np.linalg.inv(matrix)
+    except np.linalg.LinAlgError as exc:
+        raise SelfXError("INVALID_MESH", "The object matrix cannot be inverted.", {}) from exc
+    world = _to_space(local, matrix)
+    starts, totals, loops = _loops_from_faces(faces)
+    triangles = fan_triangles(starts, totals, loops) if faces else np.zeros((0, 3), dtype=np.int32)
+    owners = _triangle_owners(totals)
+    found: list[tuple[int, int]] = []
+    _overlap(
+        world,
+        triangles,
+        max_pairs=1000000,
+        ignore_adjacent=True,
+        subset=None,
+        collect=found,
+    )
+    _triangles, volume_before, pairs_before = _measure(world, faces)
+    report = {
+        "method": "local_retriangulate",
+        "solver": None,
+        "pairs_before": int(pairs_before),
+        "pairs_after": int(pairs_before),
+        "intersections_fixed": 0,
+        "volume_before_m3": float(volume_before),
+        "volume_after_m3": float(volume_before),
+        "volume_delta_m3": 0.0,
+        "volume_delta_pct": 0.0,
+        "components_rebuilt": 0,
+        "components_kept": 0,
+        "truncated": False,
+    }
+    if not found:
+        return local, list(faces), report
+
+    components = face_component_ids(len(local), starts, totals, loops)
+    involved: set[int] = set()
+    for left, right in found:
+        if left < len(owners):
+            involved.add(int(components[int(owners[left])]))
+        if right < len(owners):
+            involved.add(int(components[int(owners[right])]))
+    involved.discard(-1)
+    kept_indices = [index for index in range(len(faces)) if int(components[index]) not in involved]
+    kept_ids = {int(components[index]) for index in kept_indices}
+    parts = []
+    for cid in sorted(involved):
+        chosen = [index for index in range(len(faces)) if int(components[index]) == cid]
+        parts.append(_extract(world, faces, chosen))
+    if len(parts) < 2:
+        report["components_kept"] = len(kept_ids) + len(involved)
+        report["warning"] = {
+            "code": "SELF_INTERSECTION_REMAINS",
+            "message": "The intersecting triangles are one shell. A local union needs two shells; the mesh was left unchanged.",
+        }
+        return local, list(faces), report
+
+    union_world, union_faces, solver = _boolean_union(parts)
+    union_local = _to_space(union_world, inverse)
+    kept_positions, kept_faces = _extract(local, faces, kept_indices)
+    if len(kept_positions) and len(union_local):
+        combined = np.vstack([kept_positions, union_local])
+    elif len(union_local):
+        combined = union_local
+    else:
+        combined = kept_positions
+    offset = len(kept_positions)
+    combined_faces = list(kept_faces)
+    combined_faces.extend(tuple(int(vert) + offset for vert in face) for face in union_faces)
+    _after_tris, volume_after, pairs_after = _measure(_to_space(combined, matrix), combined_faces)
+    delta = float(volume_after - volume_before)
+    if volume_before != 0.0:
+        delta_pct = 100.0 * delta / float(volume_before)
+    else:
+        delta_pct = 0.0
+    report.update(
+        {
+            "solver": solver,
+            "pairs_after": int(pairs_after),
+            "intersections_fixed": int(pairs_before - pairs_after),
+            "volume_after_m3": float(volume_after),
+            "volume_delta_m3": delta,
+            "volume_delta_pct": float(delta_pct),
+            "components_rebuilt": len(involved),
+            "components_kept": len(kept_ids),
+        }
+    )
+    if pairs_after > 0:
+        report["warning"] = {
+            "code": "SELF_INTERSECTION_REMAINS",
+            "message": (
+                f"Local union left {pairs_after} intersection pairs. "
+                "voxel_resolve is later and was not used."
+            ),
+            "details": {"pairs_after": int(pairs_after)},
+        }
+    return combined, combined_faces, report

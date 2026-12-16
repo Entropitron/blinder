@@ -330,14 +330,17 @@ def test_mesh_repair(blinder_bin: str) -> None:
         assert dup_after["counts"]["vertices"] == fixture["dup_verts"] - 1
         assert dup_after["topology"]["boundary_edges"] == 0
 
-        # Preset: steps from the later list are skipped with a warning.
+        # Preset: denoise and decimate run. remove_internal is still later.
         preset = client.tool("blinder_mesh_repair", {"object": "FloaterPreset", "preset": "ai_generated", "dry_run": True})
         assert preset["ok"] is True, preset
         assert preset["pipeline"]["source"] == "preset"
         assert [step["op"] for step in preset["pipeline"]["resolved"]] == [
             "weld", "remove_degenerate", "remove_floaters", "fix_non_manifold", "fill_holes", "fix_normals",
+            "denoise", "decimate",
         ]
-        assert any(w["code"] == "STEP_LATER" for w in preset["warnings"])
+        later = [warning for warning in preset["warnings"] if warning["code"] == "STEP_LATER"]
+        assert later and "remove_internal" in later[0]["message"]
+        assert "denoise" not in later[0]["message"]
 
         # Errors.
         missing = client.tool("blinder_mesh_repair", {"object": "NoSuchMesh", "preset": "minimal"})
@@ -350,12 +353,14 @@ def test_mesh_repair(blinder_bin: str) -> None:
             "object": "Whole", "preset": "minimal", "not_a_field": 1,
         })
         assert is_error is True
-        for later in ("decimate", "fix_self_intersections", "denoise"):
-            result = client.tool("blinder_mesh_repair", {"object": "Whole", "pipeline": [{"op": later}]})
-            assert result["ok"] is False, result
-            assert result["committed"] is False
-            assert result["error"]["code"] == "INVALID_PARAM"
-            assert "later" in result["error"]["message"], result
+        internal = client.tool("blinder_mesh_repair", {"object": "Whole", "pipeline": [{"op": "remove_internal"}]})
+        assert internal["ok"] is False, internal
+        assert internal["committed"] is False
+        assert internal["error"]["code"] == "INVALID_PARAM"
+        assert "later" in internal["error"]["message"], internal
+        unknown = client.tool("blinder_mesh_repair", {"object": "Whole", "pipeline": [{"op": "not_an_op"}]})
+        assert unknown["ok"] is False and unknown["error"]["code"] == "INVALID_PARAM", unknown
+        assert "decimate" in unknown["error"]["message"], unknown
         game = client.tool("blinder_mesh_repair", {"object": "Whole", "preset": "game_ready"})
         assert game["ok"] is False and game["error"]["code"] == "INVALID_PARAM"
         assert "later" in game["error"]["message"]

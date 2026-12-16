@@ -214,6 +214,8 @@ def _apply_decimate_modifier(
     mode: str,
     ratio: float,
     triangulate: bool,
+    vertex_group: str | None = None,
+    vertex_group_factor: float | None = None,
 ) -> None:
     decimate_mode = str(mode).upper()
     if decimate_mode not in _DECIMATE_MODES:
@@ -222,6 +224,11 @@ def _apply_decimate_modifier(
     if decimate_mode == "COLLAPSE":
         props["ratio"] = float(ratio)
         props["use_collapse_triangulate"] = bool(triangulate)
+        # Weight 0 (or a missing group entry) is never collapsed. Weight 1 collapses
+        # at the normal quadric cost. The caller removes the group after this returns.
+        if vertex_group:
+            props["vertex_group"] = str(vertex_group)
+            props["vertex_group_factor"] = 1.0 if vertex_group_factor is None else float(vertex_group_factor)
     elif decimate_mode == "UNSUBDIVIDE":
         props["iterations"] = 2
     else:

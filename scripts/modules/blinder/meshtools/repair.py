@@ -25,7 +25,17 @@ Guards: non-finite input is refused; a fill vertex that the solve moves more tha
 ``guards.max_displacement_m`` from its ring seed, or a solve that does not converge or is not
 finite, keeps the flat seed for that hole (``flat_fallback``); and if the final mesh has more
 non-manifold edges than the input, or any non-finite coordinate, nothing is written
-(``aborted``). T8 owns decimate, fix_self_intersections, and denoise.
+(``aborted``).
+
+``decimate`` calls ``optimize._apply_decimate_modifier`` on a temporary object. A vertex-group
+weight limits collapse (weight 0 is kept). Hausdorff and silhouette guards bisect the ratio
+when the first target misses the budget. The temporary group and the modifier are removed
+before the call returns. A miss after the retries is ``GUARD_ABORT`` and the caller's mesh is
+not written.
+
+``fix_self_intersections`` is the local union in ``selfx.fix_local``. Shells that are not in
+an intersection pair keep their coordinates. ``denoise`` calls sculpt ``detail_smooth``
+(``frequency_split``); it does not implement another smoother.
 """
 
 from __future__ import annotations
@@ -41,16 +51,35 @@ from .holes import _boundary_edges, _walk_loops, hole_report
 
 DESCRIPTION = (
     "Repair a mesh in place: weld (merge by distance), remove_degenerate, remove_floaters, "
-    "fix_non_manifold, fill_holes, fix_normals, with presets ai_generated and scan. "
+    "fix_non_manifold, fill_holes, fix_normals, fix_self_intersections, denoise, and decimate, "
+    "with presets ai_generated, scan, and minimal. "
     "Floaters are small separated shells (blinder_mesh_stats parts rule); the main shell is never removed. "
     "fill_holes method flat or harmonic (matrix-free conjugate gradient, harmonic_order 1 or 2, default 2). "
     "max_edges / max_perimeter / max_perimeter_rel choose which holes fill; keep_open lists hole indices "
     "(ids from blinder_mesh_stats holes), {hole: i}, or {near: [x,y,z], radius_m} that stay open. "
     "weld merge_dist defaults to 1e-6 of the bounding-box diagonal. "
-    "Presets: ai_generated = weld, remove_degenerate, remove_floaters, fix_non_manifold, fill_holes(max_edges 16, harmonic), "
-    "fix_normals. scan = weld, remove_floaters, fix_non_manifold, fill_holes(harmonic), fix_normals. minimal = weld, "
-    "remove_degenerate, fix_normals. Denoise, decimate, fix_self_intersections, remove_internal and the other "
-    "ops and presets are later (INVALID_PARAM; preset steps that are later are skipped with a warning). "
+    "decimate calls optimize._apply_decimate_modifier (collapse) with one temporary vertex group. "
+    "Weight 0 is not collapsed; weight 1 collapses at the normal quadric cost. "
+    "error_budget is a Hausdorff limit in metres. The silhouette guard defaults to canonical-view IoU 0.995. "
+    "If the first ratio misses either guard, the ratio is bisected upward (4 retries unless quality says otherwise) "
+    "and applied again from the pre-decimate mesh. The guard group and the decimate modifier are removed "
+    "before the call returns, including when a retry fails. A result that cannot meet the budget is GUARD_ABORT "
+    "and the mesh is not written. "
+    "fix_self_intersections method local_retriangulate unions only the shells that intersect and reports "
+    "volume_delta_m3 in cubic metres. Shells with no intersection pair keep their coordinates. "
+    "voxel_resolve and remove_and_fill are later. "
+    "denoise calls sculpt detail_smooth (method frequency_split, the existing low-pass). scale is metres. "
+    "bilateral and taubin are not a second smoother. "
+    "Presets: ai_generated = weld, remove_degenerate, remove_floaters, fix_non_manifold, "
+    "fill_holes(max_edges 16, harmonic), fix_normals, denoise(frequency_split), decimate(ratio 0.95, error_budget 0.5 m). "
+    "scan = weld, remove_floaters, fix_non_manifold, fill_holes(harmonic), fix_normals, "
+    "fix_self_intersections(local_retriangulate), denoise(frequency_split, strength 0.35), "
+    "decimate(ratio 0.95, error_budget 0.5 m). "
+    "minimal = weld, remove_degenerate, fix_normals. "
+    "remove_internal stays later on ai_generated (STEP_LATER). "
+    "voxel_remesh, quad_remesh, close_shell, recenter, triangulate, and quadify are later. "
+    "Presets auto, cad_import, game_ready, and print_ready are later (INVALID_PARAM). "
+    "Lengths are metres. Unknown keys are INVALID_PARAM and list the valid keys. "
     "dry_run runs the plan on a copy and writes nothing: committed false, no undo step. "
     "checkpoint defaults to true when not a dry_run (undo name at most 63 UTF-8 bytes, repair:<request_id> or repair). "
     "guards.max_displacement_m: a harmonic fill vertex moved farther than this from its flat seed keeps the seed. "
@@ -61,12 +90,19 @@ DESCRIPTION = (
 
 _TOP_KEYS = ("object", "preset", "pipeline", "guards", "dry_run", "checkpoint", "request_id", "seed")
 
-_IMPLEMENTED = ("weld", "remove_degenerate", "remove_floaters", "fix_non_manifold", "fill_holes", "fix_normals")
-_LATER_OPS = (
-    "remove_internal",
+_IMPLEMENTED = (
+    "weld",
+    "remove_degenerate",
+    "remove_floaters",
+    "fix_non_manifold",
+    "fill_holes",
+    "fix_normals",
     "fix_self_intersections",
     "denoise",
     "decimate",
+)
+_LATER_OPS = (
+    "remove_internal",
     "voxel_remesh",
     "quad_remesh",
     "close_shell",
@@ -82,6 +118,8 @@ _PRESETS = {
         {"op": "fix_non_manifold", "strategy": "auto"},
         {"op": "fill_holes", "max_edges": 16, "method": "harmonic"},
         {"op": "fix_normals", "method": "orient_outward"},
+        {"op": "denoise", "method": "frequency_split", "strength": 0.5},
+        {"op": "decimate", "ratio": 0.95, "error_budget": 0.5},
     ),
     "scan": (
         {"op": "weld"},
@@ -89,6 +127,9 @@ _PRESETS = {
         {"op": "fix_non_manifold", "strategy": "auto"},
         {"op": "fill_holes", "method": "harmonic"},
         {"op": "fix_normals", "method": "orient_outward"},
+        {"op": "fix_self_intersections", "method": "local_retriangulate"},
+        {"op": "denoise", "method": "frequency_split", "strength": 0.35},
+        {"op": "decimate", "ratio": 0.95, "error_budget": 0.5},
     ),
     "minimal": (
         {"op": "weld"},
@@ -97,10 +138,20 @@ _PRESETS = {
     ),
 }
 _PRESET_LATER = {
-    "ai_generated": ["remove_internal", "denoise", "decimate"],
-    "scan": ["fix_self_intersections", "denoise", "decimate"],
+    "ai_generated": ["remove_internal"],
+    "scan": [],
     "minimal": [],
 }
+_GUARD_GROUP = "_blinder_repair_guard"
+_DECIMATE_RETRIES = {"fast": 2, "balanced": 4, "best": 8}
+_WEIGHT_KEYS = ("silhouette", "features", "curvature", "uv_seams", "boundary", "mask")
+_GUARD_KEYS = (
+    "max_displacement_m",
+    "max_hausdorff_m",
+    "max_hausdorff_rel",
+    "max_volume_change_pct",
+    "require_silhouette_iou",
+)
 _LATER_PRESETS = ("auto", "cad_import", "game_ready", "print_ready")
 
 
@@ -749,6 +800,787 @@ def _step_normals(bm, spec, path, ctx):
     return {"normals_flipped": flipped}, {"method": method}
 
 
+def _to_world(local: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    coords = np.asarray(local, dtype=np.float64).reshape(-1, 3)
+    if len(coords) == 0:
+        return coords.reshape(0, 3)
+    transform = np.asarray(matrix, dtype=np.float64)
+    if transform.shape != (4, 4) or np.allclose(transform, np.eye(4), atol=1e-12, rtol=0.0):
+        return np.array(coords, dtype=np.float64, copy=True)
+    homo = np.concatenate([coords, np.ones((len(coords), 1), dtype=np.float64)], axis=1)
+    return (homo @ transform.T)[:, :3]
+
+
+def _fan_surface(local: np.ndarray, starts, totals, loops, matrix: np.ndarray):
+    from ..sculpt.mesh import fan_triangles
+
+    world = _to_world(local, matrix)
+    triangles = fan_triangles(starts, totals, loops) if len(totals) else np.zeros((0, 3), dtype=np.int32)
+    return world, triangles
+
+
+def _surface_from_mesh(mesh, matrix: np.ndarray):
+    mesh.update()
+    count = len(mesh.vertices)
+    local = np.empty((count, 3), dtype=np.float64)
+    if count:
+        mesh.vertices.foreach_get("co", local.ravel())
+    face_count = len(mesh.polygons)
+    if face_count == 0:
+        empty = np.zeros(0, dtype=np.int32)
+        return _fan_surface(local, empty, empty, empty, matrix)
+    starts = np.empty(face_count, dtype=np.int32)
+    totals = np.empty(face_count, dtype=np.int32)
+    mesh.polygons.foreach_get("loop_start", starts)
+    mesh.polygons.foreach_get("loop_total", totals)
+    loops = np.empty(len(mesh.loops), dtype=np.int32)
+    if len(mesh.loops):
+        mesh.loops.foreach_get("vertex_index", loops)
+    return _fan_surface(local, starts, totals, loops, matrix)
+
+
+def _max_vertex_distance(points: np.ndarray, target_positions: np.ndarray, target_tris: np.ndarray) -> float:
+    if len(points) == 0:
+        return 0.0
+    if len(target_positions) == 0 or len(target_tris) == 0:
+        return 1e9
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    vertices = [Vector((float(point[0]), float(point[1]), float(point[2]))) for point in target_positions]
+    polygons = [(int(tri[0]), int(tri[1]), int(tri[2])) for tri in target_tris]
+    tree = BVHTree.FromPolygons(vertices, polygons, all_triangles=True)
+    worst = 0.0
+    for point in points:
+        found = tree.find_nearest((float(point[0]), float(point[1]), float(point[2])))
+        if found is None or found[0] is None:
+            return 1e9
+        worst = max(worst, float(found[3]))
+    return worst
+
+
+def _hausdorff_m(pos_a, tris_a, pos_b, tris_b) -> float:
+    forward = _max_vertex_distance(pos_a, pos_b, tris_b)
+    backward = _max_vertex_distance(pos_b, pos_a, tris_a)
+    return float(max(forward, backward))
+
+
+def _raster_mask(points, triangles, axis: int, origin: np.ndarray, span: np.ndarray, resolution: int) -> np.ndarray:
+    mask = np.zeros((resolution, resolution), dtype=bool)
+    if len(points) == 0 or len(triangles) == 0:
+        return mask
+    axes = [index for index in range(3) if index != axis]
+    uv = (points[:, axes] - origin[axes]) / span[axes]
+    pixels = uv * (resolution - 1)
+    for tri in triangles:
+        pts = pixels[tri]
+        if not np.all(np.isfinite(pts)):
+            continue
+        min_p = np.clip(np.floor(np.min(pts, axis=0)).astype(int), 0, resolution - 1)
+        max_p = np.clip(np.ceil(np.max(pts, axis=0)).astype(int), 0, resolution - 1)
+        if max_p[0] < min_p[0] or max_p[1] < min_p[1]:
+            continue
+        area = (pts[1, 0] - pts[0, 0]) * (pts[2, 1] - pts[0, 1]) - (pts[2, 0] - pts[0, 0]) * (pts[1, 1] - pts[0, 1])
+        if abs(float(area)) < 1e-12:
+            continue
+        xs = np.arange(int(min_p[0]), int(max_p[0]) + 1)
+        ys = np.arange(int(min_p[1]), int(max_p[1]) + 1)
+        grid_x, grid_y = np.meshgrid(xs, ys, indexing="xy")
+        v0 = pts[1] - pts[0]
+        v1 = pts[2] - pts[0]
+        v2 = np.stack([grid_x - pts[0, 0], grid_y - pts[0, 1]], axis=-1)
+        dot00 = float(v0 @ v0)
+        dot01 = float(v0 @ v1)
+        dot11 = float(v1 @ v1)
+        denom = dot00 * dot11 - dot01 * dot01
+        if abs(denom) < 1e-16:
+            continue
+        inv = 1.0 / denom
+        dot02 = v2 @ v0
+        dot12 = v2 @ v1
+        bary_u = (dot11 * dot02 - dot01 * dot12) * inv
+        bary_v = (dot00 * dot12 - dot01 * dot02) * inv
+        inside = (bary_u >= -1e-6) & (bary_v >= -1e-6) & (bary_u + bary_v <= 1.0 + 1e-6)
+        if np.any(inside):
+            mask[grid_y[inside], grid_x[inside]] = True
+    return mask
+
+
+def _silhouette_iou(pos_a, tris_a, pos_b, tris_b, resolution: int = 64) -> float:
+    """Minimum IoU over the three axis-aligned orthographic views.
+
+    Front and back of an opaque mesh share a mask, so the three axes are the
+    six canonical views.
+    """
+    if len(pos_a) == 0 and len(pos_b) == 0:
+        return 1.0
+    parts = [item for item in (pos_a, pos_b) if len(item)]
+    if not parts:
+        return 1.0
+    both = np.vstack(parts)
+    low = both.min(axis=0)
+    high = both.max(axis=0)
+    span = np.maximum(high - low, 1e-9)
+    pad = span * 0.01
+    origin = low - pad
+    span = span + 2.0 * pad
+    scores = []
+    for axis in range(3):
+        mask_a = _raster_mask(pos_a, tris_a, axis, origin, span, resolution)
+        mask_b = _raster_mask(pos_b, tris_b, axis, origin, span, resolution)
+        intersection = int(np.count_nonzero(mask_a & mask_b))
+        union = int(np.count_nonzero(mask_a | mask_b))
+        scores.append(1.0 if union == 0 else intersection / union)
+    return float(min(scores))
+
+
+def _unit_interval(value, path: str) -> float:
+    number = _positive(value, path, allow_zero=True)
+    if number > 1.0:
+        raise RepairError("INVALID_PARAM", f"{path} must be from 0 to 1.", path, {})
+    return number
+
+
+def _parse_silhouette_guard(value, path: str) -> float:
+    if not isinstance(value, dict):
+        raise RepairError(
+            "INVALID_PARAM",
+            "require_silhouette_iou must be an object with min. cameras, when set, is canonical6.",
+            path,
+            {"valid_keys": ["min", "cameras"]},
+        )
+    bad = sorted(set(value) - {"min", "cameras"})
+    if bad:
+        raise RepairError(
+            "INVALID_PARAM",
+            f"Unknown key {bad[0]!r}. Valid keys: ['min', 'cameras'].",
+            f"{path}.{bad[0]}",
+            {"valid_keys": ["min", "cameras"]},
+        )
+    if "cameras" in value and value["cameras"] != "canonical6":
+        raise RepairError(
+            "INVALID_PARAM",
+            "require_silhouette_iou.cameras must be canonical6.",
+            f"{path}.cameras",
+            {"valid": ["canonical6"]},
+        )
+    if "min" not in value:
+        raise RepairError(
+            "INVALID_PARAM",
+            "require_silhouette_iou requires min.",
+            path,
+            {"valid_keys": ["min", "cameras"]},
+        )
+    return _unit_interval(value["min"], f"{path}.min")
+
+
+def _weight_number(value, path: str) -> float:
+    return _positive(value, path, allow_zero=True)
+
+
+def _edge_angle_deg(edge) -> float:
+    faces = edge.link_faces
+    if len(faces) != 2:
+        return 180.0
+    dot = max(-1.0, min(1.0, float(faces[0].normal.dot(faces[1].normal))))
+    return math.degrees(math.acos(dot))
+
+
+def _mark(preserve: np.ndarray, verts, amount: float) -> None:
+    for vert in verts:
+        if vert.is_valid:
+            preserve[vert.index] = max(float(preserve[vert.index]), amount)
+
+
+def _collapse_weights(bm, spec: dict, path: str, obj) -> np.ndarray:
+    """Map preservation weights to decimate weights. 0 is never collapsed."""
+    count = len(bm.verts)
+    preserve = np.zeros(count, dtype=np.float64)
+    weights = spec.get("weights")
+    if weights is None:
+        return np.ones(count, dtype=np.float64)
+    if not isinstance(weights, dict):
+        raise RepairError("INVALID_PARAM", "weights must be an object.", f"{path}.weights", {"valid_keys": list(_WEIGHT_KEYS)})
+    bad = sorted(set(weights) - set(_WEIGHT_KEYS))
+    if bad:
+        raise RepairError(
+            "INVALID_PARAM",
+            f"Unknown weights key {bad[0]!r}. Valid keys: {list(_WEIGHT_KEYS)}.",
+            f"{path}.weights.{bad[0]}",
+            {"valid_keys": list(_WEIGHT_KEYS)},
+        )
+    bm.normal_update()
+    if "boundary" in weights:
+        amount = _weight_number(weights["boundary"], f"{path}.weights.boundary")
+        for edge in bm.edges:
+            if len(edge.link_faces) == 1:
+                _mark(preserve, edge.verts, amount)
+    if "features" in weights:
+        amount = _weight_number(weights["features"], f"{path}.weights.features")
+        for edge in bm.edges:
+            if _edge_angle_deg(edge) >= 30.0:
+                _mark(preserve, edge.verts, amount)
+    if "uv_seams" in weights:
+        amount = _weight_number(weights["uv_seams"], f"{path}.weights.uv_seams")
+        uv_layer = bm.loops.layers.uv.active if bm.loops.layers.uv else None
+        for edge in bm.edges:
+            seam = bool(edge.seam)
+            if not seam and uv_layer is not None:
+                seen: dict[int, tuple] = {}
+                for loop in edge.link_loops:
+                    uv = (round(float(loop[uv_layer].uv[0]), 5), round(float(loop[uv_layer].uv[1]), 5))
+                    previous = seen.get(loop.vert.index)
+                    if previous is not None and previous != uv:
+                        seam = True
+                        break
+                    seen[loop.vert.index] = uv
+            if seam:
+                _mark(preserve, edge.verts, amount)
+    if "silhouette" in weights:
+        amount = _weight_number(weights["silhouette"], f"{path}.weights.silhouette")
+        for vert in bm.verts:
+            neighbours = [edge.other_vert(vert).co for edge in vert.link_edges]
+            if not neighbours:
+                continue
+            for axis in range(3):
+                coords = [float(point[axis]) for point in neighbours]
+                value = float(vert.co[axis])
+                if value >= max(coords) - 1e-9 or value <= min(coords) + 1e-9:
+                    preserve[vert.index] = max(float(preserve[vert.index]), amount)
+                    break
+    if "curvature" in weights:
+        amount = _weight_number(weights["curvature"], f"{path}.weights.curvature")
+        lengths = [edge.calc_length() for edge in bm.edges]
+        mean_edge = float(sum(lengths) / len(lengths)) if lengths else 1.0
+        mean_edge = max(mean_edge, 1e-12)
+        for vert in bm.verts:
+            neighbours = [edge.other_vert(vert).co for edge in vert.link_edges]
+            if len(neighbours) < 2:
+                continue
+            stacked = np.array([(float(point.x), float(point.y), float(point.z)) for point in neighbours])
+            center_np = stacked.mean(axis=0)
+            here = np.array((float(vert.co.x), float(vert.co.y), float(vert.co.z)))
+            dist = float(np.linalg.norm(here - center_np))
+            preserve[vert.index] = max(float(preserve[vert.index]), amount * min(1.0, dist / mean_edge))
+    if "mask" in weights:
+        name = weights["mask"]
+        if not isinstance(name, str) or not name:
+            raise RepairError("INVALID_PARAM", "weights.mask must be a vertex group name.", f"{path}.weights.mask", {})
+        group = obj.vertex_groups.get(name) if obj is not None else None
+        if group is None:
+            names = [item.name for item in obj.vertex_groups] if obj is not None else []
+            raise RepairError(
+                "INVALID_PARAM",
+                f"mask vertex group {name!r} was not found. Groups: {names}.",
+                f"{path}.weights.mask",
+                {"vertex_groups": names},
+            )
+        if len(obj.data.vertices) != count:
+            raise RepairError(
+                "INVALID_PARAM",
+                "weights.mask does not match the current vertex count.",
+                f"{path}.weights.mask",
+                {"vertices": count, "group_vertices": len(obj.data.vertices)},
+            )
+        for index in range(count):
+            try:
+                preserve[index] = max(float(preserve[index]), float(group.weight(index)))
+            except RuntimeError:
+                pass
+    preserve = np.clip(preserve, 0.0, 1.0)
+    return 1.0 - preserve
+
+
+def _planar_merge(bm, angle_deg: float) -> int:
+    import bmesh
+
+    limit = math.radians(float(angle_deg))
+    chosen = []
+    bm.normal_update()
+    for edge in bm.edges:
+        faces = edge.link_faces
+        if len(faces) != 2:
+            continue
+        dot = max(-1.0, min(1.0, float(faces[0].normal.dot(faces[1].normal))))
+        if math.acos(dot) <= limit:
+            chosen.append(edge)
+    if not chosen:
+        return 0
+    bmesh.ops.dissolve_edges(bm, edges=chosen, use_verts=False)
+    return len(chosen)
+
+
+def _assign_guard_group(obj, weights: np.ndarray) -> str:
+    existing = obj.vertex_groups.get(_GUARD_GROUP)
+    if existing is not None:
+        obj.vertex_groups.remove(existing)
+    group = obj.vertex_groups.new(name=_GUARD_GROUP)
+    ones = [index for index, weight in enumerate(weights.tolist()) if weight >= 0.999]
+    partial = [(index, weight) for index, weight in enumerate(weights.tolist()) if 1e-8 < weight < 0.999]
+    if ones:
+        group.add(ones, 1.0, "REPLACE")
+    for index, weight in partial:
+        group.add([index], float(weight), "REPLACE")
+    return _GUARD_GROUP
+
+
+def _drop_guard_group(obj) -> None:
+    if obj is None:
+        return
+    group = obj.vertex_groups.get(_GUARD_GROUP)
+    if group is not None:
+        obj.vertex_groups.remove(group)
+
+
+def _drop_decimate_modifier(obj) -> None:
+    if obj is None:
+        return
+    for name in [mod.name for mod in obj.modifiers if mod.name == "BlinderDecimate"]:
+        obj.modifiers.remove(obj.modifiers[name])
+
+
+def _restore_mesh(obj, snapshot):
+    import blinder
+
+    stale = obj.data
+    obj.data = snapshot.copy()
+    if stale is not None and stale is not snapshot and getattr(stale, "users", 1) == 0:
+        blinder.data.meshes.remove(stale)
+
+
+def _decimate_limits(spec: dict, ctx: dict, diagonal: float, path: str) -> tuple[float, float]:
+    guards = ctx["guards"]
+    limit = None
+    if spec.get("error_budget") is not None:
+        limit = _positive(spec.get("error_budget"), f"{path}.error_budget", allow_zero=False)
+    if guards["max_hausdorff_m"] is not None:
+        other = guards["max_hausdorff_m"]
+        limit = other if limit is None else min(limit, other)
+    if guards["max_hausdorff_rel"] is not None:
+        other = float(guards["max_hausdorff_rel"]) * float(diagonal)
+        limit = other if limit is None else min(limit, other)
+    if limit is None:
+        limit = 0.005 * float(diagonal) if diagonal > 0.0 else 1e-6
+    if limit <= 0.0:
+        limit = 1e-6
+    if guards["silhouette_min"] is None:
+        silhouette = 0.995
+    else:
+        silhouette = float(guards["silhouette_min"])
+    return float(limit), silhouette
+
+
+def _step_decimate(bm, spec, path, ctx):
+    from ..optimize import _apply_decimate_modifier
+
+    _step_keys(spec, ("target_tris", "ratio", "error_budget", "weights", "planar_merge_deg", "quality"), path)
+    has_target = "target_tris" in spec and spec.get("target_tris") is not None
+    has_ratio = "ratio" in spec and spec.get("ratio") is not None
+    if has_target == has_ratio:
+        raise RepairError(
+            "INVALID_PARAM",
+            "decimate requires exactly one of target_tris or ratio.",
+            path,
+            {"valid_keys": ["target_tris", "ratio"]},
+        )
+    quality = spec.get("quality", "balanced")
+    if quality not in _DECIMATE_RETRIES:
+        raise RepairError(
+            "INVALID_PARAM",
+            f"quality must be one of {list(_DECIMATE_RETRIES)}.",
+            f"{path}.quality",
+            {"valid": list(_DECIMATE_RETRIES)},
+        )
+    retries = _DECIMATE_RETRIES[quality]
+    if "planar_merge_deg" in spec and spec.get("planar_merge_deg") is not None:
+        angle = _positive(spec.get("planar_merge_deg"), f"{path}.planar_merge_deg", allow_zero=True)
+        if angle > 180.0:
+            raise RepairError("INVALID_PARAM", "planar_merge_deg must be from 0 to 180.", f"{path}.planar_merge_deg", {})
+        _planar_merge(bm, angle)
+    positions, starts, totals, loops = _arrays(bm)
+    triangle_count = int(sum(max(int(total) - 2, 0) for total in totals.tolist())) if len(totals) else 0
+    if triangle_count < 1:
+        raise RepairError("INVALID_MESH", "decimate needs at least one triangle.", path, {})
+    if has_target:
+        target = spec.get("target_tris")
+        if isinstance(target, bool) or not isinstance(target, int) or target < 1:
+            raise RepairError("INVALID_PARAM", "target_tris must be an integer >= 1.", f"{path}.target_tris", {})
+        requested = min(1.0, max(1e-4, float(target) / float(triangle_count)))
+    else:
+        ratio = spec.get("ratio")
+        if isinstance(ratio, bool) or not isinstance(ratio, (int, float)) or not math.isfinite(ratio):
+            raise RepairError("INVALID_PARAM", "ratio must be a finite number in (0, 1].", f"{path}.ratio", {})
+        if not 0.0 < float(ratio) <= 1.0:
+            raise RepairError("INVALID_PARAM", "ratio must be in (0, 1].", f"{path}.ratio", {})
+        requested = float(ratio)
+    matrix = ctx["matrix_world"]
+    before_world, before_tris = _fan_surface(positions, starts, totals, loops, matrix)
+    diagonal = float(np.linalg.norm(before_world.max(axis=0) - before_world.min(axis=0))) if len(before_world) else 0.0
+    limit, silhouette_min = _decimate_limits(spec, ctx, diagonal, path)
+    weights = _collapse_weights(bm, spec, path, ctx.get("object"))
+    if len(weights) != len(bm.verts):
+        raise RepairError("INTERNAL", "Decimate weights do not match the vertex count.", path, {})
+
+    import blinder
+
+    mesh_temp = blinder.data.meshes.new("_blinder_repair_decimate")
+    obj_temp = None
+    snapshot = None
+    attempts = []
+    accepted = None
+    try:
+        bm.to_mesh(mesh_temp)
+        mesh_temp.update()
+        obj_temp = blinder.data.objects.new(mesh_temp.name, mesh_temp)
+        blinder.context.scene.collection.objects.link(obj_temp)
+        snapshot = mesh_temp.copy()
+        current = requested
+        for attempt_index in range(retries + 1):
+            _restore_mesh(obj_temp, snapshot)
+            group_name = None
+            try:
+                group_name = _assign_guard_group(obj_temp, weights)
+                if current < 1.0 - 1e-9:
+                    _apply_decimate_modifier(
+                        obj_temp,
+                        mode="COLLAPSE",
+                        ratio=float(current),
+                        triangulate=False,
+                        vertex_group=group_name,
+                        vertex_group_factor=1.0,
+                    )
+            except RepairError:
+                raise
+            except Exception as exc:
+                attempts.append({
+                    "ratio": float(current),
+                    "within_budget": False,
+                    "error": str(exc),
+                })
+                if attempt_index == retries:
+                    break
+                ctx["tripped"].append({
+                    "guard": "decimate",
+                    "step": ctx.get("step_index"),
+                    "detail": f"ratio {current:.6g} failed: {exc}",
+                    "action": "retried",
+                })
+                current = 0.5 * (current + 1.0)
+                continue
+            finally:
+                _drop_guard_group(obj_temp)
+                _drop_decimate_modifier(obj_temp)
+            world, tris = _surface_from_mesh(obj_temp.data, matrix)
+            if len(world) == 0 or len(tris) == 0:
+                hausdorff = 1e9
+                iou = 0.0
+                triangles_now = 0
+            elif current >= 1.0 - 1e-9:
+                hausdorff = 0.0
+                iou = 1.0
+                obj_temp.data.calc_loop_triangles()
+                triangles_now = len(obj_temp.data.loop_triangles)
+            else:
+                hausdorff = _hausdorff_m(before_world, before_tris, world, tris)
+                iou = _silhouette_iou(before_world, before_tris, world, tris)
+                obj_temp.data.calc_loop_triangles()
+                triangles_now = len(obj_temp.data.loop_triangles)
+            if not math.isfinite(hausdorff):
+                hausdorff = 1e9
+            within = hausdorff <= limit * (1.0 + 1e-6) + 1e-12 and iou + 1e-6 >= silhouette_min
+            attempts.append({
+                "ratio": float(current),
+                "triangles": int(triangles_now),
+                "hausdorff_m": float(hausdorff),
+                "silhouette_iou": float(iou),
+                "within_budget": bool(within),
+            })
+            if within:
+                accepted = (float(current), float(hausdorff), float(iou), int(triangles_now))
+                break
+            if attempt_index == retries:
+                break
+            missed = []
+            if hausdorff > limit:
+                missed.append(f"Hausdorff {hausdorff:.6g} m exceeds {limit:.6g} m")
+            if iou + 1e-6 < silhouette_min:
+                missed.append(f"silhouette IoU {iou:.6g} is below {silhouette_min:.6g}")
+            ctx["tripped"].append({
+                "guard": "error_budget" if hausdorff > limit else "silhouette",
+                "step": ctx.get("step_index"),
+                "detail": f"ratio {current:.6g}: " + "; ".join(missed) + ". Bisecting the ratio upward.",
+                "action": "retried",
+            })
+            current = 0.5 * (float(current) + 1.0)
+        if accepted is None:
+            best_h = min((item.get("hausdorff_m", 1e9) for item in attempts), default=1e9)
+            best_iou = max((item.get("silhouette_iou", 0.0) for item in attempts), default=0.0)
+            raise RepairError(
+                "GUARD_ABORT",
+                "decimate could not meet the Hausdorff or silhouette budget. The mesh was not changed. "
+                f"Limit {limit:.6g} m, silhouette min {silhouette_min:.6g}, "
+                f"best Hausdorff {best_h:.6g} m, best IoU {best_iou:.6g}.",
+                path,
+                {
+                    "attempts": attempts,
+                    "hausdorff_limit_m": float(limit),
+                    "silhouette_min": float(silhouette_min),
+                    "best_hausdorff_m": float(best_h),
+                    "best_silhouette_iou": float(best_iou),
+                },
+            )
+        bm.clear()
+        bm.from_mesh(obj_temp.data)
+    finally:
+        if obj_temp is not None:
+            _drop_guard_group(obj_temp)
+            _drop_decimate_modifier(obj_temp)
+            live = obj_temp.data
+            blinder.data.objects.remove(obj_temp, do_unlink=True)
+            if live is not None and getattr(live, "users", 1) == 0:
+                blinder.data.meshes.remove(live)
+        elif getattr(mesh_temp, "users", 1) == 0:
+            blinder.data.meshes.remove(mesh_temp)
+        if snapshot is not None and getattr(snapshot, "users", 1) == 0:
+            blinder.data.meshes.remove(snapshot)
+    final_ratio, hausdorff, iou, triangles_now = accepted
+    after_faces = len(bm.faces)
+    after_verts = len(bm.verts)
+    before_faces = int(len(totals))
+    before_verts = int(positions.shape[0])
+    return {
+        "verts_removed": max(0, before_verts - after_verts),
+        "faces_removed": max(0, before_faces - after_faces),
+        "target_tris": int(spec["target_tris"]) if has_target else None,
+        "ratio": float(final_ratio),
+        "hausdorff_m": float(hausdorff),
+        "silhouette_iou": float(iou),
+    }, {
+        "method": "collapse",
+        "attempts": attempts,
+        "hausdorff_limit_m": float(limit),
+        "silhouette_min": float(silhouette_min),
+        "triangles": int(triangles_now),
+    }
+
+
+def _replace_bmesh(bm, positions: np.ndarray, faces: list) -> None:
+    bm.clear()
+    for point in positions:
+        bm.verts.new((float(point[0]), float(point[1]), float(point[2])))
+    bm.verts.ensure_lookup_table()
+    for face in faces:
+        try:
+            bm.faces.new([bm.verts[int(index)] for index in face])
+        except (ValueError, IndexError):
+            continue
+    bm.normal_update()
+
+
+def _step_self_intersections(bm, spec, path, ctx):
+    _step_keys(spec, ("method", "voxel"), path)
+    method = spec.get("method", "local_retriangulate")
+    if method in ("remove_and_fill", "voxel_resolve"):
+        raise RepairError(
+            "INVALID_PARAM",
+            f"fix_self_intersections method {method!r} is later. Use local_retriangulate.",
+            f"{path}.method",
+            {"valid": ["local_retriangulate"], "later": ["remove_and_fill", "voxel_resolve"]},
+        )
+    if method != "local_retriangulate":
+        raise RepairError(
+            "INVALID_PARAM",
+            f"fix_self_intersections method {method!r} is not local_retriangulate.",
+            f"{path}.method",
+            {"valid": ["local_retriangulate"], "later": ["remove_and_fill", "voxel_resolve"]},
+        )
+    if "voxel" in spec:
+        raise RepairError(
+            "INVALID_PARAM",
+            "voxel is only used by voxel_resolve, which is later.",
+            f"{path}.voxel",
+            {"later": ["voxel_resolve"], "valid": ["local_retriangulate"]},
+        )
+    from .selfx import SelfXError, fix_local, intersect_report
+    from ..sculpt.mesh import fan_triangles, signed_volume
+
+    positions, starts, totals, loops = _arrays(bm)
+    faces = []
+    bm.faces.ensure_lookup_table()
+    for face in bm.faces:
+        faces.append(tuple(vert.index for vert in face.verts))
+    try:
+        new_positions, new_faces, report = fix_local(positions, faces, ctx["matrix_world"])
+    except SelfXError as exc:
+        raise RepairError(exc.code, exc.message, path, exc.details) from exc
+    _replace_bmesh(bm, new_positions, new_faces)
+    if int(report["pairs_after"]) > 0 and bm.verts:
+        import bmesh
+
+        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-6)
+        positions, starts, totals, loops = _arrays(bm)
+        world = _to_world(positions, ctx["matrix_world"])
+        triangles = fan_triangles(starts, totals, loops) if len(totals) else np.zeros((0, 3), dtype=np.int32)
+        counted = intersect_report(world, triangles, mode="exact", max_pairs=1000000, ignore_adjacent=True)
+        report["pairs_after"] = int(counted["pairs"])
+        report["intersections_fixed"] = int(report["pairs_before"]) - int(counted["pairs"])
+        volume_after = float(signed_volume(world, triangles))
+        report["volume_after_m3"] = volume_after
+        report["volume_delta_m3"] = float(volume_after - report["volume_before_m3"])
+        if report["volume_before_m3"] != 0.0:
+            report["volume_delta_pct"] = 100.0 * report["volume_delta_m3"] / float(report["volume_before_m3"])
+        else:
+            report["volume_delta_pct"] = 0.0
+        if report["pairs_after"] == 0:
+            report.pop("warning", None)
+    warning = report.get("warning")
+    if warning:
+        ctx["warnings"].append(warning)
+    limit = ctx["guards"].get("max_volume_change_pct")
+    if limit is not None and abs(float(report["volume_delta_pct"])) > float(limit):
+        raise RepairError(
+            "GUARD_ABORT",
+            f"Volume changed by {report['volume_delta_pct']:.6g} percent, past {limit}.",
+            path,
+            {"volume_delta_pct": float(report["volume_delta_pct"]), "max_volume_change_pct": float(limit)},
+        )
+    faces_now = len(bm.faces)
+    return {
+        "intersections_fixed": int(report["intersections_fixed"]),
+        "faces_removed": max(0, len(faces) - faces_now),
+        "faces_added": max(0, faces_now - len(faces)),
+    }, {
+        "method": "local_retriangulate",
+        "pairs_before": int(report["pairs_before"]),
+        "pairs_after": int(report["pairs_after"]),
+        "volume_before_m3": float(report["volume_before_m3"]),
+        "volume_after_m3": float(report["volume_after_m3"]),
+        "volume_delta_m3": float(report["volume_delta_m3"]),
+        "volume_delta_pct": float(report["volume_delta_pct"]),
+        "components_rebuilt": int(report["components_rebuilt"]),
+        "components_kept": int(report["components_kept"]),
+        "solver": report.get("solver"),
+    }
+
+
+def _mesh_arrays(positions: np.ndarray, triangles: np.ndarray):
+    from ..sculpt.mesh import MeshArrays, _build_adjacency, bbox_of
+
+    offsets, neighbors, lengths, closed = _build_adjacency(positions, triangles)
+    low, high, diagonal = bbox_of(positions)
+    mean_edge = float(lengths.mean()) if len(lengths) else 0.0
+    return MeshArrays(
+        positions=np.asarray(positions, dtype=np.float64),
+        triangles=triangles,
+        offsets=offsets,
+        neighbors=neighbors,
+        edge_lengths=lengths,
+        closed=bool(closed) and len(triangles) > 0,
+        mean_edge_m=mean_edge,
+        bbox_min=low,
+        bbox_max=high,
+        diagonal_m=diagonal,
+    )
+
+
+def _feature_weights(bm, angle_deg: float) -> np.ndarray:
+    weights = np.ones(len(bm.verts), dtype=np.float64)
+    bm.normal_update()
+    for edge in bm.edges:
+        if _edge_angle_deg(edge) >= angle_deg:
+            for vert in edge.verts:
+                weights[vert.index] = 0.0
+    return weights
+
+
+def _step_denoise(bm, spec, path, ctx):
+    _step_keys(spec, ("method", "strength", "scale", "preserve_features_deg", "region"), path)
+    method = spec.get("method", "frequency_split")
+    if method != "frequency_split":
+        raise RepairError(
+            "INVALID_PARAM",
+            f"denoise method {method!r} is not implemented. denoise calls sculpt detail_smooth (frequency_split).",
+            f"{path}.method",
+            {"valid": ["frequency_split"]},
+        )
+    strength = spec.get("strength", 1.0)
+    if isinstance(strength, bool) or not isinstance(strength, (int, float)) or not math.isfinite(float(strength)):
+        raise RepairError("INVALID_PARAM", "strength must be a finite number from 0 to 1.", f"{path}.strength", {})
+    if not 0.0 <= float(strength) <= 1.0:
+        raise RepairError("INVALID_PARAM", "strength must be from 0 to 1.", f"{path}.strength", {})
+    preserve = spec.get("preserve_features_deg")
+    if preserve is not None:
+        preserve = _positive(preserve, f"{path}.preserve_features_deg", allow_zero=False)
+        if preserve > 180.0:
+            raise RepairError(
+                "INVALID_PARAM",
+                "preserve_features_deg must be from 0 to 180.",
+                f"{path}.preserve_features_deg",
+                {},
+            )
+    positions, starts, totals, loops = _arrays(bm)
+    from ..sculpt.mesh import fan_triangles
+    from ..sculpt.ops import apply_op
+    from ..sculpt.regions import InputError
+
+    triangles = fan_triangles(starts, totals, loops) if len(totals) else np.zeros((0, 3), dtype=np.int32)
+    mesh = _mesh_arrays(positions, triangles)
+    if "scale" in spec and spec.get("scale") is not None:
+        scale = _positive(spec.get("scale"), f"{path}.scale", allow_zero=False)
+    elif mesh.mean_edge_m > 0.0:
+        scale = float(mesh.mean_edge_m)
+    else:
+        scale = 0.0
+    weights = np.ones(len(positions), dtype=np.float64)
+    region = spec.get("region")
+    if region is not None:
+        try:
+            from ..sculpt.regions import evaluate
+
+            weights = np.asarray(
+                evaluate(region, mesh, ctx.get("object"), float(mesh.diagonal_m), f"{path}.region"),
+                dtype=np.float64,
+            )
+        except InputError as exc:
+            raise RepairError(exc.code, exc.message, exc.path, exc.details) from exc
+    if preserve is not None:
+        weights = weights * _feature_weights(bm, preserve)
+    try:
+        new_positions, warning, _info = apply_op(
+            {
+                "op": "detail_smooth",
+                "method": "frequency_split",
+                "cutoff": float(scale),
+                "strength": float(strength),
+            },
+            positions,
+            mesh,
+            weights,
+            path,
+        )
+    except InputError as exc:
+        raise RepairError(exc.code, exc.message, exc.path, exc.details) from exc
+    new_positions = np.asarray(new_positions, dtype=np.float64)
+    if new_positions.shape != positions.shape:
+        raise RepairError("INTERNAL", "detail_smooth changed the vertex count.", path, {})
+    if warning:
+        ctx["warnings"].append(warning)
+    bm.verts.ensure_lookup_table()
+    for vert, point in zip(bm.verts, new_positions):
+        vert.co = (float(point[0]), float(point[1]), float(point[2]))
+    delta = np.linalg.norm(new_positions - positions, axis=1) if len(positions) else np.zeros(0)
+    moved = int(np.count_nonzero(delta > 1e-12)) if len(delta) else 0
+    return {
+        "verts_moved": moved,
+    }, {
+        "method": "frequency_split",
+        "kernel": "detail_smooth",
+        "scale_m": float(scale),
+        "strength": float(strength),
+        "max_move_m": float(delta.max()) if len(delta) else 0.0,
+    }
+
+
 _STEPS = {
     "weld": (_step_weld, ("merge_dist",)),
     "remove_degenerate": (_step_degenerate, ("min_area_rel",)),
@@ -756,6 +1588,9 @@ _STEPS = {
     "fix_non_manifold": (_step_non_manifold, ("strategy", "max_iterations")),
     "fill_holes": (_step_fill_holes, None),
     "fix_normals": (_step_normals, ("method",)),
+    "fix_self_intersections": (_step_self_intersections, None),
+    "denoise": (_step_denoise, None),
+    "decimate": (_step_decimate, None),
 }
 
 
@@ -772,7 +1607,7 @@ def resolve_pipeline(preset, pipeline):
             if name in _LATER_OPS:
                 raise RepairError(
                     "INVALID_PARAM",
-                    f"op {name!r} is later (blinder_mesh_repair T8). Implemented: {list(_IMPLEMENTED)}.",
+                    f"op {name!r} is later. Implemented: {list(_IMPLEMENTED)}.",
                     f"{path}.op",
                     {"later": [name], "implemented": list(_IMPLEMENTED)},
                 )
@@ -842,20 +1677,43 @@ def _lookup(name, path: str):
     return obj
 
 
-def _parse_guards(guards) -> float | None:
+def _parse_guards(guards) -> dict:
+    parsed = {
+        "max_displacement_m": None,
+        "max_hausdorff_m": None,
+        "max_hausdorff_rel": None,
+        "max_volume_change_pct": None,
+        "silhouette_min": None,
+    }
     if guards is None:
-        return None
+        return parsed
     if not isinstance(guards, dict):
         raise RepairError("INVALID_PARAM", "guards must be an object.", "guards", {})
-    bad = sorted(set(guards) - {"max_displacement_m"})
+    bad = sorted(set(guards) - set(_GUARD_KEYS))
     if bad:
         raise RepairError(
             "INVALID_PARAM",
-            f"Unknown guard {bad[0]!r}. Valid: ['max_displacement_m'].",
+            f"Unknown guard {bad[0]!r}. Valid: {list(_GUARD_KEYS)}.",
             f"guards.{bad[0]}",
-            {"valid_keys": ["max_displacement_m"]},
+            {"valid_keys": list(_GUARD_KEYS)},
         )
-    return _positive(guards.get("max_displacement_m"), "guards.max_displacement_m", None, allow_zero=False)
+    parsed["max_displacement_m"] = _positive(
+        guards.get("max_displacement_m"), "guards.max_displacement_m", None, allow_zero=False
+    )
+    parsed["max_hausdorff_m"] = _positive(
+        guards.get("max_hausdorff_m"), "guards.max_hausdorff_m", None, allow_zero=False
+    )
+    parsed["max_hausdorff_rel"] = _positive(
+        guards.get("max_hausdorff_rel"), "guards.max_hausdorff_rel", None, allow_zero=False
+    )
+    parsed["max_volume_change_pct"] = _positive(
+        guards.get("max_volume_change_pct"), "guards.max_volume_change_pct", None, allow_zero=False
+    )
+    if "require_silhouette_iou" in guards:
+        parsed["silhouette_min"] = _parse_silhouette_guard(
+            guards.get("require_silhouette_iou"), "guards.require_silhouette_iou"
+        )
+    return parsed
 
 
 def repair(
@@ -893,17 +1751,17 @@ def repair(
         want_checkpoint = not dry_run and checkpoint is not False
         if want_checkpoint:
             _checkpoint_name(checkpoint, request_id)
-        max_disp = _parse_guards(guards)
+        guard_values = _parse_guards(guards)
         steps, source, warnings = resolve_pipeline(preset, pipeline)
         obj = _lookup(object, "object")
         return _execute(
-            worker, obj, steps, source, warnings, max_disp, dry_run, want_checkpoint, checkpoint, rid, seed, started
+            worker, obj, steps, source, warnings, guard_values, dry_run, want_checkpoint, checkpoint, rid, seed, started
         )
     except RepairError as exc:
         return exc.as_dict(rid)
 
 
-def _execute(worker, obj, steps, source, warnings, max_disp, dry_run, want_checkpoint, checkpoint, rid, seed, started):
+def _execute(worker, obj, steps, source, warnings, guard_values, dry_run, want_checkpoint, checkpoint, rid, seed, started):
     import bmesh
 
     mesh = obj.data
@@ -914,10 +1772,18 @@ def _execute(worker, obj, steps, source, warnings, max_disp, dry_run, want_check
             raise RepairError("INVALID_MESH", "The mesh has non-finite coordinates.", "object", {})
         base_positions, *_ = _arrays(bm)
         before = _counts(bm)
-        ctx = {"tripped": [], "max_displacement_m": max_disp}
+        ctx = {
+            "tripped": [],
+            "max_displacement_m": guard_values["max_displacement_m"],
+            "guards": guard_values,
+            "object": obj,
+            "matrix_world": np.array(obj.matrix_world, dtype=np.float64).copy(),
+            "warnings": warnings,
+        }
         reports = []
         for index, spec in enumerate(steps):
             path = f"pipeline[{index}]" if source == "given" else f"preset.steps[{index}]"
+            ctx["step_index"] = index
             step_before = _counts(bm)
             step_started = time.perf_counter()
             func = _STEPS[spec["op"]][0]
@@ -932,7 +1798,7 @@ def _execute(worker, obj, steps, source, warnings, max_disp, dry_run, want_check
                 "changed": step_before != step_after or any(
                     isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
                     for k, v in counts.items()
-                    if k.endswith(("removed", "added", "filled", "fixed", "flipped"))
+                    if k.endswith(("removed", "added", "filled", "fixed", "flipped", "moved"))
                 ),
                 "before": step_before,
                 "after": step_after,
