@@ -1324,14 +1324,20 @@ def export_asset(
         for obj in revealed:
             obj.hide_render = False
         hidden_layers: list = []
+        hidden_masks: list = []
         try:
+            from .sculpt.fields import hide_for_export as hide_masks_for_export
+            from .sculpt.fields import restore_after_export as restore_masks_after_export
             from .sculpt.layers import hide_for_export, restore_after_export
 
-            # Evaluated positions are already the layer stack. Drop the JSON property
-            # so USD does not write blinder_sculpt_layers. Dot-prefixed attributes are
-            # skipped by USD, and glTF export_attributes stays off.
+            # Evaluated positions are already the layer stack. Drop the JSON properties
+            # so USD does not write blinder_sculpt_layers or blinder_sculpt_masks.
+            # Dot-prefixed attributes are skipped by USD, and glTF export_attributes
+            # stays off unless this call turned it on. Mask weights are exported only
+            # when blinder_sculpt_mask has copied them to _sculpt_mask_<name> first.
             hidden_layers = hide_for_export(resolved_objs)
-            if hidden_layers:
+            hidden_masks = hide_masks_for_export(resolved_objs)
+            if hidden_layers or hidden_masks:
                 api.sync()
             api._run_scoped_export(
                 op_fn,
@@ -1341,8 +1347,11 @@ def export_asset(
                 kwargs=op_kwargs,
             )
         finally:
+            if hidden_masks:
+                restore_masks_after_export(hidden_masks)
             if hidden_layers:
                 restore_after_export(hidden_layers)
+            if hidden_layers or hidden_masks:
                 api.sync()
             for obj in revealed:
                 obj.hide_render = True
