@@ -27,6 +27,7 @@ from .sculpt.jobs import DESCRIPTION as _SCULPT_JOB_DESCRIPTION
 from .sculpt.recipes import DESCRIPTION as _SCULPT_RECIPE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 from .sculpt.topology import DESCRIPTION as _SCULPT_TOPOLOGY_DESCRIPTION
+from .sculpt.transfer import DESCRIPTION as _SCULPT_TRANSFER_DESCRIPTION
 
 
 _CONTACT_SHEET_DESCRIPTION = (
@@ -2158,6 +2159,62 @@ TOOLS = {
                 "type": "array",
                 "items": {"type": "object"},
                 "description": "Repair steps for action fix. Same ops as blinder_mesh_repair. Overrides preset.",
+            },
+            "request_id": {**_STRING, "description": "Echoed on the result."},
+        },
+        ("object", "action"),
+    ),
+    "blinder_sculpt_transfer": Operation(
+        "sculpt.transfer",
+        _SCULPT_TRANSFER_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Low-poly mesh object name. The mesh that receives the bake, the detail, or the displacement. Lengths are metres."},
+            "action": {
+                "type": "string",
+                "description": "bake, project_detail, or apply_displacement.",
+            },
+            "source": {
+                **_STRING,
+                "description": "High mesh, the evaluated sculpt. Required for bake and project_detail.",
+            },
+            "maps": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "bake maps: normal, displacement, ao (ambient occlusion), curvature. Default is all four.",
+            },
+            "output_dir": {**_STRING, "description": "Directory for baked maps. Required for bake."},
+            "width": {"type": "integer", "minimum": 4, "description": "Bake width in pixels. Default 128."},
+            "height": {"type": "integer", "minimum": 4, "description": "Bake height in pixels. Default 128."},
+            "samples": {"type": "integer", "minimum": 1, "description": "Cycles samples for normal and ambient occlusion. Default 16."},
+            "margin": {"type": "integer", "minimum": 0, "description": "Bake margin in pixels. Default 8."},
+            "cage_extrusion": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Cage extrusion in metres. Omit to let generate_bake_cage choose from the mesh size.",
+            },
+            "max_ray_distance": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Bake ray distance in metres. 0 means no limit. Default 0.",
+            },
+            "uv_layer": {**_STRING, "description": "UV map name. Default is the active UV map."},
+            "normal_convention": {
+                "type": "string",
+                "description": "OPENGL or DIRECTX for the normal map. Default OPENGL.",
+            },
+            "cutoff_m": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Detail cutoff in metres for project_detail. Wavelengths shorter than this move. Form does not.",
+            },
+            "filepath": {**_STRING, "description": "Displacement image for apply_displacement. Read as Non-Color. The red channel is the sample."},
+            "scale_m": {
+                "type": "number",
+                "description": "Metres per sample unit. Default 1, so a sample of 1 is 1 metre. Height is (sample - midlevel) * scale_m.",
+            },
+            "midlevel": {
+                "type": "number",
+                "description": "Sample value that means zero displacement. Default 0.",
             },
             "request_id": {**_STRING, "description": "Echoed on the result."},
         },
