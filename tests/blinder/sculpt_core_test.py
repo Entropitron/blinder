@@ -220,42 +220,40 @@ def run(binary: str) -> None:
         assert digest(client, "Region") != all_before
 
         keep_before = digest(client, "Keep")
+        # The UV sphere is a shell of radius 0.5, so the guard has to cover a cap of that shell.
         kept = sculpt(
             client,
             object="Keep",
             ops=[{"op": "inflate", "amount_m": 0.01}],
-            guards={"keep_out": {"volume": {"sphere": {"center": [0, 0, 0], "radius": 0.25}}}},
+            guards={"keep_out": {"volume": {"sphere": {"center": [0.35, 0, 0], "radius": 0.3}}}},
             checkpoint=False,
         )
         assert kept["ok"] is True, kept
-        assert any(item["guard"] == "keep_out" and item["action"] == "clamped" for item in kept["guards"]["tripped"])
-        inside = client.python(
-            "import hashlib\n"
-            "import numpy as np\n"
-            "import blinder\n"
-            "obj = blinder.data.objects['Keep']\n"
-            "count = len(obj.data.vertices)\n"
-            "coords = np.empty((count, 3), dtype=np.float32)\n"
-            "obj.data.vertices.foreach_get('co', coords.ravel())\n"
-            "radius = np.linalg.norm(coords, axis=1)\n"
-            "held = coords[radius <= 0.25]\n"
-            "result = {'count': int(held.shape[0]), 'hash': hashlib.sha256(np.ascontiguousarray(held).tobytes()).hexdigest()}\n"
-        )
-        # The held vertices were inside the original sphere of radius 0.5, so a 0.25 cut is non-empty.
-        assert inside["count"] > 10, inside
-        fresh = client.python(
+        assert any(
+            item["guard"] == "keep_out" and item["action"] == "clamped" for item in kept["guards"]["tripped"]
+        ), kept["guards"]
+        held = client.python(
             "import hashlib\n"
             "import numpy as np\n"
             "import blinder\n"
             "blinder.create_uv_sphere('KeepFresh', segments=64, rings=32, radius=0.5, calc_uvs=False)\n"
-            "obj = blinder.data.objects['KeepFresh']\n"
-            "count = len(obj.data.vertices)\n"
-            "coords = np.empty((count, 3), dtype=np.float32)\n"
-            "obj.data.vertices.foreach_get('co', coords.ravel())\n"
-            "held = coords[np.linalg.norm(coords, axis=1) <= 0.25]\n"
-            "result = hashlib.sha256(np.ascontiguousarray(held).tobytes()).hexdigest()\n"
+            "fresh = blinder.data.objects['KeepFresh']\n"
+            "sculpted = blinder.data.objects['Keep']\n"
+            "count = len(fresh.data.vertices)\n"
+            "base = np.empty((count, 3), dtype=np.float32)\n"
+            "now = np.empty((count, 3), dtype=np.float32)\n"
+            "fresh.data.vertices.foreach_get('co', base.ravel())\n"
+            "sculpted.data.vertices.foreach_get('co', now.ravel())\n"
+            "center = np.array([0.35, 0.0, 0.0], dtype=np.float32)\n"
+            "held = np.flatnonzero(np.linalg.norm(base - center, axis=1) <= 0.3)\n"
+            "original = np.ascontiguousarray(base[held])\n"
+            "current = np.ascontiguousarray(now[held])\n"
+            "result = {\n"
+            "    'count': int(held.size),\n"
+            "    'same': bool(np.array_equal(original, current)),\n"
+            "}\n"
         )
-        assert inside["hash"] == fresh, (inside, fresh)
+        assert held["count"] > 10 and held["same"] is True, held
         assert digest(client, "Keep") != keep_before
 
         clamped = sculpt(
@@ -283,7 +281,8 @@ def run(binary: str) -> None:
         assert checked["checkpoint"]["name"] == "sculpt:core", checked["checkpoint"]
         assert digest(client, "Check") != check_before
         client.tool("blinder_checkpoint_restore", {"name": "sculpt:core"})
-        assert digest(client, "Check") == check_before
+        restored = digest(client, "Check")
+        assert restored == check_before, (restored, check_before)
 
         long_name = "s" * 64
         long_before = digest(client, "Abort")
