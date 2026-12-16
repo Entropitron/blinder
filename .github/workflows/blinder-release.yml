@@ -393,6 +393,13 @@ jobs:
           rm -rf "$HOME/Library/Developer/CoreSimulator" || true
           df -h /
 
+      # The self-hosted workspace is reused. The library fetch clones into
+      # lib/macos_arm64, which is a submodule path, so git clean leaves it.
+      # The next checkout's `git lfs fetch` then fails with
+      # "Could not scan for Git LFS files".
+      - name: Remove leftover library clones
+        run: rm -rf lib/macos_arm64
+
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
