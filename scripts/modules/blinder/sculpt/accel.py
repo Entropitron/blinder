@@ -155,6 +155,22 @@ def base_changed_error(base_hash: str, mesh_hash: str) -> dict:
     }
 
 
+def epoch_mismatch_error(base_hash: str, mesh_hash: str) -> dict:
+    """Stale base on the job path. The synchronous path stays ``BASE_CHANGED``."""
+    return {
+        "ok": False,
+        "error": {
+            "code": "EPOCH_MISMATCH",
+            "message": (
+                f"Base mesh changed while the accelerator ran (base_hash {base_hash}). "
+                "The result was not committed."
+            ),
+            "path": "object",
+            "details": {"base_hash": base_hash, "mesh_hash": mesh_hash},
+        },
+    }
+
+
 def _fail(code: str, message: str, path: str, details: dict | None = None) -> None:
     raise InputError(code, message, path, details or {})
 
@@ -235,10 +251,95 @@ def _read_positions(report: dict, count: int) -> np.ndarray:
     return out
 
 
+class Pending:
+    """One helper submission. The array directory stays until the provider is done."""
+
+    def __init__(self, job_id: str, directory: Path, warning, timeout_s: float, path: str):
+        self.job_id = job_id
+        self.directory = directory
+        self.warning = warning
+        self.timeout_s = timeout_s
+        self.path = path
+
+
+def _timeout_s(pool) -> float:
+    catalog = pool.catalog()
+    providers = catalog.get("providers") if isinstance(catalog, dict) else None
+    if isinstance(providers, dict) and isinstance(providers.get(PROVIDER), dict):
+        return float(providers[PROVIDER].get("timeout_s", 600.0))
+    return 600.0
+
+
+def queued_ms(report: dict) -> int:
+    queued = report.get("queued_ms", 0)
+    if isinstance(queued, bool) or not isinstance(queued, int):
+        return 0
+    return queued
+
+
+def fail_provider(report: dict, path: str) -> None:
+    """Raise ``InputError`` for a provider report that is not a completed mesh."""
+    _provider_failure(report, path)
+
+
+def positions_of(report: dict, count: int) -> np.ndarray:
+    return _read_positions(report, count)
+
+
+def release_op(pending: Pending) -> None:
+    directory = pending.directory
+    pending.directory = None
+    if directory is not None:
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def submit_op(pool, hardware: str, spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str) -> Pending:
+    """Submit one helper op and return. Does not wait and does not write the scene mesh.
+
+    The caller keeps ``pending`` until :func:`release_op`. Deleting the arrays
+    while the helper is still reading them fails the provider job.
+    """
+    params, warning = accel_parameters(spec, mesh, path)
+    params["device"] = hardware
+    if params["op"] == "inflate" and "volume_pct" in params:
+        params["diagonal_m"] = float(mesh.diagonal_m)
+    timeout_s = _timeout_s(pool)
+    directory = Path(tempfile.mkdtemp(prefix="blinder-sculpt-accel-"))
+    try:
+        inputs = _write_arrays(directory, positions, mesh, weights)
+        submitted = pool.submit(PROVIDER, TASK, parameters=params, inputs=inputs)
+    except Exception:
+        shutil.rmtree(directory, ignore_errors=True)
+        raise
+    job_id = submitted.get("job_id")
+    if not isinstance(job_id, str) or not job_id:
+        shutil.rmtree(directory, ignore_errors=True)
+        _fail("ACCEL_FAILED", "Sculpt accelerator did not return a job id.", path, {})
+    return Pending(job_id, directory, warning, timeout_s, path)
+
+
+def wait_op(pool, pending: Pending) -> dict:
+    """Block until the provider leaves ``queued`` / ``running``."""
+    return _wait(pool, pending.job_id, pending.timeout_s)
+
+
+def cancel_op(pool, pending: Pending) -> dict:
+    """Cancel the provider job and drop the arrays once it is no longer running."""
+    report = pool.cancel(pending.job_id)
+    deadline = time.monotonic() + 5.0
+    while report.get("state") in ("queued", "running") and time.monotonic() < deadline:
+        time.sleep(0.02)
+        report = pool.status(pending.job_id)
+    if report.get("state") not in ("queued", "running"):
+        release_op(pending)
+    return report
+
+
 def apply(pool, hardware: str, spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
     """Run one accel op. Returns ``(positions, warning, info, queued_ms)``.
 
     Uses ``pool.submit`` / ``pool.status``. Does not write the scene mesh.
+    ``submit_op`` is the same submission without the wait, for ``blinder_sculpt_job``.
     """
     params, warning = accel_parameters(spec, mesh, path)
     params["device"] = hardware

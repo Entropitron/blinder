@@ -14,9 +14,11 @@ toward calibrated silhouette masks and refuses a step whose IoU got worse.
 this process. cuda and mps run smooth, detail_smooth, and inflate in the
 external helper; symmetrize and fit_silhouette stay on cpu. auto uses the
 helper when sculpt_accel is configured and otherwise stays on cpu with a
-warning. A checkpoint is pushed through the worker before positions are
-written, unless the call is a dry_run or checkpoint is false. Names stay
-within 63 UTF-8 bytes.
+warning. ``async`` true on a helper run returns ``job_id`` and does not write
+the mesh; ``blinder_sculpt_job`` commits it later. cpu, and auto with no
+accelerator, stay synchronous and do not return a job id. A checkpoint is
+pushed through the worker before positions are written, unless the call is a
+dry_run or checkpoint is false. Names stay within 63 UTF-8 bytes.
 
 ``timeout_s`` starts when the call starts. The cpu path has no queue, so
 ``queued_ms`` is 0. A helper run reports the provider queue time.
@@ -56,6 +58,9 @@ DESCRIPTION = (
     "from /etc/blinder/sculpt_accel.json. symmetrize and fit_silhouette stay on cpu. "
     "auto uses that helper when it is configured, otherwise cpu, and warns DEVICE_FALLBACK. "
     "An unconfigured cuda or mps returns DEPENDENCY_MISSING and does not move the mesh. "
+    "async true on a helper run returns job_id and does not write the mesh until blinder_sculpt_job result. "
+    "cpu, and auto with no accelerator, stay synchronous and do not return a job_id. "
+    "A synchronous helper mismatch is BASE_CHANGED. The job result mismatch is EPOCH_MISMATCH. "
     "queued_ms is 0 on the cpu path. "
     "dry_run computes stats and writes nothing, and does not create or change a layer. "
     "checkpoint defaults to true when dry_run is false: a memfile undo step is pushed before the write. "
@@ -132,7 +137,15 @@ _TOP_KEYS = (
     "symmetry",
     "layer",
     "device",
+    "async",
 )
+
+
+def _helper_job(async_requested: bool, plan, ops) -> bool:
+    """True when this call should return a job id instead of waiting."""
+    if async_requested is not True or plan.hardware is None:
+        return False
+    return any(isinstance(item, dict) and item.get("op") in accel.ACCEL_OPS for item in ops)
 
 
 def _hash_positions(positions: np.ndarray) -> str:
@@ -205,6 +218,18 @@ def _write(obj, original_f32: np.ndarray, original_f64: np.ndarray, final_f64: n
     mesh.update()
 
 
+def _write_result(obj, original_f32, original, current, layer_name, editing, origin_f32) -> None:
+    """Commit positions. The caller already checked the base hash."""
+    if layer_name is None and not has_layers(obj):
+        _write(obj, original_f32, original, current)
+    elif layer_name is None:
+        written = _output_positions(original_f32, original, current)
+        absorb_base(obj, original_f32, written)
+    else:
+        written = _output_positions(origin_f32, original, current)
+        store_displacement(obj, origin_f32, written, layer_name, editing)
+
+
 def _retarget(mesh, positions_f32: np.ndarray) -> None:
     """Point a MeshArrays at edit-start coordinates. Connectivity stays put."""
     mesh.positions = np.ascontiguousarray(positions_f32, dtype=np.float64)
@@ -248,6 +273,9 @@ def run(
     """Apply ``ops`` to ``object``. Returns the envelope, or ``{ok: false, error}``."""
     started = time.perf_counter()
     try:
+        async_requested = extra.pop("async", False)
+        if not isinstance(async_requested, bool):
+            raise InputError("INVALID_PARAM", "async must be a boolean.", "async", {})
         if extra:
             unknown = sorted(extra)
             raise InputError(
@@ -308,6 +336,33 @@ def run(
         if keep_out is not None:
             held_weights = evaluate(keep_out, mesh, obj, mesh.diagonal_m, "guards.keep_out")
             held = held_weights > 0.0
+        if _helper_job(async_requested, plan, ops):
+            from . import jobs
+
+            return jobs.launch(
+                worker=worker,
+                pool=worker.providers,
+                obj=obj,
+                ops=ops,
+                mesh=mesh,
+                original=original,
+                start_f32=start_f32,
+                hardware=plan.hardware,
+                warnings=warnings,
+                keep_out=keep_out,
+                max_m=max_m,
+                held=held,
+                mirrored=mirrored,
+                dry_run=dry_run,
+                checkpoint=checkpoint,
+                request_id=request_id,
+                seed=seed,
+                layer_name=layer_name,
+                editing=editing,
+                origin_f32=origin_f32,
+                on_error=on_error,
+                started=started,
+            )
         limited_total = 0
         for index, spec in enumerate(ops):
             path = f"ops[{index}]"
@@ -399,14 +454,7 @@ def run(
                 name = _checkpoint_name(checkpoint, request_id)
                 checkpoint_info = worker._create_checkpoint(name)
             original_f32 = _read_f32(obj)
-            if layer_name is None and not has_layers(obj):
-                _write(obj, original_f32, original, current)
-            elif layer_name is None:
-                written = _output_positions(original_f32, original, current)
-                absorb_base(obj, original_f32, written)
-            else:
-                written = _output_positions(origin_f32, original, current)
-                store_displacement(obj, origin_f32, written, layer_name, editing)
+            _write_result(obj, original_f32, original, current, layer_name, editing, origin_f32)
             committed = True
         elapsed_ms = int(round((time.perf_counter() - started) * 1000))
         payload = {
