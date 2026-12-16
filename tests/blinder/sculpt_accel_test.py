@@ -499,7 +499,52 @@ def test_stub_protocol_and_lease(providers, accel, adapter) -> None:
             os.environ.pop("SCULPT_STUB_SEEN", None)
 
 
+def _bundled_python(blinder: Path) -> Path | None:
+    """Python next to an installed ``blinder`` binary. That interpreter has numpy."""
+    root = blinder.resolve().parent
+    directories = [root / "resources" / "python" / "bin", root / "python" / "bin"]
+    for directory in directories:
+        for name in ("python3.13", "python3"):
+            candidate = directory / name
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return candidate
+        if directory.is_dir():
+            found = [
+                path for path in sorted(directory.glob("python3*"))
+                if path.is_file() and os.access(path, os.X_OK)
+            ]
+            if found:
+                return found[-1]
+    return None
+
+
+def _ensure_numpy() -> None:
+    """Use this Python when it has numpy. Otherwise re-exec with Blender's.
+
+    ``run_suite.py`` launches this file with the host interpreter and passes
+    the ``blinder`` binary. The Linux runner's host Python does not have
+    numpy. The full agent install does, beside that binary.
+    """
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        pass
+    else:
+        return
+    if len(sys.argv) < 2:
+        raise SystemExit(
+            "numpy is not installed for this Python. "
+            "Pass the blinder binary so the test can use its bundled interpreter."
+        )
+    python = _bundled_python(Path(sys.argv[1]))
+    if python is None:
+        raise SystemExit(f"numpy is missing and no bundled Python was found beside {sys.argv[1]}")
+    script = str(Path(__file__).resolve())
+    os.execv(str(python), [str(python), script, *sys.argv[1:]])
+
+
 def main() -> int:
+    _ensure_numpy()
     assert "torch" not in sys.modules
     test_adapter_has_no_torch_import()
     test_print_registry_and_missing_helper()
