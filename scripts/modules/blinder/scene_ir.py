@@ -38,7 +38,14 @@ _DEFAULT_RATE = {"fps": 24, "fps_base": 1.0}
 _GROUP_ATTR_PREFIX = "blinder_group_"
 _SHARP_ANGLE_PROP = "blinder_sharp_angle_deg"
 _ATTR_NAME_MAX = 63
-_MESH_SURFACE_FIELDS = ("material_slots", "face_materials", "groups", "sharp_angle_deg", "sharp_edges")
+_MESH_SURFACE_FIELDS = (
+    "material_slots",
+    "face_materials",
+    "groups",
+    "sharp_angle_deg",
+    "sharp_edges",
+    "sculpt_layers",
+)
 
 _PRIMITIVE_BUILDERS = {
     "cube": api.create_cube,
@@ -892,6 +899,10 @@ def _validate_mesh_surface(name: str, obj_def: dict[str, Any], material_names: s
             f"Mesh {name!r} sets shade_smooth false together with sharp edges; "
             "sharp_angle_deg shades the mesh smooth, then marks edges with Mesh.set_sharp_from_angle"
         )
+    if obj_def.get("sculpt_layers") is not None:
+        from .sculpt.layers import validate_document
+
+        validate_document(name, obj_def["sculpt_layers"], nverts)
 
 
 def _write_face_groups(mesh: blinder.types.Mesh, groups: dict[str, Any]) -> None:
@@ -1297,6 +1308,10 @@ def _build_object(
         _apply_auto_uv(obj, obj_def, scene_auto_uv=scene_auto_uv)
         if obj_def.get("morph_targets"):
             shape_keys.apply_targets(obj, obj_def["morph_targets"])
+        if kind == "mesh" and obj_def.get("sculpt_layers") is not None:
+            from .sculpt.layers import apply_document
+
+            apply_document(obj, obj_def["sculpt_layers"])
 
     mat_ref = obj_def.get("material")
     if mat_ref is not None and not (kind == "mesh" and obj_def.get("material_slots") is not None):
@@ -2047,6 +2062,13 @@ def _extract_shared_node_groups() -> dict[str, Any]:
     return groups_out
 
 
+def _mesh_has_sculpt_layers(obj: blinder.types.Object) -> bool:
+    from .sculpt.layers import PROP
+
+    data = getattr(obj, "data", None)
+    return data is not None and hasattr(data, "keys") and PROP in data.keys()
+
+
 def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = False) -> dict[str, Any]:
     """Extract the current live Blinder scene into a plain-text `.blinder.json` Scene IR dict.
 
@@ -2159,7 +2181,9 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
         if freeze_uvs and (base_rec.get("kind") in {"generator", "import", "geometry_nodes"}
                            or (obj.type == "MESH" and api.has_live_geometry_nodes(obj))):
             raise ValueError(f"Cannot freeze UVs on {obj.name!r}: convert procedural geometry to a mesh first")
-        if obj.type == "MESH" and (obj.data.shape_keys or freeze_uvs) and base_rec.get("kind") in _PRIMITIVE_BUILDERS:
+        if obj.type == "MESH" and (
+            obj.data.shape_keys or freeze_uvs or _mesh_has_sculpt_layers(obj)
+        ) and base_rec.get("kind") in _PRIMITIVE_BUILDERS:
             # Vertex IDs are meaningful only on the actual base mesh.
             base_rec = {}
         if base_rec and base_rec.get("kind") in _VALID_OBJECT_KINDS:
@@ -2284,6 +2308,11 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
                 if "material" not in surface and base_rec.get("material"):
                     surface["material"] = base_rec["material"]
                 entry.update(surface)
+                from .sculpt.layers import document_from_mesh
+
+                sculpt_layers = document_from_mesh(obj.data)
+                if sculpt_layers is not None:
+                    entry["sculpt_layers"] = sculpt_layers
             elif obj.data.materials and obj.data.materials[0] is not None:
                 entry["material"] = obj.data.materials[0].name
             elif base_rec.get("material"):

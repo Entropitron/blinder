@@ -2,9 +2,10 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Sculpt core. ``measure`` is read-only. ``run`` applies smooth, detail_smooth, inflate, symmetrize, and fit_silhouette."""
+"""Sculpt core. ``measure`` is read-only. ``run`` applies smooth, detail_smooth, inflate, symmetrize, and fit_silhouette. ``layers`` edits named sculpt layers."""
 
+from .layers import layers
 from .measure import measure
 from .run import run
 
-__all__ = ["measure", "run"]
+__all__ = ["layers", "measure", "run"]

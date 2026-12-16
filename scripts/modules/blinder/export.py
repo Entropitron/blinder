@@ -1323,7 +1323,16 @@ def export_asset(
         revealed = [obj for obj in resolved_objs if obj.get("blinder_physics") and obj.hide_render]
         for obj in revealed:
             obj.hide_render = False
+        hidden_layers: list = []
         try:
+            from .sculpt.layers import hide_for_export, restore_after_export
+
+            # Evaluated positions are already the layer stack. Drop the JSON property
+            # so USD does not write blinder_sculpt_layers. Dot-prefixed attributes are
+            # skipped by USD, and glTF export_attributes stays off.
+            hidden_layers = hide_for_export(resolved_objs)
+            if hidden_layers:
+                api.sync()
             api._run_scoped_export(
                 op_fn,
                 abs_path,
@@ -1332,6 +1341,9 @@ def export_asset(
                 kwargs=op_kwargs,
             )
         finally:
+            if hidden_layers:
+                restore_after_export(hidden_layers)
+                api.sync()
             for obj in revealed:
                 obj.hide_render = True
 
