@@ -19,6 +19,7 @@ from .meshtools import DESCRIPTION as _MESH_STATS_DESCRIPTION
 from .meshtools.compare import DESCRIPTION as _MESH_COMPARE_DESCRIPTION
 from .meshtools.repair import DESCRIPTION as _MESH_REPAIR_DESCRIPTION
 from .meshtools.retopo import DESCRIPTION as _RETOPO_DESCRIPTION
+from .meshtools.uvpipe import DESCRIPTION as _UV_PIPELINE_DESCRIPTION
 from .sweep import DESCRIPTION as _SWEEP_DESCRIPTION
 from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.fields import DESCRIPTION as _SCULPT_MASK_DESCRIPTION
@@ -2654,6 +2655,82 @@ TOOLS = {
             "request_id": {**_STRING, "description": "Echoed."},
         },
         ("source",),
+    ),
+    "blinder_uv_pipeline": Operation(
+        "meshtools.uv_pipeline",
+        _UV_PIPELINE_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object. Edited in place. dry_run restores UV layers, coordinates, and seams."},
+            "preset": {
+                "type": "string",
+                "enum": ["box", "angle", "cylinder", "sphere", "unwrap"],
+                "description": (
+                    "Chooses existing blinder_uv actions. box is cube_project. "
+                    "angle is smart_project at 66 degrees. cylinder and sphere are those projections. "
+                    "unwrap is uv_unwrap. An explicit seams object overrides the preset."
+                ),
+            },
+            "seams": {
+                "type": "object",
+                "description": (
+                    "strategy auto or angle calls uv_smart_project. "
+                    "projection kind box, cylinder, or sphere calls that project action. planar returns INVALID_PARAM. "
+                    "from_edges marks edges, from_parts marks region boundaries, then uv_unwrap. "
+                    "curvature uses smart_project and is reported in limits. "
+                    "angle_deg defaults to 66. seam_hidden_bias is reported and not applied."
+                ),
+            },
+            "unwrap": {
+                "type": "object",
+                "description": (
+                    "method angle_based, conformal, or minimum_stretch is passed to uv_unwrap. "
+                    "iterations calls uv_minimize_stretch after minimum_stretch. "
+                    "fill_holes is not an argument of uv_unwrap and is reported in limits."
+                ),
+            },
+            "scale": {
+                "type": "object",
+                "description": (
+                    "mode uniform calls uv_average_islands_scale. "
+                    "texel_density and relative call uv_set_texel_density. "
+                    "texel_per_m defaults to 512 at resolution 1024 when mode is texel_density. "
+                    "resolution is a number or [width, height]; a pair uses the shorter side. "
+                    "weights is [{region, factor}] on faces whose every corner weight is >= 0.5. "
+                    "A region that covers no complete face is reported in limits. "
+                    "match_to copies another object's median texel density. Do not pass it with texel_per_m."
+                ),
+            },
+            "pack": {
+                "type": "object",
+                "description": (
+                    "uv_pack_islands. margin_px defaults to 4 and, with padding_px, is divided by the texture resolution. "
+                    "rotate defaults to false. 90 enables rotation and is not locked to 90 degree steps. "
+                    "to_bounds defaults to true. method is reported and not applied. "
+                    "tiles and mirror_overlap true return INVALID_PARAM."
+                ),
+            },
+            "layer": {
+                **_STRING,
+                "description": (
+                    "UV map to edit. Omitted keeps the active map and does not rename it. "
+                    "A mesh with no UV map gets UVMap. Naming a layer selects or creates it and leaves existing names unchanged."
+                ),
+            },
+            "verify": {
+                "type": "object",
+                "description": (
+                    "max_stretch, min_coverage, and max_density_variation are checked against uv_quality numbers. "
+                    "A miss is a VERIFY_MISSED warning and still returns the numbers. renders is not this unit."
+                ),
+            },
+            "dry_run": {
+                **_BOOL,
+                "default": False,
+                "description": "Run the pipeline and restore the mesh. committed is false.",
+            },
+            "request_id": {**_STRING, "description": "Echoed."},
+        },
+        ("object",),
     ),
     "blinder_ref_compare": Operation(
         "refcompare.run",
