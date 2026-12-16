@@ -17,8 +17,16 @@ UVs, vertex colors, and shape keys on the old mesh do not carry over.
 default quad size. 2 packs about twice as many quads per area, so edges
 there are about ``1/sqrt(2)`` as long. Missing vertex-group weights are 1.
 Values outside 0.25 to 4 are clamped. The attribute is read before the
-remesh, because QuadriFlow drops attributes. Symmetry stays off: the
-operator bisects the mesh and that would drop the density.
+remesh, because QuadriFlow drops attributes.
+
+``preserve_boundary`` and ``use_mesh_symmetry`` default to false. That is
+the same operator call as before those arguments existed. Symmetry bisects
+the mesh, so ``use_mesh_symmetry`` together with ``density`` is rejected
+instead of dropping the field. ``use_mesh_curvature`` is forwarded only
+when true and only when the operator RNA actually has that property.
+``USE_MESH_CURVATURE`` is off in this tree, so the property is absent and
+a true value raises rather than calling the operator with an unknown
+argument.
 """
 
 from __future__ import annotations
@@ -121,6 +129,41 @@ def _write_density_attribute(mesh: Any, values) -> None:
     attr.data.foreach_set("value", np.ascontiguousarray(values, dtype=np.float32))
 
 
+def quadriflow_has_property(name: str) -> bool:
+    """True when ``object.quadriflow_remesh`` RNA exposes ``name``.
+
+    ``use_mesh_curvature`` is compiled out when ``USE_MESH_CURVATURE`` is off,
+    so this is how a caller tells a missing property from a real one without
+    passing an unknown operator argument.
+    """
+    op = getattr(getattr(blinder.ops, "object", None), "quadriflow_remesh", None)
+    if op is None:
+        return False
+    rna = None
+    getter = getattr(op, "get_rna_type", None)
+    if callable(getter):
+        try:
+            rna = getter()
+        except (AttributeError, RuntimeError, TypeError):
+            rna = None
+    if rna is None:
+        rna_type = getattr(getattr(blinder, "types", None), "OBJECT_OT_quadriflow_remesh", None)
+        rna = getattr(rna_type, "bl_rna", None)
+    props = getattr(rna, "properties", None)
+    if props is None:
+        return False
+    try:
+        return name in props.keys()
+    except (AttributeError, TypeError):
+        return False
+
+
+def _require_bool(value: Any, name: str) -> bool:
+    if not isinstance(value, bool):
+        raise TypeError(f"{name} must be a boolean")
+    return value
+
+
 def remesh_quadriflow(
     target: ObjectRef,
     *,
@@ -128,6 +171,9 @@ def remesh_quadriflow(
     preserve_sharp: bool = False,
     seed: int = 0,
     density: str | None = None,
+    preserve_boundary: bool = False,
+    use_mesh_symmetry: bool = False,
+    use_mesh_curvature: bool = False,
 ) -> dict[str, Any]:
     """Replace ``target`` with a QuadriFlow quad mesh and report the new counts.
 
@@ -135,7 +181,15 @@ def remesh_quadriflow(
     the default quad size. 2 packs about twice as many quads per area (edges
     near ``1/sqrt(2)``). Missing vertex-group weights are 1. Values outside
     0.25 to 4 are clamped and reported.
+
+    ``preserve_boundary`` and ``use_mesh_symmetry`` default to false, the same
+    operator arguments as before. ``use_mesh_symmetry`` cannot be combined with
+    ``density``. ``use_mesh_curvature`` is sent only when true and only when
+    the operator exposes it.
     """
+    preserve_boundary = _require_bool(preserve_boundary, "preserve_boundary")
+    use_mesh_symmetry = _require_bool(use_mesh_symmetry, "use_mesh_symmetry")
+    use_mesh_curvature = _require_bool(use_mesh_curvature, "use_mesh_curvature")
     spec = validate_remesh_spec(
         {"target_faces": target_faces, "preserve_sharp": preserve_sharp, "seed": seed},
         object_name=getattr(target, "name", None) or "object",
@@ -152,6 +206,18 @@ def remesh_quadriflow(
             "QuadriFlow is not available in this Blinder build (WITH_QUADRIFLOW=OFF). "
             "Rebuild the full agent preset to enable blinder_remesh."
         )
+    if density is not None and use_mesh_symmetry:
+        raise RuntimeError(
+            "QuadriFlow cannot apply a per-vertex density when use_mesh_symmetry is on. "
+            "Symmetry bisects the mesh and would drop the density. "
+            "Pass use_mesh_symmetry=False, or omit density."
+        )
+    if use_mesh_curvature and not quadriflow_has_property("use_mesh_curvature"):
+        raise RuntimeError(
+            "QuadriFlow curvature adaptivity is unsupported in this build "
+            "(USE_MESH_CURVATURE is off; object.quadriflow_remesh has no use_mesh_curvature). "
+            "The value was not applied."
+        )
     density_clamped = 0
     created_density_attr = False
     mesh_ptr = obj.data.as_pointer()
@@ -163,12 +229,14 @@ def remesh_quadriflow(
         "mode": "FACES",
         "target_faces": int(spec["target_faces"]),
         "use_preserve_sharp": bool(spec["preserve_sharp"]),
-        "use_preserve_boundary": False,
-        "use_mesh_symmetry": False,
+        "use_preserve_boundary": preserve_boundary,
+        "use_mesh_symmetry": use_mesh_symmetry,
         "seed": int(spec["seed"]),
         "preserve_attributes": False,
         "smooth_normals": False,
     }
+    if use_mesh_curvature:
+        operator_kwargs["use_mesh_curvature"] = True
     if created_density_attr:
         operator_kwargs["density_attribute"] = _DENSITY_ATTR
     try:
@@ -199,6 +267,8 @@ def remesh_quadriflow(
         "name": obj.name,
         "target_faces": int(spec["target_faces"]),
         "preserve_sharp": bool(spec["preserve_sharp"]),
+        "preserve_boundary": preserve_boundary,
+        "use_mesh_symmetry": use_mesh_symmetry,
         "seed": int(spec["seed"]),
         "faces_before": before_faces,
         "verts_before": before_verts,
@@ -206,6 +276,8 @@ def remesh_quadriflow(
         "verts": len(mesh.vertices),
         "quads": quads,
     }
+    if use_mesh_curvature:
+        stats["use_mesh_curvature"] = True
     if density is not None:
         stats["density"] = density
         stats["density_clamped"] = density_clamped

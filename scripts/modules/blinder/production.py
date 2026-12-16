@@ -18,6 +18,7 @@ from .render_modes import RENDER_MODES, mode_catalog_sentence
 from .meshtools import DESCRIPTION as _MESH_STATS_DESCRIPTION
 from .meshtools.compare import DESCRIPTION as _MESH_COMPARE_DESCRIPTION
 from .meshtools.repair import DESCRIPTION as _MESH_REPAIR_DESCRIPTION
+from .meshtools.retopo import DESCRIPTION as _RETOPO_DESCRIPTION
 from .sweep import DESCRIPTION as _SWEEP_DESCRIPTION
 from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.fields import DESCRIPTION as _SCULPT_MASK_DESCRIPTION
@@ -69,7 +70,7 @@ class Operation:
         target = import_module("." + module, __package__)
         if (
             (module == "sculpt" and function in ("run", "job", "recipe"))
-            or (module == "meshtools" and function == "repair")
+            or (module == "meshtools" and function in ("repair", "retopo"))
             or (module == "sweep" and function == "run")
         ):
             return getattr(target, function)(worker, **arguments)
@@ -2579,6 +2580,80 @@ TOOLS = {
             "seed": {"type": "integer", "default": 0, "description": "Echoed. These ops are deterministic."},
         },
         ("object",),
+    ),
+    "blinder_retopo": Operation(
+        "meshtools.retopo",
+        _RETOPO_DESCRIPTION,
+        {
+            "source": {**_STRING, "description": "Mesh object to retopologize. It is not modified."},
+            "preset": {
+                "type": "string",
+                "enum": ["generic_quad", "groom_base", "deformation", "game_lod", "hard_surface", "sculpt_base"],
+                "description": "Geometry preset. game_lod is rejected in this unit (LODs are later). Default generic_quad.",
+            },
+            "method": {
+                "type": "string",
+                "enum": ["quadriflow", "voxel_quad", "decimate_tri", "learned"],
+                "description": "Default quadriflow. learned returns DEPENDENCY_MISSING. voxel_quad and decimate_tri are not this unit.",
+            },
+            "target": {
+                "type": "object",
+                "description": "Exactly one of faces, edge_length, ratio, tris. faces is the QuadriFlow face count. tris is a triangle budget (face target is tris/2).",
+            },
+            "density": {
+                "type": "object",
+                "description": (
+                    "adaptive is 0..1 curvature adaptivity. It is unsupported when use_mesh_curvature is compiled out. "
+                    "regions is [{region, scale}] with scale > 1 meaning smaller quads. "
+                    "min_edge and max_edge are ignored in this unit."
+                ),
+            },
+            "flow": {
+                "type": "object",
+                "description": (
+                    "align_to other than none returns UNSUPPORTED_IN_V1 and does not remesh. "
+                    "preserve can include boundary and sharp. symmetry true sets use_mesh_symmetry. "
+                    "guides and pole_policy are not this unit."
+                ),
+            },
+            "prep": {
+                "type": "object",
+                "description": (
+                    "repair defaults to true (weld, floaters, non-manifold, holes, normals) on a copy. "
+                    "presmooth is {iterations}. presimplify_tris decimates the copy when it is denser than that."
+                ),
+            },
+            "output": {
+                "type": "object",
+                "description": "name for the new object, collection, and hide_source (default false).",
+            },
+            "uv": {
+                "description": "false or omitted. A UV params object is the T11 pipeline and returns INVALID_PARAM.",
+            },
+            "bake": {
+                "description": "false or omitted. Bake is not this unit.",
+            },
+            "lods": {
+                "type": "object",
+                "description": "Not this unit. Returns INVALID_PARAM.",
+            },
+            "project": {
+                "description": "Not this unit. Returns INVALID_PARAM.",
+            },
+            "transfer": {
+                "description": "Not this unit. Returns INVALID_PARAM.",
+            },
+            "verify": {
+                "description": "Not this unit. The quad-ratio and Hausdorff gate always runs.",
+            },
+            "dry_run": {
+                **_BOOL,
+                "description": "Validate and return the plan. Creates no object. The target/4 quality probe is not run in this unit.",
+            },
+            "seed": {"type": "integer", "default": 0, "description": "QuadriFlow seed."},
+            "request_id": {**_STRING, "description": "Echoed."},
+        },
+        ("source",),
     ),
     "blinder_ref_compare": Operation(
         "refcompare.run",

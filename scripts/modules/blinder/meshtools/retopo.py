@@ -1,0 +1,1269 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""``blinder_retopo`` geometry: a new quad object, the source left untouched.
+
+Prep runs on a duplicate and calls ``meshtools.repair`` (weld, floaters,
+non-manifold, holes, normals). It does not grow a second repair stack. A
+repair helper that cannot run is a ``PREP_FALLBACK`` warning; QuadriFlow still
+runs when the copy is a closed manifold.
+
+The copy is presimplified when it has more than 12 triangles per requested
+face, through ``optimize.decimate_mesh``. QuadriFlow is
+``remesh.remesh_quadriflow``. ``preserve_boundary`` and ``use_mesh_symmetry``
+stay off unless the call asks for them.
+
+``density.regions`` becomes a POINT float attribute on the copy (1 = default,
+2 = smaller quads, edge length about ``1/sqrt(2)``) and is passed as
+``density=``. ``density.adaptive`` maps to ``use_mesh_curvature`` only when
+that operator property exists. ``USE_MESH_CURVATURE`` is off in this tree, so
+adaptivity is reported as unsupported and is not applied.
+
+``flow.align_to`` (anything other than omitted or ``none``) returns
+``UNSUPPORTED_IN_V1`` and does not remesh. ``method:"learned"`` returns
+``DEPENDENCY_MISSING``. The lite preset (no ``object.quadriflow_remesh``)
+returns ``DEPENDENCY_MISSING`` and names the full agent preset.
+
+The quality gate is quad ratio, poles per thousand faces, a closed manifold,
+and Hausdorff from ``meshtools.compare``. A miss retries once at 1.5 times
+the face target, then returns ``QUALITY_GATE`` with the numbers. QuadriFlow
+drops UVs. A source that had a UV layer gets a ``UV_LOST`` warning. This unit
+does not run a UV pipeline, bake, or LODs.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+
+import numpy as np
+
+DESCRIPTION = (
+    "Retopologize one mesh into a new quad object. The source object is not modified. "
+    "Prep copies the mesh and runs blinder_mesh_repair steps weld, remove_floaters, "
+    "fix_non_manifold, fill_holes, and fix_normals. A helper that cannot run is a "
+    "PREP_FALLBACK warning; the copy is still remeshed when it is a closed manifold. "
+    "The copy is decimated (presimplify) when it has more than 12 triangles per requested face. "
+    "QuadriFlow goes through remesh_quadriflow. preserve_boundary and use_mesh_symmetry "
+    "default off. density.regions writes a POINT float attribute (scale 1 = default quad size, "
+    "scale 2 = smaller quads, edge length about 1/sqrt(2)) and passes its name as density. "
+    "density.adaptive turns on use_mesh_curvature only when that operator property exists. "
+    "USE_MESH_CURVATURE is off in this build, so adaptivity is unsupported and is not applied. "
+    "flow.align_to other than none returns UNSUPPORTED_IN_V1 and does not remesh. "
+    "method learned returns DEPENDENCY_MISSING (no model). "
+    "Without object.quadriflow_remesh the call returns DEPENDENCY_MISSING and names the full agent preset. "
+    "The gate is quad ratio >= 0.95, poles_per_1k < 20, a closed manifold, and Hausdorff under "
+    "0.5% of the object-space radius (half the longest bounding-box side) via blinder_mesh_compare. "
+    "A miss retries once at 1.5x faces, then QUALITY_GATE with the numbers. "
+    "QuadriFlow drops UVs: a source UV layer adds a UV_LOST warning. "
+    "uv, bake, and lods are not this unit. "
+    "Errors are {ok: false, error: {code, message, path, details}}."
+)
+
+_TOP_KEYS = (
+    "source",
+    "preset",
+    "method",
+    "target",
+    "density",
+    "flow",
+    "prep",
+    "output",
+    "uv",
+    "bake",
+    "lods",
+    "project",
+    "transfer",
+    "verify",
+    "dry_run",
+    "seed",
+    "request_id",
+)
+_PRESETS = (
+    "generic_quad",
+    "groom_base",
+    "deformation",
+    "game_lod",
+    "hard_surface",
+    "sculpt_base",
+)
+_METHODS = ("quadriflow", "voxel_quad", "decimate_tri", "learned")
+_TARGET_KEYS = ("faces", "edge_length", "ratio", "tris")
+_DENSITY_KEYS = ("adaptive", "regions", "min_edge", "max_edge")
+_FLOW_KEYS = ("guides", "align_to", "axis", "symmetry", "preserve", "sharp_deg", "pole_policy", "pole_avoid")
+_PREP_KEYS = ("repair", "presmooth", "presimplify_tris")
+_OUTPUT_KEYS = ("name", "collection", "hide_source")
+_ALIGN = ("principal_curvature", "axis", "none")
+_PRESERVE = ("boundary", "sharp", "uv_seams", "material_boundaries")
+_PREP_STEPS = (
+    {"op": "weld"},
+    {"op": "remove_floaters", "mode": "small"},
+    {"op": "fix_non_manifold", "strategy": "auto"},
+    {"op": "fill_holes"},
+    {"op": "fix_normals"},
+)
+# Preset geometry defaults. UV, bake, LODs, guides, and projection are not applied.
+_PRESET_ADAPTIVE = {
+    "generic_quad": 0.3,
+    "groom_base": 0.0,
+    "deformation": 0.0,
+    "hard_surface": 0.8,
+    "sculpt_base": 0.2,
+}
+_PRESET_PRESERVE = {
+    "generic_quad": ("sharp",),
+    "groom_base": (),
+    "deformation": (),
+    "hard_surface": ("sharp",),
+    "sculpt_base": (),
+}
+_SYMMETRY_AUTO = ("generic_quad", "groom_base", "deformation", "sculpt_base")
+_QUAD_FRAC_MIN = 0.95
+_POLES_PER_1K_MAX = 20.0
+_HAUSDORFF_OF_RADIUS = 0.005
+_PRESIMPLIFY_TRIS_PER_FACE = 12
+_RETRY_FACTOR = 1.5
+_DENSITY_NAME = "_blinder_retopo_density"
+_LITE_MESSAGE = (
+    "QuadriFlow is not available in this Blinder build (WITH_QUADRIFLOW=OFF). "
+    "Rebuild the full agent preset to enable blinder_retopo."
+)
+_ADAPTIVE_UNSUPPORTED = (
+    "density.adaptive is unsupported in this build "
+    "(USE_MESH_CURVATURE is off; object.quadriflow_remesh has no use_mesh_curvature) "
+    "and was not applied."
+)
+
+
+class RetopoError(Exception):
+    def __init__(self, code: str, message: str, path: str, details: dict | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.path = path
+        self.details = details or {}
+
+    def as_dict(self, request_id=None) -> dict:
+        return {
+            "ok": False,
+            "request_id": request_id,
+            "committed": False,
+            "error": {
+                "code": self.code,
+                "message": self.message,
+                "path": self.path,
+                "details": self.details,
+            },
+        }
+
+
+def _fail(code: str, message: str, path: str, details: dict | None = None) -> None:
+    raise RetopoError(code, message, path, details)
+
+
+def _keys(value, path: str, allowed: tuple[str, ...]) -> dict:
+    if not isinstance(value, dict):
+        _fail("INVALID_PARAM", f"{path} must be an object.", path, {"valid_keys": list(allowed)})
+    unknown = sorted(set(value) - set(allowed))
+    if unknown:
+        _fail(
+            "INVALID_PARAM",
+            f"Unknown key {unknown[0]!r}. Valid keys: {list(allowed)}.",
+            f"{path}.{unknown[0]}",
+            {"valid_keys": list(allowed), "unknown": unknown},
+        )
+    return value
+
+
+def _bool(value, path: str) -> bool:
+    if not isinstance(value, bool):
+        _fail("INVALID_PARAM", f"{path} must be a boolean.", path, {})
+    return value
+
+
+def _number(value, path: str, *, low: float | None = None, high: float | None = None) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+        _fail("INVALID_PARAM", f"{path} must be a finite number.", path, {})
+    number = float(value)
+    if low is not None and number < low:
+        _fail("INVALID_PARAM", f"{path} must be >= {low}.", path, {})
+    if high is not None and number > high:
+        _fail("INVALID_PARAM", f"{path} must be <= {high}.", path, {})
+    return number
+
+
+def _positive_int(value, path: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        _fail("INVALID_PARAM", f"{path} must be an integer >= 1.", path, {})
+    return value
+
+
+def _vec3(value, path: str) -> list[float]:
+    if not isinstance(value, (list, tuple)) or len(value) != 3:
+        _fail("INVALID_PARAM", f"{path} must be [x, y, z].", path, {})
+    return [_number(item, f"{path}[{index}]") for index, item in enumerate(value)]
+
+
+def _lookup(name: str):
+    import blinder
+
+    if not isinstance(name, str) or not name:
+        _fail("INVALID_PARAM", "source must be a non-empty string.", "source", {})
+    obj = blinder.data.objects.get(name)
+    if obj is None:
+        _fail("OBJECT_NOT_FOUND", f"No object named {name!r}.", "source", {})
+    if obj.type != "MESH" or not isinstance(obj.data, blinder.types.Mesh):
+        _fail("NOT_A_MESH", f"Object {name!r} is {obj.type}, not a mesh.", "source", {"type": str(obj.type)})
+    if len(obj.data.polygons) < 1:
+        _fail("INVALID_PARAM", f"Object {name!r} has no faces to retopologize.", "source", {})
+    return obj
+
+
+def _has_uvs(mesh) -> bool:
+    layers = getattr(mesh, "uv_layers", None)
+    return layers is not None and len(layers) > 0
+
+
+def _fingerprint(obj) -> dict:
+    mesh = obj.data
+    count = len(mesh.vertices)
+    co = np.empty(count * 3, dtype=np.float64)
+    if count:
+        mesh.vertices.foreach_get("co", co)
+    loops = len(mesh.loops)
+    index = np.empty(loops, dtype=np.int32)
+    if loops:
+        mesh.loops.foreach_get("vertex_index", index)
+    hasher = hashlib.sha256()
+    hasher.update(np.ascontiguousarray(co).tobytes())
+    hasher.update(np.ascontiguousarray(index).tobytes())
+    hasher.update(np.int64(len(mesh.polygons)).tobytes())
+    return {
+        "hash": hasher.hexdigest(),
+        "vertices": int(count),
+        "faces": int(len(mesh.polygons)),
+    }
+
+
+def _triangle_count(mesh) -> int:
+    count = len(mesh.polygons)
+    if count == 0:
+        return 0
+    totals = np.empty(count, dtype=np.int32)
+    mesh.polygons.foreach_get("loop_total", totals)
+    return int(np.maximum(totals.astype(np.int64) - 2, 0).sum())
+
+
+def _radius(obj) -> float:
+    mesh = obj.data
+    count = len(mesh.vertices)
+    if count == 0:
+        return 0.0
+    co = np.empty((count, 3), dtype=np.float64)
+    mesh.vertices.foreach_get("co", co.ravel())
+    extent = co.max(axis=0) - co.min(axis=0)
+    return float(0.5 * np.max(extent))
+
+
+def _area(obj) -> float:
+    from ..sculpt.mesh import from_object
+
+    mesh = from_object(obj)
+    if mesh.triangle_count == 0:
+        return 0.0
+    pos = mesh.positions
+    tri = mesh.triangles
+    cross = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+    return float(0.5 * np.linalg.norm(cross, axis=1).sum())
+
+
+def _topology(obj) -> dict:
+    import bmesh
+
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(obj.data)
+        quads = tris = ngons = 0
+        for face in bm.faces:
+            n = len(face.verts)
+            if n == 4:
+                quads += 1
+            elif n == 3:
+                tris += 1
+            elif n > 4:
+                ngons += 1
+        poles_3 = poles_5 = 0
+        for vert in bm.verts:
+            n = len(vert.link_edges)
+            if n == 3:
+                poles_3 += 1
+            elif n >= 5:
+                poles_5 += 1
+        faces = len(bm.faces)
+        closed = bool(bm.faces) and bool(bm.verts) and all(
+            vert.is_manifold and vert.link_edges for vert in bm.verts
+        ) and all(
+            len(edge.link_faces) == 2 and edge.is_manifold and edge.is_contiguous for edge in bm.edges
+        )
+        boundary = sum(1 for edge in bm.edges if len(edge.link_faces) == 1)
+        non_manifold_edges = sum(
+            1 for edge in bm.edges if len(edge.link_faces) != 2 or not edge.is_manifold
+        )
+        return {
+            "faces": int(faces),
+            "quads": int(quads),
+            "tris_faces": int(tris),
+            "ngons": int(ngons),
+            "quad_frac": float(quads / faces) if faces else 0.0,
+            "poles_3": int(poles_3),
+            "poles_5plus": int(poles_5),
+            "poles_per_1k_faces": float((poles_3 + poles_5) / faces * 1000.0) if faces else 0.0,
+            "closed_manifold": bool(closed),
+            "boundary_edges": int(boundary),
+            "non_manifold_edges": int(non_manifold_edges),
+            "triangle_count": int(sum(max(len(face.verts) - 2, 0) for face in bm.faces)),
+        }
+    finally:
+        bm.free()
+
+
+def _discard(obj) -> None:
+    import blinder
+
+    if obj is None:
+        return
+    try:
+        name = obj.name
+    except ReferenceError:
+        return
+    if name not in blinder.data.objects:
+        return
+    mesh = obj.data if getattr(obj, "type", None) == "MESH" else None
+    blinder.data.objects.remove(obj, do_unlink=True)
+    if mesh is not None:
+        try:
+            users = mesh.users
+        except ReferenceError:
+            return
+        if users == 0:
+            blinder.data.meshes.remove(mesh)
+
+
+def _free_name(base: str) -> str:
+    import blinder
+
+    text = base.encode("utf-8")[:59].decode("utf-8", "ignore") or "Retopo"
+    if blinder.data.objects.get(text) is None:
+        return text
+    for index in range(1, 1000):
+        suffix = f".{index:03d}"
+        candidate = text.encode("utf-8")[: 63 - len(suffix)].decode("utf-8", "ignore") + suffix
+        if blinder.data.objects.get(candidate) is None:
+            return candidate
+    _fail("INVALID_PARAM", f"No free object name near {base!r}.", "output.name", {})
+    return text
+
+
+def _result_name(source_name: str, output: dict | None) -> str:
+    import blinder
+
+    requested = None if output is None else output.get("name")
+    if requested is None:
+        base = f"{source_name}_retopo"
+        if len(base.encode("utf-8")) > 63:
+            keep = 63 - len("_retopo")
+            base = source_name.encode("utf-8")[:keep].decode("utf-8", "ignore") + "_retopo"
+        if base == source_name:
+            base = _free_name(source_name + "_r")
+        return _free_name(base)
+    if not isinstance(requested, str) or not requested:
+        _fail("INVALID_PARAM", "output.name must be a non-empty string.", "output.name", {})
+    if len(requested.encode("utf-8")) > 63:
+        _fail("INVALID_PARAM", "output.name must be at most 63 UTF-8 bytes.", "output.name", {})
+    if requested == source_name:
+        _fail("INVALID_PARAM", "output.name must be a new object, not the source.", "output.name", {})
+    if blinder.data.objects.get(requested) is not None:
+        _fail("INVALID_PARAM", f"Object {requested!r} already exists.", "output.name", {})
+    return requested
+
+
+def _quadriflow_ready() -> bool:
+    import blinder
+
+    return hasattr(blinder.ops.object, "quadriflow_remesh")
+
+
+def _require_target_shape(target) -> None:
+    """Reject a target that is missing or has the wrong key, before any remesh."""
+    block = _keys(target, "target", _TARGET_KEYS)
+    present = [key for key in _TARGET_KEYS if key in block]
+    if len(present) != 1:
+        _fail(
+            "INVALID_PARAM",
+            "target needs exactly one of faces, edge_length, ratio, tris.",
+            "target",
+            {"valid_keys": list(_TARGET_KEYS)},
+        )
+    key = present[0]
+    if key in ("faces", "tris"):
+        _positive_int(block[key], f"target.{key}")
+    else:
+        number = _number(block[key], f"target.{key}")
+        if number <= 0.0:
+            _fail("INVALID_PARAM", f"target.{key} must be > 0.", f"target.{key}", {})
+
+
+def _parse_target(target, prepared) -> dict:
+    block = _keys(target, "target", _TARGET_KEYS)
+    present = [key for key in _TARGET_KEYS if key in block]
+    if len(present) != 1:
+        _fail(
+            "INVALID_PARAM",
+            "target needs exactly one of faces, edge_length, ratio, tris.",
+            "target",
+            {"valid_keys": list(_TARGET_KEYS)},
+        )
+    key = present[0]
+    if key == "faces":
+        faces = _positive_int(block["faces"], "target.faces")
+        return {"target_faces": faces, "from": "faces"}
+    if key == "tris":
+        tris = _positive_int(block["tris"], "target.tris")
+        # A quad is two triangles. QuadriFlow's target is a face count.
+        faces = max(1, int(round(tris / 2.0)))
+        return {"target_faces": faces, "from": "tris", "tris": tris}
+    if key == "ratio":
+        ratio = _number(block["ratio"], "target.ratio", low=0.0)
+        if ratio <= 0.0:
+            _fail("INVALID_PARAM", "target.ratio must be > 0.", "target.ratio", {})
+        current = len(prepared.data.polygons)
+        return {
+            "target_faces": max(1, int(round(ratio * current))),
+            "from": "ratio",
+            "ratio": ratio,
+        }
+    length = _number(block["edge_length"], "target.edge_length", low=0.0)
+    if length <= 0.0:
+        _fail("INVALID_PARAM", "target.edge_length must be > 0.", "target.edge_length", {})
+    area = _area(prepared)
+    faces = max(1, int(round(area / (length * length)))) if area > 0.0 else 1
+    return {"target_faces": faces, "from": "edge_length", "edge_length": length, "area_m2": area}
+
+
+def _parse_flow(flow, preset: str) -> dict:
+    preserve = list(_PRESET_PRESERVE.get(preset, ()))
+    symmetry = False
+    sharp_deg = None
+    align = None
+    if flow is None:
+        return {
+            "preserve": preserve,
+            "preserve_boundary": "boundary" in preserve,
+            "preserve_sharp": "sharp" in preserve,
+            "use_mesh_symmetry": False,
+            "sharp_deg": None,
+            "align": None,
+            "ignored_preserve": [],
+            "symmetry_unsupported": None,
+            "symmetry_requested": "auto" if preset in _SYMMETRY_AUTO else None,
+        }
+    block = _keys(flow, "flow", _FLOW_KEYS)
+    if "guides" in block:
+        _fail(
+            "INVALID_PARAM",
+            "flow.guides is not part of this geometry unit.",
+            "flow.guides",
+            {},
+        )
+    if "pole_policy" in block or "pole_avoid" in block:
+        key = "pole_policy" if "pole_policy" in block else "pole_avoid"
+        _fail(
+            "INVALID_PARAM",
+            f"flow.{key} is not part of this geometry unit.",
+            f"flow.{key}",
+            {},
+        )
+    if "align_to" in block:
+        align = block["align_to"]
+        if align not in _ALIGN:
+            _fail(
+                "INVALID_PARAM",
+                f"flow.align_to must be one of {list(_ALIGN)}.",
+                "flow.align_to",
+                {"valid_values": list(_ALIGN)},
+            )
+    if "axis" in block:
+        _vec3(block["axis"], "flow.axis")
+        if align != "axis":
+            _fail(
+                "UNSUPPORTED_IN_V1",
+                "flow.axis is only used with flow.align_to 'axis', which is not in v1. "
+                "QuadriFlow has no orientation field.",
+                "flow.axis",
+                {"hint": "Omit flow.align_to or set it to none."},
+            )
+    if align not in (None, "none"):
+        _fail(
+            "UNSUPPORTED_IN_V1",
+            "flow.align_to is not in v1. QuadriFlow has no orientation field. "
+            "Omit flow.align_to or set it to none.",
+            "flow.align_to",
+            {"value": align, "hint": "Omit flow.align_to or set it to none."},
+        )
+    if "preserve" in block:
+        raw = block["preserve"]
+        if not isinstance(raw, list) or not all(isinstance(item, str) and item for item in raw):
+            _fail("INVALID_PARAM", "flow.preserve must be a list of strings.", "flow.preserve", {})
+        for item in raw:
+            if item in _PRESERVE or item.startswith("mask:"):
+                continue
+            _fail(
+                "INVALID_PARAM",
+                f"Unknown flow.preserve value {item!r}.",
+                "flow.preserve",
+                {"valid": list(_PRESERVE) + ["mask:<name>"]},
+            )
+        preserve = list(raw)
+    if "sharp_deg" in block:
+        sharp_deg = _number(block["sharp_deg"], "flow.sharp_deg")
+    if "symmetry" in block:
+        symmetry_value = block["symmetry"]
+        if isinstance(symmetry_value, bool):
+            symmetry = symmetry_value
+        elif symmetry_value in ("none", "off"):
+            symmetry = False
+        else:
+            # "auto" and Symmetry objects are not an operator axis list.
+            symmetry = False
+            block["_symmetry_unsupported"] = symmetry_value
+    return {
+        "preserve": preserve,
+        "preserve_boundary": "boundary" in preserve,
+        "preserve_sharp": "sharp" in preserve,
+        "use_mesh_symmetry": symmetry,
+        "sharp_deg": sharp_deg,
+        "align": align,
+        "ignored_preserve": [item for item in preserve if item not in ("boundary", "sharp")],
+        "symmetry_unsupported": block.get("_symmetry_unsupported"),
+        "symmetry_requested": block.get("symmetry", "auto" if preset in _SYMMETRY_AUTO else None),
+    }
+
+
+def _region_density(obj, regions: list) -> np.ndarray:
+    from ..sculpt.mesh import from_object
+    from ..sculpt.regions import InputError, evaluate
+
+    mesh = from_object(obj)
+    diagonal = float(mesh.diagonal_m)
+    values = np.ones(mesh.vertex_count, dtype=np.float64)
+    for index, item in enumerate(regions):
+        path = f"density.regions[{index}]"
+        if not isinstance(item, dict):
+            _fail("INVALID_PARAM", "A density region must be an object.", path, {})
+        unknown = sorted(set(item) - {"region", "scale"})
+        if unknown:
+            _fail(
+                "INVALID_PARAM",
+                f"Unknown key {unknown[0]!r}. Valid keys: ['region', 'scale'].",
+                f"{path}.{unknown[0]}",
+                {"valid_keys": ["region", "scale"]},
+            )
+        if "region" not in item or "scale" not in item:
+            _fail("INVALID_PARAM", "A density region needs region and scale.", path, {})
+        scale = _number(item["scale"], f"{path}.scale")
+        if scale <= 0.0:
+            _fail("INVALID_PARAM", f"{path}.scale must be > 0.", f"{path}.scale", {})
+        try:
+            weights = evaluate(item["region"], mesh, obj, diagonal, f"{path}.region")
+        except InputError as exc:
+            _fail(exc.code, exc.message, exc.path, exc.details)
+        weights = np.clip(np.asarray(weights, dtype=np.float64), 0.0, 1.0)
+        if not np.any(weights > 0.0):
+            _fail(
+                "INVALID_PARAM",
+                "density region matches no vertices.",
+                f"{path}.region",
+                {},
+            )
+        values = (1.0 - weights) * values + weights * scale
+    return values
+
+
+def _write_density(mesh, values: np.ndarray) -> str:
+    existing = mesh.attributes.get(_DENSITY_NAME)
+    if existing is not None:
+        mesh.attributes.remove(existing)
+    attr = mesh.attributes.new(name=_DENSITY_NAME, type="FLOAT", domain="POINT")
+    attr.data.foreach_set("value", np.ascontiguousarray(values, dtype=np.float32))
+    return _DENSITY_NAME
+
+
+def _default_repair() -> list:
+    return [dict(step) for step in _PREP_STEPS]
+
+
+def _run_repair(worker, obj, steps, seed, request_id, warnings: list) -> dict:
+    from .repair import RepairError, repair
+
+    try:
+        report = repair(
+            worker,
+            object=obj.name,
+            pipeline=steps,
+            dry_run=False,
+            checkpoint=False,
+            request_id=request_id,
+            seed=seed,
+        )
+    except RepairError as exc:
+        report = exc.as_dict(request_id)
+    except Exception as exc:
+        warnings.append({
+            "code": "PREP_FALLBACK",
+            "message": (
+                f"mesh repair could not run ({exc}). The copy was left as duplicated. "
+                "QuadriFlow still runs when that copy is a closed manifold."
+            ),
+            "path": "prep.repair",
+        })
+        return {"ok": False, "fallback": True}
+    if not isinstance(report, dict):
+        warnings.append({
+            "code": "PREP_FALLBACK",
+            "message": "mesh repair returned nothing. The copy was left as duplicated.",
+            "path": "prep.repair",
+        })
+        return {"ok": False, "fallback": True}
+    if report.get("ok") is False:
+        error = report.get("error") if isinstance(report.get("error"), dict) else {}
+        code = error.get("code")
+        if code == "INVALID_PARAM":
+            _fail(code, error.get("message", "repair rejected the prep steps."), error.get("path", "prep.repair"), error.get("details") or {})
+        if code == "INVALID_MESH":
+            _fail("SOURCE_NOT_CLEAN", error.get("message", "The copy is not a usable mesh."), "prep.repair", error.get("details") or {})
+        warnings.append({
+            "code": "PREP_FALLBACK",
+            "message": (
+                f"mesh repair did not finish ({code or 'error'}: {error.get('message', '')}). "
+                "The copy was left as duplicated. QuadriFlow still runs when that copy is a closed manifold."
+            ),
+            "path": "prep.repair",
+        })
+        return {"ok": False, "fallback": True, "error": error}
+    return report
+
+
+def _presmooth(obj, iterations: int, warnings: list) -> dict:
+    if iterations == 0:
+        return {"applied": False, "iterations": 0}
+    import bmesh
+
+    try:
+        bm = bmesh.new()
+        try:
+            bm.from_mesh(obj.data)
+            for _ in range(iterations):
+                bmesh.ops.smooth_vert(bm, verts=list(bm.verts), factor=0.5)
+            bm.to_mesh(obj.data)
+        finally:
+            bm.free()
+        obj.data.update()
+    except Exception as exc:
+        warnings.append({
+            "code": "PREP_FALLBACK",
+            "message": f"presmooth could not run ({exc}). The copy was left unsmoothed.",
+            "path": "prep.presmooth",
+        })
+        return {"applied": False, "iterations": iterations, "fallback": True}
+    return {"applied": True, "iterations": iterations}
+
+
+def _presimplify(obj, target_faces: int, explicit, warnings: list) -> dict:
+    from ..optimize import decimate_mesh
+
+    tris = _triangle_count(obj.data)
+    if explicit is None:
+        cap = _PRESIMPLIFY_TRIS_PER_FACE * int(target_faces)
+        reason = (
+            f"{tris} triangles is not above {_PRESIMPLIFY_TRIS_PER_FACE} per requested face ({cap})."
+        )
+    else:
+        cap = int(explicit)
+        reason = f"{tris} triangles is not above presimplify_tris {cap}."
+    if tris <= cap:
+        return {"applied": False, "triangles_before": tris, "cap": cap, "reason": reason}
+    try:
+        result = decimate_mesh(obj, target_triangles=cap, preserve_uvs=False)
+    except Exception as exc:
+        warnings.append({
+            "code": "PREP_FALLBACK",
+            "message": (
+                f"presimplify could not run ({exc}). QuadriFlow will use the denser copy."
+            ),
+            "path": "prep.presimplify_tris",
+        })
+        return {"applied": False, "triangles_before": tris, "cap": cap, "fallback": True}
+    return {
+        "applied": True,
+        "triangles_before": tris,
+        "triangles_after": int(result["after_triangles"]),
+        "cap": cap,
+        "faces_after": len(obj.data.polygons),
+    }
+
+
+def _adaptive_report(requested: float) -> dict:
+    from ..remesh import quadriflow_has_property
+
+    if requested <= 0.0:
+        return {"requested": float(requested), "applied": False, "status": "off"}
+    if not quadriflow_has_property("use_mesh_curvature"):
+        return {
+            "requested": float(requested),
+            "applied": False,
+            "status": "unsupported",
+            "reason": _ADAPTIVE_UNSUPPORTED,
+        }
+    return {
+        "requested": float(requested),
+        "applied": True,
+        "status": "use_mesh_curvature",
+        "reason": (
+            "The operator exposes a boolean, so adaptive > 0 enables use_mesh_curvature. "
+            "It does not take the numeric scale."
+        ),
+    }
+
+
+def _measure(source_name: str, result_name: str, radius: float) -> dict:
+    from .compare import compare
+
+    topo = _topology_by_name(result_name)
+    report = compare(source_name, result_name, metrics=["hausdorff", "volume"])
+    misses = []
+    hausdorff_m = None
+    hausdorff_rel_diagonal = None
+    volume_delta_pct = None
+    if not isinstance(report, dict) or report.get("ok") is False:
+        error = report.get("error") if isinstance(report, dict) else {}
+        misses.append("hausdorff")
+        compare_error = error
+    else:
+        compare_error = None
+        distance = (report.get("stats") or {}).get("distance") or {}
+        volume = (report.get("stats") or {}).get("volume") or {}
+        if "hausdorff_m" not in distance:
+            misses.append("hausdorff")
+        else:
+            hausdorff_m = float(distance["hausdorff_m"])
+            hausdorff_rel_diagonal = float(distance.get("hausdorff_rel") or 0.0)
+        if volume:
+            volume_delta_pct = float(volume.get("delta_pct") or 0.0)
+    limit = _HAUSDORFF_OF_RADIUS * radius
+    if hausdorff_m is None or hausdorff_m >= limit:
+        if "hausdorff" not in misses:
+            misses.append("hausdorff")
+    if topo["quad_frac"] < _QUAD_FRAC_MIN:
+        misses.append("quad_frac")
+    if not topo["closed_manifold"]:
+        misses.append("manifold")
+    if topo["poles_per_1k_faces"] >= _POLES_PER_1K_MAX:
+        misses.append("poles_per_1k")
+    return {
+        "topology": topo,
+        "hausdorff_m": hausdorff_m,
+        "hausdorff_limit_m": float(limit),
+        "hausdorff_rel_diagonal": hausdorff_rel_diagonal,
+        "volume_delta_pct": volume_delta_pct,
+        "misses": misses,
+        "compare_error": compare_error,
+    }
+
+
+def _topology_by_name(name: str) -> dict:
+    import blinder
+
+    return _topology(blinder.data.objects[name])
+
+
+def _attempt_record(target_faces: int, measured: dict) -> dict:
+    topo = measured["topology"]
+    record = {
+        "target_faces": int(target_faces),
+        "faces": topo["faces"],
+        "quads": topo["quads"],
+        "quad_frac": topo["quad_frac"],
+        "poles_per_1k_faces": topo["poles_per_1k_faces"],
+        "manifold": topo["closed_manifold"],
+        "hausdorff_m": measured["hausdorff_m"],
+        "hausdorff_limit_m": measured["hausdorff_limit_m"],
+        "hausdorff_rel_diagonal": measured["hausdorff_rel_diagonal"],
+        "volume_delta_pct": measured["volume_delta_pct"],
+        "misses": list(measured["misses"]),
+    }
+    if measured["compare_error"]:
+        record["compare_error"] = measured["compare_error"]
+    return record
+
+
+def _gate_message(attempts: list) -> str:
+    last = attempts[-1]
+    hausdorff = last["hausdorff_m"]
+    hausdorff_text = "unavailable" if hausdorff is None else f"{hausdorff:.6g}"
+    return (
+        f"Quality gate missed after {len(attempts)} attempt(s). "
+        f"quad_frac {last['quad_frac']:.4f} (min {_QUAD_FRAC_MIN}), "
+        f"hausdorff_m {hausdorff_text} (limit {last['hausdorff_limit_m']:.6g}), "
+        f"manifold {last['manifold']}, "
+        f"poles_per_1k {last['poles_per_1k_faces']:.2f} (max {_POLES_PER_1K_MAX})."
+    )
+
+
+def retopo(
+    worker,
+    source: str,
+    preset: str | None = None,
+    method: str | None = None,
+    target=None,
+    density=None,
+    flow=None,
+    prep=None,
+    output=None,
+    uv=None,
+    bake=None,
+    lods=None,
+    project=None,
+    transfer=None,
+    verify=None,
+    dry_run: bool = False,
+    seed: int = 0,
+    request_id: str | None = None,
+    **extra,
+):
+    """Build a new quad object from ``source``. Returns the envelope, or ``{ok: false, error}``."""
+    rid = request_id if isinstance(request_id, str) else None
+    try:
+        return _retopo(
+            worker,
+            source=source,
+            preset=preset,
+            method=method,
+            target=target,
+            density=density,
+            flow=flow,
+            prep=prep,
+            output=output,
+            uv=uv,
+            bake=bake,
+            lods=lods,
+            project=project,
+            transfer=transfer,
+            verify=verify,
+            dry_run=dry_run,
+            seed=seed,
+            request_id=rid,
+            extra=extra,
+        )
+    except RetopoError as exc:
+        return exc.as_dict(rid)
+
+
+def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, transfer, verify, dry_run, seed, request_id, extra):
+    from ..api import duplicate
+    from ..remesh import remesh_quadriflow
+
+    if extra:
+        unknown = sorted(extra)
+        _fail(
+            "INVALID_PARAM",
+            f"Unknown key {unknown[0]!r}. Valid keys: {list(_TOP_KEYS)}.",
+            unknown[0],
+            {"valid_keys": list(_TOP_KEYS), "unknown": unknown},
+        )
+    if request_id is not None and not request_id:
+        _fail("INVALID_PARAM", "request_id must be a non-empty string.", "request_id", {})
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        _fail("INVALID_PARAM", "seed must be an integer.", "seed", {})
+    dry_run = _bool(dry_run, "dry_run")
+    if uv not in (None, False):
+        _fail("INVALID_PARAM", "uv is the T11 UV pipeline and is not part of this geometry unit.", "uv", {})
+    if bake not in (None, False):
+        _fail("INVALID_PARAM", "bake is not part of this geometry unit.", "bake", {})
+    if lods is not None:
+        _fail("INVALID_PARAM", "lods are not part of this geometry unit.", "lods", {})
+    if project is not None:
+        _fail("INVALID_PARAM", "project is not part of this geometry unit.", "project", {})
+    if transfer is not None:
+        _fail("INVALID_PARAM", "transfer is not part of this geometry unit.", "transfer", {})
+    if verify is not None:
+        _fail("INVALID_PARAM", "verify is not part of this geometry unit.", "verify", {})
+    if method is None:
+        method = "quadriflow"
+    if method not in _METHODS:
+        _fail(
+            "INVALID_PARAM",
+            f"method must be one of {list(_METHODS)}.",
+            "method",
+            {"valid_values": list(_METHODS)},
+        )
+    if method == "learned":
+        _fail(
+            "DEPENDENCY_MISSING",
+            "No learned retopology model is registered. method 'learned' returns DEPENDENCY_MISSING until one is.",
+            "method",
+            {},
+        )
+    if method != "quadriflow":
+        _fail(
+            "INVALID_PARAM",
+            f"method {method!r} is not part of this geometry unit. Use quadriflow.",
+            "method",
+            {"valid_values": ["quadriflow", "learned"]},
+        )
+    if preset is None:
+        preset = "generic_quad"
+    if preset not in _PRESETS:
+        _fail(
+            "INVALID_PARAM",
+            f"preset must be one of {list(_PRESETS)}.",
+            "preset",
+            {"valid_values": list(_PRESETS)},
+        )
+    if preset == "game_lod":
+        _fail(
+            "INVALID_PARAM",
+            "preset game_lod needs LOD chains, which are not part of this geometry unit.",
+            "preset",
+            {},
+        )
+    # align_to fails before any remesh and before the lite-preset check.
+    parsed_flow = _parse_flow(flow, preset)
+    if not _quadriflow_ready():
+        _fail("DEPENDENCY_MISSING", _LITE_MESSAGE, "method", {})
+
+    obj = _lookup(source)
+    source_name = obj.name
+    source_faces = len(obj.data.polygons)
+    source_uvs = _has_uvs(obj.data)
+    before = _fingerprint(obj)
+    warnings: list[dict] = []
+    if parsed_flow["sharp_deg"] is not None:
+        warnings.append({
+            "code": "SHARP_DEG_IGNORED",
+            "message": (
+                "flow.sharp_deg is not an object.quadriflow_remesh input. "
+                "preserve_sharp is a boolean and the angle was not applied."
+            ),
+            "path": "flow.sharp_deg",
+        })
+    if parsed_flow.get("symmetry_unsupported") is not None:
+        warnings.append({
+            "code": "SYMMETRY_IGNORED",
+            "message": (
+                "flow.symmetry other than true or false is not applied. "
+                "use_mesh_symmetry stays off. Preset symmetry auto is not detected in this unit."
+            ),
+            "path": "flow.symmetry",
+        })
+    for item in parsed_flow["ignored_preserve"]:
+        warnings.append({
+            "code": "PRESERVE_IGNORED",
+            "message": f"flow.preserve {item!r} is not a QuadriFlow input in this unit and was not applied.",
+            "path": "flow.preserve",
+        })
+
+    density_block = None
+    adaptive_requested = float(_PRESET_ADAPTIVE[preset])
+    regions = None
+    if density is not None:
+        density_block = _keys(density, "density", _DENSITY_KEYS)
+        if "adaptive" in density_block:
+            adaptive_requested = _number(density_block["adaptive"], "density.adaptive", low=0.0, high=1.0)
+        if "min_edge" in density_block or "max_edge" in density_block:
+            warnings.append({
+                "code": "EDGE_LIMITS_IGNORED",
+                "message": "density.min_edge and density.max_edge are not QuadriFlow inputs in this unit and were not applied.",
+                "path": "density",
+            })
+        if "regions" in density_block:
+            regions = density_block["regions"]
+            if not isinstance(regions, list) or not regions:
+                _fail("INVALID_PARAM", "density.regions must be a non-empty list.", "density.regions", {})
+    if parsed_flow["use_mesh_symmetry"] and regions:
+        _fail(
+            "INVALID_PARAM",
+            "density.regions cannot be combined with use_mesh_symmetry. "
+            "Symmetry bisects the mesh and would drop the density field.",
+            "flow.symmetry",
+            {},
+        )
+    adaptive = _adaptive_report(adaptive_requested)
+    if adaptive["status"] == "unsupported":
+        adaptive_path = "density.adaptive" if isinstance(density_block, dict) and "adaptive" in density_block else "preset"
+        warnings.append({
+            "code": "ADAPTIVITY_UNSUPPORTED",
+            "message": _ADAPTIVE_UNSUPPORTED,
+            "path": adaptive_path,
+        })
+
+    prep_block = _keys(prep, "prep", _PREP_KEYS) if prep is not None else {}
+    repair_steps = _default_repair()
+    if "repair" in prep_block:
+        repair_flag = prep_block["repair"]
+        if isinstance(repair_flag, bool):
+            repair_steps = _default_repair() if repair_flag else None
+        elif isinstance(repair_flag, list):
+            if not repair_flag:
+                _fail("INVALID_PARAM", "prep.repair list must not be empty. Pass false to skip.", "prep.repair", {})
+            repair_steps = repair_flag
+        else:
+            _fail("INVALID_PARAM", "prep.repair must be a boolean or a list of repair steps.", "prep.repair", {})
+    presmooth_iterations = 0
+    if "presmooth" in prep_block:
+        smooth = prep_block["presmooth"]
+        if not isinstance(smooth, dict) or "iterations" not in smooth:
+            _fail("INVALID_PARAM", "prep.presmooth must be {iterations: n}.", "prep.presmooth", {})
+        unknown = sorted(set(smooth) - {"iterations"})
+        if unknown:
+            _fail("INVALID_PARAM", f"Unknown key {unknown[0]!r}.", f"prep.presmooth.{unknown[0]}", {})
+        iterations = smooth["iterations"]
+        if isinstance(iterations, bool) or not isinstance(iterations, int) or iterations < 0:
+            _fail("INVALID_PARAM", "prep.presmooth.iterations must be an integer >= 0.", "prep.presmooth.iterations", {})
+        presmooth_iterations = iterations
+    explicit_cap = None
+    if "presimplify_tris" in prep_block:
+        explicit_cap = _positive_int(prep_block["presimplify_tris"], "prep.presimplify_tris")
+
+    output_block = _keys(output, "output", _OUTPUT_KEYS) if output is not None else {}
+    hide_source = False
+    if "hide_source" in output_block:
+        hide_source = _bool(output_block["hide_source"], "output.hide_source")
+    collection = output_block.get("collection")
+    if collection is not None and (not isinstance(collection, str) or not collection):
+        _fail("INVALID_PARAM", "output.collection must be a collection name.", "output.collection", {})
+    _require_target_shape(target)
+    result_name = _result_name(source_name, output_block)
+    if collection is not None:
+        import blinder
+
+        if blinder.data.collections.get(collection) is None:
+            _fail("INVALID_PARAM", f"No collection named {collection!r}.", "output.collection", {})
+
+    if dry_run:
+        if _fingerprint(obj) != before:
+            _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
+        return {
+            "ok": True,
+            "request_id": request_id,
+            "committed": False,
+            "dry_run": True,
+            "source": source_name,
+            "objects": [],
+            "method_used": "quadriflow",
+            "retried": False,
+            "quality_probe": "not run in this geometry unit",
+            "plan": {
+                "preset": preset,
+                "preserve_boundary": parsed_flow["preserve_boundary"],
+                "preserve_sharp": parsed_flow["preserve_sharp"],
+                "use_mesh_symmetry": parsed_flow["use_mesh_symmetry"],
+                "adaptive": adaptive,
+                "repair": repair_steps is not None,
+                "presimplify_tris": explicit_cap,
+                "output_name": result_name,
+            },
+            "warnings": warnings,
+            "source_unchanged": True,
+            "source_hash": before["hash"],
+        }
+
+    prep_obj = None
+    attempt = None
+    kept = None
+    try:
+        prep_name = _free_name(f"{source_name}_retopo_prep")
+        prep_obj = duplicate(obj, name=prep_name)
+        repair_report = None
+        if repair_steps is not None:
+            repair_report = _run_repair(worker, prep_obj, repair_steps, seed, request_id, warnings)
+        smooth_report = _presmooth(prep_obj, presmooth_iterations, warnings)
+        # Target faces that depend on the mesh are measured after prep.
+        parsed_target = _parse_target(target, prep_obj)
+        target_faces = int(parsed_target["target_faces"])
+        simplify_report = _presimplify(prep_obj, target_faces, explicit_cap, warnings)
+        manifold = _topology(prep_obj)
+        if not manifold["closed_manifold"]:
+            _fail(
+                "SOURCE_NOT_CLEAN",
+                "Prep could not produce a closed manifold for QuadriFlow.",
+                "prep",
+                {
+                    "boundary_edges": manifold["boundary_edges"],
+                    "non_manifold_edges": manifold["non_manifold_edges"],
+                    "faces": manifold["faces"],
+                    "hint": "Run blinder_mesh_repair with stronger steps on a copy, then retopo.",
+                },
+            )
+        density_values = _region_density(prep_obj, regions) if regions else None
+        radius = _radius(obj)
+        attempts = []
+        faces_now = target_faces
+        retried = False
+        while True:
+            import blinder
+
+            chosen = result_name if blinder.data.objects.get(result_name) is None else _free_name(f"{result_name}_try")
+            attempt = duplicate(prep_obj, name=chosen, collection=collection)
+            if density_values is not None:
+                _write_density(attempt.data, density_values)
+            try:
+                stats = remesh_quadriflow(
+                    attempt,
+                    target_faces=faces_now,
+                    preserve_sharp=parsed_flow["preserve_sharp"],
+                    seed=seed,
+                    density=_DENSITY_NAME if density_values is not None else None,
+                    preserve_boundary=parsed_flow["preserve_boundary"],
+                    use_mesh_symmetry=parsed_flow["use_mesh_symmetry"],
+                    use_mesh_curvature=bool(adaptive["applied"]),
+                )
+            except AttributeError as exc:
+                _discard(attempt)
+                attempt = None
+                _fail("DEPENDENCY_MISSING", _LITE_MESSAGE, "method", {"error": str(exc)})
+            except RuntimeError as exc:
+                text = str(exc)
+                _discard(attempt)
+                attempt = None
+                if "WITH_QUADRIFLOW" in text or "full agent preset" in text:
+                    _fail("DEPENDENCY_MISSING", _LITE_MESSAGE, "method", {"error": text})
+                _fail(
+                    "QUADRIFLOW_FAILED",
+                    text,
+                    "target",
+                    {"hint": "Retry with a lower target or prep.presimplify_tris.", "target_faces": faces_now},
+                )
+            except ValueError as exc:
+                _discard(attempt)
+                attempt = None
+                _fail("INVALID_PARAM", str(exc), "density", {})
+            measured = _measure(source_name, attempt.name, radius)
+            attempts.append(_attempt_record(faces_now, measured))
+            if not measured["misses"]:
+                if attempt.name != result_name and blinder.data.objects.get(result_name) is None:
+                    attempt.name = result_name
+                kept = attempt
+                attempt = None
+                result_name = kept.name
+                break
+            _discard(attempt)
+            attempt = None
+            if retried:
+                _fail(
+                    "QUALITY_GATE",
+                    _gate_message(attempts),
+                    "quality",
+                    {"retried": True, "attempts": attempts, "radius_m": radius},
+                )
+            retried = True
+            faces_now = max(faces_now + 1, int(round(target_faces * _RETRY_FACTOR)))
+
+        after = _fingerprint(obj)
+        if after != before:
+            _discard(kept)
+            kept = None
+            _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
+        if source_uvs:
+            warnings.append({
+                "code": "UV_LOST",
+                "message": "QuadriFlow replaces the mesh datablock, so UV layers on the source are not on the result.",
+                "path": "uv",
+            })
+        if hide_source:
+            obj.hide_viewport = True
+            obj.hide_render = True
+        topo = _topology(kept)
+        last = attempts[-1]
+        quad_stats = remesh_stats_view(stats, topo)
+        return {
+            "ok": True,
+            "request_id": request_id,
+            "committed": True,
+            "dry_run": False,
+            "source": source_name,
+            "source_faces": int(source_faces),
+            "source_unchanged": True,
+            "source_hash": before["hash"],
+            "objects": [{
+                "name": kept.name,
+                "role": "base",
+                "faces": topo["faces"],
+                "quads": topo["quads"],
+                "tris": topo["triangle_count"],
+            }],
+            "method_used": "quadriflow",
+            "preset": preset,
+            "retried": retried,
+            "quad_quality": {
+                "quad_frac": topo["quad_frac"],
+                "tri_count": topo["tris_faces"],
+                "ngon_count": topo["ngons"],
+                "poles_3": topo["poles_3"],
+                "poles_5plus": topo["poles_5plus"],
+                "poles_per_1k_faces": topo["poles_per_1k_faces"],
+            },
+            "fidelity": {
+                "hausdorff_m": last["hausdorff_m"],
+                "hausdorff_limit_m": last["hausdorff_limit_m"],
+                "hausdorff_rel": (float(last["hausdorff_m"]) / radius) if radius and last["hausdorff_m"] is not None else None,
+                "hausdorff_rel_diagonal": last.get("hausdorff_rel_diagonal"),
+                "radius_m": radius,
+                "volume_delta_pct": last.get("volume_delta_pct"),
+            },
+            "manifold": True,
+            "adaptive": adaptive,
+            "flow_applied": {
+                "preserve_sharp": parsed_flow["preserve_sharp"],
+                "preserve_boundary": parsed_flow["preserve_boundary"],
+                "use_mesh_symmetry": parsed_flow["use_mesh_symmetry"],
+                "sharp_deg": parsed_flow["sharp_deg"],
+                "symmetry_requested": parsed_flow.get("symmetry_requested"),
+            },
+            "target": parsed_target,
+            "prep": {
+                "repair": "fallback" if isinstance(repair_report, dict) and repair_report.get("fallback") else (
+                    "skipped" if repair_steps is None else "ran"
+                ),
+                "presmooth": smooth_report,
+                "presimplify": simplify_report,
+            },
+            "remesh": quad_stats,
+            "warnings": warnings,
+            "attempts": attempts,
+        }
+    finally:
+        _discard(prep_obj)
+        if attempt is not None and attempt is not kept:
+            _discard(attempt)
+
+
+def remesh_stats_view(stats: dict, topo: dict) -> dict:
+    """JSON-safe slice of the QuadriFlow stats plus the gate topology."""
+    kept = {
+        "target_faces": int(stats["target_faces"]),
+        "faces": int(stats["faces"]),
+        "quads": int(stats["quads"]),
+        "verts": int(stats["verts"]),
+        "preserve_sharp": bool(stats["preserve_sharp"]),
+        "preserve_boundary": bool(stats["preserve_boundary"]),
+        "use_mesh_symmetry": bool(stats["use_mesh_symmetry"]),
+        "seed": int(stats["seed"]),
+        "closed_manifold": bool(topo["closed_manifold"]),
+    }
+    if "density" in stats:
+        kept["density"] = stats["density"]
+        kept["density_clamped"] = int(stats.get("density_clamped") or 0)
+    if stats.get("use_mesh_curvature"):
+        kept["use_mesh_curvature"] = True
+    return kept
