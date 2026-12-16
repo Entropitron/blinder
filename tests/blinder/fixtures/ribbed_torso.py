@@ -21,8 +21,6 @@ from __future__ import annotations
 
 import math
 
-import numpy as np
-
 RADIUS_M = 0.6
 HEIGHT_M = 0.75
 EDGE_M = 0.018
@@ -36,12 +34,15 @@ OBJECT_NAME = "Torso"
 PART_NAME = "torso"
 
 
-def build_ribbed_torso() -> dict[str, np.ndarray | int]:
+def build_ribbed_torso():
     """Return ``vertices`` (N, 3), ``faces`` (M, 3), ``uvs`` (N, 2), and ``triangles``.
 
     Faces are already triangles, wound outward. UVs are a continuous side
     projection, one value per vertex, so an export does not split on a seam.
+    Numpy is imported here so the test process can read the constants without it.
     """
+    import numpy as np
+
     radius = RADIUS_M
     height = HEIGHT_M
     edge = EDGE_M
