@@ -2,8 +2,9 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Mesh-stats kernels: components, holes, self-intersection, and curvature."""
+"""Mesh kernels: components, holes, self-intersection, curvature, and compare."""
 
+from .compare import compare
 from .stats import DESCRIPTION, curvature_report, run
 
-__all__ = ["DESCRIPTION", "curvature_report", "run"]
+__all__ = ["DESCRIPTION", "compare", "curvature_report", "run"]
