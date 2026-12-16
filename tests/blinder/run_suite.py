@@ -44,7 +44,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 _PURE_PYTHON_SCRIPTS = frozenset(
-    {"package_release_test.py", "product_version_test.py", "run_suite_test.py"}
+    {
+        "package_release_test.py",
+        "product_version_test.py",
+        "reset_partial_checkout_test.py",
+        "run_suite_test.py",
+    }
 )
 
 
