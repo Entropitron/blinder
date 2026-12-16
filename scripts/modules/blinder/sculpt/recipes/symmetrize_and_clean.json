@@ -1,0 +1,14 @@
+[
+  {
+    "op": "symmetrize",
+    "plane": {
+      "$param": "plane"
+    }
+  },
+  {
+    "op": "detail_smooth",
+    "method": "frequency_split",
+    "cutoff": 0.045,
+    "strength": 1
+  }
+]

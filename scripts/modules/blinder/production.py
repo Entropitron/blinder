@@ -24,6 +24,7 @@ from .sculpt.layers import DESCRIPTION as _SCULPT_LAYERS_DESCRIPTION
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 from .sculpt.brushes import DESCRIPTION as _SCULPT_BRUSH_DESCRIPTION
 from .sculpt.jobs import DESCRIPTION as _SCULPT_JOB_DESCRIPTION
+from .sculpt.recipes import DESCRIPTION as _SCULPT_RECIPE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 
 
@@ -63,7 +64,7 @@ class Operation:
                 report = _import_direct3d_meshes(report)
             return report
         target = import_module("." + module, __package__)
-        if (module == "sculpt" and function in ("run", "job")) or (module == "meshtools" and function == "repair"):
+        if (module == "sculpt" and function in ("run", "job", "recipe")) or (module == "meshtools" and function == "repair"):
             return getattr(target, function)(worker, **arguments)
         return getattr(target, function)(**arguments)
 
@@ -1933,6 +1934,108 @@ TOOLS = {
             },
         },
         ("action", "directory"),
+    ),
+    "blinder_sculpt_recipe": Operation(
+        "sculpt.recipe",
+        _SCULPT_RECIPE_DESCRIPTION,
+        {
+            "action": {
+                "type": "string",
+                "description": (
+                    "save, list, or run. "
+                    "save writes <directory>/<name>.json, a list of sculpt ops. "
+                    "A value may be {\"$param\": \"<name>\"} instead of a literal. "
+                    "list returns recipe names. It includes directory when one is given, "
+                    "and always includes the built-in names. "
+                    "run substitutes params and applies the expanded op list through blinder_sculpt. "
+                    "The result includes determinism.result_hash. "
+                    "An unknown action is INVALID_PARAM and lists save, list, and run."
+                ),
+            },
+            "directory": {
+                **_STRING,
+                "description": (
+                    "Directory of recipe JSON files. The caller chooses it. "
+                    "It is not a path inside the package. "
+                    "save creates it if needed. "
+                    "list and run include it when it is given. "
+                    "Built-in recipes are available with no directory."
+                ),
+            },
+            "name": {
+                **_STRING,
+                "description": (
+                    "Recipe name for save and run. The file is <directory>/<name>.json. "
+                    "Letters, digits, underscore, and hyphen, at most 64 characters. "
+                    "Built-ins: ai_mesh_cleanup, bulk_up, symmetrize_and_clean."
+                ),
+            },
+            "ops": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": (
+                    "Op list for save. Each object is one blinder_sculpt op. "
+                    "A value may be {\"$param\": \"<name>\"} instead of a literal. "
+                    "Lengths are metres."
+                ),
+            },
+            "params": {
+                "type": "object",
+                "description": (
+                    "Values substituted for {\"$param\": \"<name>\"} on run. "
+                    "A missing required param is INVALID_PARAM and lists the required param names. "
+                    "The mesh is not written."
+                ),
+            },
+            "object": {
+                **_STRING,
+                "description": "Mesh object name for run. Positions are edited in object space.",
+            },
+            "guards": {
+                "type": "object",
+                "description": "Passed to blinder_sculpt. keep_out holds a region. max_displacement_m caps distance from the start.",
+            },
+            "dry_run": {
+                **_BOOL,
+                "description": "Passed to blinder_sculpt. Compute stats and write nothing.",
+            },
+            "checkpoint": {
+                "description": "Passed to blinder_sculpt. true, false, or an undo name of at most 63 UTF-8 bytes.",
+                "anyOf": [{"type": "boolean"}, {"type": "string", "minLength": 1}],
+            },
+            "request_id": {
+                **_STRING,
+                "description": "Passed to blinder_sculpt. Echoed, and used in the checkpoint name when checkpoint is not a string.",
+            },
+            "on_error": {
+                "type": "string",
+                "description": "Passed to blinder_sculpt. abort (default) or skip_op.",
+            },
+            "seed": {
+                "type": "integer",
+                "description": "Passed to blinder_sculpt. Echoed. These ops do not draw random numbers.",
+            },
+            "symmetry": {
+                "description": "Passed to blinder_sculpt. none, x, y, z, auto_x, auto_y, auto_z, or a mirror object.",
+                "anyOf": [{"type": "string"}, {"type": "object"}],
+            },
+            "layer": {
+                "description": "Passed to blinder_sculpt. Optional layer name for the call's net displacement.",
+                "anyOf": [{"type": "string"}, {"type": "object"}],
+            },
+            "device": {
+                "type": "string",
+                "description": "Passed to blinder_sculpt. auto (default), cpu, cuda, or mps.",
+            },
+            "async": {
+                **_BOOL,
+                "description": (
+                    "Passed to blinder_sculpt. "
+                    "When true, a helper run returns job_id and does not write the mesh."
+                ),
+            },
+        },
+        ("action",),
     ),
     "blinder_sculpt_layers": Operation(
         "sculpt.layers",

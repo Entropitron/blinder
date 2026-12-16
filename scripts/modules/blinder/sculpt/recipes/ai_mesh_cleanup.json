@@ -1,0 +1,12 @@
+[
+  {
+    "op": "detail_smooth",
+    "method": "frequency_split",
+    "cutoff": 0.045,
+    "strength": 1
+  },
+  {
+    "op": "inflate",
+    "volume_pct": 15
+  }
+]

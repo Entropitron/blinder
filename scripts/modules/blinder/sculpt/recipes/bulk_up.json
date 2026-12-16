@@ -1,0 +1,8 @@
+[
+  {
+    "op": "inflate",
+    "volume_pct": {
+      "$param": "volume_pct"
+    }
+  }
+]
