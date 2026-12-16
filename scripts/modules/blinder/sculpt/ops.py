@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Position ops for ``blinder_sculpt``: smooth, detail_smooth, and inflate.
+"""Position ops for ``blinder_sculpt``: smooth, detail_smooth, inflate, and symmetrize.
 
 Smooth ``laplacian`` is ``p + lambda * (umbrella(p) - p)``, repeated
 ``iterations`` times. ``taubin`` pairs a lambda step with a mu step (default
@@ -20,16 +20,19 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import symmetry
 from .mesh import lowpass, signed_volume, smooth_iterations, umbrella_once
 from .regions import InputError, length_m
 
-OP_NAMES = ("smooth", "detail_smooth", "inflate")
+OP_NAMES = ("smooth", "detail_smooth", "inflate", "symmetrize")
+LATER_OPS = ("mirror_copy", "break_symmetry")
 SMOOTH_METHODS = ("laplacian", "taubin")
 DETAIL_METHODS = ("frequency_split",)
 _COMMON = ("op", "region", "strength", "label")
 _SMOOTH_KEYS = _COMMON + ("method", "iterations", "lambda", "mu")
 _DETAIL_KEYS = _COMMON + ("method", "cutoff")
 _INFLATE_KEYS = _COMMON + ("amount_m", "volume_pct")
+_SYMMETRIZE_KEYS = _COMMON + ("plane", "direction", "tolerance_m")
 
 
 def _fail(message: str, path: str, details: dict | None = None) -> None:
@@ -270,14 +273,42 @@ def _inflate(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
     return _displace(positions, normals, amount, weights, strength)
 
 
-def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
-    """Return ``(positions, warning)``. ``warning`` is a dict or None.
+def _symmetrize(spec: dict, positions: np.ndarray, _mesh, weights: np.ndarray, path: str):
+    """Move matched vertices onto a symmetric result.
 
+    The plane is resolved from ``positions`` (this op's mesh), so an axis
+    plane passes through that bounding box. Region weight 0 stays bit-equal
+    via the same blend as the other ops.
+    """
+    _keys(spec, _SYMMETRIZE_KEYS, path)
+    if "plane" not in spec:
+        _fail("symmetrize requires plane.", f"{path}.plane", {"required": ["plane"]})
+    target, context = symmetry.symmetric_target(
+        positions,
+        spec["plane"],
+        spec.get("direction", "both"),
+        spec.get("tolerance_m"),
+        path,
+    )
+    result = _blend(positions, target, weights, _strength(spec, path))
+    return result, symmetry.asymmetry_report(result, context)
+
+
+def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+    """Return ``(positions, warning, info)``.
+
+    ``warning`` is a dict or None. ``info`` is the symmetrize report or None.
     ``weights`` of 0 stay bit-equal to ``positions``.
     """
     if not isinstance(spec, dict):
         _fail("Each op must be an object.", path, {"valid_ops": list(OP_NAMES)})
     name = spec.get("op")
+    if name in LATER_OPS:
+        _fail(
+            f"{name} is later and is not implemented. mirror_copy and break_symmetry are later.",
+            f"{path}.op",
+            {"later": list(LATER_OPS), "valid_ops": list(OP_NAMES)},
+        )
     if name not in OP_NAMES:
         _fail(
             f"Unknown op {name!r}. Valid ops: {list(OP_NAMES)}.",
@@ -285,8 +316,16 @@ def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
             {"valid_ops": list(OP_NAMES)},
         )
     _label(spec, path)
+    info = None
     if name == "smooth":
-        return _smooth(spec, positions, mesh, weights, path), None
-    if name == "detail_smooth":
-        return _detail(spec, positions, mesh, weights, path)
-    return _inflate(spec, positions, mesh, weights, path), None
+        result = _smooth(spec, positions, mesh, weights, path)
+        warning = None
+    elif name == "detail_smooth":
+        result, warning = _detail(spec, positions, mesh, weights, path)
+    elif name == "inflate":
+        result = _inflate(spec, positions, mesh, weights, path)
+        warning = None
+    else:
+        result, info = _symmetrize(spec, positions, mesh, weights, path)
+        warning = None
+    return result, warning, info

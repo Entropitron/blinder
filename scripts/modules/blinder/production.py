@@ -1778,7 +1778,12 @@ TOOLS = {
                 "type": "array",
                 "minItems": 1,
                 "items": {"type": "object"},
-                "description": "Ordered ops. Each object has op smooth, detail_smooth, or inflate.",
+                "description": (
+                    "Ordered ops. Each object has op smooth, detail_smooth, inflate, or symmetrize. "
+                    "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and "
+                    "direction (copy_left_to_right, copy_right_to_left, or both). "
+                    "mirror_copy and break_symmetry are later."
+                ),
             },
             "guards": {
                 "type": "object",
@@ -1800,6 +1805,16 @@ TOOLS = {
                 "type": "integer",
                 "default": 0,
                 "description": "Echoed. These ops do not draw random numbers.",
+            },
+            "symmetry": {
+                "description": (
+                    "none, x, y, z, auto_x, auto_y, or auto_z, "
+                    "or {mirror: {plane: {point, normal} or x|y|z, tolerance_m, mode}}. "
+                    "mode is both (default), copy_left_to_right, or copy_right_to_left. "
+                    "Mirrors the region field before each op. "
+                    "radial, tiled, and combo are later."
+                ),
+                "anyOf": [{"type": "string"}, {"type": "object"}],
             },
         },
         ("object", "ops"),

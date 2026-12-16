@@ -4,10 +4,11 @@
 
 """``blinder_sculpt``: apply an ordered op list to vertex positions.
 
-This unit has smooth (laplacian, taubin), detail_smooth (frequency_split), and
-inflate (amount_m or volume_pct). There are no layers, no symmetry, and no
-remove_floaters. The device is always cpu. A checkpoint is pushed through the
-worker before positions are written, unless the call is a dry_run or
+This unit has smooth (laplacian, taubin), detail_smooth (frequency_split),
+inflate (amount_m or volume_pct), and symmetrize. A call-level symmetry
+mirrors each op's region field before the op runs. There are no layers and
+no remove_floaters. The device is always cpu. A checkpoint is pushed through
+the worker before positions are written, unless the call is a dry_run or
 checkpoint is false. Names stay within 63 UTF-8 bytes.
 
 ``timeout_s`` starts when the call starts. There is no queue, so ``queued_ms``
@@ -24,13 +25,15 @@ import numpy as np
 from . import stats as stats_mod
 from .guards import clamp_foldovers, hold_vertices, limit_displacement, parse_guards
 from .mesh import from_object
-from .ops import apply_op
+from .ops import OP_NAMES, apply_op
 from .regions import InputError, evaluate, require_some
 from .measure import _lookup
+from .symmetry import refresh_after, resolve_symmetry
 
 DESCRIPTION = (
     "Apply an ordered list of sculpt ops to one mesh's vertex positions. "
-    "Ops: smooth, detail_smooth, inflate. No layers, no symmetry, and no remove_floaters in this unit. "
+    "Ops: smooth, detail_smooth, inflate, and symmetrize. No layers and no remove_floaters in this unit. "
+    "mirror_copy and break_symmetry are later. "
     "Device is always cpu. queued_ms is 0. "
     "dry_run computes stats and writes nothing. "
     "checkpoint defaults to true when dry_run is false: a memfile undo step is pushed before the write. "
@@ -52,6 +55,29 @@ DESCRIPTION = (
     "volume_pct bisects that distance until signed volume is before * (1 + volume_pct / 100). "
     "Each op may set region (same region keys as blinder_sculpt_measure), strength 0..1 (default 1), and label. "
     "Weight 0 vertices stay bit-equal to the positions at the start of that op. "
+    "symmetry is a call argument, not an op key. Omitted or none leaves the region field unchanged. "
+    "x, y, and z mirror the field across that axis through the bounding-box centre. "
+    "auto_x, auto_y, and auto_z search a normal within 45 degrees of that axis, through the same centre, "
+    "and return the chosen plane in stats.symmetry. "
+    "{mirror: {plane, tolerance_m, mode}} mirrors across an explicit plane. "
+    "plane is x, y, z, or {point, normal}. "
+    "mode is both (default), copy_left_to_right, or copy_right_to_left. "
+    "Left is the negative side of the unit normal. Right is the positive side. "
+    "both takes the max of a vertex weight and its matched partner's weight. "
+    "copy_left_to_right writes the partner weight onto matched right vertices and leaves the left unchanged. "
+    "copy_right_to_left writes the partner weight onto matched left vertices and leaves the right unchanged. "
+    "tolerance_m defaults to 0.001. "
+    "A partner is the nearest vertex to the mirrored position (the same search as blinder_sculpt_measure). "
+    "Unmatched means that distance is greater than the tolerance. The count is stats.symmetry.unmatched. "
+    "stats.symmetry describes the positions at the start of the call, before any op moves them. "
+    "radial, tiled, and combo are later. "
+    "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and direction. "
+    "direction uses the same three copy modes and defaults to both. Optional tolerance_m defaults to 0.001. "
+    "both moves each matched vertex to the midpoint of itself and the reflection of its partner. "
+    "copy_left_to_right keeps the left side and moves matched right vertices onto the reflection of their partners. "
+    "copy_right_to_left keeps the right side and moves matched left vertices onto the reflection of their partners. "
+    "The per-op asymmetry report has max_error_m and mean_error_m before and after that blend. "
+    "Unmatched vertices are not moved. "
     "The returned stats are displacement (max_m, mean_m, verts_moved), volume (before_m3, after_m3, delta_m3, volume_valid), "
     "foldovers.new, and band_energy of the whole mesh at a cutoff of one mean edge (before_rms_m, after_rms_m). "
     "determinism.base_hash is the float64 positions before the call. result_hash is the positions that were or would be written. "
@@ -68,6 +94,7 @@ _TOP_KEYS = (
     "request_id",
     "on_error",
     "seed",
+    "symmetry",
 )
 
 
@@ -100,12 +127,26 @@ def _want_checkpoint(dry_run: bool, checkpoint) -> bool:
     return True
 
 
-def _weights(spec, mesh, obj, keep_out, path: str) -> np.ndarray:
+def _stats(original: np.ndarray, final: np.ndarray, mesh, mirrored) -> dict:
+    report = {
+        "displacement": stats_mod.displacement(original, final),
+        "volume": stats_mod.volume_change(original, final, mesh.triangles, mesh.closed),
+        "foldovers": stats_mod.foldovers(original, final, mesh.triangles),
+        "band_energy": stats_mod.band_energy(original, final, mesh),
+    }
+    if mirrored is not None:
+        report["symmetry"] = mirrored.stats()
+    return report
+
+
+def _weights(spec, mesh, obj, keep_out, path: str, mirrored) -> np.ndarray:
     weights = np.ones((mesh.vertex_count,), dtype=np.float64)
     if "region" in spec:
         region = evaluate(spec["region"], mesh, obj, mesh.diagonal_m, f"{path}.region")
         require_some(region, f"{path}.region")
         weights *= region
+    if mirrored is not None:
+        weights = mirrored.mirror_weights(weights)
     if keep_out is not None:
         held = evaluate(keep_out, mesh, obj, mesh.diagonal_m, "guards.keep_out")
         weights[held > 0.0] = 0.0
@@ -140,6 +181,7 @@ def run(
     request_id=None,
     on_error: str = "abort",
     seed: int = 0,
+    symmetry=None,
     **extra,
 ):
     """Apply ``ops`` to ``object``. Returns the envelope, or ``{ok: false, error}``."""
@@ -174,9 +216,10 @@ def run(
                 {},
             )
         if not isinstance(ops, list) or not ops:
-            raise InputError("INVALID_PARAM", "ops must be a non-empty list.", "ops", {"valid_ops": ["smooth", "detail_smooth", "inflate"]})
+            raise InputError("INVALID_PARAM", "ops must be a non-empty list.", "ops", {"valid_ops": list(OP_NAMES)})
         obj = _lookup(object, "object")
         mesh = from_object(obj)
+        mirrored = resolve_symmetry(symmetry, mesh, "symmetry")
         original = np.array(mesh.positions, dtype=np.float64, copy=True)
         keep_out, max_m = parse_guards(guards, mesh.diagonal_m)
         if _want_checkpoint(dry_run, checkpoint):
@@ -195,8 +238,8 @@ def run(
             op_started = time.perf_counter()
             name = spec.get("op") if isinstance(spec, dict) else None
             try:
-                weights = _weights(spec if isinstance(spec, dict) else {}, mesh, obj, keep_out, path)
-                proposed, warning = apply_op(spec, current, mesh, weights, path)
+                weights = _weights(spec if isinstance(spec, dict) else {}, mesh, obj, keep_out, path, mirrored)
+                proposed, warning, info = apply_op(spec, current, mesh, weights, path)
             except InputError as exc:
                 if on_error == "skip_op" and exc.code == "REGION_EMPTY":
                     warnings.append({"code": exc.code, "message": exc.message, "path": exc.path})
@@ -236,6 +279,8 @@ def run(
                 entry["label"] = label
             if warning is not None:
                 entry["warnings"] = [warning]
+            if info is not None:
+                entry["asymmetry"] = refresh_after(info, proposed)
             per_op.append(entry)
             current = proposed
         if limited_total:
@@ -278,12 +323,7 @@ def run(
                 "base_hash": _hash_positions(original),
                 "result_hash": _hash_positions(current),
             },
-            "stats": {
-                "displacement": stats_mod.displacement(original, current),
-                "volume": stats_mod.volume_change(original, current, mesh.triangles, mesh.closed),
-                "foldovers": stats_mod.foldovers(original, current, mesh.triangles),
-                "band_energy": stats_mod.band_energy(original, current, mesh),
-            },
+            "stats": _stats(original, current, mesh, mirrored),
             "per_op": per_op,
             "warnings": warnings,
             "guards": {"tripped": tripped},
