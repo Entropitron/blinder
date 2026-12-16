@@ -22,6 +22,7 @@ from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.fields import DESCRIPTION as _SCULPT_MASK_DESCRIPTION
 from .sculpt.layers import DESCRIPTION as _SCULPT_LAYERS_DESCRIPTION
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
+from .sculpt.brushes import DESCRIPTION as _SCULPT_BRUSH_DESCRIPTION
 from .sculpt.jobs import DESCRIPTION as _SCULPT_JOB_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 
@@ -1785,12 +1786,16 @@ TOOLS = {
                 "minItems": 1,
                 "items": {"type": "object"},
                 "description": (
-                    "Ordered ops. Each object has op smooth, detail_smooth, inflate, or symmetrize. "
+                    "Ordered ops. Each object has op smooth, detail_smooth, inflate, symmetrize, "
+                    "fit_silhouette, clay, crease, pinch, or stroke. "
                     "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and "
                     "direction (copy_left_to_right, copy_right_to_left, or both). "
                     "mirror_copy and break_symmetry are later. "
                     "fit_silhouette takes views (1 to 8 of {mask, projection}), "
-                    "iterations (1 to 30, default 30), and allow_worse (boolean, default false)."
+                    "iterations (1 to 30, default 30), and allow_worse (boolean, default false). "
+                    "clay takes amount_m (metres). crease takes depth_m. pinch takes pinch. "
+                    "stroke takes brush, directory, and path. Lengths are metres. "
+                    "An unknown brush name is INVALID_PARAM and lists the names in the directory."
                 ),
             },
             "guards": {
@@ -1880,6 +1885,53 @@ TOOLS = {
             },
         },
         ("job_id", "action"),
+    ),
+    "blinder_sculpt_brush": Operation(
+        "sculpt.brush",
+        _SCULPT_BRUSH_DESCRIPTION,
+        {
+            "action": {
+                "type": "string",
+                "description": (
+                    "define, list, or preview. "
+                    "define writes <directory>/<name>.json. "
+                    "list returns the brush names in directory. "
+                    "preview writes one stamp PNG at filepath. "
+                    "An unknown action is INVALID_PARAM and lists define, list, and preview."
+                ),
+            },
+            "directory": {
+                **_STRING,
+                "description": (
+                    "Directory of brush JSON files. The caller chooses it. "
+                    "It is not a path inside the package. define creates it if needed."
+                ),
+            },
+            "name": {
+                **_STRING,
+                "description": (
+                    "Brush name for define and preview. "
+                    "The file is <directory>/<name>.json. "
+                    "Letters, digits, underscore, and hyphen, at most 64 characters."
+                ),
+            },
+            "brush": {
+                "type": "object",
+                "description": (
+                    "Brush object for define. Required fields: base, falloff, alpha, mapping, noise. "
+                    "base.op is clay, crease, or pinch. "
+                    "falloff.curve is smooth, linear, or constant. radius_m is metres. "
+                    "alpha.image is an optional PNG path. "
+                    "mapping.mode is stamp or tube. "
+                    "noise.kind is none or value. amplitude_m and scale_m are metres."
+                ),
+            },
+            "filepath": {
+                **_STRING,
+                "description": "Preview PNG path. The file is 8-bit gray, 128 by 128.",
+            },
+        },
+        ("action", "directory"),
     ),
     "blinder_sculpt_layers": Operation(
         "sculpt.layers",
