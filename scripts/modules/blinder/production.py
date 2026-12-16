@@ -17,6 +17,7 @@ from .scene_ir_schema import validate_instance
 from .render_modes import RENDER_MODES, mode_catalog_sentence
 from .meshtools import DESCRIPTION as _MESH_STATS_DESCRIPTION
 from .meshtools.compare import DESCRIPTION as _MESH_COMPARE_DESCRIPTION
+from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 
@@ -2092,6 +2093,31 @@ TOOLS = {
             "seed": {"type": "integer"},
         },
         ("items",),
+        read_only=True,
+    ),
+    "blinder_ref_compare": Operation(
+        "refcompare.run",
+        _REF_COMPARE_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object name to render at 64 px. Not needed when candidate is given."},
+            "reference": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["image"],
+                "properties": {
+                    "image": {**_STRING, "description": "Reference image path."},
+                    "landmarks": {"type": "array", "items": {"type": "object"}, "description": "[{reference: [x, y], candidate: [x, y]}], top-left pixels."},
+                },
+            },
+            "candidate": {**_STRING, "description": "Candidate image path. When omitted the object is rendered once."},
+            "align": {
+                "description": "none (no new alignment) or landmarks. camera, fit and manual are later.",
+                "anyOf": [{"type": "string"}, {"type": "object"}],
+            },
+            "overlay": {**_STRING, "description": "Directory for the overlay images from blinder_compare_images."},
+            "request_id": _STRING,
+        },
+        ("reference",),
         read_only=True,
     ),
 }
