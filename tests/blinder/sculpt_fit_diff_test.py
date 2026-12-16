@@ -379,12 +379,14 @@ def contract() -> None:
         "GOAL_WORSE",
         "distance-field fit_silhouette",
         "project_silhouette",
-        "symmetrize, match_measurements, match_volume, and fit_mesh stay on cpu",
+        "symmetrize, match_measurements, and match_volume stay on cpu",
     ):
         if phrase not in text:
             raise AssertionError(phrase)
     if "fit_silhouette, match_measurements, match_volume, and fit_mesh stay on cpu" in text:
         raise AssertionError("fit_silhouette is still described as cpu-only")
+    if "and fit_mesh stay on cpu" in text:
+        raise AssertionError("fit_mesh is still described as cpu-only")
 
     positions, triangles = _icosphere()
     if not 24 <= len(positions) <= 64:
