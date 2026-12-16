@@ -1880,7 +1880,7 @@ TOOLS = {
                     "cpu is the numpy path and does not start a provider. "
                     "cuda and mps run smooth, detail_smooth, inflate, fit_silhouette, clay, crease, pinch, "
                     "offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill, scrape, relax, blob, "
-                    "noise_displace, scatter_stamp, wear, pattern, and fit_mesh "
+                    "noise_displace, scatter_stamp, wear, pattern, fit_mesh, and stroke "
                     "in the external helper "
                     "configured by /etc/blinder/sculpt_accel.json. "
                     "fit_silhouette on cuda or mps is a differentiable soft-silhouette step, re-scored on cpu before commit. "
@@ -1889,6 +1889,7 @@ TOOLS = {
                     "with a warning. symmetrize, match_measurements, and match_volume stay on cpu. "
                     "fit_mesh on cuda or mps runs the closest-point search and the chamfer goal loop in the helper. "
                     "cpu, and auto with no helper, keep the numpy fit_mesh. "
+                    "stroke on cuda or mps loads the brush on the host and runs the dabs in the helper. "
                     "An unknown value is INVALID_PARAM and lists auto, cpu, cuda, and mps."
                 ),
             },

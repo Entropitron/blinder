@@ -19,7 +19,7 @@ Spec §24 parity is not a CI gate. ``tests/blinder/sculpt_gpu_test.py``
 with ``BLINDER_SCULPT_GPU=1`` runs it on SteamBox: single-pass ops
 (inflate, clay, crease, pinch, offset, grab, scale_region, rotate, twist,
 bend, flatten, draw, fill, scrape, blob, noise_displace, scatter_stamp,
-wear, pattern) max |GPU-CPU| < 1e-6 × bbox diagonal;
+wear, pattern, stroke) max |GPU-CPU| < 1e-6 × bbox diagonal;
 iterative ops (smooth, detail_smooth, relax, fit_mesh) < 1e-5 × bbox diagonal.
 ``fit_silhouette`` on cuda and mps
 runs the torch soft silhouette, loss, backward, and SGD steps in
@@ -67,6 +67,7 @@ SINGLE_PASS_OPS = (
     "scatter_stamp",
     "wear",
     "pattern",
+    "stroke",
 )
 ITERATIVE_OPS = ("smooth", "detail_smooth", "relax", "fit_mesh")
 
@@ -107,6 +108,7 @@ PARAMETER_SCHEMA = {
                 "wear",
                 "pattern",
                 "fit_mesh",
+                "stroke",
             ],
         },
         "device": {"type": "string", "enum": ["cuda", "mps"]},
@@ -234,6 +236,11 @@ PARAMETER_SCHEMA = {
         "allow_worse": {"type": "boolean"},
         "target_positions": {"type": "string"},
         "target_triangles": {"type": "string"},
+        "spacing": {"type": "number", "exclusiveMinimum": 0, "maximum": 8},
+        "base": {"type": "string"},
+        "noise": {"type": "string"},
+        "scale_m": {"type": "number", "exclusiveMinimum": 0},
+        "alpha": {"type": "string"},
         "views": {
             "type": "array",
             "minItems": 1,
@@ -826,6 +833,53 @@ def _fit_mesh_on_device(np, torch, positions, weights, triangles, params, found,
     return updated.detach().to(device="cpu", dtype=torch.float64).numpy(), metadata
 
 
+def _stroke_module():
+    """Device stroke dabs. Imported only when that op runs."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parent / "stroke_torch.py"
+    spec = importlib.util.spec_from_file_location("stroke_step", path)
+    if spec is None or spec.loader is None:
+        fail(f"Stroke step is missing ({path}).")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _stroke_on_device(np, torch, positions, weights, triangles, params, found, device_name, device):
+    """Stamp or tube dabs, then the brush move, on the placed device."""
+    alpha = None
+    alpha_name = params.get("alpha")
+    if isinstance(alpha_name, str):
+        if alpha_name not in found:
+            fail(f"INVALID_PARAM: Missing stroke alpha {alpha_name}.")
+        alpha = _tensor(
+            torch, np.ascontiguousarray(np.load(found[alpha_name]), dtype=np.float64), device, positions.dtype
+        )
+    if positions.device.type != device.type:
+        fail(f"stroke did not place tensors on {device_name}.")
+    started = time.perf_counter()
+    try:
+        updated = _stroke_module().run(
+            torch, positions, triangles, weights, params, alpha, _brush_module()
+        )
+    except ValueError as exc:
+        fail(str(exc))
+    if updated.device.type != device.type:
+        fail(f"stroke did not stay on {device_name}.")
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    elif device.type == "mps" and hasattr(torch, "mps"):
+        torch.mps.synchronize()
+    metadata = {
+        "device": device_name,
+        "op": "stroke",
+        "runtime": "torch",
+        "seconds": time.perf_counter() - started,
+    }
+    return updated.detach().to(device="cpu", dtype=torch.float64).numpy(), metadata
+
+
 def run_worker() -> None:
     np, torch = _import_runtime()
     request = _read_request()
@@ -859,6 +913,7 @@ def run_worker() -> None:
         "wear",
         "pattern",
         "fit_mesh",
+        "stroke",
     ):
         fail(f"Unsupported op {op!r}")
     if device_name not in DEVICES:
@@ -889,6 +944,10 @@ def run_worker() -> None:
         out, metadata = _fit_on_device(np, torch, positions_np, triangles_np, weights_np, params, found, device_name)
     elif op == "fit_mesh":
         out, metadata = _fit_mesh_on_device(
+            np, torch, positions, weights, triangles, params, found, device_name, device
+        )
+    elif op == "stroke":
+        out, metadata = _stroke_on_device(
             np, torch, positions, weights, triangles, params, found, device_name, device
         )
     else:

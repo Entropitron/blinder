@@ -9,7 +9,7 @@ CI runs this file with no flag. That path does not import torch, does not
 read the helper config, and does not download anything. It runs every op
 branch — smooth, detail_smooth, inflate, clay, crease, pinch,
 offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill,
-scrape, relax, blob, noise_displace, scatter_stamp, wear, pattern, fit_mesh, and
+scrape, relax, blob, noise_displace, scatter_stamp, wear, pattern, fit_mesh, stroke, and
 fit_silhouette — against a stub helper that writes the CPU positions back,
 then prints the same comparison lines. A NameError in any branch fails CI.
 The Linux runner's Python has no numpy, so that path re-execs with the
@@ -800,6 +800,118 @@ def _fit_mesh(command, device: str, ops, mesh_mod, positions, triangles, runtime
             _fail(f"{label} moved the weight-0 vertex")
 
 
+def _write_stroke_brush(folder: Path, payload: dict, alpha) -> None:
+    import json
+
+    import blinder.sculpt.brushes as brushes
+
+    body = dict(payload)
+    if alpha is None:
+        body["alpha"] = {}
+    else:
+        (folder / "alpha.png").write_bytes(brushes.encode_png(alpha))
+        body["alpha"] = {"image": "alpha.png"}
+    (folder / "dab.json").write_text(json.dumps(body), encoding="utf-8")
+
+
+def _stroke(command, device: str, ops, arrays, weights, runtime: str = "torch") -> None:
+    """Stamp and tube strokes. The host writes the brush image; the helper builds the dabs."""
+    import numpy as np
+    import blinder.sculpt.strokes as strokes
+
+    stroke_path = [[-0.35, 0.0, 0.05], [0.35, 0.1, 0.05]]
+    alpha = np.array(
+        [
+            [0.0, 0.2, 0.8, 1.0],
+            [0.1, 0.4, 0.6, 0.9],
+            [0.0, 0.5, 0.5, 0.2],
+            [1.0, 0.7, 0.3, 0.0],
+        ],
+        dtype=np.float64,
+    )
+    cases = (
+        (
+            "stroke stamp",
+            {
+                "base": {"op": "clay", "amount_m": 0.02, "plane": "local_avg", "accumulate": False},
+                "falloff": {"curve": "constant", "hardness": 0},
+                "mapping": {"mode": "stamp"},
+                "noise": {"kind": "none", "amplitude_m": 0, "scale_m": 0.05, "seed": 0},
+            },
+            None,
+            0.28,
+            0.5,
+            1.0,
+        ),
+        (
+            "stroke alpha",
+            {
+                "base": {"op": "clay", "amount_m": 0.015, "plane": "local_avg", "accumulate": True},
+                "falloff": {"curve": "smooth", "hardness": 0.2},
+                "mapping": {"mode": "stamp"},
+                "noise": {"kind": "none", "amplitude_m": 0, "scale_m": 0.05, "seed": 1},
+            },
+            alpha,
+            0.34,
+            0.35,
+            0.8,
+        ),
+        (
+            "stroke tube",
+            {
+                "base": {"op": "clay", "amount_m": -0.01, "plane": "local_avg", "accumulate": False},
+                "falloff": {"curve": "linear", "hardness": 0},
+                "mapping": {"mode": "tube"},
+                "noise": {"kind": "none", "amplitude_m": 0, "scale_m": 0.05, "seed": 0},
+            },
+            alpha,
+            0.22,
+            0.25,
+            1.0,
+        ),
+        (
+            "stroke pinch",
+            {
+                "base": {"op": "pinch", "pinch": 0.4, "depth_m": 0.004, "profile": "round", "sharp_edge": False},
+                "falloff": {"curve": "smooth", "hardness": 0},
+                "mapping": {"mode": "stamp"},
+                "noise": {"kind": "value", "amplitude_m": 0.002, "scale_m": 0.07, "seed": 7},
+            },
+            None,
+            0.3,
+            0.6,
+            1.0,
+        ),
+    )
+    for label, payload, image, radius, spacing, strength in cases:
+        with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-stroke-") as name:
+            directory = Path(name)
+            _write_stroke_brush(directory, payload, image)
+            spec = {
+                "op": "stroke",
+                "brush": "dab",
+                "directory": str(directory),
+                "path": stroke_path,
+                "radius_m": radius,
+                "spacing": spacing,
+                "strength": strength,
+            }
+            cpu = strokes.apply_stroke(spec, arrays.positions, arrays, weights, label)
+            params = strokes.pack_stroke(spec, label, directory)
+            params["device"] = device
+            inputs = _save_arrays(directory, arrays, weights)
+            if isinstance(params.get("alpha"), str):
+                inputs.append({"path": str(directory / params["alpha"])})
+            _plant_reference(directory, cpu)
+            gpu, wall = _run(command, directory, params, inputs, runtime)
+        limit = _limit(ops_accel(ops), "stroke", arrays.diagonal_m)
+        _compare_positions(label, gpu, cpu, arrays.diagonal_m, limit, wall)
+        if float(np.max(np.abs(cpu - arrays.positions))) < 1e-8:
+            _fail(f"{label} CPU reference did not move the mesh")
+        if not np.allclose(gpu["positions"][0], arrays.positions[0]):
+            _fail(f"{label} moved the weight-0 vertex")
+
+
 def run() -> None:
     try:
         importlib.import_module("numpy")
@@ -835,6 +947,7 @@ def run() -> None:
     )
     _detail(command, device, ops, built["arrays"], built["weights"], "torch")
     _fit_mesh(command, device, ops, mesh_mod, built["arrays"].positions, built["arrays"].triangles, "torch")
+    _stroke(command, device, ops, built["brush_arrays"], built["brush_weights"], "torch")
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_gpu")
     _fit(
         command,
@@ -980,6 +1093,7 @@ def _stub() -> None:
     )
     _detail(command, "cpu", ops, built["arrays"], built["weights"], runtime)
     _fit_mesh(command, "cpu", ops, mesh_mod, built["arrays"].positions, built["arrays"].triangles, runtime)
+    _stroke(command, "cpu", ops, built["brush_arrays"], built["brush_weights"], runtime)
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_stub")
     _fit(
         command,
