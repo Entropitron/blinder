@@ -341,6 +341,13 @@ def contract() -> None:
     bend = documents[("limb", "bend")]["bones"]["lower"]["rot_deg"]
     if not (10.0 <= bend[0] <= 45.0 and bend[1] == 0.0 and bend[2] == 0.0):
         raise AssertionError(bend)
+    # The suite runs this file with the system interpreter, which has no numpy.
+    # The numeric contract stays on interpreters that can import pose.py. Blender
+    # runs the same checks inside INNER.
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        return
     pose_api = load_pose()
     mirrored = pose_api.mirror_channels(documents[("biped", "reach")]["bones"])
     reach = mirrored["upper_arm_r"]["rot_deg"]
@@ -483,6 +490,11 @@ def main() -> None:
     parser.add_argument("blinder", nargs="?")
     parser.add_argument("--contract", action="store_true")
     args = parser.parse_args()
+    if args.contract:
+        try:
+            import numpy  # noqa: F401
+        except ImportError as exc:
+            raise SystemExit("pose_test --contract needs numpy") from exc
     contract()
     if args.contract:
         return
