@@ -125,6 +125,7 @@ _SCRIPT = """
         return camera
 
     def projection_error(camera, obj):
+        blinder.context.view_layer.update()
         scene = blinder.context.scene
         scene.render.resolution_x = RESOLUTION
         scene.render.resolution_y = RESOLUTION

@@ -509,8 +509,26 @@ def _diffuse_fixed(values: np.ndarray, adjacency, fixed: np.ndarray, iters: int)
 # --- Blender-facing helpers -------------------------------------------------
 
 
+def _fresh_world_matrix(obj):
+    """matrix_world stays the identity until the view layer evaluates the object.
+
+    Location and rotation written on a newly linked object are not in that
+    cache, so a camera placed at z=4 still reports translation zero. An object
+    with no parent is composed from its channels. A parent needs one update.
+    """
+    if obj.parent is None:
+        from mathutils import Matrix
+
+        obj.matrix_world = Matrix.LocRotScale(obj.location, obj.rotation_euler, obj.scale)
+        return obj.matrix_world
+    import blinder
+
+    blinder.context.view_layer.update()
+    return obj.matrix_world
+
+
 def _camera_rows(camera) -> np.ndarray:
-    matrix = np.array(camera.matrix_world.normalized().inverted(), dtype=np.float64)
+    matrix = np.array(_fresh_world_matrix(camera).normalized().inverted(), dtype=np.float64)
     return matrix[:3, :]
 
 
@@ -596,7 +614,7 @@ def _world_positions(obj) -> np.ndarray:
     local = np.empty((count, 3), dtype=np.float64)
     if count:
         mesh.vertices.foreach_get("co", local.ravel())
-    linear = np.array(obj.matrix_world, dtype=np.float64)
+    linear = np.array(_fresh_world_matrix(obj), dtype=np.float64)
     return local @ linear[:3, :3].T + linear[:3, 3]
 
 
@@ -606,7 +624,7 @@ def _world_normals(obj) -> np.ndarray:
     local = np.empty((count, 3), dtype=np.float64)
     if count:
         mesh.vertices.foreach_get("normal", local.ravel())
-    linear = np.array(obj.matrix_world, dtype=np.float64)[:3, :3]
+    linear = np.array(_fresh_world_matrix(obj), dtype=np.float64)[:3, :3]
     try:
         transformed = local @ np.linalg.inv(linear)
     except np.linalg.LinAlgError:
@@ -1532,7 +1550,7 @@ def _sample_action(spec: dict) -> dict:
         view["matrix"] = matrix
         view["fx"] = fx
         view["fy"] = fy
-        origin = np.array(camera.matrix_world.translation, dtype=np.float64)
+        origin = np.array(_fresh_world_matrix(camera).translation, dtype=np.float64)
         view["origin"] = origin
         visible = _visibility(obj, world, origin, bias_m)
         view_dir = origin - world
