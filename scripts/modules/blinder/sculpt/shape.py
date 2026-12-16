@@ -784,3 +784,138 @@ _OPS = {
 def apply_shape(name: str, spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str) -> np.ndarray:
     """Run one shape op. The input array is not modified."""
     return _OPS[name](spec, positions, mesh, weights, path)
+
+
+_ANALYTIC = ("offset", "grab", "scale_region", "rotate", "twist", "bend", "flatten")
+
+
+def _pivot_json(spec: dict, path: str):
+    if "pivot" not in spec:
+        _fail("pivot is required: centroid or [x, y, z].", f"{path}.pivot", {"valid": ["centroid", "[x, y, z]"]})
+    value = spec["pivot"]
+    if value == "centroid":
+        return "centroid"
+    if isinstance(value, list):
+        return _vec3(value, f"{path}.pivot").tolist()
+    _fail(
+        "pivot must be centroid or [x, y, z].",
+        f"{path}.pivot",
+        {"valid": ["centroid", "[x, y, z]"]},
+    )
+
+
+def _profile_json(spec: dict, path: str):
+    profile = _parse_profile(spec, path)
+    if profile is None:
+        return None
+    packed = {"kind": profile["kind"], "hardness": float(profile["hardness"])}
+    if profile["points"] is not None:
+        packed["points"] = profile["points"].tolist()
+    return packed
+
+
+def helper_parameters(spec: dict, path: str) -> dict:
+    """Validate one analytic shape op and return JSON the helper can run.
+
+    draw, fill, scrape, relax, and blob stay on cpu. The numeric fields are
+    the ones the CPU op uses. Centroid, PCA, and the fit plane are computed
+    on the device from the positions, not here.
+    """
+    if not isinstance(spec, dict):
+        _fail("Each op must be an object.", path, {})
+    name = spec.get("op")
+    if name == "offset":
+        _keys(spec, _OFFSET_KEYS, path)
+        if "vector" not in spec:
+            _fail("offset requires vector ([x, y, z]).", f"{path}.vector", {})
+        if "amount_m" not in spec:
+            _fail("offset requires amount_m (metres).", f"{path}.amount_m", {})
+        return {
+            "op": "offset",
+            "vector": _unit(spec["vector"], f"{path}.vector", "vector").tolist(),
+            "amount_m": _metres(spec["amount_m"], f"{path}.amount_m"),
+            "strength": _strength(spec, path),
+        }
+    if name == "grab":
+        _keys(spec, _GRAB_KEYS, path)
+        mode = spec.get("mode", "rigid")
+        if mode not in _GRAB_MODES:
+            _fail(
+                f"grab mode {mode!r} is not one of {list(_GRAB_MODES)}.",
+                f"{path}.mode",
+                {"valid": list(_GRAB_MODES)},
+            )
+        return {
+            "op": "grab",
+            "mode": mode,
+            "delta": _grab_delta(spec, path).tolist(),
+            "strength": _strength(spec, path),
+        }
+    if name == "scale_region":
+        _keys(spec, _SCALE_KEYS, path)
+        if "scale" not in spec:
+            _fail("scale_region requires scale (a number or [x, y, z]).", f"{path}.scale", {})
+        frame = spec.get("frame", "object")
+        if frame not in _FRAMES:
+            _fail(
+                f"frame {frame!r} is not one of {list(_FRAMES)}.",
+                f"{path}.frame",
+                {"valid": list(_FRAMES)},
+            )
+        return {
+            "op": "scale_region",
+            "pivot": _pivot_json(spec, path),
+            "scale": _scale_vec(spec["scale"], f"{path}.scale").tolist(),
+            "frame": frame,
+            "strength": _strength(spec, path),
+        }
+    if name == "rotate":
+        _keys(spec, _ROTATE_KEYS, path)
+        return {
+            "op": "rotate",
+            "axis": _axis_of(spec, path).tolist(),
+            "pivot": _pivot_json(spec, path),
+            "angle_deg": _angle(spec, path),
+            "strength": _strength(spec, path),
+        }
+    if name in ("twist", "bend"):
+        _keys(spec, _TWIST_KEYS if name == "twist" else _BEND_KEYS, path)
+        packed = {
+            "op": name,
+            "axis": _axis_of(spec, path).tolist(),
+            "pivot": _pivot_json(spec, path),
+            "angle_deg": _angle(spec, path),
+            "strength": _strength(spec, path),
+        }
+        profile = _profile_json(spec, path)
+        if profile is not None:
+            packed["profile"] = profile
+        return packed
+    if name == "flatten":
+        _keys(spec, _FLATTEN_KEYS, path)
+        amount = 1.0
+        if "amount" in spec:
+            amount = _unit_interval(spec["amount"], f"{path}.amount", "amount")
+        plane = spec.get("plane", "fit")
+        if plane == "fit":
+            packed_plane = "fit"
+        elif isinstance(plane, dict):
+            point, normal = _explicit_plane(plane, f"{path}.plane")
+            packed_plane = {"point": point.tolist(), "normal": normal.tolist()}
+        else:
+            _fail(
+                "plane must be fit or {point, normal}.",
+                f"{path}.plane",
+                {"valid": ["fit", "{point, normal}"]},
+            )
+        return {
+            "op": "flatten",
+            "plane": packed_plane,
+            "amount": amount,
+            "strength": _strength(spec, path),
+        }
+    _fail(
+        f"Op {name!r} does not run on the sculpt accelerator.",
+        f"{path}.op",
+        {"accel_ops": list(_ANALYTIC)},
+    )

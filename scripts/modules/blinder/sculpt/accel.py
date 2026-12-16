@@ -40,7 +40,22 @@ PROVIDER = "sculpt_accel"
 TASK = "sculpt"
 DEVICES = ("auto", "cpu", "cuda", "mps")
 GPU_DEVICES = ("cuda", "mps")
-ACCEL_OPS = ("smooth", "detail_smooth", "inflate", "fit_silhouette", "clay", "crease", "pinch")
+ACCEL_OPS = (
+    "smooth",
+    "detail_smooth",
+    "inflate",
+    "fit_silhouette",
+    "clay",
+    "crease",
+    "pinch",
+    "offset",
+    "grab",
+    "scale_region",
+    "rotate",
+    "twist",
+    "bend",
+    "flatten",
+)
 ARRAYS = ("positions.npy", "offsets.npy", "neighbors.npy", "triangles.npy", "weights.npy")
 # Spec §24. SteamBox only.
 PARITY_SINGLE_PASS = 1e-6
@@ -58,7 +73,7 @@ class Plan:
 
 def parity_limit(op: str, diagonal_m: float) -> float:
     """Maximum |GPU-CPU| in metres. Not evaluated in CI."""
-    if op in ("inflate", "clay", "crease", "pinch"):
+    if op in ("inflate", "clay", "crease", "pinch", "offset", "grab", "scale_region", "rotate", "twist", "bend", "flatten"):
         return PARITY_SINGLE_PASS * float(diagonal_m)
     if op in ("smooth", "detail_smooth"):
         return PARITY_ITERATIVE * float(diagonal_m)

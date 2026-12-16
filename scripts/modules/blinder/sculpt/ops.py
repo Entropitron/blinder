@@ -375,10 +375,31 @@ def accel_parameters(spec: dict, mesh, path: str):
         from .strokes import helper_parameters
 
         return helper_parameters(spec, path), None
+    if name in ("offset", "grab", "scale_region", "rotate", "twist", "bend", "flatten"):
+        from .shape import helper_parameters as shape_parameters
+
+        return shape_parameters(spec, path), None
     _fail(
         f"Op {name!r} does not run on the sculpt accelerator.",
         f"{path}.op",
-        {"accel_ops": ["smooth", "detail_smooth", "inflate", "fit_silhouette", "clay", "crease", "pinch"]},
+        {
+            "accel_ops": [
+                "smooth",
+                "detail_smooth",
+                "inflate",
+                "fit_silhouette",
+                "clay",
+                "crease",
+                "pinch",
+                "offset",
+                "grab",
+                "scale_region",
+                "rotate",
+                "twist",
+                "bend",
+                "flatten",
+            ]
+        },
     )
 
 
