@@ -174,6 +174,31 @@ def _extent(mesh, weights: np.ndarray | None, axis: int) -> float:
     return float(chosen[:, axis].max() - chosen[:, axis].min())
 
 
+def girth_m(positions: np.ndarray, axis: str = "z", weights: np.ndarray | None = None) -> float:
+    """Circumference ``2 * pi * mean radial distance`` about an axis-aligned axis.
+
+    The axis is the coordinate axis ``x``, ``y``, or ``z`` (default ``z``)
+    through the mean of the measured vertices, not a stored radius. Radial
+    distance is measured in the plane perpendicular to that axis. An
+    axis-aligned cylinder whose vertices all lie at radius ``r`` has girth
+    ``2 * pi * r``. Vertices with weight 0 are left out when ``weights`` is set.
+    """
+    if axis not in _AXES:
+        raise ValueError(f"axis must be x, y, or z, not {axis!r}")
+    index = {"x": 0, "y": 1, "z": 2}[axis]
+    free = [item for item in range(3) if item != index]
+    if weights is None:
+        chosen = np.asarray(positions, dtype=np.float64)
+    else:
+        chosen = np.asarray(positions, dtype=np.float64)[np.asarray(weights) > 0.0]
+    if len(chosen) == 0:
+        return 0.0
+    radial = chosen[:, free]
+    centre = radial.mean(axis=0)
+    radii = np.linalg.norm(radial - centre, axis=1)
+    return float(2.0 * np.pi * np.mean(radii))
+
+
 def _point(spec, mesh, path: str) -> np.ndarray:
     if isinstance(spec, list):
         return _vec3(spec, path)

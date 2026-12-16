@@ -2,7 +2,9 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""CPU ``fit_silhouette``: push a region toward calibrated silhouette masks.
+"""CPU goal ops.
+
+``fit_silhouette`` pushes a region toward calibrated silhouette masks.
 
 Each view is ``{mask, projection}``. ``projection`` is the same full-rank 3x4
 world-to-pixel matrix ``reconstruct.project_silhouette`` uses. The push reads a
@@ -569,3 +571,654 @@ def measure_silhouette(body, obj, path: str) -> dict:
             for field, iou in zip(fields, score["views"])
         ],
     }
+
+
+# Goal solvers. Lengths are metres. A step is committed only when its loss
+# falls. A worse step is refused with GOAL_WORSE and the positions of that
+# step stay put. allow_worse must be boolean true to commit a worse step.
+# When the correction is already zero, the mesh is at the goal: the attempted
+# step is a one percent scale (a small slide for chamfer). That step increases
+# the loss, so it is refused unless allow_worse is true.
+
+_GOAL_COMMON = ("op", "region", "strength", "label")
+_MEASUREMENT_KEYS = _GOAL_COMMON + ("measurements", "iterations", "allow_worse")
+_VOLUME_KEYS = _GOAL_COMMON + ("volume_m3", "iterations", "allow_worse")
+_MESH_KEYS = _GOAL_COMMON + ("target", "iterations", "allow_worse")
+_GIRTH_KEYS = ("target_m", "axis")
+_MEAS_KINDS = ("girth",)
+_AXIS_INDEX = {"x": 0, "y": 1, "z": 2}
+_LOSS_BETTER = 1e-12
+_AT_GOAL = 1e-9
+_REL_TOL = 0.001  # 0.1 percent
+_CHAMFER_DONE = 1e-8
+_PROBE_SCALE = 1.01
+_GOAL_REPORT_KEYS = ("silhouette_iou", "measurements", "volume_m3", "chamfer_m")
+
+
+def copy_goal_fields(entry: dict, info) -> bool:
+    """Copy a goal report onto a per-op entry. False when ``info`` is not one."""
+    if not isinstance(info, dict) or "goal" not in info:
+        return False
+    entry["loss"] = info["loss"]
+    entry["goal"] = info["goal"]
+    for key in _GOAL_REPORT_KEYS:
+        if key in info:
+            entry[key] = info[key]
+    return True
+
+
+def _unknown(spec: dict, allowed: tuple, path: str) -> None:
+    unknown = sorted(set(spec) - set(allowed))
+    if unknown:
+        _fail(
+            f"Unknown key {unknown[0]!r}. Valid keys: {list(allowed)}.",
+            f"{path}.{unknown[0]}",
+            {"valid_keys": list(allowed), "unknown": unknown},
+        )
+
+
+def _allow_worse_loss(spec: dict, path: str, loss_name: str) -> bool:
+    if "allow_worse" not in spec:
+        return False
+    value = spec["allow_worse"]
+    if not isinstance(value, bool):
+        _fail(
+            f"allow_worse must be boolean true to commit a step whose {loss_name} got worse.",
+            f"{path}.allow_worse",
+            {},
+        )
+    return value
+
+
+def _finite_number(value, path: str, message: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value):
+        _fail(message, path, {})
+    return float(value)
+
+
+def _blend_to(positions: np.ndarray, target: np.ndarray, weights: np.ndarray, strength: float) -> np.ndarray:
+    """Move toward ``target``. Weight 0 stays bit-equal to ``positions``."""
+    result = np.array(positions, dtype=np.float64, copy=True)
+    mask = weights > 0.0
+    if strength == 0.0 or not np.any(mask):
+        return result
+    scale = (weights * float(strength))[mask, None]
+    result[mask] = positions[mask] + (target[mask] - positions[mask]) * scale
+    return result
+
+
+def _motion(positions: np.ndarray, target: np.ndarray) -> float:
+    if len(positions) == 0:
+        return 0.0
+    return float(np.max(np.linalg.norm(target - positions, axis=1)))
+
+
+def _scale_masked(positions: np.ndarray, weights: np.ndarray, factor: float, axes: list[int] | None) -> np.ndarray:
+    """Scale weighted vertices by ``factor`` about their mean. Weight 0 stays."""
+    result = np.array(positions, dtype=np.float64, copy=True)
+    mask = weights > 0.0
+    if not np.any(mask) or factor == 1.0:
+        return result
+    chosen = positions[mask]
+    if axes is None:
+        centre = chosen.mean(axis=0)
+        result[mask] = centre + (chosen - centre) * factor
+        return result
+    centre = chosen[:, axes].mean(axis=0)
+    updated = chosen.copy()
+    updated[:, axes] = centre + (chosen[:, axes] - centre) * factor
+    result[mask] = updated
+    return result
+
+
+def _relative_error(got: float, target: float) -> float:
+    if abs(target) < 1e-18:
+        return 0.0 if abs(got) < 1e-18 else abs(got)
+    return abs(got - target) / abs(target)
+
+
+def _closest_on_triangle(points: np.ndarray, a: np.ndarray, b: np.ndarray, c: np.ndarray) -> np.ndarray:
+    """Closest point on triangle ``abc`` for each row of ``points``."""
+    ab = b - a
+    ac = c - a
+    ap = points - a
+    d1 = ap @ ab
+    d2 = ap @ ac
+    closest = np.empty_like(points)
+    closest[:] = a
+    decided = (d1 <= 0.0) & (d2 <= 0.0)
+
+    bp = points - b
+    d3 = bp @ ab
+    d4 = bp @ ac
+    region_b = (~decided) & (d3 >= 0.0) & (d4 <= d3)
+    closest[region_b] = b
+    decided = decided | region_b
+
+    vc = d1 * d4 - d3 * d2
+    edge_ab = (~decided) & (vc <= 0.0) & (d1 >= 0.0) & (d3 <= 0.0)
+    if np.any(edge_ab):
+        denom = d1[edge_ab] - d3[edge_ab]
+        v = np.divide(d1[edge_ab], denom, out=np.zeros(int(np.count_nonzero(edge_ab))), where=np.abs(denom) > 1e-18)
+        closest[edge_ab] = a + v[:, None] * ab
+    decided = decided | edge_ab
+
+    cp = points - c
+    d5 = cp @ ab
+    d6 = cp @ ac
+    region_c = (~decided) & (d6 >= 0.0) & (d5 <= d6)
+    closest[region_c] = c
+    decided = decided | region_c
+
+    vb = d5 * d2 - d1 * d6
+    edge_ac = (~decided) & (vb <= 0.0) & (d2 >= 0.0) & (d6 <= 0.0)
+    if np.any(edge_ac):
+        denom = d2[edge_ac] - d6[edge_ac]
+        w = np.divide(d2[edge_ac], denom, out=np.zeros(int(np.count_nonzero(edge_ac))), where=np.abs(denom) > 1e-18)
+        closest[edge_ac] = a + w[:, None] * ac
+    decided = decided | edge_ac
+
+    va = d3 * d6 - d5 * d4
+    edge_bc = (~decided) & (va <= 0.0) & ((d4 - d3) >= 0.0) & ((d5 - d6) >= 0.0)
+    if np.any(edge_bc):
+        numer = d4[edge_bc] - d3[edge_bc]
+        denom = numer + (d5[edge_bc] - d6[edge_bc])
+        w = np.divide(numer, denom, out=np.zeros(int(np.count_nonzero(edge_bc))), where=np.abs(denom) > 1e-18)
+        closest[edge_bc] = b + w[:, None] * (c - b)
+    decided = decided | edge_bc
+
+    interior = ~decided
+    if np.any(interior):
+        denom = va[interior] + vb[interior] + vc[interior]
+        v = np.divide(vb[interior], denom, out=np.zeros(int(np.count_nonzero(interior))), where=np.abs(denom) > 1e-18)
+        w = np.divide(vc[interior], denom, out=np.zeros(int(np.count_nonzero(interior))), where=np.abs(denom) > 1e-18)
+        closest[interior] = a + ab * v[:, None] + ac * w[:, None]
+    return closest
+
+
+def _distances_to_mesh(points: np.ndarray, positions: np.ndarray, triangles: np.ndarray) -> np.ndarray:
+    """Distance from each point to the closest point on the triangle mesh."""
+    count = int(len(points))
+    if count == 0:
+        return np.zeros((0,), dtype=np.float64)
+    if len(triangles) == 0:
+        return np.full((count,), np.inf, dtype=np.float64)
+    if len(points) == len(positions) and _motion(points, positions) <= 1e-15:
+        return np.zeros((count,), dtype=np.float64)
+    best = np.full((count,), np.inf, dtype=np.float64)
+    for tri in triangles:
+        a = positions[int(tri[0])]
+        b = positions[int(tri[1])]
+        c = positions[int(tri[2])]
+        if float(np.linalg.norm(np.cross(b - a, c - a))) <= 1e-18:
+            for corner in (a, b, c):
+                dist = np.linalg.norm(points - corner, axis=1)
+                better = dist < best
+                best[better] = dist[better]
+            continue
+        dist = np.linalg.norm(points - _closest_on_triangle(points, a, b, c), axis=1)
+        better = dist < best
+        best[better] = dist[better]
+    return best
+
+
+def chamfer_m(
+    source: np.ndarray,
+    source_triangles: np.ndarray,
+    target: np.ndarray,
+    target_triangles: np.ndarray,
+) -> float:
+    """Mean chamfer, metres: ``0.5 * (mean source-to-target + mean target-to-source)``.
+
+    Each directed mean is the mean distance from vertices to the other mesh's
+    triangles, the same definition as ``meshtools.compare``.
+    """
+    forward = _distances_to_mesh(source, target, target_triangles)
+    backward = _distances_to_mesh(target, source, source_triangles)
+    if not np.isfinite(forward).all() or not np.isfinite(backward).all():
+        return float("inf")
+    return float(0.5 * (np.mean(forward) + np.mean(backward)))
+
+
+def _goal_result(positions, losses, committed, allow_worse, refused, loss_name, op_name):
+    goal = {
+        "allow_worse": allow_worse,
+        "committed_iterations": committed,
+        "iterations": len(losses),
+    }
+    warning = None
+    if refused:
+        goal["code"] = GOAL_WORSE
+        warning = {
+            "code": GOAL_WORSE,
+            "message": f"Refused a {op_name} step because the {loss_name} got worse.",
+        }
+    return positions, warning, {"loss": losses, "goal": goal}
+
+
+def _run_goal(
+    positions: np.ndarray,
+    weights: np.ndarray,
+    loss_of,
+    propose,
+    probe_target,
+    iterations: int,
+    allow_worse: bool,
+    strength: float,
+    done,
+    loss_name: str,
+    op_name: str,
+    path: str,
+):
+    """Commit a proposed step only when ``loss_of`` decreases.
+
+    ``propose`` returns the full correction. ``probe_target`` is the step used
+    when that correction does not move the mesh: it leaves the goal, so the
+    loss gets worse and the step is refused unless ``allow_worse`` is true.
+    """
+    current = np.array(positions, dtype=np.float64, copy=True)
+    best = float(loss_of(current))
+    if not np.isfinite(best):
+        _fail(f"{op_name} could not measure a finite {loss_name}.", path, {})
+    losses: list[float] = []
+    refused = False
+    committed = 0
+    for _index in range(iterations):
+        proposal = np.asarray(propose(current), dtype=np.float64)
+        if proposal.shape != current.shape or not np.isfinite(proposal).all():
+            _fail(f"{op_name} produced a non-finite step.", path, {})
+        if _motion(current, proposal) <= 1e-12:
+            probe = _blend_to(current, np.asarray(probe_target(current), dtype=np.float64), weights, strength)
+            probe_loss = float(loss_of(probe))
+            losses.append(probe_loss)
+            if probe_loss > best + _LOSS_BETTER:
+                if allow_worse:
+                    current = probe
+                    best = probe_loss
+                    committed += 1
+                else:
+                    refused = True
+            break
+        full = _blend_to(current, proposal, weights, strength)
+        if not np.isfinite(full).all():
+            _fail(f"{op_name} produced a non-finite step.", path, {})
+        chosen = None
+        full_loss = None
+        scales = (1.0,) if allow_worse else _SCALES
+        delta = full - current
+        for scale in scales:
+            candidate = current + delta * scale
+            loss = float(loss_of(candidate))
+            if not np.isfinite(loss):
+                continue
+            if scale == 1.0:
+                full_loss = loss
+            improved = loss < best - _LOSS_BETTER
+            if allow_worse or improved:
+                if chosen is None or loss < chosen[0]:
+                    chosen = (loss, candidate)
+                if scale == 1.0 and improved:
+                    break
+        if chosen is None:
+            if full_loss is not None:
+                losses.append(float(full_loss))
+                if full_loss > best + _LOSS_BETTER:
+                    refused = True
+            else:
+                refused = True
+                losses.append(best)
+            break
+        loss, candidate = chosen
+        current = candidate
+        best = loss
+        losses.append(float(loss))
+        committed += 1
+        if done(best):
+            break
+    return _goal_result(current, losses, committed, allow_worse, refused, loss_name, op_name)
+
+
+def _parse_girth(body, path: str) -> dict:
+    if not isinstance(body, dict):
+        _fail(
+            "girth must be {target_m, axis}. axis defaults to z.",
+            path,
+            {"valid_keys": list(_GIRTH_KEYS)},
+        )
+    _unknown(body, _GIRTH_KEYS, path)
+    if "target_m" not in body:
+        _fail("girth requires target_m.", f"{path}.target_m", {"required": ["target_m"]})
+    target = _finite_number(
+        body["target_m"],
+        f"{path}.target_m",
+        "target_m must be a finite length in metres greater than 0.",
+    )
+    if target <= 0.0:
+        _fail("target_m must be a finite length in metres greater than 0.", f"{path}.target_m", {})
+    axis = body.get("axis", "z")
+    if axis not in _AXIS_INDEX:
+        _fail("axis must be x, y, or z.", f"{path}.axis", {"valid": ["x", "y", "z"]})
+    return {"kind": "girth", "target_m": target, "axis": axis}
+
+
+def _parse_measurements(value, path: str) -> list[dict]:
+    if not isinstance(value, list) or not value:
+        _fail(
+            "measurements must be a non-empty list of {girth: {target_m, axis}}.",
+            path,
+            {"valid_keys": list(_MEAS_KINDS)},
+        )
+    parsed = []
+    for index, item in enumerate(value):
+        item_path = f"{path}[{index}]"
+        if not isinstance(item, dict) or len(item) != 1:
+            _fail(
+                f"Each measurement needs exactly one of {list(_MEAS_KINDS)}.",
+                item_path,
+                {"valid_keys": list(_MEAS_KINDS)},
+            )
+        kind = next(iter(item))
+        if kind not in _MEAS_KINDS:
+            _fail(
+                f"Unknown measurement {kind!r}. Valid keys: {list(_MEAS_KINDS)}.",
+                f"{item_path}.{kind}",
+                {"valid_keys": list(_MEAS_KINDS), "unknown": [kind]},
+            )
+        parsed.append(_parse_girth(item[kind], f"{item_path}.{kind}"))
+    return parsed
+
+
+def _girth_now(positions: np.ndarray, specs: list[dict], weights: np.ndarray) -> list[dict]:
+    from .measure import girth_m
+
+    measured = []
+    for spec in specs:
+        value = girth_m(positions, spec["axis"], weights)
+        measured.append({
+            "kind": "girth",
+            "axis": spec["axis"],
+            "value_m": float(value),
+            "target_m": float(spec["target_m"]),
+            "unit": "m",
+        })
+    return measured
+
+
+def _measurement_loss(positions: np.ndarray, specs: list[dict], weights: np.ndarray) -> float:
+    rows = _girth_now(positions, specs, weights)
+    errors = [_relative_error(row["value_m"], row["target_m"]) for row in rows]
+    return float(np.mean(errors))
+
+
+def _measurement_proposal(positions: np.ndarray, specs: list[dict], weights: np.ndarray, path: str) -> np.ndarray:
+    from .measure import girth_m
+
+    current = np.array(positions, dtype=np.float64, copy=True)
+    for index, spec in enumerate(specs):
+        measured = girth_m(current, spec["axis"], weights)
+        if measured <= 1e-18:
+            _fail(
+                "Girth is 0, so a radial scale cannot match target_m.",
+                f"{path}.measurements[{index}].girth",
+                {"girth_m": measured},
+            )
+        factor = spec["target_m"] / measured
+        if abs(factor - 1.0) <= _AT_GOAL:
+            continue
+        free = [item for item in range(3) if item != _AXIS_INDEX[spec["axis"]]]
+        current = _scale_masked(current, weights, factor, free)
+    return current
+
+
+def _radial_probe(positions: np.ndarray, axis: str, weights: np.ndarray) -> np.ndarray:
+    free = [item for item in range(3) if item != _AXIS_INDEX[axis]]
+    return _scale_masked(positions, weights, _PROBE_SCALE, free)
+
+
+def _apply_measurements(spec: dict, positions: np.ndarray, weights: np.ndarray, path: str):
+    _unknown(spec, _MEASUREMENT_KEYS, path)
+    if "measurements" not in spec:
+        _fail(
+            "match_measurements requires measurements.",
+            f"{path}.measurements",
+            {"required": ["measurements"]},
+        )
+    specs = _parse_measurements(spec["measurements"], f"{path}.measurements")
+    iterations = _iterations(spec, path)
+    allow_worse = _allow_worse_loss(spec, path, "measurement loss")
+    strength = _strength(spec, path)
+
+    def loss_of(pts):
+        return _measurement_loss(pts, specs, weights)
+
+    def propose(pts):
+        return _measurement_proposal(pts, specs, weights, path)
+
+    def probe(pts):
+        return _radial_probe(pts, specs[0]["axis"], weights)
+
+    updated, warning, info = _run_goal(
+        positions,
+        weights,
+        loss_of,
+        propose,
+        probe,
+        iterations,
+        allow_worse,
+        strength,
+        lambda loss: loss <= _REL_TOL,
+        "measurement loss",
+        "match_measurements",
+        path,
+    )
+    info["measurements"] = _girth_now(updated, specs, weights)
+    return updated, warning, info
+
+
+def _volume_factor(current: float, target: float, path: str) -> float:
+    if abs(current) < 1e-18:
+        if abs(target) < 1e-18:
+            return 1.0
+        _fail(
+            "Signed volume is 0, so a scale cannot match volume_m3.",
+            f"{path}.volume_m3",
+            {"volume_m3": current, "target_m3": target},
+        )
+    ratio = target / current
+    if ratio == 0.0:
+        return 0.0
+    return float(np.copysign(abs(ratio) ** (1.0 / 3.0), ratio))
+
+
+def _apply_volume(spec: dict, positions: np.ndarray, triangles: np.ndarray, weights: np.ndarray, path: str):
+    from .mesh import signed_volume
+
+    _unknown(spec, _VOLUME_KEYS, path)
+    if "volume_m3" not in spec:
+        _fail("match_volume requires volume_m3.", f"{path}.volume_m3", {"required": ["volume_m3"]})
+    target = _finite_number(
+        spec["volume_m3"],
+        f"{path}.volume_m3",
+        "volume_m3 must be a finite signed volume in cubic metres.",
+    )
+    iterations = _iterations(spec, path)
+    allow_worse = _allow_worse_loss(spec, path, "volume loss")
+    strength = _strength(spec, path)
+
+    def volume_of(pts) -> float:
+        return float(signed_volume(pts, triangles))
+
+    def loss_of(pts) -> float:
+        return _relative_error(volume_of(pts), target)
+
+    def propose(pts):
+        factor = _volume_factor(volume_of(pts), target, path)
+        if abs(factor - 1.0) <= _AT_GOAL:
+            return np.array(pts, dtype=np.float64, copy=True)
+        return _scale_masked(pts, weights, factor, None)
+
+    def probe(pts):
+        return _scale_masked(pts, weights, _PROBE_SCALE, None)
+
+    updated, warning, info = _run_goal(
+        positions,
+        weights,
+        loss_of,
+        propose,
+        probe,
+        iterations,
+        allow_worse,
+        strength,
+        lambda loss: loss <= _REL_TOL,
+        "volume loss",
+        "match_volume",
+        path,
+    )
+    info["volume_m3"] = volume_of(updated)
+    return updated, warning, info
+
+
+def _read_target(name, path: str):
+    from .measure import _lookup
+    from .mesh import from_object
+
+    obj = _lookup(name, path)
+    mesh = from_object(obj)
+    if mesh.triangle_count == 0 or mesh.vertex_count == 0:
+        _fail(
+            "fit_mesh target needs a mesh with vertices and faces.",
+            path,
+            {"vertices": mesh.vertex_count, "triangles": mesh.triangle_count},
+        )
+    return mesh
+
+
+def _solve_fit_mesh(
+    positions: np.ndarray,
+    triangles: np.ndarray,
+    target_positions: np.ndarray,
+    target_triangles: np.ndarray,
+    weights: np.ndarray,
+    iterations: int,
+    allow_worse: bool,
+    strength: float,
+    path: str,
+):
+    """Move ``positions`` toward ``target_positions``. Loss is mean chamfer, metres."""
+    target_positions = np.array(target_positions, dtype=np.float64, copy=True)
+
+    def loss_of(pts) -> float:
+        return chamfer_m(pts, triangles, target_positions, target_triangles)
+
+    def propose(pts):
+        if len(pts) == len(target_positions):
+            goal = np.array(target_positions, dtype=np.float64, copy=True)
+        else:
+            goal = _closest_surface(pts, target_positions, target_triangles)
+        held = weights <= 0.0
+        if np.any(held):
+            goal[held] = pts[held]
+        return goal
+
+    def probe(pts):
+        span = pts.max(axis=0) - pts.min(axis=0) if len(pts) else np.zeros(3)
+        distance = max(1e-4, 0.01 * float(np.linalg.norm(span)))
+        slide = np.array(pts, dtype=np.float64, copy=True)
+        if len(slide):
+            slide[:, 0] = slide[:, 0] + distance
+        return slide
+
+    updated, warning, info = _run_goal(
+        positions,
+        weights,
+        loss_of,
+        propose,
+        probe,
+        iterations,
+        allow_worse,
+        strength,
+        lambda loss: loss <= _CHAMFER_DONE,
+        "chamfer loss",
+        "fit_mesh",
+        path,
+    )
+    info["chamfer_m"] = loss_of(updated)
+    return updated, warning, info
+
+
+def _apply_fit_mesh(spec: dict, positions: np.ndarray, triangles: np.ndarray, weights: np.ndarray, path: str):
+    _unknown(spec, _MESH_KEYS, path)
+    if "target" not in spec:
+        _fail("fit_mesh requires target.", f"{path}.target", {"required": ["target"]})
+    target_name = spec["target"]
+    if not isinstance(target_name, str) or not target_name:
+        _fail("target must be a mesh object name.", f"{path}.target", {})
+    if len(triangles) == 0 or len(positions) == 0:
+        _fail(
+            "fit_mesh needs a mesh with vertices and faces.",
+            path,
+            {"vertices": int(len(positions)), "triangles": int(len(triangles))},
+        )
+    target = _read_target(target_name, f"{path}.target")
+    return _solve_fit_mesh(
+        positions,
+        triangles,
+        target.positions,
+        target.triangles,
+        weights,
+        _iterations(spec, path),
+        _allow_worse_loss(spec, path, "chamfer loss"),
+        _strength(spec, path),
+        path,
+    )
+
+
+def _closest_surface(points: np.ndarray, positions: np.ndarray, triangles: np.ndarray) -> np.ndarray:
+    """Closest point on ``triangles`` for each row of ``points``."""
+    count = int(len(points))
+    if count == 0 or len(triangles) == 0:
+        return np.array(points, dtype=np.float64, copy=True)
+    best = np.full((count,), np.inf, dtype=np.float64)
+    chosen = np.array(points, dtype=np.float64, copy=True)
+    for tri in triangles:
+        a = positions[int(tri[0])]
+        b = positions[int(tri[1])]
+        c = positions[int(tri[2])]
+        if float(np.linalg.norm(np.cross(b - a, c - a))) <= 1e-18:
+            corners = (a, b, c)
+            stacked = np.linalg.norm(points[:, None, :] - np.stack(corners)[None, :, :], axis=2)
+            pick = np.argmin(stacked, axis=1)
+            dist = stacked[np.arange(count), pick]
+            better = dist < best
+            if np.any(better):
+                best[better] = dist[better]
+                chosen[better] = np.stack(corners)[pick[better]]
+            continue
+        location = _closest_on_triangle(points, a, b, c)
+        dist = np.linalg.norm(points - location, axis=1)
+        better = dist < best
+        best[better] = dist[better]
+        chosen[better] = location[better]
+    return chosen
+
+
+def apply_goal(name: str, spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, obj, path: str):
+    """Return ``(positions, warning, info)`` for one goal op.
+
+    ``warning`` is ``{code: GOAL_WORSE, ...}`` when a step was refused, else None.
+    ``info`` carries ``loss`` per attempted iteration and ``goal``. Weight 0
+    vertices stay equal to ``positions``. Connectivity is not changed.
+    """
+    if not isinstance(spec, dict):
+        _fail("Each op must be an object.", path, {})
+    if name == "match_measurements":
+        return _apply_measurements(spec, positions, weights, path)
+    if name == "match_volume":
+        if mesh is None:
+            _fail("match_volume requires the mesh triangles.", path, {})
+        return _apply_volume(spec, positions, mesh.triangles, weights, path)
+    if name == "fit_mesh":
+        if obj is None or mesh is None:
+            _fail("fit_mesh requires the mesh object.", path, {})
+        return _apply_fit_mesh(spec, positions, mesh.triangles, weights, path)
+    _fail(f"Unknown goal op {name!r}.", f"{path}.op", {})

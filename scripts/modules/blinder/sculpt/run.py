@@ -45,7 +45,7 @@ from .symmetry import mirror_motion, refresh_after, resolve_symmetry
 
 DESCRIPTION = (
     "Apply an ordered list of sculpt ops to one mesh's vertex positions. "
-    "Ops: smooth, detail_smooth, inflate, symmetrize, fit_silhouette, clay, crease, pinch, stroke, "
+    "Ops: smooth, detail_smooth, inflate, symmetrize, fit_silhouette, match_measurements, match_volume, fit_mesh, clay, crease, pinch, stroke, "
     "draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, and blob. "
     "Optional layer stores this call's net displacement (final positions minus the positions the op started from) "
     "as the float vector attribute .sculpt_layer_<name> and leaves the mesh at the evaluated stack. "
@@ -58,7 +58,7 @@ DESCRIPTION = (
     "device is auto (default), cpu, cuda, or mps. "
     "cpu is numpy in this process and does not start a provider. "
     "cuda and mps run smooth, detail_smooth, and inflate in the sculpt_accel helper "
-    "from /etc/blinder/sculpt_accel.json. symmetrize and fit_silhouette stay on cpu. "
+    "from /etc/blinder/sculpt_accel.json. symmetrize, fit_silhouette, match_measurements, match_volume, and fit_mesh stay on cpu. "
     "auto uses that helper when it is configured, otherwise cpu, and warns DEVICE_FALLBACK. "
     "An unconfigured cuda or mps returns DEPENDENCY_MISSING and does not move the mesh. "
     "async true on a helper run returns job_id and does not write the mesh until blinder_sculpt_job result. "
@@ -165,6 +165,19 @@ DESCRIPTION = (
     "iterations defaults to 30 and is an integer from 1 to 30. "
     "Loss is 1 minus the mean silhouette IoU across the views, and each attempted iteration reports that loss. "
     "A step whose silhouette IoU is worse is refused with code GOAL_WORSE, and the positions of that step stay unchanged. "
+    "allow_worse must be boolean true to commit a worse step. "
+    "match_measurements moves the mesh until each requested measurement matches its target. "
+    "measurements is a list of {girth: {target_m, axis}}. axis is x, y, or z and defaults to z. "
+    "Girth is 2*pi times the mean radial distance from that axis, in metres, measured from the mesh. "
+    "An axis-aligned cylinder whose vertices lie at radius r has girth 2*pi*r. "
+    "match_volume takes volume_m3 and scales the mesh until the signed volume matches it within 0.1 percent. "
+    "Connectivity does not change. "
+    "fit_mesh takes target, the name of another mesh, and moves this mesh toward it. "
+    "The loss is the mean chamfer distance in metres: 0.5 * (mean source-to-target + mean target-to-source), "
+    "the same chamfer as blinder_mesh_compare. "
+    "These goal ops use iterations from 1 to 30, default 30. "
+    "A step is committed only when the loss improves. "
+    "A worse step is refused with code GOAL_WORSE, the message names the loss, and the positions of that step stay unchanged. "
     "allow_worse must be boolean true to commit a worse step. "
     "The returned stats are displacement (max_m, mean_m, verts_moved), volume (before_m3, after_m3, delta_m3, volume_valid), "
     "foldovers.new, and band_energy of the whole mesh at a cutoff of one mean edge (before_rms_m, after_rms_m). "
@@ -470,11 +483,9 @@ def run(
                 entry["label"] = label
             if warning is not None:
                 entry["warnings"] = [warning]
-            if name == "fit_silhouette" and info is not None:
-                entry["loss"] = info["loss"]
-                entry["silhouette_iou"] = info["silhouette_iou"]
-                entry["goal"] = info["goal"]
-            elif info is not None:
+            from .fit import copy_goal_fields
+
+            if not copy_goal_fields(entry, info) and info is not None:
                 entry["asymmetry"] = refresh_after(info, proposed)
             per_op.append(entry)
             current = proposed
