@@ -197,12 +197,16 @@ included with the other provider scripts. There is no separate file list.
 ## Sculpt accelerator
 
 [`sculpt_accel.py`](sculpt_accel.py) runs smooth, detail_smooth, inflate, and
-fit_silhouette outside Blinder. fit_silhouette there is the differentiable
-soft-silhouette step in [`fit_silhouette_diff.py`](fit_silhouette_diff.py).
-Torch stays in the helper venv. The release package does
-not bundle it. The venv is independent of the Direct3D venv. A CUDA
-comparison of that step is manual on SteamBox. CI proves the numpy step and
-does not download torch.
+fit_silhouette outside Blinder. On `cuda` and `mps`, fit_silhouette is the
+torch soft-silhouette step in [`fit_silhouette_diff.py`](fit_silhouette_diff.py):
+the coverage, the loss, backward, and the SGD steps stay on that device. The
+numpy function in that file is the reference for `cpu` and for CI. Torch stays
+in the helper venv. The release package does not bundle it. The venv is
+independent of the Direct3D venv. Install it from
+[`requirements-sculpt-accel.txt`](requirements-sculpt-accel.txt). The exact
+`sculpt_accel.json` and `providers.json` entries, and the SteamBox command,
+are in [`SCULPT_ACCEL.md`](SCULPT_ACCEL.md). CI proves the numpy step and does
+not download torch.
 
 The config file is `/etc/blinder/sculpt_accel.json`. Environment variables
 override the same keys.

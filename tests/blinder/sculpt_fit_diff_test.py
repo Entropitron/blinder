@@ -20,6 +20,7 @@ not download torch and does not import it.
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib.util
 import json
 import os
@@ -341,7 +342,19 @@ def contract() -> None:
         raise AssertionError(adapter.PARAMETER_SCHEMA["properties"]["op"]["enum"])
     source = ADAPTER.read_text(encoding="utf-8")
     if "SteamBox" not in source or "fit_silhouette_diff" not in source:
-        raise AssertionError("helper is missing the manual CUDA note")
+        raise AssertionError("helper is missing the SteamBox note")
+    if ".fit_torch(" not in source or "runtime" not in source:
+        raise AssertionError("cuda/mps fit_silhouette must call fit_torch")
+    if "numeric step is the numpy reference" in source:
+        raise AssertionError("the device step is still described as numpy")
+    tree = ast.parse(DIFF.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Import) and any(alias.name == "torch" or alias.name.startswith("torch.") for alias in node.names):
+            raise AssertionError("fit_silhouette_diff imports torch at module level")
+        if isinstance(node, ast.ImportFrom) and node.module == "torch":
+            raise AssertionError("fit_silhouette_diff imports torch at module level")
+    if not any(isinstance(node, ast.FunctionDef) and node.name == "fit_torch" for node in tree.body):
+        raise AssertionError("fit_torch is missing")
     _schema(adapter)
     env = os.environ.copy()
     for key in list(env):

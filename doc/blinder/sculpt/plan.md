@@ -254,7 +254,7 @@ Tool count/list assertions in mcp_test.py and optimize_test.py; MCP tool-list si
 - Proof: amplitude histogram within 2%; wear touches convex vertices only.
 
 ### 19. Differentiable fit_silhouette on the torch helper (needs unit 9)
-- Proof: matches or beats unit 5 IoU; CUDA run on SteamBox recorded manually.
+- Proof: the numpy reference matches or beats unit 5 IoU in CI. On cuda and mps the soft silhouette, the loss, backward, and the SGD steps run on the device. SteamBox checks that with `BLINDER_SCULPT_GPU=1` (see `scripts/blinder_agent_kit/providers/SCULPT_ACCEL.md`): spec §24 for smooth, detail_smooth, and inflate; fit_silhouette within IoU 0.05 and Hausdorff 0.10 × diagonal of the CPU distance-field fit.
 
 ## Tool coverage [v2.2]
 
@@ -282,5 +282,5 @@ Later, each needs its own plan to Mike first: multires, dyntopo, SDF booleans, c
 6. Go: start PR 1 (unit 1).
 
 ## Open questions
-1. May CI download a torch-CPU wheel to run the torch-vs-numpy parity test? If no, parity is manual on SteamBox only, and CI covers the helper-absent path.
+1. May CI download a torch-CPU wheel to run the torch-vs-numpy parity test? No. CI covers the numpy reference and the helper-absent path. The real device comparison is `BLINDER_SCULPT_GPU=1` on SteamBox and is off in CI.
 2. Helper config file name and keys (e.g. /etc/blinder/sculpt_accel.json with a "python" key): proposed to mirror direct3d.json; exact key names to confirm when unit 9 is written.

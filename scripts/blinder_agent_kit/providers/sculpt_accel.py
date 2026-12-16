@@ -15,11 +15,13 @@ this helper's own venv under ``/opt`` (for example ``/opt/blinder-sculpt-accel``
 independent of the Direct3D venv. ``--print-registry`` does not need that
 file and does not need torch.
 
-Spec §24 parity (SteamBox, not CI): single-pass ops, including inflate,
-max |GPU-CPU| < 1e-6 × bbox diagonal; iterative ops (smooth, detail_smooth)
-< 1e-5 × bbox diagonal. ``fit_silhouette`` is the differentiable step in
-``fit_silhouette_diff.py``. A CUDA-versus-numpy comparison of that step is
-manual on SteamBox. CI proves the numpy step and does not download torch.
+Spec §24 parity is not a CI gate. ``tests/blinder/sculpt_gpu_test.py``
+with ``BLINDER_SCULPT_GPU=1`` runs it on SteamBox: single-pass ops, including
+inflate, max |GPU-CPU| < 1e-6 × bbox diagonal; iterative ops (smooth,
+detail_smooth) < 1e-5 × bbox diagonal. ``fit_silhouette`` on cuda and mps
+runs the torch soft silhouette, loss, backward, and SGD steps in
+``fit_silhouette_diff.fit_torch``. The numpy reference stays for cpu and for
+CI. CI does not download torch.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 CONFIG_PATH = "/etc/blinder/sculpt_accel.json"
@@ -489,39 +492,66 @@ def _diff_module():
     return module
 
 
-def _fit_on_device(np, torch, positions_np, triangles_np, weights_np, params: dict, found: dict, device_name: str):
-    """Require cuda or mps, then run the numpy differentiable step.
-
-    SteamBox CUDA comparison against this numpy reference is manual. CI does
-    not download torch, does not have a GPU, and proves the same function
-    with ``sculpt_fit_diff_test.py --contract``.
-    """
-    device, dtype = _place(torch, device_name)
-    probe = _tensor(torch, np.ascontiguousarray(positions_np, dtype=np.float64), device, dtype)
-    if int(probe.numel()):
-        # Touch the device so a missing CUDA or MPS backend fails here.
-        float(probe.reshape(-1)[0].detach().item())
-    masks = {}
+def _fit_views(np, params: dict, found: dict) -> list[dict]:
     views = params.get("views")
     if not isinstance(views, list):
         fail("INVALID_PARAM: fit_silhouette requires views.")
+    prepared = []
     for view in views:
         if not isinstance(view, dict) or not isinstance(view.get("mask"), str):
             fail("INVALID_PARAM: fit_silhouette views require a mask file name.")
         name = view["mask"]
         if name not in found:
             fail(f"INVALID_PARAM: Missing mask array {name}.")
-        masks[name] = np.load(found[name])
+        prepared.append({"mask": np.load(found[name]), "projection": view.get("projection")})
+    return prepared
+
+
+def _fit_on_device(np, torch, positions_np, triangles_np, weights_np, params: dict, found: dict, device_name: str):
+    """Run the soft silhouette, the loss, backward, and SGD on cuda or mps.
+
+    The tensors stay on the device selected by ``_place`` until the positions
+    are copied back for ``positions.npy``. Hard IoU for the commit check uses
+    the numpy rasterizer after each step. CI does not call this: it has no
+    torch and proves the numpy reference with ``sculpt_fit_diff_test.py
+    --contract``.
+    """
+    device, dtype = _place(torch, device_name)
+    probe = _tensor(torch, np.ascontiguousarray(positions_np, dtype=np.float64), device, dtype)
+    if probe.device.type != device.type:
+        fail(f"fit_silhouette did not place tensors on {device_name}.")
+    if int(probe.numel()):
+        # A missing CUDA or MPS backend fails on this read.
+        float(probe.reshape(-1)[0].detach().item())
+    views = _fit_views(np, params, found)
+    iterations = params.get("iterations", 30)
+    allow_worse = params.get("allow_worse", False)
+    strength = params.get("strength", 1.0)
     try:
-        updated, info = _diff_module().fit_request(positions_np, triangles_np, weights_np, params, masks)
+        updated, info = _diff_module().fit_torch(
+            torch,
+            device,
+            dtype,
+            positions_np,
+            triangles_np,
+            weights_np,
+            views,
+            iterations,
+            allow_worse,
+            strength,
+        )
     except ValueError as exc:
         fail(str(exc))
+    if info.get("runtime") != "torch":
+        fail("fit_silhouette device step did not run in torch.")
     metadata = {
         "device": device_name,
         "op": "fit_silhouette",
+        "runtime": "torch",
         "loss": info["loss"],
         "silhouette_iou": info["silhouette_iou"],
         "goal": info["goal"],
+        "seconds": info.get("seconds"),
     }
     warning = info.get("warning")
     if isinstance(warning, dict):
@@ -561,10 +591,9 @@ def run_worker() -> None:
     offsets = torch.as_tensor(offsets_np, dtype=index, device=device)
     neighbors = torch.as_tensor(neighbors_np, dtype=index, device=device)
     triangles = torch.as_tensor(triangles_np, dtype=index, device=device)
-    metadata = {"device": device_name, "op": op}
+    metadata = {"device": device_name, "op": op, "runtime": "torch"}
+    started = time.perf_counter()
     if op == "fit_silhouette":
-        # Differentiable step. Device availability was checked above; the
-        # numeric step is the numpy reference (manual CUDA comparison on SteamBox).
         out, metadata = _fit_on_device(np, torch, positions_np, triangles_np, weights_np, params, found, device_name)
     else:
         if op == "smooth":
@@ -573,6 +602,13 @@ def run_worker() -> None:
             updated = _detail(torch, positions, offsets, neighbors, weights, params)
         else:
             updated = _inflate(torch, positions, offsets, neighbors, triangles, weights, params)
+        if updated.device.type != device.type:
+            fail(f"{op} did not stay on {device_name}.")
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        elif device.type == "mps" and hasattr(torch, "mps"):
+            torch.mps.synchronize()
+        metadata["seconds"] = time.perf_counter() - started
         out = updated.detach().to(device="cpu", dtype=torch.float64).numpy()
     np.save("positions.npy", np.ascontiguousarray(out, dtype=np.float64))
     result = {
