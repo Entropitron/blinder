@@ -2629,10 +2629,71 @@ TOOLS = {
                 "description": "name for the new object, collection, and hide_source (default false).",
             },
             "uv": {
-                "description": "false or omitted. A UV params object is the T11 pipeline and returns INVALID_PARAM.",
+                "description": (
+                    "false or omitted: do not unwrap. A source UV layer then adds a UV_LOST warning. "
+                    "An object is blinder_uv_pipeline params (preset, seams, unwrap, scale, pack, layer, verify) "
+                    "run on the new object after QuadriFlow. There is no second unwrap."
+                ),
+                "anyOf": [
+                    {"const": False},
+                    {
+                        "type": "object",
+                        "properties": {
+                            "preset": {"type": "string"},
+                            "seams": {"type": "object"},
+                            "unwrap": {"type": "object"},
+                            "scale": {"type": "object"},
+                            "pack": {"type": "object"},
+                            "layer": {"type": "string"},
+                            "verify": {"type": "object"},
+                        },
+                    },
+                ],
             },
             "bake": {
-                "description": "false or omitted. Bake is not this unit.",
+                "description": (
+                    "false or omitted: do not bake. Otherwise, after UVs exist, call blinder_sculpt_transfer bake "
+                    "(bake_transfer_maps) from the untouched source onto the new object. "
+                    "maps: normal_tangent, displacement, ao, curvature. "
+                    "resolution is a number or [width, height]. "
+                    "cage is {extrusion, max_ray_distance} in metres. "
+                    "Omitted cage uses extrusion 1% of the new object's world bounding-box diagonal and max_ray_distance 2%. "
+                    "format png. normal_green +y is OpenGL and -y is DirectX. "
+                    "The result lists each map's name, path, width, and height. A failed bake is an error on this result."
+                ),
+                "anyOf": [
+                    {"const": False},
+                    {
+                        "type": "object",
+                        "properties": {
+                            "maps": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "string",
+                                    "enum": ["normal_tangent", "displacement", "ao", "curvature"],
+                                },
+                            },
+                            "resolution": {
+                                "anyOf": [
+                                    {"type": "integer", "minimum": 4},
+                                    {
+                                        "type": "array",
+                                        "minItems": 2,
+                                        "maxItems": 2,
+                                        "items": {"type": "integer", "minimum": 4},
+                                    },
+                                ],
+                            },
+                            "cage": {"type": "object"},
+                            "samples": {"type": "integer", "minimum": 1},
+                            "margin_px": {"type": "integer", "minimum": 0},
+                            "output_dir": {"type": "string", "minLength": 1},
+                            "format": {"type": "string", "enum": ["png"]},
+                            "normal_green": {"type": "string", "enum": ["+y", "-y"]},
+                        },
+                    },
+                ],
             },
             "lods": {
                 "type": "object",

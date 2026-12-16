@@ -27,9 +27,19 @@ returns ``DEPENDENCY_MISSING`` and names the full agent preset.
 
 The quality gate is quad ratio, poles per thousand faces, a closed manifold,
 and Hausdorff from ``meshtools.compare``. A miss retries once at 1.5 times
-the face target, then returns ``QUALITY_GATE`` with the numbers. QuadriFlow
-drops UVs. A source that had a UV layer gets a ``UV_LOST`` warning. This unit
-does not run a UV pipeline, bake, or LODs.
+the face target, then returns ``QUALITY_GATE`` with the numbers.
+
+``uv`` false or omitted does not unwrap. A source that had a UV layer then
+gets a ``UV_LOST`` warning, because QuadriFlow replaces the mesh datablock.
+``uv`` as an object runs ``meshtools.uv_pipeline`` on the new object after
+QuadriFlow. This module does not unwrap on its own.
+
+``bake`` runs after those UVs. It calls ``sculpt.transfer`` action ``bake``,
+which is ``bake_transfer_maps``, from the untouched source onto the new
+object. When ``cage`` is omitted, extrusion is 1% of the new object's world
+bounding-box diagonal and the ray distance is 2%. Those numbers are passed
+into the existing bake values. Maps are reported by name, path, and size. A
+failed bake is an error on this result. LODs are not this unit.
 """
 
 from __future__ import annotations
@@ -56,8 +66,14 @@ DESCRIPTION = (
     "The gate is quad ratio >= 0.95, poles_per_1k < 20, a closed manifold, and Hausdorff under "
     "0.5% of the object-space radius (half the longest bounding-box side) via blinder_mesh_compare. "
     "A miss retries once at 1.5x faces, then QUALITY_GATE with the numbers. "
-    "QuadriFlow drops UVs: a source UV layer adds a UV_LOST warning. "
-    "uv, bake, and lods are not this unit. "
+    "uv false or omitted does not unwrap. A source that had a UV layer then gets a UV_LOST warning, "
+    "because QuadriFlow replaces the mesh datablock. "
+    "uv as an object runs meshtools.uv_pipeline on the new object after QuadriFlow and does not add a second unwrap. "
+    "bake, after those UVs, calls sculpt bake_transfer_maps (the blinder_sculpt_transfer bake action) "
+    "from the untouched source onto the new object. "
+    "Omitted cage uses extrusion 1% of the new object's world bounding-box diagonal and max_ray_distance 2%. "
+    "The result reports each map's name, path, width, and height. A failed bake is an error on this result. "
+    "lods are not this unit. "
     "Errors are {ok: false, error: {code, message, path, details}}."
 )
 
@@ -103,7 +119,8 @@ _PREP_STEPS = (
     {"op": "fill_holes"},
     {"op": "fix_normals"},
 )
-# Preset geometry defaults. UV, bake, LODs, guides, and projection are not applied.
+# Preset geometry defaults. LODs, guides, and projection are not applied.
+# uv runs meshtools.uv_pipeline on the new object. bake calls sculpt transfer.
 _PRESET_ADAPTIVE = {
     "generic_quad": 0.3,
     "groom_base": 0.0,
@@ -134,6 +151,37 @@ _ADAPTIVE_UNSUPPORTED = (
     "(USE_MESH_CURVATURE is off; object.quadriflow_remesh has no use_mesh_curvature) "
     "and was not applied."
 )
+# Keys of blinder_uv_pipeline except object, dry_run, and request_id.
+# Retopo always runs the pipeline for real on the new object and forwards its own request_id.
+_UV_KEYS = (
+    "preset",
+    "seams",
+    "unwrap",
+    "scale",
+    "pack",
+    "layer",
+    "verify",
+)
+_BAKE_KEYS = (
+    "maps",
+    "resolution",
+    "cage",
+    "samples",
+    "margin_px",
+    "output_dir",
+    "format",
+    "normal_green",
+)
+_BAKE_CAGE_KEYS = ("extrusion", "max_ray_distance")
+# Spec names that sculpt transfer bake already writes. The transfer action calls them normal, not normal_tangent.
+_BAKE_MAP_TO_TRANSFER = {
+    "normal_tangent": "normal",
+    "displacement": "displacement",
+    "ao": "ao",
+    "curvature": "curvature",
+}
+_CAGE_EXTRUSION_OF_DIAGONAL = 0.01
+_CAGE_RAY_OF_DIAGONAL = 0.02
 
 
 class RetopoError(Exception):
@@ -807,6 +855,299 @@ def _attempt_record(target_faces: int, measured: dict) -> dict:
     return record
 
 
+def _under(prefix: str, path: str | None) -> str:
+    text = path or prefix
+    if text == prefix or text.startswith(prefix + "."):
+        return text
+    return f"{prefix}.{text}"
+
+
+def _world_bbox_diagonal(obj) -> float:
+    """World-space bounding-box diagonal, the length the bake cage measures."""
+    mesh = obj.data
+    count = len(mesh.vertices)
+    if count == 0:
+        return 0.0
+    co = np.empty((count, 3), dtype=np.float64)
+    mesh.vertices.foreach_get("co", co.ravel())
+    hom = np.ones((count, 4), dtype=np.float64)
+    hom[:, :3] = co.reshape(-1, 3)
+    matrix = np.array(obj.matrix_world, dtype=np.float64)
+    world = (hom @ matrix.T)[:, :3]
+    extent = world.max(axis=0) - world.min(axis=0)
+    return float(np.linalg.norm(extent))
+
+
+def _parse_uv(uv):
+    """``None`` when unwrap is off. Otherwise the kwargs for ``uv_pipeline``."""
+    if uv is None or uv is False:
+        return None
+    if not isinstance(uv, dict):
+        _fail(
+            "INVALID_PARAM",
+            "uv must be false or a blinder_uv_pipeline object.",
+            "uv",
+            {"valid_keys": list(_UV_KEYS)},
+        )
+    unknown = sorted(set(uv) - set(_UV_KEYS))
+    if unknown:
+        _fail(
+            "INVALID_PARAM",
+            f"Unknown key {unknown[0]!r}. Valid keys: {list(_UV_KEYS)}.",
+            f"uv.{unknown[0]}",
+            {"valid_keys": list(_UV_KEYS), "unknown": unknown},
+        )
+    return dict(uv)
+
+
+def _bake_int(value, path: str, low: int) -> int:
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, bool) or not isinstance(value, int) or value < low:
+        _fail("INVALID_PARAM", f"{path} must be an integer >= {low}.", path, {})
+    return int(value)
+
+
+def _resolution_pair(value) -> tuple[int, int]:
+    if isinstance(value, (list, tuple)) and len(value) == 2:
+        return (
+            _bake_int(value[0], "bake.resolution[0]", 4),
+            _bake_int(value[1], "bake.resolution[1]", 4),
+        )
+    if isinstance(value, (list, tuple)):
+        _fail("INVALID_PARAM", "bake.resolution must be a number or [width, height].", "bake.resolution", {})
+    side = _bake_int(value, "bake.resolution", 4)
+    return side, side
+
+
+def _parse_bake(bake):
+    """``None`` when bake is off. Otherwise the sculpt-transfer bake arguments, minus the cage size."""
+    if bake is None or bake is False:
+        return None
+    if not isinstance(bake, dict):
+        _fail(
+            "INVALID_PARAM",
+            "bake must be false or an object.",
+            "bake",
+            {"valid_keys": list(_BAKE_KEYS)},
+        )
+    block = _keys(bake, "bake", _BAKE_KEYS)
+    if "maps" not in block:
+        _fail("INVALID_PARAM", "bake.maps is required.", "bake.maps", {"required": ["maps"]})
+    maps = block["maps"]
+    supported = list(_BAKE_MAP_TO_TRANSFER)
+    if not isinstance(maps, list) or not maps:
+        _fail(
+            "INVALID_PARAM",
+            f"bake.maps must list one or more of {supported}.",
+            "bake.maps",
+            {"valid": supported},
+        )
+    chosen: list[str] = []
+    for item in maps:
+        if not isinstance(item, str) or item not in _BAKE_MAP_TO_TRANSFER:
+            _fail(
+                "INVALID_PARAM",
+                f"Bake map {item!r} is not written by blinder_sculpt_transfer bake. Supported maps: {supported}.",
+                "bake.maps",
+                {"valid": supported},
+            )
+        if item not in chosen:
+            chosen.append(item)
+    if "resolution" not in block:
+        _fail("INVALID_PARAM", "bake.resolution is required.", "bake.resolution", {"required": ["resolution"]})
+    width, height = _resolution_pair(block["resolution"])
+    if "output_dir" not in block:
+        _fail("INVALID_PARAM", "bake.output_dir is required.", "bake.output_dir", {"required": ["output_dir"]})
+    output_dir = block["output_dir"]
+    if not isinstance(output_dir, str) or not output_dir.strip():
+        _fail("INVALID_PARAM", "bake.output_dir must be a non-empty directory path.", "bake.output_dir", {})
+    image_format = block.get("format", "png")
+    if image_format != "png":
+        _fail(
+            "INVALID_PARAM",
+            "bake.format must be png. blinder_sculpt_transfer bake writes PNG.",
+            "bake.format",
+            {"valid": ["png"]},
+        )
+    green = block.get("normal_green", "+y")
+    if green not in ("+y", "-y"):
+        _fail(
+            "INVALID_PARAM",
+            "bake.normal_green must be +y or -y.",
+            "bake.normal_green",
+            {"valid": ["+y", "-y"]},
+        )
+    samples = 16
+    if "samples" in block:
+        samples = _bake_int(block["samples"], "bake.samples", 1)
+    margin = 8
+    if "margin_px" in block:
+        margin = _bake_int(block["margin_px"], "bake.margin_px", 0)
+    cage = None
+    if "cage" in block:
+        cage_block = _keys(block["cage"], "bake.cage", _BAKE_CAGE_KEYS)
+        if not cage_block:
+            _fail(
+                "INVALID_PARAM",
+                "bake.cage needs extrusion, max_ray_distance, or both. Omit cage to use the diagonal defaults.",
+                "bake.cage",
+                {"valid_keys": list(_BAKE_CAGE_KEYS)},
+            )
+        cage = {}
+        if "extrusion" in cage_block:
+            cage["extrusion"] = _number(cage_block["extrusion"], "bake.cage.extrusion", low=0.0)
+        if "max_ray_distance" in cage_block:
+            cage["max_ray_distance"] = _number(
+                cage_block["max_ray_distance"], "bake.cage.max_ray_distance", low=0.0
+            )
+    return {
+        "maps": chosen,
+        "transfer_maps": [_BAKE_MAP_TO_TRANSFER[name] for name in chosen],
+        "width": width,
+        "height": height,
+        "output_dir": output_dir,
+        "samples": samples,
+        "margin": margin,
+        "normal_convention": "OPENGL" if green == "+y" else "DIRECTX",
+        "cage": cage,
+    }
+
+
+def _take_error(payload: dict, prefix: str) -> RetopoError:
+    err = payload.get("error") if isinstance(payload, dict) else None
+    if not isinstance(err, dict):
+        err = {}
+    details = dict(err.get("details") or {})
+    details["kept_object"] = False
+    return RetopoError(
+        str(err.get("code") or "BAKE_FAILED"),
+        str(err.get("message") or "The step failed."),
+        _under(prefix, err.get("path") if isinstance(err.get("path"), str) else None),
+        details,
+    )
+
+
+def _merge_warnings(warnings: list, items, prefix: str) -> None:
+    if not isinstance(items, list):
+        return
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        warning = dict(item)
+        path = warning.get("path")
+        warning["path"] = _under(prefix, path if isinstance(path, str) else None)
+        warnings.append(warning)
+
+
+def _apply_uv(obj, uv_spec: dict, request_id, warnings: list) -> dict:
+    from .uvpipe import uv_pipeline
+
+    try:
+        report = uv_pipeline(object=obj.name, request_id=request_id, **uv_spec)
+    except Exception as exc:
+        raise RetopoError("UV_UNWRAP_FAILED", str(exc), "uv", {"kept_object": False}) from exc
+    if not isinstance(report, dict) or report.get("ok") is not True:
+        code = "UV_UNWRAP_FAILED"
+        if isinstance(report, dict) and isinstance(report.get("error"), dict):
+            found = report["error"].get("code")
+            if isinstance(found, str) and found:
+                code = found
+        failure = _take_error(report if isinstance(report, dict) else {}, "uv")
+        raise RetopoError(code, failure.message, failure.path, failure.details)
+    _merge_warnings(warnings, report.get("warnings"), "uv")
+    block = report.get("uv")
+    if not isinstance(block, dict):
+        raise RetopoError(
+            "UV_UNWRAP_FAILED",
+            "blinder_uv_pipeline did not return a uv report.",
+            "uv",
+            {"kept_object": False},
+        )
+    layer = report.get("layer")
+    if isinstance(layer, str) and layer:
+        block = dict(block)
+        block["active"] = layer
+    return block
+
+
+def _cage_distances(obj, cage: dict | None) -> dict:
+    diagonal = _world_bbox_diagonal(obj)
+    if not math.isfinite(diagonal) or diagonal <= 0.0:
+        diagonal = 1e-4
+    extrusion_default = cage is None or "extrusion" not in cage
+    ray_default = cage is None or "max_ray_distance" not in cage
+    extrusion = diagonal * _CAGE_EXTRUSION_OF_DIAGONAL if extrusion_default else float(cage["extrusion"])
+    ray = diagonal * _CAGE_RAY_OF_DIAGONAL if ray_default else float(cage["max_ray_distance"])
+    return {
+        "extrusion_m": float(extrusion),
+        "max_ray_distance_m": float(ray),
+        "bbox_diagonal_m": float(diagonal),
+        "extrusion_default": extrusion_default,
+        "ray_default": ray_default,
+    }
+
+
+def _apply_bake(low, source_name: str, bake_spec: dict, request_id, uv_block: dict | None, warnings: list) -> dict:
+    from ..sculpt.transfer import transfer
+
+    distances = _cage_distances(low, bake_spec["cage"])
+    uv_layer = None
+    if isinstance(uv_block, dict):
+        layer = uv_block.get("active")
+        if isinstance(layer, str) and layer:
+            uv_layer = layer
+    try:
+        baked = transfer(
+            object=low.name,
+            action="bake",
+            source=source_name,
+            maps=bake_spec["transfer_maps"],
+            output_dir=bake_spec["output_dir"],
+            width=bake_spec["width"],
+            height=bake_spec["height"],
+            samples=bake_spec["samples"],
+            margin=bake_spec["margin"],
+            cage_extrusion=distances["extrusion_m"],
+            max_ray_distance=distances["max_ray_distance_m"],
+            uv_layer=uv_layer,
+            normal_convention=bake_spec["normal_convention"],
+            request_id=request_id,
+        )
+    except Exception as exc:
+        raise RetopoError("BAKE_FAILED", str(exc), "bake", {"kept_object": False}) from exc
+    if not isinstance(baked, dict) or baked.get("ok") is not True:
+        failure = _take_error(baked if isinstance(baked, dict) else {}, "bake")
+        raise failure
+    _merge_warnings(warnings, baked.get("warnings"), "bake")
+    written = baked.get("maps") if isinstance(baked.get("maps"), dict) else {}
+    maps_out = []
+    for spec_name, transfer_name in zip(bake_spec["maps"], bake_spec["transfer_maps"]):
+        info = written.get(transfer_name)
+        if not isinstance(info, dict) or not isinstance(info.get("filepath"), str) or not info["filepath"]:
+            raise RetopoError(
+                "BAKE_FAILED",
+                f"Bake did not write {spec_name}.",
+                "bake.maps",
+                {"map": spec_name, "kept_object": False},
+            )
+        maps_out.append({
+            "name": spec_name,
+            "path": info["filepath"],
+            "w": int(info["width"]),
+            "h": int(info["height"]),
+        })
+    report = {
+        "maps": maps_out,
+        "margin_px": int(bake_spec["margin"]),
+        "cage": distances,
+    }
+    cage_report = baked.get("cage")
+    if isinstance(cage_report, dict):
+        report["baked_cage"] = cage_report
+    return report
+
+
 def _gate_message(attempts: list) -> str:
     last = attempts[-1]
     hausdorff = last["hausdorff_m"]
@@ -886,10 +1227,8 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     if isinstance(seed, bool) or not isinstance(seed, int):
         _fail("INVALID_PARAM", "seed must be an integer.", "seed", {})
     dry_run = _bool(dry_run, "dry_run")
-    if uv not in (None, False):
-        _fail("INVALID_PARAM", "uv is the T11 UV pipeline and is not part of this geometry unit.", "uv", {})
-    if bake not in (None, False):
-        _fail("INVALID_PARAM", "bake is not part of this geometry unit.", "bake", {})
+    uv_spec = _parse_uv(uv)
+    bake_spec = _parse_bake(bake)
     if lods is not None:
         _fail("INVALID_PARAM", "lods are not part of this geometry unit.", "lods", {})
     if project is not None:
@@ -1072,6 +1411,11 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 "repair": repair_steps is not None,
                 "presimplify_tris": explicit_cap,
                 "output_name": result_name,
+                "uv": False if uv_spec is None else {"keys": sorted(uv_spec)},
+                "bake": False if bake_spec is None else {
+                    "maps": list(bake_spec["maps"]),
+                    "resolution": [bake_spec["width"], bake_spec["height"]],
+                },
             },
             "warnings": warnings,
             "source_unchanged": True,
@@ -1174,19 +1518,37 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             _discard(kept)
             kept = None
             _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
-        if source_uvs:
-            warnings.append({
-                "code": "UV_LOST",
-                "message": "QuadriFlow replaces the mesh datablock, so UV layers on the source are not on the result.",
-                "path": "uv",
-            })
+        uv_block = None
+        bake_block = None
+        try:
+            if uv_spec is not None:
+                uv_block = _apply_uv(kept, uv_spec, request_id, warnings)
+            elif source_uvs:
+                warnings.append({
+                    "code": "UV_LOST",
+                    "message": "QuadriFlow replaces the mesh datablock, so UV layers on the source are not on the result.",
+                    "path": "uv",
+                })
+            if bake_spec is not None:
+                bake_block = _apply_bake(kept, source_name, bake_spec, request_id, uv_block, warnings)
+        except RetopoError:
+            _discard(kept)
+            kept = None
+            if _fingerprint(obj) != before:
+                _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
+            raise
+        after = _fingerprint(obj)
+        if after != before:
+            _discard(kept)
+            kept = None
+            _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
         if hide_source:
             obj.hide_viewport = True
             obj.hide_render = True
         topo = _topology(kept)
         last = attempts[-1]
         quad_stats = remesh_stats_view(stats, topo)
-        return {
+        payload = {
             "ok": True,
             "request_id": request_id,
             "committed": True,
@@ -1242,6 +1604,11 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             "warnings": warnings,
             "attempts": attempts,
         }
+        if uv_block is not None:
+            payload["uv"] = uv_block
+        if bake_block is not None:
+            payload["bake"] = bake_block
+        return payload
     finally:
         _discard(prep_obj)
         if attempt is not None and attempt is not kept:
