@@ -7,6 +7,8 @@
 This is a declarative pipeline over the existing ``blinder_uv`` actions. It
 does not add a solver. Charts come from ``uv_smart_project``, ``uv_unwrap``,
 ``uv_cube_project``, ``uv_cylinder_project``, or ``uv_sphere_project``.
+Cube projection can write the same UV segment on a shared edge, so the box
+path then shifts each face and leaves one island per face for the packer.
 ``uv_average_islands_scale`` is the uniform scale mode. ``uv_set_texel_density``
 is the texel-density mode, including a per-face weight: a region is the faces
 whose every corner weight is at least 0.5, passed as ``face_indices``.
@@ -42,6 +44,7 @@ DESCRIPTION = (
     "No second UV solver. "
     "seams.strategy auto or angle calls uv_smart_project (angle_deg default 66). "
     "projection kind box, cylinder, or sphere calls uv_cube_project, uv_cylinder_project, or uv_sphere_project. "
+    "Box then shifts each face so a shared edge that landed on the same UV segment is its own island. "
     "planar has no blinder_uv action and returns INVALID_PARAM. "
     "from_edges marks those edge indices as seams, from_parts marks the boundary of regions, then uv_unwrap. "
     "curvature has no seam operator and uses uv_smart_project; the result says so. "
@@ -721,6 +724,36 @@ def _mark_part_seams(obj, parts: list) -> None:
     mesh.update()
 
 
+def _split_cube_faces(obj) -> None:
+    """One island per face after ``uv_cube_project``.
+
+    The operator copies vertex positions into loop UVs. On a cube, a shared
+    edge can receive the same UV segment from both faces, and ``uv_islands``
+    then welds the whole net into one chart. A per-face shift larger than the
+    weld tolerance keeps the projected shape. Pack places the faces afterwards.
+    """
+    import bmesh
+
+    mesh = obj.data
+    if not mesh.uv_layers:
+        return
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        layer = bm.loops.layers.uv.active
+        if layer is None:
+            return
+        bm.faces.ensure_lookup_table()
+        for face in bm.faces:
+            shift = float(face.index + 1)
+            for loop in face.loops:
+                loop[layer].uv.x += shift
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+
+
 def _chart(obj, seams: dict, unwrap: dict | None, layer_arg, actions: list, limits: list) -> None:
     from .. import api as blinder_api
 
@@ -744,6 +777,8 @@ def _chart(obj, seams: dict, unwrap: dict | None, layer_arg, actions: list, limi
         if kind == "box":
             _call("cube_project", lambda: blinder_api.uv_cube_project(obj, uv_layer=layer_arg))
             actions.append("cube_project")
+            if unwrap is None:
+                _split_cube_faces(obj)
         elif kind == "cylinder":
             _call("cylinder_project", lambda: blinder_api.uv_cylinder_project(obj, uv_layer=layer_arg))
             actions.append("cylinder_project")
