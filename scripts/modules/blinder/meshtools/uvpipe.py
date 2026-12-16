@@ -129,6 +129,9 @@ _RESERVED_LAYER_NAMES = {
 }
 _CORNER_INSIDE = 0.5
 _OUTSIDE_EPS = 1e-4
+# uv_islands treats UV edges within 1e-5 as one island. Pack and smart project
+# need a wider gap or a flush shared edge welds two cube faces.
+_PACK_WELD_GAP = 2.0e-4
 _DEFAULT_TEXEL_PER_M = 512.0
 _DEFAULT_RESOLUTION = 1024.0
 _SHORTFALL_FRACTION = 0.01
@@ -766,41 +769,6 @@ def _split_cube_faces(obj) -> None:
     mesh.update()
 
 
-def _inset_cube_faces(obj) -> None:
-    """Pull each packed face toward its UV centroid.
-
-    ``uv_pack_islands`` with a zero margin lays equal squares edge to edge.
-    A cube edge that is a full side of two squares then has the same UV
-    segment again, and ``uv_islands`` welds those faces. A small inset keeps
-    the projected shape and leaves one island per face.
-    """
-    import bmesh
-
-    mesh = obj.data
-    if not mesh.uv_layers:
-        return
-    bm = bmesh.new()
-    try:
-        bm.from_mesh(mesh)
-        layer = bm.loops.layers.uv.active
-        if layer is None:
-            return
-        keep = 0.98
-        for face in bm.faces:
-            loops = list(face.loops)
-            if not loops:
-                continue
-            coords = [(float(loop[layer].uv.x), float(loop[layer].uv.y)) for loop in loops]
-            cu = sum(u for u, _v in coords) / len(coords)
-            cv = sum(v for _u, v in coords) / len(coords)
-            for loop, (u, v) in zip(loops, coords):
-                loop[layer].uv = (cu + (u - cu) * keep, cv + (v - cv) * keep)
-        bm.to_mesh(mesh)
-    finally:
-        bm.free()
-    mesh.update()
-
-
 def _chart(obj, seams: dict, unwrap: dict | None, layer_arg, actions: list, limits: list) -> None:
     from .. import api as blinder_api
 
@@ -812,7 +780,7 @@ def _chart(obj, seams: dict, unwrap: dict | None, layer_arg, actions: list, limi
             lambda: blinder_api.uv_smart_project(
                 obj,
                 angle_limit_deg=float(seams["angle_deg"]),
-                island_margin=0.0,
+                island_margin=_PACK_WELD_GAP,
                 scale_to_bounds=False,
                 uv_layer=layer_arg,
                 adaptive_margin=False,
@@ -986,6 +954,10 @@ def _apply_pack(obj, pack: dict, texture_size: float, layer_arg, actions: list) 
     from .. import api as blinder_api
 
     margin = (float(pack["margin_px"]) + float(pack["padding_px"])) / float(texture_size)
+    # uv_islands welds a shared edge within 1e-5. A zero margin lets the packer
+    # lay two faces on that segment, so a cube comes back one island short.
+    if margin < _PACK_WELD_GAP:
+        margin = _PACK_WELD_GAP
     if margin > 1.0:
         _fail(
             "INVALID_PARAM",
@@ -1347,8 +1319,6 @@ def _execute(obj, *, preset, seams, unwrap, scale, pack, layer, verify, dry_run,
     scale_report = _apply_scale(obj, scale_spec, layer_arg, actions, limits)
     _guard_names(before_names, mesh)
     pack_report = _apply_pack(obj, pack_spec, scale_report["texture_size"], layer_arg, actions)
-    if "cube_project" in actions and "unwrap" not in actions:
-        _inset_cube_faces(obj)
     _guard_names(before_names, mesh)
     active_name = _finish_layer(mesh, layer, original_active)
     _guard_names(before_names, mesh)
