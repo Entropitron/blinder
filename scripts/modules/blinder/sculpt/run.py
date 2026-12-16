@@ -26,7 +26,8 @@ import time
 import numpy as np
 
 from . import stats as stats_mod
-from . import layers as layers_mod
+# sculpt.layers is the tool function, so it shadows this module on the package.
+from .layers import absorb_base, has_layers, parse_call_layer, sculpt_origin, store_displacement
 from .guards import clamp_foldovers, hold_vertices, limit_displacement, parse_guards
 from .mesh import bbox_of, from_object
 from .ops import OP_NAMES, apply_op
@@ -265,13 +266,13 @@ def run(
             )
         if not isinstance(ops, list) or not ops:
             raise InputError("INVALID_PARAM", "ops must be a non-empty list.", "ops", {"valid_ops": list(OP_NAMES)})
-        layer_name = layers_mod.parse_call_layer(layer)
+        layer_name = parse_call_layer(layer)
         obj = _lookup(object, "object")
         mesh = from_object(obj)
         origin_f32 = None
         editing = False
         if layer_name is not None:
-            origin_f32, editing = layers_mod.sculpt_origin(obj, layer_name)
+            origin_f32, editing = sculpt_origin(obj, layer_name)
             if editing:
                 _retarget(mesh, origin_f32)
         mirrored = resolve_symmetry(symmetry, mesh, "symmetry")
@@ -364,14 +365,14 @@ def run(
                 name = _checkpoint_name(checkpoint, request_id)
                 checkpoint_info = worker._create_checkpoint(name)
             original_f32 = _read_f32(obj)
-            if layer_name is None and not layers_mod.has_layers(obj):
+            if layer_name is None and not has_layers(obj):
                 _write(obj, original_f32, original, current)
             elif layer_name is None:
                 written = _output_positions(original_f32, original, current)
-                layers_mod.absorb_base(obj, original_f32, written)
+                absorb_base(obj, original_f32, written)
             else:
                 written = _output_positions(origin_f32, original, current)
-                layers_mod.store_displacement(obj, origin_f32, written, layer_name, editing)
+                store_displacement(obj, origin_f32, written, layer_name, editing)
             committed = True
         elapsed_ms = int(round((time.perf_counter() - started) * 1000))
         payload = {
