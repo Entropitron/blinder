@@ -1727,6 +1727,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "The same `seed` repeats the roots. Optional density, taper (`root_radius`, `tip_radius`, `taper`), "
         "`gravity` and `fall`, clump, frizz, curl, and `part` (plane or field) drive Generate, Shape, Clump, "
         "FrizzCurl, and Part. `deform_surface` adds Deform Curves on Surface. "
+        "Optional `density_attribute`, `length_attribute`, and `direction_attribute` name surface point "
+        "attributes sampled by Generate. Omit them to keep the scalar density, the scalar length, and the face normal. "
         "The curves object is parented to the mesh and gets a Principled Hair material. "
         "USD export writes it as BasisCurves.",
         {
@@ -1737,6 +1739,27 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "points": {"type": "integer", "minimum": 2, "maximum": 32, "default": 4},
             "groom_name": {"type": "string", "description": "Optional curves object name."},
             "density": {"type": "number", "minimum": 0, "default": 1},
+            "density_attribute": {
+                "type": "string",
+                "description": (
+                    "Point float attribute that scales how many strands land. "
+                    "0 is none and 1 is the scalar density. Omit to use the scalar density everywhere."
+                ),
+            },
+            "length_attribute": {
+                "type": "string",
+                "description": (
+                    "Point float attribute that scales strand length in meters. "
+                    "1 keeps the scalar length. Omit to use the scalar length everywhere."
+                ),
+            },
+            "direction_attribute": {
+                "type": "string",
+                "description": (
+                    "Point float3 tangent that replaces the face normal where the vector is non-zero. "
+                    "Omit to grow along the face normal."
+                ),
+            },
             "root_radius": {"type": "number", "minimum": 0, "default": 0.002},
             "tip_radius": {"type": "number", "minimum": 0, "default": 0.0003},
             "taper": {"type": "number", "minimum": 0.05, "default": 1},
@@ -1793,6 +1816,18 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "seed": {"type": "integer", "minimum": 0},
             "points": {"type": "integer", "minimum": 2, "maximum": 32},
             "density": {"type": "number", "minimum": 0},
+            "density_attribute": {
+                "type": ["string", "null"],
+                "description": "Point float density scale. Null clears it.",
+            },
+            "length_attribute": {
+                "type": ["string", "null"],
+                "description": "Point float length scale, in meters relative to the scalar length. Null clears it.",
+            },
+            "direction_attribute": {
+                "type": ["string", "null"],
+                "description": "Point float3 tangent that replaces the face normal. Null clears it.",
+            },
             "root_radius": {"type": "number", "minimum": 0},
             "tip_radius": {"type": "number", "minimum": 0},
             "taper": {"type": "number", "minimum": 0.05},

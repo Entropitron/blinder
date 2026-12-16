@@ -72,6 +72,10 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value(1.0f)
       .evaluated_geometry_field({0})
       .description("Per-root length multiplier evaluated on the mesh");
+  b.add_input<decl::Vector>("Direction"_ustr)
+      .default_value(float3(0.0f))
+      .evaluated_geometry_field({0})
+      .description("Surface tangent that replaces the face normal where the vector is non-zero");
   b.add_input<decl::String>("UV Map"_ustr)
       .default_value("")
       .description("UV map sampled at the root. Empty uses the active UV map");
@@ -90,6 +94,7 @@ struct ScatterTriangle {
   float3 face_n;
   float2 uv0, uv1, uv2;
   float length0, length1, length2;
+  float3 dir0, dir1, dir2;
 };
 
 static float sanitize_non_negative(const float value, const float fallback)
@@ -98,6 +103,14 @@ static float sanitize_non_negative(const float value, const float fallback)
     return fallback;
   }
   return math::max(value, 0.0f);
+}
+
+static float3 finite_direction(const float3 &value)
+{
+  if (!std::isfinite(value.x) || !std::isfinite(value.y) || !std::isfinite(value.z)) {
+    return float3(0.0f);
+  }
+  return value;
 }
 
 static Curves *generate_hair(const Mesh &mesh,
@@ -110,6 +123,7 @@ static Curves *generate_hair(const Mesh &mesh,
                              const float taper_power,
                              const Field<float> &density_field,
                              const Field<float> &length_scale_field,
+                             const Field<float3> &direction_field,
                              const StringRef uv_name,
                              const CurveType curve_type,
                              const int seed)
@@ -125,9 +139,11 @@ static Curves *generate_hair(const Mesh &mesh,
   fn::FieldEvaluator evaluator{field_context, mesh.corners_num};
   evaluator.add(density_field);
   evaluator.add(length_scale_field);
+  evaluator.add(direction_field);
   evaluator.evaluate();
   const VArraySpan<float> density_values(evaluator.get_evaluated<float>(0));
   const VArraySpan<float> length_scale_values(evaluator.get_evaluated<float>(1));
+  const VArraySpan<float3> direction_values(evaluator.get_evaluated<float3>(2));
 
   VArraySpan<float2> uv_values;
   bke::AttributeReader<float2> uv_reader;
@@ -184,6 +200,9 @@ static Curves *generate_hair(const Mesh &mesh,
     triangle.length0 = sanitize_non_negative(length_scale_values[c0], 1.0f);
     triangle.length1 = sanitize_non_negative(length_scale_values[c1], 1.0f);
     triangle.length2 = sanitize_non_negative(length_scale_values[c2], 1.0f);
+    triangle.dir0 = finite_direction(direction_values[c0]);
+    triangle.dir1 = finite_direction(direction_values[c1]);
+    triangle.dir2 = finite_direction(direction_values[c2]);
     total_weight += weight;
     triangles.append(triangle);
     prefix.append(total_weight);
@@ -242,6 +261,11 @@ static Curves *generate_hair(const Mesh &mesh,
       if (math::length_squared(normal) <= 1.0e-12f || !std::isfinite(normal.x)) {
         normal = float3(0.0f, 0.0f, 1.0f);
       }
+      const float3 tangent = tri.dir0 * b0 + tri.dir1 * b1 + tri.dir2 * b2;
+      if (math::length_squared(tangent) > 1.0e-12f && std::isfinite(tangent.x) &&
+          std::isfinite(tangent.y) && std::isfinite(tangent.z)) {
+        normal = safe_direction(tangent, normal);
+      }
       const float2 uv = tri.uv0 * b0 + tri.uv1 * b1 + tri.uv2 * b2;
       const float length_scale = tri.length0 * b0 + tri.length1 * b1 + tri.length2 * b2;
       const float jitter = (rand01(state) * 2.0f - 1.0f) * length_jitter;
@@ -288,6 +312,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   const float taper_power = math::max(params.extract_input<float>("Taper Power"_ustr), 0.05f);
   const Field<float> density_field = params.extract_input<Field<float>>("Density"_ustr);
   const Field<float> length_scale_field = params.extract_input<Field<float>>("Length Scale"_ustr);
+  const Field<float3> direction_field = params.extract_input<Field<float3>>("Direction"_ustr);
   const std::string uv_map = params.extract_input<std::string>("UV Map"_ustr);
   const int curve_type_value = params.extract_input<int>("Curve Type"_ustr);
   const int seed = params.extract_input<int>("Seed"_ustr);
@@ -313,6 +338,7 @@ static void node_geo_exec(GeoNodeExecParams params)
                                  taper_power,
                                  density_field,
                                  length_scale_field,
+                                 direction_field,
                                  uv_name,
                                  curve_type,
                                  seed);

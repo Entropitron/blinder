@@ -58,6 +58,9 @@ CREATE_PARAM_KEYS = frozenset(
         "part_push",
         "part_width",
         "deform_surface",
+        "density_attribute",
+        "length_attribute",
+        "direction_attribute",
     }
 )
 UPDATE_PARAM_KEYS = CREATE_PARAM_KEYS - {"groom_name"}
@@ -75,6 +78,11 @@ _HAIR_RADIAL_ROUGHNESS = 0.4
 _HAIR_COAT = 0.45
 
 _PART_FIELDS = frozenset({"mode", "point", "normal", "id", "attribute", "push", "width"})
+_SURFACE_ATTRIBUTE_KEYS = (
+    "density_attribute",
+    "length_attribute",
+    "direction_attribute",
+)
 _PART_FLAT = {
     "part_mode": "mode",
     "part_point": "point",
@@ -106,6 +114,9 @@ def groom_on_surface(
     curl: float = 0.0,
     part: dict[str, Any] | None = None,
     deform_surface: str | None = None,
+    density_attribute: str | None = None,
+    length_attribute: str | None = None,
+    direction_attribute: str | None = None,
     material: str | None = None,
 ) -> dict[str, Any]:
     """Scatter a poly-curve groom and style it with the native hair nodes.
@@ -116,6 +127,10 @@ def groom_on_surface(
     (density, taper, gravity/fall, clump, frizz, curl, part, deform surface)
     is a Geometry Nodes modifier. It does not replace ``curve_id`` or the
     surface UV attachment stored on the curves.
+
+    ``density_attribute``, ``length_attribute``, and ``direction_attribute``
+    name surface point attributes. Omit them and the scalar density, the
+    scalar length, and the face normal are used everywhere.
     """
     surface = _require_mesh(name, "surface")
     state = _canonical_style(
@@ -136,6 +151,9 @@ def groom_on_surface(
             "curl": curl,
             "part": part,
             "deform_surface": deform_surface,
+            "density_attribute": density_attribute,
+            "length_attribute": length_attribute,
+            "direction_attribute": direction_attribute,
             "guides": [],
             "surface": surface.name,
         }
@@ -186,6 +204,9 @@ def groom_update(name: str, changes: dict[str, Any] | None = None, **kwargs: Any
 
     ``curve_id``, ``surface_uv_coordinate``, and the curves' point positions
     stay on the datablock. The native node sockets take the new values.
+    ``density_attribute``, ``length_attribute``, and ``direction_attribute``
+    name surface point attributes. Omit a name to leave it, and pass null to
+    clear it.
     """
     groom = _require_groom(name)
     incoming = dict(changes or {})
@@ -283,6 +304,9 @@ def groom_state(obj_or_name: Any) -> dict[str, Any]:
         "length": _round_float(_socket_float(generate, "Length")),
         "seed": _socket_int(generate, "Seed"),
         "density": _round_float(_socket_float(generate, "Density")),
+        "density_attribute": _named_attribute_into(group, generate, "Density"),
+        "length_attribute": _named_attribute_into(group, generate, "Length Scale"),
+        "direction_attribute": _named_attribute_into(group, generate, "Direction"),
         "root_radius": _round_float(_socket_float(generate, "Root Radius")),
         "tip_radius": _round_float(_socket_float(generate, "Tip Radius")),
         "taper": _round_float(_socket_float(generate, "Taper Power")),
@@ -323,6 +347,9 @@ def extract_groom_fields(obj: Any) -> dict[str, Any] | None:
         "frizz",
         "curl",
     )}
+    for key in _SURFACE_ATTRIBUTE_KEYS:
+        if state.get(key):
+            groom[key] = state[key]
     if state.get("part") is not None:
         groom["part"] = state["part"]
     if state.get("deform_surface"):
@@ -355,6 +382,9 @@ def _canonical_style(raw: dict[str, Any]) -> dict[str, Any]:
         "seed": _seed_value(raw.get("seed", 0)),
         "points": _positive_int(raw.get("points", 4), "points", minimum=2, maximum=32),
         "density": _number(raw.get("density", 1.0), "density", minimum=0.0),
+        "density_attribute": _optional_attribute(raw.get("density_attribute"), "density_attribute"),
+        "length_attribute": _optional_attribute(raw.get("length_attribute"), "length_attribute"),
+        "direction_attribute": _optional_attribute(raw.get("direction_attribute"), "direction_attribute"),
         "root_radius": _number(raw.get("root_radius", 0.002), "root_radius", minimum=0.0),
         "tip_radius": _number(raw.get("tip_radius", 0.0003), "tip_radius", minimum=0.0),
         "taper": _number(raw.get("taper", 1.0), "taper", minimum=0.05),
@@ -382,6 +412,9 @@ def _styling_kwargs(params: dict[str, Any]) -> dict[str, Any]:
         out["points"] = _positive_int(params["points"], "points", minimum=2, maximum=32)
     if "density" in params:
         out["density"] = _number(params["density"], "density", minimum=0.0)
+    for key in _SURFACE_ATTRIBUTE_KEYS:
+        if key in params:
+            out[key] = _optional_attribute(params[key], key)
     if "root_radius" in params:
         out["root_radius"] = _number(params["root_radius"], "root_radius", minimum=0.0)
     if "tip_radius" in params:
@@ -491,6 +524,41 @@ def _optional_name(value: Any, label: str) -> str | None:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"'{label}' must be a non-empty object name")
     return value.strip()
+
+
+def _optional_attribute(value: Any, label: str) -> str | None:
+    """A surface attribute name, or None when the map input is off."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > 63:
+        raise ValueError(f"'{label}' must be an attribute name of 1 to 63 characters")
+    return value.strip()
+
+
+def _linked_from(group: Any, node: Any, socket_name: str) -> Any:
+    for link in group.links:
+        if link.to_node != node:
+            continue
+        socket = link.to_socket
+        if socket.identifier == socket_name or socket.name == socket_name:
+            return link.from_node
+    return None
+
+
+def _named_attribute_into(group: Any, node: Any, socket_name: str) -> str | None:
+    """Attribute name wired into a Generate socket, if that map input is on."""
+    source = _linked_from(group, node, socket_name)
+    if source is None:
+        return None
+    if source.bl_idname == "ShaderNodeMath":
+        source = _linked_from(group, source, "Value")
+        if source is None:
+            return None
+    if source.bl_idname != "GeometryNodeInputNamedAttribute":
+        return None
+    raw = source.inputs["Name"].default_value
+    text = raw.strip() if isinstance(raw, str) else str(raw).strip()
+    return text or None
 
 
 def _length_value(value: Any) -> float:
@@ -617,6 +685,9 @@ def _assert_same_identity(before: tuple[Any, ...], after: tuple[Any, ...]) -> No
 
 def _remember(groom: blinder.types.Object, state: dict[str, Any], material_name: str | None) -> None:
     payload = dict(state)
+    for key in _SURFACE_ATTRIBUTE_KEYS:
+        if not payload.get(key):
+            payload.pop(key, None)
     payload["material"] = material_name
     groom[GROOM_PROP] = json.dumps(payload)
 
@@ -886,6 +957,46 @@ def _modifier_spec(surface_name: str, uv_name: str, state: dict[str, Any]) -> di
         },
     ]
     links = [["surface.Geometry", "generate.Mesh"]]
+    if state.get("density_attribute"):
+        # 0 on the attribute drops that part of the surface. 1 keeps the scalar density.
+        nodes.append(
+            {
+                "id": "density_attr",
+                "type": "GeometryNodeInputNamedAttribute",
+                "inputs": {"Name": state["density_attribute"]},
+            }
+        )
+        nodes.append(
+            {
+                "id": "density_scale",
+                "type": "ShaderNodeMath",
+                "properties": {"operation": "MULTIPLY"},
+                "inputs": {"Value[1]": state["density"]},
+            }
+        )
+        links.append(["density_attr.Attribute", "density_scale.Value"])
+        links.append(["density_scale.Value", "generate.Density"])
+    if state.get("length_attribute"):
+        # The attribute multiplies the scalar length, which stays in meters.
+        nodes.append(
+            {
+                "id": "length_attr",
+                "type": "GeometryNodeInputNamedAttribute",
+                "inputs": {"Name": state["length_attribute"]},
+            }
+        )
+        links.append(["length_attr.Attribute", "generate.Length Scale"])
+    if state.get("direction_attribute"):
+        # A non-zero tangent replaces the face normal. A zero vector leaves it.
+        nodes.append(
+            {
+                "id": "direction_attr",
+                "type": "GeometryNodeInputNamedAttribute",
+                "properties": {"data_type": "FLOAT_VECTOR"},
+                "inputs": {"Name": state["direction_attribute"]},
+            }
+        )
+        links.append(["direction_attr.Attribute", "generate.Direction"])
     current = "generate"
     guides = state.get("guides") or []
     if guides:
@@ -1050,7 +1161,7 @@ def _public_result(groom: blinder.types.Object, state: dict[str, Any], material_
     node_types = []
     if modifier is not None and modifier.node_group is not None:
         node_types = [node.bl_idname for node in modifier.node_group.nodes]
-    return {
+    result = {
         "surface": state["surface"],
         "groom": groom.name,
         "curves": state["count"],
@@ -1078,6 +1189,10 @@ def _public_result(groom: blinder.types.Object, state: dict[str, Any], material_
         "curve_id_count": len(groom.data.curves),
         "surface_attachment": groom.data.surface.name if groom.data.surface is not None else None,
     }
+    for key in _SURFACE_ATTRIBUTE_KEYS:
+        if state.get(key):
+            result[key] = state[key]
+    return result
 
 
 def hair_cards(
