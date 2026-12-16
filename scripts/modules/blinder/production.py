@@ -18,6 +18,7 @@ from .render_modes import RENDER_MODES, mode_catalog_sentence
 from .meshtools import DESCRIPTION as _MESH_STATS_DESCRIPTION
 from .meshtools.compare import DESCRIPTION as _MESH_COMPARE_DESCRIPTION
 from .meshtools.repair import DESCRIPTION as _MESH_REPAIR_DESCRIPTION
+from .sweep import DESCRIPTION as _SWEEP_DESCRIPTION
 from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.fields import DESCRIPTION as _SCULPT_MASK_DESCRIPTION
 from .sculpt.layers import DESCRIPTION as _SCULPT_LAYERS_DESCRIPTION
@@ -66,7 +67,11 @@ class Operation:
                 report = _import_direct3d_meshes(report)
             return report
         target = import_module("." + module, __package__)
-        if (module == "sculpt" and function in ("run", "job", "recipe")) or (module == "meshtools" and function == "repair"):
+        if (
+            (module == "sculpt" and function in ("run", "job", "recipe"))
+            or (module == "meshtools" and function == "repair")
+            or (module == "sweep" and function == "run")
+        ):
             return getattr(target, function)(worker, **arguments)
         return getattr(target, function)(**arguments)
 
@@ -2599,6 +2604,27 @@ TOOLS = {
         },
         ("reference",),
         read_only=True,
+    ),
+    "blinder_sweep": Operation(
+        "sweep.run",
+        _SWEEP_DESCRIPTION,
+        {
+            "action": {
+                "type": "object",
+                "description": (
+                    "Exactly one key: plan, start, status, resume, or rank. "
+                    "plan and start carry the sweep spec. status, resume, and rank carry {sweep: directory}. "
+                    "start accepts resume_from, the sweep directory of a previous start. "
+                    "Unknown keys are INVALID_PARAM and list the valid keys."
+                ),
+            },
+            "dry_run": {
+                **_BOOL,
+                "description": "When true, start validates and expands the grid and creates nothing.",
+            },
+            "request_id": {**_STRING, "description": "Echoed."},
+        },
+        ("action",),
     ),
 }
 

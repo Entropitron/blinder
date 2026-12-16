@@ -277,6 +277,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_derive_gltf",
             "blinder_providers",
             "blinder_submit_job",
+            "blinder_sweep",
             "blinder_job_status",
             "blinder_cancel_job",
             "blinder_introspect",
