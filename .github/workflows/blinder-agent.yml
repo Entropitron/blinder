@@ -590,7 +590,12 @@ jobs:
           dpkg -s libegl1 >/dev/null 2>&1 || missing+=(libegl1)
           dpkg -s libgl1 >/dev/null 2>&1 || missing+=(libgl1)
           if [ "${#missing[@]}" -gt 0 ]; then
-            sudo apt-get update
+            # ubuntu-24.04 runner images ship a packages.microsoft.com list that
+            # returns 403 and fails apt-get update before any test runs.
+            if ! sudo apt-get update; then
+              sudo rm -f /etc/apt/sources.list.d/*microsoft*
+              sudo apt-get update
+            fi
             sudo apt-get install -y -o Acquire::Retries=5 --fix-missing "${missing[@]}"
           fi
 
@@ -619,7 +624,10 @@ jobs:
           # The prebuilt-install cache skips "Fetch Git LFS datafiles". The suite
           # opens tests/scenes, so pull those objects on a cache hit too.
           if ! command -v git-lfs >/dev/null 2>&1; then
-            sudo apt-get update
+            if ! sudo apt-get update; then
+              sudo rm -f /etc/apt/sources.list.d/*microsoft*
+              sudo apt-get update
+            fi
             sudo apt-get install -y -o Acquire::Retries=5 --fix-missing git-lfs
           fi
           basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
@@ -645,7 +653,10 @@ jobs:
             dpkg -s "$package" >/dev/null 2>&1 || missing+=("$package")
           done
           if [ "${#missing[@]}" -gt 0 ]; then
-            sudo apt-get update
+            if ! sudo apt-get update; then
+              sudo rm -f /etc/apt/sources.list.d/*microsoft*
+              sudo apt-get update
+            fi
             sudo apt-get install -y -o Acquire::Retries=5 --fix-missing "${missing[@]}"
           fi
           archive="$RUNNER_TEMP/Godot_v4.8-stable_linux.x86_64.zip"

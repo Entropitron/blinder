@@ -1,0 +1,169 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""blinder_ref_compare: render an object and compare it to a reference image.
+
+This is an orchestrator. The silhouette IoU, the landmark fit and the overlay
+images all come from ``reference_fit.compare_images``; the render comes from
+``render.render_view``. Nothing here computes an overlap or draws a pixel.
+"""
+
+from __future__ import annotations
+
+import os
+import tempfile
+import time
+from typing import Any
+
+DESCRIPTION = (
+    "Compare a render of an object, or a candidate image, to a reference image. Reports the silhouette IoU "
+    "and the landmark offset from blinder_compare_images, which this tool calls. align none measures as "
+    "given (no new alignment); align landmarks fits scale and translation from reference.landmarks "
+    "([{reference: [x, y], candidate: [x, y]}], top-left pixels) and reports the fitted offset as "
+    "offset_px (fit.translation). overlay is a directory for the overlay images. "
+    "Camera fitting, proportions, per-region error and onion output are later. The mesh is not edited."
+)
+
+_LATER_ALIGN = ("camera", "fit", "manual")
+_LATER_REFERENCE = ("mask", "crop", "flip_x", "name")
+
+
+class _RefError(Exception):
+    def __init__(self, code: str, message: str, path: str, details: dict | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.path = path
+        self.details = details or {}
+
+
+def _fail(exc: _RefError, request: str) -> dict:
+    return {
+        "ok": False,
+        "request_id": request,
+        "committed": False,
+        "error": {"code": exc.code, "message": exc.message, "path": exc.path, "details": exc.details},
+    }
+
+
+def _parse_align(align: Any) -> str:
+    if align is None:
+        return "none"
+    mode = align.get("mode") if isinstance(align, dict) else align
+    if mode in ("none", "landmarks"):
+        return mode
+    if mode in _LATER_ALIGN:
+        raise _RefError(
+            "INVALID_PARAM",
+            f"align {mode!r} is later and is not part of blinder_ref_compare yet. Use none or landmarks.",
+            "align",
+            {"later": [mode]},
+        )
+    raise _RefError("INVALID_PARAM", "align must be 'none' or 'landmarks'.", "align")
+
+
+def _parse_reference(reference: Any) -> tuple[str, Any]:
+    if not isinstance(reference, dict):
+        raise _RefError("INVALID_PARAM", "reference must be {image, landmarks?}.", "reference")
+    for key in _LATER_REFERENCE:
+        if key in reference:
+            raise _RefError(
+                "INVALID_PARAM",
+                f"reference.{key} is later and is not part of blinder_ref_compare yet.",
+                f"reference.{key}",
+                {"later": [key]},
+            )
+    unknown = sorted(set(reference) - {"image", "landmarks"})
+    if unknown:
+        raise _RefError("INVALID_PARAM", f"Unknown key {unknown[0]!r}.", f"reference.{unknown[0]}")
+    image = reference.get("image")
+    if not isinstance(image, str) or not image:
+        raise _RefError("INVALID_PARAM", "reference.image must be a path.", "reference.image")
+    return image, reference.get("landmarks")
+
+
+def _render_object(name: str, out_dir: str) -> str:
+    import blinder
+
+    from . import render
+
+    if blinder.data.objects.get(name) is None:
+        raise _RefError(
+            "OBJECT_NOT_FOUND",
+            f"No object named {name!r}.",
+            "object",
+            {"object": name, "available": sorted(o.name for o in blinder.data.objects)},
+        )
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "ref_compare_render.png")
+    render.render_view(path, targets=[name], resolution=(64, 64), samples=1, transparent=True)
+    return path
+
+
+def run(
+    object=None,
+    reference=None,
+    candidate=None,
+    align=None,
+    overlay=None,
+    request_id=None,
+):
+    """Compare a render or candidate image to a reference. Returns the envelope or ``{ok: false, error}``."""
+    request = request_id if isinstance(request_id, str) else ""
+    started = time.perf_counter()
+    try:
+        if request_id is not None and not isinstance(request_id, str):
+            raise _RefError("INVALID_PARAM", "request_id must be a string.", "request_id")
+        mode = _parse_align(align)
+        ref_path, landmarks = _parse_reference(reference)
+        if object is not None and not isinstance(object, str):
+            raise _RefError("INVALID_PARAM", "object must be a mesh object name.", "object")
+        if candidate is not None and (not isinstance(candidate, str) or not candidate):
+            raise _RefError("INVALID_PARAM", "candidate must be an image path.", "candidate")
+        if overlay is not None and (not isinstance(overlay, str) or not overlay):
+            raise _RefError("INVALID_PARAM", "overlay must be a directory path.", "overlay")
+        if mode == "landmarks" and not landmarks:
+            raise _RefError("INVALID_PARAM", "align landmarks needs reference.landmarks.", "reference.landmarks")
+        if candidate is None and object is None:
+            raise _RefError("INVALID_PARAM", "Give object to render, or candidate image.", "object")
+        if not os.path.isfile(ref_path):
+            raise _RefError("REFERENCE_NOT_FOUND", f"No reference image at {ref_path!r}.", "reference.image")
+        if candidate is not None and not os.path.isfile(candidate):
+            raise _RefError("REFERENCE_NOT_FOUND", f"No candidate image at {candidate!r}.", "candidate")
+
+        rendered = candidate is None
+        if rendered:
+            out_dir = os.path.abspath(overlay) if overlay else tempfile.mkdtemp(prefix="blinder_ref_compare_")
+            candidate = _render_object(object, out_dir)
+
+        from . import reference_fit
+
+        try:
+            report = reference_fit.compare_images(
+                ref_path,
+                candidate,
+                fit=(mode == "landmarks"),
+                landmarks=landmarks,
+                overlay_dir=overlay,
+            )
+        except (ValueError, FileNotFoundError) as exc:
+            raise _RefError("INVALID_PARAM", str(exc), "reference") from exc
+    except _RefError as exc:
+        return _fail(exc, request)
+    return {
+        "ok": True,
+        "request_id": request,
+        "committed": False,
+        "object": object,
+        "align": mode,
+        "rendered": rendered,
+        "candidate_path": candidate,
+        "silhouette_iou": report["metrics"]["silhouette_iou"],
+        "offset_px": report["fit"]["translation"],
+        "offset_source": "fit.translation",
+        "fit": report["fit"],
+        "metrics": report["metrics"],
+        "overlays": report["overlays"],
+        "elapsed_ms": float((time.perf_counter() - started) * 1000.0),
+    }
