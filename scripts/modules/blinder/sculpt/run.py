@@ -24,6 +24,9 @@ dry_run or checkpoint is false. Names stay within 63 UTF-8 bytes.
 
 ``timeout_s`` starts when the call starts. The cpu path has no queue, so
 ``queued_ms`` is 0. A helper run reports the provider queue time.
+
+Optional ``renders`` draws ``heatmap_disp`` and ``mask:<name>`` through the
+attribute render. Omitting it leaves the result without a ``renders`` key.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ from .guards import clamp_foldovers, hold_vertices, limit_displacement, parse_gu
 from .mesh import bbox_of, from_object
 from .ops import OP_NAMES, apply_op
 from .regions import InputError, evaluate, require_some
+from .renders import check_renders, execute_renders, parse_renders
 from .measure import _lookup
 from .symmetry import mirror_motion, refresh_after, resolve_symmetry
 
@@ -186,7 +190,17 @@ DESCRIPTION = (
     "Errors are {ok: false, error: {code, message, path, details}}. "
     "Worked example for a ribbed capsule torso: detail_smooth with method frequency_split, cutoff 0.045 metres, and strength 1, "
     "then inflate with volume_pct 15. "
-    "The 1-4 cm band drops by at least 80 percent, the band above 10 cm stays within 5 percent, and torso volume rises 15 percent."
+    "The 1-4 cm band drops by at least 80 percent, the band above 10 cm stays within 5 percent, and torso volume rises 15 percent. "
+    "Optional renders is a list of {mode, path, w, h}. "
+    "mode heatmap_disp writes a temporary float point attribute of displacement length in metres and renders it with mode attribute. "
+    "If the mesh has .sculpt_base, the length is the distance from that base. "
+    "Otherwise it is the length of the enabled .sculpt_layer_* vectors times strength. If neither exists, the length is 0. "
+    "The temporary attribute is removed before the call returns. The render does not move positions. "
+    "mode mask:<name> renders the float mask .sculpt_mask_<name> with mode attribute and does not copy it. "
+    "attribute_palette is gray (default), turbo, or diverging. "
+    "attribute_range is [min, max]: metres for displacement, and [0, 1] for a mask when it is omitted. "
+    "An unknown mode is INVALID_PARAM and lists heatmap_disp and mask:<name>. "
+    "When renders is omitted, the result has no renders key."
 )
 
 _TOP_KEYS = (
@@ -202,6 +216,7 @@ _TOP_KEYS = (
     "layer",
     "device",
     "async",
+    "renders",
 )
 
 
@@ -332,6 +347,7 @@ def run(
     symmetry=None,
     layer=None,
     device: str = "auto",
+    renders=None,
     **extra,
 ):
     """Apply ``ops`` to ``object``. Returns the envelope, or ``{ok: false, error}``."""
@@ -370,11 +386,14 @@ def run(
             )
         if not isinstance(ops, list) or not ops:
             raise InputError("INVALID_PARAM", "ops must be a non-empty list.", "ops", {"valid_ops": list(OP_NAMES)})
+        render_requests = parse_renders(renders)
         plan = accel.plan_device(device, getattr(worker, "providers", None))
         if plan.error is not None:
             return plan.error
         layer_name = parse_call_layer(layer)
         obj = _lookup(object, "object")
+        if render_requests is not None:
+            check_renders(obj, render_requests)
         mesh = from_object(obj)
         origin_f32 = None
         editing = False
@@ -403,6 +422,13 @@ def run(
         if _helper_job(async_requested, plan, ops):
             from . import jobs
 
+            if render_requests is not None:
+                raise InputError(
+                    "INVALID_PARAM",
+                    "renders runs after the ops write the mesh. async true on a helper run returns before that.",
+                    "renders",
+                    {},
+                )
             return jobs.launch(
                 worker=worker,
                 pool=worker.providers,
@@ -553,6 +579,8 @@ def run(
         }
         if layer_name is not None:
             payload["layer"] = layer_name
+        if render_requests is not None:
+            payload["renders"] = execute_renders(obj, render_requests)
         return payload
     except InputError as exc:
         return exc.as_dict()

@@ -25,6 +25,10 @@ exporter uppercases custom attribute names. USD writes the primvar
 ``_sculpt_mask_<name>``. Default ``export_asset`` does not write
 ``.sculpt_mask_`` or ``_sculpt_mask_`` attributes. This module does not
 change ``.sculpt_*`` layer attributes.
+
+``renders`` on any action draws ``heatmap_disp`` or ``mask:<name>`` through
+the attribute render. ``inspect`` accepts ``renders`` beside its other
+arguments. The mask attribute is not copied to a colour attribute.
 """
 
 from __future__ import annotations
@@ -55,13 +59,13 @@ _ATTRIBUTE_KEYS = {
     "normal_dir": ("direction", "cone_deg"),
 }
 _ACTION_KEYS = {
-    "create": ("object", "action", "name", "region"),
-    "combine": ("object", "action", "name", "op", "masks"),
-    "edit": ("object", "action", "name", "op", "region"),
-    "inspect": ("object", "action", "name"),
-    "delete": ("object", "action", "name"),
-    "face_sets": ("object", "action"),
-    "export": ("object", "action", "filepath", "masks"),
+    "create": ("object", "action", "name", "region", "renders"),
+    "combine": ("object", "action", "name", "op", "masks", "renders"),
+    "edit": ("object", "action", "name", "op", "region", "renders"),
+    "inspect": ("object", "action", "name", "renders"),
+    "delete": ("object", "action", "name", "renders"),
+    "face_sets": ("object", "action", "renders"),
+    "export": ("object", "action", "filepath", "masks", "renders"),
 }
 
 DESCRIPTION = (
@@ -91,7 +95,12 @@ DESCRIPTION = (
     "glTF stores the accessor as _SCULPT_MASK_<NAME> because the exporter uppercases custom attribute names. "
     "USD writes the primvar _sculpt_mask_<name>. "
     "Default export does not write .sculpt_mask_ attributes or _sculpt_mask_ attributes, and does not change .sculpt_* layer attributes. "
-    "Unknown keys are rejected with the valid list and leave the mesh unchanged."
+    "Unknown keys are rejected with the valid list and leave the mesh unchanged. "
+    "Optional renders is a list of {mode, path, w, h}, the same heatmap_disp and mask:<name> renders as blinder_sculpt. "
+    "They call the attribute render mode. inspect accepts renders beside name and does not otherwise change its result. "
+    "A missing mask name in renders is INVALID_PARAM and lists the masks that exist. "
+    "The mask attribute is not copied and is still on the mesh after the render. "
+    "When renders is omitted, the result has no renders key."
 )
 
 
@@ -700,8 +709,10 @@ def _export_masks(obj, store: MaskStore, names: list[str], filepath: str) -> dic
 def mask(object: str, action: str, **keys):
     """Run one ``blinder_sculpt_mask`` action. Returns masks and face sets, or ``{ok: false, error}``."""
     from .measure import _lookup
+    from .renders import execute_renders, parse_renders
 
     try:
+        raw_renders = keys.pop("renders", None)
         if not isinstance(action, str) or action not in ACTIONS:
             _fail(
                 f"Unknown action {action!r}. Valid actions: {list(ACTIONS)}.",
@@ -716,22 +727,29 @@ def mask(object: str, action: str, **keys):
                 unknown[0],
                 {"valid_keys": list(_ACTION_KEYS[action]), "unknown": unknown},
             )
+        renders = parse_renders(raw_renders)
         obj = _lookup(object, "object")
+
+        def _attach(payload: dict) -> dict:
+            if renders is not None:
+                payload["renders"] = execute_renders(obj, renders)
+            return payload
+
         if action == "face_sets":
             _assign_face_sets(obj)
-            return _response(obj, _read_store(obj.data))
+            return _attach(_response(obj, _read_store(obj.data)))
         if action == "inspect":
             store = _read_store(obj.data)
             if "name" in keys:
                 name = validate_mask_name(keys["name"], "name")
                 _require_known(store, [name], "name")
                 store = MaskStore(order=[name], weights={name: store.weights[name]})
-            return _response(obj, store)
+            return _attach(_response(obj, store))
         if action == "export":
             store = _read_store(obj.data)
             names = _export_names(store, keys)
             exported = _export_masks(obj, store, names, keys.get("filepath"))
-            return _response(obj, _read_store(obj.data), {"export": exported})
+            return _attach(_response(obj, _read_store(obj.data), {"export": exported}))
         store = _read_store(obj.data)
         if action == "create":
             _apply_create(obj, store, keys)
@@ -744,6 +762,6 @@ def mask(object: str, action: str, **keys):
         else:
             _fail(f"Unknown action {action!r}. Valid actions: {list(ACTIONS)}.", "action", {"valid": list(ACTIONS)})
         _write_store(obj, store)
-        return _response(obj, store)
+        return _attach(_response(obj, store))
     except InputError as exc:
         return exc.as_dict()
