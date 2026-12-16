@@ -251,9 +251,13 @@ _SCRIPT = """
         return meshes[0]
 
     glb_mesh = reimport(glb)
+    glb_uv_name = glb_mesh.data.uv_layers.active.name
     glb_delta = max_uv_delta(before_loops, loops(glb_mesh))
+    assert glb_uv_name == "UVMap", glb_uv_name
     usdz_mesh = reimport(usdz)
+    usdz_uv_name = usdz_mesh.data.uv_layers.active.name
     usdz_delta = max_uv_delta(before_loops, loops(usdz_mesh))
+    assert usdz_uv_name == "UVMap", usdz_uv_name
     assert glb_delta < 1e-5, glb_delta
     assert usdz_delta < 1e-5, usdz_delta
 
@@ -272,8 +276,8 @@ _SCRIPT = """
         "weight_faces": region["faces"],
         "glb_uv_delta": glb_delta,
         "usdz_uv_delta": usdz_delta,
-        "glb_uv_name": glb_mesh.data.uv_layers.active.name,
-        "usdz_uv_name": usdz_mesh.data.uv_layers.active.name,
+        "glb_uv_name": glb_uv_name,
+        "usdz_uv_name": usdz_uv_name,
         "retopo_registered": "blinder_retopo" in TOOLS,
         "uv_registered": "blinder_uv_pipeline" in TOOLS,
     }))
