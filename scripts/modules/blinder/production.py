@@ -22,6 +22,7 @@ from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.fields import DESCRIPTION as _SCULPT_MASK_DESCRIPTION
 from .sculpt.layers import DESCRIPTION as _SCULPT_LAYERS_DESCRIPTION
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
+from .sculpt.jobs import DESCRIPTION as _SCULPT_JOB_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 
 
@@ -61,7 +62,7 @@ class Operation:
                 report = _import_direct3d_meshes(report)
             return report
         target = import_module("." + module, __package__)
-        if (module == "sculpt" and function == "run") or (module == "meshtools" and function == "repair"):
+        if (module == "sculpt" and function in ("run", "job")) or (module == "meshtools" and function == "repair"):
             return getattr(target, function)(worker, **arguments)
         return getattr(target, function)(**arguments)
 
@@ -1844,8 +1845,41 @@ TOOLS = {
                     "An unknown value is INVALID_PARAM and lists auto, cpu, cuda, and mps."
                 ),
             },
+            "async": {
+                **_BOOL,
+                "description": (
+                    "When true, a helper run returns job_id and does not write the mesh. "
+                    "Follow it with blinder_sculpt_job. "
+                    "cpu, and auto with no accelerator, stay synchronous and do not return a job_id. "
+                    "Default false waits and commits in this call. "
+                    "A synchronous base mismatch is BASE_CHANGED. The job result mismatch is EPOCH_MISMATCH."
+                ),
+            },
         },
         ("object", "ops"),
+    ),
+    "blinder_sculpt_job": Operation(
+        "sculpt.job",
+        _SCULPT_JOB_DESCRIPTION,
+        {
+            "job_id": {
+                **_STRING,
+                "description": "job_id returned by blinder_sculpt with async true on a helper run.",
+            },
+            "action": {
+                "type": "string",
+                "description": (
+                    "status, cancel, or result. "
+                    "status reports progress and does not write the mesh. "
+                    "cancel leaves positions bit-equal to the start. "
+                    "result commits on the scene thread when the base hash still matches. "
+                    "A changed base is EPOCH_MISMATCH and names that hash. "
+                    "A second result returns the same report and does not apply the displacement again. "
+                    "An unknown action is INVALID_PARAM and lists status, cancel, and result."
+                ),
+            },
+        },
+        ("job_id", "action"),
     ),
     "blinder_sculpt_layers": Operation(
         "sculpt.layers",
