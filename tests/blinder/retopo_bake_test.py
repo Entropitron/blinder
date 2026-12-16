@@ -107,7 +107,10 @@ def displace(obj):
     length = np.maximum(length, 1e-8)
     direction = co / length[:, None]
     # 0.003 of the radius. The quad gate rejects Hausdorff at 0.5% of the radius.
-    co[:] = direction * (length * (1.0 + 0.003 * direction[:, 2]))
+    # scale is one length per vertex; the trailing axis has to be explicit or
+    # (n, 3) * (n,) does not broadcast.
+    scale = length * (1.0 + 0.003 * direction[:, 2])
+    co[:] = direction * scale[:, None]
     mesh.vertices.foreach_set("co", np.ascontiguousarray(co, dtype=np.float32).ravel())
     mesh.update()
 
