@@ -233,8 +233,12 @@ void QFLOW_quadriflow_remesh(QuadriflowRemeshData *qrd,
     return;
   }
 
-  /* Compute the final quad geometry using a maxflow solver */
-  if (!field.ComputeIndexMap()) {
+  /* Compute the final quad geometry using a maxflow solver.
+   * ComputeIndexMap defaults with_scale to 0, so its edge targets use one
+   * global length and the per-vertex scale S never reaches the output.
+   * A uniform density of 1 leaves S at 1, and with_scale 0 is that same
+   * length. A varying density passes with_scale so each step is S * scale. */
+  if (!field.ComputeIndexMap(field.flag_user_density ? 1 : 0)) {
     /* Error computing the result. */
     return;
   }
