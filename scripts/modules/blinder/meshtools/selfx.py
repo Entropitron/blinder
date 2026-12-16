@@ -18,8 +18,10 @@ triangles or the reported pairs hit ``max_pairs``.
 ``fix_local`` resolves intersections between face-connected shells. Shells
 that do not appear in an intersection pair are copied through with their
 original object-space coordinates. Intersecting shells are replaced by a
-Boolean union of those shells only (exact, then manifold, then float). That
-is a local stitch along the overlap, not a voxel remesh of the whole mesh.
+Boolean union of those shells only (exact, then manifold, then float). The
+union is triangulated with ear clipping, because a cut box face is an
+L-shaped n-gon and a fan from its first vertex covers the missing corner.
+That is a local stitch along the overlap, not a voxel remesh of the whole mesh.
 Positions going in are object-space. Pair tests and volumes use world space,
 so the reported volume change is in cubic metres.
 """
@@ -263,6 +265,60 @@ def _outward(positions: np.ndarray, faces: list[tuple[int, ...]]) -> list[tuple[
     return faces
 
 
+def _triangulate(positions: np.ndarray, faces: list[tuple[int, ...]]):
+    """Replace n-gons with triangles that stay inside the polygon.
+
+    A Boolean union of two overlapping boxes keeps each cut face as one
+    L-shaped n-gon. Fanning that n-gon from its first vertex covers the
+    bite, and the pair test counts those triangles. Ear clipping does not.
+    Faces that are already triangles are returned unchanged.
+    """
+    import bmesh
+
+    if not faces or all(len(face) <= 3 for face in faces):
+        return positions, faces
+    source = np.asarray(positions, dtype=np.float64)
+    bm = bmesh.new()
+    try:
+        bm_verts = [
+            bm.verts.new((float(point[0]), float(point[1]), float(point[2])))
+            for point in source
+        ]
+        bm.verts.ensure_lookup_table()
+        for face in faces:
+            try:
+                bm.faces.new([bm_verts[int(index)] for index in face])
+            except (ValueError, IndexError):
+                continue
+        if not bm.faces:
+            return positions, faces
+        bmesh.ops.triangulate(
+            bm,
+            faces=list(bm.faces),
+            quad_method="BEAUTY",
+            ngon_method="CLIP",
+        )
+        bm.faces.ensure_lookup_table()
+        used: dict[int, int] = {}
+        chosen: list[int] = []
+        out_faces: list[tuple[int, ...]] = []
+        for face in bm.faces:
+            loop: list[int] = []
+            for vert in face.verts:
+                key = int(vert.index)
+                if key not in used:
+                    used[key] = len(chosen)
+                    chosen.append(key)
+                loop.append(used[key])
+            if len(loop) >= 3:
+                out_faces.append(tuple(loop))
+        if not out_faces:
+            return positions, faces
+        return source[np.asarray(chosen, dtype=np.int64)], out_faces
+    finally:
+        bm.free()
+
+
 def _boolean_union(parts: list[tuple[np.ndarray, list[tuple[int, ...]]]]):
     """Union ``parts`` (world-space positions) and return world-space geometry.
 
@@ -310,6 +366,7 @@ def _boolean_union(parts: list[tuple[np.ndarray, list[tuple[int, ...]]]]):
                     if mod_name in target.modifiers:
                         target.modifiers.remove(target.modifiers[mod_name])
             positions, faces = _read_object_mesh(target)
+            positions, faces = _triangulate(positions, faces)
             return positions, faces, solver
         except Exception as exc:
             errors.append(f"{solver}: {exc}")
