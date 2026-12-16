@@ -7,7 +7,7 @@ using namespace Eigen;
 namespace qflow {
 
 void subdivide(MatrixXi &F, MatrixXd &V, VectorXd& rho, VectorXi &V2E, VectorXi &E2E, VectorXi &boundary,
-               VectorXi &nonmanifold, double maxLength);
+               VectorXi &nonmanifold, double maxLength, bool user_density = false);
 
 // Return false when solving fails.
 bool subdivide_edgeDiff(MatrixXi &F, MatrixXd &V, MatrixXd &N, MatrixXd &Q, MatrixXd &O, MatrixXd* S,

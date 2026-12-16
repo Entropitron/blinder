@@ -2979,7 +2979,14 @@ class BlinderWorker:
         name = params.get("name")
         if not isinstance(name, str) or not name.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh name")
-        unknown = set(params.keys()) - {"name", "target_faces", "preserve_sharp", "seed", "timeout_s"}
+        unknown = set(params.keys()) - {
+            "name",
+            "target_faces",
+            "preserve_sharp",
+            "seed",
+            "density",
+            "timeout_s",
+        }
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown mesh.remesh params: {sorted(unknown)}")
         kwargs: dict[str, Any] = {}
@@ -2997,6 +3004,14 @@ class BlinderWorker:
             if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
                 raise RpcError(ERR_INVALID_PARAMS, "'seed' must be an integer >= 0")
             kwargs["seed"] = seed
+        if "density" in params:
+            density = params["density"]
+            if not isinstance(density, str) or not density.strip():
+                raise RpcError(
+                    ERR_INVALID_PARAMS,
+                    "'density' must be a non-empty vertex group or POINT float attribute name",
+                )
+            kwargs["density"] = density
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:

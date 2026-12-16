@@ -54,6 +54,7 @@ static Mesh *remesh_quadriflow(const Mesh *input_mesh,
                                bool preserve_sharp,
                                bool preserve_boundary,
                                bool adaptive_scale,
+                               Span<float> density,
                                void (*update_cb)(void *, float progress, int *cancel),
                                void *update_cb_data)
 {
@@ -81,6 +82,14 @@ static Mesh *remesh_quadriflow(const Mesh *input_mesh,
   qrd.minimum_cost_flow = false;
   qrd.aggresive_sat = false;
   qrd.rng_seed = seed;
+  if (density.is_empty()) {
+    qrd.density = nullptr;
+    qrd.density_size = 0;
+  }
+  else {
+    qrd.density = density.data();
+    qrd.density_size = int(density.size());
+  }
 
   qrd.out_faces = nullptr;
 
@@ -134,7 +143,8 @@ Mesh *BLK_mesh_remesh_quadriflow(const Mesh *mesh,
                                  bool preserve_boundary,
                                  bool adaptive_scale,
                                  void (*update_cb)(void *, float progress, int *cancel),
-                                 void *update_cb_data)
+                                 void *update_cb_data,
+                                 Span<float> density)
 {
 #ifdef WITH_QUADRIFLOW
   if (target_faces <= 0) {
@@ -146,6 +156,7 @@ Mesh *BLK_mesh_remesh_quadriflow(const Mesh *mesh,
                            preserve_sharp,
                            preserve_boundary,
                            adaptive_scale,
+                           density,
                            update_cb,
                            update_cb_data);
 #else
@@ -156,7 +167,8 @@ Mesh *BLK_mesh_remesh_quadriflow(const Mesh *mesh,
               preserve_boundary,
               adaptive_scale,
               update_cb,
-              update_cb_data);
+              update_cb_data,
+              density);
   return nullptr;
 #endif
 }

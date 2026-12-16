@@ -119,7 +119,7 @@ SERVER_INSTRUCTIONS = (
     "split (island, material, or normal), mirror, symmetrize, or bisect. "
     "`normalize` scales to target dimensions or a max size, moves the origin to the bounds center or the bottom center, and applies the transform. "
     "Process images with `blinder_process_texture`: height-to-normal, levels, ORM pack, seamless edges, or resize. "
-    "Remesh a mesh to quads with `blinder_remesh` (QuadriFlow: target face count, preserve sharp edges, seed). "
+    "Remesh a mesh to quads with `blinder_remesh` (QuadriFlow: target face count, preserve sharp edges, seed, optional per-vertex density). "
     "Drape a cloth mesh onto a collider with `blinder_cloth_drape` and bake the drop as shape keys. "
     "Fracture one mesh into separate Voronoi pieces with `blinder_fracture`. "
     "Grow a curve groom with `blinder_groom`, restyle it with `blinder_groom_update`, and drive it from guide curves with `blinder_groom_guides`. "
@@ -1602,13 +1602,28 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_remesh",
         "Replace one mesh with a QuadriFlow quad surface. `target_faces` is the requested quad count. "
         "`preserve_sharp` keeps sharp edges. `seed` changes the quad layout. "
-        "The mesh must be manifold with consistent normals. This build must be configured with WITH_QUADRIFLOW. "
-        "The remesh replaces the mesh datablock, so UVs and shape keys on the old mesh are not kept.",
+        "`density` is an optional vertex group or POINT float attribute. "
+        "1 keeps the default quad size, and 2 packs about twice as many quads per area there "
+        "(edges near 1/sqrt(2) as long). Missing vertex-group weights are 1. "
+        "Values outside 0.25 to 4 are clamped and reported. "
+        "The mesh must be manifold with consistent normals. This build must be configured with WITH_QUADRIFLOW "
+        "(the full agent preset). The lite preset returns the same missing-dependency error with or without density. "
+        "The remesh replaces the mesh datablock, so UVs and shape keys on the old mesh are not kept. "
+        "The density attribute is consumed and is not exported.",
         {
             "name": {"type": "string", "description": "Mesh object name."},
             "target_faces": {"type": "integer", "minimum": 1, "default": 400},
             "preserve_sharp": {"type": "boolean", "default": False},
             "seed": {"type": "integer", "minimum": 0, "default": 0},
+            "density": {
+                "type": "string",
+                "description": (
+                    "Vertex group or POINT float attribute of per-vertex density. "
+                    "1 is the default quad size. 2 is about twice the face density "
+                    "(edge length near 1/sqrt(2)). Missing group weights are 1. "
+                    "Values outside 0.25 to 4 are clamped."
+                ),
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["name"],

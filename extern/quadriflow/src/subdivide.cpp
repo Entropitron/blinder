@@ -11,7 +11,7 @@
 namespace qflow {
 
 void subdivide(MatrixXi &F, MatrixXd &V, VectorXd& rho, VectorXi &V2E, VectorXi &E2E, VectorXi &boundary,
-               VectorXi &nonmanifold, double maxLength) {
+               VectorXi &nonmanifold, double maxLength, bool user_density) {
     typedef std::pair<double, int> Edge;
 
     std::priority_queue<Edge> queue;
@@ -71,7 +71,14 @@ void subdivide(MatrixXi &F, MatrixXd &V, VectorXd& rho, VectorXi &V2E, VectorXi 
 
         /* Update V */
         V.col(vn) = (V.col(v0) + V.col(v1)) * 0.5f;
-        rho[vn] = 0.5f * (rho[v0], rho[v1]);
+        if (user_density) {
+            /* Average so a per-vertex density survives subdivision. */
+            rho[vn] = 0.5 * (rho[v0] + rho[v1]);
+        } else {
+            /* Historical comma operator: this is 0.5 * rho[v1], not the average.
+             * Kept so a run without a user density subdivides the same mesh. */
+            rho[vn] = 0.5f * (rho[v0], rho[v1]);
+        }
         nonmanifold[vn] = false;
         boundary[vn] = is_boundary;
 

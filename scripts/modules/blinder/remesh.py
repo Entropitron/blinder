@@ -12,6 +12,13 @@ The lite preset leaves it off and this function raises.
 
 The remesh replaces the mesh datablock. Materials stay on the object.
 UVs, vertex colors, and shape keys on the old mesh do not carry over.
+
+``density`` names a vertex group or a POINT float attribute. 1 keeps the
+default quad size. 2 packs about twice as many quads per area, so edges
+there are about ``1/sqrt(2)`` as long. Missing vertex-group weights are 1.
+Values outside 0.25 to 4 are clamped. The attribute is read before the
+remesh, because QuadriFlow drops attributes. Symmetry stays off: the
+operator bisects the mesh and that would drop the density.
 """
 
 from __future__ import annotations
@@ -24,6 +31,11 @@ from . import api
 from .api import ObjectRef
 
 REMESH_KEYS = frozenset({"target_faces", "preserve_sharp", "seed"})
+
+# Relative face density. 1 is the default quad size. Edge length scales as 1/sqrt(density).
+DENSITY_MIN = 0.25
+DENSITY_MAX = 4.0
+_DENSITY_ATTR = "_blinder_quadriflow_density"
 
 
 def validate_remesh_spec(spec: Any, *, object_name: str = "object") -> dict[str, Any]:
@@ -51,14 +63,79 @@ def validate_remesh_spec(spec: Any, *, object_name: str = "object") -> dict[str,
     return spec
 
 
+def _read_density_values(obj: Any, name: str):
+    """Return one float per vertex from a vertex group or a POINT float attribute.
+
+    A vertex group wins when both exist. Vertices missing from the group are 1.
+    """
+    import numpy as np
+
+    if not isinstance(name, str) or not name:
+        raise ValueError(
+            f"Object {obj.name!r} density must name a vertex group or a POINT float attribute"
+        )
+    mesh = obj.data
+    count = len(mesh.vertices)
+    group = obj.vertex_groups.get(name)
+    if group is not None:
+        values = np.ones(count, dtype=np.float64)
+        index = group.index
+        for vertex in mesh.vertices:
+            for element in vertex.groups:
+                if element.group == index:
+                    values[vertex.index] = float(element.weight)
+                    break
+        return values
+    attr = mesh.attributes.get(name)
+    if attr is not None and attr.domain == "POINT" and attr.data_type == "FLOAT":
+        values = np.empty(count, dtype=np.float32)
+        attr.data.foreach_get("value", values)
+        return values.astype(np.float64, copy=False)
+    groups = sorted(item.name for item in obj.vertex_groups)
+    attributes = sorted(item.name for item in mesh.attributes)
+    raise ValueError(
+        f"Object {obj.name!r} has no vertex group or POINT float attribute named {name!r}. "
+        f"Vertex groups: {groups}. Attributes: {attributes}."
+    )
+
+
+def _clamp_density(values):
+    """Clamp to ``[DENSITY_MIN, DENSITY_MAX]``. Non-finite values become 1."""
+    import numpy as np
+
+    values = np.array(values, dtype=np.float64, copy=True)
+    non_finite = ~np.isfinite(values)
+    values[non_finite] = 1.0
+    out_of_range = (values < DENSITY_MIN) | (values > DENSITY_MAX)
+    clamped = int(np.count_nonzero(non_finite | out_of_range))
+    return np.clip(values, DENSITY_MIN, DENSITY_MAX).astype(np.float32), clamped
+
+
+def _write_density_attribute(mesh: Any, values) -> None:
+    import numpy as np
+
+    existing = mesh.attributes.get(_DENSITY_ATTR)
+    if existing is not None:
+        mesh.attributes.remove(existing)
+    attr = mesh.attributes.new(name=_DENSITY_ATTR, type="FLOAT", domain="POINT")
+    attr.data.foreach_set("value", np.ascontiguousarray(values, dtype=np.float32))
+
+
 def remesh_quadriflow(
     target: ObjectRef,
     *,
     target_faces: int = 400,
     preserve_sharp: bool = False,
     seed: int = 0,
+    density: str | None = None,
 ) -> dict[str, Any]:
-    """Replace ``target`` with a QuadriFlow quad mesh and report the new counts."""
+    """Replace ``target`` with a QuadriFlow quad mesh and report the new counts.
+
+    ``density`` is an optional vertex group or POINT float attribute. 1 keeps
+    the default quad size. 2 packs about twice as many quads per area (edges
+    near ``1/sqrt(2)``). Missing vertex-group weights are 1. Values outside
+    0.25 to 4 are clamped and reported.
+    """
     spec = validate_remesh_spec(
         {"target_faces": target_faces, "preserve_sharp": preserve_sharp, "seed": seed},
         object_name=getattr(target, "name", None) or "object",
@@ -75,20 +152,40 @@ def remesh_quadriflow(
             "QuadriFlow is not available in this Blinder build (WITH_QUADRIFLOW=OFF). "
             "Rebuild the full agent preset to enable blinder_remesh."
         )
+    density_clamped = 0
+    created_density_attr = False
+    mesh_ptr = obj.data.as_pointer()
+    if density is not None:
+        density_values, density_clamped = _clamp_density(_read_density_values(obj, density))
+        _write_density_attribute(obj.data, density_values)
+        created_density_attr = True
+    operator_kwargs: dict[str, Any] = {
+        "mode": "FACES",
+        "target_faces": int(spec["target_faces"]),
+        "use_preserve_sharp": bool(spec["preserve_sharp"]),
+        "use_preserve_boundary": False,
+        "use_mesh_symmetry": False,
+        "seed": int(spec["seed"]),
+        "preserve_attributes": False,
+        "smooth_normals": False,
+    }
+    if created_density_attr:
+        operator_kwargs["density_attribute"] = _DENSITY_ATTR
     try:
-        with api._scoped_selection([obj], active=obj, mode="OBJECT"):
-            result = blinder.ops.object.quadriflow_remesh(
-                mode="FACES",
-                target_faces=int(spec["target_faces"]),
-                use_preserve_sharp=bool(spec["preserve_sharp"]),
-                use_preserve_boundary=False,
-                use_mesh_symmetry=False,
-                seed=int(spec["seed"]),
-                preserve_attributes=False,
-                smooth_normals=False,
-            )
-    except RuntimeError as exc:
-        raise RuntimeError(f"QuadriFlow remesh of {obj.name!r} failed: {exc}") from exc
+        try:
+            with api._scoped_selection([obj], active=obj, mode="OBJECT"):
+                result = blinder.ops.object.quadriflow_remesh(**operator_kwargs)
+        except RuntimeError as exc:
+            raise RuntimeError(f"QuadriFlow remesh of {obj.name!r} failed: {exc}") from exc
+    finally:
+        current = obj.data
+        if (
+            created_density_attr
+            and current is not None
+            and current.as_pointer() == mesh_ptr
+            and current.attributes.get(_DENSITY_ATTR) is not None
+        ):
+            current.attributes.remove(current.attributes.get(_DENSITY_ATTR))
     if result != {"FINISHED"}:
         raise RuntimeError(
             f"QuadriFlow remesh of {obj.name!r} did not finish ({result}). "
@@ -98,7 +195,7 @@ def remesh_quadriflow(
     mesh = obj.data
     faces = len(mesh.polygons)
     quads = sum(1 for poly in mesh.polygons if len(poly.vertices) == 4)
-    return {
+    stats = {
         "name": obj.name,
         "target_faces": int(spec["target_faces"]),
         "preserve_sharp": bool(spec["preserve_sharp"]),
@@ -109,3 +206,13 @@ def remesh_quadriflow(
         "verts": len(mesh.vertices),
         "quads": quads,
     }
+    if density is not None:
+        stats["density"] = density
+        stats["density_clamped"] = density_clamped
+        stats["density_min"] = DENSITY_MIN
+        stats["density_max"] = DENSITY_MAX
+        if density_clamped:
+            stats["density_warning"] = (
+                f"Clamped {density_clamped} density values to [{DENSITY_MIN}, {DENSITY_MAX}]."
+            )
+    return stats

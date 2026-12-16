@@ -2,5 +2,5 @@ Project: QuadriFlow
 URL: https://github.com/hjwdzh/QuadriFlow
 License: SPDX:MIT
 Upstream version: 27a6867
-Local modifications: Apply patches/blender.patch
+Local modifications: Apply patches/blender.patch. Blinder adds an optional per-vertex density. Initialize writes it into rho for the original vertices (1 = default). After optimize_scale, the density multiplies the solved scale as 1/sqrt(density), so 2 yields edges about 1/sqrt(2) as long. EstimateSlope does not write rho in this tree; the multiply is applied after it so a user density combines with curvature when adaptive scale is on. Uniform density 1 leaves the historical path unchanged. Subdivision averages rho only when a varying density is set; the old comma-operator interpolation stays for every other run.
 Copyright: Copyright (c) 2018 Jingwei Huang, Yichao Zhou, Matthias Niessner, Jonathan Shewchuk and Leonidas Guibas. All rights reserved.
