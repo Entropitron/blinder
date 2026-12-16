@@ -14,10 +14,13 @@ displacement the same way. Optional ``layer`` stores the call on a named
 sculpt layer. There is no remove_floaters. ``fit_silhouette`` pushes vertices
 toward calibrated silhouette masks and refuses a step whose IoU got worse.
 ``device`` is auto (default), cpu, cuda, or mps. cpu is the numpy path in
-this process. cuda and mps run smooth, detail_smooth, and inflate in the
-external helper; symmetrize and fit_silhouette stay on cpu. auto uses the
-helper when sculpt_accel is configured and otherwise stays on cpu with a
-warning. ``async`` true on a helper run returns ``job_id`` and does not write
+this process. cuda and mps run smooth, detail_smooth, inflate, and
+fit_silhouette in the external helper. fit_silhouette there is the
+differentiable soft-silhouette step, re-scored on cpu before commit.
+symmetrize, match_measurements, match_volume, and fit_mesh stay on cpu.
+auto uses the helper when sculpt_accel is configured and otherwise stays on
+cpu with a warning. cpu, and auto with no helper, keep the distance-field
+fit_silhouette. ``async`` true on a helper run returns ``job_id`` and does not write
 the mesh; ``blinder_sculpt_job`` commits it later. cpu, and auto with no
 accelerator, stay synchronous and do not return a job id. A checkpoint is
 pushed through the worker before positions are written, unless the call is a
@@ -63,8 +66,12 @@ DESCRIPTION = (
     "mirror_copy and break_symmetry are later. "
     "device is auto (default), cpu, cuda, or mps. "
     "cpu is numpy in this process and does not start a provider. "
-    "cuda and mps run smooth, detail_smooth, and inflate in the sculpt_accel helper "
-    "from /etc/blinder/sculpt_accel.json. symmetrize, fit_silhouette, match_measurements, match_volume, and fit_mesh stay on cpu. "
+    "cuda and mps run smooth, detail_smooth, inflate, and fit_silhouette in the sculpt_accel helper "
+    "from /etc/blinder/sculpt_accel.json. "
+    "fit_silhouette on cuda or mps is a differentiable soft-silhouette step and is re-scored with project_silhouette before it is committed. "
+    "A worse step is still GOAL_WORSE. Iterations stay capped at 30. "
+    "cpu, and auto with no helper, keep the distance-field fit_silhouette. "
+    "symmetrize, match_measurements, match_volume, and fit_mesh stay on cpu. "
     "auto uses that helper when it is configured, otherwise cpu, and warns DEVICE_FALLBACK. "
     "An unconfigured cuda or mps returns DEPENDENCY_MISSING and does not move the mesh. "
     "async true on a helper run returns job_id and does not write the mesh until blinder_sculpt_job result. "
@@ -188,6 +195,7 @@ DESCRIPTION = (
     "Loss is 1 minus the mean silhouette IoU across the views, and each attempted iteration reports that loss. "
     "A step whose silhouette IoU is worse is refused with code GOAL_WORSE, and the positions of that step stay unchanged. "
     "allow_worse must be boolean true to commit a worse step. "
+    "On cuda or mps, with sculpt_accel configured, the same op runs the differentiable step in the helper instead of the distance-field push. "
     "match_measurements moves the mesh until each requested measurement matches its target. "
     "measurements is a list of {girth: {target_m, axis}}. axis is x, y, or z and defaults to z. "
     "Girth is 2*pi times the mean radial distance from that axis, in metres, measured from the mesh. "
@@ -480,7 +488,7 @@ def run(
                 weights = _weights(spec if isinstance(spec, dict) else {}, mesh, obj, keep_out, path, mirrored)
                 if plan.hardware and isinstance(spec, dict) and spec.get("op") in accel.ACCEL_OPS:
                     proposed, warning, info, waited = accel.apply(
-                        worker.providers, plan.hardware, spec, current, mesh, weights, path
+                        worker.providers, plan.hardware, spec, current, mesh, weights, path, obj
                     )
                     accel_ran = True
                     queued_ms += waited

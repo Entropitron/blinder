@@ -196,9 +196,13 @@ included with the other provider scripts. There is no separate file list.
 
 ## Sculpt accelerator
 
-[`sculpt_accel.py`](sculpt_accel.py) runs smooth, detail_smooth, and inflate
-outside Blinder. Torch stays in the helper venv. The release package does
-not bundle it. The venv is independent of the Direct3D venv.
+[`sculpt_accel.py`](sculpt_accel.py) runs smooth, detail_smooth, inflate, and
+fit_silhouette outside Blinder. fit_silhouette there is the differentiable
+soft-silhouette step in [`fit_silhouette_diff.py`](fit_silhouette_diff.py).
+Torch stays in the helper venv. The release package does
+not bundle it. The venv is independent of the Direct3D venv. A CUDA
+comparison of that step is manual on SteamBox. CI proves the numpy step and
+does not download torch.
 
 The config file is `/etc/blinder/sculpt_accel.json`. Environment variables
 override the same keys.
@@ -216,6 +220,8 @@ torch and does not need the config file. Point `command` at this script with
 `blinder_sculpt` `device` `cpu` stays in-process. `auto` uses this helper when
 the `sculpt_accel` provider is registered, and otherwise uses cpu and warns.
 `cuda` or `mps` without that provider returns `DEPENDENCY_MISSING` and does
-not move the mesh. symmetrize and fit_silhouette stay on cpu. The sculpt call
+not move the mesh. cpu, and auto with no helper, keep the distance-field
+fit_silhouette. symmetrize, match_measurements, match_volume, and fit_mesh
+stay on cpu. The differentiable fit is re-scored on cpu before commit. The sculpt call
 waits for the helper and commits on the scene thread only when the base hash
 still matches.

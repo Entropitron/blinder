@@ -4,8 +4,8 @@
 
 """``blinder_sculpt_job``: status, cancel, and result for a helper run.
 
-``blinder_sculpt`` with ``async`` true submits smooth, detail_smooth, and
-inflate through ``ProviderPool`` and returns ``job_id`` without writing the
+``blinder_sculpt`` with ``async`` true submits smooth, detail_smooth,
+inflate, and fit_silhouette through ``ProviderPool`` and returns ``job_id`` without writing the
 mesh. ``result`` commits on the calling thread, which is the scene thread,
 and only when the base float32 positions still match. A mismatch is
 ``EPOCH_MISMATCH``. The synchronous helper path still reports ``BASE_CHANGED``.
@@ -13,6 +13,11 @@ and only when the base float32 positions still match. A mismatch is
 ``status`` and ``cancel`` do not write. A second ``result`` returns the stored
 report and does not apply the displacement again. cpu, and auto with no
 accelerator, never create one of these jobs.
+
+``fit_silhouette`` keeps the helper positions until ``result``. That call
+re-scores them with ``project_silhouette``, restores the float32 it found,
+and only then commits. A changed base is ``EPOCH_MISMATCH`` before that
+re-score, so the mesh is not written.
 """
 
 from __future__ import annotations
@@ -41,7 +46,7 @@ from .symmetry import mirror_motion, refresh_after
 
 DESCRIPTION = (
     "Status, cancel, and result for an asynchronous blinder_sculpt helper run. "
-    "blinder_sculpt with async true returns job_id when smooth, detail_smooth, or inflate "
+    "blinder_sculpt with async true returns job_id when smooth, detail_smooth, inflate, or fit_silhouette "
     "runs on the sculpt_accel helper (device cuda, mps, or auto when /etc/blinder/sculpt_accel.json "
     "is configured). The mesh stays bit-equal to the start until result. "
     "cpu, and auto with no accelerator, stay synchronous and do not return a job_id. "
@@ -109,6 +114,7 @@ class _Job:
         self.failed = None
         self.finished = False
         self.report = None
+        self.fit_hold = None
 
 
 def _release_pending(job: _Job) -> None:
@@ -197,7 +203,7 @@ def _start_op(job: _Job) -> str:
     if use_accel:
         try:
             pending = accel.submit_op(
-                job.pool, job.hardware, spec, job.current, job.mesh, weights, path
+                job.pool, job.hardware, spec, job.current, job.mesh, weights, path, job.obj
             )
         except InputError as exc:
             job.failed = exc.as_dict()
@@ -222,6 +228,9 @@ def _consume(job: _Job, report: dict) -> None:
             accel.fail_provider(report, live.path)
         updated = accel.positions_of(report, job.mesh.vertex_count)
         waited = accel.queued_ms(report)
+        warning, info = accel.helper_goal(report)
+        if warning is None:
+            warning = pending.warning
     except InputError as exc:
         job.failed = exc.as_dict()
         return
@@ -230,7 +239,38 @@ def _consume(job: _Job, report: dict) -> None:
         job.pending = None
     job.queued_ms += waited
     job.accel_ran = True
-    _accept(job, updated, pending.warning, None, live)
+    if isinstance(live.spec, dict) and live.spec.get("op") == "fit_silhouette":
+        # Score on result, after the base-hash check. status must not write.
+        job.fit_hold = {
+            "start": np.array(job.current, dtype=np.float64, copy=True),
+            "updated": np.array(updated, dtype=np.float64, copy=True),
+            "spec": live.spec,
+            "info": info,
+            "live": live,
+        }
+        return
+    _accept(job, updated, warning, info, live)
+
+
+def _score_held_fit(job: _Job) -> None:
+    """Re-score a parked fit and accept the gated positions. Writes, then restores."""
+    hold = job.fit_hold
+    job.fit_hold = None
+    from .fit import judge_helper_fit
+
+    try:
+        updated, warning, info = judge_helper_fit(
+            job.obj,
+            hold["start"],
+            hold["updated"],
+            hold["spec"],
+            hold["info"],
+            hold["live"].path,
+        )
+    except InputError as exc:
+        job.failed = exc.as_dict()
+        return
+    _accept(job, updated, warning, info, hold["live"])
 
 
 def _advance(job: _Job, wait: bool) -> None:
@@ -240,6 +280,13 @@ def _advance(job: _Job, wait: bool) -> None:
         _release_pending(job)
         return
     while job.failed is None and not job.finished:
+        if job.fit_hold is not None:
+            if not wait:
+                return
+            _score_held_fit(job)
+            if job.failed is not None:
+                return
+            continue
         if job.pending is not None:
             report = job.pool.status(job.pending.pending.job_id)
             if report.get("state") in ("queued", "running"):
@@ -355,7 +402,9 @@ def _status(job: _Job) -> dict:
         state = "cancelled"
     elif job.failed is not None and job.pending is None:
         state = "failed"
-    elif job.finished:
+    elif job.finished or (
+        job.fit_hold is not None and job.pending is None and job.index >= len(job.ops)
+    ):
         state = "completed"
     elif isinstance(live, dict):
         state = str(live.get("state") or "running")
@@ -446,12 +495,8 @@ def _commit(job: _Job) -> dict:
     checkpoint_info = None
     committed = False
     if ran and not job.dry_run:
-        live = _read_f32(job.obj)
-        if not accel.base_unchanged(job.start_f32, live):
-            error = accel.epoch_mismatch_error(
-                job.base_hash,
-                _hash_positions(np.ascontiguousarray(live, dtype=np.float64)),
-            )
+        error = _epoch_error(job)
+        if error is not None:
             job.report = error
             return copy.deepcopy(error)
         if _want_checkpoint(job.dry_run, job.checkpoint):
@@ -509,6 +554,16 @@ def _commit(job: _Job) -> dict:
     return copy.deepcopy(payload)
 
 
+def _epoch_error(job: _Job):
+    live = _read_f32(job.obj)
+    if accel.base_unchanged(job.start_f32, live):
+        return None
+    return accel.epoch_mismatch_error(
+        job.base_hash,
+        _hash_positions(np.ascontiguousarray(live, dtype=np.float64)),
+    )
+
+
 def _result(job: _Job) -> dict:
     if job.report is not None:
         return copy.deepcopy(job.report)
@@ -516,6 +571,12 @@ def _result(job: _Job) -> dict:
         _release_pending(job)
         job.report = _cancelled_report(job)
         return copy.deepcopy(job.report)
+    # The fit re-score writes the mesh. Refuse a changed base before that write.
+    if job.fit_hold is not None and not job.dry_run:
+        error = _epoch_error(job)
+        if error is not None:
+            job.report = error
+            return copy.deepcopy(error)
     _advance(job, wait=True)
     if job.cancelled:
         job.report = _cancelled_report(job)

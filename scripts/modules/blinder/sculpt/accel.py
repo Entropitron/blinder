@@ -4,18 +4,23 @@
 
 """Host side of the sculpt accelerator.
 
-``cuda`` and ``mps`` run smooth, detail_smooth, and inflate through
-``providers.ProviderPool``. The pool's single GPU lease is taken because the
-helper registry sets ``hardware`` to ``cuda`` or ``mps``. The call submits,
-waits, and returns. Commit stays on the scene thread and only happens when
-the base positions still match.
+``cuda`` and ``mps`` run smooth, detail_smooth, inflate, and fit_silhouette
+through ``providers.ProviderPool``. The pool's single GPU lease is taken
+because the helper registry sets ``hardware`` to ``cuda`` or ``mps``. The
+call submits, waits, and returns. Commit stays on the scene thread and only
+happens when the base positions still match.
+
+``fit_silhouette`` on that path is the differentiable step in the helper.
+The host re-scores it with ``project_silhouette`` before commit. ``cpu``,
+and ``auto`` with no helper, keep the distance-field fit in ``fit.py``.
 
 The helper config file is ``/etc/blinder/sculpt_accel.json``. It names the
 helper venv (for example ``/opt/blinder-sculpt-accel``), not the Direct3D
 venv. Torch is not imported here.
 
 Spec §24 limits are for a later SteamBox comparison. CI does not download
-torch and does not run that comparison.
+torch and does not run that comparison. A CUDA comparison of the
+differentiable silhouette step is manual on SteamBox too.
 """
 
 from __future__ import annotations
@@ -35,7 +40,7 @@ PROVIDER = "sculpt_accel"
 TASK = "sculpt"
 DEVICES = ("auto", "cpu", "cuda", "mps")
 GPU_DEVICES = ("cuda", "mps")
-ACCEL_OPS = ("smooth", "detail_smooth", "inflate")
+ACCEL_OPS = ("smooth", "detail_smooth", "inflate", "fit_silhouette")
 ARRAYS = ("positions.npy", "offsets.npy", "neighbors.npy", "triangles.npy", "weights.npy")
 # Spec §24. SteamBox only.
 PARITY_SINGLE_PASS = 1e-6
@@ -180,7 +185,8 @@ def _provider_failure(report: dict, path: str) -> None:
     marker = "INVALID_PARAM:"
     if marker in message:
         text = message.split(marker, 1)[1].strip() or message
-        _fail("INVALID_PARAM", text, f"{path}.volume_pct", {"state": report.get("state")})
+        fail_path = f"{path}.volume_pct" if "volume_pct" in text else path
+        _fail("INVALID_PARAM", text, fail_path, {"state": report.get("state")})
     lowered = message.lower()
     if (
         "not configured" in lowered
@@ -293,20 +299,95 @@ def release_op(pending: Pending) -> None:
         shutil.rmtree(directory, ignore_errors=True)
 
 
-def submit_op(pool, hardware: str, spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str) -> Pending:
+def _json_matrix(matrix: np.ndarray) -> list:
+    rows = np.asarray(matrix, dtype=np.float64).reshape(3, 4)
+    return [[float(value) for value in row] for row in rows]
+
+
+def _fit_params(spec: dict, obj, directory: Path, path: str):
+    """Validate a fit and write one boolean ``.npy`` mask per view."""
+    from . import fit
+
+    if obj is None:
+        _fail("fit_silhouette on the accelerator needs the mesh object.", path, {})
+    fit._keys(spec, path)
+    if "views" not in spec:
+        fit._fail("fit_silhouette requires views.", f"{path}.views", {"required": ["views"]})
+    views = fit._parse_views(spec["views"], f"{path}.views")
+    packed = []
+    for index, view in enumerate(views):
+        item = f"{path}.views[{index}]"
+        mask = fit._load_mask(view["mask"], item + ".mask")
+        matrix = fit._world_projection(view["projection"], obj)
+        name = f"view_{index}.npy"
+        np.save(directory / name, np.ascontiguousarray(mask))
+        packed.append({"mask": name, "projection": _json_matrix(matrix)})
+    return {
+        "op": "fit_silhouette",
+        "iterations": int(fit._iterations(spec, path)),
+        "allow_worse": bool(fit._allow_worse(spec, path)),
+        "strength": float(fit._strength(spec, path)),
+        "views": packed,
+    }, None
+
+
+def _parameters(spec: dict, mesh, path: str, obj, directory: Path):
+    if isinstance(spec, dict) and spec.get("op") == "fit_silhouette":
+        return _fit_params(spec, obj, directory, path)
+    return accel_parameters(spec, mesh, path)
+
+
+def _with_masks(inputs: list[str], params: dict, directory: Path) -> list[str]:
+    if params.get("op") != "fit_silhouette":
+        return inputs
+    for view in params["views"]:
+        inputs.append(str(directory / view["mask"]))
+    return inputs
+
+
+def helper_goal(report: dict):
+    """``(warning, info)`` from a fit_silhouette helper result, else ``(None, None)``."""
+    result = report.get("result") if isinstance(report, dict) else None
+    metadata = result.get("metadata") if isinstance(result, dict) else None
+    if not isinstance(metadata, dict) or metadata.get("op") != "fit_silhouette":
+        return None, None
+    goal = metadata.get("goal") if isinstance(metadata.get("goal"), dict) else {}
+    loss = metadata.get("loss") if isinstance(metadata.get("loss"), list) else []
+    ious = metadata.get("silhouette_iou") if isinstance(metadata.get("silhouette_iou"), list) else []
+    info = {
+        "loss": [float(item) for item in loss],
+        "silhouette_iou": [float(item) for item in ious],
+        "goal": dict(goal),
+    }
+    warning = metadata.get("warning")
+    if not isinstance(warning, dict) and goal.get("code") == "GOAL_WORSE":
+        warning = {
+            "code": "GOAL_WORSE",
+            "message": "Refused a fit_silhouette step because the silhouette IoU got worse.",
+        }
+    if isinstance(warning, dict):
+        info["warning"] = warning
+    else:
+        warning = None
+    return warning, info
+
+
+def submit_op(pool, hardware: str, spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str, obj=None) -> Pending:
     """Submit one helper op and return. Does not wait and does not write the scene mesh.
 
     The caller keeps ``pending`` until :func:`release_op`. Deleting the arrays
     while the helper is still reading them fails the provider job.
+    ``obj`` is the mesh object. ``fit_silhouette`` uses it for the world
+    projection and the mask files.
     """
-    params, warning = accel_parameters(spec, mesh, path)
-    params["device"] = hardware
-    if params["op"] == "inflate" and "volume_pct" in params:
-        params["diagonal_m"] = float(mesh.diagonal_m)
     timeout_s = _timeout_s(pool)
     directory = Path(tempfile.mkdtemp(prefix="blinder-sculpt-accel-"))
     try:
-        inputs = _write_arrays(directory, positions, mesh, weights)
+        params, warning = _parameters(spec, mesh, path, obj, directory)
+        params["device"] = hardware
+        if params["op"] == "inflate" and "volume_pct" in params:
+            params["diagonal_m"] = float(mesh.diagonal_m)
+        inputs = _with_masks(_write_arrays(directory, positions, mesh, weights), params, directory)
         submitted = pool.submit(PROVIDER, TASK, parameters=params, inputs=inputs)
     except Exception:
         shutil.rmtree(directory, ignore_errors=True)
@@ -335,16 +416,14 @@ def cancel_op(pool, pending: Pending) -> dict:
     return report
 
 
-def apply(pool, hardware: str, spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+def apply(pool, hardware: str, spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str, obj=None):
     """Run one accel op. Returns ``(positions, warning, info, queued_ms)``.
 
-    Uses ``pool.submit`` / ``pool.status``. Does not write the scene mesh.
-    ``submit_op`` is the same submission without the wait, for ``blinder_sculpt_job``.
+    Uses ``pool.submit`` / ``pool.status``. Does not write the scene mesh,
+    except ``fit_silhouette`` re-scores through ``project_silhouette`` and
+    restores the float32 positions it found. ``submit_op`` is the same
+    submission without the wait, for ``blinder_sculpt_job``.
     """
-    params, warning = accel_parameters(spec, mesh, path)
-    params["device"] = hardware
-    if params["op"] == "inflate" and "volume_pct" in params:
-        params["diagonal_m"] = float(mesh.diagonal_m)
     catalog = pool.catalog()
     spec_timeout = 600.0
     providers = catalog.get("providers") if isinstance(catalog, dict) else None
@@ -352,7 +431,11 @@ def apply(pool, hardware: str, spec: dict, positions: np.ndarray, mesh, weights:
         spec_timeout = float(providers[PROVIDER].get("timeout_s", 600.0))
     directory = Path(tempfile.mkdtemp(prefix="blinder-sculpt-accel-"))
     try:
-        inputs = _write_arrays(directory, positions, mesh, weights)
+        params, warning = _parameters(spec, mesh, path, obj, directory)
+        params["device"] = hardware
+        if params["op"] == "inflate" and "volume_pct" in params:
+            params["diagonal_m"] = float(mesh.diagonal_m)
+        inputs = _with_masks(_write_arrays(directory, positions, mesh, weights), params, directory)
         submitted = pool.submit(PROVIDER, TASK, parameters=params, inputs=inputs)
         job_id = submitted.get("job_id")
         if not isinstance(job_id, str) or not job_id:
@@ -361,9 +444,16 @@ def apply(pool, hardware: str, spec: dict, positions: np.ndarray, mesh, weights:
         if report.get("state") != "completed":
             _provider_failure(report, path)
         updated = _read_positions(report, int(positions.shape[0]))
+        goal_warning, info = helper_goal(report)
+        if goal_warning is not None:
+            warning = goal_warning
+        if params["op"] == "fit_silhouette":
+            from .fit import judge_helper_fit
+
+            updated, warning, info = judge_helper_fit(obj, positions, updated, spec, info, path)
         queued = report.get("queued_ms", 0)
         if isinstance(queued, bool) or not isinstance(queued, int):
             queued = 0
-        return updated, warning, None, queued
+        return updated, warning, info, queued
     finally:
         shutil.rmtree(directory, ignore_errors=True)

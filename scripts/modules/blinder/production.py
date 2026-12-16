@@ -1878,10 +1878,12 @@ TOOLS = {
                 "description": (
                     "auto (default), cpu, cuda, or mps. "
                     "cpu is the numpy path and does not start a provider. "
-                    "cuda and mps run smooth, detail_smooth, and inflate in the external helper "
+                    "cuda and mps run smooth, detail_smooth, inflate, and fit_silhouette in the external helper "
                     "configured by /etc/blinder/sculpt_accel.json. "
+                    "fit_silhouette on cuda or mps is a differentiable soft-silhouette step, re-scored on cpu before commit. "
+                    "cpu, and auto with no helper, keep the distance-field fit_silhouette. "
                     "auto uses the helper when sculpt_accel is configured and otherwise falls back to cpu "
-                    "with a warning. symmetrize, fit_silhouette, match_measurements, match_volume, and fit_mesh stay on cpu. "
+                    "with a warning. symmetrize, match_measurements, match_volume, and fit_mesh stay on cpu. "
                     "An unknown value is INVALID_PARAM and lists auto, cpu, cuda, and mps."
                 ),
             },

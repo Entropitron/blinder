@@ -17,7 +17,9 @@ file and does not need torch.
 
 Spec §24 parity (SteamBox, not CI): single-pass ops, including inflate,
 max |GPU-CPU| < 1e-6 × bbox diagonal; iterative ops (smooth, detail_smooth)
-< 1e-5 × bbox diagonal.
+< 1e-5 × bbox diagonal. ``fit_silhouette`` is the differentiable step in
+``fit_silhouette_diff.py``. A CUDA-versus-numpy comparison of that step is
+manual on SteamBox. CI proves the numpy step and does not download torch.
 """
 
 from __future__ import annotations
@@ -52,7 +54,7 @@ PARAMETER_SCHEMA = {
     "additionalProperties": False,
     "required": ["op", "device"],
     "properties": {
-        "op": {"type": "string", "enum": ["smooth", "detail_smooth", "inflate"]},
+        "op": {"type": "string", "enum": ["smooth", "detail_smooth", "inflate", "fit_silhouette"]},
         "device": {"type": "string", "enum": ["cuda", "mps"]},
         "method": {"type": "string"},
         "iterations": {"type": "integer", "minimum": 1, "maximum": 64},
@@ -63,6 +65,31 @@ PARAMETER_SCHEMA = {
         "amount_m": {"type": "number"},
         "volume_pct": {"type": "number"},
         "diagonal_m": {"type": "number", "minimum": 0},
+        "allow_worse": {"type": "boolean"},
+        "views": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["mask", "projection"],
+                "properties": {
+                    "mask": {"type": "string", "minLength": 1},
+                    "projection": {
+                        "type": "array",
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "items": {
+                            "type": "array",
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "items": {"type": "number"},
+                        },
+                    },
+                },
+            },
+        },
     },
 }
 
@@ -449,6 +476,59 @@ def _inflate(torch, positions, offsets, neighbors, triangles, weights, params: d
     return _displace(torch, positions, normals, amount, weights, strength)
 
 
+def _diff_module():
+    """Numpy differentiable step. Imported only when a fit actually runs."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parent / "fit_silhouette_diff.py"
+    spec = importlib.util.spec_from_file_location("fit_silhouette_diff", path)
+    if spec is None or spec.loader is None:
+        fail(f"Differentiable fit step is missing ({path}).")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _fit_on_device(np, torch, positions_np, triangles_np, weights_np, params: dict, found: dict, device_name: str):
+    """Require cuda or mps, then run the numpy differentiable step.
+
+    SteamBox CUDA comparison against this numpy reference is manual. CI does
+    not download torch, does not have a GPU, and proves the same function
+    with ``sculpt_fit_diff_test.py --contract``.
+    """
+    device, dtype = _place(torch, device_name)
+    probe = _tensor(torch, np.ascontiguousarray(positions_np, dtype=np.float64), device, dtype)
+    if int(probe.numel()):
+        # Touch the device so a missing CUDA or MPS backend fails here.
+        float(probe.reshape(-1)[0].detach().item())
+    masks = {}
+    views = params.get("views")
+    if not isinstance(views, list):
+        fail("INVALID_PARAM: fit_silhouette requires views.")
+    for view in views:
+        if not isinstance(view, dict) or not isinstance(view.get("mask"), str):
+            fail("INVALID_PARAM: fit_silhouette views require a mask file name.")
+        name = view["mask"]
+        if name not in found:
+            fail(f"INVALID_PARAM: Missing mask array {name}.")
+        masks[name] = np.load(found[name])
+    try:
+        updated, info = _diff_module().fit_request(positions_np, triangles_np, weights_np, params, masks)
+    except ValueError as exc:
+        fail(str(exc))
+    metadata = {
+        "device": device_name,
+        "op": "fit_silhouette",
+        "loss": info["loss"],
+        "silhouette_iou": info["silhouette_iou"],
+        "goal": info["goal"],
+    }
+    warning = info.get("warning")
+    if isinstance(warning, dict):
+        metadata["warning"] = warning
+    return np.ascontiguousarray(updated, dtype=np.float64), metadata
+
+
 def run_worker() -> None:
     np, torch = _import_runtime()
     request = _read_request()
@@ -457,7 +537,7 @@ def run_worker() -> None:
         fail("parameters must be an object")
     op = params.get("op")
     device_name = params.get("device")
-    if op not in ("smooth", "detail_smooth", "inflate"):
+    if op not in ("smooth", "detail_smooth", "inflate", "fit_silhouette"):
         fail(f"Unsupported op {op!r}")
     if device_name not in DEVICES:
         fail(f"device {device_name!r} is not cuda or mps")
@@ -481,18 +561,24 @@ def run_worker() -> None:
     offsets = torch.as_tensor(offsets_np, dtype=index, device=device)
     neighbors = torch.as_tensor(neighbors_np, dtype=index, device=device)
     triangles = torch.as_tensor(triangles_np, dtype=index, device=device)
-    if op == "smooth":
-        updated = _smooth(torch, positions, offsets, neighbors, weights, params)
-    elif op == "detail_smooth":
-        updated = _detail(torch, positions, offsets, neighbors, weights, params)
+    metadata = {"device": device_name, "op": op}
+    if op == "fit_silhouette":
+        # Differentiable step. Device availability was checked above; the
+        # numeric step is the numpy reference (manual CUDA comparison on SteamBox).
+        out, metadata = _fit_on_device(np, torch, positions_np, triangles_np, weights_np, params, found, device_name)
     else:
-        updated = _inflate(torch, positions, offsets, neighbors, triangles, weights, params)
-    out = updated.detach().to(device="cpu", dtype=torch.float64).numpy()
+        if op == "smooth":
+            updated = _smooth(torch, positions, offsets, neighbors, weights, params)
+        elif op == "detail_smooth":
+            updated = _detail(torch, positions, offsets, neighbors, weights, params)
+        else:
+            updated = _inflate(torch, positions, offsets, neighbors, triangles, weights, params)
+        out = updated.detach().to(device="cpu", dtype=torch.float64).numpy()
     np.save("positions.npy", np.ascontiguousarray(out, dtype=np.float64))
     result = {
         "version": 1,
         "artifacts": [{"type": "mesh", "path": "positions.npy"}],
-        "metadata": {"device": device_name, "op": op},
+        "metadata": metadata,
     }
     Path("result.json").write_text(json.dumps(result), encoding="utf-8")
 

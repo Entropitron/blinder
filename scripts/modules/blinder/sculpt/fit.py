@@ -17,6 +17,10 @@ A worse step is refused with ``GOAL_WORSE``, the positions from before that
 step stay, and the refused step's loss is still reported. ``allow_worse`` must
 be boolean true to commit a worse step. ``iterations`` is an integer from 1 to
 30 and defaults to 30.
+
+``cpu``, and ``auto`` with no helper, call ``apply_fit``. ``cuda`` and ``mps``
+submit the differentiable helper step. ``judge_helper_fit`` re-scores that
+result with ``project_silhouette`` and refuses it when the CPU IoU got worse.
 """
 
 from __future__ import annotations
@@ -529,6 +533,93 @@ def apply_fit(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, obj,
     finally:
         _write_positions(obj, original_f32)
     return updated, warning, info
+
+
+def gate_helper_score(before_mean, after_mean, allow_worse: bool, info, start: np.ndarray, updated: np.ndarray):
+    """Commit a helper fit from the CPU re-score.
+
+    Returns ``(positions, warning, info)``. A worse CPU IoU keeps ``start``
+    and reports ``GOAL_WORSE`` unless ``allow_worse`` is true. An equal score
+    is not worse. The helper's own warning is kept when the CPU score accepts
+    the positions.
+    """
+    if before_mean is None or not np.isfinite(before_mean):
+        _fail("The mesh does not project into the silhouette views.", "views", {})
+    finite_after = after_mean is not None and np.isfinite(after_mean)
+    worse = (not finite_after) or float(after_mean) < float(before_mean) - _BETTER
+    goal = {}
+    losses: list[float] = []
+    ious: list[float] = []
+    helper_warning = None
+    if isinstance(info, dict):
+        if isinstance(info.get("goal"), dict):
+            goal = dict(info["goal"])
+        if isinstance(info.get("loss"), list):
+            losses = [float(item) for item in info["loss"]]
+        if isinstance(info.get("silhouette_iou"), list):
+            ious = [float(item) for item in info["silhouette_iou"]]
+        if isinstance(info.get("warning"), dict):
+            helper_warning = info["warning"]
+    if worse and not allow_worse:
+        refused = 0.0 if not finite_after else float(after_mean)
+        losses.append(float(1.0 - refused))
+        ious.append(refused)
+        goal["code"] = GOAL_WORSE
+        goal["allow_worse"] = allow_worse
+        goal["committed_iterations"] = 0
+        goal["iterations"] = len(losses)
+        warning = {
+            "code": GOAL_WORSE,
+            "message": "Refused a fit_silhouette step because the silhouette IoU got worse.",
+        }
+        return np.array(start, dtype=np.float64, copy=True), warning, {
+            "loss": losses,
+            "silhouette_iou": ious,
+            "goal": goal,
+        }
+    goal["allow_worse"] = allow_worse
+    if finite_after:
+        goal["cpu_silhouette_iou"] = float(after_mean)
+        goal["cpu_loss"] = float(1.0 - float(after_mean))
+    return np.array(updated, dtype=np.float64, copy=True), helper_warning, {
+        "loss": losses,
+        "silhouette_iou": ious,
+        "goal": goal,
+    }
+
+
+def judge_helper_fit(obj, start: np.ndarray, updated: np.ndarray, spec: dict, info, path: str):
+    """Re-score helper positions with ``project_silhouette`` and restore the mesh.
+
+    The float32 coordinates on ``obj`` are put back before this returns.
+    """
+    if obj is None:
+        _fail("fit_silhouette on the accelerator needs the mesh object.", path, {})
+    _keys(spec, path)
+    if "views" not in spec:
+        _fail("fit_silhouette requires views.", f"{path}.views", {"required": ["views"]})
+    views = _parse_views(spec["views"], f"{path}.views")
+    allow_worse = _allow_worse(spec, path)
+    fields = [_prepare(view, f"{path}.views[{index}]") for index, view in enumerate(views)]
+    directory = tempfile.mkdtemp(prefix="blinder-fit-accel-")
+    original_f32 = _read_f32(obj)
+    try:
+        _write_positions(obj, start)
+        before = _score_written(obj, fields, directory, path)
+        _write_positions(obj, updated)
+        after = _score_written(obj, fields, directory, path)
+    finally:
+        _write_positions(obj, original_f32)
+        try:
+            for name in os.listdir(directory):
+                os.unlink(os.path.join(directory, name))
+            os.rmdir(directory)
+        except OSError:
+            pass
+    if before is None:
+        _fail("The mesh does not project into the silhouette views.", f"{path}.views", {})
+    after_mean = None if after is None else after["mean"]
+    return gate_helper_score(before["mean"], after_mean, allow_worse, info, start, updated)
 
 
 def measure_silhouette(body, obj, path: str) -> dict:
