@@ -271,9 +271,9 @@ collapsed = blinder.create_uv_sphere("Collapsed", radius=0.5, segments=16, rings
 bm = bmesh.new()
 bm.from_mesh(collapsed.data)
 bm.faces.ensure_lookup_table()
-face = bm.faces[0]
-verts = list(face.verts)
-verts[2].co = (verts[0].co + verts[1].co) * 0.5
+tri = next(face for face in bm.faces if len(face.verts) == 3)
+verts = list(tri.verts)
+verts[2].co = verts[0].co.copy()
 bm.to_mesh(collapsed.data)
 collapsed.data.update()
 bm.free()

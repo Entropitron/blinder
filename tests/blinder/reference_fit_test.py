@@ -155,7 +155,12 @@ def test_reference_fit(blinder_bin: str) -> None:
             assert scaled["metrics"]["landmarks"]["rmse_px"] < 1e-8
             assert scaled["metrics"]["silhouette_iou"] > 0.90, scaled["metrics"]
             assert scaled["metrics"]["edges"]["chamfer_px"] < 1.0, scaled["metrics"]["edges"]
-            expect_error(lambda: compare_images(big_path, small_path, fit=False), "size")
+            resampled = compare_images(big_path, small_path, fit=False)
+            assert resampled["fit"]["source"] == "resample", resampled["fit"]
+            assert resampled["fit"]["enabled"] is False
+            assert resampled["fit"]["scale"] == 1.0
+            assert resampled["fit"]["translation"] == [0.0, 0.0]
+            assert resampled["metrics"]["silhouette_iou"] > 0.0, resampled["metrics"]
 
             blank = np.zeros((48, 48), dtype=bool)
             expect_error(lambda: compare_images(ref_path, shifted_path, reference_mask=blank), "empty")

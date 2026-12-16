@@ -45,7 +45,6 @@ from pathlib import Path
 
 _PURE_PYTHON_SCRIPTS = frozenset(
     {
-        "foldover_guard_test.py",
         "package_release_test.py",
         "product_version_test.py",
         "quadriflow_error_test.py",
