@@ -6,6 +6,7 @@
 clay, crease, pinch, and stroke.
 
 ``fit_silhouette`` is the CPU distance-field silhouette push in ``fit.py``.
+``cuda`` and ``mps`` run the differentiable helper step instead.
 ``match_measurements``, ``match_volume``, and ``fit_mesh`` are the goal
 solvers in ``fit.py``. A step is committed only when its loss improves.
 Draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape,
@@ -357,8 +358,9 @@ def _inflate(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
 def accel_parameters(spec: dict, mesh, path: str):
     """Validate one helper op. Returns ``(parameters, warning)``.
 
-    The numeric fields match the CPU op. ``symmetrize`` and ``fit_silhouette``
-    are not helper ops.
+    The numeric fields match the CPU op. ``fit_silhouette`` is packed by
+    ``accel`` (masks and the world projection) and is a helper op.
+    ``symmetrize`` is not.
     """
     if not isinstance(spec, dict):
         _fail("Each op must be an object.", path, {"valid_ops": list(OP_NAMES)})
@@ -372,7 +374,7 @@ def accel_parameters(spec: dict, mesh, path: str):
     _fail(
         f"Op {name!r} does not run on the sculpt accelerator.",
         f"{path}.op",
-        {"accel_ops": ["smooth", "detail_smooth", "inflate"]},
+        {"accel_ops": ["smooth", "detail_smooth", "inflate", "fit_silhouette"]},
     )
 
 
