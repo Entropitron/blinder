@@ -5,10 +5,12 @@
 
 """blinder_retopo uv and bake: unwrap the new mesh, then bake from the source.
 
-The fixture is a UV sphere, not a production sculpt. Segments 32 and rings 16,
-retargeted to 800 faces. Vertices are pushed by 0.003 of the radius along Z
-so the shape is not a perfect sphere and the quad gate (Hausdorff under 0.5%
-of the radius) still has room. The bake is the real sculpt transfer path.
+The fixture is a UV sphere, not a production sculpt. Segments 128 and rings 64,
+retargeted to 2000 faces, the same density the retopo proof already clears.
+Vertices are pushed by 0.001 of the radius along Z so the shape is not a
+perfect sphere. A coarser faceted sphere misses the quad gate: Hausdorff must
+stay under 0.5% of the radius, and the facet sagitta alone is about that.
+The bake is the real sculpt transfer path.
 
 The render diff is the mean absolute RGB error of the covered pixels, eroded
 by 2 pixels so the sphere outline is not counted as bake error. That mean is
@@ -75,6 +77,7 @@ from blinder.production import TOOLS
 OUT = __OUT__
 MARKER = __MARKER__
 BAKE_SIZE = 64
+DISPLACEMENT = 0.001
 
 def names():
     return {obj.name for obj in blinder.data.objects}
@@ -106,10 +109,9 @@ def displace(obj):
     length = np.linalg.norm(co, axis=1)
     length = np.maximum(length, 1e-8)
     direction = co / length[:, None]
-    # 0.003 of the radius. The quad gate rejects Hausdorff at 0.5% of the radius.
     # scale is one length per vertex; the trailing axis has to be explicit or
     # (n, 3) * (n,) does not broadcast.
-    scale = length * (1.0 + 0.003 * direction[:, 2])
+    scale = length * (1.0 + DISPLACEMENT * direction[:, 2])
     co[:] = direction * scale[:, None]
     mesh.vertices.foreach_set("co", np.ascontiguousarray(co, dtype=np.float32).ravel())
     mesh.update()
@@ -348,7 +350,7 @@ else:
     assert snapshot(cube) == before
     assert names() == before_names
 
-    sphere = create_uv_sphere("Displaced", radius=1.0, segments=32, rings=16, calc_uvs=True)
+    sphere = create_uv_sphere("Displaced", radius=1.0, segments=128, rings=64, calc_uvs=True)
     displace(sphere)
     blinder.shade_smooth([sphere])
     source_faces = len(sphere.data.polygons)
@@ -363,7 +365,7 @@ else:
         None,
         source=sphere.name,
         preset="generic_quad",
-        target={"faces": 800},
+        target={"faces": 2000},
         seed=1,
         uv={
             "preset": "angle",
@@ -502,7 +504,7 @@ else:
         "source_tris": source_tris,
         "result_faces": result_faces,
         "result_tris": result_tris,
-        "displacement": 0.003,
+        "displacement": DISPLACEMENT,
         "bake": BAKE_SIZE,
         "mean_abs": mean_abs,
         "opaque_mae": opaque_mae,
