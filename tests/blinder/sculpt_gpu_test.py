@@ -6,10 +6,12 @@
 """Opt-in CUDA/MPS comparison for the sculpt accelerator. Off by default.
 
 CI runs this file with no flag. That path does not import torch, does not
-read the helper config, and does not download anything. It does build the
-numpy meshes the GPU run sends, including the icosphere noise from
-``numpy.random.default_rng``, and exits 0. The Linux runner's Python has no
-numpy, so that path re-execs with the interpreter beside the blinder binary.
+read the helper config, and does not download anything. It runs every op
+branch — smooth, detail_smooth, inflate, clay, crease, pinch, and
+fit_silhouette — against a stub helper that writes the CPU positions back,
+then prints the same comparison lines. A NameError in any branch fails CI.
+The Linux runner's Python has no numpy, so that path re-execs with the
+interpreter beside the blinder binary.
 
 On SteamBox, from a plain checkout, with the helper venv on ``PATH`` only
 through the config file:
@@ -40,12 +42,15 @@ Each op prints device seconds and wall seconds.
 
 from __future__ import annotations
 
+import ast
+import builtins
 import importlib.util
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import textwrap
 import time
 from pathlib import Path
 
@@ -168,7 +173,13 @@ def _save_arrays(directory: Path, arrays, weights) -> list[dict]:
     return inputs
 
 
-def _run(command, directory: Path, params: dict, inputs: list[dict]) -> tuple[dict, float]:
+def _plant_reference(directory: Path, positions) -> None:
+    import numpy as np
+
+    np.save(directory / "reference.npy", np.ascontiguousarray(positions, dtype=np.float64))
+
+
+def _run(command, directory: Path, params: dict, inputs: list[dict], runtime: str = "torch") -> tuple[dict, float]:
     import numpy as np
 
     request = {
@@ -194,10 +205,44 @@ def _run(command, directory: Path, params: dict, inputs: list[dict]) -> tuple[di
         _fail(f"{params.get('op')} helper did not write result.json and positions.npy")
     result = json.loads(result_path.read_text(encoding="utf-8"))
     metadata = result.get("metadata") if isinstance(result, dict) else None
-    if not isinstance(metadata, dict) or metadata.get("runtime") != "torch":
-        _fail(f"{params.get('op')} metadata is not a torch run: {metadata!r}")
+    if not isinstance(metadata, dict) or metadata.get("runtime") != runtime:
+        _fail(f"{params.get('op')} metadata runtime is not {runtime}: {metadata!r}")
     positions = np.load(positions_path)
     return {"positions": positions, "metadata": metadata}, wall
+
+
+_STUB_HELPER = textwrap.dedent(
+    """\
+    import json
+    import shutil
+    from pathlib import Path
+
+    request = json.loads(Path("request.json").read_text(encoding="utf-8"))
+    op = request.get("parameters", {}).get("op", "")
+    source = Path("reference.npy")
+    if not source.is_file():
+        raise SystemExit("reference.npy is missing")
+    shutil.copyfile(source, "positions.npy")
+    Path("result.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "artifacts": [{"type": "mesh", "path": "positions.npy"}],
+                "metadata": {"runtime": "stub", "op": op, "seconds": 0.0},
+            }
+        )
+        + "\\n",
+        encoding="utf-8",
+    )
+    """
+)
+
+
+def _stub_command() -> list[str]:
+    directory = Path(tempfile.mkdtemp(prefix="blinder-sculpt-gpu-stub-"))
+    script = directory / "stub_helper.py"
+    script.write_text(_STUB_HELPER, encoding="utf-8")
+    return [sys.executable, str(script)]
 
 
 def _limit(accel, op: str, diagonal: float) -> float:
@@ -227,7 +272,7 @@ def _hausdorff(fit, gpu, cpu, triangles) -> float:
     return max(forward, backward)
 
 
-def _deterministic(command, device: str, ops, mesh_mod, arrays, weights) -> None:
+def _deterministic(command, device: str, ops, mesh_mod, arrays, weights, runtime: str = "torch") -> None:
     import numpy as np
 
     cases = [
@@ -308,11 +353,12 @@ def _deterministic(command, device: str, ops, mesh_mod, arrays, weights) -> None
         ),
     ]
     for label, params, cpu_fn in cases:
+        cpu = cpu_fn()
         with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-") as name:
             directory = Path(name)
             inputs = _save_arrays(directory, arrays, weights)
-            gpu, wall = _run(command, directory, params, inputs)
-        cpu = cpu_fn()
+            _plant_reference(directory, cpu)
+            gpu, wall = _run(command, directory, params, inputs, runtime)
         op = params["op"]
         _compare_positions(label, gpu, cpu, arrays.diagonal_m, _limit(ops_accel(ops), op, arrays.diagonal_m), wall)
         if not np.isfinite(gpu["positions"]).all():
@@ -326,7 +372,7 @@ def ops_accel(ops):
     return accel
 
 
-def _fit(command, device: str, diff_test, fit, diff, mesh_mod, positions, triangles, weights) -> None:
+def _fit(command, device: str, diff_test, fit, diff, mesh_mod, positions, triangles, weights, runtime: str = "torch") -> None:
     import numpy as np
 
     views = diff_test._views(diff, positions, triangles)
@@ -348,11 +394,12 @@ def _fit(command, device: str, diff_test, fit, diff, mesh_mod, positions, triang
         directory = Path(name)
         arrays = _mesh(mesh_mod, positions, triangles)
         inputs = _save_arrays(directory, arrays, weights)
+        _plant_reference(directory, cpu_positions)
         for index, view in enumerate(views):
             mask_path = directory / f"view_{index}.npy"
             np.save(mask_path, np.ascontiguousarray(view["mask"]))
             inputs.append({"path": str(mask_path)})
-        gpu, wall = _run(command, directory, params, inputs)
+        gpu, wall = _run(command, directory, params, inputs, runtime)
     gpu_positions = np.asarray(gpu["positions"], dtype=np.float64)
     gpu_iou = diff.mean_hard_iou(gpu_positions, triangles, views)
     if gpu_iou is None:
@@ -366,8 +413,8 @@ def _fit(command, device: str, diff_test, fit, diff, mesh_mod, positions, triang
         f"iou_gap={FIT_IOU_GAP} hausdorff={hausdorff:.6e} hausdorff_limit={hausdorff_limit:.6e} "
         f"device_s={seconds} wall_s={wall:.4f}"
     )
-    if gpu["metadata"].get("runtime") != "torch":
-        _fail("fit_silhouette did not report runtime torch")
+    if gpu["metadata"].get("runtime") != runtime:
+        _fail(f"fit_silhouette did not report runtime {runtime}")
     if gpu_iou + FIT_IOU_GAP < cpu_iou:
         _fail(
             f"fit_silhouette GPU IoU {gpu_iou} is more than {FIT_IOU_GAP} below the CPU IoU {cpu_iou}"
@@ -427,7 +474,7 @@ def _ensure_numpy() -> None:
     builds the comparison inputs, so it needs the bundled interpreter.
     """
     try:
-        import numpy  # noqa: F401
+        importlib.import_module("numpy")
     except ImportError:
         pass
     else:
@@ -489,7 +536,7 @@ def _case_inputs():
     }
 
 
-def _brushes(command, device: str, strokes, arrays, weights) -> None:
+def _brushes(command, device: str, ops, strokes, arrays, weights, runtime: str = "torch") -> None:
     import numpy as np
     path = [[-0.4, 0.0, 0.1], [0.0, 0.0, 0.1], [0.4, 0.15, 0.1]]
     cases = [
@@ -540,14 +587,15 @@ def _brushes(command, device: str, strokes, arrays, weights) -> None:
         packed = strokes.helper_parameters(spec, label)
         params = dict(packed)
         params["device"] = device
-        with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-brush-") as name:
-            directory = Path(name)
-            inputs = _save_arrays(directory, arrays, weights)
-            gpu, wall = _run(command, directory, params, inputs)
         if spec["op"] == "clay":
             cpu = strokes.apply_clay(spec, arrays.positions, arrays, weights, label)
         else:
             cpu = strokes.apply_crease(spec, arrays.positions, arrays, weights, label, kind=spec["op"])
+        with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-brush-") as name:
+            directory = Path(name)
+            inputs = _save_arrays(directory, arrays, weights)
+            _plant_reference(directory, cpu)
+            gpu, wall = _run(command, directory, params, inputs, runtime)
         limit = _limit(ops_accel(ops), spec["op"], arrays.diagonal_m)
         _compare_positions(label, gpu, cpu, arrays.diagonal_m, limit, wall)
         if float(np.max(np.abs(cpu - arrays.positions))) < 1e-8:
@@ -558,7 +606,7 @@ def _brushes(command, device: str, strokes, arrays, weights) -> None:
 
 def run() -> None:
     try:
-        import numpy  # noqa: F401
+        importlib.import_module("numpy")
     except ImportError:
         _fail(
             "This command needs numpy. Run it with the helper venv: "
@@ -576,8 +624,8 @@ def run() -> None:
     mesh_mod = built["mesh_mod"]
     ops = built["ops"]
     strokes = built["strokes"]
-    _deterministic(command, device, ops, mesh_mod, built["arrays"], built["weights"])
-    _brushes(command, device, strokes, built["brush_arrays"], built["brush_weights"])
+    _deterministic(command, device, ops, mesh_mod, built["arrays"], built["weights"], "torch")
+    _brushes(command, device, ops, strokes, built["brush_arrays"], built["brush_weights"], "torch")
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_gpu")
     _fit(
         command,
@@ -589,21 +637,155 @@ def run() -> None:
         built["positions"],
         built["triangles"],
         built["fit_weights"],
+        "torch",
     )
     if accel.PARITY_SINGLE_PASS != 1e-6 or accel.PARITY_ITERATIVE != 1e-5:
         _fail("spec §24 constants changed")
     print("sculpt_gpu: passed")
 
 
+def _bindings(node, found: set[str]) -> None:
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        found.add(node.name)
+        return
+    if isinstance(node, ast.Lambda):
+        return
+    if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+        for child in ast.walk(node):
+            if isinstance(child, ast.NamedExpr) and isinstance(child.target, ast.Name):
+                found.add(child.target.id)
+        return
+    if isinstance(node, ast.ExceptHandler):
+        if node.name:
+            found.add(node.name)
+    if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+        found.add(node.id)
+        return
+    if isinstance(node, ast.Import):
+        for alias in node.names:
+            found.add(alias.asname or alias.name.split(".")[0])
+        return
+    if isinstance(node, ast.ImportFrom):
+        for alias in node.names:
+            if alias.name != "*":
+                found.add(alias.asname or alias.name)
+        return
+    for child in ast.iter_child_nodes(node):
+        _bindings(child, found)
+
+
+def _loads(node, scope: set[str], problems: list[str]) -> None:
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        _check_function(node, scope, problems)
+        return
+    if isinstance(node, ast.Lambda):
+        inner = set(scope)
+        for arg in [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]:
+            inner.add(arg.arg)
+        _loads(node.body, inner, problems)
+        return
+    if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+        _check_comp(node, scope, problems)
+        return
+    if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+        if node.id not in scope:
+            problems.append(f"line {node.lineno}: undefined name {node.id!r}")
+        return
+    for child in ast.iter_child_nodes(node):
+        _loads(child, scope, problems)
+
+
+def _check_comp(node, scope: set[str], problems: list[str]) -> None:
+    current = set(scope)
+    for generator in node.generators:
+        _loads(generator.iter, current, problems)
+        bound: set[str] = set()
+        _bindings(generator.target, bound)
+        current |= bound
+        for test in generator.ifs:
+            _loads(test, current, problems)
+    if isinstance(node, ast.DictComp):
+        _loads(node.key, current, problems)
+        _loads(node.value, current, problems)
+        return
+    _loads(node.elt, current, problems)
+
+
+def _check_function(node, parent: set[str], problems: list[str]) -> None:
+    scope = set(parent)
+    scope.add(node.name)
+    for arg in [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]:
+        scope.add(arg.arg)
+    if node.args.vararg is not None:
+        scope.add(node.args.vararg.arg)
+    if node.args.kwarg is not None:
+        scope.add(node.args.kwarg.arg)
+    for default in [*node.args.defaults, *node.args.kw_defaults]:
+        if default is not None:
+            _loads(default, parent, problems)
+    bound: set[str] = set()
+    for stmt in node.body:
+        _bindings(stmt, bound)
+    scope |= bound
+    for stmt in node.body:
+        _loads(stmt, scope, problems)
+
+
+def _undefined_names() -> None:
+    """Fail CI on an undefined name in this file. No third-party checker."""
+    source = Path(__file__).read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    builtins_ok = set(dir(builtins)) | {"__name__", "__file__"}
+    module: set[str] = set(builtins_ok)
+    for stmt in tree.body:
+        _bindings(stmt, module)
+    problems: list[str] = []
+    for stmt in tree.body:
+        _loads(stmt, module, problems)
+    if problems:
+        _fail("undefined names in sculpt_gpu_test.py: " + "; ".join(problems))
+
+
+def _stub() -> None:
+    command = _stub_command()
+    print(f"sculpt_gpu: stub={' '.join(command)}")
+    built = _case_inputs()
+    diff_test = built["diff_test"]
+    accel = built["accel"]
+    mesh_mod = built["mesh_mod"]
+    ops = built["ops"]
+    strokes = built["strokes"]
+    runtime = "stub"
+    _deterministic(command, "cpu", ops, mesh_mod, built["arrays"], built["weights"], runtime)
+    _brushes(command, "cpu", ops, strokes, built["brush_arrays"], built["brush_weights"], runtime)
+    diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_stub")
+    _fit(
+        command,
+        "cpu",
+        diff_test,
+        built["fit"],
+        diff,
+        mesh_mod,
+        built["positions"],
+        built["triangles"],
+        built["fit_weights"],
+        runtime,
+    )
+    if accel.PARITY_SINGLE_PASS != 1e-6 or accel.PARITY_ITERATIVE != 1e-5:
+        _fail("spec §24 constants changed")
+    if "torch" in sys.modules:
+        _fail("the stub comparison imported torch")
+    print(
+        "sculpt_gpu: stub passed. Set BLINDER_SCULPT_GPU=1 to compare a real "
+        "cuda or mps helper. See scripts/blinder_agent_kit/providers/SCULPT_ACCEL.md."
+    )
+
+
 def main() -> None:
+    _undefined_names()
     _ensure_numpy()
     if not _enabled():
-        _case_inputs()
-        print(
-            "sculpt_gpu: skipped. Comparison inputs were built with numpy. "
-            "Set BLINDER_SCULPT_GPU=1 to compare the helper with the CPU path. "
-            "See scripts/blinder_agent_kit/providers/SCULPT_ACCEL.md."
-        )
+        _stub()
         return
     run()
 
