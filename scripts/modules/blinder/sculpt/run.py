@@ -86,7 +86,10 @@ DESCRIPTION = (
     "foldovers.new, and band_energy of the whole mesh at a cutoff of one mean edge (before_rms_m, after_rms_m). "
     "determinism.base_hash is the float64 positions before the call. result_hash is the positions that were or would be written. "
     "seed is echoed and does not change these ops. epoch is 0 because connectivity does not change. "
-    "Errors are {ok: false, error: {code, message, path, details}}."
+    "Errors are {ok: false, error: {code, message, path, details}}. "
+    "Worked example for a ribbed capsule torso: detail_smooth with method frequency_split, cutoff 0.045 metres, and strength 1, "
+    "then inflate with volume_pct 15. "
+    "The 1-4 cm band drops by at least 80 percent, the band above 10 cm stays within 5 percent, and torso volume rises 15 percent."
 )
 
 _TOP_KEYS = (
