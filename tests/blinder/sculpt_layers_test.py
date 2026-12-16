@@ -196,23 +196,31 @@ def reimport(path):
     return meshes
 
 def compare(obj, positions):
+    # glTF writes one vertex per corner when normals are split, so the
+    # reimport can have more vertices than the source. Each one must still
+    # sit on a source vertex, and every source vertex must come back.
     got = world_positions(obj)
-    if len(got) != len(positions):
-        raise AssertionError(f"vertex count {{len(got)}} != {{len(positions)}}")
+    if len(got) == 0 or len(positions) == 0:
+        raise AssertionError(f"empty mesh, got {{len(got)}} source {{len(positions)}}")
     tree = KDTree(len(positions))
     for index, point in enumerate(positions):
         tree.insert((float(point[0]), float(point[1]), float(point[2])), index)
     tree.balance()
-    used = np.zeros(len(positions), dtype=bool)
     max_position = 0.0
     for point in got:
         _co, found, distance = tree.find((float(point[0]), float(point[1]), float(point[2])))
-        if found is None or used[found]:
-            raise AssertionError(f"no unique source vertex within range, distance {{distance}}")
-        used[found] = True
+        if found is None:
+            raise AssertionError("reimport vertex has no source neighbour")
         max_position = max(max_position, float(distance))
-    if not bool(used.all()):
-        raise AssertionError("reimport left a source vertex unmatched")
+    back = KDTree(len(got))
+    for index, point in enumerate(got):
+        back.insert((float(point[0]), float(point[1]), float(point[2])), index)
+    back.balance()
+    for point in positions:
+        _co, found, distance = back.find((float(point[0]), float(point[1]), float(point[2])))
+        if found is None:
+            raise AssertionError("source vertex missing from reimport")
+        max_position = max(max_position, float(distance))
     return {{"vertices": int(len(got)), "position_m": max_position}}
 
 source = blinder.data.objects["Export"]
@@ -498,7 +506,7 @@ def run(binary: str) -> None:
         glb = os.path.join(tmp, "layers.glb")
         usdz = os.path.join(tmp, "layers.usdz")
         exported = client.python(_roundtrip_code(glb, usdz))
-        assert exported["glb"]["vertices"] == exported["usdz"]["vertices"] > 0
+        assert exported["glb"]["vertices"] > 0 and exported["usdz"]["vertices"] > 0
         for label in ("glb", "usdz"):
             stats = exported[label]
             assert stats["position_m"] <= POSITION_TOLERANCE_M, (label, stats)
