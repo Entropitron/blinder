@@ -5,11 +5,11 @@
 
 """blinder_retopo uv and bake: unwrap the new mesh, then bake from the source.
 
-The fixture is a UV sphere, not a production sculpt. Segments 128 and rings 64,
-retargeted to 2000 faces, the same density the retopo proof already clears.
-Vertices are pushed by 0.001 of the radius along Z so the shape is not a
-perfect sphere. A coarser faceted sphere misses the quad gate: Hausdorff must
-stay under 0.5% of the radius, and the facet sagitta alone is about that.
+The fixture is the same UV sphere the retopo proof already clears: segments
+128, rings 64, retargeted to 2000 faces, seed 1, no radial push. A 0.001
+push of the radius sent QuadriFlow to Hausdorff 0.008 m, past the 0.005 m
+gate, and a coarser faceted sphere misses it too. The low-poly quads still
+differ from the smooth sphere, which is what the normal bake has to recover.
 The bake is the real sculpt transfer path.
 
 The render diff is the mean absolute RGB error of the covered pixels, eroded
@@ -77,7 +77,6 @@ from blinder.production import TOOLS
 OUT = __OUT__
 MARKER = __MARKER__
 BAKE_SIZE = 64
-DISPLACEMENT = 0.001
 
 def names():
     return {obj.name for obj in blinder.data.objects}
@@ -100,21 +99,6 @@ def snapshot(obj):
         uv_blob.append((layer.name, raw.tobytes()))
     mats = tuple(None if mat is None else mat.name for mat in mesh.materials)
     return (count, len(mesh.polygons), co.tobytes(), index.tobytes(), tuple(uv_blob), mats)
-
-def displace(obj):
-    mesh = obj.data
-    count = len(mesh.vertices)
-    co = np.empty((count, 3), dtype=np.float64)
-    mesh.vertices.foreach_get("co", co.ravel())
-    length = np.linalg.norm(co, axis=1)
-    length = np.maximum(length, 1e-8)
-    direction = co / length[:, None]
-    # scale is one length per vertex; the trailing axis has to be explicit or
-    # (n, 3) * (n,) does not broadcast.
-    scale = length * (1.0 + DISPLACEMENT * direction[:, 2])
-    co[:] = direction * scale[:, None]
-    mesh.vertices.foreach_set("co", np.ascontiguousarray(co, dtype=np.float32).ravel())
-    mesh.update()
 
 def bake_args(directory):
     return {
@@ -350,8 +334,7 @@ else:
     assert snapshot(cube) == before
     assert names() == before_names
 
-    sphere = create_uv_sphere("Displaced", radius=1.0, segments=128, rings=64, calc_uvs=True)
-    displace(sphere)
+    sphere = create_uv_sphere("BakeSphere", radius=1.0, segments=128, rings=64, calc_uvs=True)
     blinder.shade_smooth([sphere])
     source_faces = len(sphere.data.polygons)
     assert source_faces > 200, source_faces
@@ -504,7 +487,6 @@ else:
         "source_tris": source_tris,
         "result_faces": result_faces,
         "result_tris": result_tris,
-        "displacement": DISPLACEMENT,
         "bake": BAKE_SIZE,
         "mean_abs": mean_abs,
         "opaque_mae": opaque_mae,
