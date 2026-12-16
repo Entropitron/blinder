@@ -19,6 +19,7 @@ from .meshtools import DESCRIPTION as _MESH_STATS_DESCRIPTION
 from .meshtools.compare import DESCRIPTION as _MESH_COMPARE_DESCRIPTION
 from .meshtools.repair import DESCRIPTION as _MESH_REPAIR_DESCRIPTION
 from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
+from .sculpt.fields import DESCRIPTION as _SCULPT_MASK_DESCRIPTION
 from .sculpt.layers import DESCRIPTION as _SCULPT_LAYERS_DESCRIPTION
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
@@ -1730,8 +1731,10 @@ TOOLS = {
                 "items": {"type": "object"},
                 "description": (
                     "One stats entry per region. Region keys: all, volume (sphere, ellipsoid, capsule, box, "
-                    "half_space), vertex_group, part, anchor plus radius, not, and, or, sub, grow, shrink, blur. "
-                    "Optional falloff curve smooth, linear, or constant, hardness 0..1, on volume, anchor, grow, shrink."
+                    "half_space), vertex_group, part, anchor plus radius, not, and, or, sub, grow, shrink, blur, "
+                    "field, geodesic, curvature, cavity, height, normal_dir. "
+                    "Optional falloff curve smooth, linear, or constant, hardness 0..1, "
+                    "on volume, anchor, grow, shrink, geodesic."
                 ),
             },
             "measure": {
@@ -1871,6 +1874,42 @@ TOOLS = {
                 "type": "array",
                 "items": _STRING,
                 "description": "Layer names for delete, merge, or bake. Bake defaults to every layer.",
+            },
+        },
+        ("object", "action"),
+    ),
+    "blinder_sculpt_mask": Operation(
+        "sculpt.mask",
+        _SCULPT_MASK_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object name."},
+            "action": {
+                "type": "string",
+                "description": "create, combine, edit, inspect, delete, face_sets, or export.",
+            },
+            "name": {
+                "type": "string",
+                "description": "Mask name. The stored attribute is .sculpt_mask_<name>. The opt-in export attribute is _sculpt_mask_<name>.",
+            },
+            "region": {
+                "type": "object",
+                "description": (
+                    "Region stored by create, or by edit when op is replace. "
+                    "Includes field, geodesic, curvature, cavity, height, and normal_dir."
+                ),
+            },
+            "op": {
+                "type": "string",
+                "description": "combine: min, max, sub, or add. edit: invert, clear, or replace.",
+            },
+            "masks": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Mask names for combine, or the masks to export. Export defaults to every mask.",
+            },
+            "filepath": {
+                "type": "string",
+                "description": "Export path. The mask attribute is written only for this action, as _sculpt_mask_<name>.",
             },
         },
         ("object", "action"),

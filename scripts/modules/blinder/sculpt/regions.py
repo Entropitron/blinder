@@ -32,7 +32,25 @@ Grow gives each vertex the maximum weight of vertices within ``by`` (inclusive).
 Shrink gives each vertex the minimum weight within ``by``. ``blur`` replaces
 each weight with the mean of the weights in that same ball of radius ``radius``.
 
-``falloff`` is allowed on ``volume``, ``anchor``, ``grow``, and ``shrink``.
+``field`` is the name of a stored mask. The weights are the float point
+attribute ``.sculpt_mask_<name>`` recorded on ``blinder_sculpt_masks``. A
+missing name is ``INVALID_PARAM`` and lists the mask names that do exist.
+
+``geodesic`` is ``{seeds, radius}``. A seed is ``{vertex: index}`` or
+``[x, y, z]`` (snapped to the nearest vertex). Distance is edge-graph
+Dijkstra, bounded by ``radius``. A missing edge is a wall, so the region
+does not cross a gap that a Euclidean ball of the same radius does.
+``metric``, when present, must be ``edge_graph``.
+
+``curvature`` is ``clip(|H| * scale, 0, 1)``. ``H`` is the Meyer mean
+curvature, about ``2/radius`` on a sphere with outward normals. ``scale``
+defaults to the mean edge length. ``cavity`` keeps only the negative part
+of ``H``, so a convex sphere is 0. ``height`` normalizes position along an
+axis (default +Z) from the mesh minimum to the maximum. ``normal_dir`` is
+``clip(dot(vertex normal, direction), 0, 1)``. ``cone_deg``, when set,
+falls from 1 along the direction to 0 at that angle.
+
+``falloff`` is allowed on ``volume``, ``anchor``, ``grow``, ``shrink``, and ``geodesic``.
 ``curve`` is ``smooth``, ``linear``, or ``constant``. ``hardness`` is in
 ``[0, 1]``. Lengths are metres, or ``{"rel": f}`` times the object bounding-box
 diagonal.
@@ -45,6 +63,7 @@ import heapq
 import numpy as np
 
 from .falloff import CURVES, weights_from_t
+from .geodesic import bounded_distances
 from .mesh import MeshArrays
 
 REGION_KEYS = (
@@ -60,11 +79,19 @@ REGION_KEYS = (
     "grow",
     "shrink",
     "blur",
+    "field",
+    "geodesic",
+    "curvature",
+    "cavity",
+    "height",
+    "normal_dir",
 )
 _MODIFIER_KEYS = frozenset({"falloff"})
 _KIND_KEYS = frozenset(REGION_KEYS)
 _KNOWN_KEYS = _KIND_KEYS | _MODIFIER_KEYS
-_FALLOFF_HOSTS = frozenset({"volume", "anchor", "grow", "shrink"})
+_FALLOFF_HOSTS = frozenset({"volume", "anchor", "grow", "shrink", "geodesic"})
+_ATTRIBUTE_KINDS = frozenset({"curvature", "cavity", "height", "normal_dir"})
+_GEODESIC_KEYS = ("seeds", "radius", "metric")
 _VOLUME_KEYS = ("sphere", "ellipsoid", "capsule", "box", "half_space")
 
 
@@ -450,6 +477,76 @@ def _apply_distance_falloff(base: np.ndarray, spread: np.ndarray, mesh: MeshArra
     return np.clip(spread * curve, 0.0, 1.0)
 
 
+def _distance_weights(distance: np.ndarray, radius: float, falloff: dict | None) -> np.ndarray:
+    """Closed ball on a graph-distance array. Unreached vertices stay 0."""
+    weights = np.zeros(distance.shape, dtype=np.float64)
+    finite = np.isfinite(distance)
+    if radius <= 0.0:
+        weights[finite & (distance <= 1e-12)] = 1.0
+        return weights
+    if falloff is None:
+        weights[finite & (distance <= radius + 1e-9)] = 1.0
+        return weights
+    t = np.full(distance.shape, 2.0, dtype=np.float64)
+    t[finite] = distance[finite] / radius
+    return weights_from_t(t, falloff["curve"], falloff["hardness"])
+
+
+def _seed_index(mesh: MeshArrays, seed, path: str) -> int:
+    if isinstance(seed, dict):
+        unknown = sorted(set(seed) - {"vertex"})
+        if unknown:
+            _valid(path, f"Unknown seed key {unknown[0]!r}. Valid keys: ['vertex'].", ["vertex"])
+        if "vertex" not in seed:
+            _fail("INVALID_PARAM", "A seed object requires vertex.", path, {"required": ["vertex"]})
+        index = seed["vertex"]
+        if not isinstance(index, int) or isinstance(index, bool):
+            _fail("INVALID_PARAM", "seed.vertex must be an integer index.", path + ".vertex", {})
+        if index < 0 or index >= mesh.vertex_count:
+            _fail("INVALID_PARAM", "seed.vertex is outside the mesh.", path + ".vertex", {})
+        return int(index)
+    if isinstance(seed, list):
+        point = _vec3(seed, path)
+        if mesh.vertex_count == 0:
+            _fail("INVALID_PARAM", "A coordinate seed needs a mesh vertex.", path, {})
+        distances = np.linalg.norm(mesh.positions - point, axis=1)
+        return int(np.argmin(distances))
+    _fail(
+        "INVALID_PARAM",
+        "A geodesic seed is {vertex: index} or [x, y, z].",
+        path,
+        {"valid": ["[x, y, z]", {"vertex": 0}]},
+    )
+
+
+def _geodesic_seeds(mesh: MeshArrays, seeds, path: str) -> list[int]:
+    if not isinstance(seeds, list) or not seeds:
+        _fail("INVALID_PARAM", "geodesic.seeds must be a non-empty list.", path, {})
+    found = [_seed_index(mesh, seed, f"{path}[{index}]") for index, seed in enumerate(seeds)]
+    return list(dict.fromkeys(found))
+
+
+def _geodesic(mesh: MeshArrays, spec, diagonal: float, falloff: dict | None, path: str) -> np.ndarray:
+    if not isinstance(spec, dict):
+        _valid(path, "geodesic needs seeds and radius.", _GEODESIC_KEYS)
+    unknown = sorted(set(spec) - set(_GEODESIC_KEYS))
+    if unknown:
+        _valid(path, f"Unknown key {unknown[0]!r}. Valid keys: {list(_GEODESIC_KEYS)}.", _GEODESIC_KEYS)
+    if "seeds" not in spec or "radius" not in spec:
+        _fail("INVALID_PARAM", "geodesic requires seeds and radius.", path, {"required": ["seeds", "radius"]})
+    if "metric" in spec and spec["metric"] != "edge_graph":
+        _fail(
+            "INVALID_PARAM",
+            "geodesic.metric must be edge_graph.",
+            path + ".metric",
+            {"valid_values": ["edge_graph"]},
+        )
+    seeds = _geodesic_seeds(mesh, spec["seeds"], path + ".seeds")
+    radius = length_m(spec["radius"], diagonal, path + ".radius")
+    distance = bounded_distances(mesh.adjacency(), seeds, radius)
+    return _distance_weights(distance, radius, falloff)
+
+
 def evaluate(region, mesh: MeshArrays, obj, diagonal: float, path: str) -> np.ndarray:
     """Return one weight per vertex. Raises ``InputError`` on a bad region."""
     if not isinstance(region, dict):
@@ -475,7 +572,7 @@ def evaluate(region, mesh: MeshArrays, obj, diagonal: float, path: str) -> np.nd
         if kind not in _FALLOFF_HOSTS:
             _fail(
                 "INVALID_PARAM",
-                "falloff is only allowed on volume, anchor, grow, and shrink.",
+                "falloff is only allowed on volume, anchor, grow, shrink, and geodesic.",
                 path + ".falloff",
                 {"valid_hosts": sorted(_FALLOFF_HOSTS)},
             )
@@ -532,17 +629,29 @@ def evaluate(region, mesh: MeshArrays, obj, diagonal: float, path: str) -> np.nd
         if falloff is None:
             return spread
         return _apply_distance_falloff(base, spread, mesh, distance, falloff)
-    body = region["blur"]
-    if not isinstance(body, dict):
-        _fail("INVALID_PARAM", "blur must be an object with region and radius.", path + ".blur", {})
-    unknown_body = sorted(set(body) - {"region", "radius"})
-    if unknown_body:
-        _valid(path + ".blur", f"Unknown key {unknown_body[0]!r}.", ["region", "radius"])
-    if "region" not in body or "radius" not in body:
-        _fail("INVALID_PARAM", "blur requires region and radius.", path + ".blur", {"required": ["region", "radius"]})
-    base = evaluate(body["region"], mesh, obj, diagonal, path + ".blur.region")
-    radius = length_m(body["radius"], diagonal, path + ".blur.radius")
-    return _blur(base, mesh, radius)
+    if kind == "blur":
+        body = region["blur"]
+        if not isinstance(body, dict):
+            _fail("INVALID_PARAM", "blur must be an object with region and radius.", path + ".blur", {})
+        unknown_body = sorted(set(body) - {"region", "radius"})
+        if unknown_body:
+            _valid(path + ".blur", f"Unknown key {unknown_body[0]!r}.", ["region", "radius"])
+        if "region" not in body or "radius" not in body:
+            _fail("INVALID_PARAM", "blur requires region and radius.", path + ".blur", {"required": ["region", "radius"]})
+        base = evaluate(body["region"], mesh, obj, diagonal, path + ".blur.region")
+        radius = length_m(body["radius"], diagonal, path + ".blur.radius")
+        return _blur(base, mesh, radius)
+    if kind == "field":
+        from .fields import read_field_weights
+
+        return read_field_weights(obj, region["field"], path + ".field")
+    if kind == "geodesic":
+        return _geodesic(mesh, region["geodesic"], diagonal, falloff, path + ".geodesic")
+    if kind in _ATTRIBUTE_KINDS:
+        from .fields import attribute_weights
+
+        return attribute_weights(kind, region[kind], mesh, diagonal, path + "." + kind)
+    _fail("INVALID_PARAM", f"Unknown region key {kind!r}.", path, {"valid_keys": list(REGION_KEYS)})
 
 
 def require_some(weights: np.ndarray, path: str) -> None:
