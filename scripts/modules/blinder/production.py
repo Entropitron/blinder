@@ -1805,7 +1805,8 @@ TOOLS = {
                 "description": (
                     "Ordered ops. Each object has op smooth, detail_smooth, inflate, symmetrize, "
                     "fit_silhouette, match_measurements, match_volume, fit_mesh, clay, crease, pinch, stroke, "
-                    "draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, or blob. "
+                    "draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, blob, "
+                    "noise_displace, scatter_stamp, wear, or pattern. "
                     "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and "
                     "direction (copy_left_to_right, copy_right_to_left, or both). "
                     "mirror_copy and break_symmetry are later. "

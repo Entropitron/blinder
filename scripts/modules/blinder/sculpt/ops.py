@@ -9,7 +9,9 @@ clay, crease, pinch, and stroke.
 ``match_measurements``, ``match_volume``, and ``fit_mesh`` are the goal
 solvers in ``fit.py``. A step is committed only when its loss improves.
 Draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape,
-relax, and blob are the shape ops in ``shape.py``.
+relax, and blob are the shape ops in ``shape.py``. ``noise_displace``,
+``scatter_stamp``, ``wear``, and ``pattern`` are the procedural detail ops in
+``detail.py``.
 
 Smooth ``laplacian`` is ``p + lambda * (umbrella(p) - p)``, repeated
 ``iterations`` times. ``taubin`` pairs a lambda step with a mu step (default
@@ -45,6 +47,12 @@ _SHAPE_OPS = (
     "relax",
     "blob",
 )
+_DETAIL_OPS = (
+    "noise_displace",
+    "scatter_stamp",
+    "wear",
+    "pattern",
+)
 OP_NAMES = (
     "smooth",
     "detail_smooth",
@@ -58,7 +66,7 @@ OP_NAMES = (
     "crease",
     "pinch",
     "stroke",
-) + _SHAPE_OPS
+) + _SHAPE_OPS + _DETAIL_OPS
 LATER_OPS = ("mirror_copy", "break_symmetry")
 SMOOTH_METHODS = ("laplacian", "taubin")
 DETAIL_METHODS = ("frequency_split",)
@@ -446,6 +454,11 @@ def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
         from .shape import apply_shape
 
         result = apply_shape(name, spec, positions, mesh, weights, path)
+        warning = None
+    elif name in _DETAIL_OPS:
+        from .detail import apply_detail
+
+        result = apply_detail(name, spec, positions, mesh, weights, path)
         warning = None
     elif name == "fit_silhouette":
         from .fit import apply_fit
