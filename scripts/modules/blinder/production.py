@@ -24,7 +24,7 @@ from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 _CONTACT_SHEET_DESCRIPTION = (
     "Render N objects under one camera lens, light rig, material mode, resolution, and sample count, "
     "and compose one labeled grid PNG. Labels are drawn with an in-repo numpy bitmap font under each cell. "
-    "annotate scale_bar draws a solid bar of a known world width (scale_bar_m) below the grid, outside the cells, "
+    "annotate scale_bar draws a solid scale bar of a known world width (scale_bar_m) below the grid, outside the cells, "
     "and returns scale_m_per_px; bar length in px is round(scale_bar_m / scale_m_per_px). "
     "framing.scale common (default) gives every cell the largest camera distance any item needs, so size differences show; "
     "fit_each frames each item alone. Cells are rendered through blinder_render_view. "
