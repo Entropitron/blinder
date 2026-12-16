@@ -235,6 +235,7 @@ DESCRIPTION = (
     "Otherwise it is the length of the enabled .sculpt_layer_* vectors times strength. If neither exists, the length is 0. "
     "The temporary attribute is removed before the call returns. The render does not move positions. "
     "mode mask:<name> renders the float mask .sculpt_mask_<name> with mode attribute and does not copy it. "
+    "Omitted attribute_range stretches that mask's own min and max across the palette. "
     "attribute_palette is gray (default), turbo, or diverging. "
     "attribute_range is [min, max]: metres for displacement, and [0, 1] for a mask when it is omitted. "
     "An unknown mode is INVALID_PARAM and lists heatmap_disp and mask:<name>. "

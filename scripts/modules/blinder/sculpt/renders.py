@@ -12,7 +12,10 @@ are accepted only inside this list. They are not ``RENDER_MODES``.
 length in metres, renders it with ``render_view(..., mode="attribute")``,
 and deletes that attribute before returning. ``mask:<name>`` renders the
 existing float mask ``.sculpt_mask_<name>`` the same way, without copying it
-into a colour attribute. Positions are unchanged.
+into a colour attribute. When ``attribute_range`` is omitted, the attribute
+render stretches that mask's own min and max across the palette, so a peak
+of 0.35 still reaches white. An explicit range keeps absolute weights.
+Positions are unchanged.
 """
 
 from __future__ import annotations
@@ -160,8 +163,6 @@ def parse_renders(value) -> list[RenderRequest] | None:
         value_range = None
         if "attribute_range" in item:
             value_range = _finite_pair(item["attribute_range"], f"{path}.attribute_range")
-        elif mask_name is not None:
-            value_range = (0.0, 1.0)
         requests.append(
             RenderRequest(
                 index=index,

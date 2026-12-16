@@ -17,7 +17,10 @@ Scale is uniform. Rotation is not part of the model. Two or more landmarks
 determine the scale and translation by least squares. Without landmarks the
 scale is the ratio of foreground RMS radii about the centroids, and the
 translation aligns those centroids. ``fit=False`` keeps scale 1 and a zero
-translation, and then both images must be the same size.
+translation. Images of the same size are compared on that grid. Images of
+different sizes are resampled onto the reference grid first; that path is
+reported as ``fit.source`` ``resample`` and does not change a same-size
+comparison.
 
 An explicit mask is a bool or float array, or an image path. A float mask is
 foreground at 0.5 only when some pixels are clearly foreground (at or above
@@ -92,6 +95,16 @@ def compare_images(
     """
     reference = _load_rgba(reference_path)
     candidate = _load_rgba(candidate_path)
+    resampled = False
+    if (
+        not fit
+        and mask is None
+        and reference_mask is None
+        and candidate_mask is None
+        and reference.shape[:2] != candidate.shape[:2]
+    ):
+        candidate = resample_rgba(candidate, int(reference.shape[0]), int(reference.shape[1]))
+        resampled = True
     ref_mask, ref_source = _resolve_mask(mask, reference_mask, reference, "reference")
     cand_mask, cand_source = _resolve_mask(mask, candidate_mask, candidate, "candidate")
     parsed = _parse_landmarks(landmarks) if landmarks is not None else None
@@ -144,7 +157,7 @@ def compare_images(
         "fit": {
             "model": "scale_translation",
             "enabled": bool(fit),
-            "source": fit_source,
+            "source": "resample" if resampled else fit_source,
             "scale": float(scale),
             "translation": [float(translation[0]), float(translation[1])],
         },
@@ -482,6 +495,20 @@ def _bilinear(image: np.ndarray, xs: np.ndarray, ys: np.ndarray) -> tuple[np.nda
         + image[y1, x1] * tx * ty
     )
     return np.where(valid[..., None], sample, 0.0), valid
+
+
+def resample_rgba(image: np.ndarray, height: int, width: int) -> np.ndarray:
+    """Bilinear resample onto ``height`` by ``width``. The same shape is returned unchanged."""
+    src_h, src_w = int(image.shape[0]), int(image.shape[1])
+    if src_h == height and src_w == width:
+        return image
+    rows, cols = np.mgrid[0:height, 0:width]
+    xs = (cols.astype(np.float64) + 0.5) * src_w / float(width) - 0.5
+    ys = (rows.astype(np.float64) + 0.5) * src_h / float(height) - 0.5
+    sampled, valid = _bilinear(image, xs, ys)
+    if image.ndim == 2:
+        return np.where(valid, sampled, 0.0)
+    return np.where(valid[..., None], sampled, 0.0)
 
 
 def _warp_candidate(

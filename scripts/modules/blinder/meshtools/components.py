@@ -10,12 +10,13 @@ jumping (path halving) and union by rank. Component volume is
 closed flag use the same fan. The largest shell (absolute volume, then face
 count, then the lowest id) is main and is never a floater.
 
-A shell is a floater when it is not main and it is small and separated.
-Small means its face count is at most ``max_faces_frac`` of the mesh face
-count (default 0.002), or its absolute volume is at most ``max_volume_frac``
-of the main volume (default 0.001). Separated means the axis-aligned gap to
-the main shell is greater than ``max_dist_rel`` times the mesh bounding-box
-diagonal (default 0.02).
+A shell is a floater when it is not main and it is small, and either its
+axis-aligned box touches or sits inside the main shell (gap 0) or the gap is
+greater than ``max_dist_rel`` times the mesh bounding-box diagonal (default
+0.02). Small means its face count is at most ``max_faces_frac`` of the mesh
+face count (default 0.002), or its absolute volume is at most
+``max_volume_frac`` of the main volume (default 0.001). A small shell in the
+open gap between those two stays. A large separate part stays.
 """
 
 from __future__ import annotations
@@ -176,7 +177,9 @@ def parts_report(
         gap = _gap(low, high, main_low, main_high)
         item["gap_to_main_m"] = gap
         small = item["faces"] <= face_limit or abs(item["volume_m3"]) <= volume_limit
-        item["is_floater"] = bool(small and gap > separation)
+        # gap 0 is touching or enclosed. Those tiny shells are floaters.
+        # A positive gap at or under the separation is a nearby small part.
+        item["is_floater"] = bool(small and (gap <= 0.0 or gap > separation))
         if item["is_floater"]:
             floater_faces += int(item["faces"])
     return {

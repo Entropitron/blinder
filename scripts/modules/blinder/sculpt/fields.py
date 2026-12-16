@@ -97,6 +97,7 @@ DESCRIPTION = (
     "Default export does not write .sculpt_mask_ attributes or _sculpt_mask_ attributes, and does not change .sculpt_* layer attributes. "
     "Unknown keys are rejected with the valid list and leave the mesh unchanged. "
     "Optional renders is a list of {mode, path, w, h}, the same heatmap_disp and mask:<name> renders as blinder_sculpt. "
+    "Omitted attribute_range stretches a mask's own min and max across the palette. "
     "They call the attribute render mode. inspect accepts renders beside name and does not otherwise change its result. "
     "A missing mask name in renders is INVALID_PARAM and lists the masks that exist. "
     "The mask attribute is not copied and is still on the mesh after the render. "

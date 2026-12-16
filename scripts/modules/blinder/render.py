@@ -1634,17 +1634,18 @@ def compare_to_reference(render_path: str, *, object_name: str, view: str) -> di
     reference = _REFERENCES[key]
     rendered = _load_rgba(render_path)
     target = _load_rgba(reference["filepath"])
-    if rendered.shape != target.shape:
-        raise ValueError(
-            f"Render is {rendered.shape[1]}x{rendered.shape[0]} and reference "
-            f"{reference['filepath']!r} is {target.shape[1]}x{target.shape[0]}"
-        )
+    resampled = False
+    if rendered.shape[:2] != target.shape[:2]:
+        from .reference_fit import resample_rgba
+
+        target = resample_rgba(target, int(rendered.shape[0]), int(rendered.shape[1]))
+        resampled = True
     render_mask = _silhouette(rendered)
     reference_mask = _silhouette(target)
     intersection = int(np.logical_and(render_mask, reference_mask).sum())
     union = int(np.logical_or(render_mask, reference_mask).sum())
     iou = 1.0 if union == 0 else intersection / union
-    return {
+    result = {
         "object": object_name,
         "view": view_name,
         "reference": reference["filepath"],
@@ -1654,6 +1655,9 @@ def compare_to_reference(render_path: str, *, object_name: str, view: str) -> di
         "render_pixels": int(render_mask.sum()),
         "reference_pixels": int(reference_mask.sum()),
     }
+    if resampled:
+        result["resampled"] = True
+    return result
 
 
 def render_view(

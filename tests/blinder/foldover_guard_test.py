@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Slivers do not veto a sculpt step, and a far displacement sample does not set scale_m.
+
+Runs inside Blinder so numpy is the build's numpy. System python is not required
+to have it.
+
+Usage:
+    python3 tests/blinder/foldover_guard_test.py /path/to/blinder
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import tempfile
+import textwrap
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("blinder_bin")
+    args = parser.parse_args()
+    script = textwrap.dedent(
+        """
+        import numpy as np
+
+        from blinder.sculpt.bake import _displacement_peak
+        from blinder.sculpt.guards import clamp_foldovers, new_foldovers
+
+        def triangle(origin, flip=False):
+            z = -1.0 if flip else 1.0
+            return np.array(
+                [origin, origin + np.array([1.0, 0.0, 0.0]), origin + np.array([0.0, z, 0.0])],
+                dtype=np.float64,
+            )
+
+        big_a = triangle(np.array([0.0, 0.0, 0.0]))
+        big_b = triangle(np.array([3.0, 0.0, 0.0]))
+        sliver = np.array([[6.0, 0.0, 0.0], [6.001, 0.0, 0.0], [6.0005, 1e-8, 0.0]], dtype=np.float64)
+        start = np.vstack([big_a, big_b, sliver])
+        flipped_sliver = sliver.copy()
+        flipped_sliver[2, 1] = -1e-8
+        proposed = np.vstack([big_a, big_b, flipped_sliver])
+        triangles = np.arange(9, dtype=np.int64).reshape(3, 3)
+        assert new_foldovers(start, proposed, triangles) == 0
+        clamped, scale = clamp_foldovers(start, start, proposed, triangles)
+        assert scale == 1.0, scale
+        assert np.allclose(clamped, proposed)
+
+        flipped_big = big_a.copy()
+        flipped_big[2, 1] = -1.0
+        proposed_big = np.vstack([flipped_big, big_b, sliver])
+        assert new_foldovers(start, proposed_big, triangles) == 1
+        _clamped_big, big_scale = clamp_foldovers(start, start, proposed_big, triangles)
+        assert big_scale < 1.0, big_scale
+
+        trusted = np.array([0.001, 0.0018, 0.002], dtype=np.float64)
+        peak, rejected = _displacement_peak(trusted, np.array([True, True, True]))
+        assert abs(peak - 0.002) < 1e-12, peak
+        assert rejected == 0
+        mixed = np.array([0.001, 0.002, 0.68], dtype=np.float64)
+        peak, rejected = _displacement_peak(mixed, np.array([True, True, False]))
+        assert abs(peak - 0.002) < 1e-12, peak
+        assert rejected == 1
+        bulk = np.concatenate([np.full(1000, 0.0018), [0.68]])
+        peak, rejected = _displacement_peak(bulk, np.ones(bulk.shape[0], dtype=bool))
+        assert peak < 0.01, peak
+        assert rejected == 0
+        print("foldover_guard_test: ok")
+        """
+    ).lstrip("\n")
+    with tempfile.TemporaryDirectory(prefix="foldover-guard-") as tmp:
+        path = os.path.join(tmp, "script.py")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(script)
+        proc = subprocess.run(
+            [args.blinder_bin, "--background", "--python-exit-code", "1", "--python", path],
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+    if proc.returncode != 0 or "foldover_guard_test: ok" not in proc.stdout:
+        raise SystemExit(
+            f"foldover_guard_test failed ({proc.returncode})\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        )
+    print("foldover_guard_test: ok")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

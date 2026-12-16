@@ -154,6 +154,28 @@ def test_reference_iou(blinder_bin: str) -> None:
         assert same["comparison"]["reference"] == os.path.abspath(reference_path), same["comparison"]
         assert same["comparison"]["reference_pixels"] > 100, same["comparison"]
         assert same_iou >= 0.98, same["comparison"]
+        assert "resampled" not in same["comparison"], same["comparison"]
+
+        mismatch_path = os.path.join(tmp, "cube_mismatch.png")
+        mismatch = client.tool(
+            "blinder_render_view",
+            {
+                "filepath": mismatch_path,
+                "targets": ["Cube"],
+                "view": "front",
+                "resolution": [48, 32],
+                "samples": 1,
+                "device": "CPU",
+                "mode": "object_id",
+                "transparent": True,
+                "inline_image": False,
+                "auto_light": False,
+                "compare_to": "Cube",
+            },
+        )
+        assert mismatch["comparison"]["resampled"] is True, mismatch["comparison"]
+        # 64x64 against 48x32 stretches the silhouette. The overlap stays real.
+        assert mismatch["comparison"]["silhouette_iou"] > 0.6, mismatch["comparison"]
 
         swapped = client.tool(
             "blinder_run_python",
