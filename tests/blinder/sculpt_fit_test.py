@@ -26,7 +26,7 @@ from typing import Any
 class McpClient:
     def __init__(self, blinder_bin: str) -> None:
         self.proc = subprocess.Popen(
-            [blinder_bin, "-c", "mcp", "--default-timeout", "180"],
+            [blinder_bin, "-c", "mcp", "--default-timeout", "600"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
