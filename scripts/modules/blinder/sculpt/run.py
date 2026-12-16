@@ -17,10 +17,12 @@ toward calibrated silhouette masks and refuses a step whose IoU got worse.
 this process. cuda and mps run smooth, detail_smooth, inflate,
 fit_silhouette, clay, crease, pinch, offset, grab, scale_region, rotate,
 twist, bend, flatten, draw, fill, scrape, relax, blob, noise_displace,
-scatter_stamp, wear, and pattern in the external helper.
+scatter_stamp, wear, pattern, and fit_mesh in the external helper.
 fit_silhouette there is the differentiable soft-silhouette step, re-scored
 on cpu before commit.
-symmetrize, match_measurements, match_volume, and fit_mesh stay on cpu.
+symmetrize, match_measurements, and match_volume stay on cpu.
+fit_mesh on cuda or mps runs the closest-point search and the chamfer goal
+loop in the helper. cpu, and auto with no helper, keep the numpy fit_mesh.
 auto uses the helper when sculpt_accel is configured and otherwise stays on
 cpu with a warning. cpu, and auto with no helper, keep the distance-field
 fit_silhouette. ``async`` true on a helper run returns ``job_id`` and does not write
@@ -71,13 +73,15 @@ DESCRIPTION = (
     "cpu is numpy in this process and does not start a provider. "
     "cuda and mps run smooth, detail_smooth, inflate, fit_silhouette, clay, crease, pinch, "
     "offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill, scrape, relax, blob, "
-    "noise_displace, scatter_stamp, wear, and pattern "
+    "noise_displace, scatter_stamp, wear, pattern, and fit_mesh "
     "in the sculpt_accel helper "
     "from /etc/blinder/sculpt_accel.json. "
     "fit_silhouette on cuda or mps is a differentiable soft-silhouette step and is re-scored with project_silhouette before it is committed. "
     "A worse step is still GOAL_WORSE. Iterations stay capped at 30. "
     "cpu, and auto with no helper, keep the distance-field fit_silhouette. "
-    "symmetrize, match_measurements, match_volume, and fit_mesh stay on cpu. "
+    "symmetrize, match_measurements, and match_volume stay on cpu. "
+    "fit_mesh on cuda or mps runs the closest-point search and the chamfer goal loop in the helper. "
+    "cpu, and auto with no helper, keep the numpy fit_mesh. "
     "auto uses that helper when it is configured, otherwise cpu, and warns DEVICE_FALLBACK. "
     "An unconfigured cuda or mps returns DEPENDENCY_MISSING and does not move the mesh. "
     "async true on a helper run returns job_id and does not write the mesh until blinder_sculpt_job result. "

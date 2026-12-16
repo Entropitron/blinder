@@ -9,7 +9,7 @@ CI runs this file with no flag. That path does not import torch, does not
 read the helper config, and does not download anything. It runs every op
 branch — smooth, detail_smooth, inflate, clay, crease, pinch,
 offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill,
-scrape, relax, blob, noise_displace, scatter_stamp, wear, pattern, and
+scrape, relax, blob, noise_displace, scatter_stamp, wear, pattern, fit_mesh, and
 fit_silhouette — against a stub helper that writes the CPU positions back,
 then prints the same comparison lines. A NameError in any branch fails CI.
 The Linux runner's Python has no numpy, so that path re-execs with the
@@ -755,6 +755,51 @@ def _detail(command, device: str, ops, arrays, weights, runtime: str = "torch") 
             _fail(f"{label} moved the weight-0 vertex")
 
 
+def _fit_mesh(command, device: str, ops, mesh_mod, positions, triangles, runtime: str = "torch") -> None:
+    """fit_mesh closest-point. Same vertex count copies the target; a different count searches."""
+    import numpy as np
+    import blinder.sculpt.fit as fit
+
+    extra = np.array([[0.8, 0.1, -0.2], [-0.4, 0.7, 0.2], [0.0, -0.9, 0.3], [0.2, 0.2, 0.9]], dtype=np.float64)
+    cases = (
+        ("fit_mesh same", positions * 1.08, triangles, 0, positions, triangles, 4, 1.0),
+        ("fit_mesh closest", extra, np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32), 1, positions, triangles, 3, 0.6),
+    )
+    for label, source, source_tri, held, target, target_tri, iterations, strength in cases:
+        arrays = _mesh(mesh_mod, source, source_tri)
+        weights = np.ones(len(source), dtype=np.float64)
+        weights[held] = 0.0
+        cpu, _warning, _info = fit._solve_fit_mesh(
+            source, source_tri, target, target_tri, weights, iterations, False, strength, "fit"
+        )
+        params = {
+            "op": "fit_mesh",
+            "device": device,
+            "iterations": iterations,
+            "allow_worse": False,
+            "strength": strength,
+            "target_positions": "target_positions.npy",
+            "target_triangles": "target_triangles.npy",
+        }
+        with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-fit-mesh-") as name:
+            directory = Path(name)
+            inputs = _save_arrays(directory, arrays, weights)
+            target_positions = directory / "target_positions.npy"
+            target_triangles = directory / "target_triangles.npy"
+            np.save(target_positions, np.ascontiguousarray(target, dtype=np.float64))
+            np.save(target_triangles, np.ascontiguousarray(target_tri, dtype=np.int32))
+            inputs.append({"path": str(target_positions)})
+            inputs.append({"path": str(target_triangles)})
+            _plant_reference(directory, cpu)
+            gpu, wall = _run(command, directory, params, inputs, runtime)
+        limit = _limit(ops_accel(ops), "fit_mesh", arrays.diagonal_m)
+        _compare_positions(label, gpu, cpu, arrays.diagonal_m, limit, wall)
+        if float(np.max(np.abs(cpu - arrays.positions))) < 1e-8:
+            _fail(f"{label} CPU reference did not move the mesh")
+        if not np.allclose(gpu["positions"][held], arrays.positions[held]):
+            _fail(f"{label} moved the weight-0 vertex")
+
+
 def run() -> None:
     try:
         importlib.import_module("numpy")
@@ -789,6 +834,7 @@ def run() -> None:
         "torch",
     )
     _detail(command, device, ops, built["arrays"], built["weights"], "torch")
+    _fit_mesh(command, device, ops, mesh_mod, built["arrays"].positions, built["arrays"].triangles, "torch")
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_gpu")
     _fit(
         command,
@@ -933,6 +979,7 @@ def _stub() -> None:
         runtime,
     )
     _detail(command, "cpu", ops, built["arrays"], built["weights"], runtime)
+    _fit_mesh(command, "cpu", ops, mesh_mod, built["arrays"].positions, built["arrays"].triangles, runtime)
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_stub")
     _fit(
         command,

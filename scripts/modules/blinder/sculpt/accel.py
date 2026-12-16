@@ -13,6 +13,9 @@ happens when the base positions still match.
 ``fit_silhouette`` on that path is the differentiable step in the helper.
 The host re-scores it with ``project_silhouette`` before commit. ``cpu``,
 and ``auto`` with no helper, keep the distance-field fit in ``fit.py``.
+``fit_mesh`` on that path runs the closest-point search and the chamfer
+goal loop in the helper. ``match_measurements`` and ``match_volume`` stay
+on cpu.
 
 The helper config file is ``/etc/blinder/sculpt_accel.json``. It names the
 helper venv (for example ``/opt/blinder-sculpt-accel``), not the Direct3D
@@ -64,6 +67,7 @@ ACCEL_OPS = (
     "scatter_stamp",
     "wear",
     "pattern",
+    "fit_mesh",
 )
 ARRAYS = ("positions.npy", "offsets.npy", "neighbors.npy", "triangles.npy", "weights.npy")
 # Spec §24. SteamBox only.
@@ -104,7 +108,7 @@ def parity_limit(op: str, diagonal_m: float) -> float:
         "pattern",
     ):
         return PARITY_SINGLE_PASS * float(diagonal_m)
-    if op in ("smooth", "detail_smooth", "relax"):
+    if op in ("smooth", "detail_smooth", "relax", "fit_mesh"):
         return PARITY_ITERATIVE * float(diagonal_m)
     raise ValueError(f"No parity limit for {op!r}")
 
@@ -375,17 +379,52 @@ def _fit_params(spec: dict, obj, directory: Path, path: str):
     }, None
 
 
+def _fit_mesh_params(spec: dict, obj, mesh, directory: Path, path: str):
+    """Validate fit_mesh and write the target positions and triangles."""
+    from . import fit
+
+    if obj is None or mesh is None:
+        _fail("fit_mesh on the accelerator needs the mesh object.", path, {})
+    fit._unknown(spec, fit._MESH_KEYS, path)
+    if "target" not in spec:
+        fit._fail("fit_mesh requires target.", f"{path}.target", {"required": ["target"]})
+    if len(mesh.triangles) == 0 or mesh.vertex_count == 0:
+        fit._fail(
+            "fit_mesh needs a mesh with vertices and faces.",
+            path,
+            {"vertices": int(mesh.vertex_count), "triangles": int(len(mesh.triangles))},
+        )
+    target = fit._read_target(spec["target"], f"{path}.target")
+    pos_name = "target_positions.npy"
+    tri_name = "target_triangles.npy"
+    np.save(directory / pos_name, np.ascontiguousarray(target.positions, dtype=np.float64))
+    np.save(directory / tri_name, np.ascontiguousarray(target.triangles, dtype=np.int32))
+    return {
+        "op": "fit_mesh",
+        "iterations": int(fit._iterations(spec, path)),
+        "allow_worse": bool(fit._allow_worse_loss(spec, path, "chamfer loss")),
+        "strength": float(fit._strength(spec, path)),
+        "target_positions": pos_name,
+        "target_triangles": tri_name,
+    }, None
+
+
 def _parameters(spec: dict, mesh, path: str, obj, directory: Path):
     if isinstance(spec, dict) and spec.get("op") == "fit_silhouette":
         return _fit_params(spec, obj, directory, path)
+    if isinstance(spec, dict) and spec.get("op") == "fit_mesh":
+        return _fit_mesh_params(spec, obj, mesh, directory, path)
     return accel_parameters(spec, mesh, path)
 
 
 def _with_masks(inputs: list[str], params: dict, directory: Path) -> list[str]:
-    if params.get("op") != "fit_silhouette":
+    if params.get("op") == "fit_silhouette":
+        for view in params["views"]:
+            inputs.append(str(directory / view["mask"]))
         return inputs
-    for view in params["views"]:
-        inputs.append(str(directory / view["mask"]))
+    if params.get("op") == "fit_mesh":
+        inputs.append(str(directory / params["target_positions"]))
+        inputs.append(str(directory / params["target_triangles"]))
     return inputs
 
 
@@ -393,8 +432,25 @@ def helper_goal(report: dict):
     """``(warning, info)`` from a fit_silhouette helper result, else ``(None, None)``."""
     result = report.get("result") if isinstance(report, dict) else None
     metadata = result.get("metadata") if isinstance(result, dict) else None
-    if not isinstance(metadata, dict) or metadata.get("op") != "fit_silhouette":
+    if not isinstance(metadata, dict) or metadata.get("op") not in ("fit_silhouette", "fit_mesh"):
         return None, None
+    if metadata.get("op") == "fit_mesh":
+        goal = metadata.get("goal") if isinstance(metadata.get("goal"), dict) else {}
+        loss = metadata.get("loss") if isinstance(metadata.get("loss"), list) else []
+        info = {"loss": [float(item) for item in loss], "goal": dict(goal)}
+        if isinstance(metadata.get("chamfer_m"), (int, float)) and not isinstance(metadata.get("chamfer_m"), bool):
+            info["chamfer_m"] = float(metadata["chamfer_m"])
+        warning = metadata.get("warning")
+        if not isinstance(warning, dict) and goal.get("code") == "GOAL_WORSE":
+            warning = {
+                "code": "GOAL_WORSE",
+                "message": "Refused a fit_mesh step because the chamfer loss got worse.",
+            }
+        if isinstance(warning, dict):
+            info["warning"] = warning
+        else:
+            warning = None
+        return warning, info
     goal = metadata.get("goal") if isinstance(metadata.get("goal"), dict) else {}
     loss = metadata.get("loss") if isinstance(metadata.get("loss"), list) else []
     ious = metadata.get("silhouette_iou") if isinstance(metadata.get("silhouette_iou"), list) else []
