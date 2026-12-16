@@ -419,10 +419,11 @@ def _remove(body: dict[str, Any], *, dry_run: bool, warnings: list[dict[str, str
     keep = body.get("keep_weights", False)
     if not isinstance(keep, bool):
         _fail("INVALID_PARAM", "keep_weights must be a boolean.", "action.remove.keep_weights", {})
+    rig_name = arm.name
     if dry_run:
-        return {"committed": False, "rig": arm.name, "keep_weights": keep, "warnings": warnings}
+        return {"committed": False, "rig": rig_name, "keep_weights": keep, "warnings": warnings}
     _remove_object(arm, keep_weights=keep)
-    return {"committed": True, "rig": arm.name, "keep_weights": keep, "warnings": warnings}
+    return {"committed": True, "rig": rig_name, "keep_weights": keep, "warnings": warnings}
 
 
 def _bind_meshes(meshes: list[Any], arm: Any, params: dict[str, Any], template: dict[str, Any], warnings: list[dict[str, str]]) -> dict[str, Any]:
