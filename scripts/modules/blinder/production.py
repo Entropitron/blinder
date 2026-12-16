@@ -1561,6 +1561,8 @@ TOOLS = {
     "blinder_job_status": Operation(
         "providers.status",
         "Read a provider job's state and completed artifact paths relative to directory. "
+        "Every status includes queued_ms, the milliseconds spent waiting before the provider started, "
+        "and lease, which is \"gpu\" while that job holds the single GPU lease and null otherwise. "
         "Each completed artifact also includes absolute_path. "
         "A running job includes fraction from 0 to 1 when the provider writes progress. "
         "Direct3D-V3 also reports stage (starting, vecshape, enhance, sampling-512, "
