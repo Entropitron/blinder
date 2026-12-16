@@ -375,6 +375,91 @@ def _fit(command, device: str, diff_test, fit, diff, mesh_mod, positions, triang
         )
 
 
+def _grid(mesh_mod, numpy):
+    side = 6
+    coords = numpy.linspace(-0.5, 0.5, side)
+    positions = numpy.array([(x, y, 0.02 * numpy.sin(x * 3.0) * numpy.cos(y * 3.0)) for y in coords for x in coords], dtype=numpy.float64)
+    faces = []
+    for row in range(side - 1):
+        for col in range(side - 1):
+            index = row * side + col
+            faces.append((index, index + 1, index + side))
+            faces.append((index + 1, index + side + 1, index + side))
+    triangles = numpy.array(faces, dtype=numpy.int32)
+    return _mesh(mesh_mod, positions, triangles), triangles
+
+
+def _brushes(command, device: str, mesh_mod, ops, strokes) -> None:
+    import numpy as np
+
+    arrays, triangles = _grid(mesh_mod, np)
+    weights = np.ones(len(arrays.positions), dtype=np.float64)
+    weights[0] = 0.0
+    path = [[-0.4, 0.0, 0.1], [0.0, 0.0, 0.1], [0.4, 0.15, 0.1]]
+    cases = [
+        (
+            "clay",
+            {"op": "clay", "amount_m": 0.02, "plane": "local_avg", "accumulate": False, "strength": 1.0},
+        ),
+        (
+            "clay path",
+            {
+                "op": "clay",
+                "amount_m": 0.015,
+                "path": path,
+                "radius_m": 0.25,
+                "plane": "local_avg",
+                "accumulate": True,
+                "falloff": {"curve": "smooth", "hardness": 0.2},
+                "strength": 0.8,
+            },
+        ),
+        (
+            "crease",
+            {
+                "op": "crease",
+                "path": path,
+                "radius_m": 0.3,
+                "depth_m": 0.02,
+                "profile": "round",
+                "sharp_edge": False,
+                "strength": 1.0,
+            },
+        ),
+        (
+            "pinch",
+            {
+                "op": "pinch",
+                "path": path,
+                "radius_m": 0.45,
+                "pinch": 0.4,
+                "depth_m": 0.005,
+                "profile": "v",
+                "sharp_edge": False,
+                "strength": 1.0,
+            },
+        ),
+    ]
+    for label, spec in cases:
+        packed = strokes.helper_parameters(spec, label)
+        params = dict(packed)
+        params["device"] = device
+        with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-brush-") as name:
+            directory = Path(name)
+            inputs = _save_arrays(directory, arrays, weights)
+            gpu, wall = _run(command, directory, params, inputs)
+        if spec["op"] == "clay":
+            cpu = strokes.apply_clay(spec, arrays.positions, arrays, weights, label)
+        else:
+            cpu = strokes.apply_crease(spec, arrays.positions, arrays, weights, label, kind=spec["op"])
+        limit = _limit(ops_accel(ops), spec["op"], arrays.diagonal_m)
+        _compare_positions(label, gpu, cpu, arrays.diagonal_m, limit, wall)
+        if float(np.max(np.abs(cpu - arrays.positions))) < 1e-8:
+            _fail(f"{label} CPU reference did not move the mesh")
+        if not np.allclose(gpu["positions"][0], arrays.positions[0]):
+            _fail(f"{label} moved the weight-0 vertex")
+
+
 def run() -> None:
     try:
         import numpy  # noqa: F401
@@ -393,6 +478,7 @@ def run() -> None:
     fit, accel, _run_mod = diff_test._install_blinder()
     import blinder.sculpt.mesh as mesh_mod
     import blinder.sculpt.ops as ops
+    import blinder.sculpt.strokes as strokes
 
     if "torch" in sys.modules:
         _fail("the comparison driver imported torch; only the helper process may import it")
@@ -402,6 +488,7 @@ def run() -> None:
     weights = numpy_module().ones(len(noisy), dtype=numpy_module().float64)
     arrays = _mesh(mesh_mod, noisy, triangles)
     _deterministic(command, device, ops, mesh_mod, arrays, weights)
+    _brushes(command, device, mesh_mod, ops, strokes)
     fit_weights = numpy_module().ones(len(positions), dtype=numpy_module().float64)
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_gpu")
     _fit(command, device, diff_test, fit, diff, mesh_mod, positions, triangles, fit_weights)
