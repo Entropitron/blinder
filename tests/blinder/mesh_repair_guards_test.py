@@ -193,7 +193,7 @@ import blinder
 
 obj = blinder.data.objects[NAME]
 result = {
-    "modifiers": [(mod.name, mod.type) for mod in obj.modifiers],
+    "modifiers": [[mod.name, str(mod.type)] for mod in obj.modifiers],
     "groups": [group.name for group in obj.vertex_groups],
     "temps": [item.name for item in blinder.data.objects if item.name.startswith("_blinder")],
 }
@@ -323,7 +323,7 @@ def test_mesh_repair_guards(blinder_bin: str) -> None:
         target = max(8, int(fixture["guard_tris"] * 0.8))
         sphere_before = _stack(client, "GuardSphere")
         spike_before = _stack(client, "Spike")
-        assert sphere_before["modifiers"] == [("KeepMod", "SUBSURF")]
+        assert sphere_before["modifiers"] == [["KeepMod", "SUBSURF"]], sphere_before
         assert sphere_before["groups"] == ["keep_me"]
         assert sphere_before["temps"] == []
 
