@@ -4,7 +4,9 @@
 
 """Mirror symmetry for ``blinder_sculpt``.
 
-Symmetry applies to the region field, then the op runs. A vertex's partner is
+Symmetry applies to the region field, then the op runs, then the same directions
+are applied to the displacement so a mirrored mask does not leave a one-sided
+move. Weight 0 vertices are left untouched. A vertex's partner is
 the nearest vertex to its reflection across the plane (``measure.mirror_nearest``).
 The partner is unmatched when that distance is greater than the tolerance
 (default 0.001 m). Unmatched vertices keep their own weight and are not moved
@@ -306,6 +308,35 @@ class ResolvedSymmetry:
             side = matched & (signed < 0.0)
         out[side] = weights[self.indices[side]]
         return out
+
+
+def mirror_motion(current: np.ndarray, proposed: np.ndarray, weights: np.ndarray, resolved: ResolvedSymmetry) -> np.ndarray:
+    """Mirror an op's displacement with the same directions as the region field.
+
+    ``both`` replaces the move on matched, weighted vertices with the average of
+    their move and the reflection of the partner's move. ``copy_left_to_right``
+    and ``copy_right_to_left`` replace only the destination side. Weight 0
+    vertices stay at ``proposed``, which is the op result.
+    """
+    if len(current) == 0:
+        return proposed
+    delta = proposed - current
+    partner = delta[resolved.indices]
+    normal = resolved.normal
+    reflected = partner - (2.0 * (partner @ normal))[:, None] * normal
+    matched = resolved.distances <= resolved.tolerance
+    active = matched & (np.asarray(weights, dtype=np.float64) > 0.0)
+    out = np.array(proposed, dtype=np.float64, copy=True)
+    if resolved.mode == "both":
+        averaged = 0.5 * (delta + reflected)
+        out[active] = current[active] + averaged[active]
+        return out
+    if resolved.mode == "copy_left_to_right":
+        side = active & (resolved.signed > 0.0)
+    else:
+        side = active & (resolved.signed < 0.0)
+    out[side] = current[side] + reflected[side]
+    return out
 
 
 def _later(spec: dict, path: str) -> None:

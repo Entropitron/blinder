@@ -6,7 +6,8 @@
 
 This unit has smooth (laplacian, taubin), detail_smooth (frequency_split),
 inflate (amount_m or volume_pct), and symmetrize. A call-level symmetry
-mirrors each op's region field before the op runs. There are no layers and
+mirrors each op's region field before the op runs, then mirrors that op's
+displacement the same way. There are no layers and
 no remove_floaters. The device is always cpu. A checkpoint is pushed through
 the worker before positions are written, unless the call is a dry_run or
 checkpoint is false. Names stay within 63 UTF-8 bytes.
@@ -28,7 +29,7 @@ from .mesh import from_object
 from .ops import OP_NAMES, apply_op
 from .regions import InputError, evaluate, require_some
 from .measure import _lookup
-from .symmetry import refresh_after, resolve_symmetry
+from .symmetry import mirror_motion, refresh_after, resolve_symmetry
 
 DESCRIPTION = (
     "Apply an ordered list of sculpt ops to one mesh's vertex positions. "
@@ -69,6 +70,9 @@ DESCRIPTION = (
     "tolerance_m defaults to 0.001. "
     "A partner is the nearest vertex to the mirrored position (the same search as blinder_sculpt_measure). "
     "Unmatched means that distance is greater than the tolerance. The count is stats.symmetry.unmatched. "
+    "After the op, both averages each matched weighted vertex's move with the reflection of its partner's move. "
+    "copy_left_to_right and copy_right_to_left replace the destination side's move with that reflection. "
+    "Weight 0 vertices are not moved by this. "
     "stats.symmetry describes the positions at the start of the call, before any op moves them. "
     "radial, tiled, and combo are later. "
     "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and direction. "
@@ -258,6 +262,8 @@ def run(
             limited_total += limited
             proposed, scale = clamp_foldovers(original, current, proposed, mesh.triangles)
             proposed = hold_vertices(original, proposed, held)
+            if mirrored is not None:
+                proposed = mirror_motion(current, proposed, weights, mirrored)
             if scale < 1.0 - 1e-6:
                 tripped.append({
                     "guard": "foldover",
