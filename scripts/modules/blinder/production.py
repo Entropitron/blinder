@@ -26,6 +26,7 @@ from .sculpt.brushes import DESCRIPTION as _SCULPT_BRUSH_DESCRIPTION
 from .sculpt.jobs import DESCRIPTION as _SCULPT_JOB_DESCRIPTION
 from .sculpt.recipes import DESCRIPTION as _SCULPT_RECIPE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
+from .sculpt.topology import DESCRIPTION as _SCULPT_TOPOLOGY_DESCRIPTION
 
 
 _CONTACT_SHEET_DESCRIPTION = (
@@ -2116,6 +2117,49 @@ TOOLS = {
                 "type": "string",
                 "description": "Export path. The mask attribute is written only for this action, as _sculpt_mask_<name>.",
             },
+        },
+        ("object", "action"),
+    ),
+    "blinder_sculpt_topology": Operation(
+        "sculpt.topology",
+        _SCULPT_TOPOLOGY_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object name. Lengths are metres in object space."},
+            "action": {
+                "type": "string",
+                "description": "voxel, quad, decimate, or fix. voxel wraps optimize.remesh_voxel. quad wraps QuadriFlow. decimate wraps optimize.decimate_mesh. fix runs blinder_mesh_repair.",
+            },
+            "feature_m": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Requested feature size in metres. Below min_feature (2.5 * local mean edge length) returns RESOLUTION_INSUFFICIENT and does not remesh.",
+            },
+            "voxel_size": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Voxel size in metres for action voxel. Default 0.05.",
+            },
+            "adaptivity": {"type": "number", "minimum": 0, "maximum": 1, "description": "Voxel adaptivity from 0 to 1. Default 0."},
+            "smooth_normals": {**_BOOL, "description": "Shade smooth after a voxel remesh. Default true."},
+            "target_faces": {"type": "integer", "minimum": 1, "description": "QuadriFlow target face count. Default 400."},
+            "preserve_sharp": {**_BOOL, "description": "Keep sharp edges in QuadriFlow. Default false."},
+            "seed": {"type": "integer", "minimum": 0, "description": "QuadriFlow seed. Default 0."},
+            "target_triangles": {"type": "integer", "minimum": 1, "description": "Decimate triangle budget. Pass this or ratio, not both."},
+            "ratio": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "description": "Decimate ratio in (0, 1]. Pass this or target_triangles, not both.",
+            },
+            "mode": {"type": "string", "description": "Decimate mode COLLAPSE, UNSUBDIVIDE, or DISSOLVE. Default COLLAPSE."},
+            "triangulate": {**_BOOL, "description": "Triangulate during a collapse decimate. Default false."},
+            "preset": {"type": "string", "description": "Repair preset for action fix: ai_generated, scan, or minimal. Default minimal when pipeline is omitted."},
+            "pipeline": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": "Repair steps for action fix. Same ops as blinder_mesh_repair. Overrides preset.",
+            },
+            "request_id": {**_STRING, "description": "Echoed on the result."},
         },
         ("object", "action"),
     ),
