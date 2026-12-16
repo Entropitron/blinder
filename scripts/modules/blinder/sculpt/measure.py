@@ -39,7 +39,7 @@ from .regions import REGION_KEYS, InputError, evaluate, require_some
 
 MOVE_EPSILON_M = 1e-9
 _AXES = {"x": np.array([1.0, 0.0, 0.0]), "y": np.array([0.0, 1.0, 0.0]), "z": np.array([0.0, 0.0, 1.0])}
-_MEASURE_KEYS = ("distance", "volume", "area", "width", "height", "depth")
+_MEASURE_KEYS = ("distance", "volume", "area", "width", "height", "depth", "silhouette_iou")
 _EXTENT = {"width": 0, "height": 1, "depth": 2}
 
 DESCRIPTION = (
@@ -82,6 +82,10 @@ DESCRIPTION = (
     "verts_moved counts vertices farther than 1e-9 m. "
     "list_fields lists vertex group names and mesh attributes whose names start with .sculpt_ or sculpt. "
     "Unknown keys are rejected with the valid list. "
+    "silhouette_iou takes {views: [{mask, projection}]} and is the mean intersection-over-union of this mesh, "
+    "projected by project_silhouette, against each view mask. "
+    "A view projection is a full-rank 3x4 world-to-pixel matrix. Loss is 1 minus that mean. "
+    "The valid measure list includes silhouette_iou. "
     "Error codes: INVALID_PARAM, OBJECT_NOT_FOUND, NOT_A_MESH, REGION_EMPTY, PART_NOT_FOUND, "
     "VERTEX_GROUP_NOT_FOUND, ANCHOR_INVALID, COMPARE_TOPOLOGY_MISMATCH."
 )
@@ -226,6 +230,10 @@ def _measure_one(spec, mesh, obj, path: str, warnings: list) -> dict:
             {"valid_keys": list(_MEASURE_KEYS)},
         )
     kind = next(iter(spec))
+    if kind == "silhouette_iou":
+        from .fit import measure_silhouette
+
+        return measure_silhouette(spec["silhouette_iou"], obj, path + ".silhouette_iou")
     if kind == "distance":
         pair = spec["distance"]
         if not isinstance(pair, list) or len(pair) != 2:

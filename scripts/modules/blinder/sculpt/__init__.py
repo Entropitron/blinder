@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Sculpt core. ``measure`` is read-only. ``run`` applies smooth, detail_smooth, inflate, and symmetrize."""
+"""Sculpt core. ``measure`` is read-only. ``run`` applies smooth, detail_smooth, inflate, symmetrize, and fit_silhouette."""
 
 from .measure import measure
 from .run import run
