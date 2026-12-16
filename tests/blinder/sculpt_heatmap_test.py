@@ -350,6 +350,48 @@ def _prove(client: McpClient, tmp: str) -> None:
     _same(before, _state(client))
     print("[PASS] sculpt mask render gray ends within 2")
 
+    scaled_path = os.path.join(tmp, "mask_scaled.png")
+    client.python(
+        "import numpy as np\n"
+        "import blinder\n"
+        "mesh = blinder.data.objects['Heat'].data\n"
+        "attr = mesh.attributes['.sculpt_mask_band']\n"
+        "count = len(attr.data)\n"
+        "values = np.empty(count, dtype=np.float32)\n"
+        "attr.data.foreach_get('value', values)\n"
+        "kept = mesh.attributes.new('.sculpt_mask_band_saved', 'FLOAT', 'POINT')\n"
+        "kept.data.foreach_set('value', np.ascontiguousarray(values))\n"
+        "attr.data.foreach_set('value', np.ascontiguousarray(values * np.float32(0.35)))\n"
+        "mesh.update()\n"
+        "result = {'max': float((values * np.float32(0.35)).max())}\n"
+    )
+    scaled = client.tool(
+        "blinder_sculpt_mask",
+        {
+            "object": "Heat",
+            "action": "inspect",
+            "name": "band",
+            "renders": [_render_item(scaled_path, "mask:band")],
+        },
+    )
+    assert scaled["ok"] is True, scaled
+    _palette_ends(_ends(client, scaled["renders"][0]["path"]))
+    client.python(
+        "import numpy as np\n"
+        "import blinder\n"
+        "mesh = blinder.data.objects['Heat'].data\n"
+        "saved = mesh.attributes['.sculpt_mask_band_saved']\n"
+        "count = len(saved.data)\n"
+        "values = np.empty(count, dtype=np.float32)\n"
+        "saved.data.foreach_get('value', values)\n"
+        "mesh.attributes['.sculpt_mask_band'].data.foreach_set('value', np.ascontiguousarray(values))\n"
+        "mesh.attributes.remove(saved)\n"
+        "mesh.update()\n"
+        "result = {'max': float(values.max())}\n"
+    )
+    _same(before, _state(client))
+    print("[PASS] sculpt mask render normalizes a 0.35 peak")
+
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:

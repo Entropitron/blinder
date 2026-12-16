@@ -169,6 +169,10 @@ offset = len(main_v)
 blinder.create_mesh("Floater", main_v + tiny_v, main_f + [tuple(i + offset for i in f) for f in tiny_f])
 for name in ("FloaterDry", "FloaterPreset"):
     blinder.create_mesh(name, main_v + tiny_v, main_f + [tuple(i + offset for i in f) for f in tiny_f])
+inner_v, inner_f = uv_sphere(tiny_r, 16, 8, center=(0.0, 0.0, 0.0))
+blinder.create_mesh("Enclosed", main_v + inner_v, main_f + [tuple(i + offset for i in f) for f in inner_f])
+near_v, near_f = uv_sphere(tiny_r, 16, 8, center=(0.5 + tiny_r + 0.005, 0.0, 0.0))
+blinder.create_mesh("Near", main_v + near_v, main_f + [tuple(i + offset for i in f) for f in near_f])
 
 # One duplicated vertex: the faces of one quad are rewired to a copy of its first vertex.
 verts, faces = uv_sphere(0.5, 16, 8)
@@ -344,6 +348,17 @@ def test_mesh_repair(blinder_bin: str) -> None:
         assert post["stats"][0]["parts"]["count"] == 1
         assert post["stats"][0]["parts"]["items"][0]["is_floater"] is False
         assert abs(post["stats"][0]["parts"]["items"][0]["volume_m3"]) > 0.4
+        enclosed = client.tool("blinder_mesh_repair", {
+            "object": "Enclosed",
+            "pipeline": [{"op": "remove_floaters"}],
+        })
+        assert enclosed["ok"] is True and enclosed["steps"][0]["counts"]["floaters_removed"] == 1, enclosed
+        near = client.tool("blinder_mesh_repair", {
+            "object": "Near",
+            "dry_run": True,
+            "pipeline": [{"op": "remove_floaters"}],
+        })
+        assert near["ok"] is True and near["steps"][0]["counts"]["floaters_removed"] == 0, near
 
         # Weld: a duplicated vertex merges and the vertex count drops by one.
         dup_before = client.tool("blinder_inspect_mesh", {"name": "Dup"})

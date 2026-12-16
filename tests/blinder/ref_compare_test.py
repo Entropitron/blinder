@@ -206,6 +206,48 @@ def test_ref_compare(blinder_bin: str) -> None:
         print(f"self silhouette_iou={same['silhouette_iou']}")
         assert same["silhouette_iou"] == 1.0
         assert same["offset_px"] == [0.0, 0.0]
+        assert same["fit"]["source"] == "identity", same["fit"]
+        assert same["fit"]["enabled"] is False
+
+        half_path = os.path.join(work, "cube_half.png")
+        client.python(
+            "import numpy as np\n"
+            "import blinder\n"
+            f"src = {render_path!r}\n"
+            f"dst = {half_path!r}\n"
+            "img = blinder.data.images.load(src, check_existing=False)\n"
+            "try:\n"
+            "    w, h = int(img.size[0]), int(img.size[1])\n"
+            "    buf = np.empty(w * h * 4, dtype=np.float32)\n"
+            "    img.pixels.foreach_get(buf)\n"
+            "    rgba = np.flipud(buf.reshape((h, w, 4)))\n"
+            "finally:\n"
+            "    blinder.data.images.remove(img)\n"
+            "half_h, half_w = h // 2, w // 2\n"
+            "ys = np.clip(np.rint((np.arange(half_h) + 0.5) * h / half_h - 0.5).astype(int), 0, h - 1)\n"
+            "xs = np.clip(np.rint((np.arange(half_w) + 0.5) * w / half_w - 0.5).astype(int), 0, w - 1)\n"
+            "small = rgba[ys][:, xs]\n"
+            "out = blinder.data.images.new('__half', width=half_w, height=half_h, alpha=True)\n"
+            "try:\n"
+            "    out.colorspace_settings.name = 'Non-Color'\n"
+            "    out.pixels.foreach_set(np.ascontiguousarray(np.flipud(small), dtype=np.float32).ravel())\n"
+            "    out.filepath_raw = dst\n"
+            "    out.file_format = 'PNG'\n"
+            "    out.save()\n"
+            "finally:\n"
+            "    blinder.data.images.remove(out)\n"
+            "result = {'width': half_w, 'height': half_h}\n"
+        )
+        resized = client.tool("blinder_ref_compare", {
+            "reference": {"image": render_path},
+            "candidate": half_path,
+            "align": "none",
+        })
+        assert resized["ok"] is True, resized
+        assert resized["fit"]["source"] == "resample", resized["fit"]
+        assert resized["fit"]["enabled"] is False
+        assert resized["offset_px"] == [0.0, 0.0]
+        assert resized["silhouette_iou"] > 0.9, resized["silhouette_iou"]
 
         # Same, but the tool renders the object itself and compares that
         # render to the reference PNG.

@@ -48,8 +48,9 @@ DESCRIPTION = (
     "rounded to 6 decimals. Euler is verts - edges + faces from those counts. "
     "parts are union-find shells. The largest shell (absolute volume, then face count) "
     "is main and is never a floater. A floater is small (faces <= 0.002 of total faces, "
-    "or volume <= 0.001 of the main volume) and its gap to main is greater than 0.02 "
-    "times the bounding-box diagonal. "
+    "or volume <= 0.001 of the main volume) and either touches or sits inside main "
+    "(gap 0) or its gap is greater than 0.02 times the bounding-box diagonal. "
+    "A small shell in that open gap stays. "
     "holes are walked boundary loops. kind is tiny when edges <= 8, otherwise open_boundary. "
     "self_intersection exact mode overlaps a BVHTree with itself, drops i >= j, and drops "
     "pairs that share a vertex when ignore_adjacent is true. "
@@ -59,8 +60,9 @@ DESCRIPTION = (
     "symmetry and bands call blinder.sculpt.measure. "
     "Verdict is broken when non-manifold edges exceed 0.1% of edges or a coordinate is "
     "non-finite; needs_repair when any non-manifold edges, floaters, tiny holes, inward "
-    "normals, zero-area faces, or requested self-intersections remain; minor when only "
-    "open-boundary holes, slivers, or smooth-shading creases remain; otherwise clean."
+    "normals, or requested self-intersections remain; triangle_quality when the topology "
+    "is otherwise fine and zero-area faces or slivers remain; minor when only "
+    "open-boundary holes or smooth-shading creases remain; otherwise clean."
 )
 
 _DEFAULT_CHECKS = (
@@ -673,21 +675,24 @@ def _verdict(report: dict, positions: np.ndarray) -> tuple[str, list[str]]:
     normals = report.get("normals")
     if normals is not None and float(normals["inward_fraction"]) > 0.5:
         repair.append("needs_repair: inward_fraction > 0.5")
-    degenerate = report.get("degenerate")
-    if degenerate is not None and int(degenerate["zero_area"]) > 0:
-        repair.append("needs_repair: zero_area faces > 0")
     crossing = report.get("self_intersection")
     if crossing is not None and int(crossing["pairs"]) > 0:
         repair.append("needs_repair: self_intersection pairs > 0")
-    if repair:
-        return "needs_repair", repair
+    degenerate = report.get("degenerate")
+    quality: list[str] = []
+    if degenerate is not None and int(degenerate["zero_area"]) > 0:
+        quality.append("triangle_quality: zero_area faces > 0")
+    if degenerate is not None and int(degenerate["slivers"]) > 0:
+        quality.append("triangle_quality: slivers > 0")
     minor: list[str] = []
     if holes is not None and any(item["kind"] == "open_boundary" for item in holes["items"]):
         minor.append("minor: open_boundary holes")
-    if degenerate is not None and int(degenerate["slivers"]) > 0:
-        minor.append("minor: slivers > 0")
     if normals is not None and int(normals["smooth_shading_discontinuities"]) > 0:
         minor.append("minor: smooth_shading_discontinuities > 0")
+    if repair:
+        return "needs_repair", repair + quality
+    if quality:
+        return "triangle_quality", quality + minor
     if minor:
         return "minor", minor
     return "clean", []

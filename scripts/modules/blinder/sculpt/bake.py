@@ -13,7 +13,11 @@ signed distance in metres along the low-poly normal, rasterized by
 
     metres = (pixel - midlevel) * scale_m
 
-with midlevel 0.5 and ``scale_m`` reported on the map.
+with midlevel 0.5 and ``scale_m`` reported on the map. ``scale_m`` is twice
+the peak of samples whose ray hit the high surface, or whose nearest point
+lies along the low normal. A miss that lands across the volume does not set
+the scale. A few far hits above eight times the 99.5th percentile do not
+either.
 """
 
 from __future__ import annotations
@@ -127,11 +131,16 @@ def _world_surface(obj):
     return world, tree
 
 
-def _signed_distance(point: np.ndarray, normal: np.ndarray, tree) -> float:
-    """Metres along ``normal`` from ``point`` to the nearest hit on ``tree``."""
+def _signed_distance(point: np.ndarray, normal: np.ndarray, tree) -> tuple[float, bool]:
+    """Metres along ``normal``, and whether that sample may set the map scale.
+
+    A ray hit is trusted. A nearest-point fallback is trusted only when the
+    offset is nearly parallel to the normal. A hit across the volume is not
+    a displacement.
+    """
     length = float(np.linalg.norm(normal))
     if tree is None or length < 1e-12:
-        return 0.0
+        return 0.0, False
     direction = normal / length
     best: float | None = None
     eps = 1e-6
@@ -145,11 +154,41 @@ def _signed_distance(point: np.ndarray, normal: np.ndarray, tree) -> float:
         if best is None or abs(dist) < abs(best):
             best = dist
     if best is not None:
-        return float(best)
+        return float(best), True
     found = tree.find_nearest(tuple(float(point[axis]) for axis in range(3)))
     if found is None or found[0] is None:
-        return 0.0
-    return float(np.dot(np.array(found[0], dtype=np.float64) - point, direction))
+        return 0.0, False
+    delta = np.array(found[0], dtype=np.float64) - point
+    span = float(np.linalg.norm(delta))
+    signed = float(np.dot(delta, direction))
+    if span < 1e-12:
+        return 0.0, True
+    if abs(signed) / span < 0.9:
+        return 0.0, False
+    return signed, True
+
+
+def _displacement_peak(distances: np.ndarray, trusted: np.ndarray) -> tuple[float, int]:
+    """Peak metres for the displacement scale, and how many samples were dropped.
+
+    Trusted samples set the peak. When the maximum is more than eight times
+    the 99.5th percentile, that maximum is a far hit and the percentile is
+    the peak instead.
+    """
+    rejected = int(distances.shape[0] - int(np.count_nonzero(trusted)))
+    if not np.any(trusted):
+        return 0.0, rejected
+    samples = np.abs(distances[trusted])
+    samples = samples[np.isfinite(samples)]
+    if samples.size == 0:
+        return 0.0, rejected
+    order = np.sort(samples)
+    index = min(order.size - 1, max(0, int(np.ceil(0.995 * order.size)) - 1))
+    high = float(order[index])
+    peak = float(order[-1])
+    if peak > max(high * 8.0, 1e-6):
+        peak = high
+    return peak, rejected
 
 
 def _store_colors(mesh, name: str, values: np.ndarray) -> None:
@@ -311,14 +350,13 @@ def bake_transfer_maps(low, high, maps: list[str], output_dir: str, values: dict
             low_world = _apply_points(low.matrix_world, low_arrays.positions)
             low_normals = _apply_normals(low.matrix_world, vertex_normals(low_arrays.positions, low_arrays.triangles))
             _high_world, tree = _world_surface(high)
-            distances = np.array(
-                [
-                    _signed_distance(low_world[index], low_normals[index], tree)
-                    for index in range(len(low_world))
-                ],
-                dtype=np.float64,
-            )
-            peak = float(np.max(np.abs(distances))) if len(distances) else 0.0
+            distances = np.zeros(len(low_world), dtype=np.float64)
+            trusted = np.zeros(len(low_world), dtype=bool)
+            for index in range(len(low_world)):
+                signed, ok = _signed_distance(low_world[index], low_normals[index], tree)
+                distances[index] = signed if ok else 0.0
+                trusted[index] = ok
+            peak, rejected = _displacement_peak(distances, trusted)
             scale_m = peak * 2.0 if peak >= 1e-12 else 1.0
             encoded = np.clip(distances / scale_m + 0.5, 0.0, 1.0)
             _store_colors(mesh, _DISP_ATTR, encoded.astype(np.float32))
@@ -333,6 +371,7 @@ def bake_transfer_maps(low, high, maps: list[str], output_dir: str, values: dict
                 {
                     "midlevel": 0.5,
                     "scale_m": scale_m,
+                    "untrusted_samples": rejected,
                     "encoding": "(pixel - midlevel) * scale_m is metres along the normal",
                 },
             )

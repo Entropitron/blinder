@@ -6,8 +6,10 @@
 
 A foldover is a fan-triangle whose unit normal has flipped relative to the
 positions at the start of the call (dot product < -1e-6), or a triangle that
-collapsed to zero area. The clamp binary-searches a scale of the step until
-no triangle that was clean at the start of the call is flipped.
+collapsed to zero area. Triangles that were already slivers (area at or
+below 1e-4 of the median face area, and anything at or below 1e-12) do not
+veto the step. The clamp binary-searches a scale of the step until no
+remaining triangle that was clean at the start of the call is flipped.
 """
 
 from __future__ import annotations
@@ -17,6 +19,8 @@ import numpy as np
 from .regions import InputError, length_m
 
 _GUARD_KEYS = ("keep_out", "max_displacement_m")
+# Faces this small next to the median do not veto an otherwise clean step.
+_SLIVER_OF_MEDIAN = 1e-4
 
 
 def parse_guards(guards, diagonal: float):
@@ -61,6 +65,9 @@ def new_foldovers(start: np.ndarray, proposed: np.ndarray, triangles: np.ndarray
     base, base_len = _normals(start, triangles)
     now, now_len = _normals(proposed, triangles)
     was_face = base_len > 1e-12
+    if np.any(was_face):
+        median = float(np.median(base_len[was_face]))
+        was_face = base_len > max(1e-12, median * _SLIVER_OF_MEDIAN)
     dots = np.einsum("ij,ij->i", base, now)
     flipped = was_face & ((dots < -1e-6) | (now_len <= 1e-12))
     return int(np.count_nonzero(flipped))

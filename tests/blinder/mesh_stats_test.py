@@ -249,6 +249,35 @@ join("Floater", [main, tiny])
 remove(main.name)
 remove(tiny.name)
 
+inner = blinder.create_uv_sphere("Inner", radius=tiny_r, segments=16, rings=8, calc_uvs=False)
+enclosed_main = blinder.create_uv_sphere("EnclosedMain", radius=main_r, segments=32, rings=16, calc_uvs=False)
+join("Enclosed", [enclosed_main, inner])
+remove(enclosed_main.name)
+remove(inner.name)
+
+near_tiny = blinder.create_uv_sphere("NearTiny", radius=tiny_r, segments=16, rings=8, calc_uvs=False)
+near_main = blinder.create_uv_sphere("NearMain", radius=main_r, segments=32, rings=16, calc_uvs=False)
+near_gap = 0.005
+near_tiny.location = (
+    float(local_coords(near_main)[:, 0].max()) + near_gap - float(local_coords(near_tiny)[:, 0].min()),
+    0.0,
+    0.0,
+)
+join("Near", [near_main, near_tiny])
+remove(near_main.name)
+remove(near_tiny.name)
+
+collapsed = blinder.create_uv_sphere("Collapsed", radius=0.5, segments=16, rings=8, calc_uvs=False)
+bm = bmesh.new()
+bm.from_mesh(collapsed.data)
+bm.faces.ensure_lookup_table()
+face = bm.faces[0]
+verts = list(face.verts)
+verts[2].co = (verts[0].co + verts[1].co) * 0.5
+bm.to_mesh(collapsed.data)
+collapsed.data.update()
+bm.free()
+
 torus_method = make_torus()
 
 holes = blinder.create_cube("Holes", size=1.0, calc_uvs=False)
@@ -353,6 +382,24 @@ def test_mesh_stats(blinder_bin: str) -> None:
         assert floater["stats"][0]["parts"]["count"] == 2
         assert sum(1 for item in floater_items if item["is_floater"]) == 1
         assert sum(1 for item in floater_items if not item["is_floater"]) == 1
+        assert report["verdict"] in ("clean", "minor"), report.get("verdict")
+
+        enclosed = client.tool("blinder_mesh_stats", {"object": "Enclosed", "checks": ["parts", "degenerate"]})
+        enclosed_items = enclosed["stats"][0]["parts"]["items"]
+        assert enclosed["stats"][0]["parts"]["count"] == 2
+        assert sum(1 for item in enclosed_items if item["is_floater"]) == 1, enclosed_items
+        assert any(item["is_floater"] and item["gap_to_main_m"] == 0.0 for item in enclosed_items), enclosed_items
+
+        near = client.tool("blinder_mesh_stats", {"object": "Near", "checks": ["parts"]})
+        near_items = near["stats"][0]["parts"]["items"]
+        assert near["stats"][0]["parts"]["count"] == 2
+        assert all(item["is_floater"] is False for item in near_items), near_items
+        assert any(item["gap_to_main_m"] > 0.0 for item in near_items), near_items
+
+        collapsed_report = client.tool("blinder_mesh_stats", {"object": "Collapsed"})
+        collapsed_stats = collapsed_report["stats"][0]
+        assert collapsed_stats["degenerate"]["zero_area"] > 0, collapsed_stats["degenerate"]
+        assert collapsed_stats["verdict"] == "triangle_quality", collapsed_stats["verdict_reasons"]
 
         torus = client.tool("blinder_mesh_stats", {"object": "Torus", "checks": ["geometry"]})
         assert torus["stats"][0]["geometry"]["euler"] == 0
