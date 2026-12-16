@@ -11,7 +11,7 @@ come from ``meshtools.components`` (union-find, floater rule) and boundary loops
 ``meshtools.holes``. Nothing here re-implements those two kernels.
 
 Harmonic fill builds concentric rings inside a boundary loop (ring ``k`` has about
-``n (m-k) / m`` vertices, ``m = round(n / 2pi)``, one centre vertex), then solves
+``n (m-k) / m`` vertices, ``m = round(n / pi)``, one centre vertex), then solves
 ``L^p x = 0`` on the new vertices with matrix-free conjugate gradient in numpy.
 ``L = D - A`` is the combinatorial graph Laplacian of the patch. The boundary loop and
 one ring of existing neighbours outside it are fixed, so order 2 continues the
@@ -170,7 +170,9 @@ def ring_fill(loop_positions: np.ndarray) -> tuple[np.ndarray, list[tuple[int, i
     if count == 3:
         return np.zeros((0, 3)), [(0, 1, 2)], 0
     centre = loop_positions.mean(axis=0)
-    rings = max(1, int(round(count / (2.0 * math.pi))))
+    # Two rings per boundary edge-length of radius. One (n / 2pi) leaves a
+    # 28-edge hole on a unit sphere 1.4e-3 off the surface; n / pi stays under 1e-3.
+    rings = max(1, int(round(count / math.pi)))
     new_positions: list[np.ndarray] = []
     layers: list[list[int]] = [list(range(count))]
     for level in range(1, rings):
