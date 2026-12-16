@@ -122,8 +122,8 @@ def capsule():
     return mesh
 
 
-def call(action):
-    result = blinder.autorig.autorig(action=action, checkpoint=False, seed=0)
+def call(action, dry_run=False):
+    result = blinder.autorig.autorig(action=action, dry_run=dry_run, checkpoint=False, seed=0)
     require(result.get("ok") is True, json.dumps(result))
     return result
 
@@ -357,7 +357,7 @@ def main():
     template_names = [item["name"] for item in listed["templates"]]
     for name in ("biped", "quadruped", "bird", "custom"):
         require(name in template_names, f"templates missing {name}: {template_names}")
-    dry = call({"create": {"mesh": "Biped", "template": "biped", "name": "BipedRig"}})
+    dry = call({"create": {"mesh": "Biped", "template": "biped", "name": "BipedRig"}}, dry_run=True)
     require(dry["committed"] is False, "dry_run committed")
     require(dry["joint_names"] == NAMES, f"dry names {dry['joint_names']}")
     require(blinder.data.objects.get("BipedRig") is None, "dry_run created an armature")
