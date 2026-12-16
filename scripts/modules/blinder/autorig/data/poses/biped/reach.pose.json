@@ -1,0 +1,10 @@
+{
+  "name": "reach",
+  "template": "biped",
+  "version": 1,
+  "description": "Left arm reach. Mirror swaps to the right and negates yaw and roll.",
+  "bones": {
+    "upper_arm_l": {"rot_deg": [15.0, 25.0, 10.0]},
+    "forearm_l": {"rot_deg": [20.0, 0.0, 0.0]}
+  }
+}

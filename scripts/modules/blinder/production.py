@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from importlib import import_module
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,9 @@ from .meshtools.retopo import DESCRIPTION as _RETOPO_DESCRIPTION
 from .meshtools.uvpipe import DESCRIPTION as _UV_PIPELINE_DESCRIPTION
 from .meshtools.refmaps import DESCRIPTION as _REF_MAPS_DESCRIPTION
 from .autorig import DESCRIPTION as _AUTORIG_DESCRIPTION
+# Read the pose text from the submodule. Importing ``blinder.autorig.pose`` again
+# would replace the ``pose`` callable on the package with the module object.
+_POSE_DESCRIPTION = sys.modules["blinder.autorig.pose"].DESCRIPTION
 from .sweep import DESCRIPTION as _SWEEP_DESCRIPTION
 from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.fields import DESCRIPTION as _SCULPT_MASK_DESCRIPTION
@@ -2927,6 +2931,47 @@ TOOLS = {
         },
         ("action",),
     ),
+    "blinder_pose": Operation(
+        "autorig.pose",
+        _POSE_DESCRIPTION,
+        {
+            "action": {
+                "type": "object",
+                "additionalProperties": False,
+                "description": (
+                    "Exactly one of set, ik, library, from_image, evaluate, to_rest, reset. "
+                    "set is FK pose-bone rotation. pose names a library entry. "
+                    "ik calls blinder_add_ik. library ops are save, list, load, apply, mirror, delete. "
+                    "from_image takes keypoints. An estimator returns ESTIMATOR_MISSING. "
+                    "evaluate reports volume loss and edge stretch. "
+                    "to_rest inverts linear blend skinning for a FLOAT_VECTOR edit and refuses a singular matrix."
+                ),
+                "properties": {
+                    "set": {"type": "object"},
+                    "ik": {"type": "object"},
+                    "library": {"type": "object"},
+                    "from_image": {"type": "object"},
+                    "evaluate": {"type": "object"},
+                    "to_rest": {"type": "object"},
+                    "reset": {"type": "object"},
+                },
+            },
+            "dry_run": {**_BOOL, "default": False},
+            "verify": {"description": "Accepted and not applied."},
+            "checkpoint": {"anyOf": [{"type": "boolean"}, {"type": "string", "minLength": 1}]},
+            "device": {"description": "Ignored. Posing runs on CPU.", "anyOf": [{"type": "string"}, {"type": "object"}]},
+            "threads": {"type": "integer", "minimum": 1},
+            "seed": {"type": "integer", "default": 0},
+            "request_id": {**_STRING},
+        },
+        ("action",),
+    ),
 }
+
+# Importing the pose submodule binds ``autorig.pose`` to the module. The tool
+# method is the callable of the same name, so put that back.
+_autorig_pose = sys.modules.get("blinder.autorig.pose")
+if _autorig_pose is not None:
+    sys.modules["blinder.autorig"].pose = _autorig_pose.pose
 
 METHODS = {operation.method: operation for operation in TOOLS.values()}

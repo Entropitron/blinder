@@ -28,6 +28,7 @@ from .templates import (
     validate_template,
 )
 from .weights import plan_rows, rows_to_locks, symmetrize_rows
+from .pose import pose
 
 
 DESCRIPTION = (
@@ -72,7 +73,7 @@ _EDIT_KEYS = ("object", "bone", "region", "op", "value")
 _SAVE_KEYS = ("rig", "name", "description")
 _REMOVE_KEYS = ("rig", "keep_weights")
 
-__all__ = ["DESCRIPTION", "autorig"]
+__all__ = ["DESCRIPTION", "autorig", "pose"]
 
 
 def autorig(

@@ -1,0 +1,9 @@
+{
+  "name": "bend",
+  "template": "limb",
+  "version": 1,
+  "description": "Lower bone bent 20 degrees around local X.",
+  "bones": {
+    "lower": {"rot_deg": [20.0, 0.0, 0.0]}
+  }
+}
