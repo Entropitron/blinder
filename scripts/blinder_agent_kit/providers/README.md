@@ -197,7 +197,7 @@ included with the other provider scripts. There is no separate file list.
 ## Sculpt accelerator
 
 [`sculpt_accel.py`](sculpt_accel.py) runs smooth, detail_smooth, inflate,
-fit_silhouette, clay, crease, pinch, offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill, scrape, relax, blob, noise_displace, scatter_stamp, wear, pattern, and fit_mesh outside Blinder. On `cuda` and `mps`, fit_silhouette is the
+fit_silhouette, clay, crease, pinch, offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill, scrape, relax, blob, noise_displace, scatter_stamp, wear, pattern, fit_mesh, and stroke outside Blinder. On `cuda` and `mps`, fit_silhouette is the
 torch soft-silhouette step in [`fit_silhouette_diff.py`](fit_silhouette_diff.py):
 the coverage, the loss, backward, and the SGD steps stay on that device. The
 numpy function in that file is the reference for `cpu` and for CI. Torch stays
@@ -228,6 +228,7 @@ not move the mesh. cpu, and auto with no helper, keep the distance-field
 fit_silhouette. symmetrize, match_measurements, and match_volume stay on cpu.
 fit_mesh on cuda or mps runs the closest-point search and the chamfer goal
 loop in the helper. cpu, and auto with no helper, keep the numpy fit_mesh.
+stroke on cuda or mps loads the brush on the host and runs the dabs in the helper.
 The differentiable fit is re-scored on cpu before commit. The sculpt call
 waits for the helper and commits on the scene thread only when the base hash
 still matches.

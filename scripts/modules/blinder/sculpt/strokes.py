@@ -561,11 +561,70 @@ def _apply_base(brush: Brush, positions, mesh, mask, points) -> np.ndarray:
     return _pinch_move(positions, mesh, points, mask * shaped, brush.depth_m, brush.pinch)
 
 
+def pack_stroke(spec: dict, path: str, directory) -> dict:
+    """Validate a stroke, load its brush, and return JSON the helper can run.
+
+    The helper cannot read the brush directory. ``alpha.npy`` is the decoded
+    image when the brush has one. cpu still calls ``apply_stroke``.
+    """
+    from pathlib import Path
+
+    _keys(spec, _STROKE_KEYS, path)
+    if "brush" not in spec:
+        _fail("stroke requires brush.", f"{path}.brush", {})
+    if "directory" not in spec:
+        _fail("stroke requires directory.", f"{path}.directory", {})
+    if "path" not in spec:
+        _fail("stroke requires path.", f"{path}.path", {})
+    if not isinstance(spec["brush"], str) or not spec["brush"]:
+        _fail("brush must be a brush name.", f"{path}.brush", {})
+    if not isinstance(spec["directory"], str) or not spec["directory"]:
+        _fail("directory must be the brush directory.", f"{path}.directory", {})
+    spacing = spec.get("spacing", 0.25)
+    if isinstance(spacing, bool) or not isinstance(spacing, (int, float)) or not np.isfinite(spacing):
+        _fail("spacing must be a finite number greater than 0 and at most 8.", f"{path}.spacing", {})
+    if not 0.0 < float(spacing) <= 8.0:
+        _fail("spacing must be greater than 0 and at most 8.", f"{path}.spacing", {})
+    strength = _strength(spec, path)
+    brush = load_brush(spec["directory"], spec["brush"], path)
+    radius = _stroke_radius(spec, brush, path)
+    points = _points(spec["path"], f"{path}.path")
+    packed = {
+        "op": "stroke",
+        "path": points.tolist(),
+        "radius_m": float(radius),
+        "spacing": float(spacing),
+        "strength": float(strength),
+        "mode": brush.mode,
+        "falloff": {"curve": brush.curve, "hardness": float(brush.hardness)},
+        "base": brush.base_op,
+        "accumulate": bool(brush.accumulate),
+        "depth_m": float(brush.depth_m),
+        "pinch": float(brush.pinch),
+        "sharp_edge": bool(brush.sharp_edge),
+        "noise": brush.noise_kind,
+        "amplitude_m": float(brush.amplitude_m),
+        "scale_m": float(brush.scale_m),
+        "seed": int(brush.seed),
+    }
+    if brush.amount_m is not None:
+        packed["amount_m"] = float(brush.amount_m)
+    if brush.plane is not None:
+        packed["plane"] = brush.plane
+    if brush.profile is not None:
+        packed["profile"] = brush.profile
+    if brush.alpha is not None:
+        name = "alpha.npy"
+        np.save(Path(directory) / name, np.ascontiguousarray(brush.alpha, dtype=np.float64))
+        packed["alpha"] = name
+    return packed
+
+
 def helper_parameters(spec: dict, path: str) -> dict:
     """Validate a clay, crease, or pinch op and return JSON the helper can run.
 
     The numeric fields are the ones ``apply_clay`` and ``apply_crease`` use.
-    ``stroke`` stays on cpu because it reads a brush file.
+    ``stroke`` is packed by ``pack_stroke``, which also writes the brush image.
     """
     if not isinstance(spec, dict):
         _fail("Each op must be an object.", path, {})

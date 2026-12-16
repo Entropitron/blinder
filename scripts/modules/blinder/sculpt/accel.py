@@ -15,7 +15,8 @@ The host re-scores it with ``project_silhouette`` before commit. ``cpu``,
 and ``auto`` with no helper, keep the distance-field fit in ``fit.py``.
 ``fit_mesh`` on that path runs the closest-point search and the chamfer
 goal loop in the helper. ``match_measurements`` and ``match_volume`` stay
-on cpu.
+on cpu. ``stroke`` on that path loads the brush on the host and runs the
+dabs in the helper.
 
 The helper config file is ``/etc/blinder/sculpt_accel.json``. It names the
 helper venv (for example ``/opt/blinder-sculpt-accel``), not the Direct3D
@@ -68,6 +69,7 @@ ACCEL_OPS = (
     "wear",
     "pattern",
     "fit_mesh",
+    "stroke",
 )
 ARRAYS = ("positions.npy", "offsets.npy", "neighbors.npy", "triangles.npy", "weights.npy")
 # Spec §24. SteamBox only.
@@ -106,6 +108,7 @@ def parity_limit(op: str, diagonal_m: float) -> float:
         "scatter_stamp",
         "wear",
         "pattern",
+        "stroke",
     ):
         return PARITY_SINGLE_PASS * float(diagonal_m)
     if op in ("smooth", "detail_smooth", "relax", "fit_mesh"):
@@ -414,6 +417,10 @@ def _parameters(spec: dict, mesh, path: str, obj, directory: Path):
         return _fit_params(spec, obj, directory, path)
     if isinstance(spec, dict) and spec.get("op") == "fit_mesh":
         return _fit_mesh_params(spec, obj, mesh, directory, path)
+    if isinstance(spec, dict) and spec.get("op") == "stroke":
+        from .strokes import pack_stroke
+
+        return pack_stroke(spec, path, directory), None
     return accel_parameters(spec, mesh, path)
 
 
@@ -425,6 +432,8 @@ def _with_masks(inputs: list[str], params: dict, directory: Path) -> list[str]:
     if params.get("op") == "fit_mesh":
         inputs.append(str(directory / params["target_positions"]))
         inputs.append(str(directory / params["target_triangles"]))
+    if params.get("op") == "stroke" and isinstance(params.get("alpha"), str):
+        inputs.append(str(directory / params["alpha"]))
     return inputs
 
 
