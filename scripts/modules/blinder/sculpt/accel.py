@@ -55,6 +55,11 @@ ACCEL_OPS = (
     "twist",
     "bend",
     "flatten",
+    "draw",
+    "fill",
+    "scrape",
+    "relax",
+    "blob",
 )
 ARRAYS = ("positions.npy", "offsets.npy", "neighbors.npy", "triangles.npy", "weights.npy")
 # Spec §24. SteamBox only.
@@ -73,9 +78,25 @@ class Plan:
 
 def parity_limit(op: str, diagonal_m: float) -> float:
     """Maximum |GPU-CPU| in metres. Not evaluated in CI."""
-    if op in ("inflate", "clay", "crease", "pinch", "offset", "grab", "scale_region", "rotate", "twist", "bend", "flatten"):
+    if op in (
+        "inflate",
+        "clay",
+        "crease",
+        "pinch",
+        "offset",
+        "grab",
+        "scale_region",
+        "rotate",
+        "twist",
+        "bend",
+        "flatten",
+        "draw",
+        "fill",
+        "scrape",
+        "blob",
+    ):
         return PARITY_SINGLE_PASS * float(diagonal_m)
-    if op in ("smooth", "detail_smooth"):
+    if op in ("smooth", "detail_smooth", "relax"):
         return PARITY_ITERATIVE * float(diagonal_m)
     raise ValueError(f"No parity limit for {op!r}")
 

@@ -375,7 +375,20 @@ def accel_parameters(spec: dict, mesh, path: str):
         from .strokes import helper_parameters
 
         return helper_parameters(spec, path), None
-    if name in ("offset", "grab", "scale_region", "rotate", "twist", "bend", "flatten"):
+    if name in (
+        "offset",
+        "grab",
+        "scale_region",
+        "rotate",
+        "twist",
+        "bend",
+        "flatten",
+        "draw",
+        "fill",
+        "scrape",
+        "relax",
+        "blob",
+    ):
         from .shape import helper_parameters as shape_parameters
 
         return shape_parameters(spec, path), None
@@ -398,6 +411,11 @@ def accel_parameters(spec: dict, mesh, path: str):
                 "twist",
                 "bend",
                 "flatten",
+                "draw",
+                "fill",
+                "scrape",
+                "relax",
+                "blob",
             ]
         },
     )

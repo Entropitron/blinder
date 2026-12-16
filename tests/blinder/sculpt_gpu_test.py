@@ -8,8 +8,8 @@
 CI runs this file with no flag. That path does not import torch, does not
 read the helper config, and does not download anything. It runs every op
 branch — smooth, detail_smooth, inflate, clay, crease, pinch,
-offset, grab, scale_region, rotate, twist, bend, flatten, and
-fit_silhouette — against a stub helper that writes the CPU positions back,
+offset, grab, scale_region, rotate, twist, bend, flatten, draw, fill,
+scrape, relax, blob, and fit_silhouette — against a stub helper that writes the CPU positions back,
 then prints the same comparison lines. A NameError in any branch fails CI.
 The Linux runner's Python has no numpy, so that path re-execs with the
 interpreter beside the blinder binary.
@@ -655,6 +655,66 @@ def _shapes(command, device: str, ops, mesh_mod, runtime: str = "torch") -> None
             _fail(f"{label} moved the weight-0 vertex")
 
 
+def _neighborhood_weights(numpy, weights):
+    local = numpy.array(weights, dtype=numpy.float64, copy=True)
+    local[0] = 0.0
+    if len(local) > 2:
+        local[1] = 0.4
+    return local
+
+
+def _neighborhood_cases(command, device: str, ops, arrays, weights, cases, runtime: str) -> None:
+    import numpy as np
+
+    import blinder.sculpt.shape as shape
+
+    for spec in cases:
+        label = spec["op"]
+        packed = shape.helper_parameters(spec, label)
+        params = dict(packed)
+        params["device"] = device
+        cpu = shape.apply_shape(label, spec, arrays.positions, arrays, weights, label)
+        with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-neighborhood-") as name:
+            directory = Path(name)
+            inputs = _save_arrays(directory, arrays, weights)
+            _plant_reference(directory, cpu)
+            gpu, wall = _run(command, directory, params, inputs, runtime)
+        limit = _limit(ops_accel(ops), label, arrays.diagonal_m)
+        _compare_positions(label, gpu, cpu, arrays.diagonal_m, limit, wall)
+        if float(np.max(np.abs(cpu - arrays.positions))) < 1e-8:
+            _fail(f"{label} CPU reference did not move the mesh")
+        if not np.allclose(gpu["positions"][0], arrays.positions[0]):
+            _fail(f"{label} moved the weight-0 vertex")
+
+
+def _neighborhood(command, device: str, ops, grid, grid_weights, sphere, sphere_weights, runtime: str = "torch") -> None:
+    """Neighborhood ops. Fill needs the wavy grid; blob needs a closed volume."""
+    import numpy as np
+
+    surface = [
+        {"op": "draw", "amount_m": 0.02, "dir": "normal", "strength": 1.0},
+        {"op": "draw", "amount_m": -0.01, "dir": "avg_normal", "strength": 0.5},
+        {"op": "draw", "amount_m": 0.015, "dir": [0.0, 0.0, 1.0], "strength": 1.0},
+        {"op": "fill", "level": "surround", "strength": 1.0},
+        {"op": "fill", "level": "surround", "max_depth_m": 0.001, "strength": 1.0},
+        {"op": "scrape", "plane": "surround", "strength": 1.0},
+        {
+            "op": "scrape",
+            "plane": {"point": [0.0, 0.0, 0.0], "normal": [0.0, 0.0, 1.0]},
+            "max_depth_m": 0.002,
+            "strength": 0.8,
+        },
+        {"op": "relax", "mode": "tangential", "iterations": 4, "strength": 0.6},
+    ]
+    volume = [
+        {"op": "blob", "amount_m": 0.01, "roundness": 0.0, "strength": 1.0},
+        {"op": "blob", "amount_m": 0.008, "roundness": 1.0, "strength": 1.0},
+        {"op": "blob", "amount_m": 0.006, "roundness": 0.35, "strength": 0.7},
+    ]
+    _neighborhood_cases(command, device, ops, grid, _neighborhood_weights(np, grid_weights), surface, runtime)
+    _neighborhood_cases(command, device, ops, sphere, _neighborhood_weights(np, sphere_weights), volume, runtime)
+
+
 def run() -> None:
     try:
         importlib.import_module("numpy")
@@ -678,6 +738,16 @@ def run() -> None:
     _deterministic(command, device, ops, mesh_mod, built["arrays"], built["weights"], "torch")
     _brushes(command, device, ops, strokes, built["brush_arrays"], built["brush_weights"], "torch")
     _shapes(command, device, ops, mesh_mod, "torch")
+    _neighborhood(
+        command,
+        device,
+        ops,
+        built["brush_arrays"],
+        built["brush_weights"],
+        built["arrays"],
+        built["weights"],
+        "torch",
+    )
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_gpu")
     _fit(
         command,
@@ -811,6 +881,16 @@ def _stub() -> None:
     _deterministic(command, "cpu", ops, mesh_mod, built["arrays"], built["weights"], runtime)
     _brushes(command, "cpu", ops, strokes, built["brush_arrays"], built["brush_weights"], runtime)
     _shapes(command, "cpu", ops, mesh_mod, runtime)
+    _neighborhood(
+        command,
+        "cpu",
+        ops,
+        built["brush_arrays"],
+        built["brush_weights"],
+        built["arrays"],
+        built["weights"],
+        runtime,
+    )
     diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_stub")
     _fit(
         command,

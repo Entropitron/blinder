@@ -18,8 +18,8 @@ file and does not need torch.
 Spec §24 parity is not a CI gate. ``tests/blinder/sculpt_gpu_test.py``
 with ``BLINDER_SCULPT_GPU=1`` runs it on SteamBox: single-pass ops
 (inflate, clay, crease, pinch, offset, grab, scale_region, rotate, twist,
-bend, flatten) max |GPU-CPU| < 1e-6 × bbox diagonal;
-iterative ops (smooth, detail_smooth) < 1e-5 × bbox diagonal.
+bend, flatten, draw, fill, scrape, blob) max |GPU-CPU| < 1e-6 × bbox diagonal;
+iterative ops (smooth, detail_smooth, relax) < 1e-5 × bbox diagonal.
 ``fit_silhouette`` on cuda and mps
 runs the torch soft silhouette, loss, backward, and SGD steps in
 ``fit_silhouette_diff.fit_torch``. The numpy reference stays for cpu and for
@@ -58,8 +58,12 @@ SINGLE_PASS_OPS = (
     "twist",
     "bend",
     "flatten",
+    "draw",
+    "fill",
+    "scrape",
+    "blob",
 )
-ITERATIVE_OPS = ("smooth", "detail_smooth")
+ITERATIVE_OPS = ("smooth", "detail_smooth", "relax")
 
 _ENV_FROM_CONFIG = {
     "python": "BLINDER_SCULPT_ACCEL_PYTHON",
@@ -88,6 +92,11 @@ PARAMETER_SCHEMA = {
                 "twist",
                 "bend",
                 "flatten",
+                "draw",
+                "fill",
+                "scrape",
+                "relax",
+                "blob",
             ],
         },
         "device": {"type": "string", "enum": ["cuda", "mps"]},
@@ -177,6 +186,15 @@ PARAMETER_SCHEMA = {
         "axis": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
         "angle_deg": {"type": "number"},
         "amount": {"type": "number", "minimum": 0, "maximum": 1},
+        "dir": {
+            "oneOf": [
+                {"type": "string"},
+                {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+            ]
+        },
+        "level": {"type": "string"},
+        "max_depth_m": {"type": "number", "minimum": 0},
+        "roundness": {"type": "number", "minimum": 0, "maximum": 1},
         "falloff": {
             "type": "object",
             "additionalProperties": False,
@@ -605,7 +623,7 @@ def _inflate(torch, positions, offsets, neighbors, triangles, weights, params: d
 
 
 def _shape_module():
-    """Device offset, grab, scale_region, rotate, twist, bend, and flatten.
+    """Device shape ops: analytic and neighborhood.
 
     Imported only when one of those ops runs.
     """
@@ -736,6 +754,11 @@ def run_worker() -> None:
         "twist",
         "bend",
         "flatten",
+        "draw",
+        "fill",
+        "scrape",
+        "relax",
+        "blob",
     ):
         fail(f"Unsupported op {op!r}")
     if device_name not in DEVICES:
@@ -771,9 +794,22 @@ def run_worker() -> None:
             updated = _detail(torch, positions, offsets, neighbors, weights, params)
         elif op == "inflate":
             updated = _inflate(torch, positions, offsets, neighbors, triangles, weights, params)
-        elif op in ("offset", "grab", "scale_region", "rotate", "twist", "bend", "flatten"):
+        elif op in (
+            "offset",
+            "grab",
+            "scale_region",
+            "rotate",
+            "twist",
+            "bend",
+            "flatten",
+            "draw",
+            "fill",
+            "scrape",
+            "relax",
+            "blob",
+        ):
             try:
-                updated = _shape_module().run(torch, positions, weights, params)
+                updated = _shape_module().run(torch, positions, weights, params, offsets, neighbors, triangles)
             except ValueError as exc:
                 fail(str(exc))
         else:

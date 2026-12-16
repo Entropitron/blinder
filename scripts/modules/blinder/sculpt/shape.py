@@ -815,11 +815,11 @@ def _profile_json(spec: dict, path: str):
 
 
 def helper_parameters(spec: dict, path: str) -> dict:
-    """Validate one analytic shape op and return JSON the helper can run.
+    """Validate one shape op and return JSON the helper can run.
 
-    draw, fill, scrape, relax, and blob stay on cpu. The numeric fields are
-    the ones the CPU op uses. Centroid, PCA, and the fit plane are computed
-    on the device from the positions, not here.
+    The numeric fields are the ones the CPU op uses. Centroid, PCA, the fit
+    plane, vertex normals, the umbrella, and the blob sphere are computed on
+    the device from the positions, not here.
     """
     if not isinstance(spec, dict):
         _fail("Each op must be an object.", path, {})
@@ -914,8 +914,82 @@ def helper_parameters(spec: dict, path: str) -> dict:
             "amount": amount,
             "strength": _strength(spec, path),
         }
+    if name == "draw":
+        _keys(spec, _DRAW_KEYS, path)
+        if "amount_m" not in spec:
+            _fail("draw requires amount_m (metres).", f"{path}.amount_m", {})
+        direction = spec.get("dir", "normal")
+        if direction in ("normal", "avg_normal"):
+            packed_dir = direction
+        elif isinstance(direction, list):
+            packed_dir = _unit(direction, f"{path}.dir", "dir").tolist()
+        else:
+            _fail(
+                "dir must be normal, avg_normal, or [x, y, z].",
+                f"{path}.dir",
+                {"valid": ["normal", "avg_normal", "[x, y, z]"]},
+            )
+        return {
+            "op": "draw",
+            "amount_m": _metres(spec["amount_m"], f"{path}.amount_m"),
+            "dir": packed_dir,
+            "strength": _strength(spec, path),
+        }
+    if name == "fill":
+        _keys(spec, _FILL_KEYS, path)
+        level = spec.get("level", "surround")
+        if level != "surround":
+            _fail("fill level must be surround.", f"{path}.level", {"valid": ["surround"]})
+        packed = {"op": "fill", "level": level, "strength": _strength(spec, path)}
+        depth = _max_depth(spec, path)
+        if depth is not None:
+            packed["max_depth_m"] = depth
+        return packed
+    if name == "scrape":
+        _keys(spec, _SCRAPE_KEYS, path)
+        plane = spec.get("plane", "surround")
+        if plane == "surround":
+            packed_plane = "surround"
+        elif isinstance(plane, dict):
+            point, normal = _explicit_plane(plane, f"{path}.plane")
+            packed_plane = {"point": point.tolist(), "normal": normal.tolist()}
+        else:
+            _fail(
+                "plane must be surround or {point, normal}.",
+                f"{path}.plane",
+                {"valid": ["surround", "{point, normal}"]},
+            )
+        packed = {"op": "scrape", "plane": packed_plane, "strength": _strength(spec, path)}
+        depth = _max_depth(spec, path)
+        if depth is not None:
+            packed["max_depth_m"] = depth
+        return packed
+    if name == "relax":
+        _keys(spec, _RELAX_KEYS, path)
+        mode = spec.get("mode", "tangential")
+        if mode != "tangential":
+            _fail("relax mode must be tangential.", f"{path}.mode", {"valid": ["tangential"]})
+        return {
+            "op": "relax",
+            "mode": mode,
+            "iterations": _iterations(spec, path),
+            "strength": _strength(spec, path),
+        }
+    if name == "blob":
+        _keys(spec, _BLOB_KEYS, path)
+        if "amount_m" not in spec:
+            _fail("blob requires amount_m (metres).", f"{path}.amount_m", {})
+        roundness = 0.0
+        if "roundness" in spec:
+            roundness = _unit_interval(spec["roundness"], f"{path}.roundness", "roundness")
+        return {
+            "op": "blob",
+            "amount_m": _metres(spec["amount_m"], f"{path}.amount_m"),
+            "roundness": roundness,
+            "strength": _strength(spec, path),
+        }
     _fail(
         f"Op {name!r} does not run on the sculpt accelerator.",
         f"{path}.op",
-        {"accel_ops": list(_ANALYTIC)},
+        {"accel_ops": list(_ANALYTIC) + ["draw", "fill", "scrape", "relax", "blob"]},
     )
