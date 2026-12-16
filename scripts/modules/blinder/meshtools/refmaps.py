@@ -521,7 +521,7 @@ def project_world(camera, world_points, width: int, height: int):
     is the frame ``world_to_camera_view`` uses. Returns pixels, a front mask,
     the matrix, and ``(fx, fy)`` in pixels.
     """
-    from .reconstruct import _project
+    from ..reconstruct import _project
 
     points = np.asarray(world_points, dtype=np.float64)
     if points.ndim != 2 or points.shape[1] != 3:
