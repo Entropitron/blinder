@@ -15,10 +15,11 @@ The hard rasterizer is the same half-open span fill as
 ``reconstruct._rasterize`` (pixel centers, winding independent), so the IoU
 is the silhouette IoU.
 
-Torch is not imported here. The helper runs this reference after it has
-placed the mesh on cuda or mps. A numeric CUDA-versus-numpy comparison is a
-manual SteamBox note, not a CI gate: CI does not download torch and does not
-have a GPU.
+``fit_request`` is the numpy reference. CI calls it and does not import
+torch. ``fit_torch`` is the cuda and mps step: the soft silhouette, the soft
+IoU loss, backward, and the SGD steps all run on the tensor's device. The
+commit check still scores hard IoU. This module does not import torch at
+import time. The worker passes the torch module in.
 """
 
 from __future__ import annotations
@@ -452,3 +453,333 @@ def fit_request(positions, triangles, weights, parameters: dict, masks_by_name: 
         allow_worse,
         strength,
     )
+
+
+def _torch_box(torch, corners, height: int, width: int):
+    """Pixel box around one projected triangle, expanded by 2 pixels. None when empty."""
+    if not bool(torch.isfinite(corners).all().item()):
+        return None
+    low = torch.amin(corners, dim=0)
+    high = torch.amax(corners, dim=0)
+    x0 = max(0, int(torch.floor(low[0] - 2.0).item()))
+    x1 = min(width, int(torch.ceil(high[0] + 2.0).item()))
+    y0 = max(0, int(torch.floor(low[1] - 2.0).item()))
+    y1 = min(height, int(torch.ceil(high[1] + 2.0).item()))
+    if x1 <= x0 or y1 <= y0:
+        return None
+    return y0, y1, x0, x1
+
+
+def _torch_denom(a, b, c):
+    return (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+
+
+def _torch_box_value(torch, corners, xs, ys, box):
+    """Smooth-min of barycentric weights on one pixel box. Differentiable in ``corners``."""
+    y0, y1, x0, x1 = box
+    a, b, c = corners[0], corners[1], corners[2]
+    px = xs[x0:x1].unsqueeze(0)
+    py = ys[y0:y1].unsqueeze(1)
+    denom = _torch_denom(a, b, c)
+    w0 = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (py - c[1])) / denom
+    w1 = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) / denom
+    w2 = 1.0 - w0 - w1
+    stacked = torch.stack((w0, w1, w2), dim=0)
+    scaled = -stacked / _TAU
+    local_peak = torch.amax(scaled, dim=0)
+    exp = torch.exp(scaled - local_peak)
+    total = torch.sum(exp, dim=0).clamp(min=1e-30)
+    return -_TAU * (local_peak + torch.log(total))
+
+
+def _torch_field(torch, uv, tri, xs, ys, height: int, width: int):
+    """One triangle's signed field. Outside the box, and for a degenerate triangle, the value is ``_FILL``."""
+    field = torch.full((height, width), _FILL, device=uv.device, dtype=uv.dtype)
+    corners = uv.index_select(0, tri)
+    box = _torch_box(torch, corners, height, width)
+    if box is None:
+        return field
+    a, b, c = corners[0], corners[1], corners[2]
+    denom = _torch_denom(a, b, c)
+    if not bool(torch.isfinite(denom).item()) or abs(float(denom.item())) < 1e-8:
+        return field
+    y0, y1, x0, x1 = box
+    field = field.clone()
+    field[y0:y1, x0:x1] = _torch_box_value(torch, corners, xs, ys, box)
+    return field
+
+
+def _soft_coverage_torch(torch, uv, triangles, height: int, width: int):
+    """Soft coverage plus the log-sum-exp state backward reuses. No gradient is recorded."""
+    dtype = uv.dtype
+    device = uv.device
+    ys = torch.arange(height, device=device, dtype=dtype) + 0.5
+    xs = torch.arange(width, device=device, dtype=dtype) + 0.5
+    peak = torch.full((height, width), -1e30, device=device, dtype=dtype)
+    sumexp = torch.zeros((height, width), device=device, dtype=dtype)
+    count = int(triangles.shape[0])
+    for index in range(count):
+        field = _torch_field(torch, uv, triangles[index], xs, ys, height, width)
+        new_peak = torch.maximum(peak, field)
+        sumexp = sumexp * torch.exp((peak - new_peak) / _TAU) + torch.exp((field - new_peak) / _TAU)
+        peak = new_peak
+    if count == 0 or not bool(torch.any(sumexp > 0).item()):
+        coverage = torch.zeros((height, width), device=device, dtype=dtype)
+        return coverage, peak, sumexp
+    active = sumexp > 0
+    star = torch.where(
+        active,
+        peak + _TAU * torch.log(sumexp.clamp(min=1e-30)),
+        torch.full_like(peak, -1e4),
+    )
+    coverage = torch.sigmoid(star / _SIGMA)
+    return coverage, peak, sumexp
+
+
+def _project_torch(torch, points, matrix):
+    projected = points @ matrix[:, :3].transpose(0, 1) + matrix[None, :, 3]
+    depth = projected[:, 2]
+    uv = projected[:, :2] / depth.clamp(min=1e-8).unsqueeze(1)
+    return uv, depth > 0
+
+
+def _sync_torch(torch, device) -> None:
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    elif device.type == "mps" and hasattr(torch, "mps"):
+        torch.mps.synchronize()
+
+
+def fit_torch(
+    torch,
+    device,
+    dtype,
+    positions: np.ndarray,
+    triangles: np.ndarray,
+    weights: np.ndarray,
+    views: list[dict],
+    iterations: int = MAX_ITERATIONS,
+    allow_worse: bool = False,
+    strength: float = 1.0,
+) -> tuple[np.ndarray, dict]:
+    """Differentiable ``fit_silhouette`` with the soft step on ``device``.
+
+    ``torch`` is the imported module. The caller is the helper worker, after
+    it has selected cuda or mps. The soft coverage, the soft IoU loss,
+    ``backward``, and ``SGD.step`` run on that device. Hard IoU for the
+    commit check is the numpy rasterizer, scored after each device step.
+    Weight 0 vertices stay put. The return matches :func:`fit_differentiable`
+    and adds ``runtime`` ``torch``.
+    """
+    import time
+
+    points = np.ascontiguousarray(positions, dtype=np.float64)
+    faces = np.ascontiguousarray(triangles, dtype=np.int32)
+    region = np.ascontiguousarray(weights, dtype=np.float64)
+    if points.ndim != 2 or points.shape[1] != 3:
+        raise FitDiffError("INVALID_PARAM: positions must be (N, 3).")
+    if region.shape != (points.shape[0],):
+        raise FitDiffError("INVALID_PARAM: weights must be one value per vertex.")
+    if isinstance(iterations, bool) or not isinstance(iterations, int) or not 1 <= iterations <= MAX_ITERATIONS:
+        raise FitDiffError(f"INVALID_PARAM: iterations must be an integer from 1 to {MAX_ITERATIONS}.")
+    if not isinstance(allow_worse, bool):
+        raise FitDiffError("INVALID_PARAM: allow_worse must be a boolean.")
+    if isinstance(strength, bool) or not isinstance(strength, (int, float)) or not 0.0 <= float(strength) <= 1.0:
+        raise FitDiffError("INVALID_PARAM: strength must be a finite number from 0 to 1.")
+    prepared = prepare_views(views)
+    diagonal = float(np.linalg.norm(points.max(axis=0) - points.min(axis=0)))
+    current_score = mean_hard_iou(points, faces, prepared)
+    if current_score is None:
+        raise FitDiffError("INVALID_PARAM: The mesh does not project into the silhouette views.")
+
+    class _SoftCoverage(torch.autograd.Function):
+        """Soft coverage whose backward recomputes one triangle box at a time."""
+
+        @staticmethod
+        def forward(ctx, uv, tris, height, width):
+            with torch.no_grad():
+                coverage, peak, sumexp = _soft_coverage_torch(torch, uv, tris, int(height), int(width))
+            ctx.save_for_backward(uv, tris, peak, sumexp, coverage)
+            ctx.image = (int(height), int(width))
+            return coverage
+
+        @staticmethod
+        def backward(ctx, grad_output):
+            uv, tris, peak, sumexp, coverage = ctx.saved_tensors
+            height, width = ctx.image
+            grad_uv = torch.zeros_like(uv)
+            if grad_output is None or int(tris.shape[0]) == 0:
+                return grad_uv, None, None, None
+            d_star = grad_output * coverage * (1.0 - coverage) / _SIGMA
+            ys = torch.arange(height, device=uv.device, dtype=uv.dtype) + 0.5
+            xs = torch.arange(width, device=uv.device, dtype=uv.dtype) + 0.5
+            for index in range(int(tris.shape[0])):
+                tri = tris[index]
+                corners0 = uv.index_select(0, tri).detach()
+                box = _torch_box(torch, corners0, height, width)
+                if box is None:
+                    continue
+                a, b, c = corners0[0], corners0[1], corners0[2]
+                denom = _torch_denom(a, b, c)
+                if not bool(torch.isfinite(denom).item()) or abs(float(denom.item())) < 1e-8:
+                    continue
+                y0, y1, x0, x1 = box
+                with torch.no_grad():
+                    local_sum = sumexp[y0:y1, x0:x1]
+                with torch.enable_grad():
+                    corners = corners0.detach().requires_grad_(True)
+                    value = _torch_box_value(torch, corners, xs, ys, box)
+                    mix = torch.exp((value.detach() - peak[y0:y1, x0:x1]) / _TAU) / local_sum.clamp(min=1e-30)
+                    mix = torch.where(local_sum > 0, mix, torch.zeros_like(mix))
+                    local = (mix * d_star[y0:y1, x0:x1]).detach()
+                    grad_corners = torch.autograd.grad(value, corners, grad_outputs=local)[0]
+                grad_uv.index_add_(0, tri, grad_corners)
+            return grad_uv, None, None, None
+
+    base = torch.as_tensor(points, device=device, dtype=dtype)
+    param = base.detach().clone().requires_grad_(True)
+    weight_t = torch.as_tensor(region, device=device, dtype=dtype)
+    held = weight_t <= 0
+    faces_t = torch.as_tensor(np.ascontiguousarray(faces, dtype=np.int64), device=device, dtype=torch.long)
+    packed = []
+    for view in prepared:
+        mask_np = np.ascontiguousarray(view["mask"].astype(np.float64))
+        packed.append((
+            torch.as_tensor(mask_np, device=device, dtype=dtype),
+            torch.as_tensor(np.ascontiguousarray(view["projection"], dtype=np.float64), device=device, dtype=dtype),
+            int(mask_np.shape[0]),
+            int(mask_np.shape[1]),
+        ))
+    opt = torch.optim.SGD([param], lr=1.0)
+    best = current_score
+    losses: list[float] = []
+    ious: list[float] = []
+    refused = False
+    committed = 0
+    scales = (1.0,) if allow_worse else _SCALES
+    started = time.perf_counter()
+    for _index in range(iterations):
+        opt.zero_grad(set_to_none=True)
+        if float(strength) == 0.0:
+            with torch.no_grad():
+                for _mask, matrix, _height, _width in packed:
+                    uv, front = _project_torch(torch, param, matrix)
+                    if not bool(torch.isfinite(uv).all().item()) or not bool(front.all().item()):
+                        raise FitDiffError(
+                            "INVALID_PARAM: A view leaves vertices behind the camera or produces a non-finite projection."
+                        )
+        if float(strength) != 0.0:
+            total = param.new_zeros(())
+            for mask, matrix, height, width in packed:
+                uv, front = _project_torch(torch, param, matrix)
+                if not bool(torch.isfinite(uv).all().item()) or not bool(front.all().item()):
+                    raise FitDiffError(
+                        "INVALID_PARAM: A view leaves vertices behind the camera or produces a non-finite projection."
+                    )
+                coverage = _SoftCoverage.apply(
+                    uv,
+                    faces_t,
+                    torch.tensor(height, dtype=torch.long),
+                    torch.tensor(width, dtype=torch.long),
+                )
+                target = mask
+                inter = torch.sum(coverage * target)
+                union = torch.sum(coverage + target - coverage * target).clamp(min=1e-8)
+                total = total + (1.0 - inter / union)
+            loss = total / len(packed)
+            loss.backward()
+        with torch.no_grad():
+            raw = None if param.grad is None else param.grad.detach().clone()
+            if raw is None or float(strength) == 0.0:
+                delta = torch.zeros_like(param)
+            else:
+                if not bool(torch.isfinite(raw).all().item()):
+                    raise FitDiffError("INVALID_PARAM: fit_silhouette produced a non-finite step.")
+                raw = raw * (weight_t * float(strength)).unsqueeze(1)
+                raw[held] = 0
+                peak = torch.linalg.norm(raw, dim=1).amax()
+                if float(peak.item()) < 1e-18:
+                    delta = torch.zeros_like(param)
+                else:
+                    reach = 0.04 * max(diagonal, 1e-4)
+                    delta = -raw / peak * reach
+            delta[held] = 0
+            saved = param.detach().clone()
+        chosen = None
+        full_loss = None
+        for scale in scales:
+            opt.zero_grad(set_to_none=True)
+            with torch.no_grad():
+                param.copy_(saved)
+            param.grad = (-delta * float(scale)).detach().clone()
+            opt.step()
+            with torch.no_grad():
+                param[held] = base[held]
+            # .to(float64) is a view when param is already float64. Copy before
+            # param is restored, or the scored step is overwritten.
+            proposed = np.array(param.detach().to(device="cpu", dtype=torch.float64).numpy(), copy=True)
+            if not np.isfinite(proposed).all():
+                with torch.no_grad():
+                    param.copy_(saved)
+                continue
+            score = mean_hard_iou(proposed, faces, prepared)
+            with torch.no_grad():
+                param.copy_(saved)
+            if score is None:
+                continue
+            if scale == 1.0:
+                full_loss = score
+            improved = score > best + _BETTER
+            if allow_worse or improved:
+                if chosen is None or score > chosen[0]:
+                    chosen = (score, np.array(proposed, dtype=np.float64, copy=True))
+                if scale == 1.0 and improved:
+                    break
+        if chosen is None:
+            if full_loss is not None:
+                losses.append(float(1.0 - full_loss))
+                ious.append(float(full_loss))
+                if full_loss < best - _BETTER:
+                    refused = True
+            else:
+                refused = True
+                losses.append(1.0)
+                ious.append(0.0)
+            break
+        score, proposed = chosen
+        with torch.no_grad():
+            param.copy_(torch.as_tensor(proposed, device=device, dtype=dtype))
+            param[held] = base[held]
+        best = score
+        losses.append(float(1.0 - score))
+        ious.append(float(score))
+        committed += 1
+        if score >= _STOP_IOU:
+            break
+    _sync_torch(torch, device)
+    elapsed = time.perf_counter() - started
+    with torch.no_grad():
+        updated = np.array(param.detach().to(device="cpu", dtype=torch.float64).numpy(), copy=True)
+    updated[region <= 0.0] = points[region <= 0.0]
+    goal = {
+        "allow_worse": allow_worse,
+        "committed_iterations": committed,
+        "iterations": len(losses),
+    }
+    warning = None
+    if refused:
+        goal["code"] = _GOAL_WORSE
+        warning = {
+            "code": _GOAL_WORSE,
+            "message": "Refused a fit_silhouette step because the silhouette IoU got worse.",
+        }
+    info = {
+        "loss": losses,
+        "silhouette_iou": ious,
+        "goal": goal,
+        "warning": warning,
+        "runtime": "torch",
+        "device": str(device),
+        "seconds": elapsed,
+    }
+    return updated, info

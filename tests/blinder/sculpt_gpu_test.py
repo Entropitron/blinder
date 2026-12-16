@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Opt-in CUDA/MPS comparison for the sculpt accelerator. Off by default.
+
+CI runs this file with no flag. That path does not import torch, does not
+read the helper config, and does not download anything. It exits 0.
+
+On SteamBox, from a plain checkout, with the helper venv on ``PATH`` only
+through the config file:
+
+    BLINDER_SCULPT_GPU=1 /opt/blinder-sculpt-accel/bin/python tests/blinder/sculpt_gpu_test.py
+
+``--gpu`` is the same switch. The command needs numpy (the helper venv has
+it). It does not need a Blinder binary, a C++ build, or a Cycles GPU kernel.
+
+What it does need:
+
+- This checkout, so ``sculpt_accel.py`` and the sculpt numpy modules import.
+- ``/etc/blinder/sculpt_accel.json`` with ``python`` set to the helper venv.
+- ``BLINDER_PROVIDERS`` pointing at a providers registry whose ``sculpt_accel``
+  command is that adapter plus ``--config /etc/blinder/sculpt_accel.json``,
+  and whose ``hardware`` is ``cuda`` or ``mps``.
+- The venv from the requirements file, and a GPU that venv can see.
+
+The test runs the providers.json command in a job directory, the same way
+the provider pool starts the adapter. smooth, detail_smooth, and inflate
+must match the CPU ops within spec §24 (single-pass 1e-6 × bbox diagonal,
+iterative 1e-5 × bbox diagonal). fit_silhouette is not bit-stable: the torch
+result's mean hard IoU must be at least the CPU distance-field IoU minus
+``FIT_IOU_GAP`` (0.05), and the symmetric vertex-to-mesh Hausdorff must be
+at most ``FIT_HAUSDORFF_OF_DIAGONAL`` (0.10) times the starting bbox diagonal.
+Each op prints device seconds and wall seconds.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+CONFIG_PATH = "/etc/blinder/sculpt_accel.json"
+DIFF_TEST = REPO / "tests/blinder/sculpt_fit_diff_test.py"
+# fit_silhouette bounds. Stated here and in SCULPT_ACCEL.md. Not spec §24.
+FIT_IOU_GAP = 0.05
+FIT_HAUSDORFF_OF_DIAGONAL = 0.10
+
+
+def _enabled() -> bool:
+    if "--gpu" in sys.argv[1:]:
+        return True
+    return os.environ.get("BLINDER_SCULPT_GPU", "").strip().lower() in ("1", "true", "yes")
+
+
+def _load(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _fail(message: str) -> None:
+    print(f"sculpt_gpu FAIL: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def _registry():
+    raw = os.environ.get("BLINDER_PROVIDERS", "").strip()
+    if not raw:
+        _fail(
+            "BLINDER_PROVIDERS is unset. Point it at the providers.json in "
+            "scripts/blinder_agent_kit/providers/SCULPT_ACCEL.md."
+        )
+    path = Path(raw)
+    if not path.is_file():
+        _fail(f"BLINDER_PROVIDERS is not a file ({path})")
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        _fail(f"providers.json is not JSON ({exc})")
+    providers = document.get("providers") if isinstance(document, dict) else None
+    spec = providers.get("sculpt_accel") if isinstance(providers, dict) else None
+    if not isinstance(spec, dict):
+        _fail("providers.json has no sculpt_accel provider")
+    command = spec.get("command")
+    if not isinstance(command, list) or not command or not all(isinstance(part, str) and part for part in command):
+        _fail("sculpt_accel command must be a nonempty list of strings")
+    if not Path(command[0]).is_absolute():
+        _fail("sculpt_accel command[0] must be an absolute path")
+    if not any(part.endswith("sculpt_accel.py") for part in command):
+        _fail("sculpt_accel command must run sculpt_accel.py")
+    if "--config" not in command or CONFIG_PATH not in command:
+        _fail(f"sculpt_accel command must include --config {CONFIG_PATH}")
+    if "sculpt" not in (spec.get("tasks") or []):
+        _fail("sculpt_accel tasks must include sculpt")
+    hardware = spec.get("hardware")
+    if hardware not in ("cuda", "mps"):
+        _fail(f"sculpt_accel hardware must be cuda or mps, got {hardware!r}")
+    return command, hardware
+
+
+def _helper():
+    path = Path(CONFIG_PATH)
+    if not path.is_file():
+        _fail(f"Missing {CONFIG_PATH}. The install doc shows the exact object.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        _fail(f"{CONFIG_PATH} is not JSON ({exc})")
+    if not isinstance(payload, dict) or not isinstance(payload.get("python"), str) or not payload["python"].strip():
+        _fail(f"{CONFIG_PATH} needs a python string")
+    python = payload["python"].strip()
+    if not Path(python).is_file():
+        _fail(f"helper python is not a file ({python})")
+    device = payload.get("device", "cuda")
+    if device not in ("cuda", "mps"):
+        _fail(f"{CONFIG_PATH} device must be cuda or mps, got {device!r}")
+    return python, device
+
+
+def _mesh(mesh_mod, positions, triangles):
+    import numpy as np
+
+    offsets, neighbors, lengths, closed = mesh_mod._build_adjacency(positions, triangles)
+    low, high, diagonal = mesh_mod.bbox_of(positions)
+    return mesh_mod.MeshArrays(
+        positions=np.ascontiguousarray(positions, dtype=np.float64),
+        triangles=np.ascontiguousarray(triangles, dtype=np.int32),
+        offsets=offsets,
+        neighbors=neighbors,
+        edge_lengths=lengths,
+        closed=closed,
+        mean_edge_m=mesh_mod.mean_edge_length(positions, triangles),
+        bbox_min=low,
+        bbox_max=high,
+        diagonal_m=diagonal,
+    )
+
+
+def _save_arrays(directory: Path, arrays, weights) -> list[dict]:
+    import numpy as np
+
+    names = {
+        "positions.npy": np.ascontiguousarray(arrays.positions, dtype=np.float64),
+        "offsets.npy": np.ascontiguousarray(arrays.offsets),
+        "neighbors.npy": np.ascontiguousarray(arrays.neighbors),
+        "triangles.npy": np.ascontiguousarray(arrays.triangles),
+        "weights.npy": np.ascontiguousarray(weights, dtype=np.float64),
+    }
+    inputs = []
+    for name, value in names.items():
+        path = directory / name
+        np.save(path, value)
+        inputs.append({"path": str(path)})
+    return inputs
+
+
+def _run(command, directory: Path, params: dict, inputs: list[dict]) -> tuple[dict, float]:
+    import numpy as np
+
+    request = {
+        "version": 1,
+        "provider": "sculpt_accel",
+        "provider_version": "1.0.0",
+        "task": "sculpt",
+        "parameters": params,
+        "inputs": inputs,
+    }
+    (directory / "request.json").write_text(json.dumps(request), encoding="utf-8")
+    started = time.perf_counter()
+    completed = subprocess.run(command, cwd=directory, capture_output=True, text=True, timeout=600, check=False)
+    wall = time.perf_counter() - started
+    if completed.returncode != 0:
+        _fail(
+            f"{params.get('op')} helper exited {completed.returncode}: "
+            f"{completed.stderr.strip() or completed.stdout.strip()}"
+        )
+    result_path = directory / "result.json"
+    positions_path = directory / "positions.npy"
+    if not result_path.is_file() or not positions_path.is_file():
+        _fail(f"{params.get('op')} helper did not write result.json and positions.npy")
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    metadata = result.get("metadata") if isinstance(result, dict) else None
+    if not isinstance(metadata, dict) or metadata.get("runtime") != "torch":
+        _fail(f"{params.get('op')} metadata is not a torch run: {metadata!r}")
+    positions = np.load(positions_path)
+    return {"positions": positions, "metadata": metadata}, wall
+
+
+def _limit(accel, op: str, diagonal: float) -> float:
+    return float(accel.parity_limit(op, diagonal))
+
+
+def _compare_positions(op: str, gpu, cpu, diagonal: float, limit: float, wall: float) -> None:
+    import numpy as np
+
+    delta = float(np.max(np.abs(np.asarray(gpu["positions"], dtype=np.float64) - np.asarray(cpu, dtype=np.float64))))
+    seconds = gpu["metadata"].get("seconds")
+    print(
+        f"sculpt_gpu {op}: max_abs={delta:.3e} limit={limit:.3e} "
+        f"diagonal={diagonal:.6f} device_s={seconds} wall_s={wall:.4f}"
+    )
+    if not np.isfinite(delta) or delta > limit:
+        _fail(f"{op} |GPU-CPU| {delta} exceeds {limit} (spec §24, diagonal {diagonal})")
+
+
+def _hausdorff(fit, gpu, cpu, triangles) -> float:
+    import numpy as np
+
+    left = np.asarray(gpu, dtype=np.float64)
+    right = np.asarray(cpu, dtype=np.float64)
+    forward = float(np.max(fit._distances_to_mesh(left, right, triangles)))
+    backward = float(np.max(fit._distances_to_mesh(right, left, triangles)))
+    return max(forward, backward)
+
+
+def _deterministic(command, device: str, ops, mesh_mod, arrays, weights) -> None:
+    import numpy as np
+
+    cases = [
+        (
+            "smooth",
+            {"op": "smooth", "device": device, "method": "laplacian", "iterations": 4, "lambda": 0.5, "strength": 1.0},
+            lambda: ops._smooth(
+                {"op": "smooth", "method": "laplacian", "iterations": 4, "lambda": 0.5, "strength": 1.0},
+                arrays.positions,
+                arrays,
+                weights,
+                "smooth",
+            ),
+        ),
+        (
+            "smooth taubin",
+            {
+                "op": "smooth",
+                "device": device,
+                "method": "taubin",
+                "iterations": 2,
+                "lambda": 0.5,
+                "mu": -0.53,
+                "strength": 1.0,
+            },
+            lambda: ops._smooth(
+                {"op": "smooth", "method": "taubin", "iterations": 2, "lambda": 0.5, "mu": -0.53, "strength": 1.0},
+                arrays.positions,
+                arrays,
+                weights,
+                "smooth",
+            ),
+        ),
+        (
+            "detail_smooth",
+            {
+                "op": "detail_smooth",
+                "device": device,
+                "method": "frequency_split",
+                "steps": mesh_mod.smooth_iterations(4.0 * arrays.mean_edge_m, arrays.mean_edge_m),
+                "strength": 0.5,
+            },
+            lambda: ops._detail(
+                {"op": "detail_smooth", "cutoff": 4.0 * arrays.mean_edge_m, "strength": 0.5},
+                arrays.positions,
+                arrays,
+                weights,
+                "detail_smooth",
+            )[0],
+        ),
+        (
+            "inflate",
+            {"op": "inflate", "device": device, "amount_m": 0.01, "strength": 1.0},
+            lambda: ops._inflate(
+                {"op": "inflate", "amount_m": 0.01, "strength": 1.0},
+                arrays.positions,
+                arrays,
+                weights,
+                "inflate",
+            ),
+        ),
+        (
+            "inflate volume_pct",
+            {
+                "op": "inflate",
+                "device": device,
+                "volume_pct": 5.0,
+                "strength": 1.0,
+                "diagonal_m": arrays.diagonal_m,
+            },
+            lambda: ops._inflate(
+                {"op": "inflate", "volume_pct": 5.0, "strength": 1.0},
+                arrays.positions,
+                arrays,
+                weights,
+                "inflate",
+            ),
+        ),
+    ]
+    for label, params, cpu_fn in cases:
+        with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-") as name:
+            directory = Path(name)
+            inputs = _save_arrays(directory, arrays, weights)
+            gpu, wall = _run(command, directory, params, inputs)
+        cpu = cpu_fn()
+        op = params["op"]
+        _compare_positions(label, gpu, cpu, arrays.diagonal_m, _limit(ops_accel(ops), op, arrays.diagonal_m), wall)
+        if not np.isfinite(gpu["positions"]).all():
+            _fail(f"{label} produced a non-finite mesh")
+
+
+def ops_accel(ops):
+    """Parity limits live on the provider module. Importing ops already loaded the package."""
+    import blinder.sculpt.accel as accel
+
+    return accel
+
+
+def _fit(command, device: str, diff_test, fit, diff, mesh_mod, positions, triangles, weights) -> None:
+    import numpy as np
+
+    views = diff_test._views(diff, positions, triangles)
+    cpu_positions, cpu_iou = diff_test._replay_cpu(fit, diff, positions, triangles, weights, views)
+    if cpu_iou is None:
+        _fail("CPU distance-field fit did not score")
+    params = {
+        "op": "fit_silhouette",
+        "device": device,
+        "iterations": 30,
+        "allow_worse": False,
+        "strength": 1.0,
+        "views": [
+            {"mask": f"view_{index}.npy", "projection": view["projection"].tolist()}
+            for index, view in enumerate(views)
+        ],
+    }
+    with tempfile.TemporaryDirectory(prefix="blinder-sculpt-gpu-fit-") as name:
+        directory = Path(name)
+        arrays = _mesh(mesh_mod, positions, triangles)
+        inputs = _save_arrays(directory, arrays, weights)
+        for index, view in enumerate(views):
+            mask_path = directory / f"view_{index}.npy"
+            np.save(mask_path, np.ascontiguousarray(view["mask"]))
+            inputs.append({"path": str(mask_path)})
+        gpu, wall = _run(command, directory, params, inputs)
+    gpu_positions = np.asarray(gpu["positions"], dtype=np.float64)
+    gpu_iou = diff.mean_hard_iou(gpu_positions, triangles, views)
+    if gpu_iou is None:
+        _fail("GPU fit_silhouette left the mesh off the silhouette views")
+    diagonal = float(np.linalg.norm(positions.max(axis=0) - positions.min(axis=0)))
+    hausdorff = _hausdorff(fit, gpu_positions, cpu_positions, triangles)
+    hausdorff_limit = FIT_HAUSDORFF_OF_DIAGONAL * diagonal
+    seconds = gpu["metadata"].get("seconds")
+    print(
+        f"sculpt_gpu fit_silhouette: gpu_iou={gpu_iou:.6f} cpu_iou={cpu_iou:.6f} "
+        f"iou_gap={FIT_IOU_GAP} hausdorff={hausdorff:.6e} hausdorff_limit={hausdorff_limit:.6e} "
+        f"device_s={seconds} wall_s={wall:.4f}"
+    )
+    if gpu["metadata"].get("runtime") != "torch":
+        _fail("fit_silhouette did not report runtime torch")
+    if gpu_iou + FIT_IOU_GAP < cpu_iou:
+        _fail(
+            f"fit_silhouette GPU IoU {gpu_iou} is more than {FIT_IOU_GAP} below the CPU IoU {cpu_iou}"
+        )
+    if not np.isfinite(hausdorff) or hausdorff > hausdorff_limit:
+        _fail(
+            f"fit_silhouette Hausdorff {hausdorff} exceeds {FIT_HAUSDORFF_OF_DIAGONAL} × diagonal ({hausdorff_limit})"
+        )
+
+
+def run() -> None:
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        _fail(
+            "This command needs numpy. Run it with the helper venv: "
+            "BLINDER_SCULPT_GPU=1 /opt/blinder-sculpt-accel/bin/python tests/blinder/sculpt_gpu_test.py"
+        )
+    command, hardware = _registry()
+    python, device = _helper()
+    if device != hardware:
+        _fail(f"{CONFIG_PATH} device is {device} but providers.json hardware is {hardware}")
+    print(f"sculpt_gpu: command={' '.join(command)}")
+    print(f"sculpt_gpu: helper={python} device={device}")
+    diff_test = _load(DIFF_TEST, "sculpt_fit_diff_for_gpu")
+    fit, accel, _run_mod = diff_test._install_blinder()
+    import blinder.sculpt.mesh as mesh_mod
+    import blinder.sculpt.ops as ops
+
+    if "torch" in sys.modules:
+        _fail("the comparison driver imported torch; only the helper process may import it")
+    positions, triangles = diff_test._icosphere()
+    rng = numpy_module().default_rng(0)
+    noisy = positions + rng.normal(0.0, 0.01, positions.shape)
+    weights = numpy_module().ones(len(noisy), dtype=numpy_module().float64)
+    arrays = _mesh(mesh_mod, noisy, triangles)
+    _deterministic(command, device, ops, mesh_mod, arrays, weights)
+    fit_weights = numpy_module().ones(len(positions), dtype=numpy_module().float64)
+    diff = diff_test._load(diff_test.DIFF, "fit_silhouette_diff_gpu")
+    _fit(command, device, diff_test, fit, diff, mesh_mod, positions, triangles, fit_weights)
+    if accel.PARITY_SINGLE_PASS != 1e-6 or accel.PARITY_ITERATIVE != 1e-5:
+        _fail("spec §24 constants changed")
+    print("sculpt_gpu: passed")
+
+
+def numpy_module():
+    import numpy
+
+    return numpy
+
+
+def main() -> None:
+    if not _enabled():
+        print(
+            "sculpt_gpu: skipped. Set BLINDER_SCULPT_GPU=1 to compare the helper "
+            "with the CPU path. See scripts/blinder_agent_kit/providers/SCULPT_ACCEL.md."
+        )
+        return
+    run()
+
+
+if __name__ == "__main__":
+    main()
