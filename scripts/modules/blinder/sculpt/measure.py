@@ -424,27 +424,49 @@ def _plane(spec, mesh, path: str):
     return point, normal, float(tolerance)
 
 
-def _symmetry(spec, mesh, path: str) -> dict:
+def position_kdtree(positions: np.ndarray):
+    """Balanced KD-tree of ``positions``. The query index is the vertex index."""
     from mathutils.kdtree import KDTree
 
-    point, normal, tolerance = _plane(spec, mesh, path)
-    positions = mesh.positions
-    count = mesh.vertex_count
+    count = int(positions.shape[0])
+    tree = KDTree(count)
+    for index in range(count):
+        coordinates = positions[index]
+        tree.insert((float(coordinates[0]), float(coordinates[1]), float(coordinates[2])), index)
+    tree.balance()
+    return tree
+
+
+def mirror_nearest(positions: np.ndarray, point: np.ndarray, normal: np.ndarray, tree=None):
+    """Nearest vertex to each position reflected across a unit-normal plane.
+
+    Returns ``(distances, indices)``. ``indices[i]`` is the vertex closest to
+    the mirror of vertex ``i``. ``normal`` must already be unit length.
+    ``tree`` is an optional balanced tree from :func:`position_kdtree` built
+    on the same ``positions``. Empty input returns empty arrays and does not
+    build a tree.
+    """
+    count = int(positions.shape[0])
+    distances = np.zeros((count,), dtype=np.float64)
+    indices = np.zeros((count,), dtype=np.int64)
     if count == 0:
-        distances = np.zeros((0,), dtype=np.float64)
-    else:
-        signed = (positions - point) @ normal
-        mirrored = positions - (2.0 * signed)[:, None] * normal
-        tree = KDTree(count)
-        for index in range(count):
-            coordinates = positions[index]
-            tree.insert((float(coordinates[0]), float(coordinates[1]), float(coordinates[2])), index)
-        tree.balance()
-        distances = np.empty(count, dtype=np.float64)
-        for index in range(count):
-            sample = mirrored[index]
-            _co, _found, distance = tree.find((float(sample[0]), float(sample[1]), float(sample[2])))
-            distances[index] = float(distance)
+        return distances, indices
+    if tree is None:
+        tree = position_kdtree(positions)
+    signed = (positions - np.asarray(point, dtype=np.float64)) @ np.asarray(normal, dtype=np.float64)
+    mirrored = positions - (2.0 * signed)[:, None] * np.asarray(normal, dtype=np.float64)
+    for index in range(count):
+        sample = mirrored[index]
+        _co, found, distance = tree.find((float(sample[0]), float(sample[1]), float(sample[2])))
+        distances[index] = float(distance)
+        indices[index] = int(found)
+    return distances, indices
+
+
+def _symmetry(spec, mesh, path: str) -> dict:
+    point, normal, tolerance = _plane(spec, mesh, path)
+    distances, _indices = mirror_nearest(mesh.positions, point, normal)
+    count = int(distances.shape[0])
     return {
         "plane": {
             "point": [float(item) for item in point],
@@ -452,7 +474,7 @@ def _symmetry(spec, mesh, path: str) -> dict:
         },
         "max_error_m": float(distances.max()) if count else 0.0,
         "mean_error_m": float(distances.mean()) if count else 0.0,
-        "unmatched": int(np.count_nonzero(distances > tolerance)),
+        "unmatched": int(np.count_nonzero(distances > tolerance)) if count else 0,
     }
 
 
