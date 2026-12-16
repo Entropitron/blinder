@@ -216,13 +216,51 @@ def _read_progress(path: Path) -> dict:
     return snap
 
 
+# Direct3D records the device string (default "cuda"), so these share one lease.
+# Any other hardware value, including a missing field, stays on the CPU workers.
+_GPU_HARDWARE = frozenset({"gpu", "cuda", "mps"})
+_MAX_JOBS = 128
+
+
+class _Job:
+    """One submitted provider call. ``future`` stays None while a GPU job waits outside the pool."""
+
+    def __init__(self, key, hardware, submitted_at):
+        self.key = key
+        self.hardware = hardware
+        self.future = None
+        self.cancel = threading.Event()
+        self.submitted_at = submitted_at
+        self.started_at = None
+        self.queued_ms = 0
+        self.holds_lease = False
+        self.queue_closed = False
+        self.spec = None
+        self.request = None
+        self.provenance = None
+
+    def terminal(self):
+        if self.future is None:
+            return self.queue_closed
+        return self.future.done()
+
+
 class ProviderPool:
-    """One pool per server; a job never owns or mutates the live scene."""
+    """One pool per server; a job never owns or mutates the live scene.
+
+    GPU work (``hardware`` of gpu, cuda, or mps) takes a single lease. Jobs that
+    need it and do not already have a cache hit wait outside the executor, so
+    the two workers stay available for CPU jobs. ``timeout_s`` starts when the
+    job thread starts, after that wait.
+    """
 
     def __init__(self):
         self._providers = {}
         self._jobs = {}
         self._progress = {}
+        self._sched = threading.Lock()
+        self._gpu_held_by = None
+        self._gpu_queue = []
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="blinder-provider")
         config = os.environ.get("BLINDER_PROVIDERS")
         if not config:
@@ -242,6 +280,11 @@ class ProviderPool:
                 raise ValueError(f"{name}: deterministic must be a boolean")
             if not 0 < float(spec.get("timeout_s", 600)) <= 86400:
                 raise ValueError(f"{name}: timeout_s must be positive and at most 86400")
+            hardware = spec.get("hardware")
+            if hardware is not None and (
+                not isinstance(hardware, str) or not hardware or len(hardware) > 64
+            ):
+                raise ValueError(f"{name}: hardware must be a nonempty string")
             self._providers[name] = spec
 
     def catalog(self):
@@ -270,20 +313,102 @@ class ProviderPool:
         key = hashlib.sha256(_encode([provider, spec, request, provenance])).hexdigest()
         if not spec.get("deterministic", False):
             key = uuid.uuid4().hex
-        if key in self._jobs and not self._jobs[key][0].done():
+        existing = self._jobs.get(key)
+        if existing is not None and not existing.terminal():
             return self.status(key)
         # Bound retained job handles, independently of the on-disk artifact cache.
-        if len(self._jobs) >= 128:
-            finished = next((k for k, (future, _) in self._jobs.items() if future.done()), None)
+        if len(self._jobs) >= _MAX_JOBS:
+            finished = next((k for k, job in self._jobs.items() if job.terminal()), None)
             if finished is None:
                 raise ValueError("Provider queue is full")
             del self._jobs[finished]
             self._progress.pop(finished, None)
         self._progress.pop(key, None)
-        cancel = threading.Event()
-        future = self._executor.submit(self._run, spec, request, key, cancel, provenance)
-        self._jobs[key] = (future, cancel)
+        job = _Job(key, spec.get("hardware") or "cpu", time.monotonic())
+        job.spec = spec
+        job.request = request
+        job.provenance = provenance
+        self._jobs[key] = job
+        if self._cache_hit(spec, key) or job.hardware not in _GPU_HARDWARE:
+            self._launch(job)
+        else:
+            self._enqueue_gpu(job)
         return self.status(key)
+
+    def _cache_hit(self, spec, key):
+        if not spec.get("deterministic", False):
+            return False
+        final = self._root / key
+        return final.is_dir() and not final.is_symlink()
+
+    def _wait_ms(self, job, now=None):
+        now = time.monotonic() if now is None else now
+        return max(0, int(round((now - job.submitted_at) * 1000)))
+
+    def _launch(self, job):
+        with self._sched:
+            self._launch_locked(job)
+
+    def _launch_locked(self, job):
+        if job.future is not None or job.queue_closed:
+            return
+        job.future = self._executor.submit(
+            self._run, job.spec, job.request, job.key, job.cancel, job.provenance, job)
+
+    def _enqueue_gpu(self, job):
+        with self._sched:
+            if job.cancel.is_set():
+                job.queue_closed = True
+                job.queued_ms = self._wait_ms(job)
+                return
+            if self._gpu_held_by is None:
+                self._gpu_held_by = job.key
+                job.holds_lease = True
+                self._launch_locked(job)
+            else:
+                self._gpu_queue.append(job.key)
+
+    def _grant_next_locked(self):
+        while self._gpu_queue:
+            key = self._gpu_queue.pop(0)
+            job = self._jobs.get(key)
+            if job is None or job.future is not None:
+                continue
+            if job.cancel.is_set() or job.queue_closed:
+                if not job.queue_closed:
+                    job.queue_closed = True
+                    job.queued_ms = self._wait_ms(job)
+                continue
+            self._gpu_held_by = key
+            job.holds_lease = True
+            self._launch_locked(job)
+            return
+
+    def _release_gpu(self, key):
+        with self._sched:
+            job = self._jobs.get(key)
+            if job is not None:
+                job.holds_lease = False
+            if self._gpu_held_by != key:
+                return
+            self._gpu_held_by = None
+            self._grant_next_locked()
+
+    def _mark_started(self, job):
+        now = time.monotonic()
+        with self._sched:
+            if job.started_at is None:
+                job.started_at = now
+                job.queued_ms = self._wait_ms(job, now)
+
+    def _timing(self, job):
+        with self._sched:
+            if job.started_at is None and not job.queue_closed:
+                queued_ms = self._wait_ms(job)
+            else:
+                queued_ms = job.queued_ms
+            lease = "gpu" if job.holds_lease else None
+        return queued_ms, lease
 
     def _restore(self, key):
         if not self._providers or not re.fullmatch(r"(?:[0-9a-f]{32}|[0-9a-f]{64})", key):
@@ -304,7 +429,17 @@ class ProviderPool:
             raise ValueError("Corrupt provider cache entry; remove it before retrying")
         return {"directory": str(final), "cached": True, "result": cached, "provenance": recorded["command"]}
 
-    def _run(self, spec, request, key, cancel, provenance):
+    def _run(self, spec, request, key, cancel, provenance, job):
+        self._mark_started(job)
+        try:
+            if cancel.is_set():
+                return None
+            return self._execute(spec, request, key, cancel, provenance)
+        finally:
+            if job.holds_lease:
+                self._release_gpu(key)
+
+    def _execute(self, spec, request, key, cancel, provenance):
         self._root.mkdir(parents=True, exist_ok=True)
         final = self._root / key
         if final.exists():
@@ -374,10 +509,13 @@ class ProviderPool:
         if job_id not in self._jobs:
             restored = self._restore(job_id)
             restored["result"] = _with_absolute_paths(restored["directory"], restored["result"])
-            return {"job_id": job_id, "state": "completed", **restored}
-        future, _ = self._jobs[job_id]
+            return {"job_id": job_id, "state": "completed", "queued_ms": 0, "lease": None, **restored}
+        job = self._jobs[job_id]
         report = {"job_id": job_id}
-        if not future.done():
+        future = job.future
+        if future is None:
+            report["state"] = "cancelled" if job.queue_closed or job.cancel.is_set() else "queued"
+        elif not future.done():
             report["state"] = "running" if future.running() else "queued"
             snap = self._progress.get(job_id)
             if isinstance(snap, dict):
@@ -392,15 +530,41 @@ class ProviderPool:
             payload = dict(future.result())
             payload["result"] = _with_absolute_paths(payload["directory"], payload["result"])
             report.update(state="completed", **payload)
+        queued_ms, lease = self._timing(job)
+        report["queued_ms"] = queued_ms
+        report["lease"] = lease
         return report
 
     def cancel(self, job_id):
-        future, event = self._jobs[job_id]
-        event.set()
-        future.cancel()
+        job = self._jobs[job_id]
+        job.cancel.set()
+        with self._sched:
+            queued = job.future is None
+            if queued:
+                self._drop_queued_locked(job)
+            held = job.holds_lease
+        if not queued and job.future.cancel() and held:
+            with self._sched:
+                if job.started_at is None and not job.queue_closed:
+                    job.queue_closed = True
+                    job.queued_ms = self._wait_ms(job)
+            self._release_gpu(job_id)
         return self.status(job_id)
 
+    def _drop_queued_locked(self, job):
+        try:
+            self._gpu_queue.remove(job.key)
+        except ValueError:
+            pass
+        if job.future is None and not job.queue_closed:
+            job.queue_closed = True
+            job.queued_ms = self._wait_ms(job)
+        if job.holds_lease and self._gpu_held_by == job.key:
+            job.holds_lease = False
+            self._gpu_held_by = None
+            self._grant_next_locked()
+
     def close(self):
-        for key in self._jobs:
+        for key in list(self._jobs):
             self.cancel(key)
         self._executor.shutdown(wait=True, cancel_futures=True)

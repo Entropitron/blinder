@@ -90,8 +90,11 @@ Only set `deterministic` when the provider is repeatable. The cache key
 includes registry settings, parameters, absolute paths, input hashes and the
 local executable and script hashes. Bump the provider version when weights
 or a remote backend change and that code is not a file in the command.
-Declare indirect inputs explicitly. `hardware` and `cost` are optional
-descriptive fields, not enforced resource limits.
+Declare indirect inputs explicitly. `hardware` and `cost` are optional.
+`hardware` of `gpu`, `cuda`, or `mps` takes the pool's single GPU lease, so
+only one of those jobs runs at a time. A missing value, `cpu`, or any other
+string runs on the pool's workers without that lease. `cost` is descriptive
+and is not a limit.
 
 ## Offline fixtures
 
