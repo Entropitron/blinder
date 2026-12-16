@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Mesh kernels: components, holes, self-intersection, curvature, compare, and retopo."""
+"""Mesh kernels: components, holes, self-intersection, curvature, compare, retopo, and UV."""
 
 from .compare import compare
 from .repair import DESCRIPTION as REPAIR_DESCRIPTION
@@ -10,14 +10,18 @@ from .repair import repair
 from .retopo import DESCRIPTION as RETOPO_DESCRIPTION
 from .retopo import retopo
 from .stats import DESCRIPTION, curvature_report, run
+from .uvpipe import DESCRIPTION as UV_PIPELINE_DESCRIPTION
+from .uvpipe import uv_pipeline
 
 __all__ = [
     "DESCRIPTION",
     "REPAIR_DESCRIPTION",
     "RETOPO_DESCRIPTION",
+    "UV_PIPELINE_DESCRIPTION",
     "compare",
     "curvature_report",
     "repair",
     "retopo",
     "run",
+    "uv_pipeline",
 ]
