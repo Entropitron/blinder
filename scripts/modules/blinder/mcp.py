@@ -2035,6 +2035,7 @@ MCP_TOOLS.extend(
 )
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
 _TOOL_INDEX["blinder_submit_job"]["annotations"]["openWorldHint"] = True
+_TOOL_INDEX["blinder_sweep"]["annotations"]["openWorldHint"] = True
 
 # Compact mode keeps execution of arbitrary Python a separate, explicitly
 # advertised capability. The generic operation tool cannot invoke it.
