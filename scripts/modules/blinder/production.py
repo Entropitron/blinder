@@ -1839,11 +1839,19 @@ TOOLS = {
             "object": {**_STRING, "description": "Mesh object name."},
             "action": {
                 "type": "string",
-                "description": "list, set, reorder, rename, delete, merge, or bake.",
+                "description": (
+                    "list, set, reorder, rename, delete, merge, bake, to_shape_key, or from_shape_key. "
+                    "to_shape_key copies one layer into a relative shape key and leaves live coordinates unchanged. "
+                    "from_shape_key stores one Basis-relative shape key as a layer and evaluates the stack."
+                ),
             },
             "layer": {
                 "type": "string",
-                "description": "Layer name for set, rename, or delete. The attribute is .sculpt_layer_<name>.",
+                "description": (
+                    "Layer name for set, rename, delete, or to_shape_key. "
+                    "from_shape_key reads the shape key of this name. "
+                    "The attribute is .sculpt_layer_<name>."
+                ),
             },
             "name": {
                 "type": "string",

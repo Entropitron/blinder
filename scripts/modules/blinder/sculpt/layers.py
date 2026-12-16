@@ -32,6 +32,18 @@ and creates no layer attribute. If layers already exist, that same write is
 added to the stored base so the other displacements stay on top.
 
 ``dry_run`` does not create or change a layer and does not write positions.
+
+``to_shape_key`` is optional. It copies one named layer into a relative shape
+key of the same name and leaves the layer stored. The Basis key is the stored
+sculpt base, not the evaluated stack, and the new key is that base plus the
+layer displacement, so the morph delta matches the displacement. The shape key
+value is the layer strength. Live ``co`` stays the evaluated stack.
+
+``from_shape_key`` reads one relative shape key whose relative key is Basis.
+Displacement is the key coordinates minus Basis, strength is the key value,
+and the layer is enabled. A new name is appended. An existing name replaces
+that layer's displacement and strength. The stack is evaluated afterwards.
+A mesh with no layers takes the Basis coordinates as its sculpt base.
 """
 
 from __future__ import annotations
@@ -47,7 +59,17 @@ PREFIX = ".sculpt_layer_"
 BASE_ATTR = ".sculpt_base"
 PROP = "blinder_sculpt_layers"
 ATTR_MAX = 63
-ACTIONS = ("list", "set", "reorder", "rename", "delete", "merge", "bake")
+ACTIONS = (
+    "list",
+    "set",
+    "reorder",
+    "rename",
+    "delete",
+    "merge",
+    "bake",
+    "to_shape_key",
+    "from_shape_key",
+)
 _ACTION_KEYS = {
     "list": ("object", "action"),
     "set": ("object", "action", "layer", "strength", "enabled"),
@@ -56,6 +78,8 @@ _ACTION_KEYS = {
     "delete": ("object", "action", "layer", "layers"),
     "merge": ("object", "action", "layers", "name"),
     "bake": ("object", "action", "layers"),
+    "to_shape_key": ("object", "action", "layer"),
+    "from_shape_key": ("object", "action", "layer"),
 }
 _DOCUMENT_KEYS = ("base", "layers")
 _LAYER_KEYS = ("name", "strength", "enabled", "displacement")
@@ -69,16 +93,23 @@ DESCRIPTION = (
     "Strength 0.5 is the exact midpoint between the stored base and the fully applied layer. "
     "Strength is a finite number from 0 to 1. Enabled is a boolean. "
     "Disabling a layer restores the base for that contribution. "
-    "Actions: list, set, reorder, rename, delete, merge, and bake. "
+    "Actions: list, set, reorder, rename, delete, merge, bake, to_shape_key, and from_shape_key. "
     "set changes strength and/or enabled on one layer. "
     "reorder takes the full ordered name list. "
     "rename, delete, and merge name the layers they touch. "
     "merge combines the named layers into one layer by summing strength-weighted displacements, then removes the sources. "
     "bake writes the evaluated positions into the base, removes the baked layers, and leaves coordinates equal to the pre-bake mesh. "
+    "to_shape_key copies one named layer into a relative shape key of the same name. "
+    "The Basis key is the stored sculpt base, and the new key is that base plus the layer displacement, so the delta matches the displacement. "
+    "The shape key value is the layer strength. The layer stays stored and live coordinates stay unchanged. "
+    "from_shape_key reads one relative shape key whose relative key is Basis and stores it as a sculpt layer of the same name. "
+    "Displacement is the key minus Basis, strength is the key value, and the layer is enabled. "
+    "A new name is appended. An existing name replaces that layer's displacement and strength, then the stack is evaluated. "
     "Every action returns the layer list. "
     "An unknown action or unknown key is INVALID_PARAM and leaves the mesh unchanged. "
-    "A missing layer name is INVALID_PARAM and leaves the mesh unchanged. "
-    "Default export bakes the evaluated positions into the mesh and does not write .sculpt_* attributes or blinder_sculpt_layers."
+    "A missing layer, a duplicate shape key, a missing shape key, a muted key, a vertex group, or a key that is not relative to Basis is INVALID_PARAM and leaves the mesh unchanged. "
+    "Default export bakes the evaluated positions into the mesh and does not write .sculpt_* attributes or blinder_sculpt_layers. "
+    "Shape keys are optional. Without to_shape_key, export writes no morph target and no blend shape."
 )
 
 
@@ -660,6 +691,138 @@ def _apply_merge(stack: Stack, keys: dict) -> None:
     stack.layers[result] = Layer(result, 1.0, any_enabled, acc.astype(np.float32))
 
 
+def _position_rows(values: np.ndarray) -> list[tuple[float, float, float]]:
+    rows = np.ascontiguousarray(values, dtype=np.float32)
+    return [(float(row[0]), float(row[1]), float(row[2])) for row in rows]
+
+
+def _key_coordinates(block, count: int) -> np.ndarray:
+    data = np.empty((count, 3), dtype=np.float32)
+    if count:
+        block.data.foreach_get("co", data.ravel())
+    return data
+
+
+def _full_positions(base: np.ndarray, displacement: np.ndarray) -> np.ndarray:
+    return (base.astype(np.float64) + displacement.astype(np.float64)).astype(np.float32)
+
+
+def _apply_to_shape_key(obj, stack: Stack, keys: dict) -> None:
+    """Copy one layer into a relative shape key. Does not write ``co`` or the layer."""
+    if "layer" not in keys:
+        _fail("to_shape_key needs a layer name.", "layer", {})
+    name = validate_layer_name(keys["layer"], "layer")
+    _require_known(stack, [name], "layer")
+    if name == "Basis":
+        _fail(
+            "Shape key name 'Basis' is reserved for the sculpt base.",
+            "layer",
+            {"shape_key": "Basis"},
+        )
+    mesh = obj.data
+    shape_keys = mesh.shape_keys
+    blocks = None if shape_keys is None else shape_keys.key_blocks
+    if blocks is not None and name in blocks:
+        _fail(
+            f"Shape key {name!r} already exists.",
+            "layer",
+            {"shape_keys": [block.name for block in blocks]},
+        )
+    if blocks is not None:
+        reference = shape_keys.reference_key
+        if reference is None or reference.name != "Basis":
+            _fail(
+                "The reference shape key must be named Basis.",
+                "layer",
+                {"reference": None if reference is None else reference.name},
+            )
+    layer = stack.layers[name]
+    full = _full_positions(stack.base, layer.displacement)
+    from ..shape_keys import edit_shape_key
+
+    try:
+        edit_shape_key(
+            obj.name,
+            "add",
+            name=name,
+            value=float(layer.strength),
+            positions=_position_rows(full),
+        )
+        edit_shape_key(obj.name, "set", name="Basis", positions=_position_rows(stack.base))
+    except (TypeError, ValueError) as exc:
+        _fail(str(exc), "layer", {})
+
+
+def _apply_from_shape_key(obj, keys: dict) -> Stack:
+    """Store one Basis-relative shape key as a layer. Does not write coordinates."""
+    if "layer" not in keys:
+        _fail("from_shape_key needs a shape key name.", "layer", {})
+    name = validate_layer_name(keys["layer"], "layer")
+    mesh = obj.data
+    shape_keys = mesh.shape_keys
+    available = [] if shape_keys is None else [block.name for block in shape_keys.key_blocks]
+    if shape_keys is None or name not in shape_keys.key_blocks:
+        _fail(
+            f"Shape key {name!r} is not on {obj.name!r}.",
+            "layer",
+            {"shape_keys": available},
+        )
+    block = shape_keys.key_blocks[name]
+    if block.mute:
+        _fail(f"Shape key {name!r} is muted.", "layer", {})
+    group = block.vertex_group
+    if group:
+        _fail(
+            f"Shape key {name!r} uses vertex group {group!r}.",
+            "layer",
+            {"vertex_group": group},
+        )
+    reference = shape_keys.reference_key
+    relative = block.relative_key
+    # RNA wrappers do not compare by identity, so the Basis check is by name.
+    if (
+        reference is None
+        or reference.name != "Basis"
+        or relative is None
+        or relative.name != "Basis"
+        or block.name == "Basis"
+    ):
+        _fail(
+            f"Shape key {name!r} is not relative to Basis.",
+            "layer",
+            {"relative_key": None if relative is None else relative.name},
+        )
+    count = len(mesh.vertices)
+    if len(block.data) != count or len(reference.data) != count:
+        _fail(
+            f"Shape key {name!r} has {len(block.data)} vertices, mesh has {count}.",
+            "layer",
+            {"vertices": count, "shape_key_vertices": len(block.data)},
+        )
+    basis = _key_coordinates(reference, count)
+    shaped = _key_coordinates(block, count)
+    displacement = (shaped.astype(np.float64) - basis.astype(np.float64)).astype(np.float32)
+    strength = _strength_value(block.value, "layer")
+    stack = read_stack(obj)
+    if stack is None:
+        stack = Stack(base=np.array(basis, dtype=np.float32, copy=True), order=[], layers={})
+    elif stack.base.shape[0] != count:
+        _fail(
+            f"Sculpt base has {stack.base.shape[0]} vertices, mesh has {count}.",
+            "layer",
+            {"vertices": count},
+        )
+    if name in stack.layers:
+        layer = stack.layers[name]
+        layer.displacement = displacement
+        layer.strength = strength
+        layer.enabled = True
+    else:
+        stack.order.append(name)
+        stack.layers[name] = Layer(name, strength, True, displacement)
+    return stack
+
+
 def _apply_bake(obj, stack: Stack, keys: dict) -> Stack | None:
     if "layers" in keys and keys["layers"] is not None:
         names = _name_list(keys["layers"], "layers")
@@ -712,6 +875,14 @@ def layers(object: str, action: str, **keys):
         obj = _lookup(object, "object")
         if action == "list":
             return _response(obj, read_stack(obj))
+        if action == "to_shape_key":
+            stack = _require_stack(obj)
+            _apply_to_shape_key(obj, stack, keys)
+            return _response(obj, stack)
+        if action == "from_shape_key":
+            stack = _apply_from_shape_key(obj, keys)
+            write_stack(obj, stack, evaluate_positions(stack.base, _sequence(stack)))
+            return _response(obj, stack)
         if action == "bake":
             stack = read_stack(obj)
             if stack is None or not stack.order:
