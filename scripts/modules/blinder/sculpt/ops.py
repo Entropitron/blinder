@@ -4,6 +4,8 @@
 
 """Position ops for ``blinder_sculpt``: smooth, detail_smooth, inflate, and symmetrize.
 
+``fit_silhouette`` is the CPU distance-field silhouette push in ``fit.py``.
+
 Smooth ``laplacian`` is ``p + lambda * (umbrella(p) - p)``, repeated
 ``iterations`` times. ``taubin`` pairs a lambda step with a mu step (default
 lambda 0.5, mu -0.53). ``detail_smooth`` with ``frequency_split`` removes a
@@ -24,7 +26,7 @@ from . import symmetry
 from .mesh import lowpass, signed_volume, smooth_iterations, umbrella_once
 from .regions import InputError, length_m
 
-OP_NAMES = ("smooth", "detail_smooth", "inflate", "symmetrize")
+OP_NAMES = ("smooth", "detail_smooth", "inflate", "symmetrize", "fit_silhouette")
 LATER_OPS = ("mirror_copy", "break_symmetry")
 SMOOTH_METHODS = ("laplacian", "taubin")
 DETAIL_METHODS = ("frequency_split",)
@@ -294,11 +296,12 @@ def _symmetrize(spec: dict, positions: np.ndarray, _mesh, weights: np.ndarray, p
     return result, symmetry.asymmetry_report(result, context)
 
 
-def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str, obj=None):
     """Return ``(positions, warning, info)``.
 
-    ``warning`` is a dict or None. ``info`` is the symmetrize report or None.
-    ``weights`` of 0 stay bit-equal to ``positions``.
+    ``warning`` is a dict or None. ``info`` is the symmetrize report, the
+    fit_silhouette loss report, or None. ``weights`` of 0 stay bit-equal to
+    ``positions``. ``obj`` is only used by ``fit_silhouette``.
     """
     if not isinstance(spec, dict):
         _fail("Each op must be an object.", path, {"valid_ops": list(OP_NAMES)})
@@ -325,6 +328,10 @@ def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
     elif name == "inflate":
         result = _inflate(spec, positions, mesh, weights, path)
         warning = None
+    elif name == "fit_silhouette":
+        from .fit import apply_fit
+
+        result, warning, info = apply_fit(spec, positions, mesh, weights, obj, path)
     else:
         result, info = _symmetrize(spec, positions, mesh, weights, path)
         warning = None

@@ -8,7 +8,9 @@ This unit has smooth (laplacian, taubin), detail_smooth (frequency_split),
 inflate (amount_m or volume_pct), and symmetrize. A call-level symmetry
 mirrors each op's region field before the op runs, then mirrors that op's
 displacement the same way. There are no layers and
-no remove_floaters. The device is always cpu. A checkpoint is pushed through
+no remove_floaters. ``fit_silhouette`` pushes vertices toward calibrated
+silhouette masks and refuses a step whose IoU got worse. The device is always
+cpu. A checkpoint is pushed through
 the worker before positions are written, unless the call is a dry_run or
 checkpoint is false. Names stay within 63 UTF-8 bytes.
 
@@ -82,6 +84,13 @@ DESCRIPTION = (
     "copy_right_to_left keeps the right side and moves matched left vertices onto the reflection of their partners. "
     "The per-op asymmetry report has max_error_m and mean_error_m before and after that blend. "
     "Unmatched vertices are not moved. "
+    "fit_silhouette moves a region toward reference masks from 1 to 8 calibrated views. "
+    "Each view is {mask, projection} with a full-rank 3x4 world-to-pixel matrix, the same projection project_silhouette uses. "
+    "The push samples a numpy signed distance transform of the mask at the projected vertices. "
+    "iterations defaults to 30 and is an integer from 1 to 30. "
+    "Loss is 1 minus the mean silhouette IoU across the views, and each attempted iteration reports that loss. "
+    "A step whose silhouette IoU is worse is refused with code GOAL_WORSE, and the positions of that step stay unchanged. "
+    "allow_worse must be boolean true to commit a worse step. "
     "The returned stats are displacement (max_m, mean_m, verts_moved), volume (before_m3, after_m3, delta_m3, volume_valid), "
     "foldovers.new, and band_energy of the whole mesh at a cutoff of one mean edge (before_rms_m, after_rms_m). "
     "determinism.base_hash is the float64 positions before the call. result_hash is the positions that were or would be written. "
@@ -246,7 +255,7 @@ def run(
             name = spec.get("op") if isinstance(spec, dict) else None
             try:
                 weights = _weights(spec if isinstance(spec, dict) else {}, mesh, obj, keep_out, path, mirrored)
-                proposed, warning, info = apply_op(spec, current, mesh, weights, path)
+                proposed, warning, info = apply_op(spec, current, mesh, weights, path, obj)
             except InputError as exc:
                 if on_error == "skip_op" and exc.code == "REGION_EMPTY":
                     warnings.append({"code": exc.code, "message": exc.message, "path": exc.path})
@@ -288,7 +297,11 @@ def run(
                 entry["label"] = label
             if warning is not None:
                 entry["warnings"] = [warning]
-            if info is not None:
+            if name == "fit_silhouette" and info is not None:
+                entry["loss"] = info["loss"]
+                entry["silhouette_iou"] = info["silhouette_iou"]
+                entry["goal"] = info["goal"]
+            elif info is not None:
                 entry["asymmetry"] = refresh_after(info, proposed)
             per_op.append(entry)
             current = proposed

@@ -1741,7 +1741,8 @@ TOOLS = {
                     "Each item has exactly one key: distance, volume, area, width, height, or depth. "
                     "distance is two points, each [x,y,z] or {vertex: index}. "
                     "volume, area, width, height, and depth take an optional region. "
-                    "width, height, and depth are object-axis bounding-box extents in metres."
+                    "width, height, and depth are object-axis bounding-box extents in metres. "
+                    "silhouette_iou takes {views: [{mask, projection}]} and is the mean IoU from project_silhouette."
                 ),
             },
             "band_energy": {
@@ -1782,7 +1783,9 @@ TOOLS = {
                     "Ordered ops. Each object has op smooth, detail_smooth, inflate, or symmetrize. "
                     "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and "
                     "direction (copy_left_to_right, copy_right_to_left, or both). "
-                    "mirror_copy and break_symmetry are later."
+                    "mirror_copy and break_symmetry are later. "
+                    "fit_silhouette takes views (1 to 8 of {mask, projection}), "
+                    "iterations (1 to 30, default 30), and allow_worse (boolean, default false)."
                 ),
             },
             "guards": {
