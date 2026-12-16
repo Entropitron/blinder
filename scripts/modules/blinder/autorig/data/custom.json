@@ -1,0 +1,23 @@
+{
+  "name": "custom",
+  "version": 1,
+  "description": "Three-link arm along X. create.custom replaces this document when template is custom.",
+  "up": "z",
+  "forward": "+y",
+  "symmetry": "none",
+  "landmarks": [
+    {"name": "root", "optional": true, "description": "Base of the arm."},
+    {"name": "link_a", "optional": true, "description": "First hinge."},
+    {"name": "link_b", "optional": true, "description": "Second hinge."},
+    {"name": "link_c", "optional": true, "description": "Tip."}
+  ],
+  "joints": [
+    {"name": "root", "parent": null, "side": "c", "role": "root", "rest": {"rule": "proportion", "args": {"x": 0.08, "y": 0.5, "z": 0.5}}},
+    {"name": "link_a", "parent": "root", "side": "c", "role": "limb", "rest": {"rule": "proportion", "args": {"x": 0.32, "y": 0.5, "z": 0.5}}},
+    {"name": "link_b", "parent": "link_a", "side": "c", "role": "limb", "rest": {"rule": "proportion", "args": {"x": 0.6, "y": 0.5, "z": 0.5}}},
+    {"name": "link_c", "parent": "link_b", "side": "c", "role": "limb", "length_rule": "continue", "rest": {"rule": "proportion", "args": {"x": 0.88, "y": 0.5, "z": 0.5}}}
+  ],
+  "chains": [
+    {"name": "arm", "joints": ["root", "link_a", "link_b", "link_c"], "ik": {"type": "fabrik"}}
+  ]
+}
