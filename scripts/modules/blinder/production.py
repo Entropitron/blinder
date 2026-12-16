@@ -16,6 +16,7 @@ from . import gltf_document, gltf_extensions, gltf_materials, gltf_optics, realt
 from .scene_ir_schema import validate_instance
 from .render_modes import RENDER_MODES, mode_catalog_sentence
 from .meshtools import DESCRIPTION as _MESH_STATS_DESCRIPTION
+from .meshtools.compare import DESCRIPTION as _MESH_COMPARE_DESCRIPTION
 from .sculpt.measure import DESCRIPTION as _SCULPT_MEASURE_DESCRIPTION
 from .sculpt.run import DESCRIPTION as _SCULPT_RUN_DESCRIPTION
 
@@ -1918,6 +1919,99 @@ TOOLS = {
             },
         },
         (),
+        read_only=True,
+    ),
+    "blinder_mesh_compare": Operation(
+        "meshtools.compare",
+        _MESH_COMPARE_DESCRIPTION,
+        {
+            "a": {
+                "description": (
+                    "Mesh object name, read in object space. "
+                    "{file} and world space are later and return INVALID_PARAM."
+                ),
+                "anyOf": [
+                    {**_STRING},
+                    {"type": "object"},
+                ],
+            },
+            "b": {
+                "description": (
+                    "Mesh object name, read in object space. "
+                    "{file} and world space are later and return INVALID_PARAM."
+                ),
+                "anyOf": [
+                    {**_STRING},
+                    {"type": "object"},
+                ],
+            },
+            "metrics": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "string"},
+                "description": (
+                    "Default: distance, hausdorff, chamfer, volume. "
+                    "Also per_vertex (correspondence index) and per_region. "
+                    "normals, voxel_iou, silhouette_iou, curvature, and bands are later."
+                ),
+            },
+            "correspondence": {
+                "type": "string",
+                "enum": ["closest", "index"],
+                "default": "closest",
+                "description": (
+                    "closest queries every vertex against the other mesh's triangles. "
+                    "index requires equal vertex counts and delegates per_vertex to sculpt.measure."
+                ),
+            },
+            "regions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["name", "region"],
+                    "properties": {
+                        "name": _STRING,
+                        "region": {
+                            "type": "object",
+                            "description": "Sculpt region evaluated on A. Weight > 0 selects vertices.",
+                        },
+                    },
+                },
+                "description": "Named regions. Distances are reported for A's vertices with weight > 0.",
+            },
+            "tolerance_m": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Metres. within_tol_pct uses this. Default is 0.001 times A's bounding-box diagonal.",
+            },
+            "request_id": _STRING,
+            "seed": {
+                "type": "integer",
+                "default": 0,
+                "description": "Echoed. Closest-point queries do not draw random numbers.",
+            },
+            "dry_run": {
+                **_BOOL,
+                "description": "Accepted. The tool never writes, so dry_run does not change the result.",
+            },
+            "align": {
+                "description": "ICP, bbox, and matrix alignment are later.",
+            },
+            "voxel": {
+                "description": "voxel_iou is later.",
+            },
+            "views": {
+                "description": "silhouette_iou is later.",
+            },
+            "renders": {
+                "description": "Compare renders are later.",
+            },
+            "write_fields": {
+                "description": "Per-vertex distance attributes are later.",
+            },
+        },
+        ("a", "b"),
         read_only=True,
     ),
 }

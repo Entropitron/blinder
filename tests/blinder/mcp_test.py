@@ -302,6 +302,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_sculpt",
             "blinder_sculpt_measure",
             "blinder_mesh_stats",
+            "blinder_mesh_compare",
             "blinder_optimize_mesh",
             "blinder_uv",
             "blinder_boolean",
