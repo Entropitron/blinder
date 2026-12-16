@@ -5,7 +5,9 @@
 """``blinder_sculpt``: apply an ordered op list to vertex positions.
 
 This unit has smooth (laplacian, taubin), detail_smooth (frequency_split),
-inflate (amount_m or volume_pct), and symmetrize. A call-level symmetry
+inflate (amount_m or volume_pct), and symmetrize. Shape ops draw, offset, grab,
+scale_region, rotate, twist, bend, flatten, fill, scrape, relax, and blob are
+in ``shape.py``. A call-level symmetry
 mirrors each op's region field before the op runs, then mirrors that op's
 displacement the same way. Optional ``layer`` stores the call on a named
 sculpt layer. There is no remove_floaters. ``fit_silhouette`` pushes vertices
@@ -43,7 +45,8 @@ from .symmetry import mirror_motion, refresh_after, resolve_symmetry
 
 DESCRIPTION = (
     "Apply an ordered list of sculpt ops to one mesh's vertex positions. "
-    "Ops: smooth, detail_smooth, inflate, symmetrize, fit_silhouette, clay, crease, pinch, and stroke. "
+    "Ops: smooth, detail_smooth, inflate, symmetrize, fit_silhouette, clay, crease, pinch, stroke, "
+    "draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, and blob. "
     "Optional layer stores this call's net displacement (final positions minus the positions the op started from) "
     "as the float vector attribute .sculpt_layer_<name> and leaves the mesh at the evaluated stack. "
     "The op starts from the current evaluated mesh. "
@@ -96,6 +99,38 @@ DESCRIPTION = (
     "bitangent is normalize(cross(normal, tangent)). The alpha is bilinear, row 0 at v = 0. "
     "constant falloff is 1 inside the disk. Clay on a flat mesh then moves by amount_m times that dab. "
     "An unknown brush name is INVALID_PARAM and lists the names in the directory. The mesh is not written. "
+    "draw takes amount_m (metres, signed) and optional dir. "
+    "dir is normal (default, the area-weighted vertex normal), avg_normal, or [x, y, z]. "
+    "Negative amount_m carves. On a flat grid the default dir moves z by amount_m. "
+    "offset takes vector and amount_m and pushes along the unit vector by amount_m. "
+    "grab takes delta, or from and to, where the delta is to minus from. "
+    "mode rigid (default) translates every vertex in the region by that vector, so relative positions stay the same. "
+    "mode elastic scales the delta by the region weight: the centre moves by the full delta and a vertex outside the falloff stays put. "
+    "scale_region takes pivot (centroid or [x, y, z]) and scale (a number or [x, y, z]). "
+    "frame is object (default) or region_pca. region_pca scales in the region's principal axes, longest first. "
+    "A planar rectangle scaled by 2 on that long axis doubles the long extent and keeps the short axis. "
+    "rotate takes angle_deg, axis, and pivot. A positive angle is right-handed: 90 degrees about +Z takes +X to +Y. "
+    "twist takes angle_deg, axis, and pivot. "
+    "The angle grows with signed distance along the axis, from 0 on the pivot plane to angle_deg at the farthest weighted vertex. "
+    "profile is linear (default), smooth, constant, or {points: [[t, factor], ...]}. "
+    "A 90 degree twist about +Z takes the far end of a +Z line offset on +X onto +Y and leaves the pivot end unrotated. "
+    "bend takes angle_deg, axis, and pivot and bends the region into a circular arc of that angle. "
+    "The spine is the principal direction perpendicular to the axis. "
+    "180 degrees about +Y bends a centered +X segment into a semicircle in the XZ plane, bulging toward -Z, with radius length/pi. "
+    "flatten takes plane and amount. plane is fit (default, the least-squares plane of the weighted vertices) or {point, normal}. "
+    "amount is 0..1 and defaults to 1. amount 1 puts every weighted vertex on the plane. "
+    "fill takes level surround (default) and optional max_depth_m. "
+    "A vertex below the plane of its neighbours is raised onto that plane. A vertex already above its neighbours stays. "
+    "scrape takes optional plane (surround, the default, or {point, normal}) and optional max_depth_m. "
+    "A vertex above the neighbour plane is lowered onto it. A vertex already below its neighbours stays. "
+    "relax takes mode tangential and optional iterations (default 1, an integer 1..64). "
+    "Each step slides a vertex toward the umbrella centre in the plane perpendicular to the vertex normal. "
+    "A spike on a flat grid loses its lateral offset and keeps its z. "
+    "blob takes amount_m and roundness 0..1 (default 0). "
+    "roundness 0 matches inflate: the same smoothed-normal displacement by amount_m. "
+    "roundness 1 moves each weighted vertex onto the sphere whose centre is the weighted centroid "
+    "and whose radius is the maximum distance from that centroid to a weighted vertex. "
+    "In between, the two displacements are blended. "
     "Each op may set region (same region keys as blinder_sculpt_measure), strength 0..1 (default 1), and label. "
     "Weight 0 vertices stay bit-equal to the positions at the start of that op. "
     "symmetry is a call argument, not an op key. Omitted or none leaves the region field unchanged. "

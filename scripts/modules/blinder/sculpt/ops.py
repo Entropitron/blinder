@@ -6,6 +6,8 @@
 clay, crease, pinch, and stroke.
 
 ``fit_silhouette`` is the CPU distance-field silhouette push in ``fit.py``.
+Draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape,
+relax, and blob are the shape ops in ``shape.py``.
 
 Smooth ``laplacian`` is ``p + lambda * (umbrella(p) - p)``, repeated
 ``iterations`` times. ``taubin`` pairs a lambda step with a mu step (default
@@ -27,6 +29,20 @@ from . import symmetry
 from .mesh import lowpass, signed_volume, smooth_iterations, umbrella_once
 from .regions import InputError, length_m
 
+_SHAPE_OPS = (
+    "draw",
+    "offset",
+    "grab",
+    "scale_region",
+    "rotate",
+    "twist",
+    "bend",
+    "flatten",
+    "fill",
+    "scrape",
+    "relax",
+    "blob",
+)
 OP_NAMES = (
     "smooth",
     "detail_smooth",
@@ -37,7 +53,7 @@ OP_NAMES = (
     "crease",
     "pinch",
     "stroke",
-)
+) + _SHAPE_OPS
 LATER_OPS = ("mirror_copy", "break_symmetry")
 SMOOTH_METHODS = ("laplacian", "taubin")
 DETAIL_METHODS = ("frequency_split",)
@@ -418,6 +434,11 @@ def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
         from .strokes import apply_stroke
 
         result = apply_stroke(spec, positions, mesh, weights, path)
+        warning = None
+    elif name in _SHAPE_OPS:
+        from .shape import apply_shape
+
+        result = apply_shape(name, spec, positions, mesh, weights, path)
         warning = None
     elif name == "fit_silhouette":
         from .fit import apply_fit

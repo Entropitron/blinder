@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Sculpt core. ``measure`` is read-only. ``run`` applies smooth, detail_smooth, inflate, symmetrize, fit_silhouette, clay, crease, pinch, and stroke. ``layers`` edits named sculpt layers. ``mask`` edits named masks and face sets. ``brush`` defines, lists, and previews reusable brushes. ``job`` is status, cancel, and result for an asynchronous helper run."""
+"""Sculpt core. ``measure`` is read-only. ``run`` applies smooth, detail_smooth, inflate, symmetrize, fit_silhouette, clay, crease, pinch, stroke, and the shape ops draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, and blob. ``layers`` edits named sculpt layers. ``mask`` edits named masks and face sets. ``brush`` defines, lists, and previews reusable brushes. ``job`` is status, cancel, and result for an asynchronous helper run."""
 
 from .brushes import brush
 from .fields import mask

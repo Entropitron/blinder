@@ -1787,7 +1787,8 @@ TOOLS = {
                 "items": {"type": "object"},
                 "description": (
                     "Ordered ops. Each object has op smooth, detail_smooth, inflate, symmetrize, "
-                    "fit_silhouette, clay, crease, pinch, or stroke. "
+                    "fit_silhouette, clay, crease, pinch, stroke, draw, offset, grab, scale_region, "
+                    "rotate, twist, bend, flatten, fill, scrape, relax, or blob. "
                     "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and "
                     "direction (copy_left_to_right, copy_right_to_left, or both). "
                     "mirror_copy and break_symmetry are later. "
