@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version label. A manual run packages this version and uploads the macOS archive onto the existing v<version> release."
+        description: "Optional check. Leave empty to package the header version. A value that differs from BLK_blender_version.h fails the job."
         required: false
-        default: "1.3.0"
+        default: ""
 
 permissions:
   contents: read
@@ -39,12 +39,15 @@ jobs:
       - name: Resolve release version
         id: ver
         run: |
-          if [ -n "${{ inputs.version }}" ]; then
-            VER="${{ inputs.version }}"
-          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF#refs/tags/v}"
+          set -euo pipefail
+          # The header is the version. A tag or a typed label that differs fails here.
+          VER="$(python3 build_files/blinder/product_version.py)"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            python3 build_files/blinder/product_version.py --expect "${GITHUB_REF#refs/tags/v}"
+          elif [ -n "${{ inputs.version }}" ]; then
+            python3 build_files/blinder/product_version.py --expect "${{ inputs.version }}"
           else
-            VER="1.3.0-dev-${GITHUB_SHA::7}"
+            VER="${VER}-dev-${GITHUB_SHA::7}"
           fi
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
@@ -409,12 +412,15 @@ jobs:
       - name: Resolve release version
         id: ver
         run: |
-          if [ -n "${{ inputs.version }}" ]; then
-            VER="${{ inputs.version }}"
-          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF#refs/tags/v}"
+          set -euo pipefail
+          # The header is the version. A tag or a typed label that differs fails here.
+          VER="$(python3 build_files/blinder/product_version.py)"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            python3 build_files/blinder/product_version.py --expect "${GITHUB_REF#refs/tags/v}"
+          elif [ -n "${{ inputs.version }}" ]; then
+            python3 build_files/blinder/product_version.py --expect "${{ inputs.version }}"
           else
-            VER="1.3.0-dev-${GITHUB_SHA::7}"
+            VER="${VER}-dev-${GITHUB_SHA::7}"
           fi
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 

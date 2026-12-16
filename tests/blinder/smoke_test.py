@@ -12,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import subprocess
@@ -19,6 +20,23 @@ import sys
 import tempfile
 import textwrap
 import time
+
+
+def product_version() -> str:
+    path = os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "..",
+        "build_files",
+        "blinder",
+        "product_version.py",
+    )
+    spec = importlib.util.spec_from_file_location("product_version", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.read_version()
 
 
 def run_blinder(blinder_bin: str, args: list[str], timeout: int = 120) -> tuple[subprocess.CompletedProcess[str], float]:
@@ -64,11 +82,38 @@ def test_srgb_display_icc_is_not_an_lfs_pointer() -> None:
 
 
 def test_version(blinder_bin: str) -> None:
+    expected = product_version()
     proc, elapsed = run_blinder(blinder_bin, ["--version"])
     assert proc.returncode == 0, f"--version failed ({proc.returncode}):\n{proc.stderr}"
     first_line = proc.stdout.splitlines()[0].strip()
-    assert first_line == "Blinder 1.3.0", f"Expected 'Blinder 1.3.0', got:\n{proc.stdout}"
-    print(f"[PASS] version ({elapsed:.3f}s): {first_line}")
+    assert first_line == f"Blinder {expected}", f"Expected 'Blinder {expected}', got:\n{proc.stdout}"
+    script = textwrap.dedent(
+        """\
+        import json
+        import blinder
+        from blinder.worker import BlinderWorker, WorkerConfig
+
+        info = BlinderWorker(WorkerConfig()).dispatch("info", {})
+        print("BLINDER_SMOKE_JSON:" + json.dumps({
+            "app": str(blinder.app.version_string),
+            "info": info["blinder_version"],
+            "tuple": list(info["version_tuple"]),
+        }))
+        """
+    )
+    with tempfile.TemporaryDirectory(prefix="blinder_version_") as tmp:
+        script_path = os.path.join(tmp, "version_info.py")
+        with open(script_path, "w", encoding="utf-8") as fh:
+            fh.write(script)
+        info_proc, info_elapsed = run_blinder(blinder_bin, ["--python", script_path])
+    assert info_proc.returncode == 0, (
+        f"blinder_info failed ({info_proc.returncode}):\nSTDOUT:\n{info_proc.stdout}\nSTDERR:\n{info_proc.stderr}"
+    )
+    data = extract_json_marker(info_proc.stdout)
+    assert data["app"] == expected, data
+    assert data["info"] == expected, data
+    assert data["tuple"] == [int(part) for part in expected.split(".")], data
+    print(f"[PASS] version ({elapsed:.3f}s + info {info_elapsed:.3f}s): {first_line}")
 
 
 def test_latin_text_renders(blinder_bin: str) -> None:
