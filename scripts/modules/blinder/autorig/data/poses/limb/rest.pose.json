@@ -1,0 +1,10 @@
+{
+  "name": "rest",
+  "template": "limb",
+  "version": 1,
+  "description": "Limb rest. Local rotations are zero.",
+  "bones": {
+    "upper": {"rot_deg": [0.0, 0.0, 0.0]},
+    "lower": {"rot_deg": [0.0, 0.0, 0.0]}
+  }
+}

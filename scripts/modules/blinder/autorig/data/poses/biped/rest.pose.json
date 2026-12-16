@@ -1,0 +1,9 @@
+{
+  "name": "rest",
+  "template": "biped",
+  "version": 1,
+  "description": "Biped rest. Local rotations are zero.",
+  "bones": {
+    "root": {"rot_deg": [0.0, 0.0, 0.0]}
+  }
+}
