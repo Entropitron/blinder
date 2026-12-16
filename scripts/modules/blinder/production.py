@@ -21,6 +21,7 @@ from .meshtools.repair import DESCRIPTION as _MESH_REPAIR_DESCRIPTION
 from .meshtools.retopo import DESCRIPTION as _RETOPO_DESCRIPTION
 from .meshtools.uvpipe import DESCRIPTION as _UV_PIPELINE_DESCRIPTION
 from .meshtools.refmaps import DESCRIPTION as _REF_MAPS_DESCRIPTION
+from .autorig import DESCRIPTION as _AUTORIG_DESCRIPTION
 from .sweep import DESCRIPTION as _SWEEP_DESCRIPTION
 from .refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .sculpt.fields import DESCRIPTION as _SCULPT_MASK_DESCRIPTION
@@ -2887,6 +2888,42 @@ TOOLS = {
                 "description": "When true, start validates and expands the grid and creates nothing.",
             },
             "request_id": {**_STRING, "description": "Echoed."},
+        },
+        ("action",),
+    ),
+    "blinder_autorig": Operation(
+        "autorig.autorig",
+        _AUTORIG_DESCRIPTION,
+        {
+            "action": {
+                "type": "object",
+                "additionalProperties": False,
+                "description": (
+                    "Exactly one of templates, create, adjust, weights, edit_weights, check, template_save, remove. "
+                    "templates lists built-in biped, quadruped, bird, custom and saved templates. "
+                    "create places joints from the mesh and binds with blinder_rig bind_skinned. "
+                    "template is biped, quadruped, bird, custom, or a saved name. "
+                    "weights.method is geodesic_voxel (default), bone_heat, proximity, from_regions, or blender_auto. "
+                    "max_influences defaults to 4. check returns weight sum error and influence counts."
+                ),
+                "properties": {
+                    "templates": {"type": "object"},
+                    "create": {"type": "object"},
+                    "adjust": {"type": "object"},
+                    "weights": {"type": "object"},
+                    "edit_weights": {"type": "object"},
+                    "check": {"type": "object"},
+                    "template_save": {"type": "object"},
+                    "remove": {"type": "object"},
+                },
+            },
+            "dry_run": {**_BOOL, "default": False},
+            "verify": {"description": "Accepted and not applied."},
+            "checkpoint": {"anyOf": [{"type": "boolean"}, {"type": "string", "minLength": 1}]},
+            "device": {"description": "Ignored. Weights run on CPU.", "anyOf": [{"type": "string"}, {"type": "object"}]},
+            "threads": {"type": "integer", "minimum": 1},
+            "seed": {"type": "integer", "default": 0},
+            "request_id": {**_STRING},
         },
         ("action",),
     ),

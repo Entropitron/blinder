@@ -1,0 +1,63 @@
+{
+  "name": "biped",
+  "version": 1,
+  "description": "Standing biped, Z up, facing +Y. Left is -X. Joint names are stable.",
+  "up": "z",
+  "forward": "+y",
+  "symmetry": "x",
+  "proportions": {
+    "leg": 0.46,
+    "spine": 0.28,
+    "arm": 0.36,
+    "head": 0.14
+  },
+  "landmarks": [
+    {"name": "head_top", "optional": true, "description": "Top of the head."},
+    {"name": "chin", "optional": true, "description": "Chin."},
+    {"name": "neck_base", "optional": true, "description": "Base of the neck."},
+    {"name": "shoulder_l", "optional": true, "description": "Left shoulder."},
+    {"name": "shoulder_r", "optional": true, "description": "Right shoulder."},
+    {"name": "elbow_l", "optional": true, "description": "Left elbow."},
+    {"name": "elbow_r", "optional": true, "description": "Right elbow."},
+    {"name": "wrist_l", "optional": true, "description": "Left wrist."},
+    {"name": "wrist_r", "optional": true, "description": "Right wrist."},
+    {"name": "hand_tip_l", "optional": true, "description": "Left hand tip."},
+    {"name": "hand_tip_r", "optional": true, "description": "Right hand tip."},
+    {"name": "pelvis", "optional": true, "description": "Pelvis center."},
+    {"name": "knee_l", "optional": true, "description": "Left knee."},
+    {"name": "knee_r", "optional": true, "description": "Right knee."},
+    {"name": "ankle_l", "optional": true, "description": "Left ankle."},
+    {"name": "ankle_r", "optional": true, "description": "Right ankle."},
+    {"name": "toe_l", "optional": true, "description": "Left toe."},
+    {"name": "toe_r", "optional": true, "description": "Right toe."}
+  ],
+  "joints": [
+    {"name": "root", "parent": null, "side": "c", "role": "root", "rest": {"rule": "proportion", "args": {"x": 0.5, "y": 0.5, "z": 0.02}}},
+    {"name": "pelvis", "parent": "root", "side": "c", "role": "spine", "rest": {"rule": "proportion", "args": {"x": 0.5, "y": 0.5, "z": 0.46}}},
+    {"name": "spine", "parent": "pelvis", "side": "c", "role": "spine", "rest": {"rule": "proportion", "args": {"x": 0.5, "y": 0.5, "z": 0.58}}},
+    {"name": "chest", "parent": "spine", "side": "c", "role": "spine", "rest": {"rule": "proportion", "args": {"x": 0.5, "y": 0.5, "z": 0.72}}},
+    {"name": "neck", "parent": "chest", "side": "c", "role": "head", "rest": {"rule": "proportion", "args": {"x": 0.5, "y": 0.5, "z": 0.84}}},
+    {"name": "head", "parent": "neck", "side": "c", "role": "head", "length_rule": "up", "rest": {"rule": "proportion", "args": {"x": 0.5, "y": 0.5, "z": 0.93}}},
+    {"name": "shoulder_l", "parent": "chest", "side": "l", "mirror_of": "shoulder_r", "role": "limb", "rest": {"rule": "proportion", "args": {"x": 0.38, "y": 0.5, "z": 0.74}}},
+    {"name": "upper_arm_l", "parent": "shoulder_l", "side": "l", "mirror_of": "upper_arm_r", "role": "limb", "rest": {"rule": "proportion", "args": {"x": 0.26, "y": 0.5, "z": 0.74}}},
+    {"name": "forearm_l", "parent": "upper_arm_l", "side": "l", "mirror_of": "forearm_r", "role": "limb", "limits": {"rot_min_deg": [0, 0, 0], "rot_max_deg": [140, 0, 0]}, "rest": {"rule": "proportion", "args": {"x": 0.14, "y": 0.5, "z": 0.74}}},
+    {"name": "hand_l", "parent": "forearm_l", "side": "l", "mirror_of": "hand_r", "role": "digit", "length_rule": "continue", "rest": {"rule": "proportion", "args": {"x": 0.03, "y": 0.5, "z": 0.74}}},
+    {"name": "shoulder_r", "parent": "chest", "side": "r", "mirror_of": "shoulder_l", "role": "limb", "rest": {"rule": "proportion", "args": {"x": 0.62, "y": 0.5, "z": 0.74}}},
+    {"name": "upper_arm_r", "parent": "shoulder_r", "side": "r", "mirror_of": "upper_arm_l", "role": "limb", "rest": {"rule": "proportion", "args": {"x": 0.74, "y": 0.5, "z": 0.74}}},
+    {"name": "forearm_r", "parent": "upper_arm_r", "side": "r", "mirror_of": "forearm_l", "role": "limb", "limits": {"rot_min_deg": [0, 0, 0], "rot_max_deg": [140, 0, 0]}, "rest": {"rule": "proportion", "args": {"x": 0.86, "y": 0.5, "z": 0.74}}},
+    {"name": "hand_r", "parent": "forearm_r", "side": "r", "mirror_of": "hand_l", "role": "digit", "length_rule": "continue", "rest": {"rule": "proportion", "args": {"x": 0.97, "y": 0.5, "z": 0.74}}},
+    {"name": "thigh_l", "parent": "pelvis", "side": "l", "mirror_of": "thigh_r", "role": "limb", "rest": {"rule": "proportion", "args": {"x": 0.42, "y": 0.5, "z": 0.34}}},
+    {"name": "shin_l", "parent": "thigh_l", "side": "l", "mirror_of": "shin_r", "role": "limb", "limits": {"rot_min_deg": [0, 0, 0], "rot_max_deg": [140, 0, 0]}, "rest": {"rule": "proportion", "args": {"x": 0.42, "y": 0.5, "z": 0.18}}},
+    {"name": "foot_l", "parent": "shin_l", "side": "l", "mirror_of": "foot_r", "role": "digit", "length_rule": "forward", "rest": {"rule": "proportion", "args": {"x": 0.42, "y": 0.62, "z": 0.04}}},
+    {"name": "thigh_r", "parent": "pelvis", "side": "r", "mirror_of": "thigh_l", "role": "limb", "rest": {"rule": "proportion", "args": {"x": 0.58, "y": 0.5, "z": 0.34}}},
+    {"name": "shin_r", "parent": "thigh_r", "side": "r", "mirror_of": "shin_l", "role": "limb", "limits": {"rot_min_deg": [0, 0, 0], "rot_max_deg": [140, 0, 0]}, "rest": {"rule": "proportion", "args": {"x": 0.58, "y": 0.5, "z": 0.18}}},
+    {"name": "foot_r", "parent": "shin_r", "side": "r", "mirror_of": "foot_l", "role": "digit", "length_rule": "forward", "rest": {"rule": "proportion", "args": {"x": 0.58, "y": 0.62, "z": 0.04}}}
+  ],
+  "chains": [
+    {"name": "spine", "joints": ["pelvis", "spine", "chest", "neck", "head"]},
+    {"name": "arm_l", "joints": ["shoulder_l", "upper_arm_l", "forearm_l", "hand_l"], "ik": {"type": "two_bone"}},
+    {"name": "arm_r", "joints": ["shoulder_r", "upper_arm_r", "forearm_r", "hand_r"], "ik": {"type": "two_bone"}},
+    {"name": "leg_l", "joints": ["thigh_l", "shin_l", "foot_l"], "ik": {"type": "two_bone"}},
+    {"name": "leg_r", "joints": ["thigh_r", "shin_r", "foot_r"], "ik": {"type": "two_bone"}}
+  ]
+}
