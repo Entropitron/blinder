@@ -19,6 +19,7 @@ import numpy as np
 from mathutils import Vector
 
 from . import api
+from .render_modes import RENDER_MODES, mode_names, mode_spec, no_denoise_modes, report_modes
 
 _GPU_BACKEND_PRIORITY = ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI")
 
@@ -31,19 +32,36 @@ _DISABLE_GPU_ENV = "BLINDER_DISABLE_GPU"
 def _gpu_disabled_by_env() -> bool:
     return os.environ.get(_DISABLE_GPU_ENV, "").strip().lower() not in ("", "0", "false", "no", "off")
 
-RENDER_MODES: tuple[str, ...] = (
-    "beauty",
-    "clay",
-    "face_orientation",
-    "uv_checker",
-    "wireframe",
-    "object_id",
-)
-
 # Emission color diagnostics encode the answer in exact pixels. OIDN (AUTO when
 # compiled in) softens those patterns at low sample counts — the UV checker std
-# drops from ~0.259 to ~0.248 — so they stay undenoised, like object_id.
-_NO_DENOISE_MODES = frozenset({"face_orientation", "uv_checker", "object_id"})
+# drops from ~0.259 to ~0.248 — so registry modes with denoise=False stay
+# undenoised, like object_id. Beauty, clay, and wireframe still follow the caller.
+_NO_DENOISE_MODES = no_denoise_modes()
+# object_id already skipped the studio rig. matcap, normal, and attribute do too
+# so their emission pixels do not depend on a light. The other modes keep the
+# previous lighting path.
+_SKIP_STUDIO_LIGHT = frozenset({"object_id", "matcap", "normal", "attribute"})
+_SCALAR_ATTRIBUTE_TYPES = frozenset({"FLOAT", "INT", "INT8", "BOOLEAN"})
+_COLOR_ATTRIBUTE_TYPES = frozenset({"FLOAT_COLOR", "BYTE_COLOR"})
+_ATTRIBUTE_DOMAINS = frozenset({"POINT", "CORNER", "FACE"})
+_ATTRIBUTE_PALETTES = ("gray", "turbo", "diverging")
+# Fixed linear-RGB stops. "turbo" is a blue-cyan-green-yellow-red ramp, not a
+# sampled library colormap. "diverging" is blue, white, red. "gray" is black to white.
+_PALETTE_STOPS = {
+    "gray": ((0.0, (0.0, 0.0, 0.0)), (1.0, (1.0, 1.0, 1.0))),
+    "turbo": (
+        (0.0, (0.18995, 0.07176, 0.23217)),
+        (0.25, (0.098, 0.445, 0.760)),
+        (0.5, (0.165, 0.780, 0.280)),
+        (0.75, (0.930, 0.620, 0.090)),
+        (1.0, (0.720, 0.080, 0.150)),
+    ),
+    "diverging": (
+        (0.0, (0.12, 0.32, 0.72)),
+        (0.5, (0.95, 0.95, 0.95)),
+        (1.0, (0.72, 0.12, 0.14)),
+    ),
+}
 
 # Canonical diagnostic viewpoints: (azimuth_deg from -Y around +Z, elevation_deg from XY plane).
 # Azimuth 0 = looking from -Y toward +Y (standard Blinder Front view).
@@ -637,7 +655,371 @@ def _mix_rgba_sockets(mix_node: blinder.types.Node) -> tuple[blinder.types.NodeS
     return rgba_in[0], rgba_in[1], rgba_out[0]
 
 
-def _build_diagnostic_material(mode: str) -> blinder.types.Material:
+class _AttributeShade:
+    """Resolved attribute render: one material, per-object missing colour."""
+
+    def __init__(
+        self,
+        name: str,
+        kind: str,
+        low: float,
+        high: float,
+        palette: str,
+        missing: tuple[str, ...],
+        object_colors: dict[str, tuple[float, float, float, float]],
+    ) -> None:
+        self.name = name
+        self.kind = kind
+        self.low = low
+        self.high = high
+        self.palette = palette
+        self.missing = missing
+        self.object_colors = object_colors
+
+
+def _reject_attribute_params(
+    mode_key: str,
+    attribute: str | None,
+    attribute_range: Sequence[float] | None,
+    attribute_palette: str | None,
+) -> None:
+    if mode_key == "attribute":
+        return
+    named = []
+    if attribute is not None:
+        named.append("attribute")
+    if attribute_range is not None:
+        named.append("attribute_range")
+    if attribute_palette is not None:
+        named.append("attribute_palette")
+    if named:
+        joined = ", ".join(named)
+        raise ValueError(f"{joined} is only valid when mode is 'attribute'")
+
+
+def _parse_attribute_range(value: Sequence[float] | None) -> tuple[float, float] | None:
+    if value is None:
+        return None
+    if isinstance(value, (str, bytes)) or not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise ValueError("'attribute_range' must be [min, max]")
+    low, high = value[0], value[1]
+    if isinstance(low, bool) or isinstance(high, bool):
+        raise ValueError("'attribute_range' must be two finite numbers with min < max")
+    if not isinstance(low, (int, float)) or not isinstance(high, (int, float)):
+        raise ValueError("'attribute_range' must be two finite numbers with min < max")
+    low_f, high_f = float(low), float(high)
+    if not math.isfinite(low_f) or not math.isfinite(high_f) or not low_f < high_f:
+        raise ValueError("'attribute_range' must be two finite numbers with min < max")
+    return (low_f, high_f)
+
+
+def _parse_attribute_palette(value: str | None) -> str:
+    if value is None:
+        return "gray"
+    if not isinstance(value, str):
+        raise ValueError(
+            f"Unknown attribute_palette {value!r}; supported palettes: {list(_ATTRIBUTE_PALETTES)}"
+        )
+    palette = value.strip().lower()
+    if palette not in _ATTRIBUTE_PALETTES:
+        raise ValueError(
+            f"Unknown attribute_palette {value!r}; supported palettes: {list(_ATTRIBUTE_PALETTES)}"
+        )
+    return palette
+
+
+def _mesh_render_targets(targets: api.ObjectRef | Iterable[api.ObjectRef] | None) -> list[blinder.types.Object]:
+    if targets is None:
+        found = api.list_objects()
+        return [obj for obj in found if obj.type == "MESH" and obj.data is not None and not obj.hide_render]
+    resolved = api._resolve_objects(targets)
+    return [obj for obj in resolved if obj.type == "MESH" and obj.data is not None]
+
+
+def _domain_count(mesh: blinder.types.Mesh, domain: str) -> int | None:
+    if domain == "POINT":
+        return len(mesh.vertices)
+    if domain == "CORNER":
+        return len(mesh.loops)
+    if domain == "FACE":
+        return len(mesh.polygons)
+    if domain == "EDGE":
+        return len(mesh.edges)
+    return None
+
+
+def _read_scalar_attribute(attr: blinder.types.Attribute, count: int) -> np.ndarray:
+    data_type = str(attr.data_type)
+    if data_type == "FLOAT":
+        buf = np.zeros(count, dtype=np.float32)
+        attr.data.foreach_get("value", buf)
+        return buf.astype(np.float64, copy=False)
+    if data_type == "INT":
+        buf = np.zeros(count, dtype=np.int32)
+        attr.data.foreach_get("value", buf)
+        return buf.astype(np.float64, copy=False)
+    if data_type == "INT8":
+        buf = np.zeros(count, dtype=np.int8)
+        attr.data.foreach_get("value", buf)
+        return buf.astype(np.float64, copy=False)
+    if data_type == "BOOLEAN":
+        buf = np.zeros(count, dtype=np.bool_)
+        attr.data.foreach_get("value", buf)
+        return buf.astype(np.float64, copy=False)
+    raise ValueError(f"attribute type {data_type!r} is not a colour or scalar")
+
+
+def _prepare_attribute_shade(
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
+    attribute: str | None,
+    attribute_range: Sequence[float] | None,
+    attribute_palette: str | None,
+) -> _AttributeShade:
+    if not isinstance(attribute, str) or not attribute.strip():
+        raise ValueError("mode 'attribute' requires 'attribute' (a mesh attribute name)")
+    name = attribute.strip()
+    palette = _parse_attribute_palette(attribute_palette)
+    explicit_range = _parse_attribute_range(attribute_range)
+    meshes = _mesh_render_targets(targets)
+    if not meshes:
+        raise ValueError("mode 'attribute' needs at least one mesh to render")
+
+    present: list[tuple[blinder.types.Object, blinder.types.Attribute]] = []
+    missing: list[str] = []
+    available: set[str] = set()
+    for obj in meshes:
+        for attr in obj.data.attributes:
+            available.add(str(attr.name))
+        found = obj.data.attributes.get(name)
+        if found is None:
+            missing.append(obj.name)
+            continue
+        present.append((obj, found))
+    if not present:
+        raise ValueError(
+            f"Attribute {name!r} was not found on any rendered mesh. "
+            f"Available attributes: {sorted(available)}"
+        )
+
+    kinds: dict[str, str] = {}
+    samples: list[np.ndarray] = []
+    for obj, attr in present:
+        data_type = str(attr.data_type)
+        domain = str(attr.domain)
+        if domain not in _ATTRIBUTE_DOMAINS:
+            raise ValueError(
+                f"Attribute {name!r} on {obj.name!r} uses domain {domain!r}. "
+                f"The Attribute shader node is used for {sorted(_ATTRIBUTE_DOMAINS)}; "
+                "this domain is not read."
+            )
+        if data_type in _COLOR_ATTRIBUTE_TYPES:
+            kind = "color"
+        elif data_type in _SCALAR_ATTRIBUTE_TYPES:
+            kind = "scalar"
+        else:
+            raise ValueError(
+                f"Attribute {name!r} on {obj.name!r} has type {data_type!r}, "
+                "which is not a colour (FLOAT_COLOR, BYTE_COLOR) or a scalar "
+                "(FLOAT, INT, INT8, BOOLEAN)"
+            )
+        kinds[obj.name] = kind
+        if kind == "scalar":
+            count = _domain_count(obj.data, domain)
+            if count is None or count < 1:
+                continue
+            samples.append(_read_scalar_attribute(attr, count))
+    kind_values = set(kinds.values())
+    if len(kind_values) != 1:
+        detail = ", ".join(f"{obj_name}={kind}" for obj_name, kind in sorted(kinds.items()))
+        raise ValueError(f"Attribute {name!r} is not the same type on every mesh: {detail}")
+    kind = next(iter(kind_values))
+    if kind == "color":
+        low, high = 0.0, 1.0
+    elif explicit_range is not None:
+        low, high = explicit_range
+    elif samples:
+        stacked = np.concatenate(samples)
+        low = float(np.min(stacked))
+        high = float(np.max(stacked))
+        if not low < high:
+            high = low + 1.0
+    else:
+        low, high = 0.0, 1.0
+
+    colors: dict[str, tuple[float, float, float, float]] = {}
+    for obj, _attr in present:
+        colors[obj.name] = (0.0, 0.0, 0.0, 1.0)
+    for obj_name in missing:
+        colors[obj_name] = (1.0, 0.0, 0.0, 1.0)
+    return _AttributeShade(name, kind, low, high, palette, tuple(sorted(missing)), colors)
+
+
+def _camera_space_normal(nt: blinder.types.NodeTree) -> blinder.types.NodeSocket:
+    """Geometry normal in camera space, with +Z facing the camera.
+
+    Vector Transform's camera space stores the Cycles convention, which flips
+    Z, so a surface facing the camera comes out near (0, 0, -1). Negating Z
+    makes that surface (0, 0, 1). ``n * 0.5 + 0.5`` is then about (0.5, 0.5, 1).
+    """
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    xform = nt.nodes.new("ShaderNodeVectorTransform")
+    xform.vector_type = "NORMAL"
+    xform.convert_from = "WORLD"
+    xform.convert_to = "CAMERA"
+    nt.links.new(geom.outputs["Normal"], xform.inputs["Vector"])
+    flip_z = nt.nodes.new("ShaderNodeVectorMath")
+    flip_z.operation = "MULTIPLY"
+    nt.links.new(xform.outputs["Vector"], flip_z.inputs[0])
+    flip_z.inputs[1].default_value = (1.0, 1.0, -1.0)
+    return flip_z.outputs["Vector"]
+
+
+def _emit_surface(nt: blinder.types.NodeTree, out: blinder.types.Node, color: blinder.types.NodeSocket) -> None:
+    emit = nt.nodes.new("ShaderNodeEmission")
+    emit.inputs["Strength"].default_value = 1.0
+    nt.links.new(color, emit.inputs["Color"])
+    nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+
+
+def _fill_color_ramp(node: blinder.types.Node, stops: tuple[tuple[float, tuple[float, float, float]], ...]) -> None:
+    ramp = node.color_ramp
+    ramp.color_mode = "RGB"
+    ramp.interpolation = "LINEAR"
+    while len(ramp.elements) > len(stops):
+        ramp.elements.remove(ramp.elements[-1])
+    while len(ramp.elements) < len(stops):
+        ramp.elements.new(0.5)
+    for elem, (position, rgb) in zip(ramp.elements, stops):
+        elem.position = float(position)
+        elem.color = (float(rgb[0]), float(rgb[1]), float(rgb[2]), 1.0)
+
+
+def _mix_missing_magenta(nt: blinder.types.NodeTree, color: blinder.types.NodeSocket) -> blinder.types.NodeSocket:
+    """Objects painted (1, 0, 0) in ``object.color`` show magenta; others show ``color``.
+
+    The view layer has one override material, so a missing attribute cannot
+    pick a second material. The render paints those objects' viewport colour
+    red and restores it. Present objects are painted black for the same reason.
+    """
+    info = nt.nodes.new("ShaderNodeObjectInfo")
+    separate = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(info.outputs["Color"], separate.inputs["Color"])
+    flag = nt.nodes.new("ShaderNodeMath")
+    flag.operation = "GREATER_THAN"
+    flag.inputs[1].default_value = 0.5
+    nt.links.new(separate.outputs["Red"], flag.inputs[0])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MIX"
+    mix.clamp_factor = True
+    present, missing, result = _mix_rgba_sockets(mix)
+    nt.links.new(color, present)
+    missing.default_value = (1.0, 0.0, 1.0, 1.0)
+    nt.links.new(flag.outputs["Value"], mix.inputs["Factor"])
+    return result
+
+
+def _build_matcap_nodes(nt: blinder.types.NodeTree, out: blinder.types.Node) -> None:
+    """Soft lit sphere, deterministic, no image and no scene light.
+
+    Camera-space normal ``n``. Facing term ``clamp(n.z, 0, 1)``. Highlight is
+    ``max(dot(n, L), 0) ** 16`` with ``L = normalize((0, 0.35, 0.94))``, which
+    sits in the camera YZ plane so left and right match. Shade is
+    ``0.28 + 0.42 * facing + 0.30 * highlight``, emitted as grey.
+    """
+    normal = _camera_space_normal(nt)
+    separate = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(normal, separate.inputs["Vector"])
+    facing_floor = nt.nodes.new("ShaderNodeMath")
+    facing_floor.operation = "MAXIMUM"
+    facing_floor.inputs[1].default_value = 0.0
+    nt.links.new(separate.outputs["Z"], facing_floor.inputs[0])
+    facing = nt.nodes.new("ShaderNodeMath")
+    facing.operation = "MINIMUM"
+    facing.inputs[1].default_value = 1.0
+    nt.links.new(facing_floor.outputs["Value"], facing.inputs[0])
+
+    light_y, light_z = 0.35, 0.94
+    light_len = math.sqrt(light_y * light_y + light_z * light_z)
+    dot = nt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    nt.links.new(normal, dot.inputs[0])
+    dot.inputs[1].default_value = (0.0, light_y / light_len, light_z / light_len)
+    ndot = nt.nodes.new("ShaderNodeMath")
+    ndot.operation = "MAXIMUM"
+    ndot.inputs[1].default_value = 0.0
+    nt.links.new(dot.outputs["Value"], ndot.inputs[0])
+    highlight = nt.nodes.new("ShaderNodeMath")
+    highlight.operation = "POWER"
+    highlight.inputs[1].default_value = 16.0
+    nt.links.new(ndot.outputs["Value"], highlight.inputs[0])
+
+    body = nt.nodes.new("ShaderNodeMath")
+    body.operation = "MULTIPLY_ADD"
+    body.inputs[1].default_value = 0.42
+    body.inputs[2].default_value = 0.28
+    nt.links.new(facing.outputs["Value"], body.inputs[0])
+    spec = nt.nodes.new("ShaderNodeMath")
+    spec.operation = "MULTIPLY"
+    spec.inputs[1].default_value = 0.30
+    nt.links.new(highlight.outputs["Value"], spec.inputs[0])
+    shade = nt.nodes.new("ShaderNodeMath")
+    shade.operation = "ADD"
+    nt.links.new(body.outputs["Value"], shade.inputs[0])
+    nt.links.new(spec.outputs["Value"], shade.inputs[1])
+
+    color = nt.nodes.new("ShaderNodeCombineColor")
+    for channel in ("Red", "Green", "Blue"):
+        nt.links.new(shade.outputs["Value"], color.inputs[channel])
+    _emit_surface(nt, out, color.outputs["Color"])
+
+
+def _build_normal_nodes(nt: blinder.types.NodeTree, out: blinder.types.Node) -> None:
+    """Emission of ``n * 0.5 + 0.5`` for the camera-space normal ``n``."""
+    normal = _camera_space_normal(nt)
+    scaled = nt.nodes.new("ShaderNodeVectorMath")
+    scaled.operation = "SCALE"
+    nt.links.new(normal, scaled.inputs[0])
+    scaled.inputs["Scale"].default_value = 0.5
+    biased = nt.nodes.new("ShaderNodeVectorMath")
+    biased.operation = "ADD"
+    nt.links.new(scaled.outputs["Vector"], biased.inputs[0])
+    biased.inputs[1].default_value = (0.5, 0.5, 0.5)
+    separate = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(biased.outputs["Vector"], separate.inputs["Vector"])
+    color = nt.nodes.new("ShaderNodeCombineColor")
+    nt.links.new(separate.outputs["X"], color.inputs["Red"])
+    nt.links.new(separate.outputs["Y"], color.inputs["Green"])
+    nt.links.new(separate.outputs["Z"], color.inputs["Blue"])
+    _emit_surface(nt, out, color.outputs["Color"])
+
+
+def _build_attribute_nodes(nt: blinder.types.NodeTree, out: blinder.types.Node, shade: "_AttributeShade") -> None:
+    attr = nt.nodes.new("ShaderNodeAttribute")
+    attr.attribute_type = "GEOMETRY"
+    attr.attribute_name = shade.name
+    if shade.kind == "color":
+        shaded = attr.outputs["Color"]
+    else:
+        mapped = nt.nodes.new("ShaderNodeMapRange")
+        mapped.data_type = "FLOAT"
+        mapped.interpolation_type = "LINEAR"
+        mapped.clamp = True
+        # Float sockets come before the same-named vector sockets.
+        mapped.inputs[0].default_value = 0.0
+        mapped.inputs[1].default_value = float(shade.low)
+        mapped.inputs[2].default_value = float(shade.high)
+        mapped.inputs[3].default_value = 0.0
+        mapped.inputs[4].default_value = 1.0
+        nt.links.new(attr.outputs["Fac"], mapped.inputs[0])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        _fill_color_ramp(ramp, _PALETTE_STOPS[shade.palette])
+        nt.links.new(mapped.outputs[0], ramp.inputs["Fac"])
+        shaded = ramp.outputs["Color"]
+    _emit_surface(nt, out, _mix_missing_magenta(nt, shaded))
+
+
+def _build_diagnostic_material(mode: str, attribute: "_AttributeShade | None" = None) -> blinder.types.Material:
     mat = blinder.data.materials.new(name=f"__blinder_diag_{mode}")
     nt = mat.node_tree
     nt.nodes.clear()
@@ -727,6 +1109,20 @@ def _build_diagnostic_material(mode: str) -> blinder.types.Material:
         nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
         return mat
 
+    if mode == "matcap":
+        _build_matcap_nodes(nt, out)
+        return mat
+
+    if mode == "normal":
+        _build_normal_nodes(nt, out)
+        return mat
+
+    if mode == "attribute":
+        if attribute is None:
+            raise ValueError("mode 'attribute' requires 'attribute' (a mesh attribute name)")
+        _build_attribute_nodes(nt, out, attribute)
+        return mat
+
     raise ValueError(f"Unsupported diagnostic render mode: {mode!r}")
 
 
@@ -735,6 +1131,7 @@ def _diagnostic_render_override(
     scene: blinder.types.Scene,
     mode: str,
     targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
+    attribute: _AttributeShade | None = None,
 ) -> Iterator[list[dict[str, Any]] | None]:
     """Non-destructively apply diagnostic Cycles shader/color/world overrides and restore on exit."""
     import blinder
@@ -750,9 +1147,9 @@ def _diagnostic_render_override(
     prev_colors: list[tuple[blinder.types.Object, tuple[float, float, float, float]]] = []
     prev_world = scene.world
     temp_world: blinder.types.World | None = None
-    diag_mat = _build_diagnostic_material(mode)
+    diag_mat = _build_diagnostic_material(mode, attribute)
 
-    neutralize_cm = mode in ("face_orientation", "uv_checker", "object_id")
+    neutralize_cm = mode_spec(mode).neutralize_cm
     vs = scene.view_settings
     prev_cm = (
         vs.view_transform,
@@ -796,6 +1193,14 @@ def _diagnostic_render_override(
                 bg.inputs["Color"].default_value = (0.0, 0.0, 0.0, 1.0)
                 bg.inputs["Strength"].default_value = 0.0
             scene.world = temp_world
+
+        if attribute is not None:
+            for obj_name, color in attribute.object_colors.items():
+                painted = blinder.data.objects.get(obj_name)
+                if painted is None:
+                    continue
+                prev_colors.append((painted, tuple(painted.color)))
+                painted.color = color
 
         if neutralize_cm:
             vs.view_transform = "Standard"
@@ -857,6 +1262,9 @@ def render_multiview(
     check_frame_obstruction: bool = False,
     max_obstructed_fraction: float = 0.05,
     obstruction_grid: int = 8,
+    attribute: str | None = None,
+    attribute_range: Sequence[float] | None = None,
+    attribute_palette: str | None = None,
 ) -> dict[str, Any]:
     """Render one or more Cycles diagnostic views cleanly without mutating scene state.
 
@@ -884,6 +1292,12 @@ def render_multiview(
     mode_key = str(mode).strip().lower()
     if mode_key not in RENDER_MODES:
         raise ValueError(f"Unknown render mode {mode!r}; supported modes: {list(RENDER_MODES)}")
+    _reject_attribute_params(mode_key, attribute, attribute_range, attribute_palette)
+    attribute_shade = (
+        _prepare_attribute_shade(targets, attribute, attribute_range, attribute_palette)
+        if mode_key == "attribute"
+        else None
+    )
 
     os.makedirs(output_dir, exist_ok=True)
     started = time.monotonic()
@@ -969,7 +1383,7 @@ def render_multiview(
 
         from . import lighting as lighting_mod
 
-        if lighting_preset and mode_key != "object_id":
+        if lighting_preset and mode_key not in _SKIP_STUDIO_LIGHT:
             if not isinstance(lighting_preset, str) or not lighting_preset.strip():
                 raise ValueError("'lighting_preset' must be a preset name or None")
             for obj in list(blinder.data.objects):
@@ -983,7 +1397,7 @@ def render_multiview(
                 collection_name="__blinder_render_lighting",
                 replace=True,
             )
-        elif auto_light and mode_key != "object_id" and not lighting_mod.scene_has_lighting_rig(scene):
+        elif auto_light and mode_key not in _SKIP_STUDIO_LIGHT and not lighting_mod.scene_has_lighting_rig(scene):
             temp_objs, prev_world, temp_world = _create_studio_rig(
                 scene, center, radius, background_color
             )
@@ -1008,7 +1422,7 @@ def render_multiview(
         rendered_views: list[dict[str, Any]] = []
         image_paths: list[str] = []
 
-        with _diagnostic_render_override(scene, mode_key, targets) as legend:
+        with _diagnostic_render_override(scene, mode_key, targets, attribute_shade) as legend:
             for idx, spec in enumerate(views):
                 vname, az, el = _resolve_view_spec(spec)
                 if owns_camera:
@@ -1078,6 +1492,8 @@ def render_multiview(
         }
         if legend is not None:
             res_payload["object_id_legend"] = legend
+        if attribute_shade is not None:
+            res_payload["attribute_missing"] = list(attribute_shade.missing)
         if obstruction_report is not None:
             res_payload["frame_obstruction"] = obstruction_report
         return res_payload
@@ -1258,6 +1674,9 @@ def render_view(
     look_at: Sequence[float] | None = None,
     distance: float | None = None,
     camera: str | None = None,
+    attribute: str | None = None,
+    attribute_range: Sequence[float] | None = None,
+    attribute_palette: str | None = None,
 ) -> dict[str, Any]:
     """Render a single diagnostic PNG directly to `filepath`.
 
@@ -1290,6 +1709,9 @@ def render_view(
             look_at=look_at,
             distance=distance,
             camera=camera,
+            attribute=attribute,
+            attribute_range=attribute_range,
+            attribute_palette=attribute_palette,
         )
         rendered = res["views"][0]
         rendered_tmp = rendered["filepath"]
@@ -1312,6 +1734,8 @@ def render_view(
     }
     if "object_id_legend" in res:
         out["object_id_legend"] = res["object_id_legend"]
+    if "attribute_missing" in res:
+        out["attribute_missing"] = res["attribute_missing"]
     if compare_to is not None:
         if not isinstance(compare_to, str) or not compare_to.strip():
             raise ValueError("'compare_to' must be the object name of a registered reference")
@@ -1955,6 +2379,9 @@ def render_preview_arc(
     auto_light: bool = True,
     device: str = "AUTO",
     use_denoising: bool | str = False,
+    attribute: str | None = None,
+    attribute_range: Sequence[float] | None = None,
+    attribute_palette: str | None = None,
 ) -> dict[str, Any]:
     """Orbit a temporary camera through an azimuth arc and write preview PNGs.
 
@@ -2010,6 +2437,7 @@ def render_preview_arc(
     hidden: list[str] = []
     frames: list[dict[str, Any]] = []
     image_paths: list[str] = []
+    attribute_missing: list[str] | None = None
     try:
         if isolate:
             hidden = _hide_non_targets(targets, saved)
@@ -2033,8 +2461,13 @@ def render_preview_arc(
                 mode=mode_key,
                 look_at=None if aim_vec is None else (float(aim_vec.x), float(aim_vec.y), float(aim_vec.z)),
                 distance=dist_val,
+                attribute=attribute,
+                attribute_range=attribute_range,
+                attribute_palette=attribute_palette,
             )
             view_info = rendered["view"]
+            if attribute_missing is None and "attribute_missing" in rendered:
+                attribute_missing = list(rendered["attribute_missing"])
             image_paths.append(view_info["filepath"])
             frames.append(
                 {
@@ -2064,7 +2497,7 @@ def render_preview_arc(
         target_names = []
     else:
         target_names = [obj.name for obj in api._resolve_objects(targets)]
-    return {
+    arc_result = {
         "output_dir": abs_dir,
         "frame_count": len(frames),
         "frames": frames,
@@ -2079,6 +2512,9 @@ def render_preview_arc(
         "mode": mode_key,
         "resolution": [width, height],
     }
+    if attribute_missing is not None:
+        arc_result["attribute_missing"] = attribute_missing
+    return arc_result
 
 
 _check_frame_obstruction = check_frame_obstruction
@@ -2184,6 +2620,9 @@ def render_video(
     use_denoising: bool | str = False,
     mode: str = "beauty",
     transparent: bool = False,
+    attribute: str | None = None,
+    attribute_range: Sequence[float] | None = None,
+    attribute_palette: str | None = None,
 ) -> dict[str, Any]:
     """Render a camera move to one movie file.
 
@@ -2265,6 +2704,9 @@ def render_video(
             contact_sheet=False,
             prefix="frame",
             mode=mode,
+            attribute=attribute,
+            attribute_range=attribute_range,
+            attribute_palette=attribute_palette,
         )
         if len(rendered["views"]) != frames:
             raise RuntimeError(f"rendered {len(rendered['views'])} frames, expected {frames}")
@@ -2316,7 +2758,7 @@ def render_video(
                 "distance": view_info["distance"],
             }
         )
-    return {
+    video_result = {
         "filepath": abs_path,
         "format": written_format,
         "move": move_key,
@@ -2337,11 +2779,17 @@ def render_video(
         "color_matrix": info.get("color_matrix"),
         "probe": info,
     }
+    if "attribute_missing" in rendered:
+        video_result["attribute_missing"] = rendered["attribute_missing"]
+    return video_result
 
 
 __all__ = [
     "NAMED_VIEWS",
     "RENDER_MODES",
+    "mode_names",
+    "no_denoise_modes",
+    "report_modes",
     "VIDEO_MOVES",
     "check_frame_obstruction",
     "configure_render",

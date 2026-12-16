@@ -1120,6 +1120,9 @@ class BlinderWorker:
             "frame_start",
             "frame_end",
             "lighting_preset",
+            "attribute",
+            "attribute_range",
+            "attribute_palette",
         }
         unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
         if unknown:
@@ -1191,6 +1194,9 @@ class BlinderWorker:
             "look_at",
             "distance",
             "camera",
+            "attribute",
+            "attribute_range",
+            "attribute_palette",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
@@ -1251,6 +1257,9 @@ class BlinderWorker:
             "mode",
             "transparent",
             "background_color",
+            "attribute",
+            "attribute_range",
+            "attribute_palette",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
@@ -1336,6 +1345,9 @@ class BlinderWorker:
             "check_frame_obstruction",
             "max_obstructed_fraction",
             "obstruction_grid",
+            "attribute",
+            "attribute_range",
+            "attribute_palette",
         }
         unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
         if unknown:

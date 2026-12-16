@@ -594,6 +594,9 @@ def render_turntable(
     frame_start: int | None = None,
     frame_end: int | None = None,
     lighting_preset: str | None = None,
+    attribute: str | None = None,
+    attribute_range: tuple[float, float] | list[float] | None = None,
+    attribute_palette: str | None = None,
 ) -> dict[str, Any]:
     """Render evenly spaced turntable frames and an optional stitched contact sheet.
 
@@ -630,6 +633,7 @@ def render_turntable(
 
     rendered: list[dict[str, Any]] = []
     image_paths: list[str] = []
+    attribute_missing: list[str] | None = None
     try:
         for index in range(frame_count):
             azimuth = float(start_angle_deg) + (index * (360.0 / frame_count))
@@ -649,8 +653,13 @@ def render_turntable(
                 device="AUTO",
                 use_denoising=False,
                 lighting_preset=lighting_preset,
+                attribute=attribute,
+                attribute_range=attribute_range,
+                attribute_palette=attribute_palette,
             )
             view_info = view["view"]
+            if attribute_missing is None and "attribute_missing" in view:
+                attribute_missing = list(view["attribute_missing"])
             image_paths.append(view_info["filepath"])
             rendered.append(
                 {
@@ -675,7 +684,7 @@ def render_turntable(
             pass
         _restore_selection(selected, active)
 
-    return {
+    turntable_result = {
         "output_dir": abs_dir,
         "frame_count": len(rendered),
         "frames": rendered,
@@ -683,6 +692,9 @@ def render_turntable(
         "mode": mode_key,
         "resolution": [width, height],
     }
+    if attribute_missing is not None:
+        turntable_result["attribute_missing"] = attribute_missing
+    return turntable_result
 
 
 def clear_animation(targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None) -> dict[str, Any]:
