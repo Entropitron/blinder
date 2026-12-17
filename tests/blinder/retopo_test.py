@@ -235,6 +235,46 @@ assert masked_after["faces"] > masked_before["faces"], (masked_before, masked_af
 bad_level = retopo(None, source=masked.name, focus={"levels": 3}, target={"faces": 50})
 assert bad_level["ok"] is False and bad_level["error"]["code"] == "INVALID_PARAM", bad_level
 assert bad_level["error"]["path"] == "focus.levels", bad_level
+import mathutils
+import os
+import tempfile
+from blinder.meshtools.normal_transfer import assign_baked_normal, baked_normal_image, transfer_custom_normals
+from blinder.render import _build_diagnostic_material
+authored = mathutils.Vector((0.0, 0.6, 0.8))
+normal_source = create_cube("NormalSource", size=2.0)
+normal_source.data.normals_split_custom_set([
+    authored for poly in normal_source.data.polygons for _loop in poly.loop_indices
+])
+normal_result = create_cube("NormalResult", size=2.0)
+copied = transfer_custom_normals(normal_result, normal_source)
+assert copied["applied"] is True and copied["source"] == "custom", copied
+assert normal_result.data.has_custom_normals
+dots = [authored.dot(normal.normalized()) for normal in normal_result.data.normals_split_custom_get()]
+assert dots and min(dots) > 0.99, min(dots)
+plain_source = create_cube("PlainSource", size=2.0)
+plain_result = create_cube("PlainResult", size=2.0)
+plain_copy = transfer_custom_normals(plain_result, plain_source)
+assert plain_copy["source"] == "vertex" and plain_result.data.has_custom_normals, plain_copy
+normal_image = blinder.data.images.new("QANormalProof", 4, 4)
+normal_path = os.path.join(tempfile.gettempdir(), "blinder_qa_normal_proof.png")
+normal_image.filepath_raw = normal_path
+normal_image.file_format = "PNG"
+normal_image.save()
+assign_baked_normal(normal_result, normal_path)
+assert normal_result["blinder_normal_map"] == normal_path
+assert any(
+    node.type == "NORMAL_MAP"
+    for material in normal_result.data.materials
+    if material is not None and material.node_tree is not None
+    for node in material.node_tree.nodes
+)
+loaded_normal = baked_normal_image(normal_result)
+assert loaded_normal is not None
+clay_material = _build_diagnostic_material("clay", normal_image=loaded_normal)
+assert any(node.type == "NORMAL_MAP" for node in clay_material.node_tree.nodes)
+bad_normals = retopo(None, source=normal_result.name, transfer_normals="yes", target={"faces": 50})
+assert bad_normals["ok"] is False and bad_normals["error"]["code"] == "INVALID_PARAM", bad_normals
+assert bad_normals["error"]["path"] == "transfer_normals", bad_normals
 focus_transition = {
     "ratio_2": pair,
     "ratio_3": triple,
@@ -242,6 +282,12 @@ focus_transition = {
     "mask_face": int(top.index),
     "mask_faces": masked_after["faces"],
     "bad_level": bad_level["error"]["code"],
+    "normals_source": copied["source"],
+    "normals_min_dot": min(dots),
+    "normals_vertex": plain_copy["source"],
+    "normal_map_node": True,
+    "clay_normal_node": True,
+    "bad_transfer": bad_normals["error"]["code"],
 }
 
 if not hasattr(blinder.ops.object, "quadriflow_remesh"):
@@ -433,6 +479,11 @@ def test_retopo(blinder_bin: str) -> None:
         assert transition["levels_2"]["levels"] == 2, transition
         assert transition["levels_2"]["faces"] > transition["ratio_3"]["faces"], transition
         assert transition["bad_level"] == "INVALID_PARAM", transition
+        assert transition["normals_source"] == "custom", transition
+        assert transition["normals_min_dot"] > 0.99, transition
+        assert transition["normals_vertex"] == "vertex", transition
+        assert transition["normal_map_node"] is True and transition["clay_normal_node"] is True, transition
+        assert transition["bad_transfer"] == "INVALID_PARAM", transition
         print(f"[PASS] test_retopo lite preset ({elapsed:.3f}s): {result['message']}")
         return
     assert result["source_unchanged"] is True, result
@@ -451,6 +502,11 @@ def test_retopo(blinder_bin: str) -> None:
     assert transition["ratio_3"]["pattern"] == "3:1", transition
     assert transition["levels_2"]["faces"] > transition["ratio_3"]["faces"], transition
     assert transition["bad_level"] == "INVALID_PARAM", transition
+    assert transition["normals_source"] == "custom", transition
+    assert transition["normals_min_dot"] > 0.99, transition
+    assert transition["normals_vertex"] == "vertex", transition
+    assert transition["normal_map_node"] is True and transition["clay_normal_node"] is True, transition
+    assert transition["bad_transfer"] == "INVALID_PARAM", transition
     assert result["error_p95_m"] <= result["error_p99_m"] <= result["error_max_m"] + 1e-8, result
     assert result["error_on"] in ("source", "result"), result
     target_ratio = result["target_ratio"]
