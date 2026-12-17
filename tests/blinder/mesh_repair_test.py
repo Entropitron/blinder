@@ -174,6 +174,27 @@ blinder.create_mesh("Enclosed", main_v + inner_v, main_f + [tuple(i + offset for
 near_v, near_f = uv_sphere(tiny_r, 16, 8, center=(0.5 + tiny_r + 0.005, 0.0, 0.0))
 blinder.create_mesh("Near", main_v + near_v, main_f + [tuple(i + offset for i in f) for f in near_f])
 
+# One equatorial quad removed (a short hole) plus a distant speck. small mode
+# removes the speck and has to close the hole it would otherwise leave.
+cap_v, cap_f = uv_sphere(0.5, 32, 16, skip={32 + 4 * 32})
+speck_v, speck_f = uv_sphere(tiny_r, 8, 4, center=(3.0, 0.0, 0.0))
+speck_off = len(cap_v)
+blinder.create_mesh(
+    "HoleCap",
+    cap_v + speck_v,
+    cap_f + [tuple(i + speck_off for i in f) for f in speck_f],
+)
+blinder.create_mesh("HoleOnly", cap_v, cap_f)
+# Lower hemisphere opened. That perimeter stays above half the diagonal.
+bowl_v, bowl_f = uv_sphere(0.5, 32, 16)
+bowl_f = [face for face in bowl_f if not any(bowl_v[i][2] < -1e-8 for i in face)]
+bowl_off = len(bowl_v)
+blinder.create_mesh(
+    "HoleBowl",
+    bowl_v + speck_v,
+    bowl_f + [tuple(i + bowl_off for i in f) for f in speck_f],
+)
+
 # One duplicated vertex: the faces of one quad are rewired to a copy of its first vertex.
 verts, faces = uv_sphere(0.5, 16, 8)
 target = 1 + 3 * 16 + 4
@@ -353,6 +374,35 @@ def test_mesh_repair(blinder_bin: str) -> None:
             "pipeline": [{"op": "remove_floaters"}],
         })
         assert enclosed["ok"] is True and enclosed["steps"][0]["counts"]["floaters_removed"] == 1, enclosed
+        assert enclosed["steps"][0]["counts"]["holes_filled"] == 0, enclosed
+        # A short hole stays when small mode has no floater to remove.
+        only = client.tool("blinder_mesh_repair", {
+            "object": "HoleOnly",
+            "pipeline": [{"op": "remove_floaters"}],
+        })
+        assert only["ok"] is True and only["steps"][0]["counts"]["floaters_removed"] == 0, only
+        assert only["steps"][0]["counts"]["holes_filled"] == 0, only
+        only_holes = client.tool("blinder_mesh_stats", {"object": "HoleOnly", "checks": ["holes"]})
+        assert only_holes["stats"][0]["holes"]["count"] == 1, only_holes
+        # Removing the speck also closes the short opening. A bowl stays open.
+        capped = client.tool("blinder_mesh_repair", {
+            "object": "HoleCap",
+            "pipeline": [{"op": "remove_floaters"}],
+        })
+        assert capped["ok"] is True, capped
+        assert capped["steps"][0]["counts"]["floaters_removed"] == 1, capped
+        assert capped["steps"][0]["counts"]["holes_filled"] == 1, capped
+        capped_mesh = client.tool("blinder_inspect_mesh", {"name": "HoleCap"})
+        assert capped_mesh["topology"]["boundary_edges"] == 0, capped_mesh["topology"]
+        assert capped_mesh["topology"]["is_manifold"] is True, capped_mesh["topology"]
+        bowl = client.tool("blinder_mesh_repair", {
+            "object": "HoleBowl",
+            "pipeline": [{"op": "remove_floaters"}],
+        })
+        assert bowl["ok"] is True and bowl["steps"][0]["counts"]["floaters_removed"] == 1, bowl
+        assert bowl["steps"][0]["counts"]["holes_filled"] == 0, bowl
+        bowl_mesh = client.tool("blinder_inspect_mesh", {"name": "HoleBowl"})
+        assert bowl_mesh["topology"]["boundary_edges"] > 0, bowl_mesh["topology"]
         near = client.tool("blinder_mesh_repair", {
             "object": "Near",
             "dry_run": True,
