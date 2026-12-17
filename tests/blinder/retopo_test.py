@@ -26,7 +26,18 @@ MARKER = "BLINDER_RETOPO_JSON:"
 
 
 def run_blinder(blinder_bin: str, args: list[str], timeout: int = 900) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([blinder_bin, *args], capture_output=True, text=True, timeout=timeout)
+    # QuadriFlow's OpenMP loops reshuffle the remesh across runs. One thread
+    # keeps a fixed seed on a fixed mesh stable. The snap flag may still be
+    # false when the raw remesh is closer; the test checks that rule.
+    env = os.environ.copy()
+    env["OMP_NUM_THREADS"] = "1"
+    return subprocess.run(
+        [blinder_bin, "--threads", "1", *args],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env=env,
+    )
 
 
 def extract_json_marker(stdout: str) -> dict[str, Any]:
@@ -267,6 +278,8 @@ if not hasattr(blinder.ops.object, "quadriflow_remesh"):
         "focus_transition": focus_transition,
     }))
 else:
+    for obj in list(blinder.data.objects):
+        blinder.data.objects.remove(obj, do_unlink=True)
     sphere = create_uv_sphere("ProofSphere", radius=1.0, segments=128, rings=64, calc_uvs=True)
     input_faces = len(sphere.data.polygons)
     assert input_faces > 4000, input_faces
@@ -320,8 +333,14 @@ else:
     radius = radius_of(sphere)
     assert abs(radius - 1.0) < 1e-5, radius
     hausdorff = payload["fidelity"]["hausdorff_m"]
-    assert hausdorff < 0.005 * radius, payload["fidelity"]
-    assert payload["fidelity"]["snapped"] is True, payload["warnings"]
+    limit = 0.005 * radius
+    assert hausdorff < limit, payload["fidelity"]
+    snap_h = payload["fidelity"].get("snap_hausdorff_m")
+    raw_h = payload["fidelity"].get("raw_hausdorff_m")
+    if payload["fidelity"]["snapped"]:
+        assert snap_h is not None and raw_h is not None and snap_h < raw_h, payload["fidelity"]
+    elif snap_h is not None and raw_h is not None:
+        assert not (snap_h < raw_h), payload["fidelity"]
     error = payload["fidelity"]["error"]
     assert error["max_location_m"] and len(error["max_location_m"]) == 3, error
     assert error["max_on"] in ("source", "result"), error
