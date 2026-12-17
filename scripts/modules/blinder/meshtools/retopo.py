@@ -5,8 +5,9 @@
 """``blinder_retopo`` geometry: a new quad object, the source left untouched.
 
 Prep runs on a duplicate and calls ``meshtools.repair`` (weld, degenerate
-edges shorter than 0.0001 m, floaters, non-manifold, holes, normals). It does
-not grow a second repair stack. A repair helper that cannot run is a
+edges shorter than 0.0003 m, floaters, non-manifold, holes). Dissolving those
+edges opens the surface, so the same close and clean run again, then normals.
+It does not grow a second repair stack. A repair helper that cannot run is a
 ``PREP_FALLBACK`` warning; QuadriFlow still
 runs when the copy is a closed manifold.
 
@@ -82,8 +83,10 @@ from .quadriflow_errors import classify_quadriflow_failure
 DESCRIPTION = (
     "Retopologize one mesh into a new quad object. The source object is not modified. "
     "Prep copies the mesh and runs blinder_mesh_repair steps weld, remove_degenerate "
-    "(edges shorter than 0.0001 m, which QuadriFlow rejects), remove_floaters, "
-    "fix_non_manifold, fill_holes, and fix_normals. A helper that cannot run is a "
+    "(edges shorter than 0.0003 m), remove_floaters, fix_non_manifold, and fill_holes. "
+    "The dissolve can open the mesh, so remove_degenerate, fix_non_manifold, and "
+    "fill_holes run again, then fix_normals. QuadriFlow still rejects edges shorter "
+    "than 0.0001 m. A helper that cannot run is a "
     "PREP_FALLBACK warning; the copy is still remeshed when it is a closed manifold. "
     "The copy is decimated (presimplify) when it has more than 12 triangles per requested face. "
     "QuadriFlow goes through remesh_quadriflow. preserve_boundary and use_mesh_symmetry "
@@ -164,11 +167,17 @@ _OUTPUT_KEYS = ("name", "collection", "hide_source")
 _ALIGN = ("principal_curvature", "axis", "none")
 _PRESERVE = ("boundary", "sharp", "uv_seams", "material_boundaries")
 # QuadriFlow's manifold check rejects edges shorter than 1e-4 (object_remesh.cc).
+# Prep dissolves a wider band. Edges under 0.3 mm still tangle the remesh, and
+# dissolving them opens boundaries, so the close and clean run a second time.
 _QUADRIFLOW_MIN_EDGE_M = 1e-4
+_PREP_SHORT_EDGE_M = 3e-4
 _PREP_STEPS = (
     {"op": "weld"},
-    {"op": "remove_degenerate", "min_edge": _QUADRIFLOW_MIN_EDGE_M},
+    {"op": "remove_degenerate", "min_edge": _PREP_SHORT_EDGE_M},
     {"op": "remove_floaters", "mode": "small"},
+    {"op": "fix_non_manifold", "strategy": "auto"},
+    {"op": "fill_holes"},
+    {"op": "remove_degenerate", "min_edge": _PREP_SHORT_EDGE_M},
     {"op": "fix_non_manifold", "strategy": "auto"},
     {"op": "fill_holes"},
     {"op": "fix_normals"},
