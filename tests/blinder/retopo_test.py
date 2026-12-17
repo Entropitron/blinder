@@ -220,6 +220,7 @@ else:
     assert abs(radius - 1.0) < 1e-5, radius
     hausdorff = payload["fidelity"]["hausdorff_m"]
     assert hausdorff < 0.005 * radius, payload["fidelity"]
+    assert payload["fidelity"]["snapped"] is True, payload["warnings"]
     assert quad_frac(result) >= 0.95
     assert closed_manifold(result)
     report = compare(sphere.name, result_name, metrics=["hausdorff"])

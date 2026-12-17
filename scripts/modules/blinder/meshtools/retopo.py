@@ -28,8 +28,13 @@ returns ``DEPENDENCY_MISSING`` and names the full agent preset. A cancelled
 QuadriFlow remesh is ``QUADRIFLOW_REJECTED``, not a missing build.
 
 The quality gate is quad ratio, poles per thousand faces, a closed manifold,
-and Hausdorff from ``meshtools.compare``. A miss retries once at 1.5 times
-the face target, then returns ``QUALITY_GATE`` with the numbers.
+and Hausdorff from ``meshtools.compare``. After QuadriFlow, and before that
+measurement, result vertices are shrinkwrapped onto the source
+(nearest surface point, offset 0). Faces and edges stay as QuadriFlow left
+them. The limit stays 0.5% of the object-space radius. A snap that cannot
+run leaves the remesh as it is, records ``SNAP_FAILED``, and the gate still
+applies. A miss retries once at 1.5 times the face target, then returns
+``QUALITY_GATE`` with the numbers. ``project`` is still rejected.
 
 ``uv`` false or omitted does not unwrap. A source that had a UV layer then
 gets a ``UV_LOST`` warning, because QuadriFlow replaces the mesh datablock.
@@ -69,9 +74,13 @@ DESCRIPTION = (
     "method learned returns DEPENDENCY_MISSING (no model). "
     "Without object.quadriflow_remesh the call returns DEPENDENCY_MISSING and names the full agent preset. "
     "A cancelled QuadriFlow remesh is QUADRIFLOW_REJECTED (the mesh is not a consistent manifold). "
-    "The gate is quad ratio >= 0.95, poles_per_1k < 20, a closed manifold, and Hausdorff under "
-    "0.5% of the object-space radius (half the longest bounding-box side) via blinder_mesh_compare. "
+    "After QuadriFlow, vertices are shrinkwrapped onto the source (nearest surface point, offset 0) "
+    "before the gate. Faces and edges are unchanged. The gate is quad ratio >= 0.95, poles_per_1k < 20, "
+    "a closed manifold, and Hausdorff under 0.5% of the object-space radius "
+    "(half the longest bounding-box side) via blinder_mesh_compare. "
+    "A snap that cannot run is SNAP_FAILED and the gate still applies to the remesh. "
     "A miss retries once at 1.5x faces, then QUALITY_GATE with the numbers. "
+    "project is not accepted. "
     "uv false or omitted does not unwrap. A source that had a UV layer then gets a UV_LOST warning, "
     "because QuadriFlow replaces the mesh datablock. "
     "uv as an object runs meshtools.uv_pipeline on the new object after QuadriFlow and does not add a second unwrap. "
@@ -793,6 +802,17 @@ def _adaptive_report(requested: float) -> dict:
     }
 
 
+def _snap_to_source(result, source_name: str) -> None:
+    """Move result vertices onto the source. The face and edge graph stays."""
+    from ..wrap import wrap_on_surface
+
+    faces = len(result.data.polygons)
+    verts = len(result.data.vertices)
+    wrap_on_surface(source_name, source=result, offset=0.0)
+    if len(result.data.polygons) != faces or len(result.data.vertices) != verts:
+        raise RuntimeError("post-remesh snap changed the vertex or face count")
+
+
 def _measure(source_name: str, result_name: str, radius: float) -> dict:
     from .compare import compare
 
@@ -858,6 +878,7 @@ def _attempt_record(target_faces: int, measured: dict) -> dict:
         "hausdorff_rel_diagonal": measured["hausdorff_rel_diagonal"],
         "volume_delta_pct": measured["volume_delta_pct"],
         "misses": list(measured["misses"]),
+        "snapped": bool(measured.get("snapped")),
     }
     if measured["compare_error"]:
         record["compare_error"] = measured["compare_error"]
@@ -1502,7 +1523,21 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 _discard(attempt)
                 attempt = None
                 _fail("INVALID_PARAM", str(exc), "density", {})
+            snapped = False
+            try:
+                _snap_to_source(attempt, source_name)
+                snapped = True
+            except Exception as exc:
+                warnings.append({
+                    "code": "SNAP_FAILED",
+                    "message": (
+                        "Post-remesh snap onto the source failed "
+                        f"({exc}). The Hausdorff gate still applies to the remesh."
+                    ),
+                    "path": "quality",
+                })
             measured = _measure(source_name, attempt.name, radius)
+            measured["snapped"] = snapped
             attempts.append(_attempt_record(faces_now, measured))
             if not measured["misses"]:
                 if attempt.name != result_name and blinder.data.objects.get(result_name) is None:
@@ -1592,6 +1627,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 "hausdorff_rel_diagonal": last.get("hausdorff_rel_diagonal"),
                 "radius_m": radius,
                 "volume_delta_pct": last.get("volume_delta_pct"),
+                "snapped": bool(last.get("snapped")),
             },
             "manifold": True,
             "adaptive": adaptive,
