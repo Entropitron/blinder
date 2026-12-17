@@ -90,6 +90,7 @@
 #include "BLK_modifier.hh"
 #include "BLK_nla.hh"
 #include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
 #include "BLK_object.hh"
 #include "BLK_object_types.hh"
 #include "BLK_paint.hh"
@@ -4957,6 +4958,53 @@ static void object_add_sync_rigid_body(Main *bmain, Object *object_src, Object *
   }
 }
 
+static bool node_tree_is_blinder_groom(const bNodeTree &ntree)
+{
+  for (const bNode &node : ntree.nodes) {
+    if (node.type_legacy >= GEO_NODE_BLINDER_HAIR_GENERATE &&
+        node.type_legacy <= GEO_NODE_BLINDER_HAIR_PART)
+    {
+      return true;
+    }
+    if (BLD_str_startswith(node.idname, "GeometryNodeBlinderHair")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * A duplicated groom used to keep the source geometry-node group. Evaluating
+ * both objects then shared one lazy-function graph and one set of modifier
+ * bake pointers. Give the copy its own group so deleting or editing the
+ * original cannot free the tree the copy still runs.
+ */
+static void duplicate_unshare_groom_node_group(Main *bmain, Object *object)
+{
+  if (bmain == nullptr || object == nullptr || object->type != OB_CURVES) {
+    return;
+  }
+  for (ModifierData &md : object->modifiers) {
+    if (md.type != eModifierType_Nodes) {
+      continue;
+    }
+    NodesModifierData &nmd = reinterpret_cast<NodesModifierData &>(md);
+    bNodeTree *shared = nmd.node_group;
+    if (shared == nullptr || !node_tree_is_blinder_groom(*shared)) {
+      continue;
+    }
+    bNodeTree *copied = id_cast<bNodeTree *>(BLK_id_copy(bmain, &shared->id));
+    if (copied == nullptr) {
+      continue;
+    }
+    if (shared->id.us > 1) {
+      id_us_min(&shared->id);
+    }
+    nmd.node_group = copied;
+    DEG_relations_tag_update(bmain);
+  }
+}
+
 /**
  * - Assumes `id.new` is correct.
  * - Leaves selection of base/object unaltered.
@@ -4973,6 +5021,7 @@ static void object_add_duplicate_internal(Main *bmain,
   }
 
   Object *obn = BLK_object_duplicate(bmain, ob, dupflag, duplicate_options);
+  duplicate_unshare_groom_node_group(bmain, obn);
   if (r_ob_new) {
     *r_ob_new = obn;
   }

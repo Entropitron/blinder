@@ -57,7 +57,13 @@ void *make_trivial_data_mutable_impl(void *old_data,
     return nullptr;
   }
 
-  BLD_assert(*sharing_info != nullptr);
+  if (*sharing_info == nullptr) {
+    void *new_data = MEM_new_uninitialized_aligned(size_t(size), alignment, __func__);
+    memcpy(new_data, old_data, size_t(size));
+    *sharing_info = info_for_mem_free_impl(new_data);
+    return new_data;
+  }
+
   if ((*sharing_info)->is_mutable()) {
     (*sharing_info)->tag_ensured_mutable();
   }
@@ -95,6 +101,14 @@ void *resize_trivial_array_impl(void *old_data,
   }
 
   BLD_assert(old_size != 0);
+  if (*sharing_info == nullptr) {
+    void *new_data = MEM_new_uninitialized_aligned(size_t(new_size), alignment, __func__);
+    const int64_t copy_size = std::min(old_size, new_size);
+    memcpy(new_data, old_data, size_t(copy_size));
+    *sharing_info = info_for_mem_free_impl(new_data);
+    return new_data;
+  }
+
   if ((*sharing_info)->is_mutable()) {
     if (auto *info = const_cast<MEMFreeImplicitSharing *>(
             dynamic_cast<const MEMFreeImplicitSharing *>(*sharing_info)))

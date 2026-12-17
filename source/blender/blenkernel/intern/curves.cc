@@ -66,15 +66,24 @@ static void curves_copy_data(Main * /*bmain*/,
 {
   Curves *curves_dst = id_cast<Curves *>(id_dst);
   const Curves *curves_src = id_cast<const Curves *>(id_src);
-  curves_dst->mat = MEM_dupalloc(curves_src->mat);
+  /* Drop the bitwise-copied batch cache and UV name before any geometry work.
+   * They alias the source until replaced. */
+  curves_dst->batch_cache = nullptr;
+  curves_dst->surface_uv_map = nullptr;
+  if (curves_src->mat != nullptr) {
+    curves_dst->mat = MEM_dupalloc(curves_src->mat);
+  }
+  else {
+    /* `totcol` can be non-zero while `mat` is null. The ID walk indexes `mat`. */
+    curves_dst->mat = nullptr;
+    curves_dst->totcol = 0;
+  }
 
   new (&curves_dst->geometry) bke::CurvesGeometry(curves_src->geometry.wrap());
 
   if (curves_src->surface_uv_map != nullptr) {
     curves_dst->surface_uv_map = BLD_strdup(curves_src->surface_uv_map);
   }
-
-  curves_dst->batch_cache = nullptr;
 }
 
 static void curves_free_data(ID *id)
@@ -93,8 +102,10 @@ static void curves_free_data(ID *id)
 static void curves_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Curves *curves = id_cast<Curves *>(id);
-  for (int i = 0; i < curves->totcol; i++) {
-    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, curves->mat[i], IDWALK_CB_USER);
+  if (curves->mat != nullptr) {
+    for (int i = 0; i < curves->totcol; i++) {
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, curves->mat[i], IDWALK_CB_USER);
+    }
   }
   BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, curves->surface, IDWALK_CB_NOP);
 }

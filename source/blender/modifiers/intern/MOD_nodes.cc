@@ -1732,6 +1732,11 @@ static void modifyGeometry(ModifierData *md,
   }
   NodesModifierData *nmd_orig = reinterpret_cast<NodesModifierData *>(
       BLK_modifier_get_original(ctx->object, &nmd->modifier));
+  if (nmd_orig == nullptr || nmd_orig->node_group == nullptr) {
+    BLK_modifier_set_error(ctx->object, md, "Node group is missing on the original modifier");
+    geometry_set.clear();
+    return;
+  }
   if (ID_MISSING(nmd_orig->node_group)) {
     return;
   }
@@ -1812,7 +1817,7 @@ static void modifyGeometry(ModifierData *md,
   geometry_set = nodes::execute_geometry_nodes_on_geometry(
       tree, properties_ptr, modifier_compute_context, call_data, std::move(geometry_set));
 
-  if (logging_enabled(ctx)) {
+  if (logging_enabled(ctx) && nmd_orig->runtime != nullptr) {
     nmd_orig->runtime->eval_log = std::move(eval_log);
   }
 

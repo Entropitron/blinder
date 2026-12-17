@@ -322,6 +322,27 @@ def delete(
     return deleted_names
 
 
+def _unshare_groom_node_group(obj: blinder.types.Object) -> None:
+    """Give a copied groom its own hair node group.
+
+    Object copy keeps the modifier's node group pointer. Both grooms then run
+    one tree. The copy must own the group before either object is evaluated
+    again or the original is removed.
+    """
+    if obj.type != "CURVES":
+        return
+    for modifier in obj.modifiers:
+        group = getattr(modifier, "node_group", None)
+        if group is None:
+            continue
+        if not any(
+            str(getattr(node, "bl_idname", "")).startswith("GeometryNodeBlinderHair")
+            for node in group.nodes
+        ):
+            continue
+        modifier.node_group = group.copy()
+
+
 def duplicate(
     target: ObjectRef,
     *,
@@ -335,6 +356,7 @@ def duplicate(
     dup = src.copy()
     if not linked and src.data is not None:
         dup.data = src.data.copy()
+    _unshare_groom_node_group(dup)
     if name is not None:
         dup.name = name
     if location is not None:
