@@ -135,6 +135,13 @@ Attribute::DataVariant &Attribute::data_for_write()
     *data = std::move(new_data);
   }
   else if (auto *data = std::get_if<Attribute::SingleData>(&data_)) {
+    if (data->sharing_info == nullptr) {
+      if (data->value != nullptr) {
+        const CPPType &type = attribute_type_to_cpp_type(type_);
+        *data = SingleData::from_value(GPointer(type, data->value));
+      }
+      return data_;
+    }
     if (data->sharing_info->is_mutable()) {
       data->sharing_info->tag_ensured_mutable();
       return data_;

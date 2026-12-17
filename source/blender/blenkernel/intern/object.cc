@@ -203,10 +203,16 @@ static void object_copy_data(Main *bmain,
   /* We never handle user-count here for own data. */
   const int flag_subdata = flag | LIB_ID_CREATE_NO_USER_REFCOUNT;
 
-  if (ob_src->totcol) {
+  if (ob_src->totcol && ob_src->mat != nullptr) {
     ob_dst->mat = MEM_dupalloc(ob_src->mat);
     ob_dst->matbits = MEM_dupalloc(ob_src->matbits);
     ob_dst->totcol = ob_src->totcol;
+  }
+  else if (ob_src->totcol) {
+    /* Slot count without an array crashes the ID walk on `mat[i]`. */
+    ob_dst->mat = nullptr;
+    ob_dst->matbits = nullptr;
+    ob_dst->totcol = 0;
   }
   else if (ob_dst->mat != nullptr || ob_dst->matbits != nullptr) {
     /* This shall not be needed, but better be safe than sorry. */

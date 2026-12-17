@@ -6,6 +6,7 @@
  * \ingroup bke
  */
 
+#include <cstring>
 #include <utility>
 
 #include "MEM_guardedalloc.h"
@@ -105,15 +106,41 @@ CurvesGeometry::CurvesGeometry(const int point_num, const int curve_num)
 
 CurvesGeometry::CurvesGeometry(const CurvesGeometry &other)
 {
-  this->curve_offsets = other.curve_offsets;
-  if (other.runtime->curve_offsets_sharing_info) {
-    other.runtime->curve_offsets_sharing_info->add_user();
+  /* A moved-from geometry has no runtime. Dereferencing it is the crash seen
+   * when a groom datablock is duplicated after evaluation. Keep the copy empty
+   * and valid instead. */
+  if (other.runtime == nullptr) {
+    this->runtime = MEM_new<CurvesGeometryRuntime>(__func__);
+    return;
   }
 
-  this->custom_knots = other.custom_knots;
+  const ImplicitSharingInfo *offset_info = nullptr;
+  if (other.runtime->curve_offsets_sharing_info != nullptr) {
+    this->curve_offsets = other.curve_offsets;
+    other.runtime->curve_offsets_sharing_info->add_user();
+    offset_info = other.runtime->curve_offsets_sharing_info;
+  }
+  else if (other.curve_offsets != nullptr && other.curve_num > 0) {
+    /* Offsets without sharing info are not owned. Aliasing them makes the next
+     * resize dereference a null sharing pointer. */
+    const size_t count = size_t(int64_t(other.curve_num) + 1);
+    this->curve_offsets = MEM_new_array_uninitialized<int>(count, __func__);
+    memcpy(this->curve_offsets, other.curve_offsets, sizeof(int) * count);
+    offset_info = implicit_sharing::info_for_mem_free(this->curve_offsets);
+  }
+
+  const ImplicitSharingInfo *knots_info = nullptr;
   this->custom_knot_num = other.custom_knot_num;
-  if (other.runtime->custom_knots_sharing_info) {
+  if (other.runtime->custom_knots_sharing_info != nullptr) {
+    this->custom_knots = other.custom_knots;
     other.runtime->custom_knots_sharing_info->add_user();
+    knots_info = other.runtime->custom_knots_sharing_info;
+  }
+  else if (other.custom_knots != nullptr && other.custom_knot_num > 0) {
+    const size_t count = size_t(other.custom_knot_num);
+    this->custom_knots = MEM_new_array_uninitialized<float>(count, __func__);
+    memcpy(this->custom_knots, other.custom_knots, sizeof(float) * count);
+    knots_info = implicit_sharing::info_for_mem_free(this->custom_knots);
   }
 
   CustomData_init_from(&other.point_data, &this->point_data, CD_MASK_MDEFORMVERT, other.point_num);
@@ -130,8 +157,8 @@ CurvesGeometry::CurvesGeometry(const CurvesGeometry &other)
 
   this->runtime = MEM_new<CurvesGeometryRuntime>(
       __func__,
-      CurvesGeometryRuntime{other.runtime->curve_offsets_sharing_info,
-                            other.runtime->custom_knots_sharing_info,
+      CurvesGeometryRuntime{offset_info,
+                            knots_info,
                             other.runtime->type_counts,
                             other.runtime->evaluated_offsets_cache,
                             other.runtime->has_cyclic_curve_cache,
