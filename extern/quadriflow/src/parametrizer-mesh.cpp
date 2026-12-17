@@ -67,7 +67,21 @@ void Parametrizer::Initialize(int faces) {
         scale = std::sqrt(surface_area / faces);
     }
 #endif
-    double target_len = std::min(scale / 2, average_edge_length * 2);
+    double target_len;
+    if (user_density) {
+        /* rho is a relative density in [0.25, 4], not a length. ApplyDensityScale
+         * later shrinks the dense quad edge to scale / sqrt(density). Subdivide
+         * against that shorter edge or the integer solver is starved on the
+         * dense side. The uniform path below is unchanged. */
+        double max_density = 1.0;
+        for (int i = 0; i < rho.size(); ++i) {
+            max_density = std::max(max_density, rho[i]);
+        }
+        target_len = std::min(scale / (2.0 * std::sqrt(max_density)), average_edge_length * 2);
+    }
+    else {
+        target_len = std::min(scale / 2, average_edge_length * 2);
+    }
 #ifdef PERFORMANCE_TEST
     scale = sqrt(surface_area / V.cols());
 #endif

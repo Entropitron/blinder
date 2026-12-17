@@ -18,11 +18,23 @@ void subdivide(MatrixXi &F, MatrixXd &V, VectorXd& rho, VectorXi &V2E, VectorXi 
 
     maxLength *= maxLength;
 
+    /* user_density stores a dimensionless relative density in rho. Only the
+     * curvature path may treat rho as a length. */
+    auto edge_needs_split = [&](int v0, int v1, double length) {
+        if (length > maxLength) {
+            return true;
+        }
+        if (user_density) {
+            return false;
+        }
+        return length > std::max(maxLength * 0.75, std::min(rho[v0], rho[v1]) * 1.0);
+    };
+
     for (int i = 0; i < E2E.size(); ++i) {
         int v0 = F(i % 3, i / 3), v1 = F((i + 1) % 3, i / 3);
         if (nonmanifold[v0] || nonmanifold[v1]) continue;
         double length = (V.col(v0) - V.col(v1)).squaredNorm();
-        if (length > maxLength || length > std::max(maxLength * 0.75, std::min(rho[v0], rho[v1]) * 1.0)) {
+        if (edge_needs_split(v0, v1, length)) {
             int other = E2E[i];
             if (other == -1 || other > i) queue.push(Edge(length, i));
         }
@@ -130,8 +142,8 @@ void subdivide(MatrixXi &F, MatrixXd &V, VectorXd& rho, VectorXi &V2E, VectorXi 
         auto schedule = [&](int f) {
             for (int i = 0; i < 3; ++i) {
                 double length = (V.col(F(i, f)) - V.col(F((i + 1) % 3, f))).squaredNorm();
-                if (length > maxLength
-                    || length > std::max(maxLength * 0.75, std::min(rho[F(i, f)], rho[F((i + 1) % 3, f)]) * 1.0))
+                int v0 = F(i, f), v1 = F((i + 1) % 3, f);
+                if (edge_needs_split(v0, v1, length))
                     queue.push(Edge(length, f * 3 + i));
             }
         };

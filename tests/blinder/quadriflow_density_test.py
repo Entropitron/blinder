@@ -177,6 +177,67 @@ def test_quadriflow_density(blinder_bin: str) -> None:
                 target_ratio = 2.0 ** -0.5
                 assert abs(ratio - target_ratio) / target_ratio <= 0.20, (ratio, target_ratio, mean_pos, mean_neg)
 
+                def edge_stats(obj):
+                    mesh = obj.data
+                    mesh.calc_loop_triangles()
+                    co = np.empty(len(mesh.vertices) * 3, dtype=np.float64)
+                    mesh.vertices.foreach_get("co", co)
+                    co = co.reshape(-1, 3)
+                    edges = np.empty((len(mesh.edges), 2), dtype=np.int32)
+                    mesh.edges.foreach_get("vertices", edges.ravel())
+                    a = co[edges[:, 0]]
+                    b = co[edges[:, 1]]
+                    mid_z = 0.5 * (a[:, 2] + b[:, 2])
+                    length = np.linalg.norm(a - b, axis=1)
+                    positive = length[mid_z > 0.0]
+                    negative = length[mid_z < 0.0]
+                    assert positive.size > 10 and negative.size > 10, (positive.size, negative.size)
+                    return (
+                        float(positive.mean()),
+                        float(negative.mean()),
+                        int(positive.size),
+                        int(negative.size),
+                    )
+
+                def hausdorff_m(source, result):
+                    from blinder.meshtools.compare import compare
+                    report = compare(source.name, result.name, metrics=["hausdorff"])
+                    assert report.get("ok"), report.get("error")
+                    return float(report["stats"]["distance"]["hausdorff_m"])
+
+                # 64x32, density 2 on z >= 0. target_faces=2250 is the retopo
+                # 1.5x retry that starved QuadriFlow before the dense edge length
+                # was used for pre-subdivision.
+                dense_cases = []
+                for faces in (1500, 2250):
+                    src = create_uv_sphere(
+                        f"DenseZ{{faces}}", radius=1.0, segments=64, rings=32, calc_uvs=False
+                    )
+                    ref = duplicate(src, name=f"DenseRef{{faces}}")
+                    src_co = positions(src)
+                    dense_values = np.ones(len(src_co), dtype=np.float32)
+                    dense_values[src_co[:, 2] >= 0.0] = 2.0
+                    write_density(src, "dense", dense_values)
+                    dense_stats = remesh_quadriflow(
+                        src, target_faces=faces, preserve_sharp=False, seed=1, density="dense"
+                    )
+                    assert dense_stats["density_clamped"] == 0, dense_stats
+                    d_pos, d_neg, n_pos, n_neg = edge_stats(src)
+                    dense_ratio = d_pos / d_neg
+                    assert abs(dense_ratio - target_ratio) / target_ratio <= 0.20, (
+                        faces, dense_ratio, target_ratio, n_pos, n_neg,
+                    )
+                    dense_cases.append({{
+                        "target_faces": faces,
+                        "ratio": dense_ratio,
+                        "mean_pos": d_pos,
+                        "mean_neg": d_neg,
+                        "n_pos": n_pos,
+                        "n_neg": n_neg,
+                        "hausdorff_m": hausdorff_m(ref, src),
+                        "faces": dense_stats["faces"],
+                    }})
+
                 group_src = create_uv_sphere(
                     "GroupSrc", radius=1.0, segments=32, rings=16, calc_uvs=False
                 )
@@ -223,6 +284,7 @@ def test_quadriflow_density(blinder_bin: str) -> None:
                     "edge_ratio": ratio,
                     "mean_pos": mean_pos,
                     "mean_neg": mean_neg,
+                    "dense_cases": dense_cases,
                     "group_delta": group_delta,
                     "density_clamped": clamped["density_clamped"],
                     "glb_faces": glb_faces,
@@ -243,6 +305,11 @@ def test_quadriflow_density(blinder_bin: str) -> None:
     assert result["position_delta"] < 1e-6, result
     target_ratio = 2.0 ** -0.5
     assert abs(result["edge_ratio"] - target_ratio) / target_ratio <= 0.20, result
+    dense_cases = result["dense_cases"]
+    assert [case["target_faces"] for case in dense_cases] == [1500, 2250], dense_cases
+    for case in dense_cases:
+        assert abs(case["ratio"] - target_ratio) / target_ratio <= 0.20, case
+        assert case["n_pos"] > 10 and case["n_neg"] > 10, case
     assert result["group_delta"] < 1e-6, result
     assert result["density_clamped"] > 0, result
     assert result["glb_faces"] > 0 and result["usdz_faces"] > 0, result
@@ -252,6 +319,13 @@ def test_quadriflow_density(blinder_bin: str) -> None:
         f"uniform faces {result['uniform_faces']}, "
         f"+z/-z edge ratio {result['edge_ratio']:.3f} "
         f"(target {target_ratio:.3f}), "
+        + ", ".join(
+            f"{case['target_faces']} faces ratio {case['ratio']:.4f} "
+            f"n_pos {case['n_pos']} n_neg {case['n_neg']} "
+            f"hausdorff_m {case['hausdorff_m']:.6f}"
+            for case in dense_cases
+        )
+        + ", "
         f"GLB {result['glb_faces']} faces, USDZ {result['usdz_faces']} faces"
     )
 
