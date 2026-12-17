@@ -19,6 +19,7 @@ clump. Coarser card meshes and fur shells copy the surface skin.
 
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import os
@@ -174,7 +175,10 @@ def groom_on_surface(
     import random
 
     rng = random.Random(state["seed"])
-    samples = [_sample_polygon(mesh, rng) for _ in range(count_i)]
+    # One area table. Scanning every face again for each strand made 4096
+    # strands on a 406k-face mesh take about 10 minutes.
+    cumulative = _polygon_cumulative(mesh)
+    samples = [_sample_polygon(mesh, rng, cumulative) for _ in range(count_i)]
     curves_id = blinder.data.hair_curves.new(desired)
     curves_id.add_curves([points_i] * count_i)
     curves_id.set_types(type="POLY")
@@ -1368,22 +1372,31 @@ def _positive_int(value: object, label: str, *, minimum: int = 1, maximum: int) 
     return value
 
 
-def _sample_polygon(mesh: blinder.types.Mesh, rng: Any) -> tuple[Vector, Vector, tuple[float, float]]:
-    polygons = list(mesh.polygons)
-    total = 0.0
+def _polygon_cumulative(mesh: blinder.types.Mesh) -> list[float]:
+    """Inclusive area totals, one entry per polygon, in polygon order."""
     cumulative: list[float] = []
-    for poly in polygons:
+    total = 0.0
+    for poly in mesh.polygons:
         total += max(float(poly.area), 0.0)
         cumulative.append(total)
+    return cumulative
+
+
+def _sample_polygon(
+    mesh: blinder.types.Mesh,
+    rng: Any,
+    cumulative: list[float],
+) -> tuple[Vector, Vector, tuple[float, float]]:
+    polygons = mesh.polygons
+    total = cumulative[-1] if cumulative else 0.0
     if total <= 0.0:
         poly = polygons[rng.randrange(len(polygons))]
     else:
         pick = rng.random() * total
-        poly = polygons[-1]
-        for candidate, end in zip(polygons, cumulative):
-            if pick <= end:
-                poly = candidate
-                break
+        index = bisect.bisect_left(cumulative, pick)
+        if index >= len(polygons):
+            index = len(polygons) - 1
+        poly = polygons[index]
     coords = [Vector(mesh.vertices[index].co) for index in poly.vertices]
     if len(coords) < 3:
         return coords[0], Vector(poly.normal).normalized(), _vertex_uv(mesh, poly, poly.vertices[0])
