@@ -239,10 +239,13 @@ bool Parametrizer::ComputeIndexMap(int with_scale) {
         }
     }
 
+    /* with_scale here means a user density field is live. The dynamic
+     * solver already consumed the scaled edge targets. Passing the flag
+     * stops the final equalize pass from pulling those edges uniform. */
     Optimizer::optimize_positions_dynamic(F, V, N, Q, Vset, O_compact, F_compact, V2E_compact,
                                           E2E_compact, sqrt(surface_area / F_compact.size()),
                                           diffs, diff_count, o2e, sharp_o,
-                                          compact_sharp_constraints, flag_adaptive_scale);
+                                          compact_sharp_constraints, flag_user_density);
 
     //    optimize_quad_positions(O_compact, N_compact, Q_compact, F_compact, V2E_compact,
     //    E2E_compact,

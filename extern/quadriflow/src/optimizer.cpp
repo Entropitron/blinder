@@ -705,8 +705,13 @@ void Optimizer::optimize_positions_dynamic(
             O_compact[i] = Vi + q * x_new[i * 2] + q_y * x_new[i * 2 + 1];
         }
 
-        // forgive my hack...
-        if (iter + 1 == max_iter) {
+        /* Irregular and uncertain vertices are pulled toward equal edge
+         * lengths. That fights a user density field: scale 2 is supposed
+         * to leave edges near 1/sqrt(2) of the unscaled side, and this
+         * pass was stretching them back toward the coarse length. The
+         * scaled targets are already in `diffs`. Skip the equalize when
+         * with_scale says that field is live. */
+        if (iter + 1 == max_iter && !with_scale) {
             for (int iter = 0; iter < 5; ++iter) {
                 for (int i = 0; i < O_compact.size(); ++i) {
                     if (sharp_o[i]) continue;
