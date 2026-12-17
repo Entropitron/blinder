@@ -859,9 +859,17 @@ jobs:
             --notes "$(cat <<EOF
           ## Blinder ${TAG}
 
-          Relocatable headless build for Linux x64. The macOS arm64 archive is added to this release after the \`mini\` environment is approved and that runner finishes the build and the clean-host check. \`linux_arm64\` is not built.
+          Relocatable headless builds for Linux x64 and macOS arm64, both from this commit. Linux is published with the release. The macOS arm64 archive is added after the \`mini\` environment is approved and that runner finishes the build and the clean-host check. \`linux_arm64\` is not built.
 
-          This is 1.6.0. It replaces the planned 1.5.1, so there is no 1.5.1. The v1.5.0 tag is unchanged.
+          This is 1.6.1. The v1.6.0 tag and its Linux-only release stay where they are. v1.5.0 is unchanged.
+
+          ### Since 1.6.0
+
+          Retopo keeps a density field's edge lengths. QuadriFlow no longer equalizes irregular vertices back to one length while a user density is set, and the post-remesh snap projects along the vertex normal instead of sliding to the nearest surface point. A scale of 2 stays near \`1/sqrt(2)\`. The 0.005 Hausdorff gate is unchanged (#321).
+
+          ### Included from 1.6.0
+
+          These changes shipped on the v1.6.0 tag and are in this build.
 
           ### Sculpt and tools
 
