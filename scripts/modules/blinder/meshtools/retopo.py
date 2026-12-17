@@ -959,6 +959,8 @@ def _attempt_record(target_faces: int, measured: dict) -> dict:
         "volume_delta_pct": measured["volume_delta_pct"],
         "misses": list(measured["misses"]),
         "snapped": bool(measured.get("snapped")),
+        "snap_hausdorff_m": measured.get("snap_hausdorff_m"),
+        "raw_hausdorff_m": measured.get("raw_hausdorff_m"),
         "error": measured.get("error"),
     }
     if measured["compare_error"]:
@@ -1379,6 +1381,8 @@ def _apply_focus(attempt, source_obj, measured: dict, spec: dict | None, radius:
         return measured, {"applied": False, "reason": str(exc), "kind": kind}
     updated = _measure(source_obj.name, attempt.name, radius)
     updated["snapped"] = measured.get("snapped")
+    updated["snap_hausdorff_m"] = measured.get("snap_hausdorff_m")
+    updated["raw_hausdorff_m"] = measured.get("raw_hausdorff_m")
     if _keep_focus(measured, updated):
         blinder.data.meshes.remove(backup)
         report = {
@@ -1774,20 +1778,25 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             if snap_positions is None:
                 measured = _measure(source_name, attempt.name, radius)
                 measured["snapped"] = False
+                measured["snap_hausdorff_m"] = None
+                measured["raw_hausdorff_m"] = measured["hausdorff_m"]
             else:
                 snapped = _measure(source_name, attempt.name, radius)
-                snapped["snapped"] = True
-                if not snapped["misses"]:
+                _write_positions(attempt, raw_positions)
+                raw = _measure(source_name, attempt.name, radius)
+                snap_h = snapped["hausdorff_m"]
+                raw_h = raw["hausdorff_m"]
+                closer = _closer(snap_h, raw_h)
+                # Keep the snap when it clears the gate, and when it misses but is closer.
+                # The flag is true only for the closer case.
+                if not snapped["misses"] or closer:
+                    _write_positions(attempt, snap_positions)
                     measured = snapped
                 else:
-                    _write_positions(attempt, raw_positions)
-                    raw = _measure(source_name, attempt.name, radius)
-                    raw["snapped"] = False
-                    if _closer(snapped["hausdorff_m"], raw["hausdorff_m"]):
-                        _write_positions(attempt, snap_positions)
-                        measured = snapped
-                    else:
-                        measured = raw
+                    measured = raw
+                measured["snapped"] = closer
+                measured["snap_hausdorff_m"] = snap_h
+                measured["raw_hausdorff_m"] = raw_h
             measured, focus_report = _apply_focus(attempt, obj, measured, focus_spec, radius, warnings)
             attempts.append(_attempt_record(faces_now, measured))
             if not measured["misses"]:
@@ -1879,6 +1888,8 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 "radius_m": radius,
                 "volume_delta_pct": last.get("volume_delta_pct"),
                 "snapped": bool(last.get("snapped")),
+                "snap_hausdorff_m": last.get("snap_hausdorff_m"),
+                "raw_hausdorff_m": last.get("raw_hausdorff_m"),
                 "error": last.get("error"),
             },
             "focus": focus_report,
