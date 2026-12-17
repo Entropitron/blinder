@@ -861,22 +861,37 @@ jobs:
 
           Relocatable headless build for Linux x64. The macOS arm64 archive is added to this release after the \`mini\` environment is approved and that runner finishes the build and the clean-host check. \`linux_arm64\` is not built.
 
-          ### Changes
+          This is 1.6.0. It replaces the planned 1.5.1, so there is no 1.5.1. The v1.5.0 tag is unchanged.
 
-          Hair grooming and movie output are in this build. They landed before the 1.2.0 tag. That release published the Linux archive only.
+          ### Sculpt and tools
 
-          - Native hair grooming, USD hair curves, the agent groom API, clump cards, fur shells, and a rigged tribble (#227, #228, #229, #231, #232).
-          - Static FFmpeg movie output, a direct movie writer, and \`blinder_render_video\` turntable and arc movies (#233, #234, #235).
+          The sculpt and tools set is in this build. It landed on the v1.5.0 tag.
 
-          New since the 1.2.0 tag:
+          - \`blinder_sculpt_measure\`, smooth, detail_smooth, inflate, mirror, layers, shape keys, stored masks and face sets, shape ops, recipes, goal solvers, topology remesh, transfer, heatmap and mask renders, noise, stamp, wear, pattern, and brush strokes (#246, #249, #255–#270).
+          - Mesh stats, closest-point compare, labeled contact sheets, reference compare, and mesh repair (#250–#254).
+          - QuadriFlow density, retopo, the UV pipeline, baked source maps, reference maps, autorig, and pose (#272–#280).
+          - Guarded decimate, self-intersection fix, and denoise (#271).
 
-          - macOS release builds target macOS 27 (#238).
-          - Direct3D-V3 reports stage progress while a job runs (#239).
-          - Direct3D-V3 records per-stage timing and peak VRAM, and reports the marching-cubes triangle count separately from the simplified count (#240).
-          - Direct3D-V3 can copy the mesh to an output path and import it into the scene (#242).
-          - Direct3D-V3 can vary the VecShape coarse seed without changing the Qwen and Direct3D seed (#243).
-          - Direct3D-V3 \`enhance_strength\` blends the Qwen image toward the original. 1 is the full enhance. 0 skips Qwen (#244).
-          - macOS release checks write demo files to a temp directory when \`/opt/cursor\` is not writable (#241).
+          ### GPU ports
+
+          Sculpt ops run in torch on the accelerator. One GPU lease serializes provider jobs (#248). The CI comparison uses a stub helper when no GPU is present (#284).
+
+          - Smooth and inflate through the external torch helper (#261), then clay, crease, and pinch (#283).
+          - Differentiable \`fit_silhouette\`, including cuda and mps (#281, #282).
+          - Analytic shape ops, neighborhood shape ops, detail ops, \`fit_mesh\` closest-point, and brush strokes (#285–#289).
+
+          ### Version and runner fixes
+
+          - \`--version\` and the package name come from the product version header (#291).
+          - Release checkout clears leftover macOS library clones and partial checkouts before \`git lfs fetch\` (#290, #292).
+
+          ### Aslan fixes
+
+          Repair and QuadriFlow return structured errors (#293). Floater removal, verdicts, inflate, displacement, and compare match the measured meshes (#294). \`detail_smooth\` and decimate weight writes are faster, and the CUDA low-pass stays in float32 (#295, #304). QA, contact sheets, and mask listing are easier to read, and explicit contact-sheet views are named by angle with thinner wires (#296, #308). Retopo snaps onto the source and is judged by the Hausdorff gate, including focus regions with all-quad step-downs (#297, #300, #302). Short holes close after small-mode floater removal (#298). Silhouette score uses the subject, not the backdrop (#299). Sculpt normals are copied onto the retopo and used in the QA shade (#301). A thin fin no longer rejects an inflate (#303). A through-volume ray no longer sets the displacement scale (#305). Retopo prep dissolves edges shorter than 0.3 mm and closes again (#306). \`fix_non_manifold\` no longer walks every face once per vertex (#307). \`enhance_strength\` scales in normal space from straight up (#309).
+
+          ### Groom fixes
+
+          Groom roots are sampled from one area table (#310). The strand cap is 500000, and Hair Generate rejects a count above that (#311, #313). Generated strands get the groom material (#312). Fur collision no longer crashes on empty faces (#314). A .blend save is refused while a groom is live, and a hand-built \`hair_curves\` datablock still saves (#315, #319). A 0.016 m coat no longer crashes in surface collision (#316). Cycles keeps hair keys in padded buffers, so more than a few frames in one session no longer crash (#317). Duplicating a groom gives the copy its own hair node group (#318).
 
           ### Quickstart
 
