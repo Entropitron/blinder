@@ -2,7 +2,9 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
+#include <cstring>
 #include <optional>
+#include <type_traits>
 
 #include "blender/attribute_convert.h"
 #include "blender/sync.h"
@@ -830,8 +832,11 @@ static void attr_create_generic(Scene *scene,
         }
 
         const AttributeElement element = blender_domain_to_attr_element(b_attr.domain);
+        /* float3 storage has no SSE padding. Share every other compatible layout. */
         if constexpr (Converter::layout_compatible) {
-          if (src_varray.is_span() && b_attr.sharing_info) {
+          if (src_varray.is_span() && b_attr.sharing_info &&
+              !std::is_same_v<BlenderT, blinder::float3>)
+          {
             attributes.add_shared(name,
                                   Converter::type_desc,
                                   element,
@@ -843,11 +848,18 @@ static void attr_create_generic(Scene *scene,
         }
 
         Attribute *attr = attributes.add(name, Converter::type_desc, element);
-        CyclesT *data = reinterpret_cast<CyclesT *>(attr->data_for_write());
-
         const blinder::VArraySpan src = src_varray;
-        for (const int i : src.index_range()) {
-          data[i] = Converter::convert(src[i]);
+        if (src.is_empty()) {
+          return;
+        }
+        CyclesT *data = reinterpret_cast<CyclesT *>(attr->data_for_write());
+        if constexpr (Converter::layout_compatible) {
+          std::memcpy(data, src.data(), sizeof(CyclesT) * static_cast<size_t>(src.size()));
+        }
+        else {
+          for (const int64_t i : src.index_range()) {
+            data[i] = Converter::convert(src[i]);
+          }
         }
       }
     });
@@ -891,20 +903,23 @@ static void export_hair_curves(Scene *scene,
 
   hair->resize_curves(points_by_curve.size(), positions.size());
 
-  /* Sync positions, sharing with Blinder when possible. */
+  /* Copy into padded Cycles storage. A shared Blinder float3 is 12 bytes per
+   * key with nothing after the last one, and the curve pack loads 16. */
   sync_attribute_from_blender(
       hair->attributes,
       ATTR_STD_POSITION,
       b_attributes.lookup<blinder::float3>("position", blinder::bke::AttrDomain::Point),
-      positions.size());
+      positions.size(),
+      false);
   hair->tag_position_modified();
 
-  /* Sync radius, sharing with Blinder when possible, or filling default. */
+  /* Radius is packed into the same float4 key, so it is copied too. */
   if (sync_attribute_from_blender(
           hair->attributes,
           ATTR_STD_RADIUS,
           b_attributes.lookup<float>("radius", blinder::bke::AttrDomain::Point),
-          positions.size()))
+          positions.size(),
+          false))
   {
     hair->tag_radius_modified();
   }
@@ -1029,23 +1044,24 @@ static void export_hair_curves_motion(Hair *hair,
   int num_motion_keys = 0;
 
   if (hair_topology_matches(hair, b_curves)) {
-    /* Fast path: topology unchanged, sync the whole step from Blinder, sharing
-     * the buffer when possible. */
+    /* Fast path: topology unchanged. Copy the step; do not share the
+     * unpadded Blinder buffers. */
     sync_attribute_motion_step_from_blender(
         *attr_P,
         attr_step,
-        b_attributes.lookup<blinder::float3>("position", blinder::bke::AttrDomain::Point));
+        b_attributes.lookup<blinder::float3>("position", blinder::bke::AttrDomain::Point),
+        false);
     if (!sync_attribute_motion_step_from_blender(
             *attr_R,
             attr_step,
-            b_attributes.lookup<float>("radius", blinder::bke::AttrDomain::Point)))
+            b_attributes.lookup<float>("radius", blinder::bke::AttrDomain::Point),
+            false))
     {
       float *mR = attr_R->data_for_write<float>(attr_step);
       std::fill(mR, mR + num_keys, 0.005f);
     }
 
-    /* If a buffer is shared from Blinder and unchanged across frames, the
-     * pointer matches the center step's, so the memcmp is skipped. */
+    /* Steps are owned copies, so compare bytes rather than pointers. */
     const packed_float3 *motion_P = attr_P->data<packed_float3>(attr_step);
     const packed_float3 *center_P = hair->get_position();
     const float *motion_R = attr_R->data<float>(attr_step);
@@ -1104,6 +1120,11 @@ static void export_hair_curves_motion(Hair *hair,
          * to preserve motion blur. */
         const float step_size = curve.num_keys > 1 ? 1.0f / (curve.num_keys - 1) : 0.0f;
         for (int i = 0; i < curve.num_keys; i++) {
+          /* The matching-key loop stops at num_keys. This one has to as well
+           * when a step grows a curve past the center buffer. */
+          if (num_motion_keys >= num_keys) {
+            break;
+          }
           const float step = i * step_size;
           const float4 cv = interpolate_curve_points(
               b_positions, b_radius, points.start(), points.size(), step);
