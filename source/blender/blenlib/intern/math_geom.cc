@@ -1154,7 +1154,35 @@ void closest_on_tri_to_point_v3(float r[3],
   }
 
   /* P inside face region. Compute Q through its barycentric coordinates (u,v,w) */
-  denom = 1.0f / (va + vb + vc);
+  const float area2 = va + vb + vc;
+  /* A collinear triangle makes this sum 0 or NaN. Dividing produced a
+   * non-finite point. Callers that query that point next (a longer hair tip
+   * whose nearest face is the collapsed one) then crash. A vertex is finite. */
+  if (!(area2 > 0.0f)) {
+    const float dist1 = len_squared_v3v3(p, v1);
+    const float dist2 = len_squared_v3v3(p, v2);
+    const float dist3 = len_squared_v3v3(p, v3);
+    if (dist1 <= dist2 && dist1 <= dist3) {
+      r_bary[0] = 1.0f;
+      r_bary[1] = 0.0f;
+      r_bary[2] = 0.0f;
+      copy_v3_v3(r, v1);
+    }
+    else if (dist2 <= dist3) {
+      r_bary[0] = 0.0f;
+      r_bary[1] = 1.0f;
+      r_bary[2] = 0.0f;
+      copy_v3_v3(r, v2);
+    }
+    else {
+      r_bary[0] = 0.0f;
+      r_bary[1] = 0.0f;
+      r_bary[2] = 1.0f;
+      copy_v3_v3(r, v3);
+    }
+    return;
+  }
+  denom = 1.0f / area2;
   v = vb * denom;
   w = vc * denom;
 

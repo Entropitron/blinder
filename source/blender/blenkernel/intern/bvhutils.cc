@@ -11,6 +11,8 @@
 
 #include "BLD_math_geom_c.hh"
 
+#include <cmath>
+
 #include "BLK_attribute.hh"
 #include "BLK_bvhutils.hh"
 #include "BLK_editmesh.hh"
@@ -144,6 +146,11 @@ static void mesh_corner_tris_nearest_point(void *userdata,
   float nearest_tmp[3], dist_sq;
 
   closest_on_tri_to_point_v3(nearest_tmp, co, UNPACK3(vtri_co));
+  if (!std::isfinite(nearest_tmp[0]) || !std::isfinite(nearest_tmp[1]) ||
+      !std::isfinite(nearest_tmp[2]))
+  {
+    return;
+  }
   dist_sq = len_squared_v3v3(co, nearest_tmp);
 
   if (dist_sq < nearest->dist_sq) {
@@ -520,6 +527,29 @@ static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_legacy_faces(
   return tree;
 }
 
+/** One insert per triangle. A bad corner still occupies its leaf, at the origin. */
+static void tri_corners_as_positions(const Span<float3> positions,
+                                     const Span<int> corner_verts,
+                                     const int3 tri,
+                                     float r_co[3][3])
+{
+  const int corners_num = int(corner_verts.size());
+  const int verts_num = int(positions.size());
+  for (int i = 0; i < 3; i++) {
+    const int corner = tri[i];
+    const bool corner_ok = corner >= 0 && corner < corners_num;
+    const int vert = corner_ok ? corner_verts[corner] : -1;
+    if (vert >= 0 && vert < verts_num) {
+      copy_v3_v3(r_co[i], positions[vert]);
+    }
+    else {
+      r_co[i][0] = 0.0f;
+      r_co[i][1] = 0.0f;
+      r_co[i][2] = 0.0f;
+    }
+  }
+}
+
 static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_tris(const Span<float3> positions,
                                                                       const Span<int> corner_verts,
                                                                       const Span<int3> corner_tris)
@@ -530,9 +560,7 @@ static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_tris(const Span
   }
   for (const int tri : corner_tris.index_range()) {
     float co[3][3];
-    copy_v3_v3(co[0], positions[corner_verts[corner_tris[tri][0]]]);
-    copy_v3_v3(co[1], positions[corner_verts[corner_tris[tri][1]]]);
-    copy_v3_v3(co[2], positions[corner_verts[corner_tris[tri][2]]]);
+    tri_corners_as_positions(positions, corner_verts, corner_tris[tri], co);
     BLD_bvhtree_insert(tree.get(), tri, co[0], 3);
   }
   BLD_bvhtree_balance(tree.get());
@@ -564,9 +592,16 @@ static std::unique_ptr<BVHTree, BVHTreeDeleter> create_tree_from_tris(
   faces_mask.foreach_index([&](const int face) {
     for (const int tri : mesh::face_triangles_range(faces, face)) {
       float co[3][3];
-      copy_v3_v3(co[0], positions[corner_verts[corner_tris[tri][0]]]);
-      copy_v3_v3(co[1], positions[corner_verts[corner_tris[tri][1]]]);
-      copy_v3_v3(co[2], positions[corner_verts[corner_tris[tri][2]]]);
+      if (tri >= 0 && int64_t(tri) < corner_tris.size()) {
+        tri_corners_as_positions(positions, corner_verts, corner_tris[tri], co);
+      }
+      else {
+        for (int corner = 0; corner < 3; corner++) {
+          co[corner][0] = 0.0f;
+          co[corner][1] = 0.0f;
+          co[corner][2] = 0.0f;
+        }
+      }
       const int index = map_global_indices ? tri : i;
       BLD_bvhtree_insert(tree.get(), index, co[0], 3);
       i++;

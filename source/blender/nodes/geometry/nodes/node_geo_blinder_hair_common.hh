@@ -77,7 +77,7 @@ inline float curve_point_factor(const int local_index,
                                 const Span<float> spline_factor,
                                 const int global_index)
 {
-  if (!spline_factor.is_empty()) {
+  if (global_index >= 0 && int64_t(global_index) < spline_factor.size()) {
     const float factor = spline_factor[global_index];
     if (std::isfinite(factor)) {
       return math::clamp(factor, 0.0f, 1.0f);
