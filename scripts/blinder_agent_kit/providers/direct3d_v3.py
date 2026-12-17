@@ -128,9 +128,11 @@ PARAMETER_SCHEMA = {
             "minimum": 0,
             "maximum": 1,
             "description": (
-                "How much of the Qwen surface-normal image replaces the original. "
-                "1 is the current full enhance. 0 skips Qwen, the same as no_enhance. "
-                "Values between blend the Qwen image back toward the original. Omit to keep the previous behavior."
+                "How far the Qwen surface normal tilts away from straight up. "
+                "1 is the current full Qwen normal. 0 skips Qwen, the same as no_enhance. "
+                "Values between decode that normal and use "
+                "n = normalize(flat + strength * (qwen - flat)), where flat is (0, 0, 1). "
+                "Omit to keep the previous behavior."
             ),
         },
         "output_format": {
@@ -717,16 +719,33 @@ if strength_text:
     else:
         _qwen_call = pipeline_cls.__call__
 
-        def _mixed_image(source, enhanced, amount):
-            source_rgb = source.convert("RGB")
-            if source_rgb.size != enhanced.size:
-                source_rgb = source_rgb.resize(enhanced.size)
+        def _mixed_image(enhanced, amount):
+            # n = normalize(flat + strength * (qwen - flat)), flat = straight up.
+            # Plain Python: the CI host that runs this launcher has no numpy.
             enhanced_rgb = enhanced.convert("RGB")
-            inv = 1.0 - amount
-            mixed = bytes(
-                int(src * inv + dst * amount)
-                for src, dst in zip(source_rgb.tobytes(), enhanced_rgb.tobytes())
-            )
+            raw = enhanced_rgb.tobytes()
+            amount = float(amount)
+            out = bytearray(len(raw))
+            for index in range(0, len(raw), 3):
+                qx = raw[index] / 255.0 * 2.0 - 1.0
+                qy = raw[index + 1] / 255.0 * 2.0 - 1.0
+                qz = raw[index + 2] / 255.0 * 2.0 - 1.0
+                nx = amount * qx
+                ny = amount * qy
+                nz = 1.0 + amount * (qz - 1.0)
+                length = (nx * nx + ny * ny + nz * nz) ** 0.5
+                if length < 1e-8:
+                    nx, ny, nz = 0.0, 0.0, 1.0
+                else:
+                    nx, ny, nz = nx / length, ny / length, nz / length
+                for offset, component in enumerate((nx, ny, nz)):
+                    value = int(round((component * 0.5 + 0.5) * 255.0))
+                    if value < 0:
+                        value = 0
+                    elif value > 255:
+                        value = 255
+                    out[index + offset] = value
+            mixed = bytes(out)
             if hasattr(enhanced, "from_rgb"):
                 return enhanced.from_rgb(enhanced.size, mixed)
             from PIL import Image
@@ -739,7 +758,7 @@ if strength_text:
             source = kwargs.get("image")
             if not images or source is None or not hasattr(source, "convert"):
                 return result
-            images[0] = _mixed_image(source, images[0], strength)
+            images[0] = _mixed_image(images[0], strength)
             try:
                 result.images = images
             except Exception:

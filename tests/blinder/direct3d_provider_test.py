@@ -1158,25 +1158,56 @@ def test_coarse_seed() -> None:
         )
 
 
+def _tilt_from_up(pixel: list[int]) -> float:
+    """Angle in degrees between a decoded normal byte and straight up."""
+    import math
+
+    normal = [component / 255.0 * 2.0 - 1.0 for component in pixel]
+    scale = math.sqrt(sum(component * component for component in normal))
+    return math.degrees(math.acos(max(-1.0, min(1.0, normal[2] / scale))))
+
+
+def _scaled_normal_pixel(qwen_byte: tuple[int, int, int], strength: float) -> list[int]:
+    """n = normalize(flat + strength * (qwen - flat)), flat = (0, 0, 1)."""
+    import math
+
+    qwen = [component / 255.0 * 2.0 - 1.0 for component in qwen_byte]
+    normal = [strength * qwen[0], strength * qwen[1], 1.0 + strength * (qwen[2] - 1.0)]
+    length = math.sqrt(sum(component * component for component in normal))
+    if length < 1e-8:
+        normal = [0.0, 0.0, 1.0]
+    else:
+        normal = [component / length for component in normal]
+    encoded = []
+    for component in normal:
+        value = int(round((component * 0.5 + 0.5) * 255.0))
+        encoded.append(0 if value < 0 else 255 if value > 255 else value)
+    return encoded
+
+
 def test_enhance_strength() -> None:
-    """A partial strength blends the Qwen image toward the original. 1 and a leaked env do not."""
+    """Partial strength scales the Qwen tilt from straight up. 1 and a leaked env do not."""
     adapter = _load_adapter()
     with tempfile.TemporaryDirectory() as tmp_name:
         root = Path(tmp_name)
         (root / "diffusers.py").write_text(
+            "import os\n"
             "class QwenImage21Pipeline:\n"
             "    def __call__(self, *args, **kwargs):\n"
             "        image = kwargs['image']\n"
-            "        white = image.from_rgb(image.size, bytes([255]) * len(image.tobytes()))\n"
+            "        parts = [int(p) for p in os.environ.get('PIXEL_QWEN', '255,255,255').split(',')]\n"
+            "        count = len(image.tobytes()) // 3\n"
+            "        produced = image.from_rgb(image.size, bytes(parts) * count)\n"
             "        class Result:\n"
             "            pass\n"
             "        result = Result()\n"
-            "        result.images = [white]\n"
+            "        result.images = [produced]\n"
             "        return result\n",
             encoding="utf-8",
         )
         (root / "infer.py").write_text(
             "import json\n"
+            "import os\n"
             "import sys\n"
             "from pathlib import Path\n"
             "sys.path.insert(0, str(Path(__file__).resolve().parent))\n"
@@ -1195,7 +1226,8 @@ def test_enhance_strength() -> None:
             "        return tuple(self._data[:3])\n"
             "    def from_rgb(self, size, data):\n"
             "        return RGB(size, data)\n"
-            "source = RGB((2, 2), bytes([0, 0, 0]) * 4)\n"
+            "parts = [int(p) for p in os.environ.get('PIXEL_SOURCE', '0,0,0').split(',')]\n"
+            "source = RGB((2, 2), bytes(parts) * 4)\n"
             "result = diffusers.QwenImage21Pipeline()(image=source, prompt='normal')\n"
             "Path('pixel.json').write_text(json.dumps({'pixel': list(result.images[0].getpixel((0, 0)))}))\n"
             "print('output.glb (1 triangles)', flush=True)\n",
@@ -1209,14 +1241,26 @@ def test_enhance_strength() -> None:
         os.environ["PYTHONPATH"] = str(root)
         os.environ["BLINDER_DIRECT3D_ENHANCE_STRENGTH"] = "0.25"
         os.chdir(job)
-        try:
-            adapter._run_infer(Path(sys.executable), infer, ["--seed", "1"], (512,))
-            full = json.loads((job / "pixel.json").read_text(encoding="utf-8"))
-            (job / "pixel.json").unlink()
+
+        def run(strength: float | None, qwen: str, source: str) -> list[int]:
+            os.environ["PIXEL_QWEN"] = qwen
+            os.environ["PIXEL_SOURCE"] = source
+            pixel_path = job / "pixel.json"
+            if pixel_path.exists():
+                pixel_path.unlink()
             adapter._run_infer(
-                Path(sys.executable), infer, ["--seed", "1"], (512,), enhance_strength=0.25
+                Path(sys.executable), infer, ["--seed", "1"], (512,), enhance_strength=strength
             )
-            partial = json.loads((job / "pixel.json").read_text(encoding="utf-8"))
+            return json.loads(pixel_path.read_text(encoding="utf-8"))["pixel"]
+
+        try:
+            full = run(None, "255,255,255", "0,0,0")
+            quarter_black = run(0.25, "255,255,255", "0,0,0")
+            quarter_other = run(0.25, "255,255,255", "40,180,20")
+            half = run(0.5, "255,255,255", "0,0,0")
+            tilted = (180, 40, 230)
+            tilted_quarter = run(0.25, "180,40,230", "0,0,0")
+            tilted_half = run(0.5, "180,40,230", "9,9,9")
         finally:
             os.chdir(previous)
             if previous_path is None:
@@ -1224,10 +1268,19 @@ def test_enhance_strength() -> None:
             else:
                 os.environ["PYTHONPATH"] = previous_path
             os.environ.pop("BLINDER_DIRECT3D_ENHANCE_STRENGTH", None)
-        expected = tuple(int(255 * 0.25) for _ in range(3))
-        assert full["pixel"] == [255, 255, 255], full
-        assert partial["pixel"] == list(expected), partial
-        print(f"enhance full {full['pixel']} strength 0.25 {partial['pixel']}")
+            os.environ.pop("PIXEL_QWEN", None)
+            os.environ.pop("PIXEL_SOURCE", None)
+        assert full == [255, 255, 255], full
+        assert quarter_black == _scaled_normal_pixel((255, 255, 255), 0.25), quarter_black
+        assert quarter_other == quarter_black, (quarter_other, quarter_black)
+        assert half == _scaled_normal_pixel((255, 255, 255), 0.5), half
+        assert tilted_quarter == _scaled_normal_pixel(tilted, 0.25), tilted_quarter
+        assert tilted_half == _scaled_normal_pixel(tilted, 0.5), tilted_half
+        assert _tilt_from_up(tilted_quarter) < _tilt_from_up(tilted_half) < _tilt_from_up(list(tilted))
+        print(
+            f"enhance full {full} white 0.25 {quarter_black} white 0.5 {half} "
+            f"tilted 0.25 {tilted_quarter} tilted 0.5 {tilted_half}"
+        )
 
 
 def test_paced_progress(repo: Path, image: Path) -> None:
