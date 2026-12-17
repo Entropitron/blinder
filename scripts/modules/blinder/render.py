@@ -1023,7 +1023,11 @@ def _build_attribute_nodes(nt: blinder.types.NodeTree, out: blinder.types.Node, 
     _emit_surface(nt, out, _mix_missing_magenta(nt, shaded))
 
 
-def _build_diagnostic_material(mode: str, attribute: "_AttributeShade | None" = None) -> blinder.types.Material:
+def _build_diagnostic_material(
+    mode: str,
+    attribute: "_AttributeShade | None" = None,
+    normal_image=None,
+) -> blinder.types.Material:
     mat = blinder.data.materials.new(name=f"__blinder_diag_{mode}")
     nt = mat.node_tree
     nt.nodes.clear()
@@ -1039,6 +1043,10 @@ def _build_diagnostic_material(mode: str, attribute: "_AttributeShade | None" = 
         if "Specular IOR Level" in bsdf.inputs:
             bsdf.inputs["Specular IOR Level"].default_value = 0.25
         nt.links.new(ao.outputs["Color"], bsdf.inputs["Base Color"])
+        if normal_image is not None:
+            from .meshtools.normal_transfer import link_normal_map
+
+            link_normal_map(nt, bsdf, normal_image)
         nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
         return mat
 
@@ -1151,7 +1159,12 @@ def _diagnostic_render_override(
     prev_colors: list[tuple[blinder.types.Object, tuple[float, float, float, float]]] = []
     prev_world = scene.world
     temp_world: blinder.types.World | None = None
-    diag_mat = _build_diagnostic_material(mode, attribute)
+    normal_image = None
+    if mode == "clay":
+        from .meshtools.normal_transfer import baked_normal_image
+
+        normal_image = baked_normal_image(targets)
+    diag_mat = _build_diagnostic_material(mode, attribute, normal_image)
 
     neutralize_cm = mode_spec(mode).neutralize_cm
     vs = scene.view_settings

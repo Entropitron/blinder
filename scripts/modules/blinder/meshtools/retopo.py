@@ -51,6 +51,12 @@ when the mesh stays all quads and manifold. With no masks, the worst-error
 patch is refined when the Hausdorff gate misses, and whenever ``focus`` is
 set. The fidelity report records max, p95, p99, and the location of the max.
 
+``transfer_normals`` copies the source mesh's custom split normals onto the
+result loops. A source without that layer contributes its vertex normals.
+Positions do not move. A baked ``normal_tangent`` map is stored on the result
+and linked into its material, which is what QA beauty renders. Clay renders
+read the same map.
+
 ``uv`` false or omitted does not unwrap. A source that had a UV layer then
 gets a ``UV_LOST`` warning, because QuadriFlow replaces the mesh datablock.
 ``uv`` as an object runs ``meshtools.uv_pipeline`` on the new object after
@@ -105,6 +111,10 @@ DESCRIPTION = (
     "The refinement is kept when it is closer or it clears a missed gate, and the mesh stays quads and manifold. "
     "With no masks, the worst-error patch is refined when Hausdorff misses the gate, and whenever focus is set. "
     "fidelity.error records max, p95, p99, and the location of the max. "
+    "transfer_normals copies the source custom split normals onto the result. "
+    "Without that layer, vertex normals are copied instead. Positions do not move. "
+    "A baked normal_tangent map is linked into the result material for QA beauty renders, "
+    "and clay renders sample that same map. "
     "uv false or omitted does not unwrap. A source that had a UV layer then gets a UV_LOST warning, "
     "because QuadriFlow replaces the mesh datablock. "
     "uv as an object runs meshtools.uv_pipeline on the new object after QuadriFlow and does not add a second unwrap. "
@@ -131,6 +141,7 @@ _TOP_KEYS = (
     "project",
     "focus",
     "transfer",
+    "transfer_normals",
     "verify",
     "dry_run",
     "seed",
@@ -1261,6 +1272,38 @@ def _apply_bake(low, source_name: str, bake_spec: dict, request_id, uv_block: di
     return report
 
 
+def _parse_transfer_normals(value) -> bool:
+    if value is None or value is False:
+        return False
+    return _bool(value, "transfer_normals")
+
+
+def _apply_transfer_normals(result, source) -> dict:
+    from .normal_transfer import NormalTransferError, transfer_custom_normals
+
+    try:
+        return transfer_custom_normals(result, source)
+    except NormalTransferError as exc:
+        raise RetopoError("TRANSFER_NORMALS_FAILED", str(exc), "transfer_normals", {}) from exc
+
+
+def _attach_baked_normal(result, bake_block: dict) -> None:
+    from .normal_transfer import NormalTransferError, assign_baked_normal
+
+    for item in bake_block.get("maps") or []:
+        if item.get("name") != "normal_tangent":
+            continue
+        path = item.get("path")
+        if not isinstance(path, str) or not path:
+            continue
+        try:
+            assign_baked_normal(result, path)
+        except NormalTransferError as exc:
+            raise RetopoError("TRANSFER_NORMALS_FAILED", str(exc), "bake.maps", {"map": "normal_tangent"}) from exc
+        bake_block["normal_map"] = path
+        return
+
+
 def _parse_focus(focus):
     """``None`` when omitted. Otherwise ``{masks, levels}``. Levels are 1 or 2."""
     if focus is None:
@@ -1434,6 +1477,7 @@ def retopo(
     project=None,
     focus=None,
     transfer=None,
+    transfer_normals=None,
     verify=None,
     dry_run: bool = False,
     seed: int = 0,
@@ -1459,6 +1503,7 @@ def retopo(
             project=project,
             focus=focus,
             transfer=transfer,
+            transfer_normals=transfer_normals,
             verify=verify,
             dry_run=dry_run,
             seed=seed,
@@ -1469,7 +1514,7 @@ def retopo(
         return exc.as_dict(rid)
 
 
-def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, verify, dry_run, seed, request_id, extra):
+def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, extra):
     from ..api import duplicate
     from ..remesh import remesh_quadriflow
 
@@ -1487,6 +1532,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         _fail("INVALID_PARAM", "seed must be an integer.", "seed", {})
     dry_run = _bool(dry_run, "dry_run")
     focus_spec = _parse_focus(focus)
+    copy_normals = _parse_transfer_normals(transfer_normals)
     uv_spec = _parse_uv(uv)
     bake_spec = _parse_bake(bake)
     if lods is not None:
@@ -1677,6 +1723,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                     "masks": list(focus_spec["masks"]),
                     "levels": focus_spec["levels"],
                 },
+                "transfer_normals": copy_normals,
                 "uv": False if uv_spec is None else {"keys": sorted(uv_spec)},
                 "bake": False if bake_spec is None else {
                     "maps": list(bake_spec["maps"]),
@@ -1825,7 +1872,10 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
         uv_block = None
         bake_block = None
+        normals_report = {"applied": False}
         try:
+            if copy_normals:
+                normals_report = _apply_transfer_normals(kept, obj)
             if uv_spec is not None:
                 uv_block = _apply_uv(kept, uv_spec, request_id, warnings)
             elif source_uvs:
@@ -1836,6 +1886,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 })
             if bake_spec is not None:
                 bake_block = _apply_bake(kept, source_name, bake_spec, request_id, uv_block, warnings)
+                _attach_baked_normal(kept, bake_block)
         except RetopoError:
             _discard(kept)
             kept = None
@@ -1893,6 +1944,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 "error": last.get("error"),
             },
             "focus": focus_report,
+            "transfer_normals": normals_report,
             "manifold": True,
             "adaptive": adaptive,
             "flow_applied": {

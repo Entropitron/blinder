@@ -2655,6 +2655,15 @@ TOOLS = {
                     "The result is kept when it is closer or it clears a missed gate, and the mesh stays quads and manifold."
                 ),
             },
+            "transfer_normals": {
+                **_BOOL,
+                "description": (
+                    "Copy the source mesh's custom split normals onto the result loops. "
+                    "A source without that layer contributes its vertex normals. Positions do not move. "
+                    "A baked normal_tangent map is linked into the result material, which QA beauty renders use. "
+                    "Clay renders sample that same map."
+                ),
+            },
             "uv": {
                 "description": (
                     "false or omitted: do not unwrap. A source UV layer then adds a UV_LOST warning. "
@@ -2686,7 +2695,8 @@ TOOLS = {
                     "cage is {extrusion, max_ray_distance} in metres. "
                     "Omitted cage uses extrusion 1% of the new object's world bounding-box diagonal and max_ray_distance 2%. "
                     "format png. normal_green +y is OpenGL and -y is DirectX. "
-                    "The result lists each map's name, path, width, and height. A failed bake is an error on this result."
+                    "The result lists each map's name, path, width, and height. A failed bake is an error on this result. "
+                    "normal_tangent is also stored on the result and linked into its material for QA beauty and clay renders."
                 ),
                 "anyOf": [
                     {"const": False},
