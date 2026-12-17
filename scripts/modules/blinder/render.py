@@ -1595,12 +1595,10 @@ def _load_rgba(path: str, *, linear: bool = False) -> np.ndarray:
 
 
 def _silhouette(rgba: np.ndarray) -> np.ndarray:
-    """Foreground mask. Transparent pixels use alpha; opaque renders use luminance against a dark background."""
-    alpha = rgba[:, :, 3]
-    if float(alpha.min()) < 0.99:
-        return alpha >= 0.5
-    luma = rgba[:, :, 0] * 0.2126 + rgba[:, :, 1] * 0.7152 + rgba[:, :, 2] * 0.0722
-    return luma >= 0.02
+    """Foreground mask. Cutouts use alpha. Opaque images use distance from the border color."""
+    from .reference_fit import _silhouette as backdrop_silhouette
+
+    return backdrop_silhouette(rgba)
 
 
 def register_reference(object_name: str, *, view: str, filepath: str) -> dict[str, Any]:
@@ -1626,7 +1624,14 @@ def register_reference(object_name: str, *, view: str, filepath: str) -> dict[st
 
 
 def compare_to_reference(render_path: str, *, object_name: str, view: str) -> dict[str, Any]:
-    """Silhouette intersection-over-union of a render against the registered reference."""
+    """Silhouette intersection-over-union of a render against the registered reference.
+
+    The two masks are aligned by a uniform scale and a translation (foreground
+    centroid and RMS radius) before the overlap is counted. A 2048x1536
+    reference is not stretched into a 768x768 render.
+    """
+    from .reference_fit import _fit_moments, _warp_candidate
+
     view_name = view.strip().lower()
     key = (object_name, view_name)
     if key not in _REFERENCES:
@@ -1634,30 +1639,40 @@ def compare_to_reference(render_path: str, *, object_name: str, view: str) -> di
     reference = _REFERENCES[key]
     rendered = _load_rgba(render_path)
     target = _load_rgba(reference["filepath"])
-    resampled = False
-    if rendered.shape[:2] != target.shape[:2]:
-        from .reference_fit import resample_rgba
-
-        target = resample_rgba(target, int(rendered.shape[0]), int(rendered.shape[1]))
-        resampled = True
     render_mask = _silhouette(rendered)
     reference_mask = _silhouette(target)
-    intersection = int(np.logical_and(render_mask, reference_mask).sum())
-    union = int(np.logical_or(render_mask, reference_mask).sum())
+    try:
+        scale, translation = _fit_moments(reference_mask, render_mask)
+    except ValueError as exc:
+        raise ValueError(f"silhouette comparison could not be framed: {exc}") from exc
+    if not math.isfinite(scale) or scale <= 1e-6 or scale > 1e6 or not np.isfinite(translation).all():
+        raise ValueError(f"silhouette framing scale {scale} is not usable")
+    _warped_rgb, warped_mask = _warp_candidate(
+        rendered[:, :, :3],
+        render_mask,
+        float(scale),
+        translation,
+        reference_mask.shape[:2],
+    )
+    intersection = int(np.count_nonzero(reference_mask & warped_mask))
+    union = int(np.count_nonzero(reference_mask | warped_mask))
     iou = 1.0 if union == 0 else intersection / union
-    result = {
+    return {
         "object": object_name,
         "view": view_name,
         "reference": reference["filepath"],
         "silhouette_iou": iou,
         "intersection": intersection,
         "union": union,
-        "render_pixels": int(render_mask.sum()),
-        "reference_pixels": int(reference_mask.sum()),
+        "render_pixels": int(np.count_nonzero(render_mask)),
+        "reference_pixels": int(np.count_nonzero(reference_mask)),
+        "fit": {
+            "model": "scale_translation",
+            "source": "mask_moments",
+            "scale": float(scale),
+            "translation": [float(translation[0]), float(translation[1])],
+        },
     }
-    if resampled:
-        result["resampled"] = True
-    return result
 
 
 def render_view(

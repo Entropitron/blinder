@@ -78,6 +78,50 @@ class McpClient:
                 self.proc.wait(timeout=10)
 
 
+_FRAMING_PROOF = r"""
+import numpy as np
+from blinder.reference_fit import _fit_moments, _silhouette, _warp_candidate
+
+def studio(h, w, rect):
+    image = np.full((h, w, 4), 0.08, dtype=np.float64)
+    image[..., 3] = 1.0
+    y0, y1, x0, x1 = rect
+    image[y0:y1, x0:x1, :3] = 0.9
+    return image
+
+def cutout(h, w, rect):
+    image = np.zeros((h, w, 4), dtype=np.float64)
+    y0, y1, x0, x1 = rect
+    image[y0:y1, x0:x1, :3] = 0.9
+    image[y0:y1, x0:x1, 3] = 1.0
+    return image
+
+rendered = studio(64, 64, (16, 48, 16, 48))
+reference = cutout(48, 64, (8, 28, 10, 30))
+render_mask = _silhouette(rendered)
+reference_mask = _silhouette(reference)
+luma = rendered[..., :3] @ np.array((0.2126, 0.7152, 0.0722))
+old_render = luma >= 0.02
+old_ref = reference[..., 3] >= 0.5
+rows = (np.arange(64) + 0.5) * 48.0 / 64.0 - 0.5
+cols = (np.arange(64) + 0.5) * 64.0 / 64.0 - 0.5
+yi = np.clip(np.rint(rows).astype(np.int64), 0, 47)
+xi = np.clip(np.rint(cols).astype(np.int64), 0, 63)
+stretched = old_ref[yi][:, xi]
+old_inter = int(np.count_nonzero(stretched & old_render))
+old_union = int(np.count_nonzero(stretched | old_render))
+scale, translation = _fit_moments(reference_mask, render_mask)
+_rgb, warped = _warp_candidate(rendered[:, :, :3], render_mask, float(scale), translation, reference_mask.shape[:2])
+intersection = int(np.count_nonzero(reference_mask & warped))
+union = int(np.count_nonzero(reference_mask | warped))
+result = {
+    "backdrop_pixels": int(render_mask[0].sum() + render_mask[-1].sum() + render_mask[:, 0].sum() + render_mask[:, -1].sum()),
+    "old_iou": old_inter / old_union,
+    "iou": intersection / union,
+}
+"""
+
+
 def _render(client: McpClient, path: str, target: str, *, compare_to: str | None = None) -> dict[str, Any]:
     args: dict[str, Any] = {
         "filepath": path,
@@ -114,6 +158,17 @@ def test_reference_iou(blinder_bin: str) -> None:
         assert "blinder_reference" in names
         schema = next(tool for tool in client.call("tools/list")["result"]["tools"] if tool["name"] == "blinder_render_view")
         assert "compare_to" in schema["inputSchema"]["properties"]
+
+        # Studio gray (0.08) used to count as foreground under luma >= 0.02, so a
+        # subject that covered ~12% of a stretched frame scored IoU 0.12.
+        framed = client.tool(
+            "blinder_run_python",
+            {"code": _FRAMING_PROOF, "timeout_s": 60},
+        )
+        assert framed["ok"] is True, framed
+        assert framed["result"]["backdrop_pixels"] == 0, framed["result"]
+        assert framed["result"]["old_iou"] < 0.2, framed["result"]
+        assert framed["result"]["iou"] > 0.95, framed["result"]
 
         missing = client.tool(
             "blinder_reference",
@@ -154,6 +209,8 @@ def test_reference_iou(blinder_bin: str) -> None:
         assert same["comparison"]["reference"] == os.path.abspath(reference_path), same["comparison"]
         assert same["comparison"]["reference_pixels"] > 100, same["comparison"]
         assert same_iou >= 0.98, same["comparison"]
+        assert same["comparison"]["fit"]["source"] == "mask_moments", same["comparison"]
+        assert abs(same["comparison"]["fit"]["scale"] - 1.0) < 1e-3, same["comparison"]["fit"]
         assert "resampled" not in same["comparison"], same["comparison"]
 
         mismatch_path = os.path.join(tmp, "cube_mismatch.png")
@@ -173,9 +230,10 @@ def test_reference_iou(blinder_bin: str) -> None:
                 "compare_to": "Cube",
             },
         )
-        assert mismatch["comparison"]["resampled"] is True, mismatch["comparison"]
-        # 64x64 against 48x32 stretches the silhouette. The overlap stays real.
+        assert mismatch["comparison"]["fit"]["source"] == "mask_moments", mismatch["comparison"]
+        # 64x64 against 48x32. Uniform scale and centroid alignment, not a stretch.
         assert mismatch["comparison"]["silhouette_iou"] > 0.6, mismatch["comparison"]
+        assert "resampled" not in mismatch["comparison"], mismatch["comparison"]
 
         swapped = client.tool(
             "blinder_run_python",

@@ -19,8 +19,8 @@ from typing import Any
 DESCRIPTION = (
     "Compare a render of an object, or a candidate image, to a reference image. Reports the silhouette IoU "
     "and the landmark offset from blinder_compare_images, which this tool calls. align none measures as "
-    "given (no new alignment). Different image sizes are resampled onto the reference grid; "
-    "same-size images stay on their own pixels. align landmarks fits scale and translation from reference.landmarks "
+    "given (no new alignment). Different image sizes are placed with uniform scale, centered, onto the "
+    "reference grid; same-size images stay on their own pixels. align landmarks fits scale and translation from reference.landmarks "
     "([{reference: [x, y], candidate: [x, y]}], top-left pixels) and reports the fitted offset as "
     "offset_px (fit.translation). overlay is a directory for the overlay images. "
     "Camera fitting, proportions, per-region error and onion output are later. The mesh is not edited."
