@@ -30,9 +30,11 @@ QuadriFlow remesh is ``QUADRIFLOW_REJECTED``, not a missing build.
 
 The quality gate is quad ratio, poles per thousand faces, a closed manifold,
 and Hausdorff from ``meshtools.compare``. After QuadriFlow, and before that
-measurement, result vertices are shrinkwrapped onto the source
-(nearest surface point, offset 0). Faces and edges stay as QuadriFlow left
-them. The limit stays 0.5% of the object-space radius. Hausdorff is the
+measurement, each result vertex is projected onto the source along its
+normal. A ray that misses falls back to the nearest surface point. Faces
+and edges stay as QuadriFlow left them. Moving along the normal keeps the
+tangential spacing, so a density field is not stretched back toward uniform
+edges. The limit stays 0.5% of the object-space radius. Hausdorff is the
 worse of the two directions, so a snap that moves faces off a source vertex
 can miss a remesh that was already inside the limit. The snap is kept when
 it meets the gate or is strictly closer. Otherwise the remesh positions are
@@ -98,8 +100,11 @@ DESCRIPTION = (
     "method learned returns DEPENDENCY_MISSING (no model). "
     "Without object.quadriflow_remesh the call returns DEPENDENCY_MISSING and names the full agent preset. "
     "A cancelled QuadriFlow remesh is QUADRIFLOW_REJECTED (the mesh is not a consistent manifold). "
-    "After QuadriFlow, vertices are shrinkwrapped onto the source (nearest surface point, offset 0) "
-    "before the gate. Faces and edges are unchanged. The snap is kept when it meets the gate or is "
+    "After QuadriFlow, each vertex is projected onto the source along its normal "
+    "before the gate. A ray that misses falls back to the nearest surface point. "
+    "Faces and edges are unchanged. Projecting along the normal keeps tangential spacing, "
+    "so a density field is not stretched back toward uniform edges. "
+    "The snap is kept when it meets the gate or is "
     "strictly closer than the remesh; otherwise the remesh positions are restored. "
     "The gate is quad ratio >= 0.95, poles_per_1k < 20, "
     "a closed manifold, and Hausdorff under 0.5% of the object-space radius "
@@ -863,13 +868,66 @@ def _write_positions(obj, co: np.ndarray) -> None:
 
 
 def _snap_to_source(result, source_name: str) -> None:
-    """Move result vertices onto the source. The face and edge graph stays."""
-    from ..wrap import wrap_on_surface
+    """Project result vertices onto the source along their normals.
 
+    The face and edge graph stays. Nearest-surface shrinkwrap can slide a
+    vertex sideways onto another part of the source, which keeps Hausdorff
+    small while stretching the short edges a density field just made. A hit
+    along the normal leaves that tangential spacing alone. A ray that misses
+    falls back to the nearest surface point for that vertex.
+    """
+    import blinder
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    source = blinder.data.objects[source_name]
+    if source.type != "MESH":
+        raise RuntimeError(f"post-remesh snap source {source_name!r} is not a mesh")
     faces = len(result.data.polygons)
     verts = len(result.data.vertices)
-    wrap_on_surface(source_name, source=result, offset=0.0)
-    if len(result.data.polygons) != faces or len(result.data.vertices) != verts:
+    src_mesh = source.data
+    src_world = source.matrix_world
+    coords = [src_world @ Vector(vert.co) for vert in src_mesh.vertices]
+    polygons = [tuple(poly.vertices) for poly in src_mesh.polygons]
+    if not coords or not polygons:
+        raise RuntimeError("post-remesh snap source has no surface")
+    tree = BVHTree.FromPolygons(coords, polygons)
+    span = max(coords, key=lambda item: item.length).length
+    limit = max(span * 4.0, 1.0)
+    result_world = result.matrix_world
+    # Inverse-transpose takes a non-uniform object scale into the normal.
+    normal_world = result_world.to_3x3().inverted().transposed()
+    inverse = result_world.inverted()
+    mesh = result.data
+    mesh.update()
+    epsilon = 1e-5
+    flat = np.empty(verts * 3, dtype=np.float64)
+    for index, vert in enumerate(mesh.vertices):
+        origin = result_world @ vert.co
+        direction = normal_world @ vert.normal
+        hit = None
+        best = None
+        if direction.length > 1e-12:
+            direction.normalize()
+            for sense in (direction, -direction):
+                start = origin - sense * epsilon
+                location, _normal, _index, _distance = tree.ray_cast(start, sense, limit)
+                if location is None:
+                    continue
+                travel = (location - origin).length
+                if best is None or travel < best:
+                    best = travel
+                    hit = location
+        if hit is None:
+            location, _normal, _index, _distance = tree.find_nearest(origin)
+            if location is None:
+                raise RuntimeError("post-remesh snap found no point on the source")
+            hit = location
+        local = inverse @ hit
+        flat[index * 3:index * 3 + 3] = (local.x, local.y, local.z)
+    mesh.vertices.foreach_set("co", np.ascontiguousarray(flat, dtype=np.float32))
+    mesh.update()
+    if len(mesh.polygons) != faces or len(mesh.vertices) != verts:
         raise RuntimeError("post-remesh snap changed the vertex or face count")
 
 
