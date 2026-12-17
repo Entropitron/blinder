@@ -8,8 +8,8 @@ A foldover is a fan-triangle whose unit normal has flipped relative to the
 positions at the start of the call (dot product < -1e-6), or a triangle that
 collapsed to zero area. Triangles that were already slivers (area at or
 below 1e-4 of the median face area, and anything at or below 1e-12) do not
-veto the step. The clamp binary-searches a scale of the step until no
-remaining triangle that was clean at the start of the call is flipped.
+veto the step. Vertices of a remaining new foldover are scaled back until
+that face is clean. Vertices that are not on a new foldover keep the step.
 """
 
 from __future__ import annotations
@@ -58,19 +58,36 @@ def _normals(positions: np.ndarray, triangles: np.ndarray):
     return unit, lengths
 
 
-def new_foldovers(start: np.ndarray, proposed: np.ndarray, triangles: np.ndarray) -> int:
-    """Triangles that were valid at ``start`` and are flipped or collapsed now."""
-    if len(triangles) == 0:
-        return 0
+def _clean_faces(start: np.ndarray, triangles: np.ndarray):
+    """Unit normals at ``start``, and the faces large enough to veto a step."""
     base, base_len = _normals(start, triangles)
-    now, now_len = _normals(proposed, triangles)
     was_face = base_len > 1e-12
     if np.any(was_face):
         median = float(np.median(base_len[was_face]))
         was_face = base_len > max(1e-12, median * _SLIVER_OF_MEDIAN)
+    return base, was_face
+
+
+def _flipped(base: np.ndarray, was_face: np.ndarray, proposed: np.ndarray, triangles: np.ndarray) -> np.ndarray:
+    now, now_len = _normals(proposed, triangles)
     dots = np.einsum("ij,ij->i", base, now)
-    flipped = was_face & ((dots < -1e-6) | (now_len <= 1e-12))
-    return int(np.count_nonzero(flipped))
+    return was_face & ((dots < -1e-6) | (now_len <= 1e-12))
+
+
+def new_foldovers(start: np.ndarray, proposed: np.ndarray, triangles: np.ndarray) -> int:
+    """Triangles that were valid at ``start`` and are flipped or collapsed now."""
+    if len(triangles) == 0:
+        return 0
+    base, was_face = _clean_faces(start, triangles)
+    return int(np.count_nonzero(_flipped(base, was_face, proposed, triangles)))
+
+
+def foldover_detail(index: int, scale: float) -> str:
+    """Guard text. ``scale`` is the smallest factor on a vertex of a new foldover."""
+    return (
+        f"ops[{index}] held back vertices of new foldovers "
+        f"(minimum scale {scale:.6f}). Other vertices kept the step."
+    )
 
 
 def limit_displacement(original: np.ndarray, proposed: np.ndarray, max_m: float | None):
@@ -88,26 +105,29 @@ def limit_displacement(original: np.ndarray, proposed: np.ndarray, max_m: float 
 
 
 def clamp_foldovers(start: np.ndarray, current: np.ndarray, proposed: np.ndarray, triangles: np.ndarray):
-    """Scale the step from ``current`` toward ``proposed`` until no new foldover remains.
+    """Pull back only vertices of new foldovers.
 
-    ``start`` is the call's original positions, which define "new". Returns
-    ``(positions, scale)``. Scale 1 means nothing was clamped.
+    ``start`` is the call's original positions, which define "new". Each pass
+    halves the step on vertices of faces that are still flipped. Faces that
+    stay clean keep the full step, so one thin fin cannot shrink a 7 mm
+    inflate of the rest of the mesh. Returns ``(positions, scale)``. ``scale``
+    is 1 when nothing was clamped, otherwise the smallest per-vertex factor.
     """
-    if new_foldovers(start, proposed, triangles) == 0:
+    if len(triangles) == 0 or len(current) == 0:
         return proposed, 1.0
-    lo = 0.0
-    hi = 1.0
-    best = 0.0
+    base, was_face = _clean_faces(start, triangles)
+    if not np.any(_flipped(base, was_face, proposed, triangles)):
+        return proposed, 1.0
     delta = proposed - current
+    scale = np.ones(len(current), dtype=np.float64)
+    candidate = proposed
     for _ in range(16):
-        mid = (lo + hi) * 0.5
-        candidate = current + delta * mid
-        if new_foldovers(start, candidate, triangles) == 0:
-            best = mid
-            lo = mid
-        else:
-            hi = mid
-    return current + delta * best, best
+        flipped = _flipped(base, was_face, candidate, triangles)
+        if not np.any(flipped):
+            break
+        scale[triangles[flipped].reshape(-1)] *= 0.5
+        candidate = current + delta * scale[:, None]
+    return candidate, float(scale.min())
 
 
 def hold_vertices(original: np.ndarray, proposed: np.ndarray, hold: np.ndarray) -> np.ndarray:
