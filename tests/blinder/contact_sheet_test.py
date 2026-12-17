@@ -293,6 +293,52 @@ result = {"run": run, "left_white": bool(white[x - 1]) if x > 0 else False}
         assert defaults["layout"]["columns"] == 3 and defaults["layout"]["rows"] == 1
         assert len(defaults["layout"]["cells"]) == 3
 
+        # Explicit azimuth/elevation views are named by their angles. The old
+        # name "custom" was drawn as "CUSTOM |" and clipped the object label.
+        explicit = client.tool("blinder_contact_sheet", {
+            "items": [{"object": "Sphere", "label": "Sphere A"}],
+            "views": [
+                {"azimuth_deg": 38, "elevation_deg": 20},
+                {"azimuth_deg": 90, "elevation_deg": 0},
+            ],
+            "layout": {"cell_px": [48, 48], "columns": 2},
+            "labels": {"font_px": 16},
+            "dry_run": True,
+        })
+        assert explicit["ok"] is True, explicit
+        assert [cam["name"] for cam in explicit["setup"]["cameras"]] == ["38/20", "90/0"], explicit
+        captions = client.python(r"""
+from blinder.render import _sheet_caption
+from blinder.meshtools.font import text_width
+narrow = _sheet_caption("Sphere A", "custom", 2, 48)
+angles = _sheet_caption("Sphere A", "38/20", 2, 48)
+wide = _sheet_caption("Sphere A", "38/20", 2, 400)
+result = {
+    "narrow": narrow,
+    "angles": angles,
+    "wide": wide,
+    "wide_fits": text_width(wide, 2) <= 400,
+}
+""")
+        assert captions["narrow"] == "Sphere A", captions
+        assert captions["angles"] == "Sphere A", captions
+        assert captions["wide"] == "38/20 | Sphere A", captions
+        assert captions["wide_fits"] is True
+        assert "custom" not in captions["wide"].lower()
+
+        # A 1.5 px line fills a dense mesh. Width tracks the median edge and
+        # stays at 1.5 px when that edge is many pixels long.
+        wire = client.python(r"""
+from blinder.render import _wire_pixel_size, _median_edge_world_m
+coarse = _wire_pixel_size(0.05, 0.001)
+dense = _wire_pixel_size(0.0004, 0.001)
+edge = _median_edge_world_m(["Sphere"])
+result = {"coarse": coarse, "dense": dense, "edge": edge}
+""")
+        assert wire["coarse"] == 1.5, wire
+        assert abs(wire["dense"] - 0.14) < 1e-9, wire
+        assert wire["edge"] > 0.0, wire
+
         # 6. Errors.
         missing = client.tool("blinder_contact_sheet", {"items": ["Sphere", "NoSuchObject"], "dry_run": True})
         assert missing["ok"] is False and missing["committed"] is False

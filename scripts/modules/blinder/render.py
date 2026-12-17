@@ -1023,6 +1023,15 @@ def _build_attribute_nodes(nt: blinder.types.NodeTree, out: blinder.types.Node, 
     _emit_surface(nt, out, _mix_missing_magenta(nt, shaded))
 
 
+# A fixed 1.5 px wire covers every pixel once the median edge is only a few
+# pixels long, and the cell reads as solid black. Width is a fraction of that
+# edge and never thicker than the old 1.5 px, so a coarse mesh is unchanged.
+_WIRE_PX_COARSE = 1.5
+_WIRE_EDGE_FRACTION = 0.35
+_WIRE_PX_FLOOR = 0.05
+_WIRE_EDGE_SAMPLE = 8192
+
+
 def _build_diagnostic_material(
     mode: str,
     attribute: "_AttributeShade | None" = None,
@@ -1099,7 +1108,9 @@ def _build_diagnostic_material(
     if mode == "wireframe":
         wf = nt.nodes.new("ShaderNodeWireframe")
         wf.use_pixel_size = True
-        wf.inputs["Size"].default_value = 1.5
+        # Coarse-mesh width. Each view replaces this with a width scaled to the
+        # median edge, so a dense mesh does not fill the cell solid black.
+        wf.inputs["Size"].default_value = _WIRE_PX_COARSE
         mix = nt.nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
         in_a, in_b, res_out = _mix_rgba_sockets(mix)
@@ -1252,6 +1263,77 @@ def _diagnostic_render_override(
                 vs.use_white_balance = prev_cm[5]
         if diag_mat.users == 0:
             blinder.data.materials.remove(diag_mat)
+
+
+def _wire_pixel_size(median_edge_m: float, m_per_px: float) -> float:
+    """Pixel width of a wireframe line for this view."""
+    if (
+        not math.isfinite(median_edge_m)
+        or median_edge_m <= 0.0
+        or not math.isfinite(m_per_px)
+        or m_per_px <= 0.0
+    ):
+        return _WIRE_PX_COARSE
+    edge_px = median_edge_m / m_per_px
+    return float(min(_WIRE_PX_COARSE, max(_WIRE_PX_FLOOR, _WIRE_EDGE_FRACTION * edge_px)))
+
+
+def _median_edge_world_m(targets: api.ObjectRef | Iterable[api.ObjectRef] | None) -> float:
+    """Median world-space edge length of the meshes being drawn.
+
+    At most ``_WIRE_EDGE_SAMPLE`` edges are measured, strided across the mesh,
+    so a multi-million-triangle object does not walk every edge.
+    """
+    api.sync()
+    if targets is not None:
+        objs = [obj for obj in api._resolve_objects(targets) if obj.type == "MESH"]
+    else:
+        objs = [
+            obj
+            for obj in api.list_objects()
+            if obj.type == "MESH" and not obj.hide_render and not _is_lighting_rig_object(obj)
+        ]
+    samples: list[np.ndarray] = []
+    for obj in objs:
+        mesh = obj.data
+        count = len(mesh.edges)
+        if count == 0 or len(mesh.vertices) == 0:
+            continue
+        step = max(1, count // _WIRE_EDGE_SAMPLE)
+        raw = np.empty(count * 2, dtype=np.int32)
+        mesh.edges.foreach_get("vertices", raw)
+        edges = raw.reshape(-1, 2)[::step]
+        coords = np.empty(len(mesh.vertices) * 3, dtype=np.float64)
+        mesh.vertices.foreach_get("co", coords)
+        verts = coords.reshape(-1, 3)
+        delta = verts[edges[:, 0]] - verts[edges[:, 1]]
+        linear = np.array(obj.matrix_world, dtype=np.float64)[:3, :3]
+        samples.append(np.linalg.norm(delta @ linear.T, axis=1))
+    if not samples:
+        return 0.0
+    return float(np.median(np.concatenate(samples)))
+
+
+def _apply_wire_pixel_size(
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
+    distance: float,
+    lens: float,
+    width: int,
+    height: int,
+) -> float:
+    """Set the override wireframe width from the median edge at this distance."""
+    import blinder
+
+    px = _wire_pixel_size(_median_edge_world_m(targets), _sheet_m_per_px(distance, lens, width, height))
+    view_layer = blinder.context.view_layer
+    mat = view_layer.material_override if view_layer is not None else None
+    tree = mat.node_tree if mat is not None else None
+    if tree is not None:
+        for node in tree.nodes:
+            if node.bl_idname == "ShaderNodeWireframe":
+                node.inputs["Size"].default_value = px
+                break
+    return px
 
 
 def render_multiview(
@@ -1461,6 +1543,10 @@ def render_multiview(
                 else:
                     cam_loc = Vector(cam_obj.location)
                     dist = (cam_loc - (aim if aim is not None else center)).length
+                if mode_key == "wireframe":
+                    _apply_wire_pixel_size(
+                        targets, float(dist), float(cam_data.lens), w, h,
+                    )
                 lighting_mod.orient_cyclorama_to_camera(az)
 
                 safe_name = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in vname)
@@ -2926,7 +3012,10 @@ def _sheet_parse(
             az, el = _SHEET_VIEW_PRESETS[preset]
             name = preset
         elif "azimuth_deg" in view or "elevation_deg" in view:
-            az, el, name = float(view.get("azimuth_deg", 0.0)), float(view.get("elevation_deg", 0.0)), "custom"
+            az, el = float(view.get("azimuth_deg", 0.0)), float(view.get("elevation_deg", 0.0))
+            # "custom" became the caption "CUSTOM |" and the bitmap font clipped
+            # the object name off the end of the strip.
+            name = _sheet_angle_token(az, el)
         else:
             raise _SheetError("INVALID_PARAM", f"{path} needs preset or azimuth_deg/elevation_deg; camera and look_at views are later.", path)
         parsed_views.append({"name": name, "azimuth_deg": az, "elevation_deg": el})
@@ -3102,6 +3191,30 @@ def _sheet_m_per_px(distance: float, lens: float, w: int, h: int) -> float:
     m_per_px = 2 * distance * (sensor/2 / lens) / max(w, h)
     """
     return 2.0 * distance * (_SHEET_SENSOR_MM * 0.5 / lens) / float(max(w, h))
+
+
+def _sheet_angle_token(azimuth_deg: float, elevation_deg: float) -> str:
+    """Compact azimuth/elevation label. Digits, slash, and minus are in the bitmap font."""
+
+    def fmt(value: float) -> str:
+        if abs(value - round(value)) < 1e-6:
+            return str(int(round(value)))
+        text = f"{value:.1f}".rstrip("0").rstrip(".")
+        return text
+
+    return f"{fmt(azimuth_deg)}/{fmt(elevation_deg)}"
+
+
+def _sheet_caption(label: str, view_token: str, scale: int, max_width: int) -> str:
+    """Cell caption. A view prefix is kept only when the object name still fits."""
+    from .meshtools.font import text_width
+
+    if not view_token:
+        return label
+    prefixed = f"{view_token} | {label}"
+    if text_width(prefixed, scale) <= max_width:
+        return prefixed
+    return label
 
 
 def _sheet_stamp_text(canvas: np.ndarray, text: str, x: int, y: int, scale: int, max_width: int, color) -> None:
@@ -3313,9 +3426,12 @@ def contact_sheet(
                 if spec["show_labels"]:
                     lx, ly, lw, lh = geometry["cells"][slot]["label_rect"]
                     s = geometry["glyph_scale"]
-                    caption = info["label"]
-                    if len(spec["views"]) > 1:
-                        caption = f"{view['name']} | {caption}"
+                    caption = _sheet_caption(
+                        info["label"],
+                        view["name"] if len(spec["views"]) > 1 else "",
+                        s,
+                        lw - 4,
+                    )
                     _sheet_stamp_text(canvas, caption, lx + 2, ly + (lh - 7 * s) // 2, s, lw - 4, _SHEET_LABEL_FG + (1.0,))
         finally:
             shutil.rmtree(tmp_dir, ignore_errors=True)
