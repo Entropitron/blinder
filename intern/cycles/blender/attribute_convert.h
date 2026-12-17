@@ -10,6 +10,8 @@
 #include "util/param.h"
 #include "util/types.h"
 
+#include <cstring>
+
 #include "BLK_attribute.hh"
 
 #include "BLD_color_types.hh"
@@ -53,6 +55,8 @@ template<> struct AttributeConverter<blinder::float3> {
   using CyclesT = packed_float3;
   static constexpr auto type_desc = TypeVector;
   static constexpr bool layout_compatible = true;
+  static_assert(sizeof(blinder::float3) == 12, "Blinder float3 is packed");
+  static_assert(sizeof(packed_float3) == 12, "packed_float3 is packed");
   static CyclesT convert(const blinder::float3 &value)
   {
     return packed_float3(make_float3(value[0], value[1], value[2]));
@@ -118,13 +122,18 @@ template<> struct AttributeConverter<blinder::math::Quaternion> {
   }
 };
 
-/* Add a standard attribute from a Blinder attribute reader, sharing the buffer
- * with Blinder when possible. */
+/* Add a standard attribute from a Blinder attribute reader.
+ *
+ * `allow_share` keeps the Blinder buffer when the layouts match. Hair position
+ * passes false: a Blinder float3 has no ATTRIBUTE_BUFFER_PADDING, and a 16-byte
+ * load of the last key reads past that allocation. The copy lands in a Cycles
+ * buffer that has the padding. */
 template<typename BlenderT>
 bool sync_attribute_from_blender(AttributeSet &attributes,
                                  const AttributeStandard std,
                                  const blinder::bke::AttributeReader<BlenderT> &b_reader,
-                                 const int size)
+                                 const int size,
+                                 const bool allow_share = true)
 {
   if (!b_reader) {
     return false;
@@ -132,21 +141,29 @@ bool sync_attribute_from_blender(AttributeSet &attributes,
   using Converter = AttributeConverter<BlenderT>;
   using CyclesT = typename Converter::CyclesT;
 
-  /* Try implicit sharing. */
   if constexpr (Converter::layout_compatible) {
     const blinder::CommonVArrayInfo info = b_reader.varray.common_info();
-    if (info.type == blinder::CommonVArrayInfo::Type::Span && b_reader.sharing_info) {
+    if (allow_share && info.type == blinder::CommonVArrayInfo::Type::Span && b_reader.sharing_info)
+    {
       attributes.add_shared(std, ustring(), info.data, size, b_reader.sharing_info);
       return true;
     }
   }
 
-  /* Otherwise allocate and copy. */
   Attribute *attr = attributes.add(std);
-  CyclesT *data = attr->data_for_write<CyclesT>();
   const blinder::VArraySpan<BlenderT> src = *b_reader;
-  for (const int i : src.index_range()) {
-    data[i] = Converter::convert(src[i]);
+  if (src.is_empty()) {
+    return true;
+  }
+  CyclesT *data = attr->data_for_write<CyclesT>();
+  if constexpr (Converter::layout_compatible) {
+    /* Exact byte count. An element loop can widen the last key to 16 bytes. */
+    std::memcpy(data, src.data(), sizeof(CyclesT) * static_cast<size_t>(src.size()));
+  }
+  else {
+    for (const int64_t i : src.index_range()) {
+      data[i] = Converter::convert(src[i]);
+    }
   }
   return true;
 }
@@ -157,7 +174,8 @@ template<typename BlenderT>
 bool sync_attribute_motion_step_from_blender(
     Attribute &attr,
     const int motion_step,
-    const blinder::bke::AttributeReader<BlenderT> &b_reader)
+    const blinder::bke::AttributeReader<BlenderT> &b_reader,
+    const bool allow_share = true)
 {
   if (!b_reader) {
     return false;
@@ -165,21 +183,28 @@ bool sync_attribute_motion_step_from_blender(
   using Converter = AttributeConverter<BlenderT>;
   using CyclesT = typename Converter::CyclesT;
 
-  /* Try implicit sharing. */
   if constexpr (Converter::layout_compatible) {
     const blinder::CommonVArrayInfo info = b_reader.varray.common_info();
-    if (info.type == blinder::CommonVArrayInfo::Type::Span && b_reader.sharing_info) {
+    if (allow_share && info.type == blinder::CommonVArrayInfo::Type::Span && b_reader.sharing_info)
+    {
       attr.set_motion_step_shared(
           motion_step, info.data, b_reader.varray.size(), b_reader.sharing_info);
       return true;
     }
   }
 
-  /* Otherwise allocate and copy. */
-  CyclesT *data = attr.data_for_write<CyclesT>(motion_step);
   const blinder::VArraySpan<BlenderT> src = *b_reader;
-  for (const int i : src.index_range()) {
-    data[i] = Converter::convert(src[i]);
+  if (src.is_empty()) {
+    return true;
+  }
+  CyclesT *data = attr.data_for_write<CyclesT>(motion_step);
+  if constexpr (Converter::layout_compatible) {
+    std::memcpy(data, src.data(), sizeof(CyclesT) * static_cast<size_t>(src.size()));
+  }
+  else {
+    for (const int64_t i : src.index_range()) {
+      data[i] = Converter::convert(src[i]);
+    }
   }
   return true;
 }
