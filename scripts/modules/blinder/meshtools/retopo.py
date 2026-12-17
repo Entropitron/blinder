@@ -40,6 +40,17 @@ restored. A snap that cannot run leaves the remesh as it is, records
 times the face target, then returns ``QUALITY_GATE`` with the numbers.
 ``project`` is still rejected.
 
+``focus`` optionally subdivides a region after that snap. ``focus.masks`` names
+vertex groups or sculpt masks on the source (``face``, ``paws``). ``focus.levels``
+is 1 or 2. Those faces are subdivided. The ring around them is rebuilt as a
+2:1 quad step when it pairs, and as a 3:1 step otherwise. A second level
+refines the interior of that patch. The new vertices are shrinkwrapped onto the source
+with a light smooth. Original vertices stay put. The refinement is kept only
+when it is strictly closer or it clears a gate the remesh missed, and only
+when the mesh stays all quads and manifold. With no masks, the worst-error
+patch is refined when the Hausdorff gate misses, and whenever ``focus`` is
+set. The fidelity report records max, p95, p99, and the location of the max.
+
 ``uv`` false or omitted does not unwrap. A source that had a UV layer then
 gets a ``UV_LOST`` warning, because QuadriFlow replaces the mesh datablock.
 ``uv`` as an object runs ``meshtools.uv_pipeline`` on the new object after
@@ -87,6 +98,13 @@ DESCRIPTION = (
     "A snap that cannot run is SNAP_FAILED and the gate still applies to the remesh. "
     "A miss retries once at 1.5x faces, then QUALITY_GATE with the numbers. "
     "project is not accepted. "
+    "focus.masks names source vertex groups or sculpt masks. focus.levels is 1 or 2. "
+    "The masked faces are subdivided and the ring around them becomes a 2:1 quad step-down "
+    "when that ring pairs, otherwise a 3:1 step. A second level refines the interior of that patch. "
+    "New vertices are shrinkwrapped onto the source and smoothed lightly. "
+    "The refinement is kept when it is closer or it clears a missed gate, and the mesh stays quads and manifold. "
+    "With no masks, the worst-error patch is refined when Hausdorff misses the gate, and whenever focus is set. "
+    "fidelity.error records max, p95, p99, and the location of the max. "
     "uv false or omitted does not unwrap. A source that had a UV layer then gets a UV_LOST warning, "
     "because QuadriFlow replaces the mesh datablock. "
     "uv as an object runs meshtools.uv_pipeline on the new object after QuadriFlow and does not add a second unwrap. "
@@ -111,6 +129,7 @@ _TOP_KEYS = (
     "bake",
     "lods",
     "project",
+    "focus",
     "transfer",
     "verify",
     "dry_run",
@@ -843,6 +862,35 @@ def _closer(candidate: float | None, other: float | None) -> bool:
     return candidate < other
 
 
+def _error_block(distance: dict, hausdorff_m: float | None) -> dict:
+    """max, p95, p99, and the point where the max was measured."""
+    source_to_result = distance.get("a_to_b") or {}
+    result_to_source = distance.get("b_to_a") or {}
+    worst = distance.get("worst") or []
+    top = worst[0] if worst else None
+    side = None
+    if isinstance(top, dict):
+        side = {"a": "source", "b": "result"}.get(top.get("side"))
+    owner = source_to_result if side == "source" else result_to_source
+
+    def _tail(block: dict) -> dict:
+        return {
+            "max_m": block.get("max"),
+            "p95_m": block.get("p95"),
+            "p99_m": block.get("p99"),
+        }
+
+    return {
+        "max_m": hausdorff_m,
+        "p95_m": owner.get("p95"),
+        "p99_m": owner.get("p99"),
+        "max_location_m": list(top["point"]) if isinstance(top, dict) and isinstance(top.get("point"), list) else None,
+        "max_on": side,
+        "source_to_result": _tail(source_to_result),
+        "result_to_source": _tail(result_to_source),
+    }
+
+
 def _measure(source_name: str, result_name: str, radius: float) -> dict:
     from .compare import compare
 
@@ -852,6 +900,7 @@ def _measure(source_name: str, result_name: str, radius: float) -> dict:
     hausdorff_m = None
     hausdorff_rel_diagonal = None
     volume_delta_pct = None
+    distance = None
     if not isinstance(report, dict) or report.get("ok") is False:
         error = report.get("error") if isinstance(report, dict) else {}
         misses.append("hausdorff")
@@ -885,6 +934,7 @@ def _measure(source_name: str, result_name: str, radius: float) -> dict:
         "volume_delta_pct": volume_delta_pct,
         "misses": misses,
         "compare_error": compare_error,
+        "error": _error_block(distance, hausdorff_m) if isinstance(distance, dict) else None,
     }
 
 
@@ -909,6 +959,7 @@ def _attempt_record(target_faces: int, measured: dict) -> dict:
         "volume_delta_pct": measured["volume_delta_pct"],
         "misses": list(measured["misses"]),
         "snapped": bool(measured.get("snapped")),
+        "error": measured.get("error"),
     }
     if measured["compare_error"]:
         record["compare_error"] = measured["compare_error"]
@@ -1208,6 +1259,148 @@ def _apply_bake(low, source_name: str, bake_spec: dict, request_id, uv_block: di
     return report
 
 
+def _parse_focus(focus):
+    """``None`` when omitted. Otherwise ``{masks, levels}``. Levels are 1 or 2."""
+    if focus is None:
+        return None
+    if not isinstance(focus, dict):
+        _fail("INVALID_PARAM", "focus must be an object.", "focus", {"valid_keys": ["masks", "levels"]})
+    unknown = sorted(set(focus) - {"masks", "levels"})
+    if unknown:
+        _fail("INVALID_PARAM", f"Unknown key {unknown[0]!r}.", f"focus.{unknown[0]}", {})
+    levels = focus.get("levels", 1)
+    if isinstance(levels, float) and levels.is_integer():
+        levels = int(levels)
+    if isinstance(levels, bool) or not isinstance(levels, int) or levels not in (1, 2):
+        _fail("INVALID_PARAM", "focus.levels must be 1 or 2.", "focus.levels", {})
+    masks = focus.get("masks", [])
+    if not isinstance(masks, list) or any(not isinstance(name, str) or not name for name in masks):
+        _fail("INVALID_PARAM", "focus.masks must be a list of mask or vertex-group names.", "focus.masks", {})
+    return {"masks": list(masks), "levels": int(levels)}
+
+
+def _require_focus_masks(source, names: list[str]) -> None:
+    from ..sculpt.fields import attribute_name
+
+    missing = []
+    for name in names:
+        group = source.vertex_groups.get(name) if getattr(source, "vertex_groups", None) else None
+        attribute = attribute_name(name)
+        attr = source.data.attributes.get(attribute)
+        if group is None and attr is None:
+            missing.append(name)
+    if missing:
+        _fail(
+            "FOCUS_NOT_FOUND",
+            f"No vertex group or sculpt mask named {missing[0]!r} on {source.name}.",
+            "focus.masks",
+            {"missing": missing},
+        )
+
+
+def _keep_focus(before: dict, after: dict) -> bool:
+    """Keep a refinement that stays quads and manifold and is closer, or that clears a miss."""
+    if "manifold" in after["misses"] or "quad_frac" in after["misses"]:
+        return False
+    if "poles_per_1k" in after["misses"] and "poles_per_1k" not in before["misses"]:
+        return False
+    if _closer(after["hausdorff_m"], before["hausdorff_m"]):
+        return True
+    return (not after["misses"]) and bool(before["misses"])
+
+
+def _restore_mesh(obj, backup) -> None:
+    import blinder
+
+    current = obj.data
+    obj.data = backup
+    blinder.data.meshes.remove(current)
+
+
+def _focus_region(attempt, source_obj, spec: dict | None, radius: float) -> tuple[list[int], str]:
+    from .focus_refine import mask_face_indices, worst_face_indices
+
+    if spec is not None and spec["masks"]:
+        missing, indices = mask_face_indices(attempt, source_obj, spec["masks"])
+        if missing:
+            _fail(
+                "FOCUS_NOT_FOUND",
+                f"No vertex group or sculpt mask named {missing[0]!r} on {source_obj.name}.",
+                "focus.masks",
+                {"missing": missing},
+            )
+        if not indices:
+            _fail(
+                "FOCUS_EMPTY",
+                "focus.masks did not select any quad on the retopo mesh.",
+                "focus.masks",
+                {"masks": list(spec["masks"])},
+            )
+        return indices, "mask"
+    return worst_face_indices(attempt, source_obj, radius=radius), "worst"
+
+
+def _apply_focus(attempt, source_obj, measured: dict, spec: dict | None, radius: float, warnings: list) -> tuple[dict, dict]:
+    """Refine, then keep the result only when it is closer or it clears a miss."""
+    import blinder
+    from .focus_refine import FocusRefineError, refine_mesh
+
+    topology_miss = [name for name in ("quad_frac", "manifold", "poles_per_1k") if name in measured["misses"]]
+    if spec is None and (not measured["misses"] or topology_miss):
+        reason = "gate passed" if not measured["misses"] else "topology gate missed"
+        return measured, {"applied": False, "reason": reason}
+    levels = 1 if spec is None else spec["levels"]
+    try:
+        indices, kind = _focus_region(attempt, source_obj, spec, radius)
+    except RetopoError:
+        raise
+    except Exception as exc:
+        warnings.append({
+            "code": "FOCUS_FAILED",
+            "message": f"Focus region could not be chosen ({exc}). The remesh was kept.",
+            "path": "focus",
+        })
+        return measured, {"applied": False, "reason": "region failed"}
+    if not indices:
+        return measured, {"applied": False, "reason": "empty region", "kind": kind}
+    backup = attempt.data.copy()
+    try:
+        info = refine_mesh(attempt, indices, levels=levels, source=source_obj)
+    except (FocusRefineError, Exception) as exc:
+        if attempt.data is not backup:
+            _restore_mesh(attempt, backup)
+        else:
+            blinder.data.meshes.remove(backup)
+        warnings.append({
+            "code": "FOCUS_FAILED",
+            "message": f"Focus refinement was reverted ({exc}).",
+            "path": "focus",
+        })
+        return measured, {"applied": False, "reason": str(exc), "kind": kind}
+    updated = _measure(source_obj.name, attempt.name, radius)
+    updated["snapped"] = measured.get("snapped")
+    if _keep_focus(measured, updated):
+        blinder.data.meshes.remove(backup)
+        report = {
+            "applied": True,
+            "kind": kind,
+            "levels": levels,
+            "pattern": info.get("pattern"),
+            "region_faces": info.get("region_faces"),
+            "new_vertices": info.get("new_vertices"),
+            "faces": info.get("faces"),
+        }
+        return updated, report
+    _restore_mesh(attempt, backup)
+    return measured, {
+        "applied": False,
+        "reason": "kept the closer mesh",
+        "kind": kind,
+        "levels": levels,
+        "reverted": True,
+    }
+
+
 def _gate_message(attempts: list) -> str:
     last = attempts[-1]
     hausdorff = last["hausdorff_m"]
@@ -1235,6 +1428,7 @@ def retopo(
     bake=None,
     lods=None,
     project=None,
+    focus=None,
     transfer=None,
     verify=None,
     dry_run: bool = False,
@@ -1259,6 +1453,7 @@ def retopo(
             bake=bake,
             lods=lods,
             project=project,
+            focus=focus,
             transfer=transfer,
             verify=verify,
             dry_run=dry_run,
@@ -1270,7 +1465,7 @@ def retopo(
         return exc.as_dict(rid)
 
 
-def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, transfer, verify, dry_run, seed, request_id, extra):
+def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, verify, dry_run, seed, request_id, extra):
     from ..api import duplicate
     from ..remesh import remesh_quadriflow
 
@@ -1287,6 +1482,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     if isinstance(seed, bool) or not isinstance(seed, int):
         _fail("INVALID_PARAM", "seed must be an integer.", "seed", {})
     dry_run = _bool(dry_run, "dry_run")
+    focus_spec = _parse_focus(focus)
     uv_spec = _parse_uv(uv)
     bake_spec = _parse_bake(bake)
     if lods is not None:
@@ -1342,6 +1538,8 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         _fail("DEPENDENCY_MISSING", _LITE_MESSAGE, "method", {})
 
     obj = _lookup(source)
+    if focus_spec is not None and focus_spec["masks"]:
+        _require_focus_masks(obj, focus_spec["masks"])
     source_name = obj.name
     source_faces = len(obj.data.polygons)
     source_uvs = _has_uvs(obj.data)
@@ -1471,6 +1669,10 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 "repair": repair_steps is not None,
                 "presimplify_tris": explicit_cap,
                 "output_name": result_name,
+                "focus": None if focus_spec is None else {
+                    "masks": list(focus_spec["masks"]),
+                    "levels": focus_spec["levels"],
+                },
                 "uv": False if uv_spec is None else {"keys": sorted(uv_spec)},
                 "bake": False if bake_spec is None else {
                     "maps": list(bake_spec["maps"]),
@@ -1514,6 +1716,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         attempts = []
         faces_now = target_faces
         retried = False
+        focus_report = {"applied": False, "reason": "not run"}
         while True:
             import blinder
 
@@ -1585,6 +1788,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                         measured = snapped
                     else:
                         measured = raw
+            measured, focus_report = _apply_focus(attempt, obj, measured, focus_spec, radius, warnings)
             attempts.append(_attempt_record(faces_now, measured))
             if not measured["misses"]:
                 if attempt.name != result_name and blinder.data.objects.get(result_name) is None:
@@ -1675,7 +1879,9 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 "radius_m": radius,
                 "volume_delta_pct": last.get("volume_delta_pct"),
                 "snapped": bool(last.get("snapped")),
+                "error": last.get("error"),
             },
+            "focus": focus_report,
             "manifold": True,
             "adaptive": adaptive,
             "flow_applied": {

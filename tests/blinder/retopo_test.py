@@ -133,6 +133,106 @@ assert TOOLS["blinder_retopo"].method == "meshtools.retopo"
 
 blinder.ops.wm.read_factory_settings(use_empty=True)
 
+from blinder.meshtools.focus_refine import refine_mesh, mask_face_indices
+
+def quad_manifold(obj):
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(obj.data)
+        quads = sum(1 for face in bm.faces if len(face.verts) == 4)
+        bad_edges = [len(edge.link_faces) for edge in bm.edges if len(edge.link_faces) != 2]
+        bad_verts = [vert.index for vert in bm.verts if not vert.is_manifold or not vert.link_edges]
+        return {
+            "faces": len(bm.faces),
+            "quads": quads,
+            "verts": len(bm.verts),
+            "bad_edges": bad_edges,
+            "bad_verts": bad_verts,
+        }
+    finally:
+        bm.free()
+
+def subdivide_cube(name, cuts=2):
+    obj = create_cube(name, size=2.0)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=cuts, use_grid_fill=True)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    return obj
+
+def side_face(face, shared, vert):
+    for edge in face.edges:
+        if edge is shared or vert not in edge.verts:
+            continue
+        for other in edge.link_faces:
+            if other is not face:
+                return other
+    return None
+
+def pair_indices(obj):
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(obj.data)
+        bm.faces.ensure_lookup_table()
+        top = [face for face in bm.faces if all(vert.co.z > 0.9 for vert in face.verts)]
+        top.sort(key=lambda face: face.calc_center_median().length)
+        seed = top[0]
+        top_set = set(top)
+        for edge in seed.edges:
+            other = next((item for item in edge.link_faces if item is not seed), None)
+            if other not in top_set:
+                continue
+            for vert in edge.verts:
+                side_a = side_face(seed, edge, vert)
+                side_b = side_face(other, edge, vert)
+                if side_a in top_set and side_b in top_set and side_a is not side_b:
+                    if any(side_b in item.link_faces for item in side_a.edges):
+                        return [int(face.index) for face in (seed, other, side_a, side_b)]
+        raise AssertionError("no interior 2x2 on the cube")
+    finally:
+        bm.free()
+
+def run_ratio(name, ratio, levels, *, cuts=2, picker=None):
+    obj = subdivide_cube(name, cuts=cuts)
+    chosen = [0] if picker is None else picker(obj)
+    before = quad_manifold(obj)
+    refined = refine_mesh(obj, chosen, levels=levels, ratio=ratio, source=obj)
+    after = quad_manifold(obj)
+    assert after["quads"] == after["faces"] and after["faces"] > before["faces"], (before, after, refined)
+    assert after["bad_edges"] == [] and after["bad_verts"] == [], after
+    assert after["verts"] > before["verts"], (before, after)
+    assert refined["pattern"] == ("3:1" if ratio == 3 else "2:1"), refined
+    return {"pattern": refined["pattern"], "faces": after["faces"], "verts": after["verts"], "levels": refined["levels"]}
+
+pair = run_ratio("Step2", 2, 1, cuts=3, picker=pair_indices)
+triple = run_ratio("Step3", 3, 1)
+two_levels = run_ratio("StepLevels", 3, 2)
+assert two_levels["levels"] == 2 and two_levels["faces"] > triple["faces"], (triple, two_levels)
+masked = subdivide_cube("Masked")
+top = max(masked.data.polygons, key=lambda poly: poly.center.z)
+group = masked.vertex_groups.new(name="face")
+group.add([int(index) for index in top.vertices], 1.0, "REPLACE")
+missing, selected = mask_face_indices(masked, masked, ["face"])
+assert missing == [] and selected == [int(top.index)], (missing, selected, top.index)
+masked_before = quad_manifold(masked)
+masked_refined = refine_mesh(masked, selected, levels=1, ratio=3, source=masked)
+masked_after = quad_manifold(masked)
+assert masked_after["quads"] == masked_after["faces"] and masked_after["bad_edges"] == [], masked_after
+assert masked_after["faces"] > masked_before["faces"], (masked_before, masked_after, masked_refined)
+bad_level = retopo(None, source=masked.name, focus={"levels": 3}, target={"faces": 50})
+assert bad_level["ok"] is False and bad_level["error"]["code"] == "INVALID_PARAM", bad_level
+assert bad_level["error"]["path"] == "focus.levels", bad_level
+focus_transition = {
+    "ratio_2": pair,
+    "ratio_3": triple,
+    "levels_2": two_levels,
+    "mask_face": int(top.index),
+    "mask_faces": masked_after["faces"],
+    "bad_level": bad_level["error"]["code"],
+}
+
 if not hasattr(blinder.ops.object, "quadriflow_remesh"):
     cube = create_cube("LiteCube", size=1.0)
     before = snapshot(cube)
@@ -164,6 +264,7 @@ if not hasattr(blinder.ops.object, "quadriflow_remesh"):
         "align_code": aligned["error"]["code"],
         "learned_code": learned["error"]["code"],
         "source_unchanged": True,
+        "focus_transition": focus_transition,
     }))
 else:
     sphere = create_uv_sphere("ProofSphere", radius=1.0, segments=128, rings=64, calc_uvs=True)
@@ -221,6 +322,11 @@ else:
     hausdorff = payload["fidelity"]["hausdorff_m"]
     assert hausdorff < 0.005 * radius, payload["fidelity"]
     assert payload["fidelity"]["snapped"] is True, payload["warnings"]
+    error = payload["fidelity"]["error"]
+    assert error["max_location_m"] and len(error["max_location_m"]) == 3, error
+    assert error["max_on"] in ("source", "result"), error
+    assert error["p95_m"] <= error["p99_m"] <= error["max_m"] + 1e-8, error
+    assert "focus" in payload and "applied" in payload["focus"], payload["focus"]
     assert quad_frac(result) >= 0.95
     assert closed_manifold(result)
     report = compare(sphere.name, result_name, metrics=["hausdorff"])
@@ -281,6 +387,12 @@ else:
         "align_code": aligned["error"]["code"],
         "learned_code": learned["error"]["code"],
         "density_source_unchanged": True,
+        "focus_transition": focus_transition,
+        "error_max_m": error["max_m"],
+        "error_p95_m": error["p95_m"],
+        "error_p99_m": error["p99_m"],
+        "error_on": error["max_on"],
+        "focus_applied": payload["focus"]["applied"],
     }))
 """
 
@@ -296,6 +408,12 @@ def test_retopo(blinder_bin: str) -> None:
         assert result["learned_code"] == "DEPENDENCY_MISSING", result
         assert result["source_unchanged"] is True, result
         assert "full agent preset" in result["message"], result
+        transition = result["focus_transition"]
+        assert transition["ratio_2"]["pattern"] == "2:1", transition
+        assert transition["ratio_3"]["pattern"] == "3:1", transition
+        assert transition["levels_2"]["levels"] == 2, transition
+        assert transition["levels_2"]["faces"] > transition["ratio_3"]["faces"], transition
+        assert transition["bad_level"] == "INVALID_PARAM", transition
         print(f"[PASS] test_retopo lite preset ({elapsed:.3f}s): {result['message']}")
         return
     assert result["source_unchanged"] is True, result
@@ -309,6 +427,13 @@ def test_retopo(blinder_bin: str) -> None:
     assert result["input_faces"] > 4000, result
     assert result["align_code"] == "UNSUPPORTED_IN_V1", result
     assert result["learned_code"] == "DEPENDENCY_MISSING", result
+    transition = result["focus_transition"]
+    assert transition["ratio_2"]["pattern"] == "2:1", transition
+    assert transition["ratio_3"]["pattern"] == "3:1", transition
+    assert transition["levels_2"]["faces"] > transition["ratio_3"]["faces"], transition
+    assert transition["bad_level"] == "INVALID_PARAM", transition
+    assert result["error_p95_m"] <= result["error_p99_m"] <= result["error_max_m"] + 1e-8, result
+    assert result["error_on"] in ("source", "result"), result
     target_ratio = result["target_ratio"]
     ratio = result["edge_ratio"]
     assert abs(ratio - target_ratio) / target_ratio <= 0.20, result

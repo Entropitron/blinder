@@ -273,11 +273,13 @@ def _closest_distances(points: np.ndarray, tree) -> np.ndarray:
 def _summarize(dists: np.ndarray, tolerance: float) -> dict:
     count = int(dists.shape[0])
     if count == 0:
-        return {"mean": 0.0, "rms": 0.0, "max": 0.0, "within_tol_pct": 100.0}
+        return {"mean": 0.0, "rms": 0.0, "max": 0.0, "p95": 0.0, "p99": 0.0, "within_tol_pct": 100.0}
     return {
         "mean": float(np.mean(dists)),
         "rms": float(np.sqrt(np.mean(dists * dists))),
         "max": float(np.max(dists)),
+        "p95": float(np.quantile(dists, 0.95)),
+        "p99": float(np.quantile(dists, 0.99)),
         "within_tol_pct": float(100.0 * np.count_nonzero(dists <= tolerance) / count),
     }
 
