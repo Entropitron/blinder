@@ -29,7 +29,9 @@ def main() -> int:
         """
         import numpy as np
 
-        from blinder.sculpt.bake import _displacement_peak
+        from mathutils.bvhtree import BVHTree
+
+        from blinder.sculpt.bake import _displacement_peak, _signed_distance
         from blinder.sculpt.guards import clamp_foldovers, new_foldovers
 
         def triangle(origin, flip=False):
@@ -93,6 +95,35 @@ def main() -> int:
         peak, rejected = _displacement_peak(bulk, np.ones(bulk.shape[0], dtype=bool))
         assert peak < 0.01, peak
         assert rejected == 0
+
+        # A sample on the +Z face of a 1 m cube, normal pointing outward.
+        # The outward ray misses. The inward ray starts just inside and hits
+        # the opposite face about 1 m away. Trusting that hit makes scale_m
+        # about 2. The nearest face is the one the sample sits on.
+        half = 0.5
+        corners = [
+            (-half, -half, -half), (half, -half, -half), (half, half, -half), (-half, half, -half),
+            (-half, -half, half), (half, -half, half), (half, half, half), (-half, half, half),
+        ]
+        faces = [
+            (0, 2, 1), (0, 3, 2),
+            (4, 5, 6), (4, 6, 7),
+            (0, 1, 5), (0, 5, 4),
+            (1, 2, 6), (1, 6, 5),
+            (2, 3, 7), (2, 7, 6),
+            (3, 0, 4), (3, 4, 7),
+        ]
+        cube = BVHTree.FromPolygons(corners, faces, all_triangles=True)
+        on_face = np.array([0.0, 0.0, half], dtype=np.float64)
+        outward = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+        signed, ok = _signed_distance(on_face, outward, cube)
+        assert ok, signed
+        assert abs(signed) < 0.05, signed
+        outside = np.array([0.0, 0.0, 0.53], dtype=np.float64)
+        toward = np.array([0.0, 0.0, -1.0], dtype=np.float64)
+        short, short_ok = _signed_distance(outside, toward, cube)
+        assert short_ok
+        assert abs(abs(short) - 0.03) < 0.01, short
         print("foldover_guard_test: ok")
         """
     ).lstrip("\n")

@@ -15,9 +15,9 @@ signed distance in metres along the low-poly normal, rasterized by
 
 with midlevel 0.5 and ``scale_m`` reported on the map. ``scale_m`` is twice
 the peak of samples whose ray hit the high surface, or whose nearest point
-lies along the low normal. A miss that lands across the volume does not set
-the scale. A few far hits above eight times the 99.5th percentile do not
-either.
+lies along the low normal. A ray that travels more than four times farther
+than the nearest surface crossed the volume and does not set the scale.
+A few far hits above eight times the 99.5th percentile do not either.
 """
 
 from __future__ import annotations
@@ -131,12 +131,26 @@ def _world_surface(obj):
     return world, tree
 
 
+def _nearest_along(point: np.ndarray, direction: np.ndarray, tree):
+    """Signed metres, whether it lies on ``direction``, and the Euclidean span."""
+    found = tree.find_nearest(tuple(float(point[axis]) for axis in range(3)))
+    if found is None or found[0] is None:
+        return None, False, None
+    delta = np.array(found[0], dtype=np.float64) - point
+    span = float(np.linalg.norm(delta))
+    signed = float(np.dot(delta, direction))
+    if span < 1e-12:
+        return 0.0, True, 0.0
+    return signed, abs(signed) / span >= 0.9, span
+
+
 def _signed_distance(point: np.ndarray, normal: np.ndarray, tree) -> tuple[float, bool]:
     """Metres along ``normal``, and whether that sample may set the map scale.
 
-    A ray hit is trusted. A nearest-point fallback is trusted only when the
-    offset is nearly parallel to the normal. A hit across the volume is not
-    a displacement.
+    A ray hit is trusted when it is the local surface. A ray more than four
+    times farther than the nearest point crossed the volume, which is how a
+    0.7 m torso hit was setting ``scale_m`` near 1.37. The nearest point is
+    then used only when it lies along the normal.
     """
     length = float(np.linalg.norm(normal))
     if tree is None or length < 1e-12:
@@ -153,19 +167,14 @@ def _signed_distance(point: np.ndarray, normal: np.ndarray, tree) -> tuple[float
         dist = sign * (float(hit[3]) + eps)
         if best is None or abs(dist) < abs(best):
             best = dist
+    nearest, aligned, span = _nearest_along(point, direction, tree)
+    if best is not None and span is not None and span + 1e-9 < abs(best) * 0.25:
+        best = None
     if best is not None:
         return float(best), True
-    found = tree.find_nearest(tuple(float(point[axis]) for axis in range(3)))
-    if found is None or found[0] is None:
+    if nearest is None or not aligned:
         return 0.0, False
-    delta = np.array(found[0], dtype=np.float64) - point
-    span = float(np.linalg.norm(delta))
-    signed = float(np.dot(delta, direction))
-    if span < 1e-12:
-        return 0.0, True
-    if abs(signed) / span < 0.9:
-        return 0.0, False
-    return signed, True
+    return float(nearest), True
 
 
 def _displacement_peak(distances: np.ndarray, trusted: np.ndarray) -> tuple[float, int]:
