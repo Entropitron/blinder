@@ -8,8 +8,9 @@ The curves datablock keeps the scattered strands, ``curve_id``, and the surface
 attachment. A Geometry Nodes modifier on that object runs the native hair
 nodes: Generate, Shape, Clump, FrizzCurl, and Part, plus Interpolate Curves
 when guide curve objects are set and Deform Curves on Surface when a deform
-surface is set. The same seed repeats both the datablock scatter and the
-native generate node.
+surface is set. Set Material assigns the hair material on that output, so the
+generated strands render with it. The same seed repeats both the datablock
+scatter and the native generate node.
 
 USD already writes ``OB_CURVES`` as ``UsdGeomBasisCurves``. glTF has no curve
 primitive, so the card mesh is the exchange surface and the export report says
@@ -923,7 +924,7 @@ def _rebuild_modifier(groom: blinder.types.Object, state: dict[str, Any], *, tou
     elif groom.data.surface is None:
         _set_surface_attachment(groom.data, surface, state)
     grow_uv = _active_uv_name(surface.data)
-    spec = _modifier_spec(surface.name, grow_uv, state)
+    spec = _modifier_spec(surface.name, grow_uv, state, _material_name(groom))
     from .nodes import build_geometry_nodes
 
     built = build_geometry_nodes(
@@ -938,7 +939,12 @@ def _rebuild_modifier(groom: blinder.types.Object, state: dict[str, Any], *, tou
         raise RuntimeError(f"groom node graph skipped inputs: {skipped}")
 
 
-def _modifier_spec(surface_name: str, uv_name: str, state: dict[str, Any]) -> dict[str, Any]:
+def _modifier_spec(
+    surface_name: str,
+    uv_name: str,
+    state: dict[str, Any],
+    material_name: str | None,
+) -> dict[str, Any]:
     nodes: list[dict[str, Any]] = [
         {
             "id": "surface",
@@ -1155,8 +1161,23 @@ def _modifier_spec(surface_name: str, uv_name: str, state: dict[str, Any]) -> di
         nodes.append({"id": "deform", "type": "GeometryNodeDeformCurvesOnSurface"})
         links.append(["part.Curves", "deform.Curves"])
         current = "deform"
+    # Hair Generate replaces the curves. The material on the original datablock
+    # does not reach that output, so strands render default white without this.
+    if material_name:
+        nodes.append(
+            {
+                "id": "set_material",
+                "type": "GeometryNodeSetMaterial",
+                "inputs": {"Material": material_name},
+            }
+        )
+        links.append([f"{current}.Curves", "set_material.Geometry"])
+        current = "set_material"
+        out_socket = "Geometry"
+    else:
+        out_socket = "Curves"
     nodes.append({"id": "output", "type": "NodeGroupOutput"})
-    links.append([f"{current}.Curves", "output.Geometry"])
+    links.append([f"{current}.{out_socket}", "output.Geometry"])
     return {
         "interface": {"inputs": [], "outputs": [{"name": "Geometry", "type": "GEOMETRY"}]},
         "nodes": nodes,
