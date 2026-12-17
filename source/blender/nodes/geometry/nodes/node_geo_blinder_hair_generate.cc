@@ -20,6 +20,11 @@
 
 namespace blinder::nodes::node_geo_blinder_hair_generate_cc {
 
+/* Above this, generating strands and shading them with a material crashes Cycles.
+ * The socket can store a larger request so the node can report it instead of
+ * quietly emitting this many strands. */
+constexpr int HAIR_STRAND_LIMIT = 500000;
+
 using blinder_hair::mix_seed;
 using blinder_hair::rand01;
 using blinder_hair::rand01_double;
@@ -33,8 +38,8 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_input<decl::Int>("Count"_ustr)
       .default_value(1000)
       .min(0)
-      .max(500000)
-      .description("Number of strands to generate");
+      .max(1000000000)
+      .description("Number of strands. More than 500000 is an error and produces no curves");
   b.add_input<decl::Int>("Points Per Strand"_ustr)
       .default_value(8)
       .min(2)
@@ -301,7 +306,14 @@ static Curves *generate_hair(const Mesh &mesh,
 static void node_geo_exec(GeoNodeExecParams params)
 {
   GeometrySet mesh_geometry = params.extract_input<GeometrySet>("Mesh"_ustr);
-  const int count = math::clamp(params.extract_input<int>("Count"_ustr), 0, 500000);
+  const int requested = params.extract_input<int>("Count"_ustr);
+  if (requested > HAIR_STRAND_LIMIT) {
+    params.error_message_add(NodeWarningType::Error,
+                             TIP_("Hair Generate supports at most 500000 strands"));
+    params.set_output("Curves"_ustr, GeometrySet::from_curves(bke::curves_new_nomain(0, 0)));
+    return;
+  }
+  const int count = std::max(requested, 0);
   const int points_per_strand = math::clamp(
       params.extract_input<int>("Points Per Strand"_ustr), 2, 64);
   const float length = math::max(params.extract_input<float>("Length"_ustr), 0.0f);

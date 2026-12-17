@@ -202,6 +202,28 @@ def test_groom_attributes(blinder_bin: str) -> None:
         except ValueError as exc:
             over_message = str(exc)
 
+        # The hair material is already on this groom. A Count above the limit
+        # used to be clamped to 500000, and shading that many strands crashed
+        # Cycles. The node must keep the request and emit nothing.
+        limited = blinder.data.objects[plain["groom"]]
+        generate = limited.modifiers["BlinderGroom"].node_group.nodes["generate"]
+        stored_count = int(generate.inputs["Count"].default_value)
+        generate.inputs["Count"].default_value = 500001
+
+        def evaluated_count(obj):
+            obj.update_tag()
+            blinder.context.view_layer.update()
+            data = obj.evaluated_get(blinder.context.evaluated_depsgraph_get()).data
+            return len(data.curves)
+
+        node_held = int(generate.inputs["Count"].default_value)
+        node_over_curves = evaluated_count(limited)
+        node_warning = " ".join(
+            warning.message for warning in limited.modifiers["BlinderGroom"].node_warnings
+        )
+        generate.inputs["Count"].default_value = stored_count
+        node_restored = evaluated_count(limited)
+
         print({MARKER!r} + json.dumps({{
             "plain": plain_summary,
             "plain_attributes": {{
@@ -237,6 +259,11 @@ def test_groom_attributes(blinder_bin: str) -> None:
             "updated_count": updated["curves"],
             "updated_curves": updated["curve_id_count"],
             "over_message": over_message,
+            "node_held": node_held,
+            "node_over_curves": node_over_curves,
+            "node_warning": node_warning,
+            "node_restored": node_restored,
+            "node_has_material": bool(limited.data.materials),
         }}))
         """,
     )
@@ -254,6 +281,11 @@ def test_groom_attributes(blinder_bin: str) -> None:
     assert result["wide_count"] == 5000 and result["wide_curves"] == 5000, result
     assert result["updated_count"] == 6000 and result["updated_curves"] == 5000, result
     assert "500000" in result["over_message"], result
+    assert result["node_has_material"] is True, result
+    assert result["node_held"] == 500001, result
+    assert result["node_over_curves"] == 0, result
+    assert "500000" in result["node_warning"], result
+    assert result["node_restored"] == COUNT, result
     assert plain["left"] > 0 and plain["right"] > 0, result
     assert plain["along_z"] == COUNT, result
     assert all(result["plain_attributes"][key] in (None, "") for key in (
