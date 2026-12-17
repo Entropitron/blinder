@@ -13,7 +13,10 @@ A triangle surface is closed when every undirected edge is shared by exactly
 two triangles.
 
 Band-energy smoothing is an iterated uniform umbrella. One step replaces each
-vertex with the average of its edge neighbours (lambda 1). The diffusion
+vertex with the average of its edge neighbours (lambda 1). Neighbours of the
+same degree are averaged together, and a mesh of at least 8192 vertices uses
+up to 4 threads. The sum order is the CSR order, the same order as one
+``add.at`` scatter. The diffusion
 length of ``n`` steps is about ``sqrt(n) * mean_edge_m``, so
 
     n(cutoff) = min(MAX_SMOOTH_STEPS, round((cutoff_m / mean_edge_m) ** 2))
@@ -24,11 +27,16 @@ the original positions. A band ``[a, b]`` is ``lowpass(b) - lowpass(a)``.
 
 from __future__ import annotations
 
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import numpy as np
 
 MAX_SMOOTH_STEPS = 64
+# Host rule: Blinder-side CPU work stays at 4 threads unless a caller opts out.
+_UMBRELLA_THREADS = 4
+_UMBRELLA_THREAD_MIN_VERTS = 8192
 
 
 @dataclass
@@ -193,22 +201,81 @@ def mean_edge_length(positions: np.ndarray, triangles: np.ndarray, mask: np.ndar
     return float(lengths.mean())
 
 
-def umbrella_once(positions: np.ndarray, offsets: np.ndarray, neighbors: np.ndarray) -> np.ndarray:
+@dataclass
+class _UmbrellaPlan:
+    """Vertices grouped by degree, each with a dense neighbor index in CSR order."""
+
+    groups: list[tuple[np.ndarray, np.ndarray]]
+    threads: int
+
+
+def _umbrella_threads(vertex_count: int) -> int:
+    if vertex_count < _UMBRELLA_THREAD_MIN_VERTS:
+        return 1
+    cpus = os.cpu_count() or 1
+    return max(1, min(_UMBRELLA_THREADS, int(cpus)))
+
+
+def _umbrella_plan(offsets: np.ndarray, neighbors: np.ndarray, vertex_count: int) -> _UmbrellaPlan:
+    """One plan is reused for every umbrella step of a low-pass."""
     counts = np.diff(offsets)
-    summed = np.zeros_like(positions)
-    if len(neighbors):
-        src = np.repeat(np.arange(positions.shape[0], dtype=np.int32), counts)
-        np.add.at(summed, src, positions[neighbors])
-    out = positions.copy()
-    mask = counts > 0
-    out[mask] = summed[mask] / counts[mask, None]
+    groups: list[tuple[np.ndarray, np.ndarray]] = []
+    if len(neighbors) and vertex_count:
+        for degree in np.unique(counts):
+            degree_i = int(degree)
+            if degree_i <= 0:
+                continue
+            verts = np.flatnonzero(counts == degree_i).astype(np.int32, copy=False)
+            starts = offsets[verts]
+            columns = np.arange(degree_i, dtype=np.int32)
+            index = np.ascontiguousarray(neighbors[starts[:, None] + columns[None, :]])
+            groups.append((verts, index))
+    return _UmbrellaPlan(groups, _umbrella_threads(vertex_count))
+
+
+def _umbrella_apply(positions: np.ndarray, plan: _UmbrellaPlan) -> np.ndarray:
+    """Average each vertex's neighbors. Column order matches the CSR, so the sum matches add.at."""
+    out = np.array(positions, copy=True)
+    if not plan.groups:
+        return out
+    jobs: list[tuple[np.ndarray, np.ndarray]] = []
+    if plan.threads <= 1:
+        jobs = plan.groups
+    else:
+        for verts, index in plan.groups:
+            parts = min(plan.threads, max(1, len(verts) // 4096))
+            cuts = np.linspace(0, len(verts), parts + 1, dtype=int)
+            for start, stop in zip(cuts[:-1], cuts[1:]):
+                if start < stop:
+                    jobs.append((verts[start:stop], index[start:stop]))
+    if len(jobs) <= 1:
+        for verts, index in jobs:
+            out[verts] = positions[index].mean(axis=1)
+        return out
+
+    def _mean(job: tuple[np.ndarray, np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+        verts, index = job
+        return verts, positions[index].mean(axis=1)
+
+    with ThreadPoolExecutor(max_workers=min(plan.threads, len(jobs))) as pool:
+        for verts, mean in pool.map(_mean, jobs):
+            out[verts] = mean
     return out
+
+
+def umbrella_once(positions: np.ndarray, offsets: np.ndarray, neighbors: np.ndarray) -> np.ndarray:
+    plan = _umbrella_plan(offsets, neighbors, int(positions.shape[0]))
+    return _umbrella_apply(positions, plan)
 
 
 def lowpass(positions: np.ndarray, offsets: np.ndarray, neighbors: np.ndarray, steps: int) -> np.ndarray:
     current = np.array(positions, dtype=np.float64, copy=True)
-    for _ in range(max(0, int(steps))):
-        current = umbrella_once(current, offsets, neighbors)
+    count = max(0, int(steps))
+    if count == 0:
+        return current
+    plan = _umbrella_plan(offsets, neighbors, int(current.shape[0]))
+    for _ in range(count):
+        current = _umbrella_apply(current, plan)
     return current
 
 
@@ -222,9 +289,13 @@ def lowpass_many(
     out: dict[int, np.ndarray] = {}
     if 0 in wanted:
         out[0] = current.copy()
-    for target in sorted(step for step in wanted if step > 0):
+    pending = sorted(step for step in wanted if step > 0)
+    if not pending:
+        return out
+    plan = _umbrella_plan(offsets, neighbors, int(current.shape[0]))
+    for target in pending:
         while done < target:
-            current = umbrella_once(current, offsets, neighbors)
+            current = _umbrella_apply(current, plan)
             done += 1
         out[target] = current.copy()
     return out

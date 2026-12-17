@@ -23,6 +23,7 @@
 #include "BLD_bitmap.hh"
 #include "BLD_listbase.hh"
 #include "BLD_string.hh"
+#include "BLD_task_c.hh"
 #include "BLD_string_utf8.hh"
 #include "BLD_utildefines.hh"
 #include "BLD_utildefines_stack.hh"
@@ -900,6 +901,84 @@ static void vgroup_nr_vert_add(
         break;
     }
   }
+}
+
+struct VGroupAssignData {
+  MDeformVert **dverts;
+  const float *weights;
+  float uniform;
+  int def_nr;
+};
+
+static void vgroup_assign_task(void *userdata, const int iter, const TaskParallelTLS * /*tls*/)
+{
+  VGroupAssignData *data = static_cast<VGroupAssignData *>(userdata);
+  MDeformVert *vert = data->dverts[iter];
+  if (vert == nullptr) {
+    return;
+  }
+  float weight = data->weights != nullptr ? data->weights[iter] : data->uniform;
+  if (!(weight > 1.0e-8f)) {
+    if (MDeformWeight *dw = BLK_defvert_find_index(vert, data->def_nr)) {
+      BLK_defvert_remove_group(vert, dw);
+    }
+    return;
+  }
+  weight = std::min(weight, 1.0f);
+  if (MDeformWeight *dw = BLK_defvert_ensure_index(vert, data->def_nr)) {
+    dw->weight = weight;
+  }
+}
+
+static bool vgroup_assign_prepared(Object *ob,
+                                   bDeformGroup *dg,
+                                   const float *weights,
+                                   const int count,
+                                   const float uniform)
+{
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
+  const int def_nr = BLD_findindex(defbase, dg);
+  if (def_nr == -1) {
+    return false;
+  }
+  MDeformVert *existing = nullptr;
+  int existing_tot = 0;
+  if (BLK_object_defgroup_array_get(ob->data, &existing, &existing_tot) && existing == nullptr) {
+    BLK_object_defgroup_data_create(ob->data);
+  }
+  MDeformVert **dvert_array = nullptr;
+  int dvert_tot = 0;
+  if (!vgroup_parray_alloc(ob->data, &dvert_array, &dvert_tot, false) || dvert_array == nullptr) {
+    return false;
+  }
+  if (weights != nullptr && count != dvert_tot) {
+    MEM_delete(dvert_array);
+    return false;
+  }
+  VGroupAssignData data{};
+  data.dverts = dvert_array;
+  data.weights = weights;
+  data.uniform = uniform;
+  data.def_nr = def_nr;
+  TaskParallelSettings settings;
+  BLD_parallel_range_settings_defaults(&settings);
+  settings.min_iter_per_thread = 1024;
+  BLD_task_parallel_range(0, dvert_tot, &data, vgroup_assign_task, &settings);
+  MEM_delete(dvert_array);
+  return true;
+}
+
+bool vgroup_assign_weights(Object *ob, bDeformGroup *dg, const float *weights, const int count)
+{
+  if (weights == nullptr || count < 0) {
+    return false;
+  }
+  return vgroup_assign_prepared(ob, dg, weights, count, 0.0f);
+}
+
+bool vgroup_assign_uniform(Object *ob, bDeformGroup *dg, const float weight)
+{
+  return vgroup_assign_prepared(ob, dg, nullptr, 0, weight);
 }
 
 void vgroup_vert_add(Object *ob, bDeformGroup *dg, int vertnum, float weight, int assignmode)
