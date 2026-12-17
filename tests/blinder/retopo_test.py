@@ -235,60 +235,6 @@ assert masked_after["faces"] > masked_before["faces"], (masked_before, masked_af
 bad_level = retopo(None, source=masked.name, focus={"levels": 3}, target={"faces": 50})
 assert bad_level["ok"] is False and bad_level["error"]["code"] == "INVALID_PARAM", bad_level
 assert bad_level["error"]["path"] == "focus.levels", bad_level
-import mathutils
-import os
-import tempfile
-from blinder.meshtools.normal_transfer import assign_baked_normal, baked_normal_image, transfer_custom_normals
-from blinder.render import _build_diagnostic_material
-authored = mathutils.Vector((0.0, 0.6, 0.8))
-
-def corner_dots(mesh, direction):
-    mesh.update()
-    count = len(mesh.loops)
-    buf = np.empty(count * 3, dtype=np.float32)
-    mesh.corner_normals.foreach_get("vector", buf)
-    rows = buf.reshape(-1, 3)
-    lengths = np.linalg.norm(rows, axis=1)
-    assert count and float(lengths.min()) > 1e-8, lengths[:4]
-    axis = np.array((direction.x, direction.y, direction.z), dtype=np.float32)
-    return rows @ axis / lengths
-
-normal_source = create_cube("NormalSource", size=2.0, calc_uvs=False)
-normal_source.data.normals_split_custom_set([
-    authored for poly in normal_source.data.polygons for _loop in poly.loop_indices
-])
-normal_source.data.update()
-assert normal_source.data.has_custom_normals
-normal_result = create_cube("NormalResult", size=2.0, calc_uvs=False)
-copied = transfer_custom_normals(normal_result, normal_source)
-assert copied["applied"] is True and copied["source"] == "custom", copied
-assert normal_result.data.has_custom_normals
-dots = corner_dots(normal_result.data, authored)
-assert float(dots.min()) > 0.99, float(dots.min())
-plain_source = create_cube("PlainSource", size=2.0)
-plain_result = create_cube("PlainResult", size=2.0)
-plain_copy = transfer_custom_normals(plain_result, plain_source)
-assert plain_copy["source"] == "vertex" and plain_result.data.has_custom_normals, plain_copy
-normal_image = blinder.data.images.new("QANormalProof", 4, 4)
-normal_path = os.path.join(tempfile.gettempdir(), "blinder_qa_normal_proof.png")
-normal_image.filepath_raw = normal_path
-normal_image.file_format = "PNG"
-normal_image.save()
-assign_baked_normal(normal_result, normal_path)
-assert normal_result["blinder_normal_map"] == normal_path
-assert any(
-    node.type == "NORMAL_MAP"
-    for material in normal_result.data.materials
-    if material is not None and material.node_tree is not None
-    for node in material.node_tree.nodes
-)
-loaded_normal = baked_normal_image(normal_result)
-assert loaded_normal is not None
-clay_material = _build_diagnostic_material("clay", normal_image=loaded_normal)
-assert any(node.type == "NORMAL_MAP" for node in clay_material.node_tree.nodes)
-bad_normals = retopo(None, source=normal_result.name, transfer_normals="yes", target={"faces": 50})
-assert bad_normals["ok"] is False and bad_normals["error"]["code"] == "INVALID_PARAM", bad_normals
-assert bad_normals["error"]["path"] == "transfer_normals", bad_normals
 focus_transition = {
     "ratio_2": pair,
     "ratio_3": triple,
@@ -296,13 +242,71 @@ focus_transition = {
     "mask_face": int(top.index),
     "mask_faces": masked_after["faces"],
     "bad_level": bad_level["error"]["code"],
-    "normals_source": copied["source"],
-    "normals_min_dot": float(dots.min()),
-    "normals_vertex": plain_copy["source"],
-    "normal_map_node": True,
-    "clay_normal_node": True,
-    "bad_transfer": bad_normals["error"]["code"],
 }
+
+def prove_normals():
+    import mathutils
+    import os
+    import tempfile
+    from blinder.meshtools.normal_transfer import assign_baked_normal, baked_normal_image, transfer_custom_normals
+    from blinder.render import _build_diagnostic_material
+    authored = mathutils.Vector((0.0, 0.6, 0.8))
+
+    def corner_dots(mesh, direction):
+        mesh.update()
+        count = len(mesh.loops)
+        buf = np.empty(count * 3, dtype=np.float32)
+        mesh.corner_normals.foreach_get("vector", buf)
+        rows = buf.reshape(-1, 3)
+        lengths = np.linalg.norm(rows, axis=1)
+        assert count and float(lengths.min()) > 1e-8, lengths[:4]
+        axis = np.array((direction.x, direction.y, direction.z), dtype=np.float32)
+        return rows @ axis / lengths
+
+    normal_source = create_cube("NormalSource", size=2.0, calc_uvs=False)
+    normal_source.data.normals_split_custom_set([
+        authored for poly in normal_source.data.polygons for _loop in poly.loop_indices
+    ])
+    normal_source.data.update()
+    assert normal_source.data.has_custom_normals
+    normal_result = create_cube("NormalResult", size=2.0, calc_uvs=False)
+    copied = transfer_custom_normals(normal_result, normal_source)
+    assert copied["applied"] is True and copied["source"] == "custom", copied
+    assert normal_result.data.has_custom_normals
+    dots = corner_dots(normal_result.data, authored)
+    assert float(dots.min()) > 0.99, float(dots.min())
+    plain_source = create_cube("PlainSource", size=2.0, calc_uvs=False)
+    plain_result = create_cube("PlainResult", size=2.0, calc_uvs=False)
+    plain_copy = transfer_custom_normals(plain_result, plain_source)
+    assert plain_copy["source"] == "vertex" and plain_result.data.has_custom_normals, plain_copy
+    normal_image = blinder.data.images.new("QANormalProof", 4, 4)
+    normal_path = os.path.join(tempfile.gettempdir(), "blinder_qa_normal_proof.png")
+    normal_image.filepath_raw = normal_path
+    normal_image.file_format = "PNG"
+    normal_image.save()
+    assign_baked_normal(normal_result, normal_path)
+    assert normal_result["blinder_normal_map"] == normal_path
+    assert any(
+        node.type == "NORMAL_MAP"
+        for material in normal_result.data.materials
+        if material is not None and material.node_tree is not None
+        for node in material.node_tree.nodes
+    )
+    loaded_normal = baked_normal_image(normal_result)
+    assert loaded_normal is not None
+    clay_material = _build_diagnostic_material("clay", normal_image=loaded_normal)
+    assert any(node.type == "NORMAL_MAP" for node in clay_material.node_tree.nodes)
+    bad_normals = retopo(None, source=normal_result.name, transfer_normals="yes", target={"faces": 50})
+    assert bad_normals["ok"] is False and bad_normals["error"]["code"] == "INVALID_PARAM", bad_normals
+    assert bad_normals["error"]["path"] == "transfer_normals", bad_normals
+    return {
+        "normals_source": copied["source"],
+        "normals_min_dot": float(dots.min()),
+        "normals_vertex": plain_copy["source"],
+        "normal_map_node": True,
+        "clay_normal_node": True,
+        "bad_transfer": bad_normals["error"]["code"],
+    }
 
 if not hasattr(blinder.ops.object, "quadriflow_remesh"):
     cube = create_cube("LiteCube", size=1.0)
@@ -328,6 +332,7 @@ if not hasattr(blinder.ops.object, "quadriflow_remesh"):
     assert "learned" in learned["error"]["message"]
     assert names() == before_names
     assert snapshot(cube) == before
+    focus_transition.update(prove_normals())
     print(MARKER + json.dumps({
         "lite": True,
         "lite_ok": True,
@@ -466,7 +471,7 @@ else:
         "align_code": aligned["error"]["code"],
         "learned_code": learned["error"]["code"],
         "density_source_unchanged": True,
-        "focus_transition": focus_transition,
+        "focus_transition": {**focus_transition, **prove_normals()},
         "error_max_m": error["max_m"],
         "error_p95_m": error["p95_m"],
         "error_p99_m": error["p99_m"],
