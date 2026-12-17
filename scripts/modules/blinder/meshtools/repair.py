@@ -58,6 +58,9 @@ DESCRIPTION = (
     "Floaters are small shells that touch or sit inside the main shell, or sit farther than "
     "0.02 of the bounding-box diagonal (blinder_mesh_stats parts rule). A small shell in the "
     "open gap between those stays. The main shell is never removed. "
+    "mode small then fills boundary loops whose perimeter is at most half that diagonal, "
+    "so removing a shell that sat on an opening does not leave the hole. A longer opening stays. "
+    "keep_largest only deletes the other shells. "
     "fill_holes method flat or harmonic (matrix-free conjugate gradient, harmonic_order 1 or 2, default 2). "
     "A hole that is not a single boundary, or whose fill triangle already exists, is skipped and the rest of the pipeline continues. "
     "An unexpected bmesh error is MESH_OP_FAILED and writes nothing. "
@@ -458,6 +461,53 @@ def _step_degenerate(bm, spec, path, ctx):
     }, {}
 
 
+# A hole longer than this fraction of the mesh diagonal is an opening, not debris.
+_SMALL_HOLE_OF_DIAGONAL = 0.5
+
+
+def _fill_bounded_holes(bm, diag: float) -> int:
+    """Fill boundary loops whose perimeter is at most half of ``diag``.
+
+    Flat fill only. A longer loop is left so a bowl or a cut-open shell stays open.
+    """
+    import bmesh
+
+    if diag <= 0.0:
+        return 0
+    positions, starts, totals, verts = _arrays(bm)
+    loops = _walk_loops(_boundary_edges(starts, totals, verts))
+    if not loops:
+        return 0
+    limit = _SMALL_HOLE_OF_DIAGONAL * float(diag)
+    filled = 0
+    bm.verts.ensure_lookup_table()
+    bm.edges.ensure_lookup_table()
+    for loop in loops:
+        idx = np.asarray(loop, dtype=np.int32)
+        pts = positions[idx]
+        perimeter = float(np.linalg.norm(np.roll(pts, -1, axis=0) - pts, axis=1).sum())
+        if perimeter > limit or len(loop) < 3:
+            continue
+        edges = []
+        valid = True
+        for offset in range(len(loop)):
+            edge = bm.edges.get((bm.verts[loop[offset]], bm.verts[loop[(offset + 1) % len(loop)]]))
+            if edge is None or not edge.is_boundary:
+                valid = False
+                break
+            edges.append(edge)
+        if not valid:
+            continue
+        try:
+            bmesh.ops.holes_fill(bm, edges=edges, sides=len(loop))
+        except (ValueError, RuntimeError):
+            continue
+        filled += 1
+        bm.verts.ensure_lookup_table()
+        bm.edges.ensure_lookup_table()
+    return filled
+
+
 def _step_floaters(bm, spec, path, ctx):
     import bmesh
 
@@ -471,7 +521,7 @@ def _step_floaters(bm, spec, path, ctx):
         )
     positions, starts, totals, verts = _arrays(bm)
     if not len(bm.faces):
-        return {"floaters_removed": 0, "faces_removed": 0}, {}
+        return {"floaters_removed": 0, "faces_removed": 0, "holes_filled": 0}, {}
     diag = _diagonal(positions)
     report = parts_report(
         positions,
@@ -485,7 +535,7 @@ def _step_floaters(bm, spec, path, ctx):
         max_dist_rel=_positive(spec.get("max_gap_rel"), f"{path}.max_gap_rel", 0.02),
     )
     if report["count"] < 2:
-        return {"floaters_removed": 0, "faces_removed": 0}, {}
+        return {"floaters_removed": 0, "faces_removed": 0, "holes_filled": 0}, {}
     ids = face_component_ids(len(bm.verts), starts, totals, verts)
     if mode == "keep_largest":
         doomed = {item["id"] for item in report["items"] if item["id"] != report["main"]}
@@ -493,10 +543,19 @@ def _step_floaters(bm, spec, path, ctx):
         doomed = {item["id"] for item in report["items"] if item["is_floater"]}
     faces = [face for face, cid in zip(bm.faces, ids.tolist()) if cid in doomed]
     candidates = {v for f in faces for v in f.verts}
+    holes_filled = 0
     if faces:
         bmesh.ops.delete(bm, geom=faces, context="FACES_ONLY")
         _drop_orphans(bm, candidates)
-    return {"floaters_removed": len(doomed), "faces_removed": len(faces)}, {}
+        # Deleting a shell that sat on an opening leaves that opening. Close the
+        # short ones. keep_largest stays a delete, matching its previous result.
+        if mode == "small":
+            holes_filled = _fill_bounded_holes(bm, diag)
+    return {
+        "floaters_removed": len(doomed),
+        "faces_removed": len(faces),
+        "holes_filled": holes_filled,
+    }, {}
 
 
 def _fans(vert) -> list[list]:
