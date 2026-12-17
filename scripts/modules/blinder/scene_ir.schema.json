@@ -279,7 +279,7 @@
       "additionalProperties": false,
       "description": "Native hair-node parameters for a groom object.",
       "properties": {
-        "count": {"type": "integer", "minimum": 1, "maximum": 4096},
+        "count": {"type": "integer", "minimum": 1, "maximum": 500000},
         "length": {"type": "number", "exclusiveMinimum": 0},
         "seed": {"type": "integer", "minimum": 0},
         "points": {"type": "integer", "minimum": 2, "maximum": 32},

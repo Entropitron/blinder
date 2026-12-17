@@ -1733,7 +1733,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "USD export writes it as BasisCurves.",
         {
             "name": {"type": "string", "description": "Surface mesh object."},
-            "count": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 24},
+            "count": {"type": "integer", "minimum": 1, "maximum": 500000, "default": 24},
             "length": {"type": "number", "exclusiveMinimum": 0, "default": 0.08},
             "seed": {"type": "integer", "minimum": 0, "default": 0},
             "points": {"type": "integer", "minimum": 2, "maximum": 32, "default": 4},
@@ -1811,7 +1811,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Unknown parameters are rejected the same way as blinder_groom.",
         {
             "name": {"type": "string", "description": "Existing groom curves object."},
-            "count": {"type": "integer", "minimum": 1, "maximum": 4096},
+            "count": {"type": "integer", "minimum": 1, "maximum": 500000},
             "length": {"type": "number", "exclusiveMinimum": 0},
             "seed": {"type": "integer", "minimum": 0},
             "points": {"type": "integer", "minimum": 2, "maximum": 32},
