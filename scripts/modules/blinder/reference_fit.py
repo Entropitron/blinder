@@ -378,10 +378,12 @@ def _backdrop_distance(rgb: np.ndarray, bg: np.ndarray) -> np.ndarray:
 def _silhouette(rgba: np.ndarray) -> np.ndarray:
     """Foreground mask.
 
-    A cutout uses alpha. An opaque image uses distance from the color around
-    the border. Luminance ``>= 0.02`` counted the studio backdrop (about 0.08
-    gray, brighter after the view transform) as the mesh, so a real subject
-    that covered a fraction of the frame scored that fraction as its IoU.
+    A cutout uses alpha. An opaque image on a near-black field uses luminance
+    ``>= 0.02``, including a binary mask whose subject crosses the frame edge.
+    A field with no near-black pixels (a studio backdrop around 0.08 gray, or
+    brighter after the view transform) uses distance from the border color.
+    The old luminance cut scored that backdrop as the mesh, so a subject that
+    covered a fraction of the frame scored that fraction as its IoU.
     """
     alpha = rgba[:, :, 3]
     if float(np.min(alpha)) < 0.99:
@@ -389,6 +391,11 @@ def _silhouette(rgba: np.ndarray) -> np.ndarray:
     rgb = rgba[:, :, :3]
     if int(rgb.shape[0]) < 2 or int(rgb.shape[1]) < 2:
         return np.zeros(rgb.shape[:2], dtype=bool)
+    luma = rgb @ _LUMA
+    # A real black field. Luminance keeps a light or dark subject, and it
+    # still works when that subject runs off the frame.
+    if float(np.percentile(luma, 5)) < 0.02 and float(np.mean(luma >= 0.02)) > 0.001:
+        return luma >= 0.02
     border = np.concatenate(
         (rgb[0, :, :], rgb[-1, :, :], rgb[1:-1, 0, :], rgb[1:-1, -1, :]),
         axis=0,
@@ -400,7 +407,10 @@ def _silhouette(rgba: np.ndarray) -> np.ndarray:
         return np.zeros(rgb.shape[:2], dtype=bool)
     border_dist = _backdrop_distance(border, bg)
     bg_noise = float(np.percentile(border_dist, 95))
-    auto_thresh = max(0.08, bg_noise * 2.5, min(0.18, max_dist * 0.25))
+    # A subject that crosses the border is not backdrop noise. Scaling the
+    # cut by that spread erases the whole mask.
+    noise_term = bg_noise * 2.5 if bg_noise <= 0.05 else 0.0
+    auto_thresh = max(0.08, noise_term, min(0.18, max_dist * 0.25))
     return dist >= auto_thresh
 
 

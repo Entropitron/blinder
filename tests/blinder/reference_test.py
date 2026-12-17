@@ -114,10 +114,18 @@ scale, translation = _fit_moments(reference_mask, render_mask)
 _rgb, warped = _warp_candidate(rendered[:, :, :3], render_mask, float(scale), translation, reference_mask.shape[:2])
 intersection = int(np.count_nonzero(reference_mask & warped))
 union = int(np.count_nonzero(reference_mask | warped))
+# A binary mask whose subject crosses the top and bottom edges. Counting that
+# edge as backdrop noise used to erase the mask (0 foreground pixels).
+touched = np.zeros((32, 48, 4), dtype=np.float64)
+touched[..., 3] = 1.0
+touched[:, 12:36, :3] = 1.0
+touched_mask = _silhouette(touched)
 result = {
     "backdrop_pixels": int(render_mask[0].sum() + render_mask[-1].sum() + render_mask[:, 0].sum() + render_mask[:, -1].sum()),
     "old_iou": old_inter / old_union,
     "iou": intersection / union,
+    "border_subject_pixels": int(np.count_nonzero(touched_mask)),
+    "border_background_pixels": int(np.count_nonzero(~touched_mask)),
 }
 """
 
@@ -169,6 +177,8 @@ def test_reference_iou(blinder_bin: str) -> None:
         assert framed["result"]["backdrop_pixels"] == 0, framed["result"]
         assert framed["result"]["old_iou"] < 0.2, framed["result"]
         assert framed["result"]["iou"] > 0.95, framed["result"]
+        assert framed["result"]["border_subject_pixels"] == 32 * 24, framed["result"]
+        assert framed["result"]["border_background_pixels"] == 32 * 24, framed["result"]
 
         missing = client.tool(
             "blinder_reference",
