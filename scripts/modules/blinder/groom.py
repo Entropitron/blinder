@@ -30,6 +30,10 @@ from mathutils import Vector
 
 from . import api
 
+# GeometryNodeBlinderHairGenerate stops at this Count. Fur and manes need more
+# than the old API cap of 4096, and a request past this limit is an error.
+GROOM_COUNT_MAX = 500_000
+
 # Parameters the worker accepts. ``timeout_s`` is consumed by the worker, not here.
 CREATE_PARAM_KEYS = frozenset(
     {
@@ -381,7 +385,7 @@ def _canonical_style(raw: dict[str, Any]) -> dict[str, Any]:
         guides = [guides]
     return {
         "surface": _required_name(raw.get("surface"), "surface mesh name"),
-        "count": _positive_int(raw.get("count", 24), "count", maximum=4096),
+        "count": _positive_int(raw.get("count", 24), "count", maximum=GROOM_COUNT_MAX),
         "length": _length_value(raw.get("length", 0.08)),
         "seed": _seed_value(raw.get("seed", 0)),
         "points": _positive_int(raw.get("points", 4), "points", minimum=2, maximum=32),
@@ -407,7 +411,7 @@ def _canonical_style(raw: dict[str, Any]) -> dict[str, Any]:
 def _styling_kwargs(params: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     if "count" in params:
-        out["count"] = _positive_int(params["count"], "count", maximum=4096)
+        out["count"] = _positive_int(params["count"], "count", maximum=GROOM_COUNT_MAX)
     if "length" in params:
         out["length"] = _length_value(params["length"])
     if "seed" in params:

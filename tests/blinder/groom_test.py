@@ -190,6 +190,18 @@ def test_groom_attributes(blinder_bin: str) -> None:
         dense = groom_on_surface(grid.name, count=1024, length=0.01, seed=1, points=2, groom_name="DenseGroom")
         scatter_s = time.perf_counter() - scatter_started
 
+        wide = groom_on_surface(
+            plane.name, count=5000, length=LENGTH, seed=SEED, points=2, groom_name="WideGroom"
+        )
+        updated = groom_update(wide["groom"], count=6000)
+        over_message = ""
+        try:
+            groom_on_surface(
+                plane.name, count=500001, length=LENGTH, seed=SEED, points=2, groom_name="TooMany"
+            )
+        except ValueError as exc:
+            over_message = str(exc)
+
         print({MARKER!r} + json.dumps({{
             "plain": plain_summary,
             "plain_attributes": {{
@@ -220,6 +232,11 @@ def test_groom_attributes(blinder_bin: str) -> None:
             "scatter_curves": dense["curve_id_count"],
             "scatter_count": dense["curves"],
             "scatter_faces": len(grid.data.polygons),
+            "wide_curves": wide["curve_id_count"],
+            "wide_count": wide["curves"],
+            "updated_count": updated["curves"],
+            "updated_curves": updated["curve_id_count"],
+            "over_message": over_message,
         }}))
         """,
     )
@@ -234,6 +251,9 @@ def test_groom_attributes(blinder_bin: str) -> None:
     assert result["scatter_faces"] == 250 * 250, result
     assert result["scatter_curves"] == 1024 and result["scatter_count"] == 1024, result
     assert result["scatter_s"] < 8.0, result
+    assert result["wide_count"] == 5000 and result["wide_curves"] == 5000, result
+    assert result["updated_count"] == 6000 and result["updated_curves"] == 5000, result
+    assert "500000" in result["over_message"], result
     assert plain["left"] > 0 and plain["right"] > 0, result
     assert plain["along_z"] == COUNT, result
     assert all(result["plain_attributes"][key] in (None, "") for key in (
