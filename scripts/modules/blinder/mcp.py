@@ -1729,7 +1729,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "FrizzCurl, and Part. `deform_surface` adds Deform Curves on Surface. "
         "Optional `density_attribute`, `length_attribute`, and `direction_attribute` name surface point "
         "attributes sampled by Generate. Omit them to keep the scalar density, the scalar length, and the face normal. "
-        "The curves object is parented to the mesh and gets a Principled Hair material. "
+        "The curves object is parented to the mesh. Set Material assigns a Principled Hair material " 
+        "on the generated strands, so they render with it. "
         "USD export writes it as BasisCurves.",
         {
             "name": {"type": "string", "description": "Surface mesh object."},

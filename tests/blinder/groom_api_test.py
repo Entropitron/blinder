@@ -132,6 +132,7 @@ def run_inside() -> None:
         "GeometryNodeBlinderHairFrizzCurl",
         "GeometryNodeBlinderHairPart",
     }
+    assert_strand_material(groom)
 
     before = identity(groom)
     try:
@@ -226,6 +227,7 @@ def run_inside() -> None:
     assert "GeometryNodeDeformCurvesOnSurface" in node_types(groom)
     deformed = evaluated_curves(groom)
     assert len(deformed) == 8 and finite(deformed), len(deformed)
+    assert_strand_material(groom)
     assert len(groom.data.points) == 32
     ids = identity(groom)[0]
     assert ids == list(range(8)), ids
@@ -237,6 +239,7 @@ def run_inside() -> None:
     assert loaded["object_count"] >= 1
     again = extract_scene_ir()
     groom_again = blinder.data.objects["ApiGroom"]
+    assert_strand_material(groom_again)
     round_hair = hair_shader(groom_again)
     for key in ("parametrization", "model"):
         assert round_hair[key] == hair[key], round_hair
@@ -334,6 +337,27 @@ def identity(obj: Any) -> tuple[list[int], list[float], list[float]]:
 def node_types(obj: Any) -> set[str]:
     group = obj.modifiers["BlinderGroom"].node_group
     return {node.bl_idname for node in group.nodes}
+
+
+def assert_strand_material(obj: Any) -> None:
+    """The generated curves, not only the original datablock, carry the hair material."""
+    import blinder
+
+    group = obj.modifiers["BlinderGroom"].node_group
+    node = group.nodes.get("set_material")
+    assert node is not None and node.bl_idname == "GeometryNodeSetMaterial", node_types(obj)
+    assigned = node.inputs["Material"].default_value
+    original = obj.data.materials[0]
+    assert assigned is not None and assigned.name == original.name, getattr(assigned, "name", None)
+    obj.update_tag()
+    blinder.context.view_layer.update()
+    data = obj.evaluated_get(blinder.context.evaluated_depsgraph_get()).data
+    slots = [None if slot is None else slot.name for slot in data.materials]
+    assert slots and slots[0] == original.name, slots
+    count = len(data.curves)
+    indices = [0] * count
+    data.attributes["material_index"].data.foreach_get("value", indices)
+    assert indices and set(indices) == {0}, indices[:8]
 
 
 def hair_shader(obj: Any) -> dict[str, Any]:
