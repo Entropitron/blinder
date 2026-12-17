@@ -152,20 +152,53 @@ def quad_manifold(obj):
     finally:
         bm.free()
 
-def subdivide_cube(name):
+def subdivide_cube(name, cuts=2):
     obj = create_cube(name, size=2.0)
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=2, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=cuts, use_grid_fill=True)
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.update()
     return obj
 
-def run_ratio(name, ratio, levels):
-    obj = subdivide_cube(name)
+def side_face(face, shared, vert):
+    for edge in face.edges:
+        if edge is shared or vert not in edge.verts:
+            continue
+        for other in edge.link_faces:
+            if other is not face:
+                return other
+    return None
+
+def pair_indices(obj):
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(obj.data)
+        bm.faces.ensure_lookup_table()
+        top = [face for face in bm.faces if all(vert.co.z > 0.9 for vert in face.verts)]
+        top.sort(key=lambda face: face.calc_center_median().length)
+        seed = top[0]
+        top_set = set(top)
+        for edge in seed.edges:
+            other = next((item for item in edge.link_faces if item is not seed), None)
+            if other not in top_set:
+                continue
+            for vert in edge.verts:
+                side_a = side_face(seed, edge, vert)
+                side_b = side_face(other, edge, vert)
+                if side_a in top_set and side_b in top_set and side_a is not side_b:
+                    if any(side_b in item.link_faces for item in side_a.edges):
+                        return [int(face.index) for face in (seed, other, side_a, side_b)]
+        raise AssertionError("no interior 2x2 on the cube")
+    finally:
+        bm.free()
+
+def run_ratio(name, ratio, levels, *, cuts=2, picker=None):
+    obj = subdivide_cube(name, cuts=cuts)
+    chosen = [0] if picker is None else picker(obj)
     before = quad_manifold(obj)
-    refined = refine_mesh(obj, [0], levels=levels, ratio=ratio, source=obj)
+    refined = refine_mesh(obj, chosen, levels=levels, ratio=ratio, source=obj)
     after = quad_manifold(obj)
     assert after["quads"] == after["faces"] and after["faces"] > before["faces"], (before, after, refined)
     assert after["bad_edges"] == [] and after["bad_verts"] == [], after
@@ -173,10 +206,10 @@ def run_ratio(name, ratio, levels):
     assert refined["pattern"] == ("3:1" if ratio == 3 else "2:1"), refined
     return {"pattern": refined["pattern"], "faces": after["faces"], "verts": after["verts"], "levels": refined["levels"]}
 
-pair = run_ratio("Step2", 2, 1)
+pair = run_ratio("Step2", 2, 1, cuts=3, picker=pair_indices)
 triple = run_ratio("Step3", 3, 1)
-two_levels = run_ratio("StepLevels", 2, 2)
-assert two_levels["levels"] == 2 and two_levels["faces"] > pair["faces"], (pair, two_levels)
+two_levels = run_ratio("StepLevels", 3, 2)
+assert two_levels["levels"] == 2 and two_levels["faces"] > triple["faces"], (triple, two_levels)
 masked = subdivide_cube("Masked")
 top = max(masked.data.polygons, key=lambda poly: poly.center.z)
 group = masked.vertex_groups.new(name="face")
@@ -184,7 +217,7 @@ group.add([int(index) for index in top.vertices], 1.0, "REPLACE")
 missing, selected = mask_face_indices(masked, masked, ["face"])
 assert missing == [] and selected == [int(top.index)], (missing, selected, top.index)
 masked_before = quad_manifold(masked)
-masked_refined = refine_mesh(masked, selected, levels=1, ratio=2, source=masked)
+masked_refined = refine_mesh(masked, selected, levels=1, ratio=3, source=masked)
 masked_after = quad_manifold(masked)
 assert masked_after["quads"] == masked_after["faces"] and masked_after["bad_edges"] == [], masked_after
 assert masked_after["faces"] > masked_before["faces"], (masked_before, masked_after, masked_refined)
@@ -379,7 +412,7 @@ def test_retopo(blinder_bin: str) -> None:
         assert transition["ratio_2"]["pattern"] == "2:1", transition
         assert transition["ratio_3"]["pattern"] == "3:1", transition
         assert transition["levels_2"]["levels"] == 2, transition
-        assert transition["levels_2"]["faces"] > transition["ratio_2"]["faces"], transition
+        assert transition["levels_2"]["faces"] > transition["ratio_3"]["faces"], transition
         assert transition["bad_level"] == "INVALID_PARAM", transition
         print(f"[PASS] test_retopo lite preset ({elapsed:.3f}s): {result['message']}")
         return
@@ -397,7 +430,7 @@ def test_retopo(blinder_bin: str) -> None:
     transition = result["focus_transition"]
     assert transition["ratio_2"]["pattern"] == "2:1", transition
     assert transition["ratio_3"]["pattern"] == "3:1", transition
-    assert transition["levels_2"]["faces"] > transition["ratio_2"]["faces"], transition
+    assert transition["levels_2"]["faces"] > transition["ratio_3"]["faces"], transition
     assert transition["bad_level"] == "INVALID_PARAM", transition
     assert result["error_p95_m"] <= result["error_p99_m"] <= result["error_max_m"] + 1e-8, result
     assert result["error_on"] in ("source", "result"), result

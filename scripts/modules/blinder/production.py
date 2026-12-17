@@ -2648,7 +2648,7 @@ TOOLS = {
                 "type": "object",
                 "description": (
                     "Local quad refinement after the snap. masks are vertex group or sculpt mask names on the source. "
-                    "levels is 1 or 2. Masked faces are subdivided and the ring around them becomes a 2:1 quad step-down. "
+                    "levels is 1 or 2. Masked faces are subdivided and the ring around them becomes a 2:1 quad step-down when it pairs, otherwise a 3:1 step. A second level refines the interior of that patch. "
                     "New vertices are shrinkwrapped onto the source and smoothed lightly. "
                     "With no masks, the worst-error patch is refined. "
                     "Omitted focus refines that patch only when Hausdorff misses the 0.005 gate. "

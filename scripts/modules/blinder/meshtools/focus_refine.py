@@ -4,11 +4,14 @@
 
 """Local all-quad refinement for one region of a quad mesh.
 
-One level splits each chosen face into four quads. The faces that touched that
+One level splits each chosen face into four quads when the ring around the
+region pairs up, and into nine quads otherwise. The faces that touched that
 region along a single edge become the transition ring. An even ring is rebuilt
-in adjacent pairs: two pentagons become three quads (a 2:1 step). A boundary
-edge split into three becomes two quads (a 3:1 step). The result stays all
-quads, with two faces on every edge.
+in adjacent pairs: two pentagons become three quads (a 2:1 step). Any other
+ring splits each boundary edge in three, and each of those faces becomes two
+quads (a 3:1 step). A second level repeats the step on the interior of the
+patch, so the transition does not spread into the rest of the mesh. The result
+stays all quads, with two faces on every edge.
 
 New vertices are shrinkwrapped onto the source and then smoothed lightly, so a
 projection into a crease is pulled back onto the nearby surface. Original
@@ -204,6 +207,112 @@ def _grow_simple_ring(selected: set):
         selected.update(extra)
 
 
+def _ring_faces(selected: set) -> list:
+    counts: dict = {}
+    for face in selected:
+        for edge in face.edges:
+            if len(edge.link_faces) < 2:
+                continue
+            for other in edge.link_faces:
+                if other not in selected:
+                    counts[other] = counts.get(other, 0) + 1
+    return [face for face, count in counts.items() if count == 1]
+
+
+def _ring_neighbors(face, ring_set: set) -> list:
+    found = []
+    for edge in face.edges:
+        for other in edge.link_faces:
+            if other is not face and other in ring_set and other not in found:
+                found.append(other)
+    return found
+
+
+def _components(ring: list) -> list:
+    ring_set = set(ring)
+    seen = set()
+    groups = []
+    for face in ring:
+        if face in seen:
+            continue
+        stack = [face]
+        seen.add(face)
+        group = []
+        while stack:
+            current = stack.pop()
+            group.append(current)
+            for other in _ring_neighbors(current, ring_set):
+                if other not in seen:
+                    seen.add(other)
+                    stack.append(other)
+        groups.append(group)
+    return groups
+
+
+def _as_path(group: list):
+    """Order a ring component from one end, or None when it is not a path."""
+    ring_set = set(group)
+    linked = {face: _ring_neighbors(face, ring_set) for face in group}
+    if len(group) == 1:
+        return group
+    ends = [face for face, nbrs in linked.items() if len(nbrs) == 1]
+    if len(ends) != 2:
+        return None
+    start = ends[0]
+    path = [start]
+    prev = None
+    current = start
+    while True:
+        nxt = [face for face in linked[current] if face is not prev]
+        if not nxt:
+            break
+        prev = current
+        current = nxt[0]
+        path.append(current)
+    if len(path) != len(group):
+        return None
+    return path
+
+
+def _pairable(selected: set) -> bool:
+    """True when every transition side has an even number of faces."""
+    grown = _grow_simple_ring(set(selected))
+    for group in _components(_ring_faces(grown)):
+        path = _as_path(group)
+        if path is None or len(path) % 2:
+            return False
+    return True
+
+
+def _choose_segments(selected, ratio: int | None) -> int:
+    even = _pairable(set(selected))
+    if ratio == 3:
+        return 3
+    if ratio == 2:
+        if not even:
+            raise FocusRefineError("2:1 transition needs an even ring")
+        return 2
+    return 2 if even else 3
+
+
+def _strict_interior(faces: list) -> list:
+    """Grid faces that do not touch the transition ring."""
+    group = set(faces)
+    kept = []
+    for face in faces:
+        outside = False
+        for edge in face.edges:
+            for other in edge.link_faces:
+                if other not in group:
+                    outside = True
+                    break
+            if outside:
+                break
+        if not outside and len(face.verts) == 4:
+            kept.append(face)
+    return kept
+
+
 def _record_quads(selected: set) -> list[tuple]:
     recorded = []
     for face in selected:
@@ -331,38 +440,21 @@ def _refine_once(bm, selected: list, segments: int, split_verts: set) -> list:
 
 
 def _replace_pairs(bm, ring: list, normals: dict, split_verts: set) -> None:
-    if len(ring) % 2 != 0:
-        raise FocusRefineError("2:1 transition needs an even number of ring faces")
-    remaining = set(ring)
-    pairs = []
-    for face in ring:
-        if face not in remaining:
-            continue
-        neighbor = None
-        for edge in face.edges:
-            for other in edge.link_faces:
-                if other is not face and other in remaining:
-                    neighbor = other
-                    break
-            if neighbor is not None:
-                break
-        if neighbor is None:
-            raise FocusRefineError("2:1 ring face has no adjacent partner")
-        remaining.discard(face)
-        remaining.discard(neighbor)
-        pairs.append((face, neighbor))
-    if remaining:
-        raise FocusRefineError("2:1 ring was not fully paired")
     built = []
     removing = []
-    for first, second in pairs:
-        is_new = lambda vert, marks=split_verts: vert in marks
-        part_a = loop_parts(_face_loops(first), is_new)
-        part_b = loop_parts(_face_loops(second), is_new)
-        normal = normals.get(first) or first.normal
-        for quad in quads_2_to_1(part_a, part_b):
-            built.append(_align(quad, normal))
-        removing.extend((first, second))
+    is_new = lambda vert, marks=split_verts: vert in marks
+    for group in _components(ring):
+        path = _as_path(group)
+        if path is None or len(path) % 2:
+            raise FocusRefineError("2:1 ring is not an even path")
+        for index in range(0, len(path), 2):
+            first, second = path[index], path[index + 1]
+            part_a = loop_parts(_face_loops(first), is_new)
+            part_b = loop_parts(_face_loops(second), is_new)
+            normal = normals.get(first) or first.normal
+            for quad in quads_2_to_1(part_a, part_b):
+                built.append(_align(quad, normal))
+            removing.extend((first, second))
     _delete_faces(bm, removing)
     for quad in built:
         bm.faces.new(tuple(quad))
@@ -399,6 +491,8 @@ def _surface_tree(obj):
     from mathutils.bvhtree import BVHTree
 
     mesh = obj.data
+    mesh.update()
+    mesh.calc_loop_triangles()
     count = len(mesh.vertices)
     coords = np.empty((count, 3), dtype=np.float64)
     if count:
@@ -407,8 +501,14 @@ def _surface_tree(obj):
     hom = np.ones((count, 4), dtype=np.float64)
     hom[:, :3] = coords
     world = hom @ matrix.T
-    polygons = [list(poly.vertices) for poly in mesh.polygons]
-    tree = BVHTree.FromPolygons([tuple(row) for row in world[:, :3]], polygons, all_triangles=True)
+    triangles = [
+        (int(tri.vertices[0]), int(tri.vertices[1]), int(tri.vertices[2]))
+        for tri in mesh.loop_triangles
+    ]
+    if not triangles:
+        raise FocusRefineError("focus projection needs a mesh with faces")
+    points = [tuple(float(value) for value in row) for row in world[:, :3]]
+    tree = BVHTree.FromPolygons(points, triangles, all_triangles=True)
     return tree, matrix
 
 
@@ -444,26 +544,29 @@ def _smooth(verts: list, iterations: int = 2, factor: float = 0.35) -> None:
             vert.co = target
 
 
-def refine_mesh(obj, face_indices: list[int], *, levels: int = 1, ratio: int = 2, source=None) -> dict:
+def refine_mesh(obj, face_indices: list[int], *, levels: int = 1, ratio: int | None = None, source=None) -> dict:
     """Subdivide ``face_indices`` and step the surrounding ring down.
 
-    ``ratio`` 2 repeats a 2:1 step ``levels`` times. ``ratio`` 3 is one 3:1
-    step. ``source`` receives the new vertices by shrinkwrap. The original
-    vertices stay where they are.
+    ``ratio`` 2 is a 2:1 step and requires an even ring. ``ratio`` 3 is a 3:1
+    step and fits any region. ``ratio`` None uses 2:1 when the ring pairs and
+    3:1 otherwise. ``levels`` repeats the step on the interior of the patch.
+    ``source`` receives the new vertices by shrinkwrap. The original vertices
+    stay where they are.
     """
     import bmesh
 
-    if ratio not in (2, 3):
-        raise FocusRefineError(f"ratio must be 2 or 3, got {ratio}")
-    if levels < 1 or (ratio == 3 and levels != 1):
-        raise FocusRefineError("a 3:1 step is one level")
+    if ratio not in (None, 2, 3):
+        raise FocusRefineError(f"ratio must be 2, 3, or omitted, got {ratio}")
+    if levels < 1:
+        raise FocusRefineError("levels must be at least 1")
     if not face_indices:
         raise FocusRefineError("focus region is empty")
     tree = None
-    matrix = None
     if source is not None:
-        tree, matrix = _surface_tree(source)
+        tree, _matrix = _surface_tree(source)
     bm = bmesh.new()
+    patterns: list[str] = []
+    split_verts: set = set()
     try:
         bm.from_mesh(obj.data)
         bm.faces.ensure_lookup_table()
@@ -471,13 +574,18 @@ def refine_mesh(obj, face_indices: list[int], *, levels: int = 1, ratio: int = 2
         if any(index < 0 or index >= len(bm.faces) for index in face_indices):
             raise FocusRefineError("focus face index is outside the mesh")
         selected = [bm.faces[index] for index in face_indices]
-        split_verts: set = set()
-        segments = 3 if ratio == 3 else 2
-        passes = 1 if ratio == 3 else levels
-        for _pass in range(passes):
-            selected = _refine_once(bm, selected, segments, split_verts)
+        for index in range(levels):
+            segments = _choose_segments(selected, ratio)
+            patterns.append("3:1" if segments == 3 else "2:1")
+            fresh: set = set()
+            selected = _refine_once(bm, selected, segments, fresh)
+            split_verts.update(fresh)
             if not selected:
                 raise FocusRefineError("refinement removed the focus faces")
+            if index + 1 < levels:
+                selected = _strict_interior(selected)
+                if not selected:
+                    raise FocusRefineError("focus region has no interior face for the next level")
         if tree is not None and split_verts:
             _project(list(split_verts), tree, source.matrix_world)
             _smooth(list(split_verts))
@@ -490,12 +598,12 @@ def refine_mesh(obj, face_indices: list[int], *, levels: int = 1, ratio: int = 2
     finally:
         bm.free()
     obj.data.update()
-    pattern = "3:1" if ratio == 3 else "2:1"
+    pattern = patterns[0] if len(set(patterns)) == 1 else "+".join(patterns)
     return {
         "applied": True,
         "pattern": pattern,
-        "levels": int(levels if ratio == 2 else 1),
-        "passes": int(passes),
+        "levels": int(levels),
+        "passes": int(levels),
         "faces": int(len(obj.data.polygons)),
         "new_vertices": int(len(split_verts)),
         "region_faces": int(len(face_indices)),

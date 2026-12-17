@@ -42,8 +42,9 @@ times the face target, then returns ``QUALITY_GATE`` with the numbers.
 
 ``focus`` optionally subdivides a region after that snap. ``focus.masks`` names
 vertex groups or sculpt masks on the source (``face``, ``paws``). ``focus.levels``
-is 1 or 2. Those faces are subdivided, the ring around them is rebuilt as a
-2:1 quad step-down, and the new vertices are shrinkwrapped onto the source
+is 1 or 2. Those faces are subdivided. The ring around them is rebuilt as a
+2:1 quad step when it pairs, and as a 3:1 step otherwise. A second level
+refines the interior of that patch. The new vertices are shrinkwrapped onto the source
 with a light smooth. Original vertices stay put. The refinement is kept only
 when it is strictly closer or it clears a gate the remesh missed, and only
 when the mesh stays all quads and manifold. With no masks, the worst-error
@@ -99,7 +100,8 @@ DESCRIPTION = (
     "project is not accepted. "
     "focus.masks names source vertex groups or sculpt masks. focus.levels is 1 or 2. "
     "The masked faces are subdivided and the ring around them becomes a 2:1 quad step-down "
-    "(3:1 when an edge is split in three). New vertices are shrinkwrapped onto the source and smoothed lightly. "
+    "when that ring pairs, otherwise a 3:1 step. A second level refines the interior of that patch. "
+    "New vertices are shrinkwrapped onto the source and smoothed lightly. "
     "The refinement is kept when it is closer or it clears a missed gate, and the mesh stays quads and manifold. "
     "With no masks, the worst-error patch is refined when Hausdorff misses the gate, and whenever focus is set. "
     "fidelity.error records max, p95, p99, and the location of the max. "
@@ -1363,7 +1365,7 @@ def _apply_focus(attempt, source_obj, measured: dict, spec: dict | None, radius:
         return measured, {"applied": False, "reason": "empty region", "kind": kind}
     backup = attempt.data.copy()
     try:
-        info = refine_mesh(attempt, indices, levels=levels, ratio=2, source=source_obj)
+        info = refine_mesh(attempt, indices, levels=levels, source=source_obj)
     except (FocusRefineError, Exception) as exc:
         if attempt.data is not backup:
             _restore_mesh(attempt, backup)
