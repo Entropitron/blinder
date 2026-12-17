@@ -454,9 +454,11 @@ def _run_validate(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
     }
     if gltf_audit is not None:
         payload["gltf_audit"] = gltf_audit
+    brief = qa.finding_brief(qa_report, limit=3)
+    detail = f" {brief}" if brief else ""
     human = (
         f"blinder validate: passed={passed} preset={args.preset} kind={kind} "
-        f"errors={qa_report.get('summary', {}).get('error_count')} path={path}"
+        f"errors={qa_report.get('summary', {}).get('error_count')} path={path}{detail}"
     )
     return exit_code, payload, human
 

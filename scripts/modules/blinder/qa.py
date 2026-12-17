@@ -252,21 +252,39 @@ QA_PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
+def finding_brief(report: dict[str, Any], limit: int = 5) -> str:
+    """The first findings an agent should read, codes plus the human message."""
+    findings = report.get("findings") or []
+    errors = [item for item in findings if item.get("severity") == "error"]
+    warnings = [item for item in findings if item.get("severity") == "warning"]
+    chosen = errors or warnings
+    parts: list[str] = []
+    for item in chosen[:limit]:
+        obj = item.get("object")
+        label = f"{item.get('code')}({obj})" if obj else str(item.get("code"))
+        message = item.get("message")
+        if isinstance(message, str) and message:
+            label = f"{label}: {message}"
+        parts.append(label)
+    extra = len(chosen) - len(parts)
+    text = "; ".join(parts)
+    if extra:
+        text = f"{text}; and {extra} more" if text else f"{extra} more"
+    return text
+
+
 class AssetValidationError(ValueError):
     """Raised when strict pre-export QA fails."""
 
-    def __init__(self, report: dict[str, Any]) -> None:
+    def __init__(self, report: dict[str, Any], *, preset_source: str | None = None) -> None:
         self.report = report
         errors = [f for f in report.get("findings", []) if f.get("severity") == "error"]
         warnings = [f for f in report.get("findings", []) if f.get("severity") == "warning"]
-        codes = []
-        for item in (errors or warnings)[:5]:
-            obj = item.get("object")
-            label = f"{item['code']}({obj})" if obj else item["code"]
-            codes.append(label)
-        suffix = f": {', '.join(codes)}" if codes else ""
+        brief = finding_brief(report)
+        suffix = f": {brief}" if brief else ""
+        source = f" ({preset_source})" if preset_source else ""
         super().__init__(
-            f"Asset QA failed under preset {report.get('preset')!r} "
+            f"Asset QA failed under preset {report.get('preset')!r}{source} "
             f"({len(errors)} error(s), {len(warnings)} warning(s)){suffix}"
         )
 
@@ -1086,5 +1104,6 @@ def validate_asset(
 __all__ = [
     "AssetValidationError",
     "QA_PRESETS",
+    "finding_brief",
     "validate_asset",
 ]

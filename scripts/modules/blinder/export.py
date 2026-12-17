@@ -1311,7 +1311,8 @@ def export_asset(
             if tangent_findings:
                 _merge_qa_findings(qa_report, tangent_findings)
             if qa_strict and not qa_report["passed"]:
-                raise qa.AssetValidationError(qa_report)
+                source = None if qa_preset is not None else f"default for export profile {profile_name}"
+                raise qa.AssetValidationError(qa_report, preset_source=source)
         elif qa_strict and any(finding["severity"] == "error" for finding in tangent_findings):
             raise qa.AssetValidationError(_tangent_preflight_report(tangent_findings))
 

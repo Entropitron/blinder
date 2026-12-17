@@ -229,6 +229,11 @@ def run(binary: str) -> None:
         assert soft_field["max_abs"] <= 1e-6, soft_field
         assert soft_field["nonzero_inline"] == soft_field["nonzero_field"] > 0
         assert snapshot(client, "Weights") != weights_before
+        listed_masks = mask(client, object="Weights", action="list")
+        assert listed_masks["ok"] is True, listed_masks
+        assert listed_masks["masks"] == ["half", "soft"]
+        empty = mask(client, object="Err", action="list")
+        assert empty["ok"] is True and empty["masks"] == [], empty
 
         before_invert = client.python(
             "import numpy as np\n"
@@ -440,6 +445,7 @@ def run(binary: str) -> None:
         assert "create" in mask(client, object="Err", action="nope")["error"]["details"]["valid"]
         assert "face_sets" in mask(client, object="Err", action="nope")["error"]["details"]["valid"]
         assert "export" in mask(client, object="Err", action="nope")["error"]["details"]["valid"]
+        assert "list" in mask(client, object="Err", action="nope")["error"]["details"]["valid"]
         unchanged(mask(client, object="Err", action="inspect", op="min"))
         unchanged(mask(client, object="Err", action="edit", name="missing", op="invert"))
         assert "keep" in mask(client, object="Err", action="edit", name="missing", op="invert")["error"]["details"]["masks"]

@@ -47,7 +47,7 @@ EXPORT_PREFIX = "_sculpt_mask_"
 PROP = "blinder_sculpt_masks"
 FACE_SET_ATTR = ".sculpt_face_set"
 ATTR_MAX = 63
-ACTIONS = ("create", "combine", "edit", "inspect", "delete", "face_sets", "export")
+ACTIONS = ("create", "combine", "edit", "inspect", "list", "delete", "face_sets", "export")
 _COMBINE_OPS = ("add", "max", "min", "sub")
 _EDIT_OPS = ("clear", "invert", "replace")
 _GLTF_EXTENSIONS = {".glb", ".gltf"}
@@ -63,6 +63,7 @@ _ACTION_KEYS = {
     "combine": ("object", "action", "name", "op", "masks", "renders"),
     "edit": ("object", "action", "name", "op", "region", "renders"),
     "inspect": ("object", "action", "name", "renders"),
+    "list": ("object", "action", "renders"),
     "delete": ("object", "action", "name", "renders"),
     "face_sets": ("object", "action", "renders"),
     "export": ("object", "action", "filepath", "masks", "renders"),
@@ -86,7 +87,8 @@ DESCRIPTION = (
     "metric is edge_graph. It does not cross a gap that a Euclidean ball of the same radius does cross. "
     "A face set is the integer face attribute .sculpt_face_set. 0 means none. "
     "Connected components of the mesh become face sets 1..count, and the tool reports the count. "
-    "Actions: create, combine, edit, inspect, delete, face_sets, and export. "
+    "Actions: create, combine, edit, inspect, list, delete, face_sets, and export. "
+    "list returns the mask names in stored order and does not take a name. "
     "create stores a region under name. combine op is min, max, sub, or add. sub is the first mask minus the second. "
     "edit op is invert, clear, or replace. replace takes a region. "
     "export writes a mask into the file only when this action is asked. "
@@ -739,6 +741,9 @@ def mask(object: str, action: str, **keys):
         if action == "face_sets":
             _assign_face_sets(obj)
             return _attach(_response(obj, _read_store(obj.data)))
+        if action == "list":
+            store = _read_store(obj.data)
+            return _attach({"ok": True, "object": obj.name, "masks": list(store.order)})
         if action == "inspect":
             store = _read_store(obj.data)
             if "name" in keys:
