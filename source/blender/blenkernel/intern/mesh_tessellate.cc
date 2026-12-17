@@ -12,6 +12,7 @@
  */
 
 #include "BLI_array_utils.hh"
+#include "BLD_array.hh"
 #include "BLD_enumerable_thread_specific.hh"
 #include "BLD_math_geom_c.hh"
 #include "BLD_math_matrix_c.hh"
@@ -49,6 +50,13 @@ BLD_INLINE void mesh_calc_tessellation_for_face_impl(const Span<int> corner_vert
     (*tri)[1] = face_start + i2;
     (*tri)[2] = face_start + i3;
   };
+
+  /* A face with fewer than 3 corners is not a polygon. The default arm would
+   * allocate `size_t(face_size - 2)` triangles, which wraps for 0- and 1-corner
+   * faces. Callers skip these faces; this keeps a direct call from crashing. */
+  if (face_size < 3) {
+    return;
+  }
 
   switch (face_size) {
     case 3: {
@@ -161,6 +169,66 @@ struct LocalData {
   }
 };
 
+/** True when #poly_to_tri_count would not match the triangles we can actually emit. */
+static bool mesh_faces_need_safe_tris(const OffsetIndices<int> faces)
+{
+  for (const int64_t i : faces.index_range()) {
+    if (faces[i].size() < 3) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Prefix sum of emitted triangles. Faces with fewer than 3 corners add zero. */
+static Array<int> safe_tri_offsets(const OffsetIndices<int> faces)
+{
+  Array<int> offsets(faces.size() + 1);
+  offsets[0] = 0;
+  for (const int64_t i : faces.index_range()) {
+    const int size = int(faces[i].size());
+    const int count = size >= 3 ? size - 2 : 0;
+    offsets[i + 1] = offsets[i] + count;
+  }
+  return offsets;
+}
+
+int corner_tris_num(const OffsetIndices<int> faces, const int corners_num)
+{
+  if (!mesh_faces_need_safe_tris(faces)) {
+    const int count = poly_to_tri_count(int(faces.size()), corners_num);
+    return count > 0 ? count : 0;
+  }
+  int total = 0;
+  for (const int64_t i : faces.index_range()) {
+    const int size = int(faces[i].size());
+    if (size >= 3) {
+      total += size - 2;
+    }
+  }
+  return total;
+}
+
+static int face_tri_start(const Span<int> safe_offsets, const int face_i, const int face_start)
+{
+  if (!safe_offsets.is_empty()) {
+    return safe_offsets[face_i];
+  }
+  return poly_to_tri_count(face_i, face_start);
+}
+
+static bool tri_range_fits(const MutableSpan<int3> corner_tris,
+                           const int tris_start,
+                           const int face_size)
+{
+  if (face_size < 3 || tris_start < 0) {
+    return false;
+  }
+  const int64_t start = tris_start;
+  const int64_t tris_num = int64_t(face_size) - 2;
+  return start <= corner_tris.size() && tris_num <= corner_tris.size() - start;
+}
+
 static void corner_tris_calc_impl(const Span<float3> positions,
                                   const OffsetIndices<int> faces,
                                   const Span<int> corner_verts,
@@ -168,13 +236,19 @@ static void corner_tris_calc_impl(const Span<float3> positions,
                                   MutableSpan<int3> corner_tris)
 {
   threading::EnumerableThreadSpecific<LocalData> all_local_data;
+  const Array<int> safe_offsets = mesh_faces_need_safe_tris(faces) ? safe_tri_offsets(faces) :
+                                                                     Array<int>();
+  const Span<int> offsets = safe_offsets.as_span();
   if (face_normals.is_empty()) {
     threading::parallel_for(faces.index_range(), 1024, [&](const IndexRange range) {
       LocalData &local_data = all_local_data.local();
       for (const int64_t i : range) {
         const int face_start = int(faces[i].start());
         const int face_size = int(faces[i].size());
-        const int tris_start = poly_to_tri_count(int(i), face_start);
+        const int tris_start = face_tri_start(offsets, int(i), face_start);
+        if (!tri_range_fits(corner_tris, tris_start, face_size)) {
+          continue;
+        }
         mesh_calc_tessellation_for_face(corner_verts,
                                         positions,
                                         face_start,
@@ -190,7 +264,10 @@ static void corner_tris_calc_impl(const Span<float3> positions,
       for (const int64_t i : range) {
         const int face_start = int(faces[i].start());
         const int face_size = int(faces[i].size());
-        const int tris_start = poly_to_tri_count(int(i), face_start);
+        const int tris_start = face_tri_start(offsets, int(i), face_start);
+        if (!tri_range_fits(corner_tris, tris_start, face_size)) {
+          continue;
+        }
         mesh_calc_tessellation_for_face_with_normal(corner_verts,
                                                     positions,
                                                     face_start,
@@ -213,11 +290,21 @@ void corner_tris_calc(const Span<float3> vert_positions,
 
 void corner_tris_calc_face_indices(const OffsetIndices<int> faces, MutableSpan<int> tri_faces)
 {
+  const Array<int> safe_offsets = mesh_faces_need_safe_tris(faces) ? safe_tri_offsets(faces) :
+                                                                     Array<int>();
+  const Span<int> offsets = safe_offsets.as_span();
   threading::parallel_for(faces.index_range(), 1024, [&](const IndexRange range) {
     for (const int64_t i : range) {
       const IndexRange face = faces[i];
-      const int start = poly_to_tri_count(int(i), int(face.start()));
-      const int num = face_triangles_num(int(face.size()));
+      const int face_size = int(face.size());
+      if (face_size < 3) {
+        continue;
+      }
+      const int start = face_tri_start(offsets, int(i), int(face.start()));
+      const int64_t num = int64_t(face_size) - 2;
+      if (start < 0 || int64_t(start) > tri_faces.size() || num > tri_faces.size() - start) {
+        continue;
+      }
       tri_faces.slice(start, num).fill(int(i));
     }
   });

@@ -649,7 +649,7 @@ void heat_bone_weighting(Object *ob,
   *r_error_str = nullptr;
 
   /* bone heat needs triangulated faces */
-  tris_num = poly_to_tri_count(mesh->faces_num, mesh->corners_num);
+  tris_num = bke::mesh::corner_tris_num(faces, mesh->corners_num);
 
   /* count triangles and create mask */
   if (ob->mode & OB_MODE_WEIGHT_PAINT && (use_face_sel || use_vert_sel)) {
@@ -685,7 +685,7 @@ void heat_bone_weighting(Object *ob,
   /* create laplacian */
   sys = laplacian_system_construct_begin(mesh->verts_num, tris_num, 1);
 
-  sys->heat.tris_num = poly_to_tri_count(mesh->faces_num, mesh->corners_num);
+  sys->heat.tris_num = tris_num;
   corner_tris = MEM_new_array_uninitialized<int3>(sys->heat.tris_num, __func__);
 
   bke::mesh::corner_tris_calc(
