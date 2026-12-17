@@ -2455,6 +2455,16 @@ bool WM_autosave_is_scheduled(wmWindowManager *wm)
 
 bool WM_autosave_write(wmWindowManager *wm, Main *bmain, ReportList *reports)
 {
+  /* Same crash as #wm_save_as_mainfile_exec: do not flush or write a .blend
+   * while a groom is live. Skipping is success so the timer does not retry
+   * the writer. */
+  if (!BLD_listbase_is_empty(&bmain->hair_curves)) {
+    wm->autosave_scheduled = false;
+    wm_autosave_timer_end(wm);
+    wm_autosave_timer_begin(wm);
+    return true;
+  }
+
   ED_editors_flush_edits(bmain);
   ED_image_internal_autosave_flush(bmain);
 
@@ -4125,11 +4135,33 @@ static wmOperatorStatus wm_save_as_mainfile_invoke(bContext *C,
   return OPERATOR_RUNNING_MODAL;
 }
 
+/**
+ * User-facing `.blend` saves stay implemented for scenes with no hair grooms.
+ * Undo memfiles call #BLO_write_file directly and are unchanged.
+ *
+ * Writing a `.blend` after a sculpt-mask edit while a groom is live crashes in
+ * the blend writer. Blinder persists editable scenes as `.blinder.json`, so
+ * that save returns an error instead of entering the writer.
+ */
+static bool wm_save_refused_for_live_groom(const Main *bmain, ReportList *reports)
+{
+  if (BLD_listbase_is_empty(&bmain->hair_curves)) {
+    return false;
+  }
+  BLK_report(reports,
+             RPT_ERROR,
+             "Blinder does not save .blend files while hair grooms are in the scene");
+  return true;
+}
+
 /* Function used for #WM_OT_save_mainfile too. */
 static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   char filepath[FILE_MAX];
+  if (wm_save_refused_for_live_groom(bmain, op->reports)) {
+    return OPERATOR_CANCELLED;
+  }
   const bool is_save_as = (op->type->invoke == wm_save_as_mainfile_invoke);
   const bool use_save_as_copy = is_save_as && BLR_boolean_get(op->ptr, "copy");
 
