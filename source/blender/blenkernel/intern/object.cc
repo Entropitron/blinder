@@ -821,8 +821,16 @@ static void object_blend_write(BlendWriter *writer, ID *id, const void *id_addre
   }
 
   /* direct data */
-  writer->write_pointer_array(ob->totcol, ob->mat);
-  writer->write_char_array(ob->totcol, ob->matbits);
+  /* A slot count without the arrays walks a null pointer while writing. */
+  if (ob->mat == nullptr || ob->matbits == nullptr) {
+    ob->totcol = 0;
+    ob->mat = nullptr;
+    ob->matbits = nullptr;
+  }
+  if (ob->totcol > 0) {
+    writer->write_pointer_array(ob->totcol, ob->mat);
+    writer->write_char_array(ob->totcol, ob->matbits);
+  }
 
   if (ob->pose) {
     BLD_assert(ob->type == OB_ARMATURE);

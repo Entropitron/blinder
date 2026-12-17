@@ -608,6 +608,11 @@ void attribute_storage_blend_write_prepare(AttributeStorage &data,
                                            FunctionRef<int(AttrDomain)> get_domain_size,
                                            AttributeStorage::BlendWriteData &write_data)
 {
+  /* A curves id with no attribute runtime has nothing to write. Iterating it
+   * dereferences that pointer. */
+  if (data.runtime == nullptr) {
+    return;
+  }
   for (Attribute &attr : data) {
     blinder::Attribute attribute_dna{};
     attribute_dna.name = attr.name().c_str();

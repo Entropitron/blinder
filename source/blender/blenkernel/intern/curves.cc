@@ -124,9 +124,20 @@ static void curves_blend_write(BlendWriter *writer, ID *id, const void *id_addre
   /* Only for forward compatibility. */
   curves->attributes_active_index_legacy = curves->geometry.attributes_active_index;
 
+  /* A hand-built curves id can record a material slot count without an array.
+   * Writing that count walks a null pointer. */
+  if (curves->mat == nullptr) {
+    curves->totcol = 0;
+  }
+
   ResourceScope scope;
   bke::CurvesGeometry::BlendWriteData write_data(writer, scope);
   curves->geometry.wrap().blend_write_prepare(write_data, !writer->is_undo());
+
+  /* The C++ runtime is not file data. Leaving it set makes the reader chase a
+   * block that was never written. Offsets below still need the pointer. */
+  bke::CurvesGeometryRuntime *geometry_runtime = curves->geometry.runtime;
+  curves->geometry.runtime = nullptr;
 
   /* Write LibData */
   writer->write_id_struct(id_address, curves, [](BlendStructWriter<Curves> &struct_writer) {
@@ -134,12 +145,16 @@ static void curves_blend_write(BlendWriter *writer, ID *id, const void *id_addre
   });
   BLK_id_blend_write(writer, &curves->id);
 
+  curves->geometry.runtime = geometry_runtime;
+
   /* Direct data */
   curves->geometry.wrap().blend_write(*writer, curves->id, write_data);
 
   writer->write_string(curves->surface_uv_map);
 
-  writer->write_pointer_array(curves->totcol, curves->mat);
+  if (curves->mat != nullptr && curves->totcol > 0) {
+    writer->write_pointer_array(curves->totcol, curves->mat);
+  }
 }
 
 static void curves_blend_read_data(BlendDataReader *reader, ID *id)
@@ -153,6 +168,10 @@ static void curves_blend_read_data(BlendDataReader *reader, ID *id)
 
   /* Materials */
   BLO_read_pointer_array_and_validate_size(reader, &curves->mat, &curves->totcol);
+  /* Python-built curves can store a slot count without the array. */
+  if (curves->mat == nullptr) {
+    curves->totcol = 0;
+  }
 }
 
 IDTypeInfo IDType_ID_CV = {
