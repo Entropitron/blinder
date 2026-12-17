@@ -316,7 +316,8 @@ static void node_geo_exec(GeoNodeExecParams params)
   const int count = std::max(requested, 0);
   const int points_per_strand = math::clamp(
       params.extract_input<int>("Points Per Strand"_ustr), 2, 64);
-  const float length = math::max(params.extract_input<float>("Length"_ustr), 0.0f);
+  const float length_input = params.extract_input<float>("Length"_ustr);
+  const float length = std::isfinite(length_input) ? math::max(length_input, 0.0f) : 0.0f;
   const float length_jitter = math::clamp(
       params.extract_input<float>("Length Jitter"_ustr), 0.0f, 1.0f);
   const float root_radius = math::max(params.extract_input<float>("Root Radius"_ustr), 0.0f);

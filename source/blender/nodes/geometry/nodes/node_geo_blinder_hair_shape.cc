@@ -73,12 +73,17 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("Accepted so a grooming chain can share one seed. Drape does not use it");
 }
 
+static bool finite_v3(const float3 &value)
+{
+  return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
+}
+
 static float3 push_outside(const float3 &position,
                            bke::BVHTreeFromMesh &bvh,
                            const float collision_offset)
 {
-  if (bvh.tree == nullptr) {
-    return position;
+  if (bvh.tree == nullptr || !finite_v3(position)) {
+    return finite_v3(position) ? position : float3(0.0f);
   }
   BVHTreeNearest nearest{};
   nearest.index = -1;
@@ -89,16 +94,20 @@ static float3 push_outside(const float3 &position,
     return position;
   }
   const float3 nearest_pos{nearest.co[0], nearest.co[1], nearest.co[2]};
+  if (!finite_v3(nearest_pos)) {
+    return position;
+  }
   float3 nearest_normal{nearest.no[0], nearest.no[1], nearest.no[2]};
   nearest_normal = safe_direction(nearest_normal, float3(0.0f, 0.0f, 1.0f));
-  if (math::length_squared(nearest_normal) <= 1.0e-12f) {
+  if (math::length_squared(nearest_normal) <= 1.0e-12f || !finite_v3(nearest_normal)) {
     return position;
   }
   const float signed_dist = math::dot(position - nearest_pos, nearest_normal);
-  if (signed_dist < collision_offset) {
-    return nearest_pos + nearest_normal * collision_offset;
+  if (!(signed_dist < collision_offset)) {
+    return position;
   }
-  return position;
+  const float3 pushed = nearest_pos + nearest_normal * collision_offset;
+  return finite_v3(pushed) ? pushed : position;
 }
 
 static void node_geo_exec(GeoNodeExecParams params)

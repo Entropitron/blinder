@@ -180,9 +180,22 @@ static Array<float3> curve_normal_point_domain(const CurvesGeometry &curves)
       switch (types[i_curve]) {
         case CURVE_TYPE_CATMULL_ROM: {
           const Span<float3> normals = evaluated_normals.slice(evaluated_points);
-          const int resolution = resolutions[i_curve];
-          for (const int i : IndexRange(points.size())) {
-            curve_normals[i] = normals[resolution * i];
+          /* Control point i maps to evaluated point `resolution * i`. That
+           * index is in range when evaluation used the same resolution. A
+           * zero, negative, or stale resolution used to read off the end.
+           * Generate's default curve type is Catmull Rom, so a coat-length
+           * edit takes this path when the viewport asks for point normals. */
+          if (normals.is_empty()) {
+            curve_normals.fill(float3(0.0f, 0.0f, 1.0f));
+            break;
+          }
+          const int raw_resolution = resolutions[i_curve];
+          const int resolution = raw_resolution > 0 ? raw_resolution : 0;
+          const int last = int(normals.size() - 1);
+          for (const int64_t i : IndexRange(points.size())) {
+            const int64_t scaled = int64_t(resolution) * i;
+            const int index = (scaled < 0 || scaled > last) ? last : int(scaled);
+            curve_normals[i] = normals[index];
           }
           break;
         }

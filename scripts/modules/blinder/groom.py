@@ -571,8 +571,13 @@ def _named_attribute_into(group: Any, node: Any, socket_name: str) -> str | None
 
 
 def _length_value(value: Any) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) <= 0:
-        raise ValueError("'length' must be a number > 0")
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(float(value))
+        or float(value) <= 0
+    ):
+        raise ValueError("'length' must be a finite number > 0")
     return float(value)
 
 
