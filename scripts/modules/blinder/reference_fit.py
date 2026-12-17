@@ -18,16 +18,18 @@ determine the scale and translation by least squares. Without landmarks the
 scale is the ratio of foreground RMS radii about the centroids, and the
 translation aligns those centroids. ``fit=False`` keeps scale 1 and a zero
 translation. Images of the same size are compared on that grid. Images of
-different sizes are resampled onto the reference grid first; that path is
-reported as ``fit.source`` ``resample`` and does not change a same-size
-comparison.
+different sizes are placed with that same uniform scale, centered, onto the
+reference grid first; that path is reported as ``fit.source`` ``resample``
+and does not change a same-size comparison. The placement does not stretch
+a 4:3 image into a square.
 
 An explicit mask is a bool or float array, or an image path. A float mask is
 foreground at 0.5 only when some pixels are clearly foreground (at or above
 0.75). A mask with no clear foreground is rejected: values sitting between
 0.25 and 0.75 are an ambiguous empty mask, and a blank mask is empty. With no
-explicit mask, the silhouette uses alpha when the image is not fully opaque
-and luminance against a dark background otherwise.
+explicit mask, the silhouette uses alpha when the image is not fully opaque.
+An opaque image uses distance from the border color, so a flat studio
+backdrop is background and a bright subject on black stays foreground.
 
 Residual overlays tint each region by photometric error inside the silhouette
 overlap and by full error where the silhouettes disagree. ``overlay_dir``
@@ -103,7 +105,7 @@ def compare_images(
         and candidate_mask is None
         and reference.shape[:2] != candidate.shape[:2]
     ):
-        candidate = resample_rgba(candidate, int(reference.shape[0]), int(reference.shape[1]))
+        candidate = letterbox_rgba(candidate, int(reference.shape[0]), int(reference.shape[1]))
         resampled = True
     ref_mask, ref_source = _resolve_mask(mask, reference_mask, reference, "reference")
     cand_mask, cand_source = _resolve_mask(mask, candidate_mask, candidate, "candidate")
@@ -367,12 +369,49 @@ def _require_foreground(mask: np.ndarray, label: str) -> np.ndarray:
     return mask
 
 
+def _backdrop_distance(rgb: np.ndarray, bg: np.ndarray) -> np.ndarray:
+    """Rec. 601 distance from ``bg``. A flat studio gray and a black field both sit at 0."""
+    diff = rgb - bg
+    return np.sqrt(0.299 * diff[..., 0] ** 2 + 0.587 * diff[..., 1] ** 2 + 0.114 * diff[..., 2] ** 2)
+
+
 def _silhouette(rgba: np.ndarray) -> np.ndarray:
-    """Match render.compare_to_reference: alpha if the image is not fully opaque, else luminance."""
+    """Foreground mask.
+
+    A cutout uses alpha. An opaque image on a near-black field uses luminance
+    ``>= 0.02``, including a binary mask whose subject crosses the frame edge.
+    A field with no near-black pixels (a studio backdrop around 0.08 gray, or
+    brighter after the view transform) uses distance from the border color.
+    The old luminance cut scored that backdrop as the mesh, so a subject that
+    covered a fraction of the frame scored that fraction as its IoU.
+    """
     alpha = rgba[:, :, 3]
     if float(np.min(alpha)) < 0.99:
         return alpha >= 0.5
-    return rgba[:, :, :3] @ _LUMA >= 0.02
+    rgb = rgba[:, :, :3]
+    if int(rgb.shape[0]) < 2 or int(rgb.shape[1]) < 2:
+        return np.zeros(rgb.shape[:2], dtype=bool)
+    luma = rgb @ _LUMA
+    # A real black field. Luminance keeps a light or dark subject, and it
+    # still works when that subject runs off the frame.
+    if float(np.percentile(luma, 5)) < 0.02 and float(np.mean(luma >= 0.02)) > 0.001:
+        return luma >= 0.02
+    border = np.concatenate(
+        (rgb[0, :, :], rgb[-1, :, :], rgb[1:-1, 0, :], rgb[1:-1, -1, :]),
+        axis=0,
+    )
+    bg = np.median(border, axis=0)
+    dist = _backdrop_distance(rgb, bg)
+    max_dist = float(dist.max()) if dist.size else 0.0
+    if max_dist < 1e-4:
+        return np.zeros(rgb.shape[:2], dtype=bool)
+    border_dist = _backdrop_distance(border, bg)
+    bg_noise = float(np.percentile(border_dist, 95))
+    # A subject that crosses the border is not backdrop noise. Scaling the
+    # cut by that spread erases the whole mask.
+    noise_term = bg_noise * 2.5 if bg_noise <= 0.05 else 0.0
+    auto_thresh = max(0.08, noise_term, min(0.18, max_dist * 0.25))
+    return dist >= auto_thresh
 
 
 def _parse_landmarks(landmarks: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -495,6 +534,26 @@ def _bilinear(image: np.ndarray, xs: np.ndarray, ys: np.ndarray) -> tuple[np.nda
         + image[y1, x1] * tx * ty
     )
     return np.where(valid[..., None], sample, 0.0), valid
+
+
+def letterbox_rgba(image: np.ndarray, height: int, width: int) -> np.ndarray:
+    """Place ``image`` inside ``height`` by ``width`` with one uniform scale, centered.
+
+    The leftover bars stay empty. A square source filling a square target matches
+    a plain resample. A 4:3 source keeps its aspect.
+    """
+    src_h, src_w = int(image.shape[0]), int(image.shape[1])
+    if src_h == height and src_w == width:
+        return image
+    scale = min(float(height) / float(src_h), float(width) / float(src_w))
+    new_h = max(1, min(int(height), int(round(src_h * scale))))
+    new_w = max(1, min(int(width), int(round(src_w * scale))))
+    resized = resample_rgba(image, new_h, new_w)
+    out = np.zeros((int(height), int(width), int(image.shape[2])), dtype=np.float64)
+    y0 = (int(height) - new_h) // 2
+    x0 = (int(width) - new_w) // 2
+    out[y0 : y0 + new_h, x0 : x0 + new_w] = resized
+    return out
 
 
 def resample_rgba(image: np.ndarray, height: int, width: int) -> np.ndarray:
