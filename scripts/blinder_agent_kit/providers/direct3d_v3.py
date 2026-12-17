@@ -721,20 +721,31 @@ if strength_text:
 
         def _mixed_image(enhanced, amount):
             # n = normalize(flat + strength * (qwen - flat)), flat = straight up.
-            import numpy as np
-
+            # Plain Python: the CI host that runs this launcher has no numpy.
             enhanced_rgb = enhanced.convert("RGB")
-            width, height = enhanced_rgb.size
-            qwen = np.frombuffer(enhanced_rgb.tobytes(), dtype=np.uint8).reshape(height, width, 3)
-            qwen = qwen.astype(np.float64) / 255.0 * 2.0 - 1.0
-            flat = np.zeros_like(qwen)
-            flat[..., 2] = 1.0
-            n = flat + float(amount) * (qwen - flat)
-            length = np.sqrt(np.sum(n * n, axis=2, keepdims=True))
-            bad = length < 1e-8
-            n = np.where(bad, flat, n / np.maximum(length, 1e-8))
-            encoded = np.clip(np.rint((n * 0.5 + 0.5) * 255.0), 0, 255).astype(np.uint8)
-            mixed = encoded.tobytes()
+            raw = enhanced_rgb.tobytes()
+            amount = float(amount)
+            out = bytearray(len(raw))
+            for index in range(0, len(raw), 3):
+                qx = raw[index] / 255.0 * 2.0 - 1.0
+                qy = raw[index + 1] / 255.0 * 2.0 - 1.0
+                qz = raw[index + 2] / 255.0 * 2.0 - 1.0
+                nx = amount * qx
+                ny = amount * qy
+                nz = 1.0 + amount * (qz - 1.0)
+                length = (nx * nx + ny * ny + nz * nz) ** 0.5
+                if length < 1e-8:
+                    nx, ny, nz = 0.0, 0.0, 1.0
+                else:
+                    nx, ny, nz = nx / length, ny / length, nz / length
+                for offset, component in enumerate((nx, ny, nz)):
+                    value = int(round((component * 0.5 + 0.5) * 255.0))
+                    if value < 0:
+                        value = 0
+                    elif value > 255:
+                        value = 255
+                    out[index + offset] = value
+            mixed = bytes(out)
             if hasattr(enhanced, "from_rgb"):
                 return enhanced.from_rgb(enhanced.size, mixed)
             from PIL import Image

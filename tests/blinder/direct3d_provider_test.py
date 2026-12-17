@@ -1160,24 +1160,29 @@ def test_coarse_seed() -> None:
 
 def _tilt_from_up(pixel: list[int]) -> float:
     """Angle in degrees between a decoded normal byte and straight up."""
-    import numpy as np
+    import math
 
-    normal = np.asarray(pixel, dtype=np.float64) / 255.0 * 2.0 - 1.0
-    normal = normal / np.linalg.norm(normal)
-    return float(np.degrees(np.arccos(np.clip(normal[2], -1.0, 1.0))))
+    normal = [component / 255.0 * 2.0 - 1.0 for component in pixel]
+    scale = math.sqrt(sum(component * component for component in normal))
+    return math.degrees(math.acos(max(-1.0, min(1.0, normal[2] / scale))))
 
 
 def _scaled_normal_pixel(qwen_byte: tuple[int, int, int], strength: float) -> list[int]:
     """n = normalize(flat + strength * (qwen - flat)), flat = (0, 0, 1)."""
-    import numpy as np
+    import math
 
-    qwen = np.asarray(qwen_byte, dtype=np.float64) / 255.0 * 2.0 - 1.0
-    flat = np.array([0.0, 0.0, 1.0])
-    normal = flat + strength * (qwen - flat)
-    length = float(np.linalg.norm(normal))
-    normal = flat if length < 1e-8 else normal / length
-    encoded = np.rint((normal * 0.5 + 0.5) * 255.0)
-    return [int(v) for v in np.clip(encoded, 0, 255)]
+    qwen = [component / 255.0 * 2.0 - 1.0 for component in qwen_byte]
+    normal = [strength * qwen[0], strength * qwen[1], 1.0 + strength * (qwen[2] - 1.0)]
+    length = math.sqrt(sum(component * component for component in normal))
+    if length < 1e-8:
+        normal = [0.0, 0.0, 1.0]
+    else:
+        normal = [component / length for component in normal]
+    encoded = []
+    for component in normal:
+        value = int(round((component * 0.5 + 0.5) * 255.0))
+        encoded.append(0 if value < 0 else 255 if value > 255 else value)
+    return encoded
 
 
 def test_enhance_strength() -> None:
