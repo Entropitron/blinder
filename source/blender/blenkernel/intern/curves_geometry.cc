@@ -2103,21 +2103,28 @@ void CurvesGeometry::blend_write(BlendWriter &writer,
   this->attribute_storage.wrap().blend_write(writer, write_data.attribute_data);
 
   if (this->curve_offsets) {
+    const ImplicitSharingInfo *sharing_info = (this->runtime != nullptr) ?
+                                                   this->runtime->curve_offsets_sharing_info :
+                                                   nullptr;
     writer.write_shared(
         this->curve_offsets,
-        sizeof(int) * (this->curve_num + 1),
-        this->runtime->curve_offsets_sharing_info,
-        [&]() { writer.write_int32_array(this->curve_num + 1, this->curve_offsets); });
+        sizeof(int) * size_t(int64_t(this->curve_num) + 1),
+        sharing_info,
+        [&]() { writer.write_int32_array(int64_t(this->curve_num) + 1, this->curve_offsets); });
   }
 
   BLK_defbase_blend_write(&writer, &this->vertex_group_names);
 
-  if (this->custom_knot_num) {
-    writer.write_shared(
-        this->custom_knots,
-        sizeof(float) * this->custom_knot_num,
-        this->runtime->custom_knots_sharing_info,
-        [&]() { writer.write_float_array(this->custom_knot_num, this->custom_knots); });
+  if (this->custom_knot_num && this->custom_knots != nullptr) {
+    const ImplicitSharingInfo *sharing_info = (this->runtime != nullptr) ?
+                                                   this->runtime->custom_knots_sharing_info :
+                                                   nullptr;
+    writer.write_shared(this->custom_knots,
+                        sizeof(float) * size_t(this->custom_knot_num),
+                        sharing_info,
+                        [&]() {
+                          writer.write_float_array(this->custom_knot_num, this->custom_knots);
+                        });
   }
 }
 

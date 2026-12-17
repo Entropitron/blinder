@@ -60,6 +60,7 @@
 
 #include "BLDF_api.hh"
 
+#include "BLD_object_types.h"
 #include "BLD_scene_types.h"
 #include "BLD_screen_types.h"
 #include "BLD_space_types.h"
@@ -78,6 +79,7 @@
 #include "BLK_blender_project.hh"
 #include "BLK_blender_version.h"
 #include "BLK_blendfile.hh"
+#include "BLK_idprop.hh"
 #include "BLK_callbacks.hh"
 #include "BLK_context.hh"
 #include "BLK_global.hh"
@@ -2453,12 +2455,34 @@ bool WM_autosave_is_scheduled(wmWindowManager *wm)
   return wm->autosave_scheduled;
 }
 
+/**
+ * A live groom is a curves object carrying the `blinder_groom` id-property.
+ * Hand-built `hair_curves` datablocks do not, and they have to be written.
+ * The blend writer used to crash on those datablocks; refusing every
+ * `hair_curves` id also blocked the ones that can be saved.
+ */
+static bool main_has_live_groom(const Main *bmain)
+{
+  if (bmain == nullptr) {
+    return false;
+  }
+  for (const Object &object : bmain->objects) {
+    if (object.type != OB_CURVES || object.id.properties == nullptr) {
+      continue;
+    }
+    if (IDP_GetPropertyFromGroup(object.id.properties, "blinder_groom") != nullptr) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool WM_autosave_write(wmWindowManager *wm, Main *bmain, ReportList *reports)
 {
   /* Same crash as #wm_save_as_mainfile_exec: do not flush or write a .blend
    * while a groom is live. Skipping is success so the timer does not retry
-   * the writer. */
-  if (!BLD_listbase_is_empty(&bmain->hair_curves)) {
+   * the writer. Hand-built hair curves are not grooms and stay writable. */
+  if (main_has_live_groom(bmain)) {
     wm->autosave_scheduled = false;
     wm_autosave_timer_end(wm);
     wm_autosave_timer_begin(wm);
@@ -4136,16 +4160,17 @@ static wmOperatorStatus wm_save_as_mainfile_invoke(bContext *C,
 }
 
 /**
- * User-facing `.blend` saves stay implemented for scenes with no hair grooms.
+ * User-facing `.blend` saves stay implemented for scenes with no live grooms.
  * Undo memfiles call #BLO_write_file directly and are unchanged.
  *
  * Writing a `.blend` after a sculpt-mask edit while a groom is live crashes in
  * the blend writer. Blinder persists editable scenes as `.blinder.json`, so
- * that save returns an error instead of entering the writer.
+ * that save returns an error instead of entering the writer. Hand-built
+ * `hair_curves` datablocks are not grooms and are written.
  */
 static bool wm_save_refused_for_live_groom(const Main *bmain, ReportList *reports)
 {
-  if (BLD_listbase_is_empty(&bmain->hair_curves)) {
+  if (!main_has_live_groom(bmain)) {
     return false;
   }
   BLK_report(reports,
