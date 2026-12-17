@@ -29,7 +29,7 @@ import uuid
 import numpy as np
 
 from . import accel
-from .guards import clamp_foldovers, hold_vertices, limit_displacement
+from .guards import clamp_foldovers, foldover_detail, hold_vertices, limit_displacement
 from .ops import apply_op
 from .regions import InputError
 from .run import (
@@ -156,7 +156,7 @@ def _accept(job: _Job, proposed, warning, info, live: _Live) -> None:
     if scale < 1.0 - 1e-6:
         job.tripped.append({
             "guard": "foldover",
-            "detail": f"ops[{live.index}] scaled the step to {scale:.6f} to avoid new foldovers.",
+            "detail": foldover_detail(live.index, scale),
             "action": "clamped",
         })
     path = live.path

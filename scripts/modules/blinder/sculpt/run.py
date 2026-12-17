@@ -49,7 +49,7 @@ import numpy as np
 from . import accel, stats as stats_mod
 # sculpt.layers is the tool function, so it shadows this module on the package.
 from .layers import absorb_base, has_layers, parse_call_layer, sculpt_origin, store_displacement
-from .guards import clamp_foldovers, hold_vertices, limit_displacement, parse_guards
+from .guards import clamp_foldovers, foldover_detail, hold_vertices, limit_displacement, parse_guards
 from .mesh import bbox_of, from_object
 from .ops import OP_NAMES, apply_op
 from .regions import InputError, evaluate, require_some
@@ -98,7 +98,8 @@ DESCRIPTION = (
     "guards.keep_out is a region that stays bit-equal to the start. "
     "guards.max_displacement_m limits distance from the positions at the start of the call. "
     "A new foldover is a fan-triangle whose normal flips relative to those start positions (dot < -1e-6) "
-    "or a triangle that collapses. The step is scaled down until there is no new foldover. "
+    "or a triangle that collapses. Vertices of that face are scaled back until it is clean. "
+    "Other vertices keep the step. A thin fin does not shrink the rest of the inflate. "
     "smooth.method is laplacian (default) or taubin. "
     "laplacian is p + lambda * (umbrella(p) - p), repeated iterations times. lambda defaults to 0.5 and is in -1..1. "
     "taubin repeats a lambda step and a mu step. mu defaults to -0.53 and is in -1..1. iterations defaults to 1 and is an integer 1..64. "
@@ -530,7 +531,7 @@ def run(
             if scale < 1.0 - 1e-6:
                 tripped.append({
                     "guard": "foldover",
-                    "detail": f"ops[{index}] scaled the step to {scale:.6f} to avoid new foldovers.",
+                    "detail": foldover_detail(index, scale),
                     "action": "clamped",
                 })
             if warning is not None:

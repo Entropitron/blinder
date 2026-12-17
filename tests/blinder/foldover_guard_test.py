@@ -58,6 +58,28 @@ def main() -> int:
         assert new_foldovers(start, proposed_big, triangles) == 1
         _clamped_big, big_scale = clamp_foldovers(start, start, proposed_big, triangles)
         assert big_scale < 1.0, big_scale
+        assert new_foldovers(start, _clamped_big, triangles) == 0
+
+        # A 7 mm move of a clean face, and a thin fin that is still above the
+        # sliver cutoff. The fin's height is about 0.004 of its own step, so a
+        # global scale would shrink the 7 mm move to a few hundredths of a
+        # millimetre. The clean face keeps 7 mm. The fin is held back.
+        body = triangle(np.array([0.0, 0.0, 0.0]))
+        copies = [triangle(np.array([float(i) * 2.0, 4.0, 0.0])) for i in range(8)]
+        fin = np.array(
+            [[20.0, 0.0, 0.0], [21.0, 0.0, 0.0], [20.5, 2.0e-4, 0.0]],
+            dtype=np.float64,
+        )
+        posed = np.vstack([body, *copies, fin])
+        faces = np.arange(posed.shape[0], dtype=np.int64).reshape(-1, 3)
+        moved = posed.copy()
+        moved[:3, 2] += 0.007
+        moved[-1, 1] = -0.05
+        assert new_foldovers(posed, moved, faces) == 1, new_foldovers(posed, moved, faces)
+        kept, fin_scale = clamp_foldovers(posed, posed, moved, faces)
+        assert fin_scale < 0.02, fin_scale
+        assert np.allclose(kept[:3], moved[:3], atol=1e-9), kept[:3]
+        assert new_foldovers(posed, kept, faces) == 0
 
         trusted = np.array([0.001, 0.0018, 0.002], dtype=np.float64)
         peak, rejected = _displacement_peak(trusted, np.array([True, True, True]))
