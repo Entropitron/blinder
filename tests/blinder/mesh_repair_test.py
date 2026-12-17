@@ -17,6 +17,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from typing import Any
 
 
@@ -231,6 +232,18 @@ blinder.create_mesh(
     [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1e-5, 0.0), (0.0, 1e-5, 0.0)],
     [(0, 1, 2, 3)],
 )
+# Manifold grid. Refreshing face indices once per vertex does not finish at a few million triangles.
+side = 400
+span = side + 1
+grid_verts = [(i / side, j / side, 0.0) for j in range(span) for i in range(span)]
+grid_faces = []
+for j in range(side):
+    row = j * span
+    nxt = row + span
+    for i in range(side):
+        a = row + i
+        grid_faces.append((a, a + 1, nxt + i + 1, nxt + i))
+blinder.create_mesh("ManifoldGrid", grid_verts, grid_faces)
 result = {"radius": RADIUS, "edges": EDGES, "dup_verts": len(verts)}
 """
 
@@ -464,6 +477,16 @@ def test_mesh_repair(blinder_bin: str) -> None:
         if messy["ok"] is False:
             assert messy["committed"] is False
         assert "faces.new" not in str(messy)
+        started = time.perf_counter()
+        grid = client.tool("blinder_mesh_repair", {
+            "object": "ManifoldGrid",
+            "pipeline": [{"op": "fix_non_manifold"}],
+            "checkpoint": False,
+        })
+        elapsed = time.perf_counter() - started
+        assert grid["ok"] is True, grid
+        assert grid["steps"][0]["counts"]["non_manifold_edges_after"] == 0, grid
+        assert elapsed < 30.0, elapsed
         kept = client.tool("blinder_mesh_repair", {
             "object": "SliverKeep",
             "pipeline": [{"op": "remove_degenerate"}],

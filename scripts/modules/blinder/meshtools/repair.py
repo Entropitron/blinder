@@ -641,11 +641,13 @@ def _step_non_manifold(bm, spec, path, ctx):
                 fixed += len(drop)
     bm.verts.index_update()
     bm.faces.index_update()
+    # Face indices are refreshed once. A 4M-triangle mesh was calling
+    # index_update on every vertex, which walks every face and does not finish.
+    # Indices change only when a vertex is actually split.
     for vert in list(bm.verts):
         if not vert.is_valid:
             continue
         for _ in range(8):
-            bm.faces.index_update()
             fans = _fans(vert)
             if len(fans) < 2:
                 break
@@ -663,6 +665,7 @@ def _step_non_manifold(bm, spec, path, ctx):
                 placed = True
             if placed:
                 fixed += 1
+                bm.faces.index_update()
             elif copy.is_valid and not copy.link_faces:
                 bm.verts.remove(copy)
     wires = [edge for edge in bm.edges if edge.is_valid and not edge.link_faces]
