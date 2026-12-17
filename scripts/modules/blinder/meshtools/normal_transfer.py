@@ -34,11 +34,12 @@ def transfer_custom_normals(result, source) -> dict:
     source_mesh = source.data
     result_mesh = result.data
     source_mesh.update()
-    source_mesh.calc_loop_triangles()
-    if len(source_mesh.loop_triangles) == 0 or len(result_mesh.loops) == 0:
+    if len(source_mesh.polygons) == 0 or len(result_mesh.loops) == 0:
         raise NormalTransferError("normal transfer needs faces on both meshes")
-
     loop_normals, kind = _source_loop_normals(source_mesh)
+    source_mesh.calc_loop_triangles()
+    if len(source_mesh.loop_triangles) == 0:
+        raise NormalTransferError("normal transfer needs faces on both meshes")
     world, matrix = _world_positions(source_mesh, source.matrix_world)
     triangles = [
         (int(tri.vertices[0]), int(tri.vertices[1]), int(tri.vertices[2]))
@@ -164,15 +165,26 @@ def _neutral_material(name: str):
     return material
 
 
+def _has_custom_normals(mesh) -> bool:
+    if getattr(mesh, "has_custom_normals", False):
+        return True
+    attributes = getattr(mesh, "attributes", None)
+    if attributes is None:
+        return False
+    try:
+        return attributes.get("custom_normal") is not None
+    except (AttributeError, TypeError, RuntimeError):
+        return False
+
+
 def _source_loop_normals(mesh):
     import numpy as np
 
     count = len(mesh.loops)
-    if getattr(mesh, "has_custom_normals", False) and hasattr(mesh, "normals_split_custom_get"):
-        fetched = mesh.normals_split_custom_get()
-        rows = np.array([(float(item.x), float(item.y), float(item.z)) for item in fetched], dtype=np.float64)
-        if len(rows) == count:
-            return rows, "custom"
+    if _has_custom_normals(mesh) and hasattr(mesh, "corner_normals") and len(mesh.corner_normals) == count:
+        rows = np.empty((count, 3), dtype=np.float32)
+        mesh.corner_normals.foreach_get("vector", rows.ravel())
+        return rows.astype(np.float64), "custom"
     vertex_count = len(mesh.vertices)
     vertices = np.empty((vertex_count, 3), dtype=np.float64)
     if vertex_count:

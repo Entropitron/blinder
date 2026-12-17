@@ -241,16 +241,30 @@ import tempfile
 from blinder.meshtools.normal_transfer import assign_baked_normal, baked_normal_image, transfer_custom_normals
 from blinder.render import _build_diagnostic_material
 authored = mathutils.Vector((0.0, 0.6, 0.8))
-normal_source = create_cube("NormalSource", size=2.0)
+
+def corner_dots(mesh, direction):
+    mesh.update()
+    count = len(mesh.loops)
+    buf = np.empty(count * 3, dtype=np.float32)
+    mesh.corner_normals.foreach_get("vector", buf)
+    rows = buf.reshape(-1, 3)
+    lengths = np.linalg.norm(rows, axis=1)
+    assert count and float(lengths.min()) > 1e-8, lengths[:4]
+    axis = np.array((direction.x, direction.y, direction.z), dtype=np.float32)
+    return rows @ axis / lengths
+
+normal_source = create_cube("NormalSource", size=2.0, calc_uvs=False)
 normal_source.data.normals_split_custom_set([
     authored for poly in normal_source.data.polygons for _loop in poly.loop_indices
 ])
-normal_result = create_cube("NormalResult", size=2.0)
+normal_source.data.update()
+assert normal_source.data.has_custom_normals
+normal_result = create_cube("NormalResult", size=2.0, calc_uvs=False)
 copied = transfer_custom_normals(normal_result, normal_source)
 assert copied["applied"] is True and copied["source"] == "custom", copied
 assert normal_result.data.has_custom_normals
-dots = [authored.dot(normal.normalized()) for normal in normal_result.data.normals_split_custom_get()]
-assert dots and min(dots) > 0.99, min(dots)
+dots = corner_dots(normal_result.data, authored)
+assert float(dots.min()) > 0.99, float(dots.min())
 plain_source = create_cube("PlainSource", size=2.0)
 plain_result = create_cube("PlainResult", size=2.0)
 plain_copy = transfer_custom_normals(plain_result, plain_source)
@@ -283,7 +297,7 @@ focus_transition = {
     "mask_faces": masked_after["faces"],
     "bad_level": bad_level["error"]["code"],
     "normals_source": copied["source"],
-    "normals_min_dot": min(dots),
+    "normals_min_dot": float(dots.min()),
     "normals_vertex": plain_copy["source"],
     "normal_map_node": True,
     "clay_normal_node": True,
