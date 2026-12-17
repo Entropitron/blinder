@@ -73,7 +73,8 @@ import blinder
 import numpy as np
 from blinder.api import create_cube, create_uv_sphere
 from blinder.meshtools.compare import compare
-from blinder.meshtools.retopo import retopo
+from blinder.meshtools.repair import repair
+from blinder.meshtools.retopo import _default_repair, retopo
 from blinder.production import TOOLS
 
 MARKER = __MARKER__
@@ -217,6 +218,39 @@ def run_ratio(name, ratio, levels, *, cuts=2, picker=None):
     assert refined["pattern"] == ("3:1" if ratio == 3 else "2:1"), refined
     return {"pattern": refined["pattern"], "faces": after["faces"], "verts": after["verts"], "levels": refined["levels"]}
 
+def prove_short_edge():
+    steps = _default_repair()
+    ops = [step["op"] for step in steps]
+    dissolved = [step["min_edge"] for step in steps if step["op"] == "remove_degenerate"]
+    assert dissolved == [0.0003, 0.0003], dissolved
+    second = ops.index("remove_degenerate", ops.index("remove_degenerate") + 1)
+    assert ops[second + 1:second + 3] == ["fix_non_manifold", "fill_holes"], ops
+    cube = create_cube("ShortEdge")
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(cube.data)
+        edge = min(bm.edges, key=lambda item: (item.verts[0].co - item.verts[1].co).length)
+        head, tail = edge.verts
+        direction = (tail.co - head.co).normalized()
+        tail.co = head.co + direction * 0.0002
+        bm.to_mesh(cube.data)
+    finally:
+        bm.free()
+    cube.data.update()
+    report = repair(None, object=cube.name, pipeline=steps, dry_run=False, checkpoint=False)
+    assert report["ok"] is True, report
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(cube.data)
+        lengths = [(edge.verts[0].co - edge.verts[1].co).length for edge in bm.edges]
+        assert lengths and min(lengths) >= 0.0003 - 1e-9, min(lengths)
+        assert all(edge.is_manifold and not edge.is_boundary for edge in bm.edges)
+        assert all(len(vert.link_edges) >= 2 for vert in bm.verts if not vert.hide)
+    finally:
+        bm.free()
+    blinder.data.objects.remove(cube, do_unlink=True)
+
+prove_short_edge()
 pair = run_ratio("Step2", 2, 1, cuts=3, picker=pair_indices)
 triple = run_ratio("Step3", 3, 1)
 two_levels = run_ratio("StepLevels", 3, 2)
