@@ -118,11 +118,28 @@ static void mesh_corner_tris_nearest_point(void *userdata,
                                            BVHTreeNearest *nearest)
 {
   const BVHTreeFromMesh *data = static_cast<BVHTreeFromMesh *>(userdata);
+  if (data == nullptr || index < 0 || int64_t(index) >= data->corner_tris.size()) {
+    return;
+  }
   const int3 &tri = data->corner_tris[index];
+  const int corners_num = int(data->corner_verts.size());
+  const int verts_num = int(data->vert_positions.size());
+  int vert_indices[3];
+  for (int i = 0; i < 3; i++) {
+    const int corner = tri[i];
+    if (corner < 0 || corner >= corners_num) {
+      return;
+    }
+    const int vert = data->corner_verts[corner];
+    if (vert < 0 || vert >= verts_num) {
+      return;
+    }
+    vert_indices[i] = vert;
+  }
   const float *vtri_co[3] = {
-      data->vert_positions[data->corner_verts[tri[0]]],
-      data->vert_positions[data->corner_verts[tri[1]]],
-      data->vert_positions[data->corner_verts[tri[2]]],
+      data->vert_positions[vert_indices[0]],
+      data->vert_positions[vert_indices[1]],
+      data->vert_positions[vert_indices[2]],
   };
   float nearest_tmp[3], dist_sq;
 

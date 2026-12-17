@@ -39,6 +39,15 @@ void corner_tris_calc(Span<float3> vert_positions,
                       MutableSpan<int3> corner_tris);
 
 /**
+ * Number of triangles `corner_tris_calc` writes.
+ *
+ * Meshes whose faces all have at least 3 corners match #poly_to_tri_count.
+ * A face with fewer than 3 corners contributes none: the old formula
+ * `corners - 2 * faces` is then too small, and filling that buffer overruns it.
+ */
+int corner_tris_num(OffsetIndices<int> faces, int corners_num);
+
+/**
  * A version of #corner_tris_calc which takes pre-calculated face normals
  * (used to avoid having to calculate the face normal for NGON tessellation).
  *

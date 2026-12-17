@@ -268,7 +268,7 @@ Span<int3> Mesh::corner_tris() const
     const OffsetIndices faces = this->faces();
     const Span<int> corner_verts = this->corner_verts();
 
-    r_data.reinitialize(poly_to_tri_count(faces.size(), corner_verts.size()));
+    r_data.reinitialize(bke::mesh::corner_tris_num(faces, int(corner_verts.size())));
 
     if (BLK_mesh_face_normals_are_dirty(this)) {
       bke::mesh::corner_tris_calc(positions, faces, corner_verts, r_data);
@@ -286,7 +286,7 @@ Span<int> Mesh::corner_tri_faces() const
 {
   this->runtime->corner_tri_faces_cache.ensure([&](Array<int> &r_data) {
     const OffsetIndices faces = this->faces();
-    r_data.reinitialize(poly_to_tri_count(faces.size(), this->corners_num));
+    r_data.reinitialize(bke::mesh::corner_tris_num(faces, this->corners_num));
     bke::mesh::corner_tris_calc_face_indices(faces, r_data);
   });
   return this->runtime->corner_tri_faces_cache.data();
@@ -295,7 +295,7 @@ Span<int> Mesh::corner_tri_faces() const
 int BLK_mesh_runtime_corner_tris_len(const Mesh *mesh)
 {
   /* Allow returning the size without calculating the cache. */
-  return poly_to_tri_count(mesh->faces_num, mesh->corners_num);
+  return bke::mesh::corner_tris_num(mesh->faces(), mesh->corners_num);
 }
 
 void BLK_mesh_runtime_ensure_edit_data(Mesh *mesh)

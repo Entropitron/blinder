@@ -515,7 +515,7 @@ static void generate_margin(ImBuf *ibuf,
                             const float uv_offset[2],
                             const bool conservative)
 {
-  Array<int3> corner_tris(poly_to_tri_count(faces.size(), corner_edges.size()));
+  Array<int3> corner_tris(bke::mesh::corner_tris_num(faces, int(corner_verts.size())));
   bke::mesh::corner_tris_calc(vert_positions, faces, corner_verts, corner_tris);
 
   Array<int> tri_faces(corner_tris.size());

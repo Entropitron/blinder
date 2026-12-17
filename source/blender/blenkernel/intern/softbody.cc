@@ -2724,7 +2724,7 @@ static void mesh_faces_to_scratch(Object *ob)
 
   /* Allocate and copy faces. */
 
-  sb->scratch->bodyface_num = poly_to_tri_count(mesh->faces_num, mesh->corners_num);
+  sb->scratch->bodyface_num = bke::mesh::corner_tris_num(mesh->faces(), mesh->corners_num);
   Array<int3> corner_tris(sb->scratch->bodyface_num);
   bke::mesh::corner_tris_calc(
       mesh->vert_positions(), mesh->faces(), mesh->corner_verts(), corner_tris);

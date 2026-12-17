@@ -445,7 +445,7 @@ static TriTessFace *mesh_calc_tri_tessface(Mesh *mesh, bool tangent, Mesh *mesh_
 {
   int i;
 
-  const int tottri = poly_to_tri_count(mesh->faces_num, mesh->corners_num);
+  const int tottri = bke::mesh::corner_tris_num(mesh->faces(), mesh->corners_num);
   TriTessFace *triangles;
 
   /* calculate normal for each face only once */
@@ -799,7 +799,7 @@ void RE_bake_pixels_populate(Mesh *mesh,
     zbuf_alloc_span(&bd.zspan[i], targets->images[i].width, targets->images[i].height);
   }
 
-  const int tottri = poly_to_tri_count(mesh->faces_num, mesh->corners_num);
+  const int tottri = bke::mesh::corner_tris_num(mesh->faces(), mesh->corners_num);
   int3 *corner_tris = MEM_new_array_uninitialized<int3>(size_t(tottri), __func__);
 
   bke::mesh::corner_tris_calc(
