@@ -159,6 +159,10 @@ def test_hair(blinder_bin: str) -> None:
             for obj in list(blinder.data.objects):
                 if obj.type == "MESH" and obj.name != vase_info["cards"]["cards"]:
                     obj.hide_render = True
+                # The groom now renders with Principled Hair, which is dark and
+                # sits on the cards. This frame is the card albedo, not the strands.
+                if obj.type == "CURVES":
+                    obj.hide_render = True
             png = os.path.join(OUT, "vase_cards.png")
             render_view(
                 png,
