@@ -213,6 +213,10 @@ def test_adapter_has_no_torch_import() -> None:
     assert module.parity_limit("inflate", 2.0) == 2e-6
     assert module.parity_limit("smooth", 2.0) == 2e-5
     assert module.parity_limit("detail_smooth", 2.0) == 2e-5
+    assert module.detail_lowpass_float32("cuda", True) is True
+    assert module.detail_lowpass_float32("cuda", False) is False
+    assert module.detail_lowpass_float32("mps", True) is False
+    assert module.detail_lowpass_float32("cpu", True) is False
     readme = README.read_text(encoding="utf-8")
     assert CONFIG_PATH in readme
     assert "/opt/blinder-sculpt-accel" in readme
@@ -369,6 +373,24 @@ def test_cpu_refactor_still_matches(np, ops, mesh_mod) -> None:
     )
     assert held_warning is None
     assert np.array_equal(held, positions)
+    # 64 float32 umbrella steps stay inside the iterative parity band. That is
+    # the CUDA detail_smooth low-pass. Float64 on a 5070 was about 102 s.
+    count = 48
+    angles = np.linspace(0.0, 2.0 * np.pi, count, endpoint=False)
+    base = np.column_stack((np.cos(angles), np.sin(angles), 0.02 * np.sin(angles * 5.0))).astype(np.float64)
+    offsets = np.arange(0, count * 2 + 1, 2, dtype=np.int64)
+    neighbors = np.empty((count * 2,), dtype=np.int64)
+    for index in range(count):
+        neighbors[2 * index] = (index - 1) % count
+        neighbors[2 * index + 1] = (index + 1) % count
+    wide = base.copy()
+    narrow = base.astype(np.float32)
+    for _ in range(64):
+        wide = mesh_mod.umbrella_once(wide, offsets, neighbors)
+        narrow = mesh_mod.umbrella_once(narrow, offsets, neighbors)
+    gap = float(np.max(np.abs(wide - narrow.astype(np.float64))))
+    diagonal = float(np.linalg.norm(base.max(axis=0) - base.min(axis=0)))
+    assert gap < 1e-5 * diagonal, (gap, diagonal)
 
 
 def test_stub_protocol_and_lease(providers, accel, adapter) -> None:
