@@ -21,6 +21,9 @@ with ``BLINDER_SCULPT_GPU=1`` runs it on SteamBox: single-pass ops
 bend, flatten, draw, fill, scrape, blob, noise_displace, scatter_stamp,
 wear, pattern, stroke) max |GPU-CPU| < 1e-6 × bbox diagonal;
 iterative ops (smooth, detail_smooth, relax, fit_mesh) < 1e-5 × bbox diagonal.
+CUDA ``detail_smooth`` runs its low-pass in float32. A 5070's float64
+rate is 1/64 of float32, which turned 64 umbrella steps into about 102 s
+against a 4 s CPU run. Float32 stays inside the iterative parity band.
 ``fit_silhouette`` on cuda and mps
 runs the torch soft silhouette, loss, backward, and SGD steps in
 ``fit_silhouette_diff.fit_torch``. The numpy reference stays for cpu and for
@@ -276,6 +279,16 @@ def parity_limit(op: str, diagonal_m: float) -> float:
     if op in ITERATIVE_OPS:
         return PARITY_ITERATIVE * float(diagonal_m)
     raise ValueError(f"No parity limit for {op!r}")
+
+
+def detail_lowpass_float32(device_type: str, float64: bool) -> bool:
+    """True when the detail_smooth low-pass should leave CUDA float64.
+
+    Consumer CUDA float64 is a small fraction of float32 throughput. The
+    low-pass is up to 64 umbrella steps, so that rate dominates the call.
+    MPS is already float32. Single-pass ops stay on the incoming dtype.
+    """
+    return device_type == "cuda" and float64
 
 
 def fail(message: str, code: int = 1) -> None:
@@ -578,9 +591,15 @@ def _detail(torch, positions, offsets, neighbors, weights, params: dict):
     if strength == 0.0:
         return positions.clone()
     steps = int(params.get("steps", 0))
-    low = positions.clone()
+    low = positions
+    if steps > 0 and detail_lowpass_float32(positions.device.type, positions.dtype == torch.float64):
+        low = positions.to(dtype=torch.float32)
+    else:
+        low = positions.clone()
     for _ in range(max(0, steps)):
         low = _umbrella(torch, low, offsets, neighbors)
+    if low.dtype != positions.dtype:
+        low = low.to(dtype=positions.dtype)
     target = low + (positions - low) * (1.0 - strength)
     return _blend(torch, positions, target, weights, 1.0)
 
