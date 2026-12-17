@@ -128,9 +128,11 @@ PARAMETER_SCHEMA = {
             "minimum": 0,
             "maximum": 1,
             "description": (
-                "How much of the Qwen surface-normal image replaces the original. "
-                "1 is the current full enhance. 0 skips Qwen, the same as no_enhance. "
-                "Values between blend the Qwen image back toward the original. Omit to keep the previous behavior."
+                "How far the Qwen surface normal tilts away from straight up. "
+                "1 is the current full Qwen normal. 0 skips Qwen, the same as no_enhance. "
+                "Values between decode that normal and use "
+                "n = normalize(flat + strength * (qwen - flat)), where flat is (0, 0, 1). "
+                "Omit to keep the previous behavior."
             ),
         },
         "output_format": {
@@ -717,16 +719,22 @@ if strength_text:
     else:
         _qwen_call = pipeline_cls.__call__
 
-        def _mixed_image(source, enhanced, amount):
-            source_rgb = source.convert("RGB")
-            if source_rgb.size != enhanced.size:
-                source_rgb = source_rgb.resize(enhanced.size)
+        def _mixed_image(enhanced, amount):
+            # n = normalize(flat + strength * (qwen - flat)), flat = straight up.
+            import numpy as np
+
             enhanced_rgb = enhanced.convert("RGB")
-            inv = 1.0 - amount
-            mixed = bytes(
-                int(src * inv + dst * amount)
-                for src, dst in zip(source_rgb.tobytes(), enhanced_rgb.tobytes())
-            )
+            width, height = enhanced_rgb.size
+            qwen = np.frombuffer(enhanced_rgb.tobytes(), dtype=np.uint8).reshape(height, width, 3)
+            qwen = qwen.astype(np.float64) / 255.0 * 2.0 - 1.0
+            flat = np.zeros_like(qwen)
+            flat[..., 2] = 1.0
+            n = flat + float(amount) * (qwen - flat)
+            length = np.sqrt(np.sum(n * n, axis=2, keepdims=True))
+            bad = length < 1e-8
+            n = np.where(bad, flat, n / np.maximum(length, 1e-8))
+            encoded = np.clip(np.rint((n * 0.5 + 0.5) * 255.0), 0, 255).astype(np.uint8)
+            mixed = encoded.tobytes()
             if hasattr(enhanced, "from_rgb"):
                 return enhanced.from_rgb(enhanced.size, mixed)
             from PIL import Image
@@ -739,7 +747,7 @@ if strength_text:
             source = kwargs.get("image")
             if not images or source is None or not hasattr(source, "convert"):
                 return result
-            images[0] = _mixed_image(source, images[0], strength)
+            images[0] = _mixed_image(images[0], strength)
             try:
                 result.images = images
             except Exception:
