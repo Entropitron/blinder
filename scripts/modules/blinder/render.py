@@ -2802,6 +2802,11 @@ _SHEET_VIEW_PRESETS = {
     "side": (90.0, 0.0),
     "three_quarter": (38.0, 20.0),
 }
+_SHEET_DEFAULT_VIEWS = (
+    {"preset": "front"},
+    {"preset": "three_quarter"},
+    {"preset": "side"},
+)
 _SHEET_MAX_PIXELS = 64_000_000
 _SHEET_LATER_ITEM_KEYS = ("group", "material", "transform", "variant")
 _SHEET_BAR_H = 6
@@ -2878,7 +2883,7 @@ def _sheet_parse(
         parsed_items.append((name, label))
 
     parsed_views: list[dict[str, Any]] = []
-    for index, view in enumerate(views if views is not None else [{"preset": "front"}]):
+    for index, view in enumerate(views if views is not None else _SHEET_DEFAULT_VIEWS):
         path = f"views[{index}]"
         if isinstance(view, str):
             view = {"preset": view}
@@ -3280,7 +3285,10 @@ def contact_sheet(
                 if spec["show_labels"]:
                     lx, ly, lw, lh = geometry["cells"][slot]["label_rect"]
                     s = geometry["glyph_scale"]
-                    _sheet_stamp_text(canvas, info["label"], lx + 2, ly + (lh - 7 * s) // 2, s, lw - 4, _SHEET_LABEL_FG + (1.0,))
+                    caption = info["label"]
+                    if len(spec["views"]) > 1:
+                        caption = f"{view['name']} | {caption}"
+                    _sheet_stamp_text(canvas, caption, lx + 2, ly + (lh - 7 * s) // 2, s, lw - 4, _SHEET_LABEL_FG + (1.0,))
         finally:
             shutil.rmtree(tmp_dir, ignore_errors=True)
         render_ms = (time.perf_counter() - render_started) * 1000.0

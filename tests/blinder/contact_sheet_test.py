@@ -270,15 +270,28 @@ result = {"run": run, "left_white": bool(white[x - 1]) if x > 0 else False}
         assert dry["layout"]["cells"] and dry["setup"]["setup_hash"]
         assert client.python(_STATE) == before
 
-        # Layout formula (spec test d): 7 cells, 4 columns.
+        # Layout formula (spec test d): 7 cells, 4 columns. One view, so the
+        # default front/three_quarter/side set does not multiply the cells.
         seven = client.tool("blinder_contact_sheet", {
             "items": ["Sphere"] * 7,
+            "views": [{"preset": "front"}],
             "layout": {"columns": 4, "cell_px": [64, 48], "gap_px": 5, "margin_px": 3},
             "dry_run": True,
         })
         label_h = seven["layout"]["label_h"]
         assert seven["layout"]["rows"] == 2 and len(seven["layout"]["cells"]) == 7
         assert seven["size_px"] == [2 * 3 + 4 * 64 + 3 * 5, 2 * 3 + 2 * (48 + label_h) + 5]
+
+        # Omitted views are front, three-quarter, and side, one row when columns follow the view count.
+        defaults = client.tool("blinder_contact_sheet", {
+            "items": ["Sphere"],
+            "layout": {"cell_px": [64, 64]},
+            "dry_run": True,
+        })
+        assert defaults["ok"] is True, defaults
+        assert [cam["name"] for cam in defaults["setup"]["cameras"]] == ["front", "three_quarter", "side"]
+        assert defaults["layout"]["columns"] == 3 and defaults["layout"]["rows"] == 1
+        assert len(defaults["layout"]["cells"]) == 3
 
         # 6. Errors.
         missing = client.tool("blinder_contact_sheet", {"items": ["Sphere", "NoSuchObject"], "dry_run": True})

@@ -41,7 +41,9 @@ from .sculpt.transfer import DESCRIPTION as _SCULPT_TRANSFER_DESCRIPTION
 
 _CONTACT_SHEET_DESCRIPTION = (
     "Render N objects under one camera lens, light rig, material mode, resolution, and sample count, "
-    "and compose one labeled grid PNG. Labels are drawn with an in-repo numpy bitmap font under each cell. "
+    "and compose one labeled grid PNG. Omitted views are front, three_quarter, and side, one row per item. "
+    "A sheet with more than one view labels each cell with the view name, then the item. "
+    "Labels are drawn with an in-repo numpy bitmap font under each cell. "
     "annotate scale_bar draws a solid scale bar of a known world width (scale_bar_m) below the grid, outside the cells, "
     "and returns scale_m_per_px; bar length in px is round(scale_bar_m / scale_m_per_px). "
     "framing.scale common (default) gives every cell the largest camera distance any item needs, so size differences show; "
@@ -2129,7 +2131,7 @@ TOOLS = {
             "object": {**_STRING, "description": "Mesh object name."},
             "action": {
                 "type": "string",
-                "description": "create, combine, edit, inspect, delete, face_sets, or export.",
+                "description": "create, combine, edit, inspect, list, delete, face_sets, or export. list returns the mask names and does not take a name.",
             },
             "name": {
                 "type": "string",
@@ -2507,7 +2509,7 @@ TOOLS = {
                 "type": "array",
                 "minItems": 1,
                 "items": {"type": "object"},
-                "description": "Default one front view. {preset: front|side|three_quarter} or {azimuth_deg, elevation_deg}. {turntable} is later.",
+                "description": "Default front, three_quarter, and side. {preset: front|side|three_quarter} or {azimuth_deg, elevation_deg}. {turntable} is later.",
             },
             "layout": {
                 "type": "object",
