@@ -172,7 +172,7 @@ struct LocalData {
 /** True when #poly_to_tri_count would not match the triangles we can actually emit. */
 static bool mesh_faces_need_safe_tris(const OffsetIndices<int> faces)
 {
-  for (const int i : faces.index_range()) {
+  for (const int64_t i : faces.index_range()) {
     if (faces[i].size() < 3) {
       return true;
     }
@@ -185,7 +185,7 @@ static Array<int> safe_tri_offsets(const OffsetIndices<int> faces)
 {
   Array<int> offsets(faces.size() + 1);
   offsets[0] = 0;
-  for (const int i : faces.index_range()) {
+  for (const int64_t i : faces.index_range()) {
     const int size = int(faces[i].size());
     const int count = size >= 3 ? size - 2 : 0;
     offsets[i + 1] = offsets[i] + count;
@@ -200,7 +200,7 @@ int corner_tris_num(const OffsetIndices<int> faces, const int corners_num)
     return count > 0 ? count : 0;
   }
   int total = 0;
-  for (const int i : faces.index_range()) {
+  for (const int64_t i : faces.index_range()) {
     const int size = int(faces[i].size());
     if (size >= 3) {
       total += size - 2;
