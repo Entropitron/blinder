@@ -76,6 +76,7 @@ def test_groom_attributes(blinder_bin: str) -> None:
         blinder_bin,
         f"""
         import json
+        import time
         import blinder
         from blinder.api import create_mesh
         from blinder.groom import groom_on_surface, groom_state, groom_update
@@ -172,6 +173,23 @@ def test_groom_attributes(blinder_bin: str) -> None:
         kept_state = groom_state(kept["groom"])
         kept_summary = summarize(strands(blinder.data.objects[kept["groom"]]))
 
+        # 250x250 quads and 1024 strands. Rebuilding the area table per strand
+        # is tens of seconds; one table stays under a few seconds.
+        side = 250
+        span = side + 1
+        grid_verts = [(i / side, j / side, 0.0) for j in range(span) for i in range(span)]
+        grid_faces = []
+        for row_index in range(side):
+            row = row_index * span
+            nxt = row + span
+            for col_index in range(side):
+                corner = row + col_index
+                grid_faces.append((corner, corner + 1, nxt + col_index + 1, nxt + col_index))
+        grid = create_mesh("DenseGrid", grid_verts, grid_faces)
+        scatter_started = time.perf_counter()
+        dense = groom_on_surface(grid.name, count=1024, length=0.01, seed=1, points=2, groom_name="DenseGroom")
+        scatter_s = time.perf_counter() - scatter_started
+
         print({MARKER!r} + json.dumps({{
             "plain": plain_summary,
             "plain_attributes": {{
@@ -198,6 +216,10 @@ def test_groom_attributes(blinder_bin: str) -> None:
                 "length": kept_state.get("length"),
             }},
             "datablock_curves": len(blinder.data.objects[plain["groom"]].data.curves),
+            "scatter_s": scatter_s,
+            "scatter_curves": dense["curve_id_count"],
+            "scatter_count": dense["curves"],
+            "scatter_faces": len(grid.data.polygons),
         }}))
         """,
     )
@@ -209,6 +231,9 @@ def test_groom_attributes(blinder_bin: str) -> None:
     assert graded["count"] == COUNT, result
     assert kept["count"] == COUNT, result
     assert result["datablock_curves"] == COUNT, result
+    assert result["scatter_faces"] == 250 * 250, result
+    assert result["scatter_curves"] == 1024 and result["scatter_count"] == 1024, result
+    assert result["scatter_s"] < 8.0, result
     assert plain["left"] > 0 and plain["right"] > 0, result
     assert plain["along_z"] == COUNT, result
     assert all(result["plain_attributes"][key] in (None, "") for key in (
@@ -237,7 +262,8 @@ def test_groom_attributes(blinder_bin: str) -> None:
     elapsed = time.monotonic() - start
     print(
         f"[PASS] test_groom_attributes ({elapsed:.3f}s): "
-        f"plain {plain['count']} strands, gradient left {graded['left']} right {graded['right']}"
+        f"plain {plain['count']} strands, gradient left {graded['left']} right {graded['right']}, "
+        f"dense scatter {result['scatter_s']:.3f}s"
     )
 
 
