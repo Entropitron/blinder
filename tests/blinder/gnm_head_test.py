@@ -23,7 +23,10 @@ import textwrap
 import types
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np
+except ModuleNotFoundError:
+    np = None
 
 ROOT = Path(__file__).resolve().parents[2]
 MARKER = "BLINDER_GNM_HEAD_JSON:"
@@ -308,12 +311,42 @@ def test_scene(blinder_bin: str, math_core, model) -> None:
         shutil.rmtree(directory, ignore_errors=True)
 
 
+def _run_under_blinder(binary: str) -> None:
+    """Re-enter this file with Blender's Python, which provides NumPy."""
+    tmp = tempfile.mkdtemp(prefix="blinder_gnm_host_")
+    script_path = os.path.join(tmp, "script.py")
+    test_path = str(Path(__file__).resolve())
+    try:
+        with open(script_path, "w", encoding="utf-8") as handle:
+            handle.write(textwrap.dedent(f"""
+                import runpy
+                import sys
+                sys.argv = [{test_path!r}, {binary!r}]
+                runpy.run_path(sys.argv[0], run_name="__main__")
+            """).lstrip("\n"))
+        proc = subprocess.run([binary, "--python", script_path], capture_output=True, text=True, timeout=180)
+        if proc.returncode != 0:
+            raise AssertionError(
+                f"Blender re-entry failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+            )
+        if "gnm_head_test:" not in proc.stdout:
+            raise AssertionError(f"Blender re-entry did not finish the scene check.\nSTDOUT:\n{proc.stdout}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main() -> int:
+    binary = sys.argv[1] if len(sys.argv) > 1 else ""
+    if np is None:
+        if not binary:
+            print("gnm_head_test needs NumPy, or a Blinder binary whose Python has it", file=sys.stderr)
+            return 1
+        _run_under_blinder(binary)
+        return 0
     math_core, model, registry, sampler, create_head = load_gnm()
     test_math(math_core, model)
     test_sampler(sampler)
     test_registry(registry, create_head)
-    binary = sys.argv[1] if len(sys.argv) > 1 else ""
     if binary:
         test_scene(binary, math_core, model)
     else:
