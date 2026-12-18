@@ -319,6 +319,8 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_ref_maps",
             "blinder_autorig",
             "blinder_pose",
+            "blinder_gnm_head",
+            "blinder_gnm_update",
             "blinder_optimize_mesh",
             "blinder_uv",
             "blinder_boolean",

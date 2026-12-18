@@ -2997,6 +2997,64 @@ TOOLS = {
         },
         ("action",),
     ),
+    "blinder_gnm_head": Operation(
+        "gnm.create_head",
+        "Create a GNM head from a local .npz archive. "
+        "Missing weights return DEPENDENCY_MISSING. Blinder does not download them. "
+        "Identity is coefficients, or gender plus ethnicity drawn from the local decoder. "
+        "Expression is coefficients or expression_name. "
+        "Rotations are axis-angle vectors in joint order, in the GNM Y-up frame. "
+        "The mesh is authored in Z-up metres with UDIM tiles 1001-1007, a four-joint armature, "
+        "and relative shape keys when the expression basis is small.",
+        {
+            "name": {**_STRING, "description": "Object name. Default GNMHead."},
+            "model": {"type": "string", "description": "Path to a .npz archive or a directory that contains one."},
+            "version": {"type": "string", "description": "Optional GNM version. Must match the archive when both are set."},
+            "variant": {
+                "type": "string",
+                "enum": ["head", "openxr_head"],
+                "description": "Shape variant. Default openxr_head when model is a directory or a search root.",
+            },
+            "identity": {"type": "array", "items": {"type": "number"}},
+            "gender": {"type": "string", "enum": ["female", "male"]},
+            "ethnicity": {
+                "type": "string",
+                "enum": ["middle_eastern", "asian", "white", "black"],
+                "description": "Identity-decoder category stored in the published model.",
+            },
+            "seed": {"type": "integer"},
+            "expression": {"type": "array", "items": {"type": "number"}},
+            "expression_name": {"type": "string"},
+            "rotations": {
+                "type": "array",
+                "items": {"type": "number"},
+                "description": "Joint axis-angle values, three numbers per joint.",
+            },
+            "translation": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "blendshapes": {"type": "string", "enum": ["auto", "all", "none"]},
+            "build_rig": _BOOL,
+            "materials": _BOOL,
+        },
+        (),
+    ),
+    "blinder_gnm_update": Operation(
+        "gnm.update_head",
+        "Change identity, expression, or pose on a GNM head. "
+        "The mesh object and anything parented to it stay. "
+        "Omitted fields keep the values stored on the object.",
+        {
+            "name": _STRING,
+            "identity": {"type": "array", "items": {"type": "number"}},
+            "gender": {"type": "string", "enum": ["female", "male"]},
+            "ethnicity": {"type": "string", "enum": ["middle_eastern", "asian", "white", "black"]},
+            "seed": {"type": "integer"},
+            "expression": {"type": "array", "items": {"type": "number"}},
+            "expression_name": {"type": "string"},
+            "rotations": {"type": "array", "items": {"type": "number"}},
+            "translation": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+        },
+        ("name",),
+    ),
 }
 
 # Importing the pose submodule binds ``autorig.pose`` to the module. The tool
