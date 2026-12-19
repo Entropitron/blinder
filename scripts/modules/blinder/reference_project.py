@@ -241,3 +241,134 @@ def project(target, views, output_dir, *, resolution=512, candidates=()):
                        "and do not remove reflections. Appearance includes lighting. Candidate gains are geometric "
                        "estimates before masking, exposure and capture error.",
     }
+
+
+def gnm_projection(camera) -> list:
+    """Build a top-left 3x4 projection from a camera written by GNM ingest.
+
+    The camera stores OpenCV intrinsics and a world-to-camera pose in the GNM
+    Y-up frame. The returned matrix maps Blender Z-up world points to pixels.
+    """
+    import json
+
+    from .gnm import math_core
+
+    obj = api.get_object(camera)
+    raw = obj.get("blinder_gnm_camera")
+    if not isinstance(raw, str) or not raw:
+        raise ValueError(f"{obj.name!r} has no fitted GNM camera")
+    payload = json.loads(raw)
+    intrinsics = np.asarray(payload["intrinsics"], dtype=np.float64).reshape(3, 3)
+    rotation = np.asarray(math_core.axis_angle_to_matrix(np.asarray(payload["rotation"], dtype=np.float64)), dtype=np.float64).reshape(3, 3)
+    position = np.asarray(payload["position"], dtype=np.float64).reshape(3)
+    translation = -rotation @ position
+    # Row points: X_gnm = X_blender @ TO_BLENDER. Columns use the transpose.
+    world_to_camera = rotation @ math_core.TO_BLENDER.T
+    extrinsic = np.concatenate([world_to_camera, translation[:, None]], axis=1)
+    return (intrinsics @ extrinsic).tolist()
+
+
+def project_gnm_skin(target, image, output_dir, *, camera=None, resolution=512):
+    """Project one portrait onto the skin faces of UDIM tile 1001.
+
+    ``reference_project.project`` accepts UVs only in 0..1. Skin faces are
+    copied to a temporary mesh with the tile offset removed. The source head
+    is hidden for the bake so it does not occlude the copy.
+    """
+    obj = api.get_object(target)
+    if camera is None:
+        camera = _paired_camera(obj)
+    camera_obj = api.get_object(camera)
+    payload_size = _camera_image_size(camera_obj)
+    width, height = _image_size(image)
+    if payload_size is not None and (width, height) != payload_size:
+        raise ValueError(
+            f"Image size {(width, height)} does not match the fitted camera {payload_size}"
+        )
+    proxy = _skin_proxy(obj)
+    hidden = obj.hide_render
+    obj.hide_render = True
+    try:
+        report = project(
+            proxy.name,
+            [{"image": image, "projection": gnm_projection(camera_obj)}],
+            output_dir,
+            resolution=resolution,
+        )
+    finally:
+        obj.hide_render = hidden
+        mesh = proxy.data
+        blinder.data.objects.remove(proxy, do_unlink=True)
+        if mesh is not None and mesh.users == 0:
+            blinder.data.meshes.remove(mesh)
+    report["tile"] = 1001
+    report["camera"] = camera_obj.name
+    report["target"] = obj.name
+    return report
+
+
+def _paired_camera(obj):
+    prefix = obj.name + "Camera"
+    matches = [
+        item.name for item in blinder.data.objects
+        if item.type == "CAMERA" and (item.name == prefix or item.name.startswith(prefix))
+        and isinstance(item.get("blinder_gnm_camera"), str)
+    ]
+    if not matches:
+        raise ValueError(f"No fitted GNM camera for {obj.name!r}")
+    matches.sort()
+    return matches[0]
+
+
+def _camera_image_size(camera_obj):
+    import json
+
+    raw = camera_obj.get("blinder_gnm_camera")
+    if not isinstance(raw, str):
+        return None
+    size = json.loads(raw).get("image_size")
+    if not isinstance(size, list) or len(size) != 2:
+        return None
+    return int(round(float(size[0]))), int(round(float(size[1])))
+
+
+def _image_size(path):
+    image = render._load_rgba(path, linear=False)
+    return int(image.shape[1]), int(image.shape[0])
+
+
+def _skin_proxy(obj):
+    """Copy evaluated faces whose UVs lie on tile 1001, shifted into 0..1."""
+    api.sync()
+    graph = blinder.context.evaluated_depsgraph_get()
+    evaluated = obj.evaluated_get(graph)
+    mesh = evaluated.data
+    if not mesh.uv_layers.active:
+        raise ValueError("Expected a triangle surface with active UVs")
+    uv = np.empty((len(mesh.loops), 2), dtype=np.float64)
+    mesh.uv_layers.active.data.foreach_get("uv", uv.ravel())
+    world = np.array([evaluated.matrix_world @ vertex.co for vertex in mesh.vertices], dtype=np.float64)
+    faces = []
+    face_uvs = []
+    for polygon in mesh.polygons:
+        loops = list(polygon.loop_indices)
+        corners = uv[loops]
+        # Tile 1001 owns the closed square 0..1. A corner at 1.0 is still that tile.
+        if corners.min() < -1e-4 or corners.max() > 1.0001:
+            continue
+        shifted = np.clip(corners, 0.0, 1.0)
+        faces.append([mesh.loops[index].vertex_index for index in loops])
+        face_uvs.append(shifted)
+    if not faces:
+        raise ValueError("No skin faces on UDIM tile 1001")
+    used = sorted({index for face in faces for index in face})
+    remap = {old: new for new, old in enumerate(used)}
+    proxy_mesh = blinder.data.meshes.new(f"{obj.name}_skin1001")
+    proxy_mesh.from_pydata(world[used].tolist(), [], [[remap[index] for index in face] for face in faces])
+    proxy_mesh.update()
+    layer = proxy_mesh.uv_layers.new(name="UVMap")
+    flat = np.concatenate(face_uvs, axis=0).astype(np.float32)
+    layer.data.foreach_set("uv", flat.reshape(-1))
+    proxy = blinder.data.objects.new(proxy_mesh.name, proxy_mesh)
+    blinder.context.scene.collection.objects.link(proxy)
+    return proxy

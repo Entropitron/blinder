@@ -1327,6 +1327,20 @@ TOOLS = {
              "properties": {**_VIEW["properties"], "image": _STRING, "white_reference": _STRING},
          }}}, ("target", "views", "output_dir"),
     ),
+    "blinder_project_gnm_skin": Operation(
+        "reference_project.project_gnm_skin",
+        "Project one portrait onto the skin faces of a GNM head, UDIM tile 1001. "
+        "The camera is the fitted GNM camera stored on the scene camera, or the named camera. "
+        "Writes the same color and mask maps as blinder_project_reference. Does not reassign materials.",
+        {
+            "target": _STRING,
+            "image": _STRING,
+            "output_dir": _STRING,
+            "camera": _STRING,
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 2048, "default": 512},
+        },
+        ("target", "image", "output_dir"),
+    ),
     "blinder_probe_pixels": Operation(
         "pixel_probe.probe",
         "Trace top-left image coordinates (pixel centers at half-integers) to the nearest evaluated "
