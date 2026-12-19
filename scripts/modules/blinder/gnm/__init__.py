@@ -6,4 +6,13 @@
 
 from .builder import create_head, update_head
 
-__all__ = ["create_head", "update_head"]
+__all__ = ["create_head", "update_head", "fit"]
+
+
+def fit(worker, task, inputs, parameters=None):
+    """Submit one gnm_predict job. The scene import happens on job status."""
+    if task not in ("fit_image", "fit_images", "fit_video", "predict_landmarks"):
+        raise ValueError("task must be fit_image, fit_images, fit_video, or predict_landmarks")
+    if not isinstance(inputs, list) or not inputs or not all(isinstance(item, str) and item for item in inputs):
+        raise ValueError("inputs must be a nonempty list of file paths")
+    return worker.providers.submit("gnm_predict", task, parameters=parameters or {}, inputs=inputs)
