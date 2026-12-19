@@ -1,0 +1,28 @@
+# GNM prediction venv. Not installed into Blinder, and not installed by CI.
+#
+# google-gnm is installed from a checkout of https://github.com/google/GNM
+# with the predict extra. That extra pulls LiteRT, JAX, Optax, and Pillow.
+# Do not install the mitsuba extra. Blinder renders with Cycles.
+#
+# JAX CUDA wheels are separate from this file. On SteamBox (RTX 5070, CUDA 13)
+# install a CUDA 13 JAX build after the checkout install, for example:
+#   /opt/blinder-gnm-predict/bin/python -m pip install "jax[cuda13]"
+#
+# Install:
+#   python3 -m venv /opt/blinder-gnm-predict
+#   git clone https://github.com/google/GNM.git /opt/google-gnm
+#   /opt/blinder-gnm-predict/bin/python -m pip install -e "/opt/google-gnm[predict]"
+#
+# Core google-gnm already depends on numpy, tensorflow, opencv, and pillow.
+# This file records the prediction extras so the venv can be checked without
+# reading the upstream pyproject.
+ai-edge-litert
+chex
+einops
+jax
+matplotlib
+mediapy
+optax>=0.2.4
+pillow
+pygltflib
+numpy>=1.26

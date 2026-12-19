@@ -75,12 +75,14 @@ class Operation:
             report = getattr(worker.providers, function)(**arguments)
             if function == "status":
                 report = _import_direct3d_meshes(report)
+                report = _import_gnm_predictions(report)
             return report
         target = import_module("." + module, __package__)
         if (
             (module == "sculpt" and function in ("run", "job", "recipe"))
             or (module == "meshtools" and function in ("repair", "retopo"))
             or (module == "sweep" and function == "run")
+            or (module == "gnm" and function == "fit")
         ):
             return getattr(target, function)(worker, **arguments)
         return getattr(target, function)(**arguments)
@@ -140,6 +142,57 @@ def _import_direct3d_meshes(report):
     temporary.write_text(json.dumps({"objects": names}), encoding="utf-8")
     temporary.replace(marker)
     report["imported_objects"] = names
+    return report
+
+
+def _import_gnm_predictions(report):
+    """Import a finished GNM fit once, when the request asked for a scene head.
+
+    The provider writes gnm_params.npz. The first completed status builds the
+    head on this thread. A later status reads scene_import.json and does not
+    build again. Missing shape weights leave the marker unwritten so a later
+    status can import after the archive is installed.
+    """
+    if not isinstance(report, dict) or report.get("state") != "completed":
+        return report
+    directory = report.get("directory")
+    if not isinstance(directory, str) or not directory:
+        return report
+    root = Path(directory)
+    request_path = root / "request.json"
+    if not request_path.is_file():
+        return report
+    try:
+        request = json.loads(request_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return report
+    if not isinstance(request, dict) or request.get("provider") != "gnm_predict":
+        return report
+    parameters = request.get("parameters") if isinstance(request.get("parameters"), dict) else {}
+    if parameters.get("import_to_scene", True) is not True:
+        return report
+    marker = root / "scene_import.json"
+    if marker.is_file():
+        try:
+            saved = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            saved = None
+        if isinstance(saved, dict) and isinstance(saved.get("objects"), list):
+            report["imported_objects"] = saved["objects"]
+            return report
+    from .gnm.ingest import import_prediction
+    from .gnm.registry import MissingWeights
+
+    try:
+        imported = import_prediction(root, parameters)
+    except MissingWeights as exc:
+        report["import_error"] = str(exc)
+        return report
+    temporary = marker.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(imported), encoding="utf-8")
+    temporary.replace(marker)
+    report["imported_objects"] = imported["objects"]
+    report["imported_cameras"] = imported.get("cameras", [])
     return report
 
 
@@ -1626,7 +1679,9 @@ TOOLS = {
         "Direct3D-V3 also reports stage (starting, vecshape, enhance, sampling-512, "
         "sampling-1024, sampling-1536, or export) and, during sampling, step and steps. "
         "When that job's parameters set import_mesh, the first completed status imports "
-        "the mesh into the current scene and returns imported_objects.",
+        "the mesh into the current scene and returns imported_objects. "
+        "A gnm_predict job imports the fitted head on the first completed status unless "
+        "import_to_scene is false, and a later status returns the same imported_objects.",
         {"job_id": _STRING}, ("job_id",), read_only=True,
     ),
     "blinder_cancel_job": Operation(
@@ -3054,6 +3109,21 @@ TOOLS = {
             "translation": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
         },
         ("name",),
+    ),
+    "blinder_gnm_fit": Operation(
+        "gnm.fit",
+        "Submit a GNM prediction job for a portrait, several photos, a video, or landmarks. "
+        "The provider runs outside Blinder. Poll blinder_job_status. "
+        "When import_to_scene is true, the first completed status builds the head.",
+        {
+            "task": {
+                "type": "string",
+                "enum": ["fit_image", "fit_images", "fit_video", "predict_landmarks"],
+            },
+            "inputs": {"type": "array", "items": _STRING, "minItems": 1},
+            "parameters": {"type": "object"},
+        },
+        ("task", "inputs"),
     ),
 }
 

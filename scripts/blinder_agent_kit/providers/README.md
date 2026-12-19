@@ -232,3 +232,12 @@ stroke on cuda or mps loads the brush on the host and runs the dabs in the helpe
 The differentiable fit is re-scored on cpu before commit. The sculpt call
 waits for the helper and commits on the scene thread only when the base hash
 still matches.
+
+## GNM prediction
+
+[`gnm_predict.py`](gnm_predict.py) fits a GNM head to a portrait, photos, or a
+video and writes `gnm_params.npz`. google-gnm, JAX, and the checkpoints stay
+in a separate venv. The setup, `/etc/blinder/gnm_predict.json`, and the
+`providers.json` block are in [`GNM_PREDICT.md`](GNM_PREDICT.md). CI sets stub
+mode and does not download weights. A completed job with `import_to_scene`
+builds the head on the first `blinder_job_status`.
