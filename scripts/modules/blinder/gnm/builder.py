@@ -280,14 +280,50 @@ def _write_materials(obj, head: HeadModel, tiles: np.ndarray) -> None:
         color = _REGION_COLORS.get(label.split("_")[0], (0.7, 0.7, 0.7, 1.0))
         if label.startswith("eye") or "eye" in label:
             color = _REGION_COLORS["eye"]
-        if bsdf is not None and "Base Color" in bsdf.inputs:
-            bsdf.inputs["Base Color"].default_value = color
-            if "Roughness" in bsdf.inputs:
-                bsdf.inputs["Roughness"].default_value = 0.45
+        if bsdf is not None:
+            _apply_region_shader(bsdf, label, color)
         obj.data.materials.append(material)
         by_tile[tile] = len(by_tile)
     indices = np.array([by_tile[int(tile)] for tile in tiles.tolist()], dtype=np.int32)
     obj.data.polygons.foreach_set("material_index", indices)
+
+
+def _apply_region_shader(bsdf, label: str, color) -> None:
+    """Default facial shaders. Skin uses subsurface, cornea uses transmission."""
+    def set_input(name, value):
+        socket = bsdf.inputs.get(name)
+        if socket is not None:
+            socket.default_value = value
+
+    set_input("Base Color", color)
+    if label == "skin":
+        set_input("Roughness", 0.45)
+        set_input("Subsurface Weight", 0.35)
+        set_input("Subsurface Radius", (1.0, 0.2, 0.1))
+        set_input("Subsurface Scale", 0.01)
+        return
+    if label.endswith("exterior"):
+        set_input("Base Color", (1.0, 1.0, 1.0, 1.0))
+        set_input("Roughness", 0.02)
+        set_input("Transmission Weight", 1.0)
+        set_input("IOR", 1.376)
+        set_input("Alpha", 0.15)
+        return
+    if "eye" in label:
+        set_input("Roughness", 0.25)
+        set_input("Specular IOR Level", 0.5)
+        return
+    if "teeth" in label:
+        set_input("Roughness", 0.28)
+        set_input("Coat Weight", 0.45)
+        set_input("Coat Roughness", 0.08)
+        return
+    if label == "tongue":
+        set_input("Roughness", 0.4)
+        set_input("Subsurface Weight", 0.2)
+        set_input("Subsurface Radius", (0.8, 0.2, 0.15))
+        return
+    set_input("Roughness", 0.45)
 
 
 def _tile_label(tile: int) -> str:
