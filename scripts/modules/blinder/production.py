@@ -3124,6 +3124,26 @@ TOOLS = {
         },
         ("name",),
     ),
+    "blinder_gnm_retarget": Operation(
+        "gnm.retarget",
+        "Retarget GNM or source-mesh blendshapes onto a target face with deformation transfer. "
+        "Landmarks are {name: [x, y, z] or vertex index}. "
+        "Seam masks keep the upper and lower lip, and the eyelids, from matching across an opening. "
+        "Missing GNM weights return DEPENDENCY_MISSING. jaw_bone is stored for the hybrid jaw pass.",
+        {
+            "target_object": _STRING,
+            "landmarks": {"type": "object"},
+            "source_object": _STRING,
+            "source_landmarks": {"type": "object"},
+            "model": {"type": "string", "description": "Path to a .npz archive or a directory that contains one."},
+            "variant": {"type": "string", "enum": ["head", "openxr_head"]},
+            "shapes": {"type": "array", "items": _STRING},
+            "seam_masks": {"type": "object"},
+            "jaw_bone": _BOOL,
+            "jaw_max_angle_deg": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("target_object", "landmarks"),
+    ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",
         "Submit a GNM prediction job for a portrait, several photos, a video, or landmarks. "

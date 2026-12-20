@@ -5,8 +5,9 @@
 """In-process GNM head. Weights stay on disk and are never downloaded."""
 
 from .builder import create_head, update_head
+from .deform_transfer import retarget
 
-__all__ = ["create_head", "update_head", "fit"]
+__all__ = ["create_head", "update_head", "fit", "retarget"]
 
 
 def fit(worker, task, inputs, parameters=None):

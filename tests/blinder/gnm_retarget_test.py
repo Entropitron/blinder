@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Synthetic GNM retarget checks. No weight archive is required.
+
+    python3 tests/blinder/gnm_retarget_test.py
+    python3 tests/blinder/gnm_retarget_test.py /path/to/blinder
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+import types
+from pathlib import Path
+
+try:
+    import numpy as np
+except ModuleNotFoundError:
+    np = None
+
+ROOT = Path(__file__).resolve().parents[2]
+MARKER = "BLINDER_GNM_RETARGET_JSON:"
+
+
+def load_modules():
+    modules = ROOT / "scripts" / "modules"
+    sys.path.insert(0, str(modules))
+    if "blinder" not in sys.modules:
+        package = types.ModuleType("blinder")
+        package.__path__ = [str(modules / "blinder")]
+        package.__package__ = "blinder"
+        sys.modules["blinder"] = package
+    from blinder.gnm import correspondence, deform_transfer, landmarks
+
+    return correspondence, deform_transfer, landmarks
+
+
+def synthetic_head():
+    """A small Z-up face with a mouth slit and a back plate of anchors."""
+    xs = np.linspace(-0.08, 0.08, 9)
+    zs = np.array([0.08, 0.05, 0.03, 0.012, -0.012, -0.03, -0.05, -0.08])
+    verts = []
+    index = {}
+    for zi, z in enumerate(zs):
+        for xi, x in enumerate(xs):
+            index[(xi, zi, 0)] = len(verts)
+            # Nose row sits forward so the hinge-to-nose axis points out of the face.
+            y = -0.05 if zi == 1 and xi == 4 else -0.02
+            verts.append([x, y, z])
+    # Back plate, far enough to pin.
+    for zi, z in enumerate((-0.06, 0.0, 0.06)):
+        for xi, x in enumerate((-0.06, 0.0, 0.06)):
+            index[(xi, zi, 1)] = len(verts)
+            verts.append([x, 0.08, z])
+    faces = []
+    for zi in range(len(zs) - 1):
+        for xi in range(len(xs) - 1):
+            # Leave the mouth open, but keep the corners connected.
+            if zi == 3 and xi not in (0, len(xs) - 2):
+                continue
+            a = index[(xi, zi, 0)]
+            b = index[(xi + 1, zi, 0)]
+            c = index[(xi + 1, zi + 1, 0)]
+            d = index[(xi, zi + 1, 0)]
+            faces.append((a, b, c, d))
+    for zi in range(2):
+        for xi in range(2):
+            a = index[(xi, zi, 1)]
+            b = index[(xi + 1, zi, 1)]
+            c = index[(xi + 1, zi + 1, 1)]
+            d = index[(xi, zi + 1, 1)]
+            faces.append((a, d, c, b))
+    # Join the back plate to the face so neck anchors pin the head.
+    faces.append((index[(0, 0, 0)], index[(0, 0, 1)], index[(1, 0, 1)], index[(4, 0, 0)]))
+    faces.append((index[(8, 0, 0)], index[(4, 0, 0)], index[(1, 0, 1)], index[(2, 0, 1)]))
+    faces.append((index[(0, 7, 0)], index[(4, 7, 0)], index[(1, 2, 1)], index[(0, 2, 1)]))
+    faces.append((index[(8, 7, 0)], index[(2, 2, 1)], index[(1, 2, 1)], index[(4, 7, 0)]))
+    vertices = np.asarray(verts, dtype=np.float64)
+    upper = [index[(xi, 3, 0)] for xi in range(len(xs))]
+    lower = [index[(xi, 4, 0)] for xi in range(len(xs))]
+    chin = [index[(xi, 7, 0)] for xi in range(len(xs))]
+    landmarks = {
+        "mouth_corner_right": index[(1, 3, 0)],
+        "mouth_corner_left": index[(7, 3, 0)],
+        "upper_lip_right": index[(3, 3, 0)],
+        "upper_lip_mid": index[(4, 3, 0)],
+        "upper_lip_left": index[(5, 3, 0)],
+        "lower_lip_right": index[(3, 4, 0)],
+        "lower_lip_mid": index[(4, 4, 0)],
+        "lower_lip_left": index[(5, 4, 0)],
+        "chin": index[(4, 7, 0)],
+        "nose_tip": index[(4, 1, 0)],
+        "right_eye_outer": index[(1, 0, 0)],
+        "left_eye_outer": index[(7, 0, 0)],
+        "jaw_hinge_right": index[(0, 2, 0)],
+        "jaw_hinge_left": index[(8, 2, 0)],
+    }
+    posed = vertices.copy()
+    for vid in lower + chin:
+        posed[vid, 2] -= 0.04
+    return {
+        "vertices": vertices,
+        "faces": faces,
+        "landmarks": landmarks,
+        "upper": upper,
+        "lower": lower,
+        "posed": posed,
+        "masks": {"upper_lip": upper, "lower_lip": lower},
+    }
+
+
+def test_seam_match(correspondence, landmarks):
+    head = synthetic_head()
+    triangles = correspondence.triangulate(head["faces"])
+    labels = landmarks.seam_labels(
+        head["vertices"].shape[0],
+        head["masks"],
+        vertices=head["vertices"],
+        landmarks=landmarks.landmark_positions(head["vertices"], head["landmarks"]),
+    )
+    classes = landmarks.triangle_classes(triangles, labels)
+    # Shift the lower lip down so a seam-blind match could still prefer the other lip
+    # only when centroids cross. Keep rest centroids close, then open the target mouth.
+    target = head["vertices"].copy()
+    target[head["lower"], 2] -= 0.03
+    mapping = correspondence.match_triangles(
+        target,
+        triangles,
+        head["vertices"],
+        triangles,
+        classes,
+        classes,
+    )
+    crossed = 0
+    for target_index, source_index in enumerate(mapping):
+        if classes[target_index] == landmarks.SEAM_UPPER_LIP and classes[source_index] == landmarks.SEAM_LOWER_LIP:
+            crossed += 1
+        if classes[target_index] == landmarks.SEAM_LOWER_LIP and classes[source_index] == landmarks.SEAM_UPPER_LIP:
+            crossed += 1
+    assert crossed == 0, f"seam match crossed the mouth {crossed} times"
+    assert np.any(classes == landmarks.SEAM_UPPER_LIP)
+    assert np.any(classes == landmarks.SEAM_LOWER_LIP)
+
+
+def test_self_transfer(correspondence, deform_transfer, landmarks):
+    head = synthetic_head()
+    scale = np.array([1.25, 1.1, 0.9])
+    target = head["vertices"] * scale
+    triangles = correspondence.triangulate(head["faces"])
+    marks_s = landmarks.landmark_positions(head["vertices"], head["landmarks"])
+    marks_t = landmarks.landmark_positions(target, head["landmarks"])
+    labels = landmarks.seam_labels(head["vertices"].shape[0], head["masks"], vertices=head["vertices"], landmarks=marks_s)
+    warped, aligned = correspondence.align_source(
+        head["vertices"],
+        marks_s,
+        target,
+        marks_t,
+        source_labels=labels,
+        target_labels=labels,
+        source_triangles=triangles,
+        iterations=4,
+    )
+    offset = warped - correspondence.apply_tps(aligned["warp"], head["vertices"])
+    state = {
+        "warp": aligned["warp"],
+        "source_neutral": correspondence.apply_tps(aligned["warp"], head["vertices"]),
+        "icp_offset": offset,
+    }
+    posed = correspondence.apply_warp(state, head["posed"])
+    gradients = deform_transfer.deformation_gradients(warped, posed, triangles)
+    classes = landmarks.triangle_classes(triangles, labels)
+    mapping = correspondence.match_triangles(target, triangles, warped, triangles, classes, classes)
+    anchors = deform_transfer._anchors(target, marks_t, triangles)
+    system = deform_transfer.build_system(target, triangles, anchors)
+    solved = deform_transfer.solve_pose(system, target, triangles, gradients[mapping])
+    expected = head["posed"] * scale
+    movable = np.ones(target.shape[0], dtype=bool)
+    movable[anchors] = False
+    error = np.linalg.norm(solved[movable] - expected[movable], axis=1)
+    assert float(error.mean()) < 0.012, f"self-retarget mean error {error.mean()}"
+    assert np.all(np.isfinite(solved))
+    # Mouth stays ordered: upper lip remains above the lowered lower lip.
+    assert float(solved[head["upper"], 2].mean()) > float(solved[head["lower"], 2].mean()) + 0.01
+
+
+def _run_under_blinder(binary: str) -> None:
+    tmp = tempfile.mkdtemp(prefix="blinder_gnm_retarget_host_")
+    script_path = os.path.join(tmp, "script.py")
+    test_path = str(Path(__file__).resolve())
+    try:
+        with open(script_path, "w", encoding="utf-8") as handle:
+            handle.write(textwrap.dedent(f"""
+                import runpy
+                import sys
+                sys.argv = [{test_path!r}, {binary!r}]
+                runpy.run_path(sys.argv[0], run_name="__main__")
+            """).lstrip("\n"))
+        proc = subprocess.run([binary, "--python", script_path], capture_output=True, text=True, timeout=180)
+        if proc.returncode != 0:
+            raise AssertionError(
+                f"Blender re-entry failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+            )
+        if "gnm_retarget_test:" not in proc.stdout:
+            raise AssertionError(f"Blender re-entry did not finish.\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_operation(binary: str) -> None:
+    head = synthetic_head()
+    scale = [1.2, 1.05, 0.9]
+    payload = {
+        "vertices": head["vertices"].tolist(),
+        "faces": [list(face) for face in head["faces"]],
+        "landmarks": head["landmarks"],
+        "posed": head["posed"].tolist(),
+        "masks": head["masks"],
+        "scale": scale,
+        "upper": head["upper"],
+        "lower": head["lower"],
+    }
+    script = textwrap.dedent(
+        f"""
+        import json
+        import blinder
+        from blinder.gnm.deform_transfer import retarget
+
+        data = json.loads({json.dumps(json.dumps(payload))})
+
+        def make(name, verts, faces, posed):
+            mesh = blinder.data.meshes.new(name + "Mesh")
+            mesh.from_pydata(verts, [], faces)
+            mesh.update()
+            obj = blinder.data.objects.new(name, mesh)
+            blinder.context.scene.collection.objects.link(obj)
+            basis = obj.shape_key_add(name="Basis", from_mix=False)
+            key = obj.shape_key_add(name="jaw_drop", from_mix=False)
+            for index, co in enumerate(posed):
+                key.data[index].co = co
+            return obj
+
+        source = make("RetargetSource", data["vertices"], data["faces"], data["posed"])
+        target_verts = [[co[0] * data["scale"][0], co[1] * data["scale"][1], co[2] * data["scale"][2]] for co in data["vertices"]]
+        target = make("RetargetTarget", target_verts, data["faces"], target_verts)
+        report = retarget(
+            target_object="RetargetTarget",
+            landmarks=data["landmarks"],
+            source_object="RetargetSource",
+            source_landmarks=data["landmarks"],
+            shapes=["jaw_drop"],
+            seam_masks=data["masks"],
+            jaw_bone=False,
+            jaw_max_angle_deg=35.0,
+        )
+        keys = target.data.shape_keys.key_blocks
+        basis = [list(item.co) for item in keys["Basis"].data]
+        posed = [list(item.co) for item in keys["jaw_drop"].data]
+        upper_z = sum(posed[i][2] for i in data["upper"]) / len(data["upper"])
+        lower_z = sum(posed[i][2] for i in data["lower"]) / len(data["lower"])
+        stored = target.get("blinder_gnm_retarget")
+        print({MARKER!r} + json.dumps({{
+            "report": report,
+            "has_basis": "Basis" in keys,
+            "has_jaw": "jaw_drop" in keys,
+            "upper_z": upper_z,
+            "lower_z": lower_z,
+            "stored": stored,
+            "finite": all(all(abs(c) < 10 for c in co) for co in posed),
+        }}))
+        """
+    )
+    with tempfile.TemporaryDirectory(prefix="blinder_gnm_retarget_") as tmp:
+        script_path = Path(tmp) / "scene.py"
+        script_path.write_text(script, encoding="utf-8")
+        proc = subprocess.run(
+            [binary, "--background", "--python", str(script_path)],
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+    if proc.returncode != 0 or MARKER not in proc.stdout:
+        raise AssertionError(f"operation failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}")
+    line = next(item for item in proc.stdout.splitlines() if item.startswith(MARKER))
+    result = json.loads(line[len(MARKER) :])
+    assert result["report"]["ok"] is True
+    assert result["has_basis"] and result["has_jaw"]
+    assert result["finite"]
+    assert result["upper_z"] > result["lower_z"] + 0.01
+    assert "jaw_drop" in json.loads(result["stored"])["shapes"]
+
+
+def main() -> int:
+    binary = sys.argv[1] if len(sys.argv) > 1 else ""
+    if np is None:
+        if not binary:
+            print("gnm_retarget_test needs NumPy, or a Blinder binary whose Python has it", file=sys.stderr)
+            return 1
+        _run_under_blinder(binary)
+        return 0
+    correspondence, deform_transfer, landmarks = load_modules()
+    test_seam_match(correspondence, landmarks)
+    test_self_transfer(correspondence, deform_transfer, landmarks)
+    if binary:
+        # The installed package is what the binary imports. Scene coverage runs there.
+        try:
+            import blinder
+            inside = hasattr(blinder, "data")
+        except ModuleNotFoundError:
+            inside = False
+        if inside:
+            test_operation_in_process()
+        else:
+            test_operation(binary)
+    print("gnm_retarget_test: seam, self-retarget, and operation checks passed")
+    return 0
+
+
+def test_operation_in_process() -> None:
+    import blinder
+    from blinder.gnm.deform_transfer import retarget
+
+    head = synthetic_head()
+    scale = np.array([1.2, 1.05, 0.9])
+
+    def make(name, verts, posed):
+        mesh = blinder.data.meshes.new(name + "Mesh")
+        mesh.from_pydata(verts.tolist(), [], [list(face) for face in head["faces"]])
+        mesh.update()
+        obj = blinder.data.objects.new(name, mesh)
+        blinder.context.scene.collection.objects.link(obj)
+        obj.shape_key_add(name="Basis", from_mix=False)
+        key = obj.shape_key_add(name="jaw_drop", from_mix=False)
+        for index, co in enumerate(posed):
+            key.data[index].co = co
+        return obj
+
+    make("RetargetSource", head["vertices"], head["posed"])
+    target = make("RetargetTarget", head["vertices"] * scale, head["vertices"] * scale)
+    report = retarget(
+        target_object="RetargetTarget",
+        landmarks=head["landmarks"],
+        source_object="RetargetSource",
+        source_landmarks=head["landmarks"],
+        shapes=["jaw_drop"],
+        seam_masks=head["masks"],
+    )
+    assert report["ok"] is True
+    keys = target.data.shape_keys.key_blocks
+    posed = np.array([item.co[:] for item in keys["jaw_drop"].data], dtype=np.float64)
+    assert np.all(np.isfinite(posed))
+    assert float(posed[head["upper"], 2].mean()) > float(posed[head["lower"], 2].mean()) + 0.01
+    stored = json.loads(target["blinder_gnm_retarget"])
+    assert stored["shapes"] == ["jaw_drop"]
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"gnm_retarget_test FAILED: {exc}", file=sys.stderr)
+        raise
