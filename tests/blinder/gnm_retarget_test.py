@@ -317,8 +317,10 @@ def main() -> int:
             inside = False
         if inside:
             test_operation_in_process()
+            test_dog_jaw_and_export()
         else:
             test_operation(binary)
+            test_dog_jaw_under_blinder(binary)
     print("gnm_retarget_test: seam, self-retarget, and operation checks passed")
     return 0
 
@@ -359,6 +361,172 @@ def test_operation_in_process() -> None:
     assert float(posed[head["upper"], 2].mean()) > float(posed[head["lower"], 2].mean()) + 0.01
     stored = json.loads(target["blinder_gnm_retarget"])
     assert stored["shapes"] == ["jaw_drop"]
+
+
+def dog_head():
+    """Long-snout head with an open mouth. Snout points toward -Y."""
+    verts = []
+    index = {}
+    ys = np.linspace(0.02, -0.28, 8)
+    xs = np.array([-0.03, 0.0, 0.03])
+    # Upper muzzle and lower jaw, separated by a mouth gap.
+    for side, z in (("upper", 0.012), ("lower", -0.012)):
+        for yi, y in enumerate(ys):
+            for xi, x in enumerate(xs):
+                index[(side, yi, xi)] = len(verts)
+                verts.append([x, y, z - 0.01 * yi])
+    # Hinge and back of head, kept off the muzzle.
+    for name, point in (
+        ("hinge_l", [0.04, 0.04, -0.01]),
+        ("hinge_r", [-0.04, 0.04, -0.01]),
+        ("back", [0.0, 0.08, 0.02]),
+    ):
+        index[name] = len(verts)
+        verts.append(point)
+    faces = []
+    for side in ("upper", "lower"):
+        for yi in range(len(ys) - 1):
+            for xi in range(len(xs) - 1):
+                a = index[(side, yi, xi)]
+                b = index[(side, yi, xi + 1)]
+                c = index[(side, yi + 1, xi + 1)]
+                d = index[(side, yi + 1, xi)]
+                faces.append((a, b, c, d))
+    # Mouth corners stay connected; the rest of the slit stays open.
+    faces.append((index[("upper", 0, 0)], index[("lower", 0, 0)], index[("lower", 0, 1)], index[("upper", 0, 1)]))
+    faces.append((index[("upper", 0, 1)], index[("lower", 0, 1)], index[("lower", 0, 2)], index[("upper", 0, 2)]))
+    vertices = np.asarray(verts, dtype=np.float64)
+    upper = [index[("upper", yi, xi)] for yi in range(len(ys)) for xi in range(len(xs))]
+    lower = [index[("lower", yi, xi)] for yi in range(len(ys)) for xi in range(len(xs))]
+    hinge = 0.5 * (vertices[index["hinge_l"]] + vertices[index["hinge_r"]])
+    tip_id = index[("lower", len(ys) - 1, 1)]
+    posed = vertices.copy()
+    axis = np.array([1.0, 0.0, 0.0])
+    angle = np.deg2rad(22.0)
+    for vid in lower:
+        rel = posed[vid] - hinge
+        posed[vid] = hinge + _rotate(rel, axis, angle)
+    landmarks = {
+        "jaw_hinge_left": index["hinge_l"],
+        "jaw_hinge_right": index["hinge_r"],
+        "chin": tip_id,
+        "jaw_tip": tip_id,
+        "nose_tip": index[("upper", len(ys) - 1, 1)],
+        "upper_lip_mid": index[("upper", 4, 1)],
+        "lower_lip_mid": index[("lower", 4, 1)],
+        "upper_lip_left": index[("upper", 4, 2)],
+        "upper_lip_right": index[("upper", 4, 0)],
+        "lower_lip_left": index[("lower", 4, 2)],
+        "lower_lip_right": index[("lower", 4, 0)],
+        "mouth_corner_left": index[("upper", 0, 2)],
+        "mouth_corner_right": index[("upper", 0, 0)],
+    }
+    return {
+        "vertices": vertices,
+        "faces": faces,
+        "landmarks": landmarks,
+        "posed": posed,
+        "upper": upper,
+        "lower": lower,
+        "tip": tip_id,
+        "hinge": hinge,
+        "masks": {"upper_lip": upper, "lower_lip": lower},
+    }
+
+
+def _rotate(rel, axis, angle):
+    axis = axis / np.linalg.norm(axis)
+    return rel * np.cos(angle) + np.cross(axis, rel) * np.sin(angle) + axis * np.dot(rel, axis) * (1.0 - np.cos(angle))
+
+
+def test_dog_jaw_under_blinder(binary: str) -> None:
+    with tempfile.TemporaryDirectory(prefix="blinder_gnm_dog_") as tmp:
+        script = Path(tmp) / "dog.py"
+        script.write_text(
+            "import runpy, sys\n"
+            f"sys.argv = [{str(Path(__file__).resolve())!r}, {binary!r}]\n"
+            "runpy.run_path(sys.argv[0], run_name='__main__')\n",
+            encoding="utf-8",
+        )
+        proc = subprocess.run([binary, "--background", "--python", str(script)], capture_output=True, text=True, timeout=180)
+    if proc.returncode != 0 or "gnm_retarget_test:" not in proc.stdout:
+        raise AssertionError(f"dog jaw re-entry failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}")
+
+
+def test_dog_jaw_and_export() -> None:
+    import tempfile as tf
+
+    import blinder
+    from blinder.gnm.builder import update_head
+    from blinder.gnm.deform_transfer import retarget
+
+    dog = dog_head()
+
+    def make(name, verts, posed):
+        mesh = blinder.data.meshes.new(name + "Mesh")
+        mesh.from_pydata(np.asarray(verts).tolist(), [], [list(face) for face in dog["faces"]])
+        mesh.update()
+        obj = blinder.data.objects.new(name, mesh)
+        blinder.context.scene.collection.objects.link(obj)
+        obj.shape_key_add(name="Basis", from_mix=False)
+        key = obj.shape_key_add(name="jaw_drop", from_mix=False)
+        for i, co in enumerate(posed):
+            key.data[i].co = co
+        return obj
+
+    make("DogSource", dog["vertices"], dog["posed"])
+    target = make("DogTarget", dog["vertices"], dog["vertices"])
+    report = retarget(
+        target_object="DogTarget",
+        landmarks=dog["landmarks"],
+        source_object="DogSource",
+        source_landmarks=dog["landmarks"],
+        shapes=["jaw_drop"],
+        seam_masks=dog["masks"],
+        jaw_bone=True,
+        jaw_max_angle_deg=35.0,
+    )
+    assert report["ok"] is True
+    jaw_group = target.vertex_groups["jaw"]
+    for vid in dog["upper"]:
+        try:
+            weight = jaw_group.weight(vid)
+        except RuntimeError:
+            weight = 0.0
+        assert weight == 0.0, f"upper muzzle vertex {vid} is skinned to jaw"
+    keys = target.data.shape_keys.key_blocks
+    for key in keys:
+        coords = np.array([item.co[:] for item in key.data], dtype=np.float64)
+        assert np.all(np.isfinite(coords))
+        assert float(np.max(np.abs(coords))) < 2.0
+    rest_tip = np.array(keys["Basis"].data[dog["tip"]].co[:], dtype=np.float64)
+    rest_len = float(np.linalg.norm(rest_tip - dog["hinge"]))
+    updated = update_head(name="DogTarget", expression={"jaw_drop": 0.5})
+    assert updated["ok"] is True
+    assert abs(keys["jaw_drop"].value - 0.5) < 1e-6
+    blinder.context.view_layer.update()
+    deps = blinder.context.evaluated_depsgraph_get()
+    evaluated = target.evaluated_get(deps)
+    shaped = evaluated.to_mesh()
+    posed_tip = np.array(shaped.vertices[dog["tip"]].co[:], dtype=np.float64)
+    evaluated.to_mesh_clear()
+    posed_len = float(np.linalg.norm(posed_tip - dog["hinge"]))
+    assert abs(posed_len - rest_len) < 0.02 * rest_len + 0.004, f"snout length {posed_len} vs rest {rest_len}"
+    assert float(np.linalg.norm(posed_tip - rest_tip)) > 0.005
+    arm_name = json.loads(target["blinder_gnm_retarget"])["jaw"]["armature"]
+    arm = blinder.data.objects[arm_name]
+    with tf.TemporaryDirectory(prefix="blinder_gnm_export_") as tmp:
+        glb = str(Path(tmp) / "dog.glb")
+        usd = str(Path(tmp) / "dog.usda")
+        blinder.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=False, export_morph=True, export_skins=True)
+        blinder.ops.wm.usd_export(filepath=usd, export_shapekeys=True, export_armatures=True)
+        glb_bytes = Path(glb).read_bytes()
+        usd_text = Path(usd).read_text(encoding="utf-8", errors="replace")
+    assert b"jaw_drop" in glb_bytes
+    assert b"jaw" in glb_bytes
+    assert "jaw_drop" in usd_text
+    assert "jaw" in usd_text
+    _ = arm
 
 
 if __name__ == "__main__":
