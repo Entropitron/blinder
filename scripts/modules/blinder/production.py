@@ -3110,14 +3110,21 @@ TOOLS = {
         "gnm.update_head",
         "Change identity, expression, or pose on a GNM head. "
         "The mesh object and anything parented to it stay. "
-        "Omitted fields keep the values stored on the object.",
+        "Omitted fields keep the values stored on the object. "
+        "On a retargeted face, expression may be an OpenXR weight object; "
+        "that updates the shape keys and the jaw bone together.",
         {
             "name": _STRING,
             "identity": {"type": "array", "items": {"type": "number"}},
             "gender": {"type": "string", "enum": ["female", "male"]},
             "ethnicity": {"type": "string", "enum": ["middle_eastern", "asian", "white", "black"]},
             "seed": {"type": "integer"},
-            "expression": {"type": "array", "items": {"type": "number"}},
+            "expression": {
+                "anyOf": [
+                    {"type": "array", "items": {"type": "number"}},
+                    {"type": "object"},
+                ]
+            },
             "expression_name": {"type": "string"},
             "rotations": {"type": "array", "items": {"type": "number"}},
             "translation": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
@@ -3129,7 +3136,8 @@ TOOLS = {
         "Retarget GNM or source-mesh blendshapes onto a target face with deformation transfer. "
         "Landmarks are {name: [x, y, z] or vertex index}. "
         "Seam masks keep the upper and lower lip, and the eyelids, from matching across an opening. "
-        "Missing GNM weights return DEPENDENCY_MISSING. jaw_bone is stored for the hybrid jaw pass.",
+        "Missing GNM weights return DEPENDENCY_MISSING. "
+        "jaw_bone adds a jaw bone and leaves only the fleshy residual in jaw_drop.",
         {
             "target_object": _STRING,
             "landmarks": {"type": "object"},

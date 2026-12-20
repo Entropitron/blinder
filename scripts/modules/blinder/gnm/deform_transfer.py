@@ -130,6 +130,15 @@ def retarget(
         "landmark_rms": aligned["report"]["landmark_rms"],
     }
     target[PROP] = json.dumps(state)
+    if jaw_bone:
+        from . import hybrid_jaw
+
+        hybrid_jaw.apply_hybrid_jaw(
+            target,
+            landmarks,
+            masks.get("target") if isinstance(masks.get("target"), dict) else masks,
+            angle,
+        )
     return {
         "ok": True,
         "name": target.name,

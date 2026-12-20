@@ -100,6 +100,12 @@ def update_head(
     obj = blinder.data.objects.get(name)
     if obj is None or obj.type != "MESH":
         raise ValueError(f"No GNM mesh named {name!r}")
+    if isinstance(expression, dict):
+        from . import hybrid_jaw
+
+        if hybrid_jaw.RETARGET_PROP not in obj:
+            raise ValueError(f"{name!r} is not a retargeted GNM face")
+        return hybrid_jaw.apply_expression(obj, expression)
     raw = obj.get(PROP)
     if not isinstance(raw, str):
         raise ValueError(f"{name!r} has no {PROP} provenance")
