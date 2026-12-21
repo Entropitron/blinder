@@ -1601,6 +1601,33 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_machined_material": Operation(
+        "machined_material.create",
+        "Generate fly-cut, lathe-turned, guilloche, cast, EDM, molded, laser-etched, "
+        "micro-scratch, or fingerprint maps and export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "fly_cut",
+                    "lathe_turned",
+                    "guilloche",
+                    "die_cast",
+                    "sand_cast",
+                    "edm_vdi",
+                    "injection_molded",
+                    "laser_etched",
+                    "micro_scratch",
+                    "fingerprint",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_material_from_image": Operation(
         "material_from_image.create",
         "Extract a seamless tileable PBR material from a reference photo or swatch, "
