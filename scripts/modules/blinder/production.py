@@ -1254,6 +1254,19 @@ TOOLS = {
         },
         ("name", "output_dir"),
     ),
+    "blinder_hair_card_maps": Operation(
+        "hair_card_maps.bake",
+        "Bake hair-card flow, specular shift, self-shadow AO, and dithered alpha maps, "
+        "then export the card to glTF and USD.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "strands": {"type": "integer", "minimum": 2, "maximum": 32},
+            "name": {**_STRING, "description": "Optional hair-card mesh to shade."},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
