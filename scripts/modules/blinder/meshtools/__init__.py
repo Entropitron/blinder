@@ -12,6 +12,7 @@ from .repair import repair
 from .retopo import DESCRIPTION as RETOPO_DESCRIPTION
 from .retopo import retopo
 from .stats import DESCRIPTION, curvature_report, run
+from .hero_transfer import hero_transfer
 from .uvpipe import DESCRIPTION as UV_PIPELINE_DESCRIPTION
 from .uvpipe import uv_pipeline
 
@@ -23,6 +24,7 @@ __all__ = [
     "UV_PIPELINE_DESCRIPTION",
     "compare",
     "curvature_report",
+    "hero_transfer",
     "ref_maps",
     "repair",
     "retopo",

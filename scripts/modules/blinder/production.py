@@ -2823,6 +2823,30 @@ TOOLS = {
         },
         ("source",),
     ),
+    "blinder_hero_transfer": Operation(
+        "meshtools.hero_transfer",
+        "Finish a quad cage against a high-res source. "
+        "Outward normals are repaired without changing faces. "
+        "The cage is shrinkwrapped onto the source and surface distance is reported. "
+        "Missing UVs are packed, then normal, displacement, AO, and curvature maps are baked onto a Principled material. "
+        "glTF and USDZ are written, and a 4-view contact sheet is optional.",
+        {
+            "cage": {**_STRING, "description": "Quad cage mesh object name."},
+            "source": {**_STRING, "description": "High-res source mesh object name."},
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "maps": {
+                "type": "array",
+                "items": {"type": "string", "enum": ["normal", "displacement", "ao", "curvature"]},
+                "description": "Maps to bake. Default is all four.",
+            },
+            "width": {"type": "integer", "minimum": 4, "description": "Bake width. Default 64."},
+            "height": {"type": "integer", "minimum": 4, "description": "Bake height. Default 64."},
+            "samples": {"type": "integer", "minimum": 1, "description": "Bake samples. Default 4."},
+            "contact_sheet": {**_BOOL, "description": "Render a 4-view QA sheet. Default false."},
+            "export": {**_BOOL, "description": "Write GLB and USDZ. Default true."},
+        },
+        ("cage", "source", "output_dir"),
+    ),
     "blinder_uv_pipeline": Operation(
         "meshtools.uv_pipeline",
         _UV_PIPELINE_DESCRIPTION,
