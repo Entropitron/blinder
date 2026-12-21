@@ -34,6 +34,7 @@ def create(
     create_object: bool = False,
     overwrite: bool = True,
     bake: bool = False,
+    displacement_scale: float | None = None,
 ) -> dict:
     """Extract a tileable PBR material from ``image`` or a synthetic ``preset`` swatch."""
     import blinder
@@ -50,6 +51,9 @@ def create(
     check_flags(export=export, create_object=create_object, overwrite=overwrite)
     from blinder.material_graph import check_bake
     check_bake(bake)
+    from blinder.material_graph import check_displacement_scale
+    if displacement_scale is not None:
+        check_displacement_scale(displacement_scale)
     if not isinstance(seamless, bool):
         raise ValueError("seamless must be a boolean")
     if image is not None and (not isinstance(image, str) or not image):
@@ -77,6 +81,8 @@ def create(
     target = resolve_target(name, create_object, lambda: _target(None, stem))
     material = _material(stem, paths, params)
     assign(target, material)
+    from blinder.material_graph import apply_displacement
+    apply_displacement(material, "material_from_image", displacement_scale, height_path=paths.get("height"))
 
     from blinder.material_publish import publish
     exported = publish(out, stem, target, export=export, overwrite=overwrite, usdz=True)

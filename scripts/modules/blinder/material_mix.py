@@ -43,6 +43,7 @@ def create(
     create_object: bool = False,
     overwrite: bool = True,
     bake: bool = False,
+    displacement_scale: float | None = None,
 ) -> dict:
     """Height-blend ``layers``, apply ``finish``, and export glTF plus USDZ."""
     import blinder
@@ -59,6 +60,9 @@ def create(
     check_flags(export=export, create_object=create_object, overwrite=overwrite)
     from blinder.material_graph import check_bake
     check_bake(bake)
+    from blinder.material_graph import check_displacement_scale
+    if displacement_scale is not None:
+        check_displacement_scale(displacement_scale)
 
     default_layers, default_mask, default_finish = _PRESETS[preset]
     chosen = tuple(layers) if layers is not None else default_layers
@@ -90,6 +94,8 @@ def create(
     assign(target, material)
     from blinder.material_graph import promote_procedural
     promote_procedural(material, seed, wear=preset in {"rust_over_paint", "dirt_in_cavities", "worn_edges"})
+    from blinder.material_graph import apply_displacement
+    apply_displacement(material, 'material_mix', displacement_scale)
 
     baked = None
     if export and paths:

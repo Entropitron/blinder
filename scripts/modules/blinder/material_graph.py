@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import math
+
 PROCEDURAL_NODES = (
     "ShaderNodeTexNoise",
     "ShaderNodeTexVoronoi",
@@ -23,6 +25,102 @@ def check_bake_resolution(resolution: int) -> None:
 def check_bake(bake: bool) -> None:
     if not isinstance(bake, bool):
         raise ValueError("bake must be a boolean")
+
+
+DISPLACEMENT_SCALE = {
+    "bio_material": 0.012,
+    "ceramic_material": 0.04,
+    "creature_material": 0.02,
+    "env_aging_material": 0.03,
+    "fabric_material": 0.015,
+    "finish_material": 0.02,
+    "machined_material": 0.025,
+    "material_from_image": 0.03,
+    "material_library": 0.05,
+    "material_mix": 0.03,
+    "mineral_material": 0.06,
+    "organic_props_material": 0.035,
+    "paper_material": 0.02,
+    "pattern_material": 0.045,
+    "scifi_retro_material": 0.02,
+    "tech_material": 0.02,
+    "thermal_material": 0.04,
+}
+
+
+def check_displacement_scale(scale) -> float:
+    if isinstance(scale, bool) or not isinstance(scale, (int, float)):
+        raise ValueError("displacement_scale must be a finite number >= 0")
+    value = float(scale)
+    if not math.isfinite(value) or value < 0.0:
+        raise ValueError("displacement_scale must be a finite number >= 0")
+    return value
+
+
+def apply_displacement(material, module: str, displacement_scale=None, *, midlevel: float = 0.5, height_path: str | None = None) -> float:
+    """Wire a procedural or baked height field into Material Output Displacement."""
+    if module not in DISPLACEMENT_SCALE:
+        raise ValueError(f"module {module!r} has no calibrated displacement scale")
+    scale = DISPLACEMENT_SCALE[module] if displacement_scale is None else check_displacement_scale(displacement_scale)
+    wire_displacement(material, scale, midlevel=midlevel, height_path=height_path)
+    return scale
+
+
+def wire_displacement(material, scale: float, *, midlevel: float = 0.5, height_path: str | None = None) -> None:
+    """Connect height through ShaderNodeDisplacement. Scale 0 disables geometric displacement."""
+    import blinder
+
+    scale = check_displacement_scale(scale)
+    tree = material.node_tree
+    output = next(node for node in tree.nodes if node.bl_idname == "ShaderNodeOutputMaterial")
+    for link in list(output.inputs["Displacement"].links):
+        tree.links.remove(link)
+    if scale == 0.0:
+        material.displacement_method = "BUMP"
+        return
+
+    material.displacement_method = "BOTH"
+    height_socket = None
+    if height_path:
+        image = tree.nodes.new("ShaderNodeTexImage")
+        image.image = blinder.data.images.load(height_path)
+        image.image.colorspace_settings.name = "Non-Color"
+        height_socket = image.outputs["Color"]
+    else:
+        height_socket = _procedural_height(tree)
+
+    displacement = tree.nodes.new("ShaderNodeDisplacement")
+    displacement.inputs["Midlevel"].default_value = float(midlevel)
+    displacement.inputs["Scale"].default_value = float(scale)
+    tree.links.new(height_socket, displacement.inputs["Height"])
+    tree.links.new(displacement.outputs["Displacement"], output.inputs["Displacement"])
+
+
+def _procedural_height(tree):
+    voronoi = next((node for node in tree.nodes if node.bl_idname == "ShaderNodeTexVoronoi"), None)
+    brick = next((node for node in tree.nodes if node.bl_idname == "ShaderNodeTexBrick"), None)
+    noise = next((node for node in tree.nodes if node.bl_idname == "ShaderNodeTexNoise"), None)
+    wave = next((node for node in tree.nodes if node.bl_idname == "ShaderNodeTexWave"), None)
+    sources = []
+    if voronoi is not None:
+        sources.append(voronoi.outputs["Distance"])
+    if brick is not None:
+        sources.append(brick.outputs["Factor"])
+    if noise is not None:
+        sources.append(noise.outputs["Factor"])
+    if wave is not None:
+        sources.append(wave.outputs["Factor"])
+    if not sources:
+        raise ValueError("procedural height needs a noise, voronoi, wave, or brick node")
+    height = sources[0]
+    for source in sources[1:]:
+        mix = tree.nodes.new("ShaderNodeMix")
+        mix.data_type = "FLOAT"
+        _in(mix, "Factor_Float").default_value = 0.5
+        tree.links.new(height, _in(mix, "A_Float"))
+        tree.links.new(source, _in(mix, "B_Float"))
+        height = _out(mix, "Result_Float")
+    return height
 
 
 def promote_procedural(material, seed: int, *, wear: bool = False, tint=None) -> None:
@@ -265,4 +363,18 @@ def baked_material(name: str, paths: dict, source=None):
                 density = float(absorb.inputs["Density"].default_value) or 1.0
                 scatter = any(node.bl_idname == "ShaderNodeVolumeScatter" for node in source.node_tree.nodes)
                 wire_volume(tree, output, color, 1.0 / density, scatter=scatter)
+        source_disp = next(
+            (node for node in source.node_tree.nodes if node.bl_idname == "ShaderNodeDisplacement"),
+            None,
+        )
+        if source_disp is not None and "height" in paths:
+            material.displacement_method = getattr(source, "displacement_method", "BOTH")
+            height = tree.nodes.new("ShaderNodeTexImage")
+            height.image = blinder.data.images.load(paths["height"])
+            height.image.colorspace_settings.name = "Non-Color"
+            displacement = tree.nodes.new("ShaderNodeDisplacement")
+            displacement.inputs["Midlevel"].default_value = source_disp.inputs["Midlevel"].default_value
+            displacement.inputs["Scale"].default_value = source_disp.inputs["Scale"].default_value
+            tree.links.new(height.outputs["Color"], displacement.inputs["Height"])
+            tree.links.new(displacement.outputs["Displacement"], output.inputs["Displacement"])
     return material
