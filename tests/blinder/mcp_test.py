@@ -273,6 +273,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_motion_path",
             "blinder_motion_style",
             "blinder_motion_ground",
+            "blinder_fx_destruction",
             "blinder_add_ik",
             "blinder_add_aim",
             "blinder_add_copy",

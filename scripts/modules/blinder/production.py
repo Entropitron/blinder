@@ -1010,6 +1010,28 @@ TOOLS = {
         },
         ("armature",),
     ),
+    "blinder_fx_destruction": Operation(
+        "fx_destruction.destroy",
+        "Fracture a mesh, blast the shards with a radial or directional impulse, "
+        "spin, gravity, and floor bounce, then write shard animation and a VAT pack.",
+        {
+            "name": {**_STRING, "description": "Source mesh name."},
+            "output_dir": {**_STRING, "description": "Directory for the VAT pack."},
+            "count": {"type": "integer", "minimum": 2, "maximum": 64},
+            "seed": {"type": "integer", "minimum": 0},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 48},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "mode": {"type": "string", "enum": ["radial", "directional"]},
+            "origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "strength": {"type": "number", "exclusiveMinimum": 0},
+            "spin": {"type": "number", "minimum": 0},
+            "gravity": {"type": "number", "minimum": 0},
+            "floor": _NUMBER,
+            "bounce": {"type": "number", "minimum": 0, "maximum": 1},
+        },
+        ("name", "output_dir"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
