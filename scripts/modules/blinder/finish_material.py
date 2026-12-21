@@ -44,6 +44,7 @@ def create(
     create_object: bool = False,
     overwrite: bool = True,
     bake: bool = False,
+    displacement_scale: float | None = None,
 ) -> dict:
     """Generate ``preset`` maps, assign the finish shader, and export glTF plus USDZ."""
     import blinder
@@ -60,6 +61,9 @@ def create(
     check_flags(export=export, create_object=create_object, overwrite=overwrite)
     from blinder.material_graph import check_bake
     check_bake(bake)
+    from blinder.material_graph import check_displacement_scale
+    if displacement_scale is not None:
+        check_displacement_scale(displacement_scale)
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -77,6 +81,8 @@ def create(
     assign(target, material)
     from blinder.material_graph import promote_procedural
     promote_procedural(material, seed, wear=preset == "verdigris")
+    from blinder.material_graph import apply_displacement
+    apply_displacement(material, 'finish_material', displacement_scale)
 
     baked = None
     if export and paths:

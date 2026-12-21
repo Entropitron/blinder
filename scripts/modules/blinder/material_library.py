@@ -76,6 +76,7 @@ def create(
     create_object: bool = False,
     overwrite: bool = True,
     bake: bool = False,
+    displacement_scale: float | None = None,
 ) -> dict:
     """Generate ``preset`` maps, assign the material, and export glTF plus USD."""
     import blinder
@@ -90,6 +91,9 @@ def create(
     check_flags(export=export, create_object=create_object, overwrite=overwrite)
     from blinder.material_graph import check_bake
     check_bake(bake)
+    from blinder.material_graph import check_displacement_scale
+    if displacement_scale is not None:
+        check_displacement_scale(displacement_scale)
     if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 4096:
         raise ValueError("resolution must be an integer from 16 to 4096")
     scale = float(scale)
@@ -117,6 +121,8 @@ def create(
     assign(target, material)
     from blinder.material_graph import promote_procedural
     promote_procedural(material, seed, wear=False)
+    from blinder.material_graph import apply_displacement
+    apply_displacement(material, 'material_library', displacement_scale)
 
     baked = None
     if export and paths:
@@ -224,7 +230,10 @@ def _maps(pattern, base, rough, resolution, seed, scale, wear, tint):
     roughness = np.zeros((resolution, resolution, 4), dtype=np.float64)
     roughness[..., :3] = rough_value[..., None]
     roughness[..., 3] = 1.0
-    return {"albedo": albedo, "roughness": roughness, "normal": _normal(height)}
+    height_map = np.zeros((resolution, resolution, 4), dtype=np.float64)
+    height_map[..., :3] = height[..., None]
+    height_map[..., 3] = 1.0
+    return {"albedo": albedo, "roughness": roughness, "height": height_map, "normal": _normal(height)}
 
 
 def _material(preset, paths, metallic, rough, wear, pattern):
