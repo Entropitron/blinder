@@ -3155,6 +3155,22 @@ TOOLS = {
         },
         ("target_object", "landmarks"),
     ),
+    "blinder_gnm_attach_body": Operation(
+        "gnm.attach_body",
+        "Stitch a GNM head or a retargeted creature face onto a body armature. "
+        "The face keeps its shape keys and facial bones. "
+        "The face armature is parented to the body head bone so posing and gait clips carry it. "
+        "Grooms on the face surface stay attached.",
+        {
+            "face": {**_STRING, "description": "Face mesh object name."},
+            "body_rig": {**_STRING, "description": "Body armature object name."},
+            "body_mesh": {**_STRING, "description": "Optional body mesh, recorded on the face."},
+            "head_bone": {**_STRING, "description": "Body bone that carries the face. Default head."},
+            "align": {**_BOOL, "description": "Move the face onto the head bone before parenting. Default true."},
+            "groom": {**_STRING, "description": "Optional groom to keep on the face surface."},
+        },
+        ("face", "body_rig"),
+    ),
     "blinder_gnm_lipsync": Operation(
         "gnm.lipsync",
         "Bake OpenXR lip-sync onto a GNM head or a retargeted face. "
