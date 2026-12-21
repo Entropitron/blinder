@@ -282,6 +282,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_bio_material",
             "blinder_groom_to_cards",
             "blinder_groom_fur_shells",
+            "blinder_groom_coat",
             "blinder_add_ik",
             "blinder_add_aim",
             "blinder_add_copy",

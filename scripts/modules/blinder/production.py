@@ -1171,6 +1171,24 @@ TOOLS = {
         },
         ("name", "output_dir"),
     ),
+    "blinder_groom_coat": Operation(
+        "groom_coat.apply",
+        "Groom a surface with anatomic fur flow, zone length and density masks, "
+        "curl, braid, or clump styling, and a coat pattern on skin and strands.",
+        {
+            "name": {**_STRING, "description": "Surface mesh to groom."},
+            "output_dir": {**_STRING, "description": "Directory for the coat texture and exports."},
+            "pattern": {
+                "type": "string",
+                "enum": ["stripes", "spots", "piebald", "tuxedo", "badger", "gradient"],
+            },
+            "style": {"type": "string", "enum": ["curl", "braid", "clump"]},
+            "count": {"type": "integer", "minimum": 4, "maximum": 128},
+            "seed": {"type": "integer", "minimum": 0},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+        },
+        ("name", "output_dir"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
