@@ -870,6 +870,23 @@ TOOLS = {
         },
         ("armature", "output_dir"),
     ),
+    "blinder_motion_generate": Operation(
+        "motion_gen.generate",
+        "Generate a text-to-motion clip, retarget it onto an autorig with foot locking, "
+        "and score the result. provider mock is the offline fallback. "
+        "http, hy-motion, momask, mdm, and motiongpt post to endpoint.",
+        {
+            "target": {**_STRING, "description": "Target autorig armature name."},
+            "prompt": {**_STRING, "description": "Motion description."},
+            "provider": {**_STRING, "description": "mock, http, hy-motion, momask, mdm, or motiongpt."},
+            "frames": {"type": "integer", "minimum": 2},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "seed": {"type": "integer"},
+            "endpoint": _STRING,
+            "foot_lock": _BOOL,
+        },
+        ("target", "prompt"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "

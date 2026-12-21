@@ -568,3 +568,152 @@ class ProviderPool:
         for key in list(self._jobs):
             self.cancel(key)
         self._executor.shutdown(wait=True, cancel_futures=True)
+
+
+class MotionProvider:
+    """Text-to-motion backend. ``generate`` returns a BVH clip or joint JSON."""
+
+    name = "motion"
+
+    def generate(self, prompt: str, *, frames: int = 24, fps: float = 24.0, seed: int = 0, endpoint: str | None = None) -> dict:
+        raise NotImplementedError
+
+
+_MOTION_PROVIDERS: dict[str, MotionProvider] = {}
+
+
+def register_motion_provider(provider: MotionProvider) -> None:
+    if not isinstance(getattr(provider, "name", None), str) or not provider.name:
+        raise ValueError("motion provider needs a name")
+    _MOTION_PROVIDERS[provider.name] = provider
+
+
+def motion_provider(name: str) -> MotionProvider:
+    _ensure_motion_providers()
+    if name not in _MOTION_PROVIDERS:
+        known = ", ".join(sorted(_MOTION_PROVIDERS))
+        raise ValueError(f"unknown motion provider {name!r}; expected one of {known}")
+    return _MOTION_PROVIDERS[name]
+
+
+def motion_provider_names() -> list[str]:
+    _ensure_motion_providers()
+    return sorted(_MOTION_PROVIDERS)
+
+
+class MockMotionProvider(MotionProvider):
+    """Deterministic offline walk. The prompt only changes stride and swing."""
+
+    name = "mock"
+
+    def generate(self, prompt: str, *, frames: int = 24, fps: float = 24.0, seed: int = 0, endpoint: str | None = None) -> dict:
+        import hashlib
+        import math
+
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise ValueError("prompt must be a nonempty string")
+        digest = hashlib.sha256(f"{prompt}:{seed}".encode()).digest()
+        swing = 12.0 + digest[0] / 255.0 * 16.0
+        stride = 0.02 + digest[1] / 255.0 * 0.04
+        rows = []
+        for index in range(frames):
+            phase = (index / max(frames - 1, 1)) * math.tau
+            left = swing * math.sin(phase)
+            right = swing * math.sin(phase + math.pi)
+            z = index * stride
+            rows.append(
+                f"0 0.9 {z:.5f} 0 0 0  "
+                f"0 {left:.4f} 0  0 {-abs(left) * 0.6:.4f} 0  0 0 0  "
+                f"0 {right:.4f} 0  0 {-abs(right) * 0.6:.4f} 0  0 0 0"
+            )
+        bvh = "\n".join([
+            "HIERARCHY",
+            "ROOT Hips",
+            "{",
+            "OFFSET 0.0 0.9 0.0",
+            "CHANNELS 6 Xposition Yposition Zposition Zrotation Xrotation Yrotation",
+            "JOINT LeftUpLeg",
+            "{",
+            "OFFSET 0.1 -0.1 0.0",
+            "CHANNELS 3 Zrotation Xrotation Yrotation",
+            "JOINT LeftLeg",
+            "{",
+            "OFFSET 0.0 -0.4 0.0",
+            "CHANNELS 3 Zrotation Xrotation Yrotation",
+            "JOINT LeftFoot",
+            "{",
+            "OFFSET 0.0 -0.4 0.0",
+            "CHANNELS 3 Zrotation Xrotation Yrotation",
+            "End Site",
+            "{",
+            "OFFSET 0.0 -0.05 0.1",
+            "}",
+            "}",
+            "}",
+            "}",
+            "JOINT RightUpLeg",
+            "{",
+            "OFFSET -0.1 -0.1 0.0",
+            "CHANNELS 3 Zrotation Xrotation Yrotation",
+            "JOINT RightLeg",
+            "{",
+            "OFFSET 0.0 -0.4 0.0",
+            "CHANNELS 3 Zrotation Xrotation Yrotation",
+            "JOINT RightFoot",
+            "{",
+            "OFFSET 0.0 -0.4 0.0",
+            "CHANNELS 3 Zrotation Xrotation Yrotation",
+            "End Site",
+            "{",
+            "OFFSET 0.0 -0.05 0.1",
+            "}",
+            "}",
+            "}",
+            "}",
+            "}",
+            "MOTION",
+            f"Frames: {frames}",
+            f"Frame Time: {1.0 / fps:.7f}",
+            *rows,
+            "",
+        ])
+        return {"format": "bvh", "bvh": bvh, "fps": fps, "frames": frames, "provider": self.name}
+
+
+class HttpMotionProvider(MotionProvider):
+    """POST a prompt to a text-to-motion HTTP backend and read BVH or joint JSON."""
+
+    name = "http"
+
+    def generate(self, prompt: str, *, frames: int = 24, fps: float = 24.0, seed: int = 0, endpoint: str | None = None) -> dict:
+        import urllib.request
+
+        if not isinstance(endpoint, str) or not endpoint.startswith(("http://", "https://")):
+            raise ValueError("http motion provider needs an http or https endpoint")
+        payload = json.dumps({"prompt": prompt, "frames": frames, "fps": fps, "seed": seed}).encode()
+        request = urllib.request.Request(endpoint, data=payload, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            body = response.read()
+            content = response.headers.get("Content-Type", "")
+        text = body.decode("utf-8", errors="replace")
+        if "bvh" in content or text.lstrip().startswith("HIERARCHY"):
+            return {"format": "bvh", "bvh": text, "fps": fps, "frames": frames, "provider": self.name}
+        document = json.loads(text)
+        if isinstance(document, dict) and isinstance(document.get("bvh"), str):
+            return {"format": "bvh", "bvh": document["bvh"], "fps": float(document.get("fps", fps)), "frames": frames, "provider": self.name}
+        if isinstance(document, dict) and isinstance(document.get("joints"), list):
+            return {"format": "json", "joints": document["joints"], "fps": float(document.get("fps", fps)), "provider": self.name}
+        raise ValueError("motion endpoint must return BVH text or joint JSON")
+
+
+def _ensure_motion_providers() -> None:
+    if "mock" not in _MOTION_PROVIDERS:
+        register_motion_provider(MockMotionProvider())
+    if "http" not in _MOTION_PROVIDERS:
+        register_motion_provider(HttpMotionProvider())
+    # Common backend names share the HTTP contract until a local executable is registered.
+    for alias in ("hy-motion", "momask", "mdm", "motiongpt"):
+        if alias not in _MOTION_PROVIDERS:
+            provider = HttpMotionProvider()
+            provider.name = alias
+            register_motion_provider(provider)
