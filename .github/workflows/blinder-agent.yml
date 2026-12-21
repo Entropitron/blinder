@@ -523,6 +523,9 @@ jobs:
           protect_roots = (
               Path("addons_core/cycles"),
               Path("addons_core/hydra_cycles"),
+              # CMake installs this from extern/lcqremesh. It is not under scripts/,
+              # so a cache-hit sync must not delete it.
+              Path("modules/lcqremesh"),
           )
 
           def rel_of(path: Path) -> Path:
@@ -577,6 +580,9 @@ jobs:
                       dirpath_p.rmdir()
                   except OSError:
                       pass
+          lcq = dst / "modules" / "lcqremesh" / "remesher.py"
+          if not lcq.is_file():
+              sys.exit(f"cached install is missing {lcq}")
           print(f"synced {len(copied_files)} scripts into {dst}")
           PY
 
@@ -1314,6 +1320,9 @@ jobs:
           protect_roots = (
               Path("addons_core/cycles"),
               Path("addons_core/hydra_cycles"),
+              # CMake installs this from extern/lcqremesh. It is not under scripts/,
+              # so a cache-hit sync must not delete it.
+              Path("modules/lcqremesh"),
           )
 
           def ignored(rel: Path) -> bool:
@@ -1365,6 +1374,9 @@ jobs:
                       dirpath_p.rmdir()
                   except OSError:
                       pass
+          lcq = dst / "modules" / "lcqremesh" / "remesher.py"
+          if not lcq.is_file():
+              sys.exit(f"cached install is missing {lcq}")
           print(f"synced {len(copied_files)} scripts into {dst}")
           PY
 
