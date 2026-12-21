@@ -3155,6 +3155,24 @@ TOOLS = {
         },
         ("target_object", "landmarks"),
     ),
+    "blinder_gnm_lipsync": Operation(
+        "gnm.lipsync",
+        "Bake OpenXR lip-sync onto a GNM head or a retargeted face. "
+        "Pass a PCM WAV path, or a phoneme, viseme, or text transcript. "
+        "Blinks, eye saccades, and small head nods are added by default. "
+        "Shape keys and the hybrid jaw bone are keyframed when they exist.",
+        {
+            "name": _STRING,
+            "audio": _STRING,
+            "transcript": {"anyOf": [{"type": "string"}, {"type": "array"}]},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "blink": _BOOL,
+            "saccades": _BOOL,
+            "nods": _BOOL,
+            "start_frame": {"type": "integer", "minimum": 0},
+        },
+        ("name",),
+    ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",
         "Submit a GNM prediction job for a portrait, several photos, a video, or landmarks. "

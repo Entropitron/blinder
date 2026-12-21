@@ -6,8 +6,9 @@
 
 from .builder import create_head, update_head
 from .deform_transfer import retarget
+from .lipsync import lipsync
 
-__all__ = ["create_head", "update_head", "fit", "retarget"]
+__all__ = ["create_head", "update_head", "fit", "retarget", "lipsync"]
 
 
 def fit(worker, task, inputs, parameters=None):
