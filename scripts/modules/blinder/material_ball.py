@@ -7,10 +7,14 @@
 Builds a standardized shader ball with sharp bevels, a deep cavity, a thin
 SSS/transmission rim, and chrome/matte reference spheres, applies a procedural
 material, renders studio and outdoor stills, and exports glTF, USD, and USDZ.
+Lookdev runs in an isolated temporary scene so the caller scene stays intact.
 """
 
 from __future__ import annotations
 
+import inspect
+import math
+import os
 from importlib import import_module
 from pathlib import Path
 
@@ -32,6 +36,12 @@ _MODULES = {
     "pattern_material": "herringbone",
     "env_aging_material": "tide_marks",
     "scifi_retro_material": "kapton",
+    "optical_material": "clear_glass",
+    "fabric_material": "denim_twill",
+    "bio_material": "skin",
+    "stylized_material": "toon_ramp",
+    "material_library": "poured_concrete",
+    "volume_material": "cloud",
 }
 
 
@@ -48,8 +58,16 @@ def create(
     export: bool = False,
     create_object: bool = False,
     overwrite: bool = True,
+    device: str = "AUTO",
+    denoise: bool = True,
+    mesh: str = "shader_ball",
+    use_adaptive_subdivision: bool = False,
+    dicing_rate: float = 1.0,
+    volume_bounces: int = 2,
+    volume_step_rate: float = 1.0,
+    volume_max_steps: int = 1024,
 ) -> dict:
-    """Assign a material to a shader ball, render lookdev stills, and export."""
+    """Assign a material to a lookdev mesh, render stills, and export."""
     import blinder
     from blinder.material_publish import check_flags
 
@@ -63,94 +81,189 @@ def create(
         raise ValueError(f"module must be one of {list(_MODULES)}")
     if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 4096:
         raise ValueError("resolution must be an integer from 16 to 4096")
-    if isinstance(samples, bool) or not isinstance(samples, int) or not 1 <= samples <= 32:
-        raise ValueError("samples must be an integer from 1 to 32")
-    if isinstance(size, bool) or not isinstance(size, int) or not 32 <= size <= 512:
-        raise ValueError("size must be an integer from 32 to 512")
+    if isinstance(samples, bool) or not isinstance(samples, int) or not 1 <= samples <= 256:
+        raise ValueError("samples must be an integer from 1 to 256")
+    if isinstance(size, bool) or not isinstance(size, int) or not 32 <= size <= 2048:
+        raise ValueError("size must be an integer from 32 to 2048")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
+    if device not in {"AUTO", "CPU", "GPU"}:
+        raise ValueError("device must be AUTO, CPU, or GPU")
+    if not isinstance(denoise, bool):
+        raise ValueError("denoise must be a boolean")
+    if not isinstance(mesh, str) or not mesh:
+        raise ValueError("mesh must be shader_ball, teapot, or an object name")
+    if not isinstance(use_adaptive_subdivision, bool):
+        raise ValueError("use_adaptive_subdivision must be a boolean")
+    dicing_rate = _positive(dicing_rate, "dicing_rate")
+    if isinstance(volume_bounces, bool) or not isinstance(volume_bounces, int) or volume_bounces < 0:
+        raise ValueError("volume_bounces must be an integer >= 0")
+    volume_step_rate = _positive(volume_step_rate, "volume_step_rate")
+    if isinstance(volume_max_steps, bool) or not isinstance(volume_max_steps, int) or volume_max_steps < 0:
+        raise ValueError("volume_max_steps must be an integer >= 0")
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     chosen_preset = preset or _MODULES[module]
-    generated = None
-    if material is None:
-        generated = import_module(f"blinder.{module}").create(
-            str(out / "maps"),
-            preset=chosen_preset,
-            resolution=resolution,
-            seed=seed,
-            export=False,
-            create_object=False,
-            bake=True,
-        )
-        material_name = generated["material"]
-        generated_object = generated.get("object")
-        if generated_object and generated_object in blinder.data.objects:
-            blinder.data.objects.remove(blinder.data.objects[generated_object], do_unlink=True)
-    else:
-        material_name = material
-    shader = blinder.data.materials.get(material_name)
-    if shader is None:
-        raise ValueError(f"material {material_name!r} was not found")
+    lookdev = {
+        "device": device,
+        "denoise": denoise,
+        "use_adaptive_subdivision": use_adaptive_subdivision,
+        "dicing_rate": dicing_rate,
+        "volume_bounces": volume_bounces,
+        "volume_step_rate": volume_step_rate,
+        "volume_max_steps": volume_max_steps,
+    }
 
-    ball = _shader_ball()
-    _ground()
-    rim = blinder.data.objects.get("ShaderBallRim")
-    chrome = _sphere("LookdevChrome", 0.22, (1.05, -0.15, 0.22), _solid("LookdevChrome", (0.95, 0.95, 0.97), 1.0, 0.04))
-    matte = _sphere("LookdevMatte", 0.22, (-1.05, -0.15, 0.22), _solid("LookdevMatte", (0.55, 0.55, 0.55), 0.0, 0.85))
-    if ball.data.materials:
-        ball.data.materials[0] = shader
-    else:
-        ball.data.materials.append(shader)
-    if rim is not None:
-        if rim.data.materials:
-            rim.data.materials[0] = shader
+    with _isolated_scene() as scene:
+        generated = None
+        if material is None:
+            generated = _generate(module, chosen_preset, out / "maps", resolution, seed)
+            material_name = generated["material"]
+            generated_object = generated.get("object")
+            if generated_object and generated_object in blinder.data.objects:
+                blinder.data.objects.remove(blinder.data.objects[generated_object], do_unlink=True)
         else:
-            rim.data.materials.append(shader)
+            material_name = material
+        shader = blinder.data.materials.get(material_name)
+        if shader is None:
+            raise ValueError(f"material {material_name!r} was not found")
 
-    studio = out / "studio.png"
-    outdoor = out / "outdoor.png"
-    _render(str(studio), "studio", samples, size)
-    _render(str(outdoor), "outdoor", samples, size)
+        target = _resolve_mesh(mesh)
+        _ground()
+        rim = blinder.data.objects.get("ShaderBallRim")
+        chrome = _sphere("LookdevChrome", 0.22, (1.05, -0.15, 0.22), _solid("LookdevChrome", (0.95, 0.95, 0.97), 1.0, 0.04))
+        matte = _sphere("LookdevMatte", 0.22, (-1.05, -0.15, 0.22), _solid("LookdevMatte", (0.55, 0.55, 0.55), 0.0, 0.85))
+        if target.data.materials:
+            target.data.materials[0] = shader
+        else:
+            target.data.materials.append(shader)
+        if rim is not None and mesh == "shader_ball":
+            if rim.data.materials:
+                rim.data.materials[0] = shader
+            else:
+                rim.data.materials.append(shader)
+        if use_adaptive_subdivision:
+            _adaptive(target, dicing_rate)
+            if rim is not None and mesh == "shader_ball":
+                _adaptive(rim, dicing_rate)
 
-    from blinder.material_publish import publish
-    extras = tuple(
-        obj for obj in (
-            blinder.data.objects.get("ShaderBallRim"),
-            chrome,
-            matte,
-            blinder.data.objects.get("LookdevGround"),
-        ) if obj is not None
-    )
-    exported = publish(
-        out,
-        "material_ball",
-        ball,
-        export=export,
-        overwrite=overwrite,
-        usdz=True,
-        extra_objects=extras,
-    )
-    files = {
-        "studio": str(studio),
-        "outdoor": str(outdoor),
-        **exported,
+        studio = out / "studio.png"
+        outdoor = out / "outdoor.png"
+        resolved_device = _render(str(studio), "studio", samples, size, lookdev)
+        _render(str(outdoor), "outdoor", samples, size, lookdev)
+
+        from blinder.material_publish import publish
+        extras = tuple(
+            obj for obj in (
+                blinder.data.objects.get("ShaderBallRim") if mesh == "shader_ball" else None,
+                chrome,
+                matte,
+                blinder.data.objects.get("LookdevGround"),
+            ) if obj is not None
+        )
+        exported = publish(
+            out,
+            "material_ball",
+            target,
+            export=export,
+            overwrite=overwrite,
+            usdz=True,
+            extra_objects=extras,
+        )
+        files = {
+            "studio": str(studio),
+            "outdoor": str(outdoor),
+            **exported,
+        }
+        if generated is not None:
+            files.update({key: value for key, value in generated["files"].items() if key not in files})
+        report = {
+            "ok": True,
+            "material": shader.name,
+            "module": None if material is not None else module,
+            "preset": None if material is not None else chosen_preset,
+            "object": target.name,
+            "mesh": mesh,
+            "references": [chrome.name, matte.name],
+            "nodes": sorted({node.bl_idname for node in shader.node_tree.nodes}),
+            "device": resolved_device,
+            "denoise": denoise,
+            "adaptive_subdivision": use_adaptive_subdivision,
+            "dicing_rate": dicing_rate,
+            "volume_bounces": int(scene.cycles.volume_bounces),
+            "volume_step_rate": float(scene.cycles.volume_step_rate),
+            "volume_max_steps": int(scene.cycles.volume_max_steps),
+            "studio_bytes": studio.stat().st_size,
+            "outdoor_bytes": outdoor.stat().st_size,
+            "files": files,
+        }
+    return report
+
+
+def _generate(module: str, preset: str, maps: Path, resolution: int, seed: int) -> dict:
+    factory = import_module(f"blinder.{module}").create
+    accepted = inspect.signature(factory).parameters
+    kwargs = {
+        "preset": preset,
+        "seed": seed,
+        "export": False,
+        "create_object": False,
     }
-    if generated is not None:
-        files.update({key: value for key, value in generated["files"].items() if key not in files})
-    return {
-        "ok": True,
-        "material": shader.name,
-        "module": None if material is not None else module,
-        "preset": None if material is not None else chosen_preset,
-        "object": ball.name,
-        "references": [chrome.name, matte.name],
-        "nodes": sorted({node.bl_idname for node in shader.node_tree.nodes}),
-        "studio_bytes": studio.stat().st_size,
-        "outdoor_bytes": outdoor.stat().st_size,
-        "files": files,
-    }
+    if "resolution" in accepted:
+        kwargs["resolution"] = resolution
+    if "bake" in accepted:
+        kwargs["bake"] = True
+    return factory(str(maps), **kwargs)
+
+
+class _isolated_scene:
+    """Build lookdev in a throwaway scene and restore the caller scene."""
+
+    def __enter__(self):
+        import blinder
+
+        self._blinder = blinder
+        self._previous = blinder.context.scene
+        self._kept = {obj.as_pointer() for obj in blinder.data.objects}
+        self._scene = blinder.data.scenes.new("LookdevTemp")
+        window = blinder.context.window
+        if window is not None:
+            window.scene = self._scene
+        return self._scene
+
+    def __exit__(self, exc_type, exc, tb):
+        blinder = self._blinder
+        window = blinder.context.window
+        if window is not None and self._previous.name in blinder.data.scenes:
+            window.scene = self._previous
+        scene = self._scene
+        if scene.name not in blinder.data.scenes:
+            return False
+        for obj in list(scene.collection.objects):
+            if obj.as_pointer() in self._kept:
+                scene.collection.objects.unlink(obj)
+            else:
+                blinder.data.objects.remove(obj, do_unlink=True)
+        blinder.data.scenes.remove(scene)
+        return False
+
+
+def _resolve_mesh(mesh: str):
+    import blinder
+
+    if mesh == "shader_ball":
+        return _shader_ball()
+    if mesh == "teapot":
+        return _teapot()
+    target = blinder.data.objects.get(mesh)
+    if target is None or target.type != "MESH":
+        raise ValueError(f"mesh {mesh!r} was not found")
+    scene = blinder.context.scene
+    if target.name not in scene.collection.objects:
+        scene.collection.objects.link(target)
+    target.data.shade_smooth()
+    return target
 
 
 def _shader_ball():
@@ -176,6 +289,7 @@ def _shader_ball():
     bm.free()
     mesh.update()
     _spherical_uv(mesh)
+    mesh.shade_smooth()
     obj = blinder.data.objects.new("ShaderBall", mesh)
     blinder.context.scene.collection.objects.link(obj)
     bevel = obj.modifiers.new("LookdevBevel", "BEVEL")
@@ -183,7 +297,41 @@ def _shader_ball():
     bevel.segments = 2
     rim = _torus("ShaderBallRim", 0.70, 0.028)
     _spherical_uv(rim.data)
+    rim.data.shade_smooth()
     return obj
+
+
+def _teapot():
+    import blinder
+
+    path = _teapot_path()
+    before = {obj.as_pointer() for obj in blinder.data.objects}
+    result = blinder.ops.wm.usd_import(filepath=str(path))
+    if "FINISHED" not in result:
+        raise RuntimeError(f"teapot import failed: {sorted(result)}")
+    imported = [obj for obj in blinder.data.objects if obj.as_pointer() not in before and obj.type == "MESH"]
+    if not imported:
+        raise RuntimeError("teapot import produced no mesh")
+    target = imported[0]
+    target.name = "LookdevTeapot"
+    target.location = (0.0, 0.0, 0.0)
+    target.scale = (0.08, 0.08, 0.08)
+    target.data.shade_smooth()
+    if not target.data.uv_layers:
+        _spherical_uv(target.data)
+    return target
+
+
+def _teapot_path() -> Path:
+    candidates = [
+        Path.cwd() / "tests/scenes/teapot/geo/UtahTeapot.usd",
+        Path(__file__).resolve().parents[3] / "tests/scenes/teapot/geo/UtahTeapot.usd",
+        Path("/agent/repos/blinder/tests/scenes/teapot/geo/UtahTeapot.usd"),
+    ]
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise ValueError("teapot mesh was not found")
 
 
 def _torus(name: str, radius: float, tube: float):
@@ -222,10 +370,12 @@ def _sphere(name: str, radius: float, location, material):
 
     mesh = blinder.data.meshes.new(name)
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=8, radius=radius)
+    bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=radius)
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
+    _spherical_uv(mesh)
+    mesh.shade_smooth()
     obj = blinder.data.objects.new(name, mesh)
     obj.location = location
     blinder.context.scene.collection.objects.link(obj)
@@ -240,6 +390,13 @@ def _spherical_uv(mesh) -> None:
         u = 0.5 + np.arctan2(co.y, co.x) / (2.0 * np.pi)
         v = 0.5 + np.arcsin(max(-1.0, min(1.0, co.z / max(co.length, 1.0e-6)))) / np.pi
         uv.data[loop.index].uv = (float(u), float(v))
+    for poly in mesh.polygons:
+        us = [uv.data[loop_index].uv[0] for loop_index in poly.loop_indices]
+        if max(us) - min(us) > 0.5:
+            for loop_index in poly.loop_indices:
+                u, v = uv.data[loop_index].uv
+                if u < 0.5:
+                    uv.data[loop_index].uv = (float(u) + 1.0, float(v))
 
 
 def _ground() -> None:
@@ -273,7 +430,16 @@ def _solid(name: str, color, metallic: float, roughness: float):
     return material
 
 
-def _render(path: str, lighting: str, samples: int, size: int) -> None:
+def _adaptive(obj, dicing_rate: float) -> None:
+    modifier = obj.modifiers.new("LookdevAdaptive", "SUBSURF")
+    modifier.subdivision_type = "CATMULL_CLARK"
+    modifier.levels = 1
+    modifier.render_levels = 2
+    modifier.use_adaptive_subdivision = True
+    modifier.adaptive_pixel_size = float(dicing_rate)
+
+
+def _render(path: str, lighting: str, samples: int, size: int, lookdev: dict) -> str:
     import blinder
     from mathutils import Vector
 
@@ -294,7 +460,7 @@ def _render(path: str, lighting: str, samples: int, size: int) -> None:
         _area("FillLight", (-1.8, -1.0, 1.3), 80.0, (0.72, 0.80, 1.0))
         _area("RimLight", (0.1, 1.8, 1.6), 90.0, (1.0, 1.0, 1.0))
         _area("ChromeCard", (0.4, -2.4, 1.4), 120.0, (1.0, 1.0, 1.0))
-        _world((0.28, 0.28, 0.30), 0.85)
+        _world_hdri(0.85)
         scene.view_settings.exposure = -0.35
     else:
         sun_data = blinder.data.lights.new("SunLight", type="SUN")
@@ -307,16 +473,55 @@ def _render(path: str, lighting: str, samples: int, size: int) -> None:
         _world((0.38, 0.55, 0.82), 0.55)
         scene.view_settings.exposure = -0.2
 
+    resolved = _apply_device(lookdev["device"])
     scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
+    scene.cycles.device = resolved
     scene.cycles.samples = samples
-    scene.cycles.use_denoising = False
+    scene.cycles.use_denoising = bool(lookdev["denoise"])
+    scene.cycles.dicing_rate = float(lookdev["dicing_rate"])
+    scene.cycles.volume_bounces = int(lookdev["volume_bounces"])
+    scene.cycles.volume_step_rate = float(lookdev["volume_step_rate"])
+    scene.cycles.volume_max_steps = int(lookdev["volume_max_steps"])
     scene.render.resolution_x = size
     scene.render.resolution_y = size
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = path
     blinder.ops.render.render(write_still=True)
+    return resolved
+
+
+def _apply_device(device: str) -> str:
+    import blinder
+
+    disable_gpu = os.environ.get("BLINDER_DISABLE_GPU", "").strip() not in {"", "0", "false", "False"}
+    if device == "CPU" or disable_gpu:
+        return "CPU"
+    gpu_ready = _enable_gpu()
+    if device == "GPU":
+        if not gpu_ready:
+            raise ValueError("GPU device was requested but no Cycles GPU is available")
+        return "GPU"
+    return "GPU" if gpu_ready else "CPU"
+
+
+def _enable_gpu() -> bool:
+    import blinder
+
+    addon = blinder.context.preferences.addons.get("cycles")
+    if addon is None:
+        return False
+    prefs = addon.preferences
+    if hasattr(prefs, "get_devices"):
+        prefs.get_devices()
+    found = False
+    for item in getattr(prefs, "devices", []):
+        if item.type != "CPU":
+            item.use = True
+            found = True
+        else:
+            item.use = True
+    return found
 
 
 def _area(name: str, location, energy: float, color) -> None:
@@ -333,15 +538,58 @@ def _area(name: str, location, energy: float, color) -> None:
     blinder.context.scene.collection.objects.link(obj)
 
 
+def _hdri_path() -> Path:
+    import blinder
+
+    candidates = [
+        Path(blinder.utils.resource_path("LOCAL")) / "datafiles/studiolights/world/studio.exr",
+        Path(__file__).resolve().parents[3] / "release/datafiles/studiolights/world/studio.exr",
+        Path.cwd() / "release/datafiles/studiolights/world/studio.exr",
+    ]
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise FileNotFoundError("studio.exr lookdev HDRI was not found")
+
+
+def _world_hdri(strength: float) -> None:
+    import blinder
+
+    scene = blinder.context.scene
+    world = scene.world or blinder.data.worlds.new("LookdevWorld")
+    scene.world = world
+    tree = world.node_tree
+    tree.nodes.clear()
+    output = tree.nodes.new("ShaderNodeOutputWorld")
+    background = tree.nodes.new("ShaderNodeBackground")
+    env = tree.nodes.new("ShaderNodeTexEnvironment")
+    env.image = blinder.data.images.load(str(_hdri_path()))
+    background.inputs["Strength"].default_value = float(strength)
+    tree.links.new(env.outputs["Color"], background.inputs["Color"])
+    tree.links.new(background.outputs["Background"], output.inputs["Surface"])
+
+
 def _world(color, strength: float) -> None:
     import blinder
 
     scene = blinder.context.scene
     world = scene.world or blinder.data.worlds.new("LookdevWorld")
     scene.world = world
-    world.use_nodes = True
-    background = world.node_tree.nodes.get("Background")
+    tree = world.node_tree
+    background = tree.nodes.get("Background")
     if background is None:
-        background = world.node_tree.nodes.new("ShaderNodeBackground")
+        tree.nodes.clear()
+        output = tree.nodes.new("ShaderNodeOutputWorld")
+        background = tree.nodes.new("ShaderNodeBackground")
+        tree.links.new(background.outputs["Background"], output.inputs["Surface"])
     background.inputs["Color"].default_value = (*color, 1.0)
     background.inputs["Strength"].default_value = strength
+
+
+def _positive(value, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{label} must be a finite number > 0")
+    number = float(value)
+    if not math.isfinite(number) or number <= 0.0:
+        raise ValueError(f"{label} must be a finite number > 0")
+    return number
