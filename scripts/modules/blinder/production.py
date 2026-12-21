@@ -1425,6 +1425,30 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_thermal_material": Operation(
+        "thermal_material.create",
+        "Generate lava, cooling hot metal, charred wood, bioluminescent veins, "
+        "or LED/LCD/CRT pixel-grid maps and export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "lava",
+                    "hot_metal",
+                    "charred_wood",
+                    "biolume",
+                    "led_screen",
+                    "lcd_screen",
+                    "crt_screen",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_material_pack": Operation(
         "material_pack.pack",
         "Bake a material to ORM-packed maps with mip bleed, then write MaterialX, glTF, and USDZ.",
