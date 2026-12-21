@@ -1,15 +1,14 @@
-"""Sparse symmetric positive definite solves, by CHOLMOD.
+"""Sparse symmetric positive definite solves.
 
-SuperLU (`scipy.sparse.linalg.spsolve`) orders for a general matrix; a Cholesky
-with CHOLMOD's fill-reducing ordering solves the power-field and refit systems
-much faster, to the same accuracy.
+Blinder uses SciPy's sparse solver so the Weft runtime does not need scikit-sparse
+or a SuiteSparse install. The systems are the power-field and refit matrices.
 """
 from __future__ import annotations
 
 import scipy.sparse as sp
-from sksparse.cholmod import cho_factor
+import scipy.sparse.linalg as spla
 
 
 def spd_solve(matrix, rhs):
-    """Solve `matrix x = rhs` for a sparse symmetric (or Hermitian) positive definite matrix."""
-    return cho_factor(sp.csc_matrix(matrix)).solve(rhs)
+    """Solve `matrix x = rhs` for a sparse symmetric positive definite matrix."""
+    return spla.spsolve(sp.csc_matrix(matrix), rhs)

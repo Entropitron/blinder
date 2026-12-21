@@ -32,6 +32,18 @@ from lcqremesh.mesh.linalg import spd_solve
 from lcqremesh.mesh import topology as quadtopo
 
 
+def _graph_distance(vertices, triangles, sources):
+    """Shortest path along mesh edges from `sources`. Replaces the heat method so the
+    runtime does not need potpourri3d."""
+    edges = np.concatenate([triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]])
+    length = np.linalg.norm(vertices[edges[:, 0]] - vertices[edges[:, 1]], axis=1)
+    both = np.concatenate([edges, edges[:, ::-1]])
+    weight = np.concatenate([length, length])
+    graph = sp.csr_matrix((weight, (both[:, 0], both[:, 1])), shape=(len(vertices),) * 2)
+    sources = np.atleast_1d(np.asarray(list(sources), dtype=np.int64))
+    return sp.csgraph.dijkstra(graph, directed=False, indices=sources, min_only=True)
+
+
 def refit_angles(field, matching, theta0, weight):
     """Angles for fixed period jumps, pulled toward `theta0` with per-face `weight`.
 
@@ -145,9 +157,8 @@ def collar_reach(field, rim, local, max_levels, agreement=15.0):
     A collar much wider than a small hole (a nostril, an ear canal) rings it like a point, imposing
     rings the field does not have round it; so a collar reaches only as far as the field agrees.
     """
-    import potpourri3d as pp3d
     V, T = field.vertices, field.faces
-    distance = pp3d.MeshHeatMethodDistanceSolver(V, T).compute_distance_multisource(sorted(map(int, rim)))
+    distance = _graph_distance(V, T, sorted(map(int, rim)))
     level = distance[T].mean(1) / local[T].mean(1)
     points = V[T]
     gradient = sum(distance[T[:, i]][:, None] * np.cross(field.normals, points[:, (i + 2) % 3] - points[:, (i + 1) % 3])
@@ -233,12 +244,10 @@ def protrusions(field, h, samples=40, spread=12, max_levels=30, growth=np.pi, mi
     put on its face. Levels are counted in `h`, not in the grid's local edge
     length: the conformal density is what goes wrong on protrusions.
     """
-    import potpourri3d as pp3d
     from lcqremesh.loops.level_sets import isolines
     V, T = field.vertices, field.faces
-    solver = pp3d.MeshHeatMethodDistanceSolver(V, T)
     rng = np.random.default_rng(seed)
-    mean = np.mean([solver.compute_distance(int(v)) for v in rng.choice(len(V), min(samples, len(V)), replace=False)],
+    mean = np.mean([_graph_distance(V, T, [int(v)]) for v in rng.choice(len(V), min(samples, len(V)), replace=False)],
                    axis=0)
     edges = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     both = np.concatenate([edges, edges[:, ::-1]])
@@ -252,7 +261,7 @@ def protrusions(field, h, samples=40, spread=12, max_levels=30, growth=np.pi, mi
     rim = np.array(sorted({v for hole in _holes(field) for v in hole}), dtype=np.int64)
     found = []
     for tip in np.flatnonzero((mean >= highest) & (mean > np.median(mean))):
-        distance = solver.compute_distance(int(tip))
+        distance = _graph_distance(V, T, [int(tip)])
         lengths, roundness = [], []
         for level in range(1, max_levels + 1):
             curves = isolines(V, T, distance, level * h)
@@ -284,9 +293,8 @@ def _collar(field, collars, local, smoothing=1.0):
     too, and counts its levels in `unit` instead of the local edge length; one given as (sources,
     levels, start, unit, inside) leaves the `inside` faces (a mask) out altogether, to the field they
     are held to: a collar on one side of its source only."""
-    import potpourri3d as pp3d
     V, T = field.vertices, field.faces
-    solver = pp3d.MeshHeatMethodDistanceSolver(V, T, t_coef=smoothing)
+    del smoothing
     points = V[T]
     doubled = np.linalg.norm(np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0]), axis=1)
     reach = local[T].mean(1)
@@ -296,7 +304,7 @@ def _collar(field, collars, local, smoothing=1.0):
     gradient = np.zeros((len(T), 3))
     for sources, levels, *extra in collars:
         start, unit = (list(extra) + [0.0, None])[:2] if len(extra) < 2 else extra[:2]
-        distance = solver.compute_distance_multisource(sorted({int(v) for group in sources for v in group}))
+        distance = _graph_distance(V, T, sorted({int(v) for group in sources for v in group}))
         level = distance[T].mean(1) / (levels * (reach if unit is None else unit))
         if len(extra) > 2:
             level[extra[2]] = np.inf

@@ -196,7 +196,7 @@ class SurfaceQuery:
         if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
             raise ValueError("points must be a finite (n, 3) array")
         if self.legacy:
-            return self.mesh.nearest.on_surface(points)
+            return self._kdtree_on_surface(points)
         ids = _nearest_two(self.triangles, self.order, self.bounds, self.children, self.leaves, points)
         candidates = closest_point(self.triangles[ids.reshape(-1)], np.repeat(points, 2, axis=0)).reshape(-1, 2, 3)
         delta = points[:, None, :] - candidates
@@ -206,14 +206,29 @@ class SurfaceQuery:
         result = candidates[row, best].copy()
         distance = squared[row, best] ** 0.5
         faces = ids[row, best].copy()
-        # Preserve exactly the original candidate-order / normal tie break,
-        # including points on an edge where more than two faces may be tied.
-        tolerance = np.maximum(tol.merge, 64 * np.finfo(float).eps * squared.max(axis=1))
-        ambiguous = ((np.ptp(squared, axis=1) < tolerance)
-                     & (ids[:, 0] != ids[:, 1]))
-        if ambiguous.any():
-            result[ambiguous], distance[ambiguous], faces[ambiguous] = self.mesh.nearest.on_surface(points[ambiguous])
+        # The closer of the two nearest faces wins. Trimesh's wider tie break
+        # needs rtree, which this runtime does not ship.
         return result, distance, faces
+
+    def _kdtree_on_surface(self, points):
+        """Closest points when a triangle is too thin for the AABB tree."""
+        from scipy.spatial import cKDTree
+
+        centres = self.triangles.mean(axis=1)
+        tree = cKDTree(centres)
+        k = min(16, len(centres))
+        _, ids = tree.query(points, k=k)
+        ids = np.atleast_2d(np.asarray(ids, dtype=np.int64))
+        if ids.shape[0] == 1 and points.shape[0] != 1:
+            ids = ids.T
+        candidates = closest_point(
+            self.triangles[ids.reshape(-1)], np.repeat(points, k, axis=0)
+        ).reshape(-1, k, 3)
+        delta = points[:, None, :] - candidates
+        squared = diagonal_dot(delta.reshape(-1, 3), delta.reshape(-1, 3)).reshape(-1, k)
+        best = squared.argmin(axis=1)
+        row = np.arange(len(points))
+        return candidates[row, best].copy(), squared[row, best] ** 0.5, ids[row, best].copy()
 
 
 def surface_query(mesh):

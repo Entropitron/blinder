@@ -78,8 +78,14 @@ def _driver(command):
     caller = os.getpid()
 
     def limit():
-        resource.setrlimit(resource.RLIMIT_AS, (DRIVER_MEMORY, DRIVER_MEMORY))
-        ctypes.CDLL(None).prctl(PR_SET_PDEATHSIG, signal.SIGKILL)
+        try:
+            resource.setrlimit(resource.RLIMIT_AS, (DRIVER_MEMORY, DRIVER_MEMORY))
+        except (ValueError, OSError):
+            pass
+        try:
+            ctypes.CDLL(None).prctl(PR_SET_PDEATHSIG, signal.SIGKILL)
+        except (AttributeError, OSError):
+            pass
         if os.getppid() != caller:          # the caller died before the line above
             os._exit(1)
 
@@ -759,6 +765,10 @@ def parameterize(field, h, scale, rings, ring_options, mirror=None):
     """
     if not PARAMETERIZER.exists():
         raise FileNotFoundError(f"{PARAMETERIZER}: build it with cpp/build.sh")
+    # Index ±4 is 0 mod 4, so the driver's rotation accumulator treats a pole as a
+    # regular vertex and the map collapses. Split those into unit cones first.
+    from lcqremesh.field.singularities import split_compound_singularities
+    field = split_compound_singularities(field)
     options = ring_options or {}
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
@@ -1046,24 +1056,33 @@ def quality(vertices, quads, reference_field, nearest_face):
     return {**q, **a}
 
 
+def _vertex_graph_distance(vertices, triangles, sources):
+    """Shortest path along mesh edges from `sources`, in model units."""
+    edges = np.concatenate([triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]])
+    length = np.linalg.norm(vertices[edges[:, 0]] - vertices[edges[:, 1]], axis=1)
+    both = np.concatenate([edges, edges[:, ::-1]])
+    weight = np.concatenate([length, length])
+    graph = sp.csr_matrix((weight, (both[:, 0], both[:, 1])), shape=(len(vertices),) * 2)
+    return sp.csgraph.dijkstra(graph, directed=False, indices=list(sources), min_only=True)
+
+
 def rings_round(vertices, triangles, rims, quad_vertices, quads, h, reach=6.0):
     """Per rim (input vertex lists, a hole's or a pocket mouth's): the closed edge loops that run round
     it -- every vertex within `reach` h of the rim, and circling its centre with no gap over 30 degrees,
     in the loop's own plane. (A pocket's mouth is not a flat loop: it can spread as deep as it is wide,
     and in the rim's own flattest plane the rings round it would count as none.)"""
-    import potpourri3d as pp3d
     from trimesh import Trimesh
     from lcqremesh.mesh.proximity import surface_query
     if not len(rims) or not len(quads):
         return [0] * len(rims)
-    solver = pp3d.MeshHeatMethodDistanceSolver(vertices, triangles)
     _, _, face = surface_query(Trimesh(vertices, triangles, process=False)).on_surface(quad_vertices)
     loops = [list(c["vertices"]) for c in quadtopo.QuadTopology(quad_vertices, quads).chains()
              if c["closed"] and not c["boundary"]]
     planes = [np.linalg.svd(quad_vertices[members] - quad_vertices[members].mean(axis=0))[2] for members in loops]
     counts = []
     for rim in rims:
-        distance = solver.compute_distance_multisource(sorted(map(int, rim)))[triangles[face]].mean(axis=1)
+        distance = _vertex_graph_distance(vertices, triangles, sorted(map(int, rim)))
+        distance = distance[triangles[face]].mean(axis=1)
         centre = vertices[list(rim)].mean(axis=0)
         count = 0
         for members, axes in zip(loops, planes):

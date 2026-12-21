@@ -330,3 +330,107 @@ def symmetry_weights_v61_boost(V, T, normals, sem_feats, twin, w_sym, tol_frac=0
         matched = w > 0
     w[~ok] = 0.0
     return w.astype(np.float32), tw.astype(np.int64)
+
+
+def compute_partial_symmetry_v62(
+    V: np.ndarray,
+    T: np.ndarray,
+    normals: np.ndarray,
+    sem_feats: np.ndarray | None = None,
+    tol_frac: float = 0.055,
+    normal_lo: float = 0.40,
+    sem_lo: float = 0.55,
+    sem_hi: float = 0.80,
+    min_inlier_frac: float = 0.25,
+    gamma: float = 0.35,
+    smooth_passes: int = 6,
+):
+    """v6.2 softened L/R correspondence.
+
+    With ``sem_feats`` omitted (--no-dino) the semantic weight is 1, so pairing is
+    distance and normal only. Neighbor spreading keeps head and torso coupled while
+    unmatched limbs stay at weight 0.
+    """
+    from scipy.sparse import coo_matrix
+
+    nF = len(T)
+    c = (V[T[:, 0]] + V[T[:, 1]] + V[T[:, 2]]) / 3.0
+    diag = float(np.linalg.norm(V.max(axis=0) - V.min(axis=0)))
+    n_p, d_p, inlier_frac = detect_partial_symmetry_plane(V, T, normals)
+    if inlier_frac < min_inlier_frac:
+        return (
+            n_p, d_p,
+            np.arange(nF, dtype=np.int64),
+            np.zeros(nF, dtype=np.float32),
+            np.zeros(nF, dtype=np.float32),
+            {"enabled": False, "inlier_frac": round(float(inlier_frac), 4)},
+        )
+    tol = tol_frac * diag
+    tree = cKDTree(c)
+    signed = c @ n_p - d_p
+    cr = c - 2.0 * signed[:, None] * n_p[None, :]
+    nr = normals - 2.0 * (normals @ n_p)[:, None] * n_p[None, :]
+    dists, twin = tree.query(cr, k=1)
+    ndot = np.sum(nr * normals[twin], axis=1)
+    back = np.linalg.norm(c[twin[twin]] - c, axis=1)
+
+    def ramp_down(x, core, end):
+        return np.clip((end - x) / max(end - core, 1e-12), 0.0, 1.0)
+
+    w_d = ramp_down(dists, 0.60 * tol, tol)
+    w_back = ramp_down(back, 0.90 * tol, 1.60 * tol)
+    w_n = np.clip((ndot - normal_lo) / 0.30, 0.0, 1.0)
+    if sem_feats is not None:
+        sf = sem_feats.astype(np.float32)
+        sf = sf / np.maximum(np.linalg.norm(sf, axis=1, keepdims=True), 1e-8)
+        sem_cos = np.sum(sf * sf[twin], axis=1)
+        w_s = np.clip((sem_cos - sem_lo) / max(sem_hi - sem_lo, 1e-6), 0.0, 1.0)
+    else:
+        sem_cos = None
+        w_s = np.ones(nF, dtype=np.float32)
+
+    w_sym = (w_d * w_back * w_n * w_s).astype(np.float32)
+    w_sym[twin == np.arange(nF)] = 0.0
+
+    ok = (dists < tol) & (ndot > normal_lo) & (twin != np.arange(nF))
+    if sem_cos is not None:
+        ok &= (sem_cos >= sem_lo)
+    w_dens = np.where(w_sym > 0, np.clip(w_sym, 0.0, 1.0) ** gamma, 0.0)
+    e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    key = np.sort(e, axis=1)
+    order = np.lexsort((key[:, 1], key[:, 0]))
+    fid = np.tile(np.arange(nF), 3)[order]
+    ks = key[order]
+    same = np.all(ks[1:] == ks[:-1], axis=1)
+    a_f = fid[:-1][same]
+    b_f = fid[1:][same]
+    rows = np.concatenate([a_f, b_f])
+    cols = np.concatenate([b_f, a_f])
+    A = coo_matrix((np.ones(len(rows)), (rows, cols)), shape=(nF, nF)).tocsr()
+    deg = np.asarray(A.sum(1)).ravel()
+    matched = w_dens > 0
+    for _ in range(smooth_passes):
+        nb_sum = A @ w_dens
+        nb_cnt = A @ matched.astype(np.float64)
+        fill = (~matched) & ok & (nb_cnt > 0)
+        w_new = w_dens.copy()
+        w_new[fill] = 0.85 * nb_sum[fill] / nb_cnt[fill]
+        sm = matched & (deg > 0)
+        w_new[sm] = 0.75 * w_dens[sm] + 0.25 * (nb_sum[sm] / np.maximum(deg[sm], 1.0))
+        w_dens = w_new
+        matched = w_dens > 0
+    w_dens[~ok] = 0.0
+
+    w_field = np.maximum(w_sym, 0.65 * w_dens).astype(np.float32)
+    w_field[~ok] = 0.0
+    m = w_field > 0.1
+    stats = {
+        "enabled": True,
+        "inlier_frac": round(float(inlier_frac), 4),
+        "matched_frac_gt01": round(float(m.mean()), 4),
+        "matched_frac_gt05": round(float((w_field > 0.5).mean()), 4),
+        "mean_w_sym": round(float(w_field.mean()), 4),
+        "plane_normal": [round(float(x), 5) for x in n_p],
+        "plane_offset": round(float(d_p), 5),
+    }
+    return n_p, d_p, twin.astype(np.int64), w_field, w_dens.astype(np.float32), stats

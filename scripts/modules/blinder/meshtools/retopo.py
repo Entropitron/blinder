@@ -91,16 +91,30 @@ DESCRIPTION = (
     "than 0.0001 m. A helper that cannot run is a "
     "PREP_FALLBACK warning; the copy is still remeshed when it is a closed manifold. "
     "The copy is decimated (presimplify) when it has more than 12 triangles per requested face. "
-    "QuadriFlow goes through remesh_quadriflow. preserve_boundary and use_mesh_symmetry "
-    "default off. density.regions writes a POINT float attribute (scale 1 = default quad size, "
+    "The default backend is Weft v6.2 ONNX with --no-dino (no PyTorch): triangle features, "
+    "the bundled ONNX cross field, then ring_parameterizer and qex_extract. "
+    "backend quadriflow, or method quadriflow, keeps QuadriFlow as the explicit fallback. "
+    "If the Weft model or native drivers are missing and QuadriFlow is available, an omitted "
+    "backend falls back to QuadriFlow and reports WEFT_UNAVAILABLE. If neither is available the "
+    "call returns DEPENDENCY_MISSING and names the full agent preset. "
+    "symmetry is off, auto (default), force, or exact. auto uses an X=0 half mesh when the source "
+    "is already symmetric and otherwise solves the full mesh. exact requires that symmetry. "
+    "force centers the detected plane on X=0, solves the half, mirrors, and restores the pose. "
+    "sharp_edges locks artist edges; sharp_angle (default 90) and min_crease (default 2) feed "
+    "the parameterizer. sharp_edges false disables automatic crease locking. "
+    "quad_cleanup defaults true and keeps vertex valence at most 6. "
+    "planar_simplify is off (default), quads, or ngons, with planar_angle_deg (default 1.5) "
+    "and planar_min_quads (default 25). "
+    "preserve_boundary and use_mesh_symmetry default off on the QuadriFlow path. "
+    "density.regions writes a POINT float attribute (scale 1 = default quad size, "
     "scale 2 = smaller quads, edge length about 1/sqrt(2)) and passes its name as density. "
+    "On Weft the same weights scale the predicted face density. "
     "density.adaptive turns on use_mesh_curvature only when that operator property exists. "
     "USE_MESH_CURVATURE is off in this build, so adaptivity is unsupported and is not applied. "
     "flow.align_to other than none returns UNSUPPORTED_IN_V1 and does not remesh. "
     "method learned returns DEPENDENCY_MISSING (no model). "
-    "Without object.quadriflow_remesh the call returns DEPENDENCY_MISSING and names the full agent preset. "
     "A cancelled QuadriFlow remesh is QUADRIFLOW_REJECTED (the mesh is not a consistent manifold). "
-    "After QuadriFlow, each vertex is projected onto the source along its normal "
+    "After the remesh, each vertex is projected onto the source along its normal "
     "before the gate. A ray that misses falls back to the nearest surface point. "
     "Faces and edges are unchanged. Projecting along the normal keeps tangential spacing, "
     "so a density field is not stretched back toward uniform edges. "
@@ -154,7 +168,19 @@ _TOP_KEYS = (
     "dry_run",
     "seed",
     "request_id",
+    "backend",
+    "sharp_edges",
+    "sharp_angle",
+    "min_crease",
+    "symmetry",
+    "quad_cleanup",
+    "planar_simplify",
+    "planar_angle_deg",
+    "planar_min_quads",
 )
+_BACKENDS = ("weft", "quadriflow")
+_SYMMETRY_MODES = ("off", "auto", "force", "exact")
+_PLANAR_MODES = ("off", "quads", "ngons")
 _PRESETS = (
     "generic_quad",
     "groom_base",
@@ -1528,6 +1554,130 @@ def _gate_message(attempts: list) -> str:
     )
 
 
+def _parse_weft_options(sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads):
+    if symmetry is None:
+        symmetry = "auto"
+    if symmetry not in _SYMMETRY_MODES:
+        _fail(
+            "INVALID_PARAM",
+            f"symmetry must be one of {list(_SYMMETRY_MODES)}.",
+            "symmetry",
+            {"valid_values": list(_SYMMETRY_MODES)},
+        )
+    if planar_simplify is None:
+        planar_simplify = "off"
+    if planar_simplify not in _PLANAR_MODES:
+        _fail(
+            "INVALID_PARAM",
+            f"planar_simplify must be one of {list(_PLANAR_MODES)}.",
+            "planar_simplify",
+            {"valid_values": list(_PLANAR_MODES)},
+        )
+    if quad_cleanup is None:
+        quad_cleanup = True
+    else:
+        quad_cleanup = _bool(quad_cleanup, "quad_cleanup")
+    if sharp_angle is None:
+        sharp_angle = 90.0
+    else:
+        sharp_angle = _number(sharp_angle, "sharp_angle", low=0.0, high=180.0)
+    if min_crease is None:
+        min_crease = 2.0
+    else:
+        min_crease = _number(min_crease, "min_crease", low=0.0)
+    if planar_angle_deg is None:
+        planar_angle_deg = 1.5
+    else:
+        planar_angle_deg = _number(planar_angle_deg, "planar_angle_deg", low=0.0)
+    if planar_min_quads is None:
+        planar_min_quads = 25
+    elif isinstance(planar_min_quads, bool) or not isinstance(planar_min_quads, int) or planar_min_quads < 1:
+        _fail("INVALID_PARAM", "planar_min_quads must be an integer >= 1.", "planar_min_quads", {})
+    if sharp_edges is None or isinstance(sharp_edges, bool):
+        edges = sharp_edges
+    elif isinstance(sharp_edges, (list, tuple)):
+        edges = []
+        for index, item in enumerate(sharp_edges):
+            if not isinstance(item, (list, tuple)) or len(item) != 2:
+                _fail("INVALID_PARAM", "sharp_edges entries must be [i, j] pairs.", f"sharp_edges[{index}]", {})
+            if any(isinstance(v, bool) or not isinstance(v, int) for v in item):
+                _fail("INVALID_PARAM", "sharp_edges indices must be integers.", f"sharp_edges[{index}]", {})
+            edges.append([int(item[0]), int(item[1])])
+    else:
+        _fail(
+            "INVALID_PARAM",
+            "sharp_edges must be a boolean or a list of [i, j] pairs.",
+            "sharp_edges",
+            {},
+        )
+    return {
+        "sharp_edges": edges,
+        "sharp_angle": float(sharp_angle),
+        "min_crease": float(min_crease),
+        "symmetry": symmetry,
+        "quad_cleanup": quad_cleanup,
+        "planar_simplify": planar_simplify,
+        "planar_angle_deg": float(planar_angle_deg),
+        "planar_min_quads": int(planar_min_quads),
+    }
+
+
+def _mesh_triangles(obj):
+    mesh = obj.data
+    coords = np.empty(len(mesh.vertices) * 3, dtype=np.float64)
+    mesh.vertices.foreach_get("co", coords)
+    mesh.calc_loop_triangles()
+    tris = np.empty((len(mesh.loop_triangles), 3), dtype=np.int64)
+    mesh.loop_triangles.foreach_get("vertices", tris.ravel())
+    return coords.reshape(-1, 3), tris
+
+
+def _install_faces(obj, vertices, faces) -> None:
+    import blinder
+
+    mesh = blinder.data.meshes.new(obj.data.name)
+    mesh.from_pydata(np.asarray(vertices, dtype=np.float64).tolist(), [], faces)
+    mesh.update()
+    old = obj.data
+    obj.data = mesh
+    if old.users == 0:
+        blinder.data.meshes.remove(old)
+
+
+def _remesh_weft(obj, *, target_faces, vertex_density, seed, flow, options):
+    from ..weft.pipeline import remesh_triangles
+
+    vertices, triangles = _mesh_triangles(obj)
+    result = remesh_triangles(
+        vertices,
+        triangles,
+        target_quads=int(target_faces),
+        symmetry=options["symmetry"],
+        sharp_edges=options["sharp_edges"],
+        sharp_angle=options["sharp_angle"],
+        min_crease=options["min_crease"],
+        quad_cleanup=options["quad_cleanup"],
+        planar_simplify=options["planar_simplify"],
+        planar_angle_deg=options["planar_angle_deg"],
+        planar_min_quads=options["planar_min_quads"],
+        vertex_density=vertex_density,
+        time_limit=180.0,
+    )
+    _install_faces(obj, result["vertices"], result["faces"])
+    info = result["info"]
+    return {
+        "target_faces": int(target_faces),
+        "faces": int(info["faces"]),
+        "quads": int(info["quads"]),
+        "verts": int(info["verts"]),
+        "preserve_sharp": bool(flow["preserve_sharp"]),
+        "preserve_boundary": bool(flow["preserve_boundary"]),
+        "use_mesh_symmetry": bool(flow["use_mesh_symmetry"]),
+        "seed": int(seed),
+        "weft": info,
+    }
+
+
 def retopo(
     worker,
     source: str,
@@ -1549,6 +1699,15 @@ def retopo(
     dry_run: bool = False,
     seed: int = 0,
     request_id: str | None = None,
+    backend: str | None = None,
+    sharp_edges=None,
+    sharp_angle: float | None = None,
+    min_crease: float | None = None,
+    symmetry: str | None = None,
+    quad_cleanup: bool | None = None,
+    planar_simplify: str | None = None,
+    planar_angle_deg: float | None = None,
+    planar_min_quads: int | None = None,
     **extra,
 ):
     """Build a new quad object from ``source``. Returns the envelope, or ``{ok: false, error}``."""
@@ -1575,15 +1734,25 @@ def retopo(
             dry_run=dry_run,
             seed=seed,
             request_id=rid,
+            backend=backend,
+            sharp_edges=sharp_edges,
+            sharp_angle=sharp_angle,
+            min_crease=min_crease,
+            symmetry=symmetry,
+            quad_cleanup=quad_cleanup,
+            planar_simplify=planar_simplify,
+            planar_angle_deg=planar_angle_deg,
+            planar_min_quads=planar_min_quads,
             extra=extra,
         )
     except RetopoError as exc:
         return exc.as_dict(rid)
 
 
-def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, extra):
+def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, extra):
     from ..api import duplicate
     from ..remesh import remesh_quadriflow
+    from ..weft.pipeline import WeftError
 
     if extra:
         unknown = sorted(extra)
@@ -1610,9 +1779,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         _fail("INVALID_PARAM", "transfer is not part of this geometry unit.", "transfer", {})
     if verify is not None:
         _fail("INVALID_PARAM", "verify is not part of this geometry unit.", "verify", {})
-    if method is None:
-        method = "quadriflow"
-    if method not in _METHODS:
+    if method is not None and method not in _METHODS:
         _fail(
             "INVALID_PARAM",
             f"method must be one of {list(_METHODS)}.",
@@ -1626,13 +1793,34 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             "method",
             {},
         )
-    if method != "quadriflow":
+    if method not in (None, "quadriflow"):
         _fail(
             "INVALID_PARAM",
-            f"method {method!r} is not part of this geometry unit. Use quadriflow.",
+            f"method {method!r} is not part of this geometry unit. Use quadriflow, or omit method to use Weft.",
             "method",
             {"valid_values": ["quadriflow", "learned"]},
         )
+    backend_explicit = backend is not None
+    if backend is None:
+        backend = "quadriflow" if method == "quadriflow" else "weft"
+    elif backend not in _BACKENDS:
+        _fail(
+            "INVALID_PARAM",
+            f"backend must be one of {list(_BACKENDS)}.",
+            "backend",
+            {"valid_values": list(_BACKENDS)},
+        )
+    elif method == "quadriflow" and backend != "quadriflow":
+        _fail(
+            "INVALID_PARAM",
+            "method 'quadriflow' and backend disagree. Omit method, or set backend to quadriflow.",
+            "backend",
+            {},
+        )
+    weft_options = _parse_weft_options(
+        sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify,
+        planar_angle_deg, planar_min_quads,
+    )
     if preset is None:
         preset = "generic_quad"
     if preset not in _PRESETS:
@@ -1651,7 +1839,19 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         )
     # align_to fails before any remesh and before the lite-preset check.
     parsed_flow = _parse_flow(flow, preset)
-    if not _quadriflow_ready():
+    weft_fallback = None
+    if backend == "weft":
+        from ..weft.pipeline import weft_available
+
+        available, reason = weft_available()
+        if not available:
+            if not backend_explicit and _quadriflow_ready():
+                weft_fallback = reason
+                backend = "quadriflow"
+            else:
+                message = reason if _quadriflow_ready() else f"{reason} {_LITE_MESSAGE}"
+                _fail("DEPENDENCY_MISSING", message, "backend", {"weft": reason})
+    elif not _quadriflow_ready():
         _fail("DEPENDENCY_MISSING", _LITE_MESSAGE, "method", {})
 
     obj = _lookup(source)
@@ -1662,6 +1862,12 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     source_uvs = _has_uvs(obj.data)
     before = _fingerprint(obj)
     warnings: list[dict] = []
+    if weft_fallback:
+        warnings.append({
+            "code": "WEFT_UNAVAILABLE",
+            "message": f"{weft_fallback} Falling back to QuadriFlow.",
+            "path": "backend",
+        })
     if parsed_flow["sharp_deg"] is not None:
         warnings.append({
             "code": "SHARP_DEG_IGNORED",
@@ -1774,7 +1980,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             "dry_run": True,
             "source": source_name,
             "objects": [],
-            "method_used": "quadriflow",
+            "method_used": backend,
             "retried": False,
             "quality_probe": "not run in this geometry unit",
             "plan": {
@@ -1843,16 +2049,30 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             if density_values is not None:
                 _write_density(attempt.data, density_values)
             try:
-                stats = remesh_quadriflow(
-                    attempt,
-                    target_faces=faces_now,
-                    preserve_sharp=parsed_flow["preserve_sharp"],
-                    seed=seed,
-                    density=_DENSITY_NAME if density_values is not None else None,
-                    preserve_boundary=parsed_flow["preserve_boundary"],
-                    use_mesh_symmetry=parsed_flow["use_mesh_symmetry"],
-                    use_mesh_curvature=bool(adaptive["applied"]),
-                )
+                if backend == "weft":
+                    stats = _remesh_weft(
+                        attempt,
+                        target_faces=faces_now,
+                        vertex_density=density_values,
+                        seed=seed,
+                        flow=parsed_flow,
+                        options=weft_options,
+                    )
+                else:
+                    stats = remesh_quadriflow(
+                        attempt,
+                        target_faces=faces_now,
+                        preserve_sharp=parsed_flow["preserve_sharp"],
+                        seed=seed,
+                        density=_DENSITY_NAME if density_values is not None else None,
+                        preserve_boundary=parsed_flow["preserve_boundary"],
+                        use_mesh_symmetry=parsed_flow["use_mesh_symmetry"],
+                        use_mesh_curvature=bool(adaptive["applied"]),
+                    )
+            except WeftError as exc:
+                _discard(attempt)
+                attempt = None
+                _fail(exc.code, str(exc), "backend", {})
             except AttributeError as exc:
                 _discard(attempt)
                 attempt = None
@@ -1927,7 +2147,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                     "QUALITY_GATE",
                     _gate_message(attempts),
                     "quality",
-                    {"retried": True, "attempts": attempts, "radius_m": radius},
+                    {"retried": True, "attempts": attempts, "radius_m": radius, "warnings": warnings},
                 )
             retried = True
             faces_now = max(faces_now + 1, int(round(target_faces * _RETRY_FACTOR)))
@@ -1987,7 +2207,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 "quads": topo["quads"],
                 "tris": topo["triangle_count"],
             }],
-            "method_used": "quadriflow",
+            "method_used": backend,
             "preset": preset,
             "retried": retried,
             "quad_quality": {
@@ -2032,6 +2252,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             "remesh": quad_stats,
             "warnings": warnings,
             "attempts": attempts,
+            "weft": stats.get("weft"),
         }
         if uv_block is not None:
             payload["uv"] = uv_block

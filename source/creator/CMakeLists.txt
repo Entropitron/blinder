@@ -612,6 +612,12 @@ if(WITH_WEFT)
     DIRECTORY ${CMAKE_SOURCE_DIR}/release/datafiles/weft
     DESTINATION ${TARGETDIR_VER}/datafiles
   )
+  install(
+    DIRECTORY ${CMAKE_SOURCE_DIR}/extern/lcqremesh/lcqremesh
+    DESTINATION ${TARGETDIR_VER}/scripts/modules
+    PATTERN "__pycache__" EXCLUDE
+    PATTERN "*.pyc" EXCLUDE
+  )
 endif()
 
 # localization
