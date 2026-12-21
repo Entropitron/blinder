@@ -18,10 +18,9 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-import numpy as np
-
 
 def test_hair_card_maps() -> None:
+    import numpy as np
     import blinder
     from blinder.hair_card_maps import bake
 
@@ -49,8 +48,9 @@ def test_hair_card_maps() -> None:
         assert "HairCardMaps" in usd
 
 
-def _read_png(path: str) -> np.ndarray:
+def _read_png(path: str):
     import blinder
+    import numpy as np
 
     image = blinder.data.images.load(path)
     width, height = image.size
