@@ -1401,6 +1401,18 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_material_pack": Operation(
+        "material_pack.pack",
+        "Bake a material to ORM-packed maps with mip bleed, then write MaterialX, glTF, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "material": {**_STRING, "description": "Material to bake."},
+            "name": {**_STRING, "description": "Mesh whose UV islands are rasterized."},
+            "resolution": {"type": "integer", "minimum": 512, "maximum": 4096},
+            "padding": {"type": "integer", "minimum": 0, "maximum": 64},
+        },
+        ("output_dir", "material", "name"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
