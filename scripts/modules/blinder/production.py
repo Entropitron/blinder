@@ -1236,6 +1236,24 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_hair_variation": Operation(
+        "hair_variation.apply",
+        "Bake per-strand melanin jitter, root-to-tip bleach, salt-and-pepper gray, root AO, "
+        "and wetness onto groom attributes and card textures.",
+        {
+            "name": {**_STRING, "description": "Hair curves object to vary."},
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "melanin": {"type": "number", "minimum": 0, "maximum": 1},
+            "redness": {"type": "number", "minimum": 0, "maximum": 1},
+            "jitter": {"type": "number", "minimum": 0, "maximum": 1},
+            "bleach": {"type": "number", "minimum": 0, "maximum": 1},
+            "gray": {"type": "number", "minimum": 0, "maximum": 1},
+            "wetness": {"type": "number", "minimum": 0, "maximum": 1},
+            "seed": {"type": "integer", "minimum": 0},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+        },
+        ("name", "output_dir"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
