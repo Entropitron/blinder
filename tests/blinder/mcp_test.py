@@ -298,6 +298,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_finish_material",
             "blinder_liquid_material",
             "blinder_tech_material",
+            "blinder_organic_props_material",
             "blinder_material_pack",
             "blinder_cloth_sim",
             "blinder_garment_sew",

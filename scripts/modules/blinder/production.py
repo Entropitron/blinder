@@ -1572,6 +1572,35 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_organic_props_material": Operation(
+        "organic_props_material.create",
+        "Generate citrus and fruit peel, flower petals, mushroom gills, lichen, coral, sponge, "
+        "baked crust, chocolate, caramel, marbled raw, or seared maps and export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "citrus_peel",
+                    "fruit_peel",
+                    "flower_petal",
+                    "mushroom_gills",
+                    "lichen",
+                    "coral",
+                    "sponge",
+                    "baked_crust",
+                    "chocolate",
+                    "caramel",
+                    "marbled_raw",
+                    "seared",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_material_pack": Operation(
         "material_pack.pack",
         "Bake a material to ORM-packed maps with mip bleed, then write MaterialX, glTF, and USDZ.",
