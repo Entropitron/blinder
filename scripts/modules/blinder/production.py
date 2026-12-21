@@ -3137,18 +3137,21 @@ TOOLS = {
         "Landmarks are {name: [x, y, z] or vertex index}. "
         "Seam masks keep the upper and lower lip, and the eyelids, from matching across an opening. "
         "Missing GNM weights return DEPENDENCY_MISSING. "
-        "jaw_bone adds a jaw bone and leaves only the fleshy residual in jaw_drop.",
+        "jaw_bone adds a jaw bone and leaves only the fleshy residual in jaw_drop. "
+        "landmarks may be \"auto\" to detect features and mouth seams. "
+        "creature_bones adds eye, ear, and tongue bones.",
         {
             "target_object": _STRING,
-            "landmarks": {"type": "object"},
+            "landmarks": {"anyOf": [{"type": "object"}, {"type": "string", "enum": ["auto"]}]},
             "source_object": _STRING,
-            "source_landmarks": {"type": "object"},
+            "source_landmarks": {"anyOf": [{"type": "object"}, {"type": "string", "enum": ["auto"]}]},
             "model": {"type": "string", "description": "Path to a .npz archive or a directory that contains one."},
             "variant": {"type": "string", "enum": ["head", "openxr_head"]},
             "shapes": {"type": "array", "items": _STRING},
             "seam_masks": {"type": "object"},
             "jaw_bone": _BOOL,
             "jaw_max_angle_deg": {"type": "number", "exclusiveMinimum": 0},
+            "creature_bones": _BOOL,
         },
         ("target_object", "landmarks"),
     ),

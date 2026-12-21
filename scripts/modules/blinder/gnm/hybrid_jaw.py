@@ -87,7 +87,10 @@ def apply_expression(obj, expression: dict) -> dict:
     posed = False
     if jaw:
         posed = _pose_jaw(obj, jaw, expression)
-    return {"ok": True, "name": obj.name, "shapes": applied, "jaw_posed": posed}
+    from . import creature
+
+    creature_posed = creature.pose_creature(obj, expression)
+    return {"ok": True, "name": obj.name, "shapes": applied, "jaw_posed": posed, "creature_posed": creature_posed}
 
 
 def jaw_weights(vertices, labels, hinge, tip, marks) -> np.ndarray:
