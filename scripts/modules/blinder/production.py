@@ -1601,6 +1601,34 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_env_aging_material": Operation(
+        "env_aging_material.create",
+        "Generate tide marks, limescale, peeling plaster or wallpaper, sun-chalked paint, "
+        "soot, rain streaks, frost, lichen, barnacle, or mold maps and export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "tide_marks",
+                    "limescale",
+                    "peeling_plaster",
+                    "peeling_wallpaper",
+                    "sun_chalk",
+                    "soot_scorch",
+                    "rain_streaks",
+                    "frost",
+                    "lichen",
+                    "barnacle",
+                    "mold",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_pattern_material": Operation(
         "pattern_material.create",
         "Generate herringbone, chevron, hex, zellige, cobblestone, ashlar, or game trim-sheet "
