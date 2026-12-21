@@ -265,6 +265,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_retarget_motion",
             "blinder_anim_synth",
             "blinder_spring_bones",
+            "blinder_skin_polish",
             "blinder_add_ik",
             "blinder_add_aim",
             "blinder_add_copy",
