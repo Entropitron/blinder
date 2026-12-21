@@ -4,11 +4,12 @@
 
 """In-process GNM head. Weights stay on disk and are never downloaded."""
 
+from .body_merge import attach_body
 from .builder import create_head, update_head
 from .deform_transfer import retarget
 from .lipsync import lipsync
 
-__all__ = ["create_head", "update_head", "fit", "retarget", "lipsync"]
+__all__ = ["attach_body", "create_head", "update_head", "fit", "retarget", "lipsync"]
 
 
 def fit(worker, task, inputs, parameters=None):
