@@ -1601,6 +1601,33 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_mineral_material": Operation(
+        "mineral_material.create",
+        "Generate agate, malachite, lapis, quartz, amethyst, bismuth, pumice, obsidian, "
+        "shale, or ore-vein maps and export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "agate",
+                    "malachite",
+                    "lapis",
+                    "quartz",
+                    "amethyst",
+                    "bismuth",
+                    "pumice",
+                    "obsidian",
+                    "shale",
+                    "ore_vein",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_machined_material": Operation(
         "machined_material.create",
         "Generate fly-cut, lathe-turned, guilloche, cast, EDM, molded, laser-etched, "
