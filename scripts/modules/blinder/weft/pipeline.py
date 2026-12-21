@@ -50,6 +50,26 @@ def _ensure_lcqremesh() -> None:
         import lcqremesh  # noqa: F401
 
 
+def _bind_drivers() -> None:
+    """Point lcqremesh at the installed ring_parameterizer and qex_extract.
+
+    ``lcqremesh.param.remesh`` copies ``LCQREMESH_BUILD`` into module globals when
+    it is first imported. ``weft_available`` imports the remesher before a solve,
+    and a packaged build does not set that variable, so the snapshot would stay
+    on ``lcqremesh/cpp/build`` and every candidate would fail to find the driver.
+    """
+    from .paths import driver_path
+
+    build = driver_path("ring_parameterizer").parent
+    os.environ["LCQREMESH_BUILD"] = str(build)
+    os.environ.setdefault("OMP_NUM_THREADS", "4")
+    module = sys.modules.get("lcqremesh.param.remesh")
+    if module is not None:
+        module.BUILD = build
+        module.PARAMETERIZER = build / "ring_parameterizer"
+        module.QEX = build / "qex_extract"
+
+
 def weft_available() -> tuple[bool, str]:
     """True when the ONNX model, native drivers, and Python runtime all import."""
     try:
@@ -63,6 +83,7 @@ def weft_available() -> tuple[bool, str]:
         import yaml  # noqa: F401
         import trimesh  # noqa: F401
         import numba  # noqa: F401
+        _bind_drivers()
         _ensure_lcqremesh()
         import lcqremesh.remesher  # noqa: F401
     except Exception as exc:
@@ -71,10 +92,7 @@ def weft_available() -> tuple[bool, str]:
 
 
 def _prepare_runtime() -> None:
-    from .paths import driver_path
-
-    os.environ.setdefault("LCQREMESH_BUILD", str(driver_path("ring_parameterizer").parent))
-    os.environ.setdefault("OMP_NUM_THREADS", "4")
+    _bind_drivers()
     _ensure_lcqremesh()
 
 
@@ -243,7 +261,11 @@ def _solve(vertices, triangles, direction, density, confidence, extra, target, s
         raise WeftFailed(f"Weft remesh failed ({exc}).") from exc
     quads = work / "out" / "quads.obj"
     if not quads.is_file():
-        raise WeftFailed(f"Weft produced no quad mesh ({report.get('failed')!r}).")
+        detail = report.get("error") if isinstance(report, dict) else None
+        starts = report.get("starts") if isinstance(report, dict) else None
+        if starts:
+            detail = f"{detail}; {starts}"
+        raise WeftFailed(f"Weft produced no quad mesh ({detail}).")
     out_v, out_f = _read_obj(quads)
     if not out_f:
         raise WeftFailed("Weft wrote an empty mesh.")
