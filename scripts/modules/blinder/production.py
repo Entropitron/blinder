@@ -1032,6 +1032,26 @@ TOOLS = {
         },
         ("name", "output_dir"),
     ),
+    "blinder_fx_flipbook": Operation(
+        "fx_flipbook.generate",
+        "Generate a 4x4 or 8x8 VFX flipbook for fire, smoke, explosion, sparks, "
+        "shockwave, magic_burst, or splash, plus optional normal, flowmap, and billboard export.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for the sheet and maps."},
+            "preset": {
+                "type": "string",
+                "enum": ["fire", "smoke", "explosion", "sparks", "shockwave", "magic_burst", "splash"],
+            },
+            "grid": {"type": "integer", "enum": [4, 8]},
+            "size": {"type": "integer", "minimum": 8, "maximum": 256},
+            "loop": _BOOL,
+            "seed": {"type": "integer", "minimum": 0},
+            "normals": _BOOL,
+            "flowmap": _BOOL,
+            "billboard": _BOOL,
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
