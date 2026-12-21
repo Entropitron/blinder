@@ -776,6 +776,27 @@ TOOLS = {
          }}},
         ("armature", "frames"), read_only=True,
     ),
+    "blinder_retarget_motion": Operation(
+        "retarget.retarget",
+        "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
+        "Bone names match through Mixamo, BVH, and Rigify aliases, plus optional overrides. "
+        "Rotations use a rest-pose delta, root travel is scaled by hip height, "
+        "and planted feet are locked with two-bone IK.",
+        {
+            "target": {**_STRING, "description": "Target autorig armature name."},
+            "source": {**_STRING, "description": "Source armature already in the scene."},
+            "filepath": {**_STRING, "description": "BVH, glTF, or GLB clip path."},
+            "mapping": {
+                "type": "object",
+                "additionalProperties": _STRING,
+                "description": "Optional target-bone to source-bone overrides.",
+            },
+            "foot_lock": {**_BOOL, "description": "Lock planted feet. Default true."},
+            "root_scale": {"type": "number", "exclusiveMinimum": 0, "description": "Root travel scale. Default is the hip-height ratio."},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("target",),
+    ),
     "blinder_retarget_gait": Operation(
         "gait.retarget",
         "Transfer in-place glTF/GLB clips to an unanimated articulated .blinder.json in meters. "
