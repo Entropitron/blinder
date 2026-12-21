@@ -96,6 +96,11 @@ if(WITH_COACD)
   add_subdirectory(coacd)
 endif()
 
+if(WITH_WEFT)
+  add_subdirectory(weft)
+  add_subdirectory(lcqremesh)
+endif()
+
 if(WITH_MOD_FLUID)
   message(FATAL_ERROR "Mantaflow was removed from Blinder. Configure with -DWITH_MOD_FLUID=OFF.")
 endif()

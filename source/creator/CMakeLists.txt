@@ -578,6 +578,24 @@ if(WITH_PYTHON)
     )
   endif()
 
+  if(WITH_WEFT)
+    if(APPLE)
+      set(_weft_rpath "@loader_path")
+    else()
+      set(_weft_rpath "$ORIGIN")
+    endif()
+    set_target_properties(ring_parameterizer qex_extract PROPERTIES
+      BUILD_WITH_INSTALL_RPATH TRUE
+      INSTALL_RPATH "${_weft_rpath}"
+    )
+    install(
+      TARGETS fast_raster ring_parameterizer qex_extract
+      RUNTIME DESTINATION ${TARGETDIR_LIB}
+      LIBRARY DESTINATION ${TARGETDIR_LIB}
+    )
+    unset(_weft_rpath)
+  endif()
+
   unset(GLTF_BRIDGE_INSTALL_DIR)
   unset(GLTF_BRIDGE_RPATH)
 
@@ -588,6 +606,13 @@ install(
   DIRECTORY ${CMAKE_SOURCE_DIR}/release/datafiles/fonts
   DESTINATION ${TARGETDIR_VER}/datafiles
 )
+
+if(WITH_WEFT)
+  install(
+    DIRECTORY ${CMAKE_SOURCE_DIR}/release/datafiles/weft
+    DESTINATION ${TARGETDIR_VER}/datafiles
+  )
+endif()
 
 # localization
 if(WITH_INTERNATIONAL)
@@ -2362,4 +2387,18 @@ endif()
 
 if(POSTINSTALL_SCRIPT)
   install(SCRIPT ${POSTINSTALL_SCRIPT})
+endif()
+
+# Weft needs scipy and onnxruntime in the bundled interpreter. pip is still
+# present here; package_release.py strips it from the relocatable archive.
+if(WITH_WEFT AND WITH_PYTHON_INSTALL)
+  install(CODE "
+    execute_process(
+      COMMAND python3 \"${CMAKE_SOURCE_DIR}/build_files/blinder/install_weft_python_deps.py\" \"${CMAKE_INSTALL_PREFIX}\"
+      RESULT_VARIABLE _weft_py_deps
+    )
+    if(NOT _weft_py_deps EQUAL 0)
+      message(FATAL_ERROR \"Weft Python dependencies failed to install\")
+    endif()
+  ")
 endif()
