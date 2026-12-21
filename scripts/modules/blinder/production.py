@@ -1267,6 +1267,23 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_groom_undercoat": Operation(
+        "groom_undercoat.bake",
+        "Project groom root density and coat color onto the skin albedo and roughness "
+        "so parted or thin fur does not leave bare skin.",
+        {
+            "skin": {**_STRING, "description": "Skin mesh that receives the bleed."},
+            "groom": {**_STRING, "description": "Hair curves whose roots tint the skin."},
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "coat": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},
+            "skin_color": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},
+            "radius": {"type": "number", "exclusiveMinimum": 0},
+            "part": {"type": "number", "minimum": 0},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+        },
+        ("skin", "groom", "output_dir"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
