@@ -45,10 +45,15 @@ def create(
     samples: int = 8,
     size: int = 128,
     seed: int = 0,
+    export: bool = False,
+    create_object: bool = False,
+    overwrite: bool = True,
 ) -> dict:
     """Assign a material to a shader ball, render lookdev stills, and export."""
     import blinder
-    from blinder.usd_package import package_usdz
+    from blinder.material_publish import check_flags
+
+    check_flags(export=export, create_object=create_object, overwrite=overwrite)
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
@@ -75,6 +80,8 @@ def create(
             preset=chosen_preset,
             resolution=resolution,
             seed=seed,
+            export=False,
+            create_object=False,
         )
         material_name = generated["material"]
         generated_object = generated.get("object")
@@ -106,17 +113,28 @@ def create(
     _render(str(studio), "studio", samples, size)
     _render(str(outdoor), "outdoor", samples, size)
 
-    glb = out / "material_ball.glb"
-    usd = out / "material_ball.usda"
-    blinder.ops.export_scene.gltf(filepath=str(glb), export_format="GLB")
-    blinder.ops.wm.usd_export(filepath=str(usd))
-    packaged = package_usdz(str(usd), str(out / "usdz"))
+    from blinder.material_publish import publish
+    extras = tuple(
+        obj for obj in (
+            blinder.data.objects.get("ShaderBallRim"),
+            chrome,
+            matte,
+            blinder.data.objects.get("LookdevGround"),
+        ) if obj is not None
+    )
+    exported = publish(
+        out,
+        "material_ball",
+        ball,
+        export=export,
+        overwrite=overwrite,
+        usdz=True,
+        extra_objects=extras,
+    )
     files = {
         "studio": str(studio),
         "outdoor": str(outdoor),
-        "glb": str(glb),
-        "usd": str(usd),
-        "usdz": packaged["filepath"],
+        **exported,
     }
     if generated is not None:
         files.update({key: value for key, value in generated["files"].items() if key not in files})

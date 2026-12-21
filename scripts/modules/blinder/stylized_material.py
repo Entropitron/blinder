@@ -29,10 +29,12 @@ def create(
     seed: int = 0,
     color: list | None = None,
     name: str | None = None,
+    export: bool = False,
+    create_object: bool = False,
+    overwrite: bool = True,
 ) -> dict:
     """Create ``preset`` and export glTF and USDZ."""
     import blinder
-    from blinder.usd_package import package_usdz
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
@@ -42,6 +44,8 @@ def create(
         raise ValueError("resolution must be an integer from 16 to 256")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
+    from blinder.material_publish import check_flags
+    check_flags(export=export, create_object=create_object, overwrite=overwrite)
     tint = np.asarray(_color(color) if color is not None else (0.85, 0.28, 0.22), dtype=np.float64)
 
     albedo, bands, binary = _albedo(preset, tint, resolution, seed)
@@ -49,29 +53,24 @@ def create(
     out.mkdir(parents=True, exist_ok=True)
     albedo_path = out / f"{preset}_albedo.png"
     _write_png(albedo_path, albedo)
-    target = _target(name, preset)
+    from blinder.material_publish import assign, resolve_target
+    target = resolve_target(name, create_object, lambda: _target(None, preset))
     material = _material(preset, str(albedo_path))
-    if target.data.materials:
-        target.data.materials[0] = material
-    else:
-        target.data.materials.append(material)
-    outline = _outline(target) if preset == "ink_outline" else None
+    assign(target, material)
+    outline = _outline(target) if preset == "ink_outline" and target is not None else None
 
-    glb = out / f"{preset}.glb"
-    usd = out / f"{preset}.usda"
-    blinder.ops.export_scene.gltf(filepath=str(glb), export_format="GLB")
-    blinder.ops.wm.usd_export(filepath=str(usd))
-    packaged = package_usdz(str(usd), str(out / "usdz"))
+    from blinder.material_publish import publish
+    exported = publish(out, preset, target, export=export, overwrite=overwrite, usdz=True, extra_objects=(() if outline is None else (outline,)))
     return {
         "ok": True,
         "preset": preset,
-        "object": target.name,
+        "object": None if target is None else target.name,
         "outline": None if outline is None else outline.name,
         "material": material.name,
         "bands": bands,
         "binary": binary,
         "albedo_span": float(albedo[..., :3].max() - albedo[..., :3].min()),
-        "files": {"albedo": str(albedo_path), "glb": str(glb), "usd": str(usd), "usdz": packaged["filepath"]},
+        "files": {"albedo": str(albedo_path), **exported},
     }
 
 
@@ -126,10 +125,8 @@ def _outline(source):
     obj = blinder.data.objects.new(f"{source.name}_Outline", mesh)
     blinder.context.scene.collection.objects.link(obj)
     material = blinder.data.materials.new(f"{source.name}_Ink")
-    tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
+    from blinder.material_publish import node_tree
+    tree = node_tree(material)
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")
@@ -144,10 +141,8 @@ def _material(preset, albedo_path):
     import blinder
 
     material = blinder.data.materials.new(f"Stylized_{preset}")
-    tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
+    from blinder.material_publish import node_tree
+    tree = node_tree(material)
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")

@@ -40,7 +40,7 @@ def test_fabric_material() -> None:
     with tempfile.TemporaryDirectory(prefix="blinder_fabric_material_") as tmp:
         for preset in _PRESETS:
             blinder.ops.wm.read_factory_settings(use_empty=True)
-            report = create(str(Path(tmp) / preset), preset=preset, resolution=32, seed=2)
+            report = create(str(Path(tmp) / preset), preset=preset, resolution=32, seed=2, export=True, create_object=True)
             assert report["ok"] is True, report
             assert report["albedo_span"] > 0.01, report
             assert report["roughness_span"] > 0.01, report

@@ -36,6 +36,9 @@ def create(
     resolution: int = 64,
     seed: int = 0,
     name: str | None = None,
+    export: bool = False,
+    create_object: bool = False,
+    overwrite: bool = True,
 ) -> dict:
     """Generate ``preset`` maps, assign the cloth shader, and export glTF plus USD."""
     import blinder
@@ -48,6 +51,8 @@ def create(
         raise ValueError("resolution must be an integer from 16 to 256")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
+    from blinder.material_publish import check_flags
+    check_flags(export=export, create_object=create_object, overwrite=overwrite)
 
     color, rough, sheen, sheen_rough, cutout = _PRESETS[preset]
     maps = _maps(preset, np.asarray(color, dtype=np.float64), rough, resolution, seed, cutout)
@@ -59,22 +64,18 @@ def create(
         _write_png(path, image)
         paths[key] = str(path)
 
-    target = _target(name, preset)
+    from blinder.material_publish import assign, resolve_target
+    target = resolve_target(name, create_object, lambda: _target(None, preset))
     material = _material(preset, paths, sheen, sheen_rough, np.asarray(color), cutout)
-    if target.data.materials:
-        target.data.materials[0] = material
-    else:
-        target.data.materials.append(material)
+    assign(target, material)
 
-    glb = out / f"{preset}.glb"
-    usd = out / f"{preset}.usda"
-    blinder.ops.export_scene.gltf(filepath=str(glb), export_format="GLB")
-    blinder.ops.wm.usd_export(filepath=str(usd))
+    from blinder.material_publish import publish
+    exported = publish(out, preset, target, export=export, overwrite=overwrite, usdz=False)
     alpha = maps["albedo"][..., 3]
     return {
         "ok": True,
         "preset": preset,
-        "object": target.name,
+        "object": None if target is None else target.name,
         "material": material.name,
         "sheen": sheen,
         "cutout": cutout,
@@ -82,7 +83,7 @@ def create(
         "roughness_span": float(maps["roughness"][..., 0].max() - maps["roughness"][..., 0].min()),
         "normal_span": float(maps["normal"][..., 0].max() - maps["normal"][..., 0].min()),
         "alpha_holes": bool(cutout and float(alpha.min()) < 0.2 and float(alpha.max()) > 0.8),
-        "files": {**paths, "glb": str(glb), "usd": str(usd)},
+        "files": {**paths, **exported},
     }
 
 
@@ -134,10 +135,8 @@ def _material(preset, paths, sheen, sheen_rough, color, cutout):
     import blinder
 
     material = blinder.data.materials.new(f"Fabric_{preset}")
-    tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
+    from blinder.material_publish import node_tree
+    tree = node_tree(material)
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")

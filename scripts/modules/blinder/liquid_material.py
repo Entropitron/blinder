@@ -39,10 +39,12 @@ def create(
     resolution: int = 64,
     seed: int = 0,
     name: str | None = None,
+    export: bool = False,
+    create_object: bool = False,
+    overwrite: bool = True,
 ) -> dict:
     """Generate ``preset`` maps, assign the liquid shader, and export glTF plus USDZ."""
     import blinder
-    from blinder.usd_package import package_usdz
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
@@ -52,6 +54,8 @@ def create(
         raise ValueError("resolution must be an integer from 16 to 256")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
+    from blinder.material_publish import check_flags
+    check_flags(export=export, create_object=create_object, overwrite=overwrite)
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -62,28 +66,23 @@ def create(
         _write_png(path, image)
         paths[key] = str(path)
 
-    target = _target(name, preset)
+    from blinder.material_publish import assign, resolve_target
+    target = resolve_target(name, create_object, lambda: _target(None, preset))
     material = _material(preset, paths)
-    if target.data.materials:
-        target.data.materials[0] = material
-    else:
-        target.data.materials.append(material)
+    assign(target, material)
 
-    glb = out / f"{preset}.glb"
-    usd = out / f"{preset}.usda"
-    blinder.ops.export_scene.gltf(filepath=str(glb), export_format="GLB")
-    blinder.ops.wm.usd_export(filepath=str(usd))
-    packaged = package_usdz(str(usd), str(out / "usdz"))
+    from blinder.material_publish import publish
+    exported = publish(out, preset, target, export=export, overwrite=overwrite, usdz=True)
     return {
         "ok": True,
         "preset": preset,
-        "object": target.name,
+        "object": None if target is None else target.name,
         "material": material.name,
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
         "inputs": _wired_inputs(material),
         "albedo_span": float(maps["albedo"][..., :3].max() - maps["albedo"][..., :3].min()),
         "roughness_span": float(maps["roughness"][..., 0].max() - maps["roughness"][..., 0].min()),
-        "files": {**paths, "glb": str(glb), "usd": str(usd), "usdz": packaged["filepath"]},
+        "files": {**paths, **exported},
     }
 
 
@@ -287,7 +286,39 @@ def _material(preset: str, paths: dict):
         _set(shader, "Coat Weight", 1.0)
         _set(shader, "Coat Roughness", 0.03)
         _set(shader, "IOR", 1.33)
+
+    color, distance, scatter = _VOLUME[preset]
+    from io_scene_gltf2.blender.com.material_helpers import create_settings_group, get_gltf_node_name
+    from blinder.material_publish import wire_volume
+
+    group_name = get_gltf_node_name()
+    node_group = blinder.data.node_groups.get(group_name)
+    if node_group is None:
+        node_group = create_settings_group(group_name)
+    group = nodes.new("ShaderNodeGroup")
+    group.node_tree = node_group
+    group.name = "glTF Material Output"
+    group.label = "glTF Material Output"
+    _set(group, "Thickness", distance)
+    wire_volume(material.node_tree, output, color, distance, scatter=scatter)
     return material
+
+
+_VOLUME = {
+    "oil": ((0.35, 0.22, 0.08), 0.40, False),
+    "honey": ((0.85, 0.55, 0.12), 0.22, True),
+    "amber": ((0.82, 0.50, 0.14), 0.30, False),
+    "syrup": ((0.46, 0.20, 0.08), 0.18, False),
+    "milk": ((0.94, 0.92, 0.86), 0.12, True),
+    "wine": ((0.50, 0.08, 0.14), 0.45, False),
+    "coffee": ((0.32, 0.18, 0.08), 0.16, True),
+    "blood": ((0.48, 0.05, 0.06), 0.14, True),
+    "rain_glass": ((0.70, 0.78, 0.82), 0.20, False),
+    "condensation": ((0.74, 0.80, 0.86), 0.16, False),
+    "glacier_ice": ((0.70, 0.84, 0.92), 0.35, True),
+    "hoarfrost": ((0.86, 0.90, 0.95), 0.18, True),
+    "wet_puddle": ((0.24, 0.26, 0.28), 0.25, False),
+}
 
 
 def _wired_inputs(material) -> list[str]:

@@ -42,7 +42,7 @@ def test_optical_material() -> None:
     with tempfile.TemporaryDirectory(prefix="blinder_optical_material_") as tmp:
         for preset, needed in _EXPECTED.items():
             blinder.ops.wm.read_factory_settings(use_empty=True)
-            report = create(str(Path(tmp) / preset), preset=preset, resolution=16, seed=1)
+            report = create(str(Path(tmp) / preset), preset=preset, resolution=16, seed=1, export=True, create_object=True)
             assert report["ok"] is True, report
             assert "ShaderNodeBsdfPrincipled" in report["nodes"], report
             material = blinder.data.materials[report["material"]]

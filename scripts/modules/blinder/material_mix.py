@@ -39,10 +39,12 @@ def create(
     resolution: int = 64,
     seed: int = 0,
     name: str | None = None,
+    export: bool = False,
+    create_object: bool = False,
+    overwrite: bool = True,
 ) -> dict:
     """Height-blend ``layers``, apply ``finish``, and export glTF plus USDZ."""
     import blinder
-    from blinder.usd_package import package_usdz
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
@@ -52,6 +54,8 @@ def create(
         raise ValueError("resolution must be an integer from 16 to 256")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
+    from blinder.material_publish import check_flags
+    check_flags(export=export, create_object=create_object, overwrite=overwrite)
 
     default_layers, default_mask, default_finish = _PRESETS[preset]
     chosen = tuple(layers) if layers is not None else default_layers
@@ -76,31 +80,26 @@ def create(
         _write_png(path, image)
         paths[key] = str(path)
 
-    target = _target(name, preset)
+    from blinder.material_publish import assign, resolve_target
+    target = resolve_target(name, create_object, lambda: _target(None, preset))
     material = _material(preset, finish_name, paths)
-    if target.data.materials:
-        target.data.materials[0] = material
-    else:
-        target.data.materials.append(material)
+    assign(target, material)
 
-    glb = out / f"{preset}.glb"
-    usd = out / f"{preset}.usda"
-    blinder.ops.export_scene.gltf(filepath=str(glb), export_format="GLB")
-    blinder.ops.wm.usd_export(filepath=str(usd))
-    packaged = package_usdz(str(usd), str(out / "usdz"))
+    from blinder.material_publish import publish
+    exported = publish(out, preset, target, export=export, overwrite=overwrite, usdz=True)
     return {
         "ok": True,
         "preset": preset,
         "layers": list(chosen),
         "mask": mask_name,
         "finish": finish_name,
-        "object": target.name,
+        "object": None if target is None else target.name,
         "material": material.name,
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
         "inputs": _wired_inputs(material),
         "albedo_span": float(maps["albedo"][..., :3].max() - maps["albedo"][..., :3].min()),
         "roughness_span": float(maps["roughness"][..., 0].max() - maps["roughness"][..., 0].min()),
-        "files": {**paths, "glb": str(glb), "usd": str(usd), "usdz": packaged["filepath"]},
+        "files": {**paths, **exported},
     }
 
 

@@ -27,13 +27,13 @@ def test_material_from_image() -> None:
     with tempfile.TemporaryDirectory(prefix="blinder_material_from_image_") as tmp:
         for preset in ("swatch", "brick", "fabric", "metal", "wood"):
             blinder.ops.wm.read_factory_settings(use_empty=True)
-            report = create(str(Path(tmp) / preset), preset=preset, resolution=32, seed=3)
+            report = create(str(Path(tmp) / preset), preset=preset, resolution=32, seed=3, export=True, create_object=True)
             _assert_report(report, preset)
             assert report["delight_lighting_span"] < report["source_lighting_span"], report
         reference = Path(tmp) / "photo.png"
         _write_reference(reference)
         blinder.ops.wm.read_factory_settings(use_empty=True)
-        photo = create(str(Path(tmp) / "photo"), image=str(reference), resolution=32, seed=1)
+        photo = create(str(Path(tmp) / "photo"), image=str(reference), resolution=32, seed=1, export=True, create_object=True)
         _assert_report(photo, "photo")
         assert photo["image"] == str(reference), photo
         assert photo["delight_lighting_span"] < photo["source_lighting_span"], photo
