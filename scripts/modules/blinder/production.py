@@ -1461,6 +1461,18 @@ TOOLS = {
         },
         ("output_dir", "garment", "body", "armature"),
     ),
+    "blinder_cloth_fx": Operation(
+        "cloth_fx.apply",
+        "Rip, scorch, wet-cling, or loop a wind bake on cloth, then export glTF and USD.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for masks and exports."},
+            "effect": {"type": "string", "enum": ["rip", "scorch", "wet", "wind", "all"]},
+            "frames": {"type": "integer", "minimum": 4, "maximum": 24},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 128},
+            "seed": {"type": "integer", "minimum": 0},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
