@@ -399,6 +399,11 @@ option(WITH_BLINDER_AGENT
 
 option(WITH_QUADRIFLOW "Build with QuadriFlow remesher support" OFF)
 
+option(WITH_WEFT "Build Weft v6.2 native rasterizer and LCQRemesh drivers" ON)
+if(WIN32)
+  set(WITH_WEFT OFF CACHE BOOL "Weft native build is Linux and macOS only" FORCE)
+endif()
+
 option(WITH_AUDASPACE "Build with Audaspace (base Blinder audio library)" OFF)
 option(WITH_SYSTEM_AUDASPACE "Build with external Audaspace library installed on the system" OFF)
 option(WITH_RUBBERBAND "\
@@ -2634,6 +2639,7 @@ if(FIRST_RUN)
   info_cfg_option(WITH_POTRACE)
   info_cfg_option(WITH_PUGIXML)
   info_cfg_option(WITH_QUADRIFLOW)
+  info_cfg_option(WITH_WEFT)
   info_cfg_option(WITH_TBB)
   info_cfg_option(WITH_USD)
   info_cfg_option(WITH_XR_OPENXR)

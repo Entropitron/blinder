@@ -1,0 +1,18 @@
+Vendored LCQRemesh for Blinder Weft v6.2.
+
+Upstream: https://github.com/3dlg-hcvc/lcqremesh
+Upstream commit: 40b727e59b554c1c97b0adce61dc72dba417f03d
+
+Applied, in order:
+1. lcqremesh_weft_p0_25f2a9a.patch (Weft P0, git diff 40b727e..25f2a9a)
+2. lcqremesh_diff_from_25f2a9a.patch
+3. lcqremesh/sharp_edges.py
+4. lcqremesh_libQEx_submodule_diff.patch inside cpp/third_party/libQEx
+
+Submodules pinned at the upstream commit:
+- OpenMesh db8c0608830ae7324b2b2e1d91e4db565b2d3eae (Core only)
+- libQEx 517dcaa0cc87646baa89e52cfc8e23766776f6d5 plus the Weft patch
+- AutoRemesher 3cb2012c97d0623507483a84eb4cec054daa137a (sources used by ring_parameterizer)
+
+Only the sources required to build ring_parameterizer and qex_extract are vendored.
+Licenses are kept in LICENSE and licenses/.

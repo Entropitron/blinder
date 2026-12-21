@@ -1,0 +1,612 @@
+{
+  "model": "Weft v6.2 CrossFieldNet (parallel-transport 4-RoSy face-graph residual network), --no-dino inference path",
+  "file": "model/v6_2_best_model_nodino.onnx",
+  "installed_copy": "/opt/weft/v6_2_best_model_nodino.onnx",
+  "onnx_sha256": "30ca5728bb514eaeeda070d9c00bc2c8a49bb1ebc57c80d0bc320aa1be90183f",
+  "source_checkpoint": "/opt/weft/v6_2_best_model.pt",
+  "source_checkpoint_sha256": "30dc74771c8614b974840fc250d2457400a2e7f50b4df3f0236eb9ab59aa452b",
+  "checkpoint_version": "v6.2",
+  "checkpoint_epoch": 24,
+  "model_cfg": {
+    "scalar_dim": 11,
+    "rosy_in": 3,
+    "edge_dim": 4,
+    "h_dim": 64,
+    "c_dim": 32,
+    "num_layers": 10,
+    "sem_dim": 48,
+    "predict_sizing": true
+  },
+  "format": "ONNX, single file (weights embedded, no external data)",
+  "opset": {
+    "ai.onnx": 18
+  },
+  "exporter": "torch 2.14.1+cu130 legacy TorchScript ONNX exporter (dynamo=False), opset 18; onnx 1.24.0; verified with onnxruntime 1.32.0 CPUExecutionProvider",
+  "export_note": "The TorchScript exporter lowered torch index_add_ (scatter-add over destination faces, used for degree counting and message aggregation) to ScatterElements WITHOUT reduction, which overwrites duplicate indices instead of summing them; real meshes have duplicate dst faces, so the raw export was wrong (max abs err ~2.0 on z_pred). All 21 ScatterElements nodes were patched to reduction='add'. The patched model is the one shipped and verified.",
+  "inputs": [
+    {
+      "name": "scalar_feats",
+      "dtype": "float32",
+      "shape": [
+        "num_faces",
+        11
+      ],
+      "description": "RAW per-face scalar features from mesh_features.compute_triangle_features(...)['scalar_feats']. Do NOT normalize: (x - s_mean)/s_std clamped to [-10, 10] is baked into the ONNX graph."
+    },
+    {
+      "name": "rosy_feats",
+      "dtype": "float32",
+      "shape": [
+        "num_faces",
+        3,
+        2
+      ],
+      "description": "feats['rosy_feats']: [:,0]=z_curv_raw, [:,1]=z_curv_smooth, [:,2]=z_rim, each as (real, imag) of a 4-RoSy complex in the face frame (e1,e2)."
+    },
+    {
+      "name": "edge_index",
+      "dtype": "int64",
+      "shape": [
+        2,
+        "num_edges"
+      ],
+      "description": "feats['edge_index'] cast to int64. Row 0 = src face, row 1 = dst face. Directed dual edges across interior manifold edges (both directions present). Face indices in [0, num_faces)."
+    },
+    {
+      "name": "edge_transport",
+      "dtype": "float32",
+      "shape": [
+        "num_edges",
+        2
+      ],
+      "description": "feats['edge_transport'] = (cos 4*kappa_ij, sin 4*kappa_ij), parallel transport src->dst."
+    },
+    {
+      "name": "edge_scalar",
+      "dtype": "float32",
+      "shape": [
+        "num_edges",
+        4
+      ],
+      "description": "feats['edge_scalar'] = [dihedral, |dihedral|, log(edge_len/mean_edge_len), (|dihedral| > 30 deg)]."
+    },
+    {
+      "name": "edge_dir_dst",
+      "dtype": "float32",
+      "shape": [
+        "num_edges",
+        2
+      ],
+      "description": "feats['edge_dir_dst'] = (cos 4*phi_i, sin 4*phi_i), shared-edge direction in dst face frame, 4-RoSy lifted."
+    },
+    {
+      "name": "sem_feats",
+      "dtype": "float32",
+      "shape": [
+        "num_faces",
+        48
+      ],
+      "description": "Projected DINOv2 semantic features (48-d PCA). For --no-dino pass ALL ZEROS. Must have shape (num_faces, 48), not (1, 48)."
+    },
+    {
+      "name": "has_sem",
+      "dtype": "float32",
+      "shape": [
+        "num_faces",
+        1
+      ],
+      "description": "Semantic modality indicator bit. For --no-dino pass ALL ZEROS (shape (num_faces,1)). With semantics pass all ones."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "z_pred",
+      "dtype": "float32",
+      "shape": [
+        "num_faces",
+        2
+      ],
+      "description": "Unit 4-RoSy complex (real, imag) in each face's (e1, e2) frame. theta = atan2(z[:,1], z[:,0]) / 4; direction_u = cos(theta)*e1 + sin(theta)*e2, normalized."
+    },
+    {
+      "name": "confidence",
+      "dtype": "float32",
+      "shape": [
+        "num_faces"
+      ],
+      "description": "Per-face field confidence in [0,1] (sigmoid head)."
+    },
+    {
+      "name": "log_size",
+      "dtype": "float32",
+      "shape": [
+        "num_faces"
+      ],
+      "description": "Raw sizing head = pred log_density_scale (checkpoint sizing_target='log_density_scale'; positive = denser). Not yet centered/exponentiated."
+    }
+  ],
+  "dynamic_axes": {
+    "num_faces": "per-face dimension of all face tensors",
+    "num_edges": "dual-edge dimension"
+  },
+  "batching": "No batch dimension: one mesh per run (the face graph is a single mesh).",
+  "preprocessing": [
+    "1. Load OBJ with mesh_features.parse_obj_polygons(path) -> V, Q, T. If quads exist, split each quad into triangles (Q[:,[0,1,2]] and Q[:,[0,2,3]]) and append to T (as weft_v6_2_predict.py does).",
+    "2. feats = mesh_features.compute_triangle_features(V, T, smooth_iters=5). It normalizes vertices internally (center bbox, divide by max bbox extent).",
+    "3. Feed feats['scalar_feats'] RAW float32 (normalization baked in), feats['rosy_feats'], feats['edge_index'].astype(int64), feats['edge_transport'], feats['edge_scalar'], feats['edge_dir_dst'].",
+    "4. --no-dino: sem_feats = zeros((F,48), float32), has_sem = zeros((F,1), float32).",
+    "5. All float inputs must be float32 and C-contiguous."
+  ],
+  "postprocessing_nodino": [
+    "z_pred -> theta = atan2(z[:,1], z[:,0]) / 4; u = cos(theta)[:,None]*feats['e1'] + sin(theta)[:,None]*feats['e2']; u /= max(||u||, 1e-12).",
+    "Optional partial-symmetry coupling (compute_partial_symmetry_v62 in neo_scripts/weft_v6_2_predict.py, on unless --no-partial-sym) couples u and pred_log_ds across L/R twins; with --no-dino its semantic gate is 1.",
+    "pred_log_ds = log_size (sizing_target == 'log_density_scale'); plus prototype prior only when DINO is on (0 for --no-dino).",
+    "pred_centered = (pred_log_ds - median(pred_log_ds)).astype(float32); density_scale = clip(exp(ds_gain * pred_centered), ds_lo=0.4, ds_hi=5.0) (defaults ds_gain=1.0)."
+  ],
+  "baked_normalization": {
+    "s_mean": [
+      -0.8199594020843506,
+      0.4700873792171478,
+      0.33598312735557556,
+      0.6325448155403137,
+      0.14550258219242096,
+      0.033965714275836945,
+      0.14649872481822968,
+      0.9041846990585327,
+      0.9953894019126892,
+      0.2658141851425171,
+      0.6142820119857788
+    ],
+    "s_std": [
+      1.464883804321289,
+      0.23902343213558197,
+      0.40461450815200806,
+      0.6846559643745422,
+      0.356234610080719,
+      0.1811409592628479,
+      0.1706579327583313,
+      0.4107688069343567,
+      1.5426779985427856,
+      0.8289301991462708,
+      0.5998589992523193
+    ],
+    "clamp": [
+      -10,
+      10
+    ],
+    "scalar_feat_order": [
+      "log_area",
+      "aspect",
+      "mean_abs_dih",
+      "max_abs_dih",
+      "mean_signed_dih",
+      "on_rim",
+      "certainty_norm",
+      "anisotropy",
+      "log_lam1",
+      "log_lam2",
+      "curv_agree"
+    ]
+  },
+  "checkpoint_constants_not_needed_for_nodino": {
+    "density_scale_clamp": [
+      0.4,
+      5.0
+    ],
+    "sizing_target": "log_density_scale",
+    "note": "sem_pca_* / tier_adapters / dino_prototypes are only used by the DINO path and are not in the ONNX."
+  },
+  "parity": {
+    "criteria": "max_abs_err < 1e-4 and cosine_sim > 0.99999",
+    "passed": true,
+    "overall_max_abs_err": 5.251169204711914e-05,
+    "overall_min_cosine_sim": 0.9999999999992895,
+    "cases": [
+      {
+        "case": "synthetic_nodino_F512_E1400",
+        "num_faces": 512,
+        "num_edges": 1400,
+        "z_pred": {
+          "max_abs_err": 3.6656856536865234e-06,
+          "mean_abs_err": 2.4863393832674774e-07,
+          "cosine_sim": 0.9999999999998122,
+          "n": 1024
+        },
+        "confidence": {
+          "max_abs_err": 3.5762786865234375e-07,
+          "mean_abs_err": 5.640322342514992e-08,
+          "cosine_sim": 0.9999999999999931,
+          "n": 512
+        },
+        "log_size": {
+          "max_abs_err": 7.152557373046875e-07,
+          "mean_abs_err": 1.5103796613402665e-07,
+          "cosine_sim": 0.9999999999997871,
+          "n": 512
+        },
+        "post_pred_log_ds_centered": {
+          "max_abs_err": 6.556510925292969e-07,
+          "mean_abs_err": 1.6688136383891106e-07,
+          "cosine_sim": 0.9999999999997438,
+          "n": 512
+        },
+        "post_density_scale": {
+          "max_abs_err": 9.5367431640625e-07,
+          "mean_abs_err": 1.7380807548761368e-07,
+          "cosine_sim": 0.9999999999999796,
+          "n": 512
+        }
+      },
+      {
+        "case": "synthetic_nodino_F37_E90",
+        "num_faces": 37,
+        "num_edges": 90,
+        "z_pred": {
+          "max_abs_err": 3.2186508178710938e-06,
+          "mean_abs_err": 3.378561421020611e-07,
+          "cosine_sim": 0.9999999999996787,
+          "n": 74
+        },
+        "confidence": {
+          "max_abs_err": 1.7881393432617188e-07,
+          "mean_abs_err": 6.927026284707559e-08,
+          "cosine_sim": 0.9999999999999922,
+          "n": 37
+        },
+        "log_size": {
+          "max_abs_err": 4.172325134277344e-07,
+          "mean_abs_err": 1.3380840017988875e-07,
+          "cosine_sim": 0.9999999999998849,
+          "n": 37
+        },
+        "post_pred_log_ds_centered": {
+          "max_abs_err": 5.960464477539062e-07,
+          "mean_abs_err": 1.9572876595162057e-07,
+          "cosine_sim": 0.9999999999997673,
+          "n": 37
+        },
+        "post_density_scale": {
+          "max_abs_err": 9.5367431640625e-07,
+          "mean_abs_err": 2.1828187478555216e-07,
+          "cosine_sim": 0.9999999999999877,
+          "n": 37
+        }
+      },
+      {
+        "case": "synthetic_nodino_F5000_E15000",
+        "num_faces": 5000,
+        "num_edges": 15000,
+        "z_pred": {
+          "max_abs_err": 2.709031105041504e-05,
+          "mean_abs_err": 3.1208447471726687e-07,
+          "cosine_sim": 0.9999999999993803,
+          "n": 10000
+        },
+        "confidence": {
+          "max_abs_err": 5.960464477539062e-07,
+          "mean_abs_err": 5.714297294616699e-08,
+          "cosine_sim": 0.9999999999999961,
+          "n": 5000
+        },
+        "log_size": {
+          "max_abs_err": 1.1622905731201172e-06,
+          "mean_abs_err": 1.4856941998004914e-07,
+          "cosine_sim": 0.9999999999997553,
+          "n": 5000
+        },
+        "post_pred_log_ds_centered": {
+          "max_abs_err": 1.3709068298339844e-06,
+          "mean_abs_err": 2.262432128190994e-07,
+          "cosine_sim": 0.9999999999994935,
+          "n": 5000
+        },
+        "post_density_scale": {
+          "max_abs_err": 1.9073486328125e-06,
+          "mean_abs_err": 2.3187398910522462e-07,
+          "cosine_sim": 0.9999999999999815,
+          "n": 5000
+        }
+      },
+      {
+        "case": "synthetic_with_sem_F512_E1400 (sem path, not --no-dino)",
+        "num_faces": 512,
+        "num_edges": 1400,
+        "z_pred": {
+          "max_abs_err": 1.2763775885105133e-05,
+          "mean_abs_err": 2.962465259770397e-07,
+          "cosine_sim": 0.9999999999994282,
+          "n": 1024
+        },
+        "confidence": {
+          "max_abs_err": 2.980232238769531e-07,
+          "mean_abs_err": 5.7392753660678864e-08,
+          "cosine_sim": 0.9999999999999932,
+          "n": 512
+        },
+        "log_size": {
+          "max_abs_err": 1.0132789611816406e-06,
+          "mean_abs_err": 1.5096156857907772e-07,
+          "cosine_sim": 0.9999999999997758,
+          "n": 512
+        },
+        "post_pred_log_ds_centered": {
+          "max_abs_err": 1.2516975402832031e-06,
+          "mean_abs_err": 2.9432703740894794e-07,
+          "cosine_sim": 0.9999999999992895,
+          "n": 512
+        },
+        "post_density_scale": {
+          "max_abs_err": 1.6689300537109375e-06,
+          "mean_abs_err": 3.125169314444065e-07,
+          "cosine_sim": 0.9999999999999808,
+          "n": 512
+        }
+      },
+      {
+        "case": "real_mesh_nodino:/home/micron/work/weft_v4/welded_open/open_poly_tea_set_01_5d2f9e__tea_set_01_teapot_01.obj",
+        "num_faces": 8432,
+        "num_edges": 25296,
+        "z_pred": {
+          "max_abs_err": 3.069639205932617e-06,
+          "mean_abs_err": 5.083005734303157e-08,
+          "cosine_sim": 0.9999999999999907,
+          "n": 16864
+        },
+        "confidence": {
+          "max_abs_err": 2.384185791015625e-07,
+          "mean_abs_err": 3.9543214287658345e-08,
+          "cosine_sim": 0.9999999999999987,
+          "n": 8432
+        },
+        "log_size": {
+          "max_abs_err": 7.748603820800781e-07,
+          "mean_abs_err": 1.049248865704835e-07,
+          "cosine_sim": 0.9999999999999342,
+          "n": 8432
+        },
+        "post_pred_log_ds_centered": {
+          "max_abs_err": 6.854534149169922e-07,
+          "mean_abs_err": 1.2968225047642638e-07,
+          "cosine_sim": 0.9999999999999063,
+          "n": 8432
+        },
+        "post_density_scale": {
+          "max_abs_err": 1.430511474609375e-06,
+          "mean_abs_err": 1.4257541304521362e-07,
+          "cosine_sim": 0.9999999999999897,
+          "n": 8432
+        }
+      },
+      {
+        "case": "real_mesh_nodino:/home/micron/work/lcqremesh_poc/data/raw_export2/Ant__48271a2a.obj",
+        "num_faces": 17384,
+        "num_edges": 52152,
+        "z_pred": {
+          "max_abs_err": 7.137656211853027e-06,
+          "mean_abs_err": 5.541790718871491e-08,
+          "cosine_sim": 0.9999999999999872,
+          "n": 34768
+        },
+        "confidence": {
+          "max_abs_err": 2.980232238769531e-07,
+          "mean_abs_err": 4.0366169060093986e-08,
+          "cosine_sim": 0.9999999999999989,
+          "n": 17384
+        },
+        "log_size": {
+          "max_abs_err": 1.0728836059570312e-06,
+          "mean_abs_err": 1.3531628418396652e-07,
+          "cosine_sim": 0.9999999999999661,
+          "n": 17384
+        },
+        "post_pred_log_ds_centered": {
+          "max_abs_err": 9.5367431640625e-07,
+          "mean_abs_err": 1.5755166422646e-07,
+          "cosine_sim": 0.9999999999999477,
+          "n": 17384
+        },
+        "post_density_scale": {
+          "max_abs_err": 2.1457672119140625e-06,
+          "mean_abs_err": 1.9238818586009798e-07,
+          "cosine_sim": 0.9999999999999795,
+          "n": 17384
+        }
+      },
+      {
+        "case": "real_mesh_nodino:/home/micron/work/weft_v3/retri/pirate_tpose__324cf6d1.obj",
+        "num_faces": 11000,
+        "num_edges": 31820,
+        "z_pred": {
+          "max_abs_err": 1.6927719116210938e-05,
+          "mean_abs_err": 1.1478177399029929e-07,
+          "cosine_sim": 0.9999999999998838,
+          "n": 22000
+        },
+        "confidence": {
+          "max_abs_err": 5.364418029785156e-07,
+          "mean_abs_err": 4.882162267511541e-08,
+          "cosine_sim": 0.9999999999999989,
+          "n": 11000
+        },
+        "log_size": {
+          "max_abs_err": 5.960464477539062e-07,
+          "mean_abs_err": 9.03789292682301e-08,
+          "cosine_sim": 0.9999999999999657,
+          "n": 11000
+        },
+        "post_pred_log_ds_centered": {
+          "max_abs_err": 5.811452865600586e-07,
+          "mean_abs_err": 9.203261949799278e-08,
+          "cosine_sim": 0.9999999999999601,
+          "n": 11000
+        },
+        "post_density_scale": {
+          "max_abs_err": 1.6689300537109375e-06,
+          "mean_abs_err": 1.1184811592102051e-07,
+          "cosine_sim": 0.9999999999999891,
+          "n": 11000
+        }
+      },
+      {
+        "case": "real_mesh_nodino:/home/micron/work/weft_v6_2/eval/aslan_v62_autocenter/aslan_proxy_65k_preprocessed.obj",
+        "num_faces": 64725,
+        "num_edges": 194136,
+        "z_pred": {
+          "max_abs_err": 5.251169204711914e-05,
+          "mean_abs_err": 1.0748302334746545e-07,
+          "cosine_sim": 0.9999999999998791,
+          "n": 129450
+        },
+        "confidence": {
+          "max_abs_err": 9.5367431640625e-07,
+          "mean_abs_err": 5.393610262143285e-08,
+          "cosine_sim": 0.9999999999999944,
+          "n": 64725
+        },
+        "log_size": {
+          "max_abs_err": 5.960464477539062e-07,
+          "mean_abs_err": 6.49521126623732e-08,
+          "cosine_sim": 0.9999999999999474,
+          "n": 64725
+        },
+        "post_pred_log_ds_centered": {
+          "max_abs_err": 5.960464477539062e-07,
+          "mean_abs_err": 7.06109566870874e-08,
+          "cosine_sim": 0.9999999999999392,
+          "n": 64725
+        },
+        "post_density_scale": {
+          "max_abs_err": 1.9073486328125e-06,
+          "mean_abs_err": 8.437383953048806e-08,
+          "cosine_sim": 0.9999999999999916,
+          "n": 64725
+        }
+      }
+    ],
+    "end_to_end_vs_weft_v6_2_predict_nodino_no_partial_sym": {
+      "/home/micron/work/weft_v4/welded_open/open_poly_tea_set_01_5d2f9e__tea_set_01_teapot_01.obj": {
+        "density_scale": {
+          "max_abs_err": 1.430511474609375e-06,
+          "mean_abs_err": 1.4257541304521362e-07,
+          "cosine_sim": 0.9999999999999897,
+          "n": 8432
+        },
+        "pred_log_ds": {
+          "max_abs_err": 6.854534149169922e-07,
+          "mean_abs_err": 1.2968225047642638e-07,
+          "cosine_sim": 0.9999999999999063,
+          "n": 8432
+        },
+        "confidence": {
+          "max_abs_err": 2.384185791015625e-07,
+          "mean_abs_err": 3.9543214287658345e-08,
+          "cosine_sim": 0.9999999999999987,
+          "n": 8432
+        }
+      },
+      "/home/micron/work/weft_v3/retri/pirate_tpose__324cf6d1.obj": {
+        "density_scale": {
+          "max_abs_err": 1.6689300537109375e-06,
+          "mean_abs_err": 1.1184811592102051e-07,
+          "cosine_sim": 0.9999999999999891,
+          "n": 11000
+        },
+        "pred_log_ds": {
+          "max_abs_err": 5.811452865600586e-07,
+          "mean_abs_err": 9.203261949799278e-08,
+          "cosine_sim": 0.9999999999999601,
+          "n": 11000
+        },
+        "confidence": {
+          "max_abs_err": 5.364418029785156e-07,
+          "mean_abs_err": 4.882162267511541e-08,
+          "cosine_sim": 0.9999999999999989,
+          "n": 11000
+        }
+      }
+    },
+    "details_file": "verification/parity_results.json"
+  },
+  "contents": {
+    "verification/export_weft_v62_onnx.py": {
+      "bytes": 2709,
+      "sha256": "1e3fd2b8f5c9802f5de433e879e2261a2bcfffda2037ca26515f92fd23b0c7ec"
+    },
+    "verification/parity_results.json": {
+      "bytes": 10623,
+      "sha256": "f37edcb90c2c5f9ddb06a5a2950a0b1af9a31417ec389c04840b156f173dfb86"
+    },
+    "verification/parity_vs_predict_script.json": {
+      "bytes": 1223,
+      "sha256": "ac87aaf3dcab6c53f9ee13f86a86267ae8bc3e5779d93fc7dd0c3b2eba389e01"
+    },
+    "verification/verify_weft_v62_onnx.py": {
+      "bytes": 7247,
+      "sha256": "3f9bca4d3d1f14f220a18df7c489afd5463a12916b4e11864831a9e3286bf565"
+    },
+    "lcqremesh/lcqremesh_diff_from_25f2a9a.patch": {
+      "bytes": 32569,
+      "sha256": "30c9425464f408c9c8363664824c69af4cc21e5990ed250ead4bf76da8f8839c"
+    },
+    "lcqremesh/lcqremesh_libQEx_submodule_diff.patch": {
+      "bytes": 2533,
+      "sha256": "8f029f61c44da85c1673642a3cd4d7ad35c33d92d1ffb3d4e720a800b384362a"
+    },
+    "lcqremesh/lcqremesh_upstream.txt": {
+      "bytes": 2459,
+      "sha256": "72e249493217e278049686baef9f64dc083c04d4f42b929ca15fa75f64e66b93"
+    },
+    "lcqremesh/sharp_edges.py": {
+      "bytes": 6563,
+      "sha256": "14a3d8ca01525815e6939518619ea5141f638a10506365915eb46914c56bd94e"
+    },
+    "neo_scripts/weft_v6_2_predict.py": {
+      "bytes": 14023,
+      "sha256": "de92db15acdc92acfc55271b1c3170dec04a2113987a8c71b0191706112e02bc"
+    },
+    "neo_scripts/weft_v6_2_remesh.py": {
+      "bytes": 48127,
+      "sha256": "5316cb800fb8d83241be4b65b2986c0b38d0e2eb30e965dc2de89f74edae8148"
+    },
+    "weft_src/fast_raster.cpp": {
+      "bytes": 6084,
+      "sha256": "6b2958c2f02055a05655b30fa35717bb0af47f202ac0a05728073dfafc2647f5"
+    },
+    "weft_src/fast_raster_BUILD.txt": {
+      "bytes": 166,
+      "sha256": "48282a7f8fd197d5622584c48546485ee40ca79766c8fc04103874a591388ffa"
+    },
+    "weft_src/mesh_features.py": {
+      "bytes": 10290,
+      "sha256": "ff823ed62223c44dc22ac6dc17898214400eb6b5f3f99d33c90d7fa288becc26"
+    },
+    "weft_src/model.py": {
+      "bytes": 8073,
+      "sha256": "97e84d2028c1970f3279810780cf652da9894524be052e278ae21b4c27eacf3f"
+    },
+    "weft_src/partial_symmetry.py": {
+      "bytes": 13909,
+      "sha256": "8310497ba398f5aaea8a49d63347b9e987434109a926b903b447fb2ac52355ad"
+    },
+    "weft_src/planar_simplify.py": {
+      "bytes": 53525,
+      "sha256": "25fb4970629d07987a5f4398dabe612d2659c4067d696fef23a5abfac9f835db"
+    },
+    "weft_src/quad_cleanup.py": {
+      "bytes": 54155,
+      "sha256": "04417c43eda3f96fa914b292d21ee4ca3a8fdd340227ea20b958c118a5a7b025"
+    },
+    "weft_src/semantic_features.py": {
+      "bytes": 8519,
+      "sha256": "1ab34a1814cbce476dbdcfd1d83bf8b21e494e5d44efaaf426399e6e6ade951a"
+    },
+    "weft_src/weft_predict.py": {
+      "bytes": 7217,
+      "sha256": "438ae7338df7f22a786b1510a18d95c6f98cddbcf9b9ef45182e9bf2fbbc51e3"
+    },
+    "model/v6_2_best_model_nodino.onnx": {
+      "bytes": 2674023,
+      "sha256": "30ca5728bb514eaeeda070d9c00bc2c8a49bb1ebc57c80d0bc320aa1be90183f"
+    }
+  }
+}
