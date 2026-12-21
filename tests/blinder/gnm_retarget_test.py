@@ -308,6 +308,7 @@ def main() -> int:
     correspondence, deform_transfer, landmarks = load_modules()
     test_seam_match(correspondence, landmarks)
     test_self_transfer(correspondence, deform_transfer, landmarks)
+    test_auto_landmark_geometry()
     if binary:
         # The installed package is what the binary imports. Scene coverage runs there.
         try:
@@ -318,6 +319,7 @@ def main() -> int:
         if inside:
             test_operation_in_process()
             test_dog_jaw_and_export()
+            test_auto_landmarks_and_creature()
         else:
             test_operation(binary)
             test_dog_jaw_under_blinder(binary)
@@ -380,6 +382,11 @@ def dog_head():
         ("hinge_l", [0.04, 0.04, -0.01]),
         ("hinge_r", [-0.04, 0.04, -0.01]),
         ("back", [0.0, 0.08, 0.02]),
+        ("eye_l", [0.035, -0.01, 0.055]),
+        ("eye_r", [-0.035, -0.01, 0.055]),
+        ("ear_l", [0.07, 0.03, 0.10]),
+        ("ear_r", [-0.07, 0.03, 0.10]),
+        ("tongue", [0.0, -0.08, 0.0]),
     ):
         index[name] = len(verts)
         verts.append(point)
@@ -451,6 +458,90 @@ def test_dog_jaw_under_blinder(binary: str) -> None:
         proc = subprocess.run([binary, "--background", "--python", str(script)], capture_output=True, text=True, timeout=180)
     if proc.returncode != 0 or "gnm_retarget_test:" not in proc.stdout:
         raise AssertionError(f"dog jaw re-entry failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}")
+
+
+def test_auto_landmark_geometry() -> None:
+    from blinder.gnm import autolandmark
+
+    dog = dog_head()
+    detected = autolandmark.detect(dog["vertices"], dog["faces"])
+    marks = detected["landmarks"]
+    assert marks["nose_tip"][1] < -0.2
+    assert marks["ear_l"][0] > 0.04
+    assert marks["ear_r"][0] < -0.04
+    assert marks["left_eye_outer"][2] > 0.03
+    upper = set(detected["seam_masks"]["upper_lip"])
+    lower = set(detected["seam_masks"]["lower_lip"])
+    assert upper and lower
+    assert upper.isdisjoint(lower)
+    assert set(dog["upper"]).issubset(upper | set(dog["lower"]) | set(range(len(dog["vertices"]))))
+    # The open mouth must not put the lower muzzle into the upper-lip mask.
+    assert set(dog["lower"]).isdisjoint(upper)
+
+
+def test_auto_landmarks_and_creature() -> None:
+    import blinder
+    from blinder.gnm.builder import update_head
+    from blinder.gnm.deform_transfer import retarget
+
+    dog = dog_head()
+
+    def make(name, posed):
+        mesh = blinder.data.meshes.new(name + "Mesh")
+        mesh.from_pydata(dog["vertices"].tolist(), [], [list(face) for face in dog["faces"]])
+        mesh.update()
+        obj = blinder.data.objects.new(name, mesh)
+        blinder.context.scene.collection.objects.link(obj)
+        obj.shape_key_add(name="Basis", from_mix=False)
+        key = obj.shape_key_add(name="jaw_drop", from_mix=False)
+        look = obj.shape_key_add(name="eyes_look_left_l", from_mix=False)
+        tongue = obj.shape_key_add(name="tongue_out", from_mix=False)
+        for i, co in enumerate(posed):
+            key.data[i].co = co
+            look.data[i].co = co
+            tongue.data[i].co = co
+        return obj
+
+    make("CreatureSource", dog["posed"])
+    target = make("CreatureTarget", dog["vertices"])
+    report = retarget(
+        target_object="CreatureTarget",
+        landmarks="auto",
+        source_object="CreatureSource",
+        source_landmarks="auto",
+        shapes=["jaw_drop", "eyes_look_left_l", "tongue_out"],
+        jaw_bone=True,
+        creature_bones=True,
+    )
+    assert report["ok"] is True
+    assert report["landmarks_auto"] is True
+    state = json.loads(target["blinder_gnm_retarget"])
+    arm = blinder.data.objects[state["creature"]["armature"]]
+    for bone in ("jaw", "eye_l", "eye_r", "ear_l", "ear_r", "tongue"):
+        assert bone in arm.data.bones, bone
+    assert arm.data.bones["eye_l"].head_local.x > 0.0
+    assert arm.data.bones["ear_l"].head_local.z > arm.data.bones["eye_l"].head_local.z
+    updated = update_head(
+        name="CreatureTarget",
+        expression={"jaw_drop": 0.4, "eyes_look_left_l": 1.0, "tongue_out": 1.0},
+    )
+    assert updated["creature_posed"] is True
+    assert abs(arm.pose.bones["eye_l"].rotation_euler.z) > 0.1
+    assert arm.pose.bones["tongue"].location.y < -0.01
+    blinder.context.view_layer.update()
+    import tempfile as tf
+
+    with tf.TemporaryDirectory(prefix="blinder_gnm_creature_") as tmp:
+        glb = str(Path(tmp) / "creature.glb")
+        usd = str(Path(tmp) / "creature.usda")
+        blinder.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_morph=True, export_skins=True)
+        blinder.ops.wm.usd_export(filepath=usd, export_shapekeys=True, export_armatures=True)
+        glb_bytes = Path(glb).read_bytes()
+        usd_text = Path(usd).read_text(encoding="utf-8", errors="replace")
+    for token in (b"eye_l", b"ear_l", b"tongue", b"jaw"):
+        assert token in glb_bytes
+    for token in ("eye_l", "ear_l", "tongue", "jaw"):
+        assert token in usd_text
 
 
 def test_dog_jaw_and_export() -> None:

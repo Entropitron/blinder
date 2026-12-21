@@ -26,25 +26,28 @@ _LAMBDA = 1e-4
 
 def retarget(
     target_object: str,
-    landmarks: dict,
+    landmarks: dict | str,
     source_object: str | None = None,
-    source_landmarks: dict | None = None,
+    source_landmarks: dict | str | None = None,
     model: str | None = None,
     variant: str | None = None,
     shapes: list | None = None,
     seam_masks: dict | None = None,
     jaw_bone: bool = False,
     jaw_max_angle_deg: float = 35.0,
+    creature_bones: bool = False,
 ) -> dict:
     """Retarget source blendshapes onto ``target_object`` and author shape keys."""
     import blinder
 
     if not isinstance(target_object, str) or not target_object:
         raise ValueError("target_object must be a nonempty string")
-    if not isinstance(landmarks, dict) or not landmarks:
-        raise ValueError("landmarks must be a nonempty object")
+    if landmarks != "auto" and (not isinstance(landmarks, dict) or not landmarks):
+        raise ValueError("landmarks must be a nonempty object or \"auto\"")
     if not isinstance(jaw_bone, bool):
         raise TypeError("jaw_bone must be a boolean")
+    if not isinstance(creature_bones, bool):
+        raise TypeError("creature_bones must be a boolean")
     angle = float(jaw_max_angle_deg)
     if not np.isfinite(angle) or angle <= 0.0:
         raise ValueError("jaw_max_angle_deg must be a positive number")
@@ -57,7 +60,19 @@ def retarget(
         return source["missing"]
 
     target_vertices, target_polygons, target_groups = _mesh_arrays(target)
+    detected_target = None
+    if landmarks == "auto":
+        from . import autolandmark
+
+        detected_target = autolandmark.detect(target_vertices, target_polygons)
+        landmarks = detected_target["landmarks"]
+        if not seam_masks:
+            seam_masks = detected_target["seam_masks"]
     target_marks = landmark_table.landmark_positions(target_vertices, landmarks)
+    if source_landmarks in (None, "auto") and source["vertices"].shape[0] != landmark_table.GNM_VERTEX_COUNT:
+        from . import autolandmark
+
+        source_landmarks = autolandmark.detect(source["vertices"], source["polygons"])["landmarks"]
     source_marks = _source_landmarks(source, source_landmarks)
     target_triangles = correspondence.triangulate(target_polygons)
     source_triangles = correspondence.triangulate(source["polygons"])
@@ -139,6 +154,10 @@ def retarget(
             masks.get("target") if isinstance(masks.get("target"), dict) else masks,
             angle,
         )
+    if creature_bones:
+        from . import creature
+
+        creature.apply_creature_bones(target, landmarks if isinstance(landmarks, dict) else target_marks)
     return {
         "ok": True,
         "name": target.name,
@@ -148,6 +167,8 @@ def retarget(
         "landmark_rms": state["landmark_rms"],
         "jaw_bone": bool(jaw_bone),
         "jaw_max_angle_deg": angle,
+        "creature_bones": bool(creature_bones),
+        "landmarks_auto": detected_target is not None,
     }
 
 
