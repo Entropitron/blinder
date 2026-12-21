@@ -227,12 +227,6 @@ static void object_copy_data(Main *bmain,
   }
 
   ob_dst->shader_fx.clear_no_delete();
-  for (ShaderFxData &fx : ob_src->shader_fx) {
-    ShaderFxData *nfx = BLK_shaderfx_new(fx.type);
-    STRNCPY(nfx->name, fx.name);
-    BLK_shaderfx_copydata_ex(&fx, nfx, flag_subdata);
-    BLD_addtail(&ob_dst->shader_fx, nfx);
-  }
 
   if (ob_src->pose) {
     copy_object_pose(ob_dst, ob_src, flag_subdata);

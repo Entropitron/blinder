@@ -283,7 +283,6 @@ RNANodeIdentifier RNANodeQuery::construct_node_identifier(const PointerRNA *ptr,
            BLR_struct_is_a(ptr->type, BLR_MeshUVLoop) ||
            BLR_struct_is_a(ptr->type, BLR_MeshLoopColor) ||
            BLR_struct_is_a(ptr->type, BLR_VertexGroupElement) ||
-           BLR_struct_is_a(ptr->type, BLR_ShaderFx) ||
            (prop &&
             BLR_property_flag(const_cast<PropertyRNA *>(prop)) & PROP_FORCE_GEOMETRY_EVAL) != 0)
   {

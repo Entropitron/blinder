@@ -145,14 +145,6 @@ void operatortypes_object()
   WM_operatortype_append(OBJECT_OT_geometry_nodes_input_attribute_toggle);
   WM_operatortype_append(OBJECT_OT_geometry_node_tree_copy_assign);
 
-  /* Shader FX. */
-  WM_operatortype_append(OBJECT_OT_shaderfx_add);
-  WM_operatortype_append(OBJECT_OT_shaderfx_remove);
-  WM_operatortype_append(OBJECT_OT_shaderfx_move_up);
-  WM_operatortype_append(OBJECT_OT_shaderfx_move_down);
-  WM_operatortype_append(OBJECT_OT_shaderfx_move_to_index);
-  WM_operatortype_append(OBJECT_OT_shaderfx_copy);
-
   WM_operatortype_append(OBJECT_OT_correctivesmooth_bind);
   WM_operatortype_append(OBJECT_OT_meshdeform_bind);
   WM_operatortype_append(OBJECT_OT_explode_refresh);

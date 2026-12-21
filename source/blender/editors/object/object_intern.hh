@@ -241,13 +241,6 @@ void OBJECT_OT_geometry_node_tree_copy_assign(wmOperatorType *ot);
 
 /* `object_shader_fx.cc` */
 
-void OBJECT_OT_shaderfx_add(wmOperatorType *ot);
-void OBJECT_OT_shaderfx_copy(wmOperatorType *ot);
-void OBJECT_OT_shaderfx_remove(wmOperatorType *ot);
-void OBJECT_OT_shaderfx_move_up(wmOperatorType *ot);
-void OBJECT_OT_shaderfx_move_down(wmOperatorType *ot);
-void OBJECT_OT_shaderfx_move_to_index(wmOperatorType *ot);
-
 /* `object_constraint.cc` */
 
 void OBJECT_OT_constraint_add(wmOperatorType *ot);

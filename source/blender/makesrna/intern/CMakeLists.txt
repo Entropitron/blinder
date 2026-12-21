@@ -81,7 +81,6 @@ set(DEFSRC
   rna_scene.cc
   rna_screen.cc
   rna_sculpt_paint.cc
-  rna_shader_fx.cc
   rna_sound.cc
   rna_space.cc
   rna_speaker.cc

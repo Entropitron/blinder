@@ -892,8 +892,8 @@ void do_versions_after_setup(Main *new_bmain,
   }
 
   if (!blendfile_or_libraries_versions_atleast(new_bmain, 403, 3)) {
-    /* Convert all the legacy grease pencil objects. This does not touch annotations. */
-    bke::greasepencil::convert::legacy_main(*new_bmain, lapp_context, *reports);
+    /* Drop legacy grease pencil objects. Annotations stay. */
+    bke::greasepencil::convert::drop_legacy_main(*new_bmain);
   }
 
   if (!blendfile_or_libraries_versions_atleast(new_bmain, 500, 4)) {

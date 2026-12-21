@@ -2259,10 +2259,6 @@ void BLR_api_ui_layout(StructRNA *srna)
                   "",
                   "Add panels for bone constraints instead of object constraints");
 
-  func = BLR_def_function(srna, "template_shaderfx", "template_shader_fx");
-  BLR_def_function_flag(func, FUNC_USE_CONTEXT);
-  BLR_def_function_ui_description(func, "Generates the panels for the shader effect stack");
-
   func = BLR_def_function(
       srna, "template_greasepencil_color", "template_greasepencil_color_preview");
   BLR_def_function_flag(func, FUNC_USE_CONTEXT);

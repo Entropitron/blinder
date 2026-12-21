@@ -345,7 +345,6 @@ set(SHADER_SRC_DRAW
   intern/shaders/draw_shape.bsl.hh
   intern/shaders/draw_command_generate.bsl.hh
   intern/shaders/draw_debug_draw_display.bsl.hh
-  intern/shaders/draw_grease_pencil_lib.glsl
   intern/shaders/draw_gsplat.bsl.hh
   intern/shaders/draw_gsplat_lib.bsl.hh
   intern/shaders/draw_intersect.bsl.hh
