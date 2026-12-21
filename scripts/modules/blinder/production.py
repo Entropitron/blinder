@@ -1362,6 +1362,32 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_fabric_material": Operation(
+        "fabric_material.create",
+        "Generate a micro-weave cloth material with grazing sheen and optional lace cutout, "
+        "then export glTF and USD.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "denim_twill",
+                    "velvet",
+                    "suede",
+                    "herringbone_wool",
+                    "silk_satin",
+                    "knit_sweater",
+                    "ripstop_nylon",
+                    "canvas",
+                    "lace_cutout",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to shade."},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
