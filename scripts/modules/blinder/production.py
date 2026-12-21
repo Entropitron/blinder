@@ -1601,6 +1601,24 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_material_from_image": Operation(
+        "material_from_image.create",
+        "Extract a seamless tileable PBR material from a reference photo or swatch, "
+        "then export maps, MaterialX, glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "image": {**_STRING, "description": "Optional reference photo or swatch path."},
+            "preset": {
+                "type": "string",
+                "enum": ["swatch", "brick", "fabric", "metal", "wood"],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+            "seamless": {"type": "boolean"},
+        },
+        ("output_dir",),
+    ),
     "blinder_material_mix": Operation(
         "material_mix.create",
         "Height-blend two or three procedural base materials with a mask and finish, "
