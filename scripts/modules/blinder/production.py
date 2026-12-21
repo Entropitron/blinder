@@ -842,6 +842,20 @@ TOOLS = {
         },
         ("armature",),
     ),
+    "blinder_skin_polish": Operation(
+        "skin_polish.polish",
+        "Stress-test joint bends on a skinned mesh, smooth noisy weights near pinched joints, "
+        "and bake volume-preserving corrective shapes keyed to the bend.",
+        {
+            "mesh": {**_STRING, "description": "Skinned mesh name."},
+            "armature": {**_STRING, "description": "Armature the mesh is skinned to."},
+            "joints": {"type": "array", "items": _STRING, "minItems": 1},
+            "bend_deg": {"type": "number", "exclusiveMinimum": 0, "maximum": 150},
+            "smooth_iterations": {"type": "integer", "minimum": 0},
+            "smooth_factor": {"type": "number", "minimum": 0, "maximum": 1},
+        },
+        ("mesh", "armature"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
