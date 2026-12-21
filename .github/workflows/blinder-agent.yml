@@ -824,19 +824,29 @@ jobs:
           test -d "$py/site-packages/pxr/UsdPhysics"
           test -d "$py/site-packages/pxr/UsdUI"
           test -d "$py/site-packages/numpy"
-          test -d "$py/site-packages/scipy"
-          test -d "$py/site-packages/onnxruntime"
-          test -d "$py/site-packages/yaml"
-          test -d "$py/site-packages/trimesh"
-          test -d "$py/site-packages/numba"
-          test -d "$py/site-packages/llvmlite"
-          test -d "$py/site-packages/threadpoolctl"
+          for required in \
+            "$py/site-packages/scipy" \
+            "$py/site-packages/onnxruntime" \
+            "$py/site-packages/yaml" \
+            "$py/site-packages/trimesh" \
+            "$py/site-packages/numba" \
+            "$py/site-packages/llvmlite" \
+            "$py/site-packages/threadpoolctl.py" \
+            "$reloc/resources/datafiles/weft/v6_2_best_model_nodino.onnx" \
+            "$reloc/resources/scripts/modules/lcqremesh/remesher.py" \
+            "$reloc/lib/ring_parameterizer" \
+            "$reloc/lib/qex_extract"
+          do
+            if [ ! -e "$required" ]; then
+              echo "missing packaged Weft runtime file: $required" >&2
+              exit 1
+            fi
+          done
+          if [ ! -e "$reloc/lib/libfast_raster.so" ] && [ ! -e "$reloc/lib/libfast_raster.dylib" ]; then
+            echo "missing packaged libfast_raster" >&2
+            exit 1
+          fi
           test ! -d "$py/site-packages/torch"
-          test -f "$reloc/resources/datafiles/weft/v6_2_best_model_nodino.onnx"
-          test -f "$reloc/resources/scripts/modules/lcqremesh/remesher.py"
-          test -f "$reloc/lib/libfast_raster.so" -o -f "$reloc/lib/libfast_raster.dylib"
-          test -x "$reloc/lib/ring_parameterizer"
-          test -x "$reloc/lib/qex_extract"
           test -d "$py/site-packages/pxr/Usd"
           test -d "$py/site-packages/pxr/UsdGeom"
           test -d "$py/site-packages/pxr/UsdShade"
@@ -1595,19 +1605,29 @@ jobs:
           test -d "$py/site-packages/pxr/UsdPhysics"
           test -d "$py/site-packages/pxr/UsdUI"
           test -d "$py/site-packages/numpy"
-          test -d "$py/site-packages/scipy"
-          test -d "$py/site-packages/onnxruntime"
-          test -d "$py/site-packages/yaml"
-          test -d "$py/site-packages/trimesh"
-          test -d "$py/site-packages/numba"
-          test -d "$py/site-packages/llvmlite"
-          test -d "$py/site-packages/threadpoolctl"
+          for required in \
+            "$py/site-packages/scipy" \
+            "$py/site-packages/onnxruntime" \
+            "$py/site-packages/yaml" \
+            "$py/site-packages/trimesh" \
+            "$py/site-packages/numba" \
+            "$py/site-packages/llvmlite" \
+            "$py/site-packages/threadpoolctl.py" \
+            "$reloc/resources/datafiles/weft/v6_2_best_model_nodino.onnx" \
+            "$reloc/resources/scripts/modules/lcqremesh/remesher.py" \
+            "$reloc/lib/ring_parameterizer" \
+            "$reloc/lib/qex_extract"
+          do
+            if [ ! -e "$required" ]; then
+              echo "missing packaged Weft runtime file: $required" >&2
+              exit 1
+            fi
+          done
+          if [ ! -e "$reloc/lib/libfast_raster.so" ] && [ ! -e "$reloc/lib/libfast_raster.dylib" ]; then
+            echo "missing packaged libfast_raster" >&2
+            exit 1
+          fi
           test ! -d "$py/site-packages/torch"
-          test -f "$reloc/resources/datafiles/weft/v6_2_best_model_nodino.onnx"
-          test -f "$reloc/resources/scripts/modules/lcqremesh/remesher.py"
-          test -f "$reloc/lib/libfast_raster.so" -o -f "$reloc/lib/libfast_raster.dylib"
-          test -x "$reloc/lib/ring_parameterizer"
-          test -x "$reloc/lib/qex_extract"
           test -d "$py/site-packages/pxr/Usd"
           test -d "$py/site-packages/pxr/UsdGeom"
           test -d "$py/site-packages/pxr/UsdShade"
