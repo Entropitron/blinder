@@ -856,6 +856,20 @@ TOOLS = {
         },
         ("mesh", "armature"),
     ),
+    "blinder_clip_pack": Operation(
+        "clip_pack.build",
+        "Stitch animation clips with quaternion cross-fades, optional root motion, "
+        "foot-contact events, curve compression, and GLB plus USDZ export.",
+        {
+            "armature": {**_STRING, "description": "Armature that owns the clips."},
+            "output_dir": {**_STRING, "description": "Directory for the pack files."},
+            "clips": {"type": "array", "items": _STRING, "minItems": 1},
+            "root_motion": _BOOL,
+            "blend_frames": {"type": "integer", "minimum": 1},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("armature", "output_dir"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
