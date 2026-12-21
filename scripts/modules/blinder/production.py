@@ -1888,6 +1888,20 @@ TOOLS = {
         },
         ("output_dir", "mesh"),
     ),
+    "blinder_softbody_bake": Operation(
+        "softbody_bake.bake",
+        "Bake a soft-body character to jiggle-bone keys, a runtime spring rig, or a vertex animation texture.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for the baked GLB, USDZ, and optional VAT."},
+            "mesh": {**_STRING, "description": "Skinned character mesh."},
+            "armature": {**_STRING, "description": "Optional autorig armature. The mesh armature modifier is used when omitted."},
+            "mode": {"type": "string", "enum": ["baked_bones", "runtime_rig", "vat", "point_cache"]},
+            "frames": {"type": "integer", "minimum": 4, "maximum": 48},
+            "preroll": {"type": "integer", "minimum": 0, "maximum": 48},
+            "loop": {"type": "boolean"},
+        },
+        ("output_dir", "mesh"),
+    ),
     "blinder_cloth_sim": Operation(
         "cloth_sim.simulate",
         "Simulate XPBD cloth with pins, wind, and capsule collision, then export a USD point cache, glTF morphs, and a VAT.",
