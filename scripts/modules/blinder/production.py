@@ -1095,6 +1095,21 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_fx_atmosphere": Operation(
+        "fx_atmosphere.create",
+        "Build god rays, ground fog, Fresnel shields, holograms, or weather presets "
+        "for rain, snow, sandstorm, and neon haze, then export glTF and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for the atmosphere export."},
+            "preset": {
+                "type": "string",
+                "enum": ["god_rays", "fog", "shield", "hologram", "rain", "snow", "sandstorm", "neon_haze"],
+            },
+            "preview": _BOOL,
+            "seed": {"type": "integer", "minimum": 0},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
