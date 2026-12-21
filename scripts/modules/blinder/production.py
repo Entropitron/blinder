@@ -887,6 +887,20 @@ TOOLS = {
         },
         ("target", "prompt"),
     ),
+    "blinder_video_motion": Operation(
+        "video_motion.ingest",
+        "Load a JSON or NPZ pose track, denoise it, align the feet to the ground, "
+        "and retarget it onto a Blinder rig with foot locking.",
+        {
+            "target": {**_STRING, "description": "Target autorig armature name."},
+            "filepath": {**_STRING, "description": "JSON or NPZ pose track."},
+            "backend": {"type": "string", "enum": ["json", "npz", "wham", "gvhmr", "vitpose", "mediapipe"]},
+            "denoise": {"type": "string", "enum": ["none", "one_euro", "savgol", "both"]},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "foot_lock": _BOOL,
+        },
+        ("target", "filepath"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
