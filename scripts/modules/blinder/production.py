@@ -1110,6 +1110,24 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_smart_material": Operation(
+        "smart_material.apply",
+        "Compute curvature, cavity, thickness, up-normal, and height masks, then bake "
+        "triplanar weathering for edge wear, chipped paint, cavity grime, rust streaks, or moss and snow.",
+        {
+            "name": {**_STRING, "description": "Mesh object to weather."},
+            "output_dir": {**_STRING, "description": "Directory for baked PBR maps and exports."},
+            "layer": {
+                "type": "string",
+                "enum": ["edge_wear", "chipped_paint", "cavity_grime", "rust_streaks", "moss_snow"],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "scale": {"type": "number", "exclusiveMinimum": 0},
+            "seed": {"type": "integer", "minimum": 0},
+            "wear": {"type": "number", "minimum": 0, "maximum": 1},
+        },
+        ("name", "output_dir"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
