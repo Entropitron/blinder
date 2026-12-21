@@ -1601,6 +1601,32 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_paper_material": Operation(
+        "paper_material.create",
+        "Generate corrugated cardboard, cotton or watercolor paper, parchment, bookcloth, "
+        "foil stamp, spot-UV, matte laminate, or newsprint maps and export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "corrugated",
+                    "cotton_paper",
+                    "watercolor",
+                    "parchment",
+                    "bookcloth",
+                    "foil_stamp",
+                    "spot_uv",
+                    "matte_laminate",
+                    "newsprint",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_mineral_material": Operation(
         "mineral_material.create",
         "Generate agate, malachite, lapis, quartz, amethyst, bismuth, pumice, obsidian, "
