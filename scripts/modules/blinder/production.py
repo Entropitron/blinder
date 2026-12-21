@@ -949,6 +949,46 @@ TOOLS = {
         },
         ("armature", "beats"),
     ),
+    "blinder_motion_path": Operation(
+        "motion_path.follow",
+        "Warp a locomotion clip onto a 3D path. The root follows the spline, "
+        "yaw tracks the tangent, bank follows curvature, and pitch follows slope. "
+        "A world directory can supply the path through world_route.",
+        {
+            "armature": {**_STRING, "description": "Armature to animate."},
+            "path": {
+                "type": "array",
+                "minItems": 2,
+                "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            },
+            "clip": {"type": "string", "enum": ["walk", "run", "trot", "gallop"]},
+            "speed": {"type": "number", "exclusiveMinimum": 0},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "stride": {"type": "number", "exclusiveMinimum": 0},
+            "bank": {"type": "number", "minimum": 0},
+            "terrain": _STRING,
+            "world_dir": _STRING,
+            "start": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "goal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "size": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "bounds": {"type": "array"},
+            "spacing": {"type": "number", "exclusiveMinimum": 0},
+            "load_aabbs": {"type": "array"},
+        },
+        ("armature",),
+    ),
+    "blinder_motion_style": Operation(
+        "motion_style.restyle",
+        "Restyle a clip as sneaky, heavy, exhausted, heroic, or playful. "
+        "Adjusts spine posture, stride cadence, center-of-gravity drop, head bob, and limb swing.",
+        {
+            "armature": {**_STRING, "description": "Armature that owns the clip."},
+            "style": {"type": "string", "enum": ["sneaky", "heavy", "exhausted", "heroic", "playful"]},
+            "clip": {"type": "string"},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("armature",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
