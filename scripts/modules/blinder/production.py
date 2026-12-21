@@ -1601,6 +1601,41 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_material_ball": Operation(
+        "material_ball.create",
+        "Render a procedural material on a shader ball with chrome and matte references "
+        "under studio and outdoor lighting, then export PNGs, glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps, stills, and exports."},
+            "material": {**_STRING, "description": "Optional existing material name."},
+            "module": {
+                "type": "string",
+                "enum": [
+                    "ceramic_material",
+                    "thermal_material",
+                    "creature_material",
+                    "finish_material",
+                    "liquid_material",
+                    "tech_material",
+                    "organic_props_material",
+                    "material_mix",
+                    "material_from_image",
+                    "machined_material",
+                    "mineral_material",
+                    "paper_material",
+                    "pattern_material",
+                    "env_aging_material",
+                    "scifi_retro_material",
+                ],
+            },
+            "preset": {**_STRING, "description": "Preset passed to the material module."},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "samples": {"type": "integer", "minimum": 1, "maximum": 32},
+            "size": {"type": "integer", "minimum": 32, "maximum": 512},
+            "seed": {"type": "integer", "minimum": 0},
+        },
+        ("output_dir",),
+    ),
     "blinder_scifi_retro_material": Operation(
         "scifi_retro_material.create",
         "Generate Kapton foil, frosted control panels, yellowed ABS, Bakelite, vinyl grooves, "
