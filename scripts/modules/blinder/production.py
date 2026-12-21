@@ -1601,6 +1601,31 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_scifi_retro_material": Operation(
+        "scifi_retro_material.create",
+        "Generate Kapton foil, frosted control panels, yellowed ABS, Bakelite, vinyl grooves, "
+        "anodized faceplates, fiber-optic weave, or metamaterial maps and export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "kapton",
+                    "frosted_panel",
+                    "abs_yellowed",
+                    "bakelite",
+                    "vinyl_groove",
+                    "anodized_faceplate",
+                    "fiber_optic",
+                    "metamaterial",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_env_aging_material": Operation(
         "env_aging_material.create",
         "Generate tide marks, limescale, peeling plaster or wallpaper, sun-chalked paint, "
