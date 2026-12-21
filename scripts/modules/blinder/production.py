@@ -798,6 +798,50 @@ TOOLS = {
         },
         ("armature",),
     ),
+    "blinder_spring_bones": Operation(
+        "spring_bones.solve",
+        "Bake damped spring motion onto tail, ear, cape, collar, or hair chains. "
+        "stiffness, damping, gravity, drag, and inertia shape the swing. "
+        "ground and capsules keep tips clear. loop runs a pre-roll so a cyclic clip meets itself.",
+        {
+            "armature": {**_STRING, "description": "Armature that owns the secondary chains."},
+            "chains": {
+                "type": "array",
+                "items": {"type": "array", "items": _STRING, "minItems": 1},
+                "minItems": 1,
+                "description": "Ordered bone chains. Omitted chains are detected from bone names.",
+            },
+            "stiffness": {"type": "number", "exclusiveMinimum": 0},
+            "damping": {"type": "number", "minimum": 0, "maximum": 1},
+            "gravity": {"type": "number", "minimum": 0},
+            "drag": {"type": "number", "minimum": 0},
+            "inertia": {"type": "number", "exclusiveMinimum": 0},
+            "loop": _BOOL,
+            "ground": _NUMBER,
+            "capsules": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["start", "end", "radius"],
+                    "properties": {
+                        "start": _vector(3),
+                        "end": _vector(3),
+                        "radius": {"type": "number", "exclusiveMinimum": 0},
+                    },
+                },
+            },
+            "frames": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["start", "end"],
+                "properties": {"start": _INT, "end": _INT},
+            },
+            "radius": {"type": "number", "exclusiveMinimum": 0},
+            "warmup_cycles": {"type": "integer", "minimum": 1},
+        },
+        ("armature",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
