@@ -1,27 +1,23 @@
-/* SPDX-FileCopyrightText: 2005 Blender Authors
+/* SPDX-FileCopyrightText: 2026 Blinder Contributors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /** \file
  * \ingroup modifiers
+ *
+ * Soft-body simulation is unused. The modifier stays registered so older files
+ * still read SoftBody DNA, then the mesh passes through.
  */
 
 #include "BLDT_translation.hh"
 
-#include "BLD_object_force_types.h"
+#include "BLD_modifier_types.h"
 #include "BLD_screen_types.h"
-
-#include "BLK_softbody.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
 #include "BLR_prototypes.hh"
-
-#include "DEG_depsgraph.hh"
-#include "DEG_depsgraph_build.hh"
-#include "DEG_depsgraph_physics.hh"
-#include "DEG_depsgraph_query.hh"
 
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
@@ -29,39 +25,10 @@
 namespace blinder {
 
 static void deform_verts(ModifierData * /*md*/,
-                         const ModifierEvalContext *ctx,
+                         const ModifierEvalContext * /*ctx*/,
                          Mesh * /*mesh*/,
-                         MutableSpan<float3> positions)
+                         MutableSpan<float3> /*positions*/)
 {
-  Scene *scene = DEG_get_evaluated_scene(ctx->depsgraph);
-  sbObjectStep(ctx->depsgraph,
-               scene,
-               ctx->object,
-               DEG_get_ctime(ctx->depsgraph),
-               reinterpret_cast<float (*)[3]>(positions.data()),
-               positions.size());
-}
-
-static bool depends_on_time(Scene * /*scene*/, ModifierData * /*md*/)
-{
-  return true;
-}
-
-static void update_depsgraph(ModifierData * /*md*/, const ModifierUpdateDepsgraphContext *ctx)
-{
-  if (ctx->object->soft) {
-    /* Actual code uses ccd_build_deflector_hash */
-    DEG_add_collision_relations(ctx->node,
-                                ctx->object,
-                                ctx->object->soft->collision_group,
-                                eModifierType_Collision,
-                                nullptr,
-                                "Softbody Collision");
-    DEG_add_forcefield_relations(
-        ctx->node, ctx->object, ctx->object->soft->effector_weights, true, 0, "Softbody Field");
-  }
-  /* We need our own transformation as well. */
-  DEG_add_depends_on_transform_relation(ctx->node, "SoftBody Modifier");
 }
 
 static void panel_draw(const bContext * /*C*/, Panel *panel)
@@ -105,8 +72,8 @@ ModifierTypeInfo modifierType_Softbody = {
     /*required_data_mask*/ nullptr,
     /*free_data*/ nullptr,
     /*is_disabled*/ nullptr,
-    /*update_depsgraph*/ update_depsgraph,
-    /*depends_on_time*/ depends_on_time,
+    /*update_depsgraph*/ nullptr,
+    /*depends_on_time*/ nullptr,
     /*depends_on_normals*/ nullptr,
     /*foreach_ID_link*/ nullptr,
     /*foreach_tex_link*/ nullptr,
