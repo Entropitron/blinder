@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Toon, gouache, halftone, ink hull, and dither export.
+"""Analytic Cycles NPR graphs, ink hull, and stylized presets.
 
     python3 tests/blinder/stylized_material_test.py /path/to/blinder
 """
@@ -18,16 +18,51 @@ import tempfile
 import textwrap
 from pathlib import Path
 
+_PRESETS = (
+    "toon_ramp",
+    "gouache",
+    "halftone",
+    "ink_outline",
+    "dither",
+    "ligne_claire",
+    "ben_day_comic",
+    "ukiyo_e",
+    "impasto_oil",
+    "noir_chiaroscuro",
+    "cel_anime",
+    "copperplate_crosshatch",
+    "sumi_e",
+)
+_WINDOW = {"halftone", "dither", "ben_day_comic", "copperplate_crosshatch"}
+
 
 def test_stylized_material() -> None:
     import blinder
-    from blinder.stylized_material import create
+    from blinder.stylized_material import create, outline_hull
 
     with tempfile.TemporaryDirectory(prefix="blinder_stylized_material_") as tmp:
-        for preset in ("toon_ramp", "gouache", "halftone", "ink_outline", "dither"):
+        for preset in _PRESETS:
             blinder.ops.wm.read_factory_settings(use_empty=True)
             report = create(str(Path(tmp) / preset), preset=preset, resolution=32, seed=3, export=True, create_object=True)
             assert report["ok"] is True, report
+            material = blinder.data.materials[report["material"]]
+            nodes = {node.bl_idname for node in material.node_tree.nodes}
+            for needed in (
+                "ShaderNodeBsdfPrincipled",
+                "ShaderNodeNewGeometry",
+                "ShaderNodeAmbientOcclusion",
+                "ShaderNodeLayerWeight",
+                "ShaderNodeVectorMath",
+            ):
+                assert needed in nodes, (preset, needed, sorted(nodes))
+            assert "ShaderNodeTexImage" not in nodes, (preset, sorted(nodes))
+            dot = next(node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeVectorMath")
+            assert dot.operation == "DOT_PRODUCT", preset
+            geometry = next(node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeNewGeometry")
+            assert geometry.outputs["Normal"].is_linked, preset
+            if preset in _WINDOW:
+                coord = next(node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeTexCoord")
+                assert coord.outputs["Window"].is_linked, preset
             if preset == "toon_ramp":
                 assert 2 <= report["bands"] <= 4, report
                 assert report["albedo_span"] > 0.2, report
@@ -44,10 +79,28 @@ def test_stylized_material() -> None:
                 assert outline.dimensions.x > source.dimensions.x
                 assert outline.dimensions.y > source.dimensions.y
                 ink = outline.data.materials[0]
-                shader = next(node for node in ink.node_tree.nodes if node.bl_idname == "ShaderNodeBsdfPrincipled")
-                assert shader.inputs["Base Color"].default_value[0] < 0.05
+                ink_nodes = {node.bl_idname for node in ink.node_tree.nodes}
+                assert "ShaderNodeNewGeometry" in ink_nodes, sorted(ink_nodes)
+                assert "ShaderNodeBsdfTransparent" in ink_nodes, sorted(ink_nodes)
+                assert "ShaderNodeMixShader" in ink_nodes, sorted(ink_nodes)
+                geometry = next(node for node in ink.node_tree.nodes if node.bl_idname == "ShaderNodeNewGeometry")
+                assert geometry.outputs["Backfacing"].is_linked
+                mix = next(node for node in ink.node_tree.nodes if node.bl_idname == "ShaderNodeMixShader")
+                assert mix.inputs["Fac"].is_linked
+                transparent = next(node for node in ink.node_tree.nodes if node.bl_idname == "ShaderNodeBsdfTransparent")
+                assert transparent.outputs["BSDF"].is_linked
+                helper = outline_hull(source, scale=1.08)
+                helper_nodes = {node.bl_idname for node in helper.data.materials[0].node_tree.nodes}
+                assert "ShaderNodeBsdfTransparent" in helper_nodes
+                assert helper.dimensions.x > source.dimensions.x
             for key in ("albedo", "glb", "usd", "usdz"):
                 assert Path(report["files"][key]).stat().st_size > 32, (preset, key)
+        try:
+            create(str(Path(tmp) / "bad"), preset="watercolor")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("unknown stylized preset must fail")
 
 
 def _run_under_blinder(binary: str) -> None:
@@ -88,10 +141,10 @@ def main() -> int:
             print("stylized_material_test needs a Blinder binary", file=sys.stderr)
             return 1
         _run_under_blinder(binary)
-        print("stylized_material_test: toon, paint, halftone, ink, and dither passed")
+        print("stylized_material_test: analytic NPR graphs, ink hull, and presets passed")
         return 0
     test_stylized_material()
-    print("stylized_material_test: toon, paint, halftone, ink, and dither passed")
+    print("stylized_material_test: analytic NPR graphs, ink hull, and presets passed")
     return 0
 
 
