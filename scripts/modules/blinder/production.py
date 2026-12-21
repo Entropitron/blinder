@@ -901,6 +901,54 @@ TOOLS = {
         },
         ("target", "filepath"),
     ),
+    "blinder_choreograph": Operation(
+        "choreography.choreograph",
+        "Compile action beats into full-body motion on a Blinder rig. "
+        "Beats are approach, anticipate, leap, land, turn, reach, look_at, idle_hold, and recoil. "
+        "spring adds secondary follow-through when the rig has those chains.",
+        {
+            "armature": {**_STRING, "description": "Armature to animate."},
+            "beats": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "approach", "anticipate", "leap", "land", "turn",
+                                "reach", "look_at", "idle_hold", "recoil",
+                            ],
+                        },
+                        {
+                            "type": "object",
+                            "additionalProperties": True,
+                            "required": ["action"],
+                            "properties": {
+                                "action": {
+                                    "type": "string",
+                                    "enum": [
+                                        "approach", "anticipate", "leap", "land", "turn",
+                                        "reach", "look_at", "idle_hold", "recoil",
+                                    ],
+                                },
+                                "target": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                                "duration": {"type": "number", "exclusiveMinimum": 0},
+                                "height": {"type": "number", "minimum": 0},
+                                "yaw": {"type": "number"},
+                                "amount": {"type": "number"},
+                                "hand": {"type": "string"},
+                            },
+                        },
+                    ]
+                },
+            },
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "spring": _BOOL,
+            "ground": _NUMBER,
+        },
+        ("armature", "beats"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
