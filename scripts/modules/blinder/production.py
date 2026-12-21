@@ -1189,6 +1189,28 @@ TOOLS = {
         },
         ("name", "output_dir"),
     ),
+    "blinder_groom_sim": Operation(
+        "groom_sim.bake",
+        "Simulate groom guides with wind, gravity, inertia, stiffness, damping, and capsule "
+        "collision, then bake animated hair-card morphs to glTF and USD.",
+        {
+            "name": {**_STRING, "description": "Hair curves object to simulate."},
+            "output_dir": {**_STRING, "description": "Directory for the animated export."},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 48},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "wind": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},
+            "wind_strength": {"type": "number", "minimum": 0},
+            "gravity": {"type": "number", "minimum": 0},
+            "stiffness": {"type": "number", "exclusiveMinimum": 0},
+            "damping": {"type": "number", "minimum": 0},
+            "inertia": {"type": "number", "minimum": 0},
+            "motion": {"type": "number", "minimum": 0},
+            "capsule_radius": {"type": "number", "exclusiveMinimum": 0},
+            "capsule_center": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},
+            "capsule_height": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("name", "output_dir"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
