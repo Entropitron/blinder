@@ -1144,6 +1144,33 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_groom_to_cards": Operation(
+        "groom_cards.to_cards",
+        "Convert a curve groom into hair-card ribbons and write albedo, alpha, normal, "
+        "depth, root-to-tip, and flow atlas PNGs, then export glTF and USDZ.",
+        {
+            "name": {**_STRING, "description": "Hair curves object to convert."},
+            "output_dir": {**_STRING, "description": "Directory for card atlases and exports."},
+            "width": {"type": "number", "exclusiveMinimum": 0},
+            "lod_levels": {"type": "integer", "minimum": 0, "maximum": 4},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+        },
+        ("name", "output_dir"),
+    ),
+    "blinder_groom_fur_shells": Operation(
+        "groom_cards.fur_shells",
+        "Build concentric fur-shell layers and write strand-dot, alpha, height, and density "
+        "maps, then export glTF and USDZ. The existing blinder_fur_shells tool is unchanged.",
+        {
+            "name": {**_STRING, "description": "Groom or surface mesh to grow shells on."},
+            "output_dir": {**_STRING, "description": "Directory for shell maps and exports."},
+            "layers": {"type": "integer", "minimum": 2, "maximum": 8},
+            "thickness": {"type": "number", "exclusiveMinimum": 0},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+        },
+        ("name", "output_dir"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
