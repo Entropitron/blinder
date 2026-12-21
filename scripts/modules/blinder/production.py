@@ -1388,6 +1388,19 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_stylized_material": Operation(
+        "stylized_material.create",
+        "Create a toon, gouache, halftone, ink-outline, or dither material and export glTF and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {"type": "string", "enum": ["toon_ramp", "gouache", "halftone", "ink_outline", "dither"]},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "color": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},
+            "name": {**_STRING, "description": "Optional mesh to shade."},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
