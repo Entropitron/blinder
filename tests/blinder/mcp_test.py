@@ -323,6 +323,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_gnm_update",
             "blinder_gnm_fit",
             "blinder_gnm_retarget",
+            "blinder_gnm_lipsync",
             "blinder_project_gnm_skin",
             "blinder_optimize_mesh",
             "blinder_uv",
