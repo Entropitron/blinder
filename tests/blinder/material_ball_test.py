@@ -51,6 +51,10 @@ def test_material_ball() -> None:
             assert max(values) - min(values) > 0.15, (key, max(values), min(values))
         usd = Path(report["files"]["usd"]).read_text(encoding="utf-8", errors="replace")
         assert "ShaderBall" in usd or "Ceramic_" in usd
+        assert report["device"] in {"CPU", "GPU"}, report
+        assert report["denoise"] is True
+        assert "LookdevTemp" not in blinder.data.scenes
+        assert blinder.data.objects.get("ShaderBall") is None
 
         blinder.ops.wm.read_factory_settings(use_empty=True)
         liquid = create(
@@ -65,6 +69,54 @@ def test_material_ball() -> None:
         )
         assert liquid["ok"] is True, liquid
         assert Path(liquid["files"]["studio"]).is_file()
+
+        displaced = create(
+            str(Path(tmp) / "displaced"),
+            module="ceramic_material",
+            preset="terracotta",
+            resolution=16,
+            samples=4,
+            size=64,
+            seed=2,
+            use_adaptive_subdivision=True,
+            dicing_rate=1.5,
+        )
+        assert displaced["ok"] is True, displaced
+        assert displaced["adaptive_subdivision"] is True
+        assert "ShaderNodeDisplacement" in displaced["nodes"], displaced
+        assert Path(displaced["files"]["studio"]).stat().st_size > 32
+
+        volume = create(
+            str(Path(tmp) / "volume"),
+            module="volume_material",
+            preset="cloud",
+            samples=4,
+            size=64,
+            seed=4,
+            volume_bounces=3,
+            volume_step_rate=0.5,
+            volume_max_steps=256,
+        )
+        assert volume["ok"] is True, volume
+        assert "ShaderNodeVolumePrincipled" in volume["nodes"], volume
+        assert volume["volume_bounces"] == 3
+        assert abs(volume["volume_step_rate"] - 0.5) < 1e-6
+        assert volume["volume_max_steps"] == 256
+        assert Path(volume["files"]["studio"]).stat().st_size > 32
+
+        teapot = create(
+            str(Path(tmp) / "teapot"),
+            module="pattern_material",
+            preset="herringbone",
+            resolution=16,
+            samples=2,
+            size=48,
+            mesh="teapot",
+        )
+        assert teapot["ok"] is True, teapot
+        assert teapot["mesh"] == "teapot"
+        assert Path(teapot["files"]["studio"]).is_file()
+
         try:
             create(str(Path(tmp) / "bad"), module="not_a_material")
         except ValueError:
@@ -77,6 +129,18 @@ def test_material_ball() -> None:
             pass
         else:
             raise AssertionError("a missing lookdev material must fail")
+        try:
+            create(str(Path(tmp) / "samples"), samples=257)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("samples 257 must fail")
+        try:
+            create(str(Path(tmp) / "size"), size=2049)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("size 2049 must fail")
 
 
 def _run_under_blinder(binary: str) -> None:
@@ -95,7 +159,7 @@ def _run_under_blinder(binary: str) -> None:
             [binary, "--background", "--python", script_path],
             capture_output=True,
             text=True,
-            timeout=300,
+            timeout=420,
         )
         if proc.returncode != 0 or "material_ball_test:" not in proc.stdout:
             raise AssertionError(
