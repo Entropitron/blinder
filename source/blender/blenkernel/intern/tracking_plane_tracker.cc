@@ -1,229 +1,98 @@
-/* SPDX-FileCopyrightText: 2011 Blender Authors
+/* SPDX-FileCopyrightText: 2026 Blinder Contributors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /** \file
  * \ingroup bke
  *
- * This file contains implementation of plane tracker.
+ * Plane tracking is unused. Homography between stored quads stays for mask
+ * parenting and the compositor corner pin.
  */
 
-#include "MEM_guardedalloc.h"
-
-#include "BLD_tracking_types.h"
+#include <cmath>
 
 #include "BLD_math_matrix_c.hh"
-#include "BLD_math_vector_c.hh"
 
 #include "BLK_tracking.hh"
 
-#include "libmv-capi.h"
-
 namespace blinder {
 
-typedef double Vec2[2];
-
-static int point_markers_correspondences_on_both_image(
-    MovieTrackingPlaneTrack *plane_track, int frame1, int frame2, Vec2 **r_x1, Vec2 **r_x2)
+void BLK_tracking_track_plane_from_existing_motion(MovieTrackingPlaneTrack * /*plane_track*/,
+                                                   int /*start_frame*/)
 {
-  Vec2 *x1, *x2;
-
-  *r_x1 = x1 = MEM_new_array_zeroed<Vec2>(plane_track->point_tracksnr, "point correspondences x1");
-  *r_x2 = x2 = MEM_new_array_zeroed<Vec2>(plane_track->point_tracksnr, "point correspondences x2");
-
-  int correspondence_index = 0;
-  for (int i = 0; i < plane_track->point_tracksnr; i++) {
-    MovieTrackingTrack *point_track = plane_track->point_tracks[i];
-    MovieTrackingMarker *point_marker1, *point_marker2;
-
-    point_marker1 = BLK_tracking_marker_get_exact(point_track, frame1);
-    point_marker2 = BLK_tracking_marker_get_exact(point_track, frame2);
-
-    if (point_marker1 != nullptr && point_marker2 != nullptr) {
-      /* Here conversion from float to double happens. */
-      x1[correspondence_index][0] = point_marker1->pos[0];
-      x1[correspondence_index][1] = point_marker1->pos[1];
-
-      x2[correspondence_index][0] = point_marker2->pos[0];
-      x2[correspondence_index][1] = point_marker2->pos[1];
-
-      correspondence_index++;
-    }
-  }
-
-  return correspondence_index;
-}
-
-/* NOTE: frame number should be in clip space, not scene space */
-static void track_plane_from_existing_motion(MovieTrackingPlaneTrack *plane_track,
-                                             int start_frame,
-                                             int direction,
-                                             bool retrack)
-{
-  MovieTrackingPlaneMarker *start_plane_marker = BLK_tracking_plane_marker_get(plane_track,
-                                                                               start_frame);
-  MovieTrackingPlaneMarker *keyframe_plane_marker = nullptr;
-  MovieTrackingPlaneMarker new_plane_marker;
-  int frame_delta = direction > 0 ? 1 : -1;
-
-  if (plane_track->flag & PLANE_TRACK_AUTOKEY) {
-    /* Find a keyframe in given direction. */
-    for (int current_frame = start_frame;; current_frame += frame_delta) {
-      MovieTrackingPlaneMarker *next_plane_marker = BLK_tracking_plane_marker_get_exact(
-          plane_track, current_frame + frame_delta);
-
-      if (next_plane_marker == nullptr) {
-        break;
-      }
-
-      if ((next_plane_marker->flag & PLANE_MARKER_TRACKED) == 0) {
-        keyframe_plane_marker = next_plane_marker;
-        break;
-      }
-    }
-  }
-  else {
-    start_plane_marker->flag |= PLANE_MARKER_TRACKED;
-  }
-
-  new_plane_marker = *start_plane_marker;
-  new_plane_marker.flag |= PLANE_MARKER_TRACKED;
-
-  for (int current_frame = start_frame;; current_frame += frame_delta) {
-    MovieTrackingPlaneMarker *next_plane_marker = BLK_tracking_plane_marker_get_exact(
-        plane_track, current_frame + frame_delta);
-    Vec2 *x1, *x2;
-    double H_double[3][3];
-    float H[3][3];
-
-    /* As soon as we meet keyframed plane, we stop updating the sequence. */
-    if (next_plane_marker && (next_plane_marker->flag & PLANE_MARKER_TRACKED) == 0) {
-      /* Don't override keyframes if track is in auto-keyframe mode */
-      if (plane_track->flag & PLANE_TRACK_AUTOKEY) {
-        break;
-      }
-    }
-
-    const int num_correspondences = point_markers_correspondences_on_both_image(
-        plane_track, current_frame, current_frame + frame_delta, &x1, &x2);
-    if (num_correspondences < 4) {
-      MEM_delete(x1);
-      MEM_delete(x2);
-      break;
-    }
-
-    libmv_homography2DFromCorrespondencesEuc(x1, x2, num_correspondences, H_double);
-
-    copy_m3_m3d(H, H_double);
-
-    for (int i = 0; i < 4; i++) {
-      float vec[3] = {0.0f, 0.0f, 1.0f}, vec2[3];
-      copy_v2_v2(vec, new_plane_marker.corners[i]);
-
-      /* Apply homography */
-      mul_v3_m3v3(vec2, H, vec);
-
-      /* Normalize. */
-      vec2[0] /= vec2[2];
-      vec2[1] /= vec2[2];
-
-      copy_v2_v2(new_plane_marker.corners[i], vec2);
-    }
-
-    new_plane_marker.framenr = current_frame + frame_delta;
-
-    if (!retrack && keyframe_plane_marker && next_plane_marker &&
-        (plane_track->flag & PLANE_TRACK_AUTOKEY))
-    {
-      float fac = (float(next_plane_marker->framenr) - start_plane_marker->framenr) /
-                  (float(keyframe_plane_marker->framenr) - start_plane_marker->framenr);
-
-      fac = 3 * fac * fac - 2 * fac * fac * fac;
-
-      for (int i = 0; i < 4; i++) {
-        interp_v2_v2v2(new_plane_marker.corners[i],
-                       new_plane_marker.corners[i],
-                       next_plane_marker->corners[i],
-                       fac);
-      }
-    }
-
-    BLK_tracking_plane_marker_insert(plane_track, &new_plane_marker);
-
-    MEM_delete(x1);
-    MEM_delete(x2);
-  }
-}
-
-void BLK_tracking_track_plane_from_existing_motion(MovieTrackingPlaneTrack *plane_track,
-                                                   int start_frame)
-{
-  track_plane_from_existing_motion(plane_track, start_frame, 1, false);
-  track_plane_from_existing_motion(plane_track, start_frame, -1, false);
-}
-
-static MovieTrackingPlaneMarker *find_plane_keyframe(MovieTrackingPlaneTrack *plane_track,
-                                                     int start_frame,
-                                                     int direction)
-{
-  MovieTrackingPlaneMarker *plane_marker = BLK_tracking_plane_marker_get(plane_track, start_frame);
-  int index = plane_marker - plane_track->markers;
-  int frame_delta = direction > 0 ? 1 : -1;
-
-  while (index >= 0 && index < plane_track->markersnr) {
-    if ((plane_marker->flag & PLANE_MARKER_TRACKED) == 0) {
-      return plane_marker;
-    }
-    plane_marker += frame_delta;
-  }
-
-  return nullptr;
 }
 
 void BLK_tracking_retrack_plane_from_existing_motion_at_segment(
-    MovieTrackingPlaneTrack *plane_track, int start_frame)
+    MovieTrackingPlaneTrack * /*plane_track*/, int /*start_frame*/)
 {
-  MovieTrackingPlaneMarker *prev_plane_keyframe, *next_plane_keyframe;
-
-  prev_plane_keyframe = find_plane_keyframe(plane_track, start_frame, -1);
-  next_plane_keyframe = find_plane_keyframe(plane_track, start_frame, 1);
-
-  if (prev_plane_keyframe != nullptr && next_plane_keyframe != nullptr) {
-    /* First we track from left keyframe to the right one without any blending. */
-    track_plane_from_existing_motion(plane_track, prev_plane_keyframe->framenr, 1, true);
-
-    /* And then we track from the right keyframe to the left one, so shape blends in nicely */
-    track_plane_from_existing_motion(plane_track, next_plane_keyframe->framenr, -1, false);
-  }
-  else if (prev_plane_keyframe != nullptr) {
-    track_plane_from_existing_motion(plane_track, prev_plane_keyframe->framenr, 1, true);
-  }
-  else if (next_plane_keyframe != nullptr) {
-    track_plane_from_existing_motion(plane_track, next_plane_keyframe->framenr, -1, true);
-  }
-}
-
-BLD_INLINE void float_corners_to_double(/*const*/ float corners[4][2], double double_corners[4][2])
-{
-  copy_v2db_v2fl(double_corners[0], corners[0]);
-  copy_v2db_v2fl(double_corners[1], corners[1]);
-  copy_v2db_v2fl(double_corners[2], corners[2]);
-  copy_v2db_v2fl(double_corners[3], corners[3]);
 }
 
 void BLK_tracking_homography_between_two_quads(/*const*/ float reference_corners[4][2],
                                                /*const*/ float corners[4][2],
                                                float H[3][3])
 {
-  Vec2 x1[4], x2[4];
-  double H_double[3][3];
+  double A[8][9] = {};
+  for (int i = 0; i < 4; i++) {
+    const double x = reference_corners[i][0];
+    const double y = reference_corners[i][1];
+    const double u = corners[i][0];
+    const double v = corners[i][1];
+    A[i * 2 + 0][0] = x;
+    A[i * 2 + 0][1] = y;
+    A[i * 2 + 0][2] = 1.0;
+    A[i * 2 + 0][6] = -u * x;
+    A[i * 2 + 0][7] = -u * y;
+    A[i * 2 + 0][8] = u;
+    A[i * 2 + 1][3] = x;
+    A[i * 2 + 1][4] = y;
+    A[i * 2 + 1][5] = 1.0;
+    A[i * 2 + 1][6] = -v * x;
+    A[i * 2 + 1][7] = -v * y;
+    A[i * 2 + 1][8] = v;
+  }
 
-  float_corners_to_double(reference_corners, x1);
-  float_corners_to_double(corners, x2);
+  for (int col = 0; col < 8; col++) {
+    int pivot = col;
+    for (int row = col + 1; row < 8; row++) {
+      if (std::fabs(A[row][col]) > std::fabs(A[pivot][col])) {
+        pivot = row;
+      }
+    }
+    if (std::fabs(A[pivot][col]) < 1.0e-12) {
+      unit_m3(H);
+      return;
+    }
+    if (pivot != col) {
+      for (int k = col; k < 9; k++) {
+        const double tmp = A[col][k];
+        A[col][k] = A[pivot][k];
+        A[pivot][k] = tmp;
+      }
+    }
+    const double diag = A[col][col];
+    for (int k = col; k < 9; k++) {
+      A[col][k] /= diag;
+    }
+    for (int row = 0; row < 8; row++) {
+      if (row == col) {
+        continue;
+      }
+      const double factor = A[row][col];
+      for (int k = col; k < 9; k++) {
+        A[row][k] -= factor * A[col][k];
+      }
+    }
+  }
 
-  libmv_homography2DFromCorrespondencesEuc(x1, x2, 4, H_double);
-
-  copy_m3_m3d(H, H_double);
+  H[0][0] = float(A[0][8]);
+  H[0][1] = float(A[1][8]);
+  H[0][2] = float(A[2][8]);
+  H[1][0] = float(A[3][8]);
+  H[1][1] = float(A[4][8]);
+  H[1][2] = float(A[5][8]);
+  H[2][0] = float(A[6][8]);
+  H[2][1] = float(A[7][8]);
+  H[2][2] = 1.0f;
 }
 
 }  // namespace blinder
