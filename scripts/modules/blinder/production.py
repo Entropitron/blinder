@@ -1078,6 +1078,23 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_fx_water": Operation(
+        "fx_water.generate",
+        "Generate a looping ocean, pond, impact-ripple, or waterfall mesh with shape keys, "
+        "a position VAT, and seamless normal and foam maps, then export glTF and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for the water mesh, maps, and exports."},
+            "mode": {"type": "string", "enum": ["ocean", "pond", "ripple", "waterfall"]},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 48},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "size": {"type": "number", "exclusiveMinimum": 0},
+            "resolution": {"type": "integer", "minimum": 4, "maximum": 64},
+            "amplitude": {"type": "number", "exclusiveMinimum": 0},
+            "seed": {"type": "integer", "minimum": 0},
+            "impacts": {"type": "integer", "minimum": 1, "maximum": 16},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
