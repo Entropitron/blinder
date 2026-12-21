@@ -409,12 +409,6 @@ void posemode_set_for_weight_paint(bContext *C, Main *bmain, Object *ob, const b
       Object *ob_arm = amd->object;
       ed_object_posemode_set_for_weight_paint_ex(C, bmain, ob_arm, is_mode_set);
     }
-    else if (md->type == eModifierType_GreasePencilArmature) {
-      GreasePencilArmatureModifierData *amd = reinterpret_cast<GreasePencilArmatureModifierData *>(
-          md);
-      Object *ob_arm = amd->object;
-      ed_object_posemode_set_for_weight_paint_ex(C, bmain, ob_arm, is_mode_set);
-    }
   }
 }
 

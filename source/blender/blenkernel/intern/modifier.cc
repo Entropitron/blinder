@@ -144,6 +144,9 @@ void BLK_modifier_panel_expand(ModifierData *md)
 static ModifierData *modifier_allocate_and_init(ModifierType type)
 {
   const ModifierTypeInfo *mti = BLK_modifier_get_info(type);
+  if (mti == nullptr) {
+    return nullptr;
+  }
   ModifierData *md = static_cast<ModifierData *>(
       MEM_new_zeroed(mti->struct_size, mti->struct_name));
 
@@ -188,13 +191,13 @@ void BLK_modifier_free_ex(ModifierData *md, const int flag)
 {
   const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
-  if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
+  if (mti != nullptr && (flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
     if (mti->foreach_ID_link) {
       mti->foreach_ID_link(md, nullptr, modifier_free_data_id_us_cb, nullptr);
     }
   }
 
-  if (mti->free_data) {
+  if (mti != nullptr && mti->free_data) {
     mti->free_data(md);
   }
   if (md->error) {
@@ -297,7 +300,7 @@ void BLK_modifiers_foreach_ID_link(Object *ob, IDWalkFunc walk, void *user_data)
     IDP_foreach_property(md.system_properties, IDP_TYPE_FILTER_ID, [&](IDProperty *id_prop) {
       walk(user_data, ob, (ID **)&id_prop->data.pointer, IDWALK_CB_USER);
     });
-    if (mti->foreach_ID_link) {
+    if (mti != nullptr && mti->foreach_ID_link) {
       mti->foreach_ID_link(&md, ob, walk, user_data);
     }
   }
@@ -307,7 +310,7 @@ void BLK_modifiers_foreach_tex_link(Object *ob, TexWalkFunc walk, void *user_dat
 {
   for (ModifierData &md : ob->modifiers) {
     const ModifierTypeInfo *mti = BLK_modifier_get_info(md.type);
-    if (mti->foreach_tex_link) {
+    if (mti != nullptr && mti->foreach_tex_link) {
       mti->foreach_tex_link(&md, ob, walk, user_data);
     }
   }
@@ -316,6 +319,9 @@ void BLK_modifiers_foreach_tex_link(Object *ob, TexWalkFunc walk, void *user_dat
 ModifierData *BLK_modifier_copy_ex(const ModifierData *md, int flag)
 {
   ModifierData *md_dst = modifier_allocate_and_init(md->type);
+  if (md_dst == nullptr) {
+    return nullptr;
+  }
 
   STRNCPY_UTF8(md_dst->name, md->name);
   BLK_modifier_copydata_ex(md, md_dst, flag);
@@ -530,6 +536,9 @@ int BLK_modifiers_get_cage_index(const Scene *scene,
 bool BLK_modifier_is_enabled(const Scene *scene, ModifierData *md, int required_mode)
 {
   const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
+  if (mti == nullptr) {
+    return false;
+  }
 
   if ((md->mode & required_mode) != required_mode) {
     return false;
@@ -668,25 +677,12 @@ Object *BLK_modifiers_is_deformed_by_armature(Object *ob)
 
   Object *armature = nullptr;
   /* return the first selected armature, this lets us use multiple armatures */
-  if (ob->type == OB_GREASE_PENCIL) {
-    for (; md; md = md->next) {
-      if (md->type == eModifierType_GreasePencilArmature) {
-        auto *amd = reinterpret_cast<GreasePencilArmatureModifierData *>(md);
-        armature = amd->object;
-        if (armature && (armature->base_flag & BASE_SELECTED)) {
-          return armature;
-        }
-      }
-    }
-  }
-  else {
-    for (; md; md = md->next) {
-      if (md->type == eModifierType_Armature) {
-        auto *amd = reinterpret_cast<ArmatureModifierData *>(md);
-        armature = amd->object;
-        if (armature && (armature->base_flag & BASE_SELECTED)) {
-          return armature;
-        }
+  for (; md; md = md->next) {
+    if (md->type == eModifierType_Armature) {
+      auto *amd = reinterpret_cast<ArmatureModifierData *>(md);
+      armature = amd->object;
+      if (armature && (armature->base_flag & BASE_SELECTED)) {
+        return armature;
       }
     }
   }
@@ -721,23 +717,6 @@ Object *BLK_modifiers_is_deformed_by_lattice(Object *ob)
 {
   VirtualModifierData virtual_modifier_data;
   ModifierData *md = BLK_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
-
-  if (ob->type == OB_GREASE_PENCIL) {
-    GreasePencilLatticeModifierData *gplmd = nullptr;
-    /* return the first selected lattice, this lets us use multiple lattices */
-    for (; md; md = md->next) {
-      if (md->type == eModifierType_GreasePencilLattice) {
-        gplmd = reinterpret_cast<GreasePencilLatticeModifierData *>(md);
-        if (gplmd->object && (gplmd->object->base_flag & BASE_SELECTED)) {
-          return gplmd->object;
-        }
-      }
-    }
-    if (gplmd) { /* if we're still here then return the last lattice */
-      return gplmd->object;
-    }
-    return nullptr;
-  }
 
   LatticeModifierData *lmd = nullptr;
 
@@ -806,13 +785,6 @@ bool BLK_modifiers_uses_armature(Object *ob, bArmature *arm)
   for (; md; md = md->next) {
     if (md->type == eModifierType_Armature) {
       ArmatureModifierData *amd = reinterpret_cast<ArmatureModifierData *>(md);
-      if (amd->object && amd->object->data == id_cast<ID *>(arm)) {
-        return true;
-      }
-    }
-    else if (md->type == eModifierType_GreasePencilArmature) {
-      GreasePencilArmatureModifierData *amd = reinterpret_cast<GreasePencilArmatureModifierData *>(
-          md);
       if (amd->object && amd->object->data == id_cast<ID *>(arm)) {
         return true;
       }
@@ -1361,6 +1333,59 @@ static size_t modifier_struct_size(const ModifierType type)
       return sizeof(FluidsimModifierData);
     case eModifierType_Smoke:
       return sizeof(SmokeModifierData);
+    /* Grease Pencil modifiers were removed. Keep the stored sizes so older files still read. */
+    case eModifierType_GreasePencilOpacity:
+      return sizeof(GreasePencilOpacityModifierData);
+    case eModifierType_GreasePencilSubdiv:
+      return sizeof(GreasePencilSubdivModifierData);
+    case eModifierType_GreasePencilColor:
+      return sizeof(GreasePencilColorModifierData);
+    case eModifierType_GreasePencilTint:
+      return sizeof(GreasePencilTintModifierData);
+    case eModifierType_GreasePencilSmooth:
+      return sizeof(GreasePencilSmoothModifierData);
+    case eModifierType_GreasePencilOffset:
+      return sizeof(GreasePencilOffsetModifierData);
+    case eModifierType_GreasePencilNoise:
+      return sizeof(GreasePencilNoiseModifierData);
+    case eModifierType_GreasePencilMirror:
+      return sizeof(GreasePencilMirrorModifierData);
+    case eModifierType_GreasePencilThickness:
+      return sizeof(GreasePencilThickModifierData);
+    case eModifierType_GreasePencilLattice:
+      return sizeof(GreasePencilLatticeModifierData);
+    case eModifierType_GreasePencilDash:
+      return sizeof(GreasePencilDashModifierData);
+    case eModifierType_GreasePencilMultiply:
+      return sizeof(GreasePencilMultiModifierData);
+    case eModifierType_GreasePencilLength:
+      return sizeof(GreasePencilLengthModifierData);
+    case eModifierType_GreasePencilWeightAngle:
+      return sizeof(GreasePencilWeightAngleModifierData);
+    case eModifierType_GreasePencilArray:
+      return sizeof(GreasePencilArrayModifierData);
+    case eModifierType_GreasePencilWeightProximity:
+      return sizeof(GreasePencilWeightProximityModifierData);
+    case eModifierType_GreasePencilHook:
+      return sizeof(GreasePencilHookModifierData);
+    case eModifierType_GreasePencilLineart:
+      return sizeof(GreasePencilLineartModifierData);
+    case eModifierType_GreasePencilArmature:
+      return sizeof(GreasePencilArmatureModifierData);
+    case eModifierType_GreasePencilTime:
+      return sizeof(GreasePencilTimeModifierData);
+    case eModifierType_GreasePencilEnvelope:
+      return sizeof(GreasePencilEnvelopeModifierData);
+    case eModifierType_GreasePencilOutline:
+      return sizeof(GreasePencilOutlineModifierData);
+    case eModifierType_GreasePencilShrinkwrap:
+      return sizeof(GreasePencilShrinkwrapModifierData);
+    case eModifierType_GreasePencilBuild:
+      return sizeof(GreasePencilBuildModifierData);
+    case eModifierType_GreasePencilSimplify:
+      return sizeof(GreasePencilSimplifyModifierData);
+    case eModifierType_GreasePencilTexture:
+      return sizeof(GreasePencilTextureModifierData);
     default: {
       const ModifierTypeInfo *mti = BLK_modifier_get_info(type);
       return mti ? size_t(mti->struct_size) : sizeof(ModifierData);

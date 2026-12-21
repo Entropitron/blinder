@@ -887,14 +887,7 @@ static wmOperatorStatus lattice_add_to_selected_exec(bContext *C, wmOperator *op
       BLD_assert(object_can_have_lattice_modifier(ob));
 
       if (ob->type == OB_GREASE_PENCIL) {
-        GreasePencilLatticeModifierData *lmd = reinterpret_cast<GreasePencilLatticeModifierData *>(
-            modifier_add(
-                op->reports, bmain, scene, ob, nullptr, eModifierType_GreasePencilLattice));
-        if (lmd == nullptr) [[unlikely]] {
-          continue;
-        }
-
-        lmd->object = ob_lattice;
+        continue;
       }
       else {
         LatticeModifierData *lmd = reinterpret_cast<LatticeModifierData *>(
@@ -1727,39 +1720,9 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
 #endif
 
       auto *grease_pencil = reinterpret_cast<GreasePencil *>(object->data);
-      auto *new_md = BLK_modifier_new(eModifierType_GreasePencilLineart);
-      auto *md = reinterpret_cast<GreasePencilLineartModifierData *>(new_md);
-
-      BLD_addtail(&object->modifiers, md);
-      BLK_modifier_unique_name(&object->modifiers, new_md);
-      BLK_modifiers_persistent_uid_init(*object, *new_md);
-
-      if (type == GREASE_PENCIL_LINEART_COLLECTION) {
-        md->source_type = LINEART_SOURCE_COLLECTION;
-        md->source_collection = CTX_data_collection(C);
-      }
-      else if (type == GREASE_PENCIL_LINEART_OBJECT) {
-        md->source_type = LINEART_SOURCE_OBJECT;
-        md->source_object = original_active_object;
-      }
-      else {
-        /* Whole scene. */
-        md->source_type = LINEART_SOURCE_SCENE;
-      }
-      /* Only created one layer and one material. */
-      if (const bke::greasepencil::Layer *layer = grease_pencil->get_active_layer()) {
-        STRNCPY_UTF8(md->target_layer, layer->name().c_str());
-      }
-      md->target_material = BLK_object_material_get(object, 0);
-      if (md->target_material) {
-        id_us_plus(&md->target_material->id);
-      }
-
-      if (!use_in_front) {
-        if (stroke_depth_order == GP_DRAWMODE_3D) {
-          grease_pencil->flag |= GREASE_PENCIL_STROKE_ORDER_3D;
-        }
-        md->stroke_depth_offset = stroke_depth_offset;
+      UNUSED_VARS(type, stroke_depth_offset);
+      if (!use_in_front && stroke_depth_order == GP_DRAWMODE_3D) {
+        grease_pencil->flag |= GREASE_PENCIL_STROKE_ORDER_3D;
       }
 
       break;

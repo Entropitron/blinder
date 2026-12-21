@@ -594,10 +594,8 @@ bool *BLK_object_defgroup_validmap_get(Object *ob, const int defbase_tot)
       continue;
     }
 
-    if (ELEM(md->type, eModifierType_Armature, eModifierType_GreasePencilArmature)) {
-      Object *object = (md->type == eModifierType_Armature) ?
-                           (reinterpret_cast<ArmatureModifierData *>(md))->object :
-                           (reinterpret_cast<GreasePencilArmatureModifierData *>(md))->object;
+    if (md->type == eModifierType_Armature) {
+      Object *object = (reinterpret_cast<ArmatureModifierData *>(md))->object;
       if (object && object->pose) {
         bPose *pose = object->pose;
         bArmature *armature = id_cast<bArmature *>(object->data);

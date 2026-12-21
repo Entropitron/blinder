@@ -659,36 +659,18 @@ static bool parent_set_with_depsgraph(ReportList *reports,
             }
             break;
           case PAR_LATTICE: /* lattice deform */
-            if (BLK_modifiers_is_deformed_by_lattice(ob) != par) {
-              const bool is_grease_pencil = ob->type == OB_GREASE_PENCIL;
-              const ModifierType lattice_modifier_type = is_grease_pencil ?
-                                                             eModifierType_GreasePencilLattice :
-                                                             eModifierType_Lattice;
-              md = modifier_add(reports, bmain, scene, ob, nullptr, lattice_modifier_type);
+            if (ob->type != OB_GREASE_PENCIL && BLK_modifiers_is_deformed_by_lattice(ob) != par) {
+              md = modifier_add(reports, bmain, scene, ob, nullptr, eModifierType_Lattice);
               if (md) {
-                if (is_grease_pencil) {
-                  reinterpret_cast<GreasePencilLatticeModifierData *>(md)->object = par;
-                }
-                else {
-                  reinterpret_cast<LatticeModifierData *>(md)->object = par;
-                }
+                reinterpret_cast<LatticeModifierData *>(md)->object = par;
               }
             }
             break;
           default: /* armature deform */
-            if (BLK_modifiers_is_deformed_by_armature(ob) != par) {
-              if (ob->type == OB_GREASE_PENCIL) {
-                md = modifier_add(
-                    reports, bmain, scene, ob, nullptr, eModifierType_GreasePencilArmature);
-                if (md) {
-                  (reinterpret_cast<GreasePencilArmatureModifierData *>(md))->object = par;
-                }
-              }
-              else {
-                md = modifier_add(reports, bmain, scene, ob, nullptr, eModifierType_Armature);
-                if (md) {
-                  (reinterpret_cast<ArmatureModifierData *>(md))->object = par;
-                }
+            if (ob->type != OB_GREASE_PENCIL && BLK_modifiers_is_deformed_by_armature(ob) != par) {
+              md = modifier_add(reports, bmain, scene, ob, nullptr, eModifierType_Armature);
+              if (md) {
+                (reinterpret_cast<ArmatureModifierData *>(md))->object = par;
               }
             }
             break;
