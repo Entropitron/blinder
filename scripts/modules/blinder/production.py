@@ -1410,6 +1410,30 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_volume_material": Operation(
+        "volume_material.create",
+        "Create a standalone Cycles volume material for cloud, smoke, fog, mist, "
+        "fire, plasma, or nebula. The mesh is the volume domain: Surface stays "
+        "unconnected and Principled Volume receives Object-space density.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for exports."},
+            "preset": {
+                "type": "string",
+                "enum": ["cloud", "smoke", "fog", "mist", "fire", "plasma", "nebula"],
+            },
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+            "export": {**_BOOL, "description": "Write glTF and USD for the assigned object. Default false."},
+            "create_object": {**_BOOL, "description": "Create a volume cube when name is omitted. Default false."},
+            "overwrite": {**_BOOL, "description": "Replace an existing USDZ directory. Default true."},
+            "density": {"type": "number", "minimum": 0, "description": "Volume density multiplier. Defaults to the preset."},
+            "scale": {"type": "number", "exclusiveMinimum": 0, "description": "Object-space noise scale. Defaults to the preset."},
+            "anisotropy": {"type": "number", "minimum": -1, "maximum": 1, "description": "Scattering anisotropy. Defaults to the preset."},
+            "color": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},
+            "temperature": {"type": "number", "minimum": 0, "description": "Blackbody emission temperature in Kelvin. 0 disables emission temperature."},
+        },
+        ("output_dir",),
+    ),
     "blinder_stylized_material": Operation(
         "stylized_material.create",
         "Create an analytic Cycles NPR material and export glTF and USDZ.",
