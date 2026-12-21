@@ -1413,6 +1413,18 @@ TOOLS = {
         },
         ("output_dir", "material", "name"),
     ),
+    "blinder_cloth_sim": Operation(
+        "cloth_sim.simulate",
+        "Simulate XPBD cloth with pins, wind, and capsule collision, then export a USD point cache, glTF morphs, and a VAT.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for the cache, morphs, and VAT."},
+            "preset": {"type": "string", "enum": ["flag", "cape", "curtain", "tablecloth", "skirt"]},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 48},
+            "columns": {"type": "integer", "minimum": 4, "maximum": 24},
+            "rows": {"type": "integer", "minimum": 4, "maximum": 24},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
