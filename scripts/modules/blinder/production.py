@@ -1511,6 +1511,36 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_liquid_material": Operation(
+        "liquid_material.create",
+        "Generate oil, honey, amber, syrup, milk, wine, coffee, blood, rain-streaked glass, "
+        "condensation, glacier ice, hoarfrost, or wet-puddle maps and export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "oil",
+                    "honey",
+                    "amber",
+                    "syrup",
+                    "milk",
+                    "wine",
+                    "coffee",
+                    "blood",
+                    "rain_glass",
+                    "condensation",
+                    "glacier_ice",
+                    "hoarfrost",
+                    "wet_puddle",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_material_pack": Operation(
         "material_pack.pack",
         "Bake a material to ORM-packed maps with mip bleed, then write MaterialX, glTF, and USDZ.",
