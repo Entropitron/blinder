@@ -1052,6 +1052,32 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_fx_particles": Operation(
+        "fx_particles.bake",
+        "Simulate sparks, embers, dust, rain, snow, magic swirl, slash ribbons, or lightning "
+        "with curl turbulence, gravity, drag, and floor or mesh bounce, then export glTF and USD.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for the baked particle or ribbon files."},
+            "preset": {
+                "type": "string",
+                "enum": ["sparks", "embers", "dust", "rain", "snow", "magic_swirl", "slash_ribbon", "lightning_arc"],
+            },
+            "count": {"type": "integer", "minimum": 1, "maximum": 256},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 48},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "seed": {"type": "integer", "minimum": 0},
+            "origin": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},
+            "gravity": _NUMBER,
+            "drag": {"type": "number", "minimum": 0},
+            "turbulence": {"type": "number", "minimum": 0},
+            "floor": _NUMBER,
+            "bounce": {"type": "number", "minimum": 0, "maximum": 1},
+            "collider": _STRING,
+            "ribbon_width": {"type": "number", "exclusiveMinimum": 0},
+            "samples": {"type": "integer", "minimum": 3, "maximum": 64},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
