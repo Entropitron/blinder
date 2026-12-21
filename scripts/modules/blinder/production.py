@@ -989,6 +989,27 @@ TOOLS = {
         },
         ("armature",),
     ),
+    "blinder_motion_ground": Operation(
+        "motion_ground.polish",
+        "Repair quaternion flips, clamp velocity spikes, enforce joint limits, "
+        "and snap feet or paws onto a floor, terrain mesh, or stairs. "
+        "Returns a motion_qa report with actionable metrics.",
+        {
+            "armature": {**_STRING, "description": "Armature that owns the clip."},
+            "terrain": _STRING,
+            "ground": _NUMBER,
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "max_speed": {"type": "number", "exclusiveMinimum": 0},
+            "max_accel": {"type": "number", "exclusiveMinimum": 0},
+            "joint_limit": {"type": "number", "exclusiveMinimum": 0},
+            "frames": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"start": {"type": "integer"}, "end": {"type": "integer"}},
+            },
+        },
+        ("armature",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
