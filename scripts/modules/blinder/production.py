@@ -1449,6 +1449,36 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_creature_material": Operation(
+        "creature_material.create",
+        "Generate reptile, dragon, and fish scales, feathers, beetle chitin, nacre, "
+        "bone, ivory, horn, antler, amphibian skin, or exotic leather maps and export "
+        "glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "reptile_scales",
+                    "dragon_scales",
+                    "fish_scales",
+                    "feathers",
+                    "beetle_chitin",
+                    "nacre",
+                    "bone",
+                    "ivory",
+                    "horn",
+                    "antler",
+                    "amphibian_skin",
+                    "exotic_leather",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_material_pack": Operation(
         "material_pack.pack",
         "Bake a material to ORM-packed maps with mip bleed, then write MaterialX, glTF, and USDZ.",
