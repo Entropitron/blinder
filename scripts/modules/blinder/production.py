@@ -1479,6 +1479,38 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_finish_material": Operation(
+        "finish_material.create",
+        "Generate oiled, lacquered, or stained wood, chrome, titanium, verdigris, "
+        "gunmetal, heat-tinted exhaust, knurled, diamond-plate, or perforated metal, "
+        "weld seams, metallic-flake, or pearlescent car paint and export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "oiled_wood",
+                    "lacquered_wood",
+                    "stained_wood",
+                    "chrome",
+                    "titanium",
+                    "verdigris",
+                    "gunmetal",
+                    "heat_tinted",
+                    "knurled",
+                    "diamond_plate",
+                    "perforated",
+                    "weld_seams",
+                    "metallic_flake",
+                    "pearlescent",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_material_pack": Operation(
         "material_pack.pack",
         "Bake a material to ORM-packed maps with mip bleed, then write MaterialX, glTF, and USDZ.",
