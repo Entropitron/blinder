@@ -1211,6 +1211,31 @@ TOOLS = {
         },
         ("name", "output_dir"),
     ),
+    "blinder_hair_shader": Operation(
+        "hair_shader.apply",
+        "Apply a melanin hair or fur preset to guide curves and bake a card material with "
+        "anisotropy, sheen, and specular for glTF and USD.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "jet_black",
+                    "chestnut",
+                    "auburn",
+                    "blonde",
+                    "platinum",
+                    "silver_gray",
+                    "dyed_ombre",
+                    "double_coat_animal",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional hair curves object to shade."},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "

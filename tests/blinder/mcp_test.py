@@ -284,6 +284,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_groom_fur_shells",
             "blinder_groom_coat",
             "blinder_groom_sim",
+            "blinder_hair_shader",
             "blinder_add_ik",
             "blinder_add_aim",
             "blinder_add_copy",
