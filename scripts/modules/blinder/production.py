@@ -1335,6 +1335,33 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_optical_material": Operation(
+        "optical_material.create",
+        "Create a glass, subsurface, gem, or thin-film material and export glTF extensions plus USD.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "clear_glass",
+                    "frosted_glass",
+                    "stained_glass",
+                    "ice",
+                    "jade",
+                    "wax",
+                    "marble_sss",
+                    "diamond",
+                    "gem_ruby",
+                    "oil_slick",
+                    "soap_film",
+                ],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to shade."},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
