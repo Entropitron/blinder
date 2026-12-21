@@ -61,8 +61,8 @@ def create(
         raise ValueError("material must be a nonempty name")
     if module not in _MODULES:
         raise ValueError(f"module must be one of {list(_MODULES)}")
-    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 256:
-        raise ValueError("resolution must be an integer from 16 to 256")
+    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 4096:
+        raise ValueError("resolution must be an integer from 16 to 4096")
     if isinstance(samples, bool) or not isinstance(samples, int) or not 1 <= samples <= 32:
         raise ValueError("samples must be an integer from 1 to 32")
     if isinstance(size, bool) or not isinstance(size, int) or not 32 <= size <= 512:
@@ -82,6 +82,7 @@ def create(
             seed=seed,
             export=False,
             create_object=False,
+            bake=True,
         )
         material_name = generated["material"]
         generated_object = generated.get("object")

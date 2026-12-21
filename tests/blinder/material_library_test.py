@@ -72,7 +72,7 @@ def test_material_library() -> None:
             assert report["albedo_span"] > 0.01, report
             assert report["roughness_span"] > 0.01, report
             assert "ShaderNodeBsdfPrincipled" in report["nodes"]
-            assert "ShaderNodeTexImage" in report["nodes"]
+            assert "ShaderNodeTexNoise" in report["nodes"]
             material = blinder.data.materials[report["material"]]
             shader = next(node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeBsdfPrincipled")
             if report["metallic"] > 0.5:

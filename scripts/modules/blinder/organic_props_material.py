@@ -41,6 +41,7 @@ def create(
     export: bool = False,
     create_object: bool = False,
     overwrite: bool = True,
+    bake: bool = False,
 ) -> dict:
     """Generate ``preset`` maps, assign the organic shader, and export glTF plus USDZ."""
     import blinder
@@ -49,29 +50,41 @@ def create(
         raise ValueError("output_dir must be a nonempty path")
     if preset not in _PRESETS:
         raise ValueError(f"preset must be one of {list(_PRESETS)}")
-    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 256:
-        raise ValueError("resolution must be an integer from 16 to 256")
+    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 4096:
+        raise ValueError("resolution must be an integer from 16 to 4096")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
     from blinder.material_publish import check_flags
     check_flags(export=export, create_object=create_object, overwrite=overwrite)
+    from blinder.material_graph import check_bake
+    check_bake(bake)
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     maps = _maps(preset, resolution, seed)
     paths = {}
-    for key, image in maps.items():
-        path = out / f"{preset}_{key}.png"
-        _write_png(path, image)
-        paths[key] = str(path)
+    if bake or export:
+        for key, image in maps.items():
+            path = out / f"{preset}_{key}.png"
+            _write_png(path, image)
+            paths[key] = str(path)
 
     from blinder.material_publish import assign, resolve_target
     target = resolve_target(name, create_object, lambda: _target(None, preset))
     material = _material(preset, paths)
     assign(target, material)
+    from blinder.material_graph import promote_procedural
+    promote_procedural(material, seed, wear=False)
 
+    baked = None
+    if export and paths:
+        from blinder.material_graph import baked_material
+        baked = baked_material(f"{material.name}_Bake", paths, material)
+        assign(target, baked)
     from blinder.material_publish import publish
     exported = publish(out, preset, target, export=export, overwrite=overwrite, usdz=True)
+    if baked is not None:
+        assign(target, material)
     return {
         "ok": True,
         "preset": preset,
@@ -220,21 +233,24 @@ def _material(preset: str, paths: dict):
     nodes.clear()
     output = nodes.new("ShaderNodeOutputMaterial")
     shader = nodes.new("ShaderNodeBsdfPrincipled")
-    albedo = nodes.new("ShaderNodeTexImage")
-    albedo.image = blinder.data.images.load(paths["albedo"])
-    rough = nodes.new("ShaderNodeTexImage")
-    rough.image = _data_image(paths["roughness"])
-    metal = nodes.new("ShaderNodeTexImage")
-    metal.image = _data_image(paths["metallic"])
-    normal = nodes.new("ShaderNodeTexImage")
-    normal.image = _data_image(paths["normal"])
-    normal_map = nodes.new("ShaderNodeNormalMap")
-    links.new(albedo.outputs["Color"], shader.inputs["Base Color"])
-    links.new(rough.outputs["Color"], shader.inputs["Roughness"])
-    links.new(metal.outputs["Color"], shader.inputs["Metallic"])
-    links.new(normal.outputs["Color"], normal_map.inputs["Color"])
-    links.new(normal_map.outputs["Normal"], shader.inputs["Normal"])
-    links.new(shader.outputs["BSDF"], output.inputs["Surface"])
+    if paths.get("albedo"):
+        albedo = nodes.new("ShaderNodeTexImage")
+        albedo.image = blinder.data.images.load(paths["albedo"])
+        rough = nodes.new("ShaderNodeTexImage")
+        rough.image = _data_image(paths["roughness"])
+        metal = nodes.new("ShaderNodeTexImage")
+        metal.image = _data_image(paths["metallic"])
+        normal = nodes.new("ShaderNodeTexImage")
+        normal.image = _data_image(paths["normal"])
+        normal_map = nodes.new("ShaderNodeNormalMap")
+        links.new(albedo.outputs["Color"], shader.inputs["Base Color"])
+        links.new(rough.outputs["Color"], shader.inputs["Roughness"])
+        links.new(metal.outputs["Color"], shader.inputs["Metallic"])
+        links.new(normal.outputs["Color"], normal_map.inputs["Color"])
+        links.new(normal_map.outputs["Normal"], shader.inputs["Normal"])
+        links.new(shader.outputs["BSDF"], output.inputs["Surface"])
+    else:
+        links.new(shader.outputs["BSDF"], output.inputs["Surface"])
 
     if preset in {"citrus_peel", "fruit_peel"}:
         _set(shader, "Subsurface Weight", 0.28)

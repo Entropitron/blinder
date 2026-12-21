@@ -42,6 +42,7 @@ def create(
     export: bool = False,
     create_object: bool = False,
     overwrite: bool = True,
+    bake: bool = False,
 ) -> dict:
     """Create ``preset`` and export glTF plus USD."""
     import blinder
@@ -50,27 +51,43 @@ def create(
         raise ValueError("output_dir must be a nonempty path")
     if preset not in _PRESETS:
         raise ValueError(f"preset must be one of {list(_PRESETS)}")
-    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 256:
-        raise ValueError("resolution must be an integer from 16 to 256")
+    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 4096:
+        raise ValueError("resolution must be an integer from 16 to 4096")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
     from blinder.material_publish import check_flags
     check_flags(export=export, create_object=create_object, overwrite=overwrite)
+    from blinder.material_graph import check_bake
+    check_bake(bake)
 
     spec = _PRESETS[preset]
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     albedo = _albedo(preset, spec[8], resolution, seed)
-    albedo_path = out / f"{preset}_albedo.png"
-    _write_png(albedo_path, albedo)
+    paths = {}
+    albedo_path = None
+    if bake or export:
+        albedo_path = out / f"{preset}_albedo.png"
+        _write_png(albedo_path, albedo)
+        paths["albedo"] = str(albedo_path)
 
     from blinder.material_publish import assign, resolve_target
     target = resolve_target(name, create_object, lambda: _target(None, preset))
-    material = _material(preset, spec, str(albedo_path))
+    material = _material(preset, spec, None if albedo_path is None else str(albedo_path))
     assign(target, material)
+    from blinder.material_graph import promote_procedural
+    promote_procedural(material, seed, wear=False, tint=spec[8])
 
+    baked = None
+    if export and paths:
+        from blinder.material_graph import baked_material
+        baked = baked_material(f"{material.name}_Bake", paths, material)
+        assign(target, baked)
     from blinder.material_publish import publish
     exported = publish(out, preset, target, export=export, overwrite=overwrite, usdz=False)
+    if baked is not None:
+        assign(target, material)
+    files = {**paths, **exported}
     return {
         "ok": True,
         "preset": preset,
@@ -82,7 +99,7 @@ def create(
         "film_nm": spec[5],
         "subsurface": spec[7],
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
-        "files": {"albedo": str(albedo_path), **exported},
+        "files": files,
     }
 
 
@@ -114,7 +131,7 @@ def _albedo(preset: str, color, resolution: int, seed: int) -> np.ndarray:
     return np.clip(image, 0.0, 1.0)
 
 
-def _material(preset: str, spec, albedo_path: str):
+def _material(preset: str, spec, albedo_path: str | None):
     import blinder
     from io_scene_gltf2.blender.com.material_helpers import create_settings_group, get_gltf_node_name
 
@@ -125,9 +142,10 @@ def _material(preset: str, spec, albedo_path: str):
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")
-    albedo = tree.nodes.new("ShaderNodeTexImage")
-    albedo.image = blinder.data.images.load(albedo_path)
-    tree.links.new(albedo.outputs["Color"], shader.inputs["Base Color"])
+    if albedo_path:
+        albedo = tree.nodes.new("ShaderNodeTexImage")
+        albedo.image = blinder.data.images.load(albedo_path)
+        tree.links.new(albedo.outputs["Color"], shader.inputs["Base Color"])
     tree.links.new(shader.outputs["BSDF"], output.inputs["Surface"])
     _set(shader, "Roughness", roughness)
     _set(shader, "Transmission Weight", transmission)

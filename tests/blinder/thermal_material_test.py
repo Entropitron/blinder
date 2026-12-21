@@ -41,7 +41,7 @@ def test_thermal_material() -> None:
             assert report["roughness_span"] > 0.01, report
             assert report["emission_span"] > 0.05, report
             assert "ShaderNodeBsdfPrincipled" in report["nodes"]
-            assert "ShaderNodeTexImage" in report["nodes"]
+            assert "ShaderNodeTexNoise" in report["nodes"]
             assert socket in report["inputs"], report
             assert "Emission Color" in report["inputs"], report
             for key in (

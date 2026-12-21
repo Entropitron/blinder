@@ -55,7 +55,7 @@ def test_smart_material() -> None:
             spans.append(report["albedo_span"])
             material = blinder.data.materials[report["material"]]
             nodes = {node.bl_idname for node in material.node_tree.nodes}
-            assert "ShaderNodeTexImage" in nodes
+            assert "ShaderNodeTexNoise" in nodes
             assert "ShaderNodeBsdfPrincipled" in nodes
         assert max(spans) > 0.02
 

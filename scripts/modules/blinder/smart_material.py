@@ -39,8 +39,8 @@ def apply(
         raise ValueError("output_dir must be a nonempty path")
     if layer not in _LAYERS:
         raise ValueError(f"layer must be one of {list(_LAYERS)}")
-    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 256:
-        raise ValueError("resolution must be an integer from 16 to 256")
+    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 4096:
+        raise ValueError("resolution must be an integer from 16 to 4096")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
     scale = float(scale)
@@ -66,13 +66,22 @@ def apply(
         _write_png(path, image)
         paths[key] = str(path)
     material = _material(name, paths)
+    from blinder.material_graph import promote_procedural
+    promote_procedural(material, seed, wear=True)
     if obj.data.materials:
         obj.data.materials[0] = material
     else:
         obj.data.materials.append(material)
 
+    export_mat = None
+    if export:
+        from blinder.material_graph import baked_material
+        export_mat = baked_material(f"{material.name}_Bake", paths, material)
+        obj.data.materials[0] = export_mat
     from blinder.material_publish import publish
     exported = publish(out, name, obj, export=export, overwrite=overwrite, usdz=False)
+    if export_mat is not None:
+        obj.data.materials[0] = material
     seam = _seam_error(obj, scale, seed)
     return {
         "ok": True,
