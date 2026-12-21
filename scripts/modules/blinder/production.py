@@ -1902,6 +1902,18 @@ TOOLS = {
         },
         ("output_dir", "mesh"),
     ),
+    "blinder_softbody_prop": Operation(
+        "softbody_prop.simulate",
+        "Drop a squishy prop onto a collider and export a VAT, GLB, USDZ, and preview.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for the prop bake, preview, and exports."},
+            "preset": {"type": "string", "enum": ["stuffed_animal", "water_balloon", "cushion", "jelly"]},
+            "mesh": {**_STRING, "description": "Optional existing prop mesh. A preset mesh is created when omitted."},
+            "frames": {"type": "integer", "minimum": 4, "maximum": 48},
+            "drop_height": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("output_dir",),
+    ),
     "blinder_cloth_sim": Operation(
         "cloth_sim.simulate",
         "Simulate XPBD cloth with pins, wind, and capsule collision, then export a USD point cache, glTF morphs, and a VAT.",
