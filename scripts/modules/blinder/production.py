@@ -776,6 +776,28 @@ TOOLS = {
          }}},
         ("armature", "frames"), read_only=True,
     ),
+    "blinder_anim_synth": Operation(
+        "anim_synth.synthesize",
+        "Bake a procedural clip onto a biped, quadruped, or bird autorig. "
+        "clip is idle, walk, run, trot, gallop, jump, sit, wave, turn_left, or turn_right. "
+        "Cyclic clips repeat the first pose on the last frame.",
+        {
+            "armature": {**_STRING, "description": "Autorig armature name."},
+            "clip": {
+                "type": "string",
+                "enum": ["idle", "walk", "run", "trot", "gallop", "jump", "sit", "wave", "turn_left", "turn_right"],
+            },
+            "speed": {"type": "number", "exclusiveMinimum": 0},
+            "stride": {"type": "number", "exclusiveMinimum": 0},
+            "weight": {"type": "number", "exclusiveMinimum": 0},
+            "bounce": {"type": "number", "exclusiveMinimum": 0},
+            "style": {"anyOf": [{"type": "string", "enum": ["subtle", "neutral", "broad"]}, {"type": "number", "exclusiveMinimum": 0}]},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "cycles": {"type": "integer", "minimum": 1},
+            "in_place": _BOOL,
+        },
+        ("armature",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
