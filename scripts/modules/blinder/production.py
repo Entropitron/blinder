@@ -1128,6 +1128,22 @@ TOOLS = {
         },
         ("name", "output_dir"),
     ),
+    "blinder_bio_material": Operation(
+        "bio_material.create",
+        "Generate skin, eye, feather, iridescent carapace, or metallic-flake materials "
+        "with albedo, roughness, and normal maps, then export glTF and USD.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": ["skin", "eyes", "feathers", "carapace", "metallic_flake"],
+            },
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
