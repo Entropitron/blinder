@@ -1425,6 +1425,18 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_garment_sew": Operation(
+        "garment_sew.sew",
+        "Sew a sized shirt, hoodie, pants, skirt, jacket, dress, or cloak onto a body and export glTF and USD.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for the pattern and exports."},
+            "garment": {"type": "string", "enum": ["shirt", "hoodie", "pants", "skirt", "jacket", "dress", "cloak"]},
+            "body": {**_STRING, "description": "Optional body mesh used for sizing."},
+            "armature": {**_STRING, "description": "Optional autorig armature used for sizing."},
+            "resolution": {"type": "integer", "minimum": 4, "maximum": 16},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
