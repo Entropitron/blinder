@@ -2659,7 +2659,7 @@ static void grease_pencil_evaluate_modifiers(Depsgraph *depsgraph,
   for (; tmd; tmd = tmd->next) {
     const ModifierTypeInfo *mti = BLK_modifier_get_info(tmd->type);
 
-    if (!BLK_modifier_is_enabled(scene, tmd, required_mode) ||
+    if (mti == nullptr || !BLK_modifier_is_enabled(scene, tmd, required_mode) ||
         tmd->type != eModifierType_GreasePencilTime)
     {
       continue;
@@ -2676,7 +2676,7 @@ static void grease_pencil_evaluate_modifiers(Depsgraph *depsgraph,
   for (; md; md = md->next) {
     const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
-    if (!BLK_modifier_is_enabled(scene, md, required_mode) ||
+    if (mti == nullptr || !BLK_modifier_is_enabled(scene, md, required_mode) ||
         md->type == eModifierType_GreasePencilTime)
     {
       continue;
