@@ -1859,6 +1859,35 @@ TOOLS = {
         },
         ("output_dir", "material", "name"),
     ),
+    "blinder_softbody_rig": Operation(
+        "softbody_rig.setup",
+        "Detect soft-body zones on a rigged character, lock hinge joints, and write jiggle bones or a vertex goal group.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for softbody_rig.json and the rigged GLB."},
+            "mesh": {**_STRING, "description": "Skinned character mesh."},
+            "armature": {**_STRING, "description": "Optional autorig armature. The mesh armature modifier is used when omitted."},
+            "preset": {
+                "type": "string",
+                "enum": ["muscle_firm", "fat_soft", "cartoon_squash", "ears_tail", "plush_toy", "water_balloon"],
+            },
+            "mode": {"type": "string", "enum": ["jiggle_bones", "vertex_goal"]},
+            "zones": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "bone": _STRING,
+                        "center": _vector(3),
+                        "radius": {"type": "number", "exclusiveMinimum": 0},
+                        "goal": {"type": "number", "minimum": 0, "maximum": 1},
+                    },
+                },
+            },
+            "frames": {"type": "integer", "minimum": 4, "maximum": 48},
+        },
+        ("output_dir", "mesh"),
+    ),
     "blinder_cloth_sim": Operation(
         "cloth_sim.simulate",
         "Simulate XPBD cloth with pins, wind, and capsule collision, then export a USD point cache, glTF morphs, and a VAT.",
