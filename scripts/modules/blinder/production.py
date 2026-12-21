@@ -1448,6 +1448,19 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_garment_rig": Operation(
+        "garment_rig.fit",
+        "Transfer body weights onto a garment, push out poke-through, mark a simulated hem, and export GLB and USD.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for the hybrid rig exports."},
+            "garment": {**_STRING, "description": "Garment mesh to fit."},
+            "body": {**_STRING, "description": "Weighted body mesh."},
+            "armature": {**_STRING, "description": "Autorig armature."},
+            "simulated": {"type": "string", "enum": ["hem", "skirt", "cape"]},
+            "margin": {"type": "number", "minimum": 0, "maximum": 0.1},
+        },
+        ("output_dir", "garment", "body", "armature"),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
