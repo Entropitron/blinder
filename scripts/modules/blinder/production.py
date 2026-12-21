@@ -1437,6 +1437,17 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_garment_detail": Operation(
+        "garment_detail.detail",
+        "Add garment trims and bake fold and tension wrinkles to normal and displacement maps.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "garment": {**_STRING, "description": "Optional garment mesh to trim."},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+        },
+        ("output_dir",),
+    ),
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
         "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
