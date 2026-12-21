@@ -17,7 +17,6 @@ set(SRC
   io_alembic.cc
   io_cache.cc
   io_drop_import_file.cc
-  io_grease_pencil.cc
   io_ops.cc
   io_otio_ops.cc
   io_spz_ops.cc
@@ -27,7 +26,6 @@ set(SRC
   io_alembic.hh
   io_cache.hh
   io_drop_import_file.hh
-  io_grease_pencil.hh
   io_ops.hh
   io_otio_ops.hh
   io_spz_ops.hh

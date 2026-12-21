@@ -4127,7 +4127,6 @@ static RNAProcessItem PROCESS_ITEMS[] = {
     {"rna_mesh.cc", "rna_mesh_api.cc", BLR_def_mesh},
     {"rna_meta.cc", "rna_meta_api.cc", BLR_def_meta},
     {"rna_modifier.cc", nullptr, BLR_def_modifier},
-    {"rna_shader_fx.cc", nullptr, BLR_def_shader_fx},
     {"rna_nla.cc", nullptr, BLR_def_nla},
     {"rna_nodetree.cc", nullptr, BLR_def_nodetree},
     {"rna_node_socket.cc", nullptr, BLR_def_node_socket_subtypes},

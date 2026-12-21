@@ -175,7 +175,6 @@ void BLR_def_dynamic_paint(BlenderRNA *brna);
 void BLR_def_fcurve(BlenderRNA *brna);
 void BLR_def_annotations(BlenderRNA *brna);
 void BLR_def_grease_pencil(BlenderRNA *brna);
-void BLR_def_shader_fx(BlenderRNA *brna);
 void BLR_def_curves(BlenderRNA *brna);
 void BLR_def_image(BlenderRNA *brna);
 void BLR_def_key(BlenderRNA *brna);

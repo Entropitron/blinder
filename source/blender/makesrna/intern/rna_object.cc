@@ -1879,36 +1879,6 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
   return true;
 }
 
-/* shader fx */
-static ShaderFxData *rna_Object_shaderfx_new(
-    Object *object, bContext *C, ReportList *reports, const char *name, int type)
-{
-  return ed::object::shaderfx_add(
-      reports, CTX_data_main(C), CTX_data_scene(C), object, name, type);
-}
-
-static void rna_Object_shaderfx_remove(Object *object,
-                                       bContext *C,
-                                       ReportList *reports,
-                                       PointerRNA *gmd_ptr)
-{
-  ShaderFxData *gmd = static_cast<ShaderFxData *>(gmd_ptr->data);
-  if (ed::object::shaderfx_remove(reports, CTX_data_main(C), object, gmd) == false) {
-    /* error is already set */
-    return;
-  }
-
-  gmd_ptr->invalidate();
-
-  WM_main_add_notifier(NC_OBJECT | ND_MODIFIER | NA_REMOVED, object);
-}
-
-static void rna_Object_shaderfx_clear(Object *object, bContext *C)
-{
-  ed::object::shaderfx_clear(CTX_data_main(C), object);
-  WM_main_add_notifier(NC_OBJECT | ND_MODIFIER | NA_REMOVED, object);
-}
-
 static void rna_Object_boundbox_get(PointerRNA *ptr, float *values)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
@@ -2668,48 +2638,6 @@ static void rna_def_object_modifiers(BlenderRNA *brna, PropertyRNA *cprop)
   BLR_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
 }
 
-/* object.shaderfxs */
-static void rna_def_object_shaderfxs(BlenderRNA *brna, PropertyRNA *cprop)
-{
-  StructRNA *srna;
-
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  BLR_def_property_srna(cprop, "ObjectShaderFx");
-  srna = BLR_def_struct(brna, "ObjectShaderFx", nullptr);
-  BLR_def_struct_sdna(srna, "Object");
-  BLR_def_struct_ui_text(srna, "Object Shader Effects", "Collection of object effects");
-
-  /* add shader_fx */
-  func = BLR_def_function(srna, "new", "rna_Object_shaderfx_new");
-  BLR_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  BLR_def_function_ui_description(func, "Add a new shader fx");
-  parm = BLR_def_string(func, "name", "Name", 0, "", "New name for the effect");
-  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  /* shader to add */
-  parm = BLR_def_enum(
-      func, "type", rna_enum_object_shaderfx_type_items, 1, "", "Effect type to add");
-  BLR_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  /* return type */
-  parm = BLR_def_pointer(func, "shader_fx", "ShaderFx", "", "Newly created effect");
-  BLR_def_function_return(func, parm);
-
-  /* remove shader_fx */
-  func = BLR_def_function(srna, "remove", "rna_Object_shaderfx_remove");
-  BLR_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  BLR_def_function_ui_description(func, "Remove an existing effect from the object");
-  /* shader to remove */
-  parm = BLR_def_pointer(func, "shader_fx", "ShaderFx", "", "Effect to remove");
-  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  BLR_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  /* clear all shader fx */
-  func = BLR_def_function(srna, "clear", "rna_Object_shaderfx_clear");
-  BLR_def_function_flag(func, FUNC_USE_CONTEXT);
-  BLR_def_function_ui_description(func, "Remove all effects from the object");
-}
-
 /* object.particle_systems */
 static void rna_def_object_particle_systems(BlenderRNA *brna, PropertyRNA *cprop)
 {
@@ -3453,15 +3381,6 @@ static void rna_def_object(BlenderRNA *brna)
   BLR_def_property_override_funcs(prop, nullptr, nullptr, "rna_Object_modifiers_override_apply");
   BLR_def_property_override_flag(prop, PROPOVERRIDE_LIBRARY_INSERTION);
   rna_def_object_modifiers(brna, prop);
-
-  /* Shader FX. */
-  prop = BLR_def_property(srna, "shader_effects", PROP_COLLECTION, PROP_NONE);
-  BLR_def_property_collection_sdna(prop, nullptr, "shader_fx", nullptr);
-  BLR_def_property_struct_type(prop, "ShaderFx");
-  BLR_def_property_ui_text(prop, "Shader Effects", "Effects affecting display of object");
-  BLR_define_lib_overridable(false);
-  rna_def_object_shaderfxs(brna, prop);
-  BLR_define_lib_overridable(true);
 
   /* constraints */
   prop = BLR_def_property(srna, "constraints", PROP_COLLECTION, PROP_NONE);

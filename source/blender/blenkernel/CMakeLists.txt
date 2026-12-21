@@ -8,7 +8,6 @@ set(INC
   ../makesrna
   ../modifiers
   ../nodes/geometry/include
-  ../shader_fx
   ../simulation
   ../windowmanager
   ../../../intern/eigen
@@ -136,7 +135,7 @@ set(SRC
   intern/geometry_set_instances.cc
   intern/grease_pencil.cc
   intern/grease_pencil_attributes.cc
-  intern/grease_pencil_convert_legacy.cc
+  intern/grease_pencil_drop_legacy.cc
   intern/grease_pencil_fills.cc
   intern/grease_pencil_modifiers.cc
   intern/grease_pencil_vertex_groups.cc
@@ -613,7 +612,6 @@ set(LIB
   PRIVATE bf::nodes
   PRIVATE bf::render
   bf_rna
-  bf_shader_fx
   bf_simulation
   PRIVATE bf::extern::toml
   PRIVATE bf::extern::xxhash
@@ -798,7 +796,6 @@ if(WITH_GTESTS)
     intern/deform_test.cc
     intern/fcurve_test.cc
     intern/file_handler_test.cc
-    intern/grease_pencil_test.cc
     intern/idprop_serialize_test.cc
     intern/idprop_test.cc
     intern/image_test.cc

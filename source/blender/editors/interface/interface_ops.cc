@@ -3416,7 +3416,6 @@ void operatortypes_ui()
   WM_operatortype_append(UI_OT_eyedropper_depth);
   WM_operatortype_append(UI_OT_eyedropper_driver);
   WM_operatortype_append(UI_OT_eyedropper_bone);
-  WM_operatortype_append(UI_OT_eyedropper_grease_pencil_color);
   WM_operatortype_append(UI_OT_region_start_filter);
   WM_operatortype_append(UI_OT_region_clear_filter);
 

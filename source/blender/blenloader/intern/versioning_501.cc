@@ -29,7 +29,6 @@
 #include "BLK_asset.hh"
 #include "BLK_attribute_legacy_convert.hh"
 #include "BLK_customdata.hh"
-#include "BLK_grease_pencil_legacy_convert.hh"
 #include "BLK_idprop.hh"
 #include "BLK_lib_id.hh"
 #include "BLK_main.hh"
@@ -649,10 +648,6 @@ void do_versions_after_linking_501(FileData *fd, Main *bmain)
 #endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 501, 24)) {
-    /* Note: For legacy Grease Pencil objects (#OB_GPENCIL_LEGACY) this is handled as part of
-     * bke::greasepencil::convert::legacy_main. */
-    bke::greasepencil::convert::material_stroke_fill_toggles_to_attributes(
-        *bmain, {}, *fd->reports);
     /* Set the stroke mode for all brushes. */
     for (Brush &brush : bmain->brushes) {
       if (BrushGpencilSettings *settings = brush.gpencil_settings) {

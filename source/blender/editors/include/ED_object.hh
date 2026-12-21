@@ -555,18 +555,6 @@ bool iter_other(Main *bmain,
  */
 bool multires_update_totlevels(Object *ob, void *totlevel_v);
 
-/* `object_shader_fx.cc` */
-
-ShaderFxData *shaderfx_add(
-    ReportList *reports, Main *bmain, Scene *scene, Object *ob, const char *name, int type);
-bool shaderfx_remove(ReportList *reports, Main *bmain, Object *ob, ShaderFxData *fx);
-void shaderfx_clear(Main *bmain, Object *ob);
-int shaderfx_move_down(ReportList *reports, Object *ob, ShaderFxData *fx);
-int shaderfx_move_up(ReportList *reports, Object *ob, ShaderFxData *fx);
-bool shaderfx_move_to_index(ReportList *reports, Object *ob, ShaderFxData *fx, int index);
-void shaderfx_link(Object *dst, Object *src);
-void shaderfx_copy(Object *dst, ShaderFxData *fx);
-
 /* `object_select.cc` */
 
 void select_linked_by_id(bContext *C, ID *id);

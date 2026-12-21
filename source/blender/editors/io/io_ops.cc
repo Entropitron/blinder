@@ -24,7 +24,6 @@
 
 #include "io_cache.hh"
 #include "io_drop_import_file.hh"
-#include "io_grease_pencil.hh"
 #include "io_spz_ops.hh"
 
 namespace blinder {
@@ -40,17 +39,6 @@ void ED_operatortypes_io()
   WM_operatortype_append(WM_OT_usd_import);
   WM_operatortype_append(WM_OT_usd_export);
   ed::io::usd_file_handler_add();
-#endif
-
-#ifdef WITH_IO_GREASE_PENCIL
-  WM_operatortype_append(WM_OT_grease_pencil_import_svg);
-  ed::io::grease_pencil_file_handler_add();
-#  ifdef WITH_PUGIXML
-  WM_operatortype_append(WM_OT_grease_pencil_export_svg);
-#  endif
-#  ifdef WITH_HARU
-  WM_operatortype_append(WM_OT_grease_pencil_export_pdf);
-#  endif
 #endif
 
   WM_operatortype_append(CACHEFILE_OT_open);

@@ -2639,7 +2639,7 @@ void DepsgraphRelationBuilder::build_object_data_geometry(Object *object)
     ctx.object = object;
     for (ShaderFxData &fx : object->shader_fx) {
       const ShaderFxTypeInfo *fxi = BLK_shaderfx_get_info(ShaderFxType(fx.type));
-      if (fxi->update_depsgraph) {
+      if (fxi != nullptr && fxi->update_depsgraph) {
         DepsNodeHandle handle = create_node_handle(obdata_ubereval_key);
         ctx.node = reinterpret_cast<blinder::DepsNodeHandle *>(&handle);
         fxi->update_depsgraph(&fx, &ctx);
