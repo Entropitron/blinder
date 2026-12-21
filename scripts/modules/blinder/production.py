@@ -1601,6 +1601,40 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_material_mix": Operation(
+        "material_mix.create",
+        "Height-blend two or three procedural base materials with a mask and finish, "
+        "then export glTF, USD, and USDZ.",
+        {
+            "output_dir": {**_STRING, "description": "Directory for maps and exports."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "rust_over_paint",
+                    "dirt_in_cavities",
+                    "moss_on_stone",
+                    "worn_edges",
+                    "layered_three",
+                    "wet_rubber",
+                ],
+            },
+            "layers": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 3,
+                "items": {
+                    "type": "string",
+                    "enum": ["stone", "metal", "paint", "rust", "dirt", "moss", "wood", "rubber"],
+                },
+            },
+            "mask": {"type": "string", "enum": ["height", "noise", "edges", "cavities"]},
+            "finish": {"type": "string", "enum": ["natural", "matte", "gloss", "wet", "dusty"]},
+            "resolution": {"type": "integer", "minimum": 16, "maximum": 256},
+            "seed": {"type": "integer", "minimum": 0},
+            "name": {**_STRING, "description": "Optional mesh to receive the material."},
+        },
+        ("output_dir",),
+    ),
     "blinder_material_pack": Operation(
         "material_pack.pack",
         "Bake a material to ORM-packed maps with mip bleed, then write MaterialX, glTF, and USDZ.",
