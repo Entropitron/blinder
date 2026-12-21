@@ -50,6 +50,7 @@ def _pack(material_name, mesh_name, roughness_space):
         name=mesh_name,
         resolution=512,
         padding=4,
+        export=True,
     )
 
 

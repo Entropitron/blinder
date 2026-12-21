@@ -26,7 +26,7 @@ def test_stylized_material() -> None:
     with tempfile.TemporaryDirectory(prefix="blinder_stylized_material_") as tmp:
         for preset in ("toon_ramp", "gouache", "halftone", "ink_outline", "dither"):
             blinder.ops.wm.read_factory_settings(use_empty=True)
-            report = create(str(Path(tmp) / preset), preset=preset, resolution=32, seed=3)
+            report = create(str(Path(tmp) / preset), preset=preset, resolution=32, seed=3, export=True, create_object=True)
             assert report["ok"] is True, report
             if preset == "toon_ramp":
                 assert 2 <= report["bands"] <= 4, report

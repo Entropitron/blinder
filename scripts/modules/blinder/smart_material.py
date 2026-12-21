@@ -28,6 +28,9 @@ def apply(
     scale: float = 2.0,
     seed: int = 0,
     wear: float = 0.65,
+    export: bool = False,
+    create_object: bool = False,
+    overwrite: bool = True,
 ) -> dict:
     """Compute weathering masks for ``name`` and bake triplanar PBR maps."""
     import blinder
@@ -46,6 +49,8 @@ def apply(
         raise ValueError("scale must be a finite number > 0")
     if not math.isfinite(wear) or not 0.0 <= wear <= 1.0:
         raise ValueError("wear must be between 0 and 1")
+    from blinder.material_publish import check_flags
+    check_flags(export=export, create_object=create_object, overwrite=overwrite)
 
     obj = blinder.data.objects.get(name)
     if obj is None or obj.type != "MESH":
@@ -66,10 +71,8 @@ def apply(
     else:
         obj.data.materials.append(material)
 
-    glb = out / f"{name}.glb"
-    usd = out / f"{name}.usda"
-    blinder.ops.export_scene.gltf(filepath=str(glb), export_format="GLB")
-    blinder.ops.wm.usd_export(filepath=str(usd))
+    from blinder.material_publish import publish
+    exported = publish(out, name, obj, export=export, overwrite=overwrite, usdz=False)
     seam = _seam_error(obj, scale, seed)
     return {
         "ok": True,
@@ -79,7 +82,7 @@ def apply(
         "masks": {key: {"min": float(value.min()), "max": float(value.max()), "mean": float(value.mean())} for key, value in masks.items()},
         "seam_error": seam,
         "albedo_span": float(baked["albedo"][..., :3].max() - baked["albedo"][..., :3].min()),
-        "files": {**paths, "glb": str(glb), "usd": str(usd)},
+        "files": {**paths, **exported},
     }
 
 

@@ -33,6 +33,7 @@ def test_material_ball() -> None:
             samples=4,
             size=64,
             seed=3,
+            export=True,
         )
         assert report["ok"] is True, report
         assert report["object"] == "ShaderBall", report
@@ -60,6 +61,7 @@ def test_material_ball() -> None:
             samples=4,
             size=64,
             seed=1,
+            export=True,
         )
         assert liquid["ok"] is True, liquid
         assert Path(liquid["files"]["studio"]).is_file()

@@ -28,10 +28,15 @@ def pack(
     name: str,
     resolution: int = 512,
     padding: int = 8,
+    export: bool = False,
+    create_object: bool = False,
+    overwrite: bool = True,
 ) -> dict:
     """Bake ``material`` through ``name`` UVs and export MaterialX, glTF, and USDZ."""
     import blinder
-    from blinder.usd_package import package_usdz
+    from blinder.material_publish import check_flags
+
+    check_flags(export=export, create_object=create_object, overwrite=overwrite)
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
@@ -70,11 +75,8 @@ def pack(
     _write_mtlx(mtlx_path, base_path.name, orm_path.name)
     packed = _assign(obj, base_path, orm_path)
 
-    glb = out / "material.glb"
-    usd = out / "material.usda"
-    blinder.ops.export_scene.gltf(filepath=str(glb), export_format="GLB")
-    blinder.ops.wm.usd_export(filepath=str(usd))
-    packaged = package_usdz(str(usd), str(out / "usdz"))
+    from blinder.material_publish import publish
+    exported = publish(out, "material", obj, export=export, overwrite=overwrite, usdz=True)
     pixels = _pixels(mask, padding)
     valid = not errors and base_space == _BASE_SPACE and orm_space == _DATA_SPACE
     return {
@@ -97,9 +99,7 @@ def pack(
             "base_color": str(base_path),
             "orm": str(orm_path),
             "mtlx": str(mtlx_path),
-            "glb": str(glb),
-            "usd": str(usd),
-            "usdz": packaged["filepath"],
+            **exported,
         },
     }
 
@@ -288,10 +288,8 @@ def _assign(obj, base_path, orm_path):
     import blinder
 
     material = blinder.data.materials.new(f"{obj.name}_Packed")
-    tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
+    from blinder.material_publish import node_tree
+    tree = node_tree(material)
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")

@@ -39,6 +39,9 @@ def create(
     resolution: int = 32,
     seed: int = 0,
     name: str | None = None,
+    export: bool = False,
+    create_object: bool = False,
+    overwrite: bool = True,
 ) -> dict:
     """Create ``preset`` and export glTF plus USD."""
     import blinder
@@ -51,6 +54,8 @@ def create(
         raise ValueError("resolution must be an integer from 16 to 256")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
+    from blinder.material_publish import check_flags
+    check_flags(export=export, create_object=create_object, overwrite=overwrite)
 
     spec = _PRESETS[preset]
     out = Path(output_dir)
@@ -59,21 +64,17 @@ def create(
     albedo_path = out / f"{preset}_albedo.png"
     _write_png(albedo_path, albedo)
 
-    target = _target(name, preset)
+    from blinder.material_publish import assign, resolve_target
+    target = resolve_target(name, create_object, lambda: _target(None, preset))
     material = _material(preset, spec, str(albedo_path))
-    if target.data.materials:
-        target.data.materials[0] = material
-    else:
-        target.data.materials.append(material)
+    assign(target, material)
 
-    glb = out / f"{preset}.glb"
-    usd = out / f"{preset}.usda"
-    blinder.ops.export_scene.gltf(filepath=str(glb), export_format="GLB")
-    blinder.ops.wm.usd_export(filepath=str(usd))
+    from blinder.material_publish import publish
+    exported = publish(out, preset, target, export=export, overwrite=overwrite, usdz=False)
     return {
         "ok": True,
         "preset": preset,
-        "object": target.name,
+        "object": None if target is None else target.name,
         "material": material.name,
         "ior": spec[2],
         "transmission": spec[0],
@@ -81,7 +82,7 @@ def create(
         "film_nm": spec[5],
         "subsurface": spec[7],
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
-        "files": {"albedo": str(albedo_path), "glb": str(glb), "usd": str(usd)},
+        "files": {"albedo": str(albedo_path), **exported},
     }
 
 
@@ -119,10 +120,8 @@ def _material(preset: str, spec, albedo_path: str):
 
     transmission, roughness, ior, thickness, dispersion, film, film_ior, subsurface, color = spec
     material = blinder.data.materials.new(f"Optical_{preset}")
-    tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
+    from blinder.material_publish import node_tree
+    tree = node_tree(material)
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")
@@ -152,6 +151,14 @@ def _material(preset: str, spec, albedo_path: str):
     _set(group, "Iridescence Factor", 1.0 if film > 0.0 else 0.0)
     if film > 0.0:
         _set(group, "Iridescence Thickness Minimum", min(film * 0.4, 100.0))
+    from blinder.material_publish import wire_volume
+    wire_volume(
+        tree,
+        output,
+        color,
+        max(float(thickness), 0.01),
+        scatter=preset in {"ice", "jade"},
+    )
     return material
 
 

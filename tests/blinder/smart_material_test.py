@@ -41,7 +41,7 @@ def test_smart_material() -> None:
         layers = ("edge_wear", "chipped_paint", "cavity_grime", "rust_streaks", "moss_snow")
         spans = []
         for layer in layers:
-            report = apply("Crate", str(Path(tmp) / layer), layer=layer, resolution=32, seed=4)
+            report = apply("Crate", str(Path(tmp) / layer), layer=layer, resolution=32, seed=4, export=True)
             assert report["ok"] is True, report
             assert report["seam_error"] < 1e-9, report
             assert report["albedo_span"] > 0.02, report

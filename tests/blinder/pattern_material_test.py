@@ -37,7 +37,7 @@ def test_pattern_material() -> None:
     with tempfile.TemporaryDirectory(prefix="blinder_pattern_material_") as tmp:
         for preset, socket in expected.items():
             blinder.ops.wm.read_factory_settings(use_empty=True)
-            report = create(str(Path(tmp) / preset), preset=preset, resolution=32, seed=3)
+            report = create(str(Path(tmp) / preset), preset=preset, resolution=32, seed=3, export=True, create_object=True)
             assert report["ok"] is True, report
             assert report["albedo_span"] > 0.04, report
             assert report["roughness_span"] > 0.01, report

@@ -64,6 +64,8 @@ def test_material_library() -> None:
                 wear=0.35,
                 color=[0.8, 0.7, 0.6] if name == "anodized_aluminum" else None,
                 resolution=16,
+                export=True,
+                create_object=True,
             )
             assert report["ok"] is True, report
             assert report["catalog_size"] >= 30
