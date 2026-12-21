@@ -33,6 +33,7 @@ def create(
     export: bool = False,
     create_object: bool = False,
     overwrite: bool = True,
+    bake: bool = False,
 ) -> dict:
     """Extract a tileable PBR material from ``image`` or a synthetic ``preset`` swatch."""
     import blinder
@@ -41,12 +42,14 @@ def create(
         raise ValueError("output_dir must be a nonempty path")
     if preset not in _PRESETS:
         raise ValueError(f"preset must be one of {list(_PRESETS)}")
-    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 256:
-        raise ValueError("resolution must be an integer from 16 to 256")
+    from blinder.material_graph import check_bake_resolution
+    check_bake_resolution(resolution)
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
     from blinder.material_publish import check_flags
     check_flags(export=export, create_object=create_object, overwrite=overwrite)
+    from blinder.material_graph import check_bake
+    check_bake(bake)
     if not isinstance(seamless, bool):
         raise ValueError("seamless must be a boolean")
     if image is not None and (not isinstance(image, str) or not image):
