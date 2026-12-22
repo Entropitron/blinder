@@ -25,6 +25,7 @@ from .gears import gear
 from .fasteners import fastener
 from .patterns import pattern
 from .assembly import mate, assembly_check
+from .step_io import import_step, export_step
 
 __all__ = [
     "kernel_info",
@@ -40,6 +41,8 @@ __all__ = [
     "pattern",
     "mate",
     "assembly_check",
+    "import_step",
+    "export_step",
     "clear",
 ]
 

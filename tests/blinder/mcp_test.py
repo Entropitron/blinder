@@ -421,9 +421,11 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_solid_pattern",
             "blinder_solid_mate",
             "blinder_assembly_check",
+            "blinder_solid_export_step",
+            "blinder_solid_import_step",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
-        assert len(tools) == 236, f"Expected 236 MCP tools, got {len(tools)}"
+        assert len(tools) == 238, f"Expected 238 MCP tools, got {len(tools)}"
         assert len(tools) == len(tool_names), "Duplicate MCP tool names"
         cards_tool = next(tool for tool in tools if tool["name"] == "blinder_hair_cards")
         assert "lod_levels" in cards_tool["inputSchema"]["properties"]
@@ -519,6 +521,14 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         assert check_schema["inputSchema"].get("required", []) == []
         assert "min_clearance_mm" in check_schema["inputSchema"]["properties"]
         assert check_schema["annotations"]["readOnlyHint"] is True
+        export_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_export_step")
+        assert export_schema["inputSchema"]["required"] == ["filepath"]
+        assert export_schema["inputSchema"]["properties"]["schema"]["enum"] == ["AP203", "AP214", "AP242"]
+        assert export_schema["annotations"]["readOnlyHint"] is False
+        import_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_import_step")
+        assert import_schema["inputSchema"]["required"] == ["filepath"]
+        assert "split_solids" in import_schema["inputSchema"]["properties"]
+        assert import_schema["annotations"]["readOnlyHint"] is False
         for t in tools:
             assert t["inputSchema"]["type"] == "object"
             assert t["inputSchema"]["additionalProperties"] is False

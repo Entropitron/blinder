@@ -5051,6 +5051,38 @@ TOOLS = {
         (),
         read_only=True,
     ),
+    "blinder_solid_export_step": Operation(
+        "solid.export_step",
+        "Export one named solid, a list of solids, or every stored solid to a STEP file in "
+        "millimeters. schema defaults to AP214 and also accepts AP203 and AP242. Part names "
+        "are written when the STEP writer can keep them. The result reports the path, exported "
+        "names, solid count, and file size.",
+        {
+            "filepath": _STRING,
+            "name": _STRING,
+            "names": {"type": "array", "items": _STRING, "minItems": 1},
+            "schema": {"type": "string", "enum": ["AP203", "AP214", "AP242"]},
+        },
+        ("filepath",),
+    ),
+    "blinder_solid_import_step": Operation(
+        "solid.import_step",
+        "Import a STEP file and store its solids in millimeters. Length units in the file are "
+        "converted to millimeters. split_solids true, the default, registers each solid under "
+        "its STEP part name or name_1, name_2. split_solids false stores the imported compound "
+        "under name. auto_tessellate true, the default, also writes meter-scale meshes. The "
+        "result reports imported names, solid count, total volume, bounding box, detected units, "
+        "and validity warnings.",
+        {
+            "filepath": _STRING,
+            "name": _STRING,
+            "split_solids": _BOOL,
+            "auto_tessellate": _BOOL,
+            "linear_deflection_mm": {"type": "number", "exclusiveMinimum": 0},
+            "angular_deflection_deg": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("filepath",),
+    ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",
         "Submit a GNM prediction job for a portrait, several photos, a video, or landmarks. "
