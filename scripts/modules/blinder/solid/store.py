@@ -26,6 +26,7 @@ class SolidRecord:
     kind: str
     recipe: dict[str, Any]
     face_tags: dict[int, str] = field(default_factory=dict)
+    datums: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 @dataclass
@@ -40,12 +41,30 @@ class SketchRecord:
 
 _SOLIDS: dict[str, SolidRecord] = {}
 _SKETCHES: dict[str, SketchRecord] = {}
+_MATES: list[dict[str, Any]] = []
 
 
 def clear() -> None:
-    """Drop every solid and sketch in this session."""
+    """Drop every solid, sketch, and mate in this session."""
     _SOLIDS.clear()
     _SKETCHES.clear()
+    _MATES.clear()
+
+
+def mates() -> list[dict[str, Any]]:
+    return [dict(item) for item in _MATES]
+
+
+def add_mate(record: dict[str, Any]) -> None:
+    _MATES.append(dict(record))
+
+
+def set_datum(name: str, datum_name: str, datum: dict[str, Any]) -> dict[str, Any]:
+    record = get(name)
+    if not isinstance(datum_name, str) or not datum_name:
+        raise ValueError("datum name must be a non-empty string")
+    record.datums[datum_name] = dict(datum)
+    return record.datums[datum_name]
 
 
 def names() -> list[str]:
@@ -386,4 +405,5 @@ def inspect_record(record: SolidRecord) -> dict[str, Any]:
             for index, face in enumerate(faces)
         ],
         "edges": edge_rows,
+        "datums": {key: dict(value) for key, value in record.datums.items()},
     }

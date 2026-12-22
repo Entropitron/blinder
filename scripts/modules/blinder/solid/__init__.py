@@ -24,6 +24,7 @@ from .finish import finish
 from .gears import gear
 from .fasteners import fastener
 from .patterns import pattern
+from .assembly import mate, assembly_check
 
 __all__ = [
     "kernel_info",
@@ -37,6 +38,8 @@ __all__ = [
     "gear",
     "fastener",
     "pattern",
+    "mate",
+    "assembly_check",
     "clear",
 ]
 

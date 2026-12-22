@@ -76,7 +76,7 @@ def fastener(
     shape = build.place(shape, origin, rotation)
     shape = build.require_solid(shape, kind)
     recipe = {"kind": kind, **meta, "origin_mm": list(origin), "rotation_deg": list(rotation)}
-    return build.store_result(
+    result = build.store_result(
         name=result_name,
         shape=shape,
         kind=kind,
@@ -84,6 +84,12 @@ def fastener(
         auto_tessellate=auto_tessellate,
         extra={"kind": kind, **meta},
     )
+    from .assembly import attach_default_datums
+    from . import store
+
+    attach_default_datums(store.get(result_name))
+    result["datums"] = {key: dict(value) for key, value in store.get(result_name).datums.items()}
+    return result
 
 
 def _screw(
