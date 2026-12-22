@@ -94,10 +94,15 @@ def test_version(blinder_bin: str) -> None:
         from blinder.worker import BlinderWorker, WorkerConfig
 
         info = BlinderWorker(WorkerConfig()).dispatch("info", {})
+        runtime = info["weft_runtime"]
         print("BLINDER_SMOKE_JSON:" + json.dumps({
             "app": str(blinder.app.version_string),
             "info": info["blinder_version"],
             "tuple": list(info["version_tuple"]),
+            "weft_backend": runtime["default_backend"],
+            "weft_dino": runtime["default_dino_tier"],
+            "weft_torch": runtime["torch_available"],
+            "weft_onnx": runtime["onnx_available"],
         }))
         """
     )
@@ -113,6 +118,8 @@ def test_version(blinder_bin: str) -> None:
     assert data["app"] == expected, data
     assert data["info"] == expected, data
     assert data["tuple"] == [int(part) for part in expected.split(".")], data
+    assert data["weft_backend"] == "weft" and data["weft_dino"] == "off", data
+    assert data["weft_torch"] is False and data["weft_onnx"] is True, data
     print(f"[PASS] version ({elapsed:.3f}s + info {info_elapsed:.3f}s): {first_line}")
 
 

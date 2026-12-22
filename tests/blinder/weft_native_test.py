@@ -89,6 +89,32 @@ SCRIPT = textwrap.dedent(
     if "torch" in sys.modules:
         raise SystemExit("PyTorch was imported by onnx_predict")
 
+    import blinder.weft.semantic as semantic
+    status = semantic.runtime_status()
+    if status["default_dino_tier"] != "off" or status["default_backend"] != "weft":
+        raise SystemExit(f"unexpected weft runtime {status}")
+    if status["torch_available"] or "off" not in status["available_dino_tiers"]:
+        raise SystemExit(f"base runtime should not advertise torch {status}")
+    if "torch" in sys.modules:
+        raise SystemExit("runtime_status imported PyTorch")
+    raw = np.ones((2, 4), dtype=np.float32)
+    mean = np.zeros(4, dtype=np.float32)
+    components = np.zeros((48, 4), dtype=np.float32)
+    components[0, 0] = 2.0
+    projected = semantic.project_to_sem(raw, mean, components)
+    if projected.shape != (2, 48) or abs(float(projected[0, 0]) - 2.0) > 1e-6:
+        raise SystemExit(f"PCA projection failed {projected.shape} {projected[0, 0]}")
+    tokens = np.zeros((1, 4, 3), dtype=np.float32)
+    tokens[0, 0] = (1.0, 0.0, 0.0)
+    face_id = np.full((1, 28, 28), -1, dtype=np.int32)
+    face_id[0, 0:14, 0:14] = 0
+    ndv = np.ones((1, 28, 28), dtype=np.float32)
+    gathered = semantic.aggregate_patch_features(tokens, face_id, ndv, 2)
+    if gathered.shape != (2, 3) or abs(float(gathered[0, 0]) - 1.0) > 1e-5:
+        raise SystemExit(f"patch aggregation failed {gathered}")
+    if abs(float(gathered[1, 0]) - 1.0) > 1e-5:
+        raise SystemExit("uncovered face did not inherit the covered feature")
+
     model = weft_paths.model_path()
     if model.name != "v6_2_best_model_nodino.onnx":
         raise SystemExit(f"unexpected model path {model}")
@@ -149,6 +175,9 @@ SCRIPT = textwrap.dedent(
         "planar_ngons": int(len(Fn)),
         "model": str(model),
         "torch_imported": "torch" in sys.modules,
+        "torch_available": bool(status["torch_available"]),
+        "default_dino_tier": status["default_dino_tier"],
+        "onnx_available": bool(status["onnx_available"]),
     }))
     '''
 )
@@ -213,8 +242,10 @@ def main() -> None:
                 payload = json.loads(line[len(MARKER) :])
         if payload is None:
             raise SystemExit(f"missing {MARKER}\n{proc.stdout}\n{proc.stderr}")
-        if payload.get("torch_imported"):
-            raise SystemExit("PyTorch was imported")
+        if payload.get("torch_imported") or payload.get("torch_available"):
+            raise SystemExit(f"PyTorch leaked into the base runtime: {payload}")
+        if payload.get("default_dino_tier") != "off" or not payload.get("onnx_available"):
+            raise SystemExit(f"unexpected weft runtime status: {payload}")
 
         driver = find_driver(blinder)
         usage = subprocess.run([str(driver)], capture_output=True, text=True)

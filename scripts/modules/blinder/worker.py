@@ -516,7 +516,23 @@ class BlinderWorker:
             },
             "scene": self._scene_summary(),
             "checkpoints": self._checkpoint_steps_info(),
+            "weft_runtime": self._weft_runtime(),
         }
+
+    def _weft_runtime(self) -> dict[str, Any]:
+        try:
+            from .weft.semantic import runtime_status
+
+            return runtime_status()
+        except Exception as exc:
+            return {
+                "onnx_available": False,
+                "torch_available": False,
+                "available_dino_tiers": ["off"],
+                "default_backend": "weft",
+                "default_dino_tier": "off",
+                "error": str(exc),
+            }
 
     def _handle_op_call(self, params: dict[str, Any]) -> dict[str, Any]:
         import blinder

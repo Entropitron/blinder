@@ -85,9 +85,13 @@ def predict_features(feats: dict, *, sem_feats=None, has_sem=None) -> dict:
     }
 
 
-def predict_mesh(vertices, triangles, *, smooth_iters: int = 5) -> dict:
-    """Extract triangle features and run the --no-dino ONNX predictor."""
+def predict_mesh(vertices, triangles, *, smooth_iters: int = 5, sem_feats=None, has_sem=None) -> dict:
+    """Extract triangle features and run the ONNX predictor.
+
+    Omitted semantic arrays are the --no-dino zeros. Callers that pass them
+    have already decided the DINOv2 tier is on.
+    """
     feats = compute_triangle_features(vertices, triangles, smooth_iters=smooth_iters)
-    result = predict_features(feats)
+    result = predict_features(feats, sem_feats=sem_feats, has_sem=has_sem)
     result["features"] = feats
     return result

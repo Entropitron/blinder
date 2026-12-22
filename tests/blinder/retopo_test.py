@@ -531,6 +531,8 @@ else:
     assert opt["weft"]["sharp_angle"] == 90.0
     assert opt["weft"]["path"] == "full", opt["weft"]
     assert opt["weft"]["partial_symmetry"] is False
+    assert opt["weft"]["dino_tier"] == "off", opt["weft"]
+    assert opt["weft"]["semantic_features_used"] is False, opt["weft"]
 
     off = retopo(
         None,
@@ -568,6 +570,67 @@ else:
     assert exact_bad["ok"] is False and exact_bad["error"]["code"] == "INVALID_PARAM", exact_bad
     bad_backend = retopo(None, source=sphere.name, backend="vdb", target={"faces": 80})
     assert bad_backend["ok"] is False and bad_backend["error"]["code"] == "INVALID_PARAM", bad_backend
+    bad_dino = retopo(None, source=sphere.name, dino_tier="dinov2", target={"faces": 40})
+    assert bad_dino["ok"] is False and bad_dino["error"]["code"] == "INVALID_PARAM", bad_dino
+    dino_quad = retopo(
+        None, source=sphere.name, backend="quadriflow", dino_tier="dinov2-base", target={"faces": 40},
+    )
+    assert dino_quad["ok"] is False and dino_quad["error"]["code"] == "INVALID_PARAM", dino_quad
+    missing_messages = {}
+    for tier_name in ("dinov2-large", "dinov2-giant"):
+        missing = retopo(None, source=sphere.name, dino_tier=tier_name, target={"faces": 40})
+        assert missing["ok"] is False and missing["error"]["code"] == "DEPENDENCY_MISSING", missing
+        text = missing["error"]["message"]
+        assert tier_name in text, text
+        assert "BLINDER_WEFT_TORCH_ENV" in text and "BLINDER_WEFT_CHECKPOINT" in text, text
+        assert "torch" in text
+        missing_messages[tier_name] = True
+    assert "torch" not in sys.modules
+
+    import blinder.weft.onnx_predict as onnx_predict
+    import blinder.weft.pipeline as weft_dino_pipeline
+    import blinder.weft.semantic as weft_semantic
+
+    coarse = create_uv_sphere("DinoMock", radius=1.0, segments=12, rings=6, calc_uvs=False)
+    coarse_v = np.empty(len(coarse.data.vertices) * 3, dtype=np.float64)
+    coarse.data.vertices.foreach_get("co", coarse_v)
+    coarse.data.calc_loop_triangles()
+    coarse_t = np.empty((len(coarse.data.loop_triangles), 3), dtype=np.int64)
+    coarse.data.loop_triangles.foreach_get("vertices", coarse_t.ravel())
+    seen = []
+    real_predict = onnx_predict.predict_features
+
+    def _record_predict(feats, sem_feats=None, has_sem=None):
+        seen.append((None if sem_feats is None else np.asarray(sem_feats), None if has_sem is None else np.asarray(has_sem)))
+        return real_predict(feats, sem_feats=sem_feats, has_sem=has_sem)
+
+    def _provider(vertices, triangles, tier, checkpoint, cache_dir):
+        count = len(triangles)
+        sem = np.linspace(-0.05, 0.05, count * 48, dtype=np.float32).reshape(count, 48)
+        return {"sem_feats": sem, "prototype_prior": np.zeros(count, dtype=np.float32)}
+
+    weft_semantic.set_provider(_provider)
+    onnx_predict.predict_features = _record_predict
+    try:
+        mocked = weft_dino_pipeline.remesh_triangles(
+            coarse_v.reshape(-1, 3),
+            coarse_t.reshape(-1, 3),
+            target_quads=80,
+            symmetry="off",
+            dino_tier="dinov2-large",
+        )
+    finally:
+        weft_semantic.set_provider(None)
+        onnx_predict.predict_features = real_predict
+    assert mocked["info"]["dino_tier"] == "dinov2-large", mocked["info"]
+    assert mocked["info"]["semantic_features_used"] is True, mocked["info"]
+    assert seen, "DINOv2 feeds did not reach ONNX inference"
+    fed_sem, fed_has = seen[0]
+    assert fed_sem is not None and fed_sem.shape == (len(coarse_t), 48), None if fed_sem is None else fed_sem.shape
+    assert fed_has is not None and fed_has.shape == (len(coarse_t), 1), fed_has
+    assert np.allclose(fed_has, 1.0)
+    assert np.isfinite(fed_sem).all()
+    assert "torch" not in sys.modules
 
     import blinder.weft.pipeline as weft_pipeline
     real_available = weft_pipeline.weft_available
@@ -677,6 +740,15 @@ else:
         "fallback_hausdorff_m": fallback_hausdorff,
         "fallback_limit_m": fallback_limit,
         "explicit_missing": explicit_missing["error"]["code"],
+        "bad_dino": bad_dino["error"]["code"],
+        "dino_quad": dino_quad["error"]["code"],
+        "dino_large_missing": missing_messages["dinov2-large"],
+        "dino_giant_missing": missing_messages["dinov2-giant"],
+        "dino_off": opt["weft"]["dino_tier"],
+        "semantic_off": opt["weft"]["semantic_features_used"],
+        "dino_mock_tier": mocked["info"]["dino_tier"],
+        "dino_mock_used": mocked["info"]["semantic_features_used"],
+        "dino_mock_has_sem": bool(np.allclose(fed_has, 1.0)),
         "ngons": True,
         "planar_quads_after": quad_stats["faces_after"],
         "planar_quads_before": quad_stats["faces_before"],
@@ -750,6 +822,12 @@ def test_retopo(blinder_bin: str) -> None:
     assert result["fallback_method"] == "quadriflow", result
     assert abs(result["fallback_limit_m"] - 0.005 * result["radius_m"]) < 1e-9, result
     assert result["explicit_missing"] == "DEPENDENCY_MISSING", result
+    assert result["bad_dino"] == "INVALID_PARAM", result
+    assert result["dino_quad"] == "INVALID_PARAM", result
+    assert result["dino_large_missing"] is True and result["dino_giant_missing"] is True, result
+    assert result["dino_off"] == "off" and result["semantic_off"] is False, result
+    assert result["dino_mock_tier"] == "dinov2-large" and result["dino_mock_used"] is True, result
+    assert result["dino_mock_has_sem"] is True, result
     assert result["ngons"] is True, result
     assert result["planar_quads_after"] < result["planar_quads_before"], result
     assert result["torch_absent"] is True, result
