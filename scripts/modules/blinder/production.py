@@ -3165,6 +3165,31 @@ TOOLS = {
         {"filepath": _STRING, "output_dir": _STRING, "expected_sha256": _STRING},
         ("filepath", "output_dir"),
     ),
+    "blinder_generate_image": Operation(
+        "image_gen.generate",
+        "Generate a reference image, concept sheet, or tileable texture with a host-configured "
+        "HTTP endpoint or local CLI. Unconfigured, timed-out, and backend failures return "
+        "ok false with a code and error. Pass load_image, material, or object to attach the "
+        "written PNG or JPEG to the current scene.",
+        {
+            "prompt": {**_STRING, "description": "Image or texture prompt."},
+            "negative_prompt": {**_STRING, "description": "Optional negative prompt forwarded to the backend."},
+            "width": {"type": "integer", "minimum": 16, "maximum": 4096, "description": "Pixel width. Default 1024."},
+            "height": {"type": "integer", "minimum": 16, "maximum": 4096, "description": "Pixel height. Default 1024."},
+            "seed": {"type": "integer", "description": "Optional generation seed."},
+            "tileable": {**_BOOL, "description": "Ask the backend for a tileable texture. Default false."},
+            "reference_image": {**_STRING, "description": "Optional reference image path sent to the backend."},
+            "output_path": {**_STRING, "description": "Optional PNG or JPEG path. A temporary file is used when omitted."},
+            "url": {**_STRING, "description": "HTTP endpoint. Overrides BLINDER_IMAGE_GEN_URL. OpenAI-compatible /v1/images/generations or a local JSON endpoint."},
+            "command": {**_STRING, "description": "Local CLI command. Overrides BLINDER_IMAGE_GEN_CMD."},
+            "generator_timeout_s": {"type": "number", "exclusiveMinimum": 0, "description": "Seconds to wait for the generator. Overrides BLINDER_IMAGE_GEN_TIMEOUT. Default 120."},
+            "load_image": {**_BOOL, "description": "Load the written image as a Blinder image datablock. Default false."},
+            "image_name": {**_STRING, "description": "Optional image datablock name. Implies load_image."},
+            "material": {**_STRING, "description": "Material to create or replace with the image as base color."},
+            "object": {**_STRING, "description": "Mesh object that receives the material."},
+        },
+        ("prompt",),
+    ),
     "blinder_providers": Operation(
         "providers.catalog", "List host-configured generators, supported tasks, output types and parameter schemas.",
         {}, (), read_only=True,
