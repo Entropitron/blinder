@@ -165,6 +165,13 @@ SCRIPT = textwrap.dedent(
         if segments.shape != (2, 2, 3):
             raise SystemExit(f"sharp_edges returned {segments.shape}")
 
+    from blinder.weft.pipeline import _canonical_triangles
+    shuffled = faces[::-1][:, [1, 2, 0]]
+    _canon_v, canon_a = _canonical_triangles(verts, faces)
+    _canon_v, canon_b = _canonical_triangles(verts, shuffled)
+    if canon_a.tolist() != canon_b.tolist():
+        raise SystemExit("canonical triangle order depends on input face order")
+
     print("BLINDER_WEFT_NATIVE_JSON:" + json.dumps({
         "raster_pixels": int((fid >= 0).sum()),
         "faces": int(len(faces)),
