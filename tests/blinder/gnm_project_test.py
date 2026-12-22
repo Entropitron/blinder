@@ -89,17 +89,34 @@ def write_png(path: Path, width: int = 64, height: int = 64) -> None:
     )
 
 
+def _install_file(source: Path, destination: Path) -> None:
+    """Replace one installed file without exposing a partial write to other tests."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    data = source.read_bytes()
+    if destination.is_file() and destination.read_bytes() == data:
+        return
+    temporary = destination.with_name(f".{destination.name}.{os.getpid()}.installing")
+    temporary.write_bytes(data)
+    os.replace(temporary, destination)
+
+
 def install_scripts(binary: str) -> None:
     root = Path(binary).resolve().parent / "resources" / "scripts" / "modules" / "blinder"
     if not root.is_dir():
         return
     source = ROOT / "scripts" / "modules" / "blinder"
     target = root / "gnm"
-    if target.is_dir():
-        shutil.rmtree(target)
-    shutil.copytree(source / "gnm", target)
-    shutil.copy2(source / "reference_project.py", root / "reference_project.py")
-    shutil.copy2(source / "production.py", root / "production.py")
+    target.mkdir(parents=True, exist_ok=True)
+    for path in (source / "gnm").rglob("*"):
+        if "__pycache__" in path.parts or path.suffix == ".pyc":
+            continue
+        installed = target / path.relative_to(source / "gnm")
+        if path.is_dir():
+            installed.mkdir(parents=True, exist_ok=True)
+        elif path.is_file():
+            _install_file(path, installed)
+    _install_file(source / "reference_project.py", root / "reference_project.py")
+    _install_file(source / "production.py", root / "production.py")
 
 
 def run_scene(binary: str) -> None:

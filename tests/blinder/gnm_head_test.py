@@ -197,6 +197,17 @@ def launch_script(blinder_bin: str, source: str) -> dict:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _install_file(source: Path, destination: Path) -> None:
+    """Replace one installed file without exposing a partial write to other tests."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    data = source.read_bytes()
+    if destination.is_file() and destination.read_bytes() == data:
+        return
+    temporary = destination.with_name(f".{destination.name}.{os.getpid()}.installing")
+    temporary.write_bytes(data)
+    os.replace(temporary, destination)
+
+
 def install_package(blinder_bin: str) -> None:
     """Copy this worktree's package next to a binary that was built earlier."""
     binary = Path(blinder_bin).resolve()
@@ -209,9 +220,15 @@ def install_package(blinder_bin: str) -> None:
         return
     target = destination / "gnm"
     source = ROOT / "scripts" / "modules" / "blinder" / "gnm"
-    if target.is_dir():
-        shutil.rmtree(target)
-    shutil.copytree(source, target)
+    target.mkdir(parents=True, exist_ok=True)
+    for path in source.rglob("*"):
+        if "__pycache__" in path.parts or path.suffix == ".pyc":
+            continue
+        installed = target / path.relative_to(source)
+        if path.is_dir():
+            installed.mkdir(parents=True, exist_ok=True)
+        elif path.is_file():
+            _install_file(path, installed)
 
 
 def test_scene(blinder_bin: str, math_core, model) -> None:
