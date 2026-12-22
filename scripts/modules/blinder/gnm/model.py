@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Load a GNM shape archive and evaluate one pose."""
+"""Load a GNM head or body archive and evaluate one pose."""
 
 from __future__ import annotations
 
@@ -57,6 +57,11 @@ class HeadModel:
     group_names: tuple[str, ...]
     groups: np.ndarray
     pose_regressor: np.ndarray | None
+    identity_names: tuple[str, ...] = ()
+    skeletal_pca_mapping: np.ndarray | None = None
+    rotation_frame: str = "world_aligned"
+    bone_aligned_template_joint_orientations: np.ndarray | None = None
+    deformation_rig: math_core.DeformationRig | None = None
 
     @property
     def vertex_count(self) -> int:
@@ -73,6 +78,26 @@ class HeadModel:
     @property
     def expression_dim(self) -> int:
         return int(self.expression_basis.shape[0])
+
+    @property
+    def deformation_joint_count(self) -> int:
+        if self.deformation_rig is None:
+            return self.joint_count
+        return self.deformation_rig.num_deformation_joints
+
+
+# Body archives use the same dataclass. Existing head callers keep the name.
+ShapeModel = HeadModel
+BodyModel = HeadModel
+
+
+def _scalar_text(value, default: str) -> str:
+    if value is None:
+        return default
+    item = np.asarray(value).reshape(-1)[0]
+    if isinstance(item, bytes):
+        return item.decode("utf-8")
+    return str(item)
 
 
 def load_model(path: Path) -> HeadModel:
@@ -101,10 +126,8 @@ def load_model(path: Path) -> HeadModel:
         parents = np.asarray(archive["joint_parent_indices"], dtype=np.int32).reshape(-1)
         quads = np.asarray(archive["quads"], dtype=np.int32)
         uvs = np.asarray(archive["quad_uvs"], dtype=np.float64)
-        version_raw = _optional(archive, "version")
-        variant_raw = _optional(archive, "variant")
-        version = "unknown" if version_raw is None else str(np.asarray(version_raw).reshape(-1)[0])
-        variant = "" if variant_raw is None else str(np.asarray(variant_raw).reshape(-1)[0])
+        version = _scalar_text(_optional(archive, "version"), "unknown")
+        variant = _scalar_text(_optional(archive, "variant"), "")
         pose = _optional(archive, "pose_correctives_regressor")
         pose_regressor = None if pose is None else np.asarray(pose, dtype=np.float64)
         group_values = _optional(archive, "vertex_groups")
@@ -118,7 +141,28 @@ def load_model(path: Path) -> HeadModel:
             _optional(archive, "expression_names"), expression.shape[0], "expr_"
         )
         group_names = _as_names(_optional(archive, "vertex_group_names"), groups.shape[0], "group_")
+        identity_raw = _optional(archive, "identity_names")
+        identity_names = () if identity_raw is None else _as_names(identity_raw, identity.shape[0], "identity_")
+        mapping_raw = _optional(archive, "skeletal_pca_mapping")
+        skeletal_pca_mapping = None if mapping_raw is None else np.asarray(mapping_raw, dtype=np.float64)
+        rotation_frame = _scalar_text(_optional(archive, "rotation_frame"), "world_aligned")
+        orientation_raw = _optional(archive, "bone_aligned_template_joint_orientations")
+        if orientation_raw is None:
+            orientations = np.repeat(np.eye(3, dtype=np.float64)[None, :, :], joints.shape[0], axis=0)
+        else:
+            orientations = np.asarray(orientation_raw, dtype=np.float64)
+        deformation_rig = math_core.load_deformation_rig(archive, vertices.shape[0], joint_names)
     _validate(path, vertices, joints, identity, joint_basis, expression, weights, parents, quads, uvs, groups)
+    _validate_body_fields(
+        path,
+        identity.shape[0],
+        joints.shape[0],
+        identity_names,
+        skeletal_pca_mapping,
+        rotation_frame,
+        orientations,
+        deformation_rig,
+    )
     return HeadModel(
         path=path,
         sha256=digest,
@@ -138,6 +182,11 @@ def load_model(path: Path) -> HeadModel:
         group_names=group_names,
         groups=groups,
         pose_regressor=pose_regressor,
+        identity_names=identity_names,
+        skeletal_pca_mapping=skeletal_pca_mapping,
+        rotation_frame=rotation_frame,
+        bone_aligned_template_joint_orientations=orientations,
+        deformation_rig=deformation_rig,
     )
 
 
@@ -168,6 +217,36 @@ def _validate(path, vertices, joints, identity, joint_basis, expression, weights
         raise ValueError(f"{path.name} quad index is outside the vertex list")
     if groups.size and groups.shape != (groups.shape[0], vertex_count):
         raise ValueError(f"{path.name} vertex groups must be (G, V)")
+
+
+def _validate_body_fields(
+    path,
+    identity_dim: int,
+    joint_count: int,
+    identity_names: tuple[str, ...],
+    skeletal_pca_mapping: np.ndarray | None,
+    rotation_frame: str,
+    orientations: np.ndarray,
+    deformation_rig: math_core.DeformationRig | None,
+) -> None:
+    if identity_names and len(identity_names) != identity_dim:
+        raise ValueError(f"{path.name} identity names must have one entry per identity component")
+    if rotation_frame not in ("world_aligned", "bone_aligned"):
+        raise ValueError(f"{path.name} rotation_frame must be world_aligned or bone_aligned")
+    if orientations.shape != (joint_count, 3, 3):
+        raise ValueError(f"{path.name} bone orientations must be (J, 3, 3)")
+    if not np.all(np.isfinite(orientations)):
+        raise ValueError(f"{path.name} bone orientations must be finite")
+    if skeletal_pca_mapping is not None:
+        shape = skeletal_pca_mapping.shape
+        if skeletal_pca_mapping.ndim != 2 or shape[0] != shape[1]:
+            raise ValueError(f"{path.name} skeletal_pca_mapping must be a square 2D array, got {shape}")
+        if shape[0] > identity_dim:
+            raise ValueError(f"{path.name} skeletal_pca_mapping size {shape[0]} exceeds identity_dim ({identity_dim})")
+        if not np.all(np.isfinite(skeletal_pca_mapping)):
+            raise ValueError(f"{path.name} skeletal_pca_mapping must be finite")
+    if deformation_rig is not None and deformation_rig.num_control_joints != joint_count:
+        raise ValueError(f"{path.name} deformation rig control joints do not match the skeleton")
 
 
 def zeros(count: int) -> np.ndarray:
@@ -226,4 +305,26 @@ def posed_vertices(
         rotations,
         translation,
         head.pose_regressor,
+        rotation_frame=head.rotation_frame,
+        bone_orientations=head.bone_aligned_template_joint_orientations,
+        deformation_rig=head.deformation_rig,
+    )
+
+
+def posed_joints(
+    head: HeadModel,
+    identity: np.ndarray,
+    rotations: np.ndarray,
+    translation: np.ndarray,
+) -> np.ndarray:
+    """World positions of the control joints in GNM Y-up space."""
+    return math_core.evaluate_joints(
+        head.template_joints,
+        head.joint_basis,
+        head.parents,
+        identity,
+        rotations,
+        translation,
+        rotation_frame=head.rotation_frame,
+        bone_orientations=head.bone_aligned_template_joint_orientations,
     )

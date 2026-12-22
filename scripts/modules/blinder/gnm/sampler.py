@@ -6,6 +6,12 @@
 
 The gender and ethnicity labels are the four-group categories stored in the
 published identity decoder. They are model inputs, not a description of a person.
+
+Body identity regions are read from ``identity_names``. The region rule follows
+the Apache-2.0 Google GNM helper ``gnm/shape/gnm_utils.py``: names starting with
+``skel_`` belong to ``skel``, and every other name belongs to the prefix before
+its final underscore. Copyright 2026 Google LLC. Licensed under the Apache
+License, Version 2.0.
 """
 
 from __future__ import annotations
@@ -120,3 +126,101 @@ def sample_expression(path: Path, name: str, seed: int) -> np.ndarray:
     condition = _one_hot(_lookup(name, table, "expression_name"), len(EXPRESSIONS))
     latent = np.random.default_rng(seed).normal(size=(decoder.latent_dim,))
     return decoder.predict(latent, condition).reshape(-1)
+
+
+RESIDUAL_REGIONS = ("body", "face", "teeth", "hand", "eyes")
+
+
+def region_name_from_component_name(component_name: str) -> str:
+    """Region of one identity component. ``skel_*`` maps to ``skel``."""
+    if component_name.startswith("skel_"):
+        return "skel"
+    return "_".join(component_name.split("_")[:-1])
+
+
+def region_to_component_indices(identity_names) -> dict[str, np.ndarray]:
+    """Map each identity region to its component indices, from the names."""
+    grouped: dict[str, list[int]] = {}
+    for index, name in enumerate(identity_names):
+        grouped.setdefault(region_name_from_component_name(str(name)), []).append(index)
+    return {region: np.asarray(indices, dtype=np.int32) for region, indices in grouped.items()}
+
+
+def sample_skeletal_proportions(z, mapping) -> np.ndarray:
+    """Correlated per-bone scale deltas: ``z @ skeletal_pca_mapping``."""
+    matrix = np.asarray(mapping, dtype=np.float64)
+    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1]:
+        raise ValueError(f"skeletal_pca_mapping must be square, got {matrix.shape}")
+    latent = np.asarray(z, dtype=np.float64).reshape(-1)
+    if latent.shape != (matrix.shape[0],):
+        raise ValueError(f"skeletal latent must have length {matrix.shape[0]}, got {latent.shape[0]}")
+    if not np.all(np.isfinite(latent)) or not np.all(np.isfinite(matrix)):
+        raise ValueError("skeletal latent and mapping must be finite")
+    return latent @ matrix
+
+
+def bone_scale_sigmas(mapping) -> np.ndarray:
+    """Marginal 1σ per-bone scale, ``norm(skeletal_pca_mapping, axis=0)``."""
+    matrix = np.asarray(mapping, dtype=np.float64)
+    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1]:
+        raise ValueError(f"skeletal_pca_mapping must be square, got {matrix.shape}")
+    return np.linalg.norm(matrix, axis=0)
+
+
+def _skeletal_offset(identity_names, mapping, bone: str) -> tuple[int, int]:
+    name = bone if str(bone).startswith("skel_") else f"skel_{bone}"
+    names = [str(item) for item in identity_names]
+    if name not in names:
+        raise ValueError(f"unknown skeletal component {name!r}")
+    index = names.index(name)
+    skel = region_to_component_indices(names).get("skel")
+    if skel is None:
+        raise ValueError("identity names have no skel region")
+    matches = np.flatnonzero(skel == index)
+    if matches.size != 1:
+        raise ValueError(f"{name} is not a skeletal component")
+    offset = int(matches[0])
+    matrix = np.asarray(mapping, dtype=np.float64)
+    if matrix.shape != (skel.shape[0], skel.shape[0]):
+        raise ValueError(
+            f"skeletal_pca_mapping shape {matrix.shape} does not match {skel.shape[0]} skeletal components"
+        )
+    return index, offset
+
+
+def edit_bone_scale(identity, identity_names, mapping, bone: str, value: float, *, units: str = "sigma") -> np.ndarray:
+    """Set one ``skel_<joint>`` coefficient.
+
+    ``units="sigma"`` writes ``value`` times that bone's marginal 1σ.
+    ``units="delta"`` writes the raw axial length scale delta.
+    """
+    edited = np.asarray(identity, dtype=np.float64).reshape(-1).copy()
+    if edited.shape != (len(tuple(identity_names)),):
+        raise ValueError("identity must have one coefficient per identity name")
+    index, offset = _skeletal_offset(identity_names, mapping, bone)
+    if units == "sigma":
+        edited[index] = float(value) * float(bone_scale_sigmas(mapping)[offset])
+    elif units == "delta":
+        edited[index] = float(value)
+    else:
+        raise ValueError("units must be sigma or delta")
+    if not np.isfinite(edited[index]):
+        raise ValueError("bone scale edit must be finite")
+    return edited
+
+
+def sample_body_identity(identity_names, mapping, seed: int, *, regions=RESIDUAL_REGIONS) -> np.ndarray:
+    """One body identity: correlated ``skel_*`` scales plus independent residuals."""
+    names = tuple(str(name) for name in identity_names)
+    identity = np.zeros((len(names),), dtype=np.float64)
+    indices = region_to_component_indices(names)
+    rng = np.random.default_rng(seed)
+    skel = indices.get("skel")
+    if skel is not None and mapping is not None:
+        identity[skel] = sample_skeletal_proportions(rng.standard_normal(skel.shape[0]), mapping)
+    for region in regions:
+        region_indices = indices.get(region)
+        if region_indices is None:
+            continue
+        identity[region_indices] = rng.standard_normal(region_indices.shape[0])
+    return identity

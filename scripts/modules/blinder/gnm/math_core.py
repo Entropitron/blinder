@@ -2,14 +2,21 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""NumPy evaluation of a GNM head.
+"""NumPy evaluation of a GNM head or body.
 
 The mesh is the published linear model: template plus identity and expression
 bases, pose-corrective offsets, then linear blend skinning. GNM is Y-up.
 Blender receives the same points after a fixed root rotation into Z-up metres.
+
+GNM Body v4 stores bone-aligned axis-angle rotations and an optional
+swing-twist deformation rig. Those helpers follow the Apache-2.0 Google GNM
+reference (`gnm/shape/gnm_deformation_rig.py`, `gnm/shape/gnm_xnp.py`).
+Copyright 2026 Google LLC. Licensed under the Apache License, Version 2.0.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -155,6 +162,222 @@ def linear_blend_skinning(
     return np.einsum("vab,vb->va", blended_rotation, vertices) + blended_translation
 
 
+# Value of ``DeformationRig.twist_driver_indices`` for joints without twist.
+NO_TWIST_DRIVER = -1
+
+# Prefix of the five deformation-rig arrays stored in a GNM Body ``.npz``.
+DEFORMATION_RIG_PREFIX = "deformation_rig/"
+
+# Squared half-angle below which the swing-twist quaternion uses a Taylor
+# expansion. Matches the Google GNM reference threshold.
+_SMALL_HALF_ANGLE_SQUARED = 1e-5
+
+_DEFORMATION_RIG_FIELDS = (
+    "joint_names",
+    "skinning_weights",
+    "control_joint_indices",
+    "twist_driver_indices",
+    "twist_fractions",
+)
+
+
+@dataclass(frozen=True)
+class DeformationRig:
+    """D skinning joints that follow J control joints, with optional twist."""
+
+    joint_names: tuple[str, ...]
+    skinning_weights: np.ndarray
+    control_joint_indices: np.ndarray
+    twist_driver_indices: np.ndarray
+    twist_fractions: np.ndarray
+
+    @property
+    def num_control_joints(self) -> int:
+        return _leading_control_count(self.control_joint_indices)
+
+    @property
+    def num_deformation_joints(self) -> int:
+        return len(self.joint_names)
+
+    @property
+    def has_helper_joints(self) -> bool:
+        return self.num_deformation_joints > self.num_control_joints
+
+
+def _leading_control_count(indices: np.ndarray) -> int:
+    count = 0
+    for index, value in enumerate(np.asarray(indices).reshape(-1)):
+        if int(value) != index:
+            break
+        count += 1
+    return count
+
+
+def _as_names(values) -> tuple[str, ...]:
+    names: list[str] = []
+    for item in np.asarray(values).reshape(-1):
+        if isinstance(item, bytes):
+            names.append(item.decode("utf-8"))
+        else:
+            names.append(str(item))
+    return tuple(names)
+
+
+def load_deformation_rig(archive, vertex_count: int, joint_names: tuple[str, ...]) -> DeformationRig | None:
+    """Read the flattened ``deformation_rig/`` arrays, or ``None`` when absent."""
+    present = [key for key in archive.files if key.startswith(DEFORMATION_RIG_PREFIX)]
+    if not present:
+        return None
+    expected = {f"{DEFORMATION_RIG_PREFIX}{field}" for field in _DEFORMATION_RIG_FIELDS}
+    unknown = sorted(key for key in present if key not in expected)
+    if unknown:
+        raise ValueError(f"unknown deformation rig keys: {', '.join(unknown)}")
+    missing = sorted(key for key in expected if key not in archive.files)
+    if missing:
+        raise ValueError(f"missing deformation rig keys: {', '.join(missing)}")
+    names = _as_names(archive[f"{DEFORMATION_RIG_PREFIX}joint_names"])
+    weights = np.asarray(archive[f"{DEFORMATION_RIG_PREFIX}skinning_weights"], dtype=np.float64)
+    control = np.asarray(archive[f"{DEFORMATION_RIG_PREFIX}control_joint_indices"], dtype=np.int32).reshape(-1)
+    drivers = np.asarray(archive[f"{DEFORMATION_RIG_PREFIX}twist_driver_indices"], dtype=np.int32).reshape(-1)
+    fractions = np.asarray(archive[f"{DEFORMATION_RIG_PREFIX}twist_fractions"], dtype=np.float64).reshape(-1)
+    count = len(names)
+    if control.shape != (count,) or drivers.shape != (count,) or fractions.shape != (count,):
+        raise ValueError("deformation rig arrays must have one entry per deformation joint")
+    if weights.shape != (count, vertex_count):
+        raise ValueError(f"deformation skinning weights must be ({count}, {vertex_count})")
+    if not np.all(np.isfinite(weights)) or not np.all(np.isfinite(fractions)):
+        raise ValueError("deformation rig weights and twist fractions must be finite")
+    control_count = _leading_control_count(control)
+    if control_count != len(joint_names):
+        raise ValueError(
+            f"deformation rig has {control_count} control joints, model has {len(joint_names)}"
+        )
+    if names[:control_count] != joint_names:
+        raise ValueError("deformation rig control joint names do not match the model")
+    helpers = control[control_count:]
+    if helpers.size and (int(helpers.min()) < 0 or int(helpers.max()) >= control_count):
+        raise ValueError("helper control joint index is outside the control skeleton")
+    invalid_driver = (drivers != NO_TWIST_DRIVER) & ((drivers < 0) | (drivers >= control_count))
+    if np.any(invalid_driver):
+        raise ValueError("twist driver index is outside the control skeleton")
+    return DeformationRig(
+        joint_names=names,
+        skinning_weights=weights,
+        control_joint_indices=control,
+        twist_driver_indices=drivers,
+        twist_fractions=fractions,
+    )
+
+
+def bone_aligned_to_world_aligned_rotations(
+    rotations: np.ndarray,
+    orientations: np.ndarray | None,
+) -> np.ndarray:
+    """Convert bone-aligned axis-angle rotations to world-aligned space.
+
+    ``r_world = B @ r_bone``, equivalent to ``R_world = B @ R_bone @ B.T``.
+    Returns ``rotations`` unchanged when ``orientations`` is ``None``.
+    """
+    if orientations is None:
+        return rotations
+    raw = np.asarray(rotations, dtype=np.float64)
+    frames = np.asarray(orientations, dtype=np.float64)
+    return np.einsum("jmn,...jn->...jm", frames, raw)
+
+
+def world_aligned_to_bone_aligned_rotations(
+    rotations: np.ndarray,
+    orientations: np.ndarray | None,
+) -> np.ndarray:
+    """Inverse of :func:`bone_aligned_to_world_aligned_rotations`.
+
+    ``B`` is in SO(3), so ``r_bone = B.T @ r_world``.
+    """
+    if orientations is None:
+        return rotations
+    raw = np.asarray(rotations, dtype=np.float64)
+    frames = np.asarray(orientations, dtype=np.float64)
+    return np.einsum("jnm,...jn->...jm", frames, raw)
+
+
+def twist_angles(rotations: np.ndarray, axes: np.ndarray) -> np.ndarray:
+    """Swing-twist angles of axis-angle rotations about unit ``axes``.
+
+    The rotation is the unit quaternion ``(cos(h), (0.5 * sin(h) / h) * r)``
+    without flipping a negative real part. The twist is
+    ``2 * atan2(v · axis, w)`` in ``[-2π, 2π]``.
+    """
+    raw = np.asarray(rotations, dtype=np.float64)
+    axis = np.asarray(axes, dtype=np.float64)
+    half_angle_squared = 0.25 * np.sum(np.square(raw), axis=-1)
+    is_small = half_angle_squared <= _SMALL_HALF_ANGLE_SQUARED
+    safe = np.where(is_small, 1.0, half_angle_squared)
+    half_angles = np.sqrt(safe)
+    real_small = 1.0 - half_angle_squared * (0.5 - half_angle_squared / 24.0)
+    real = np.where(is_small, real_small, np.cos(half_angles))
+    imaginary_small = 0.5 * (1.0 - half_angle_squared * (1.0 / 6.0 - half_angle_squared / 120.0))
+    imaginary_scale = np.where(is_small, imaginary_small, 0.5 * np.sin(half_angles) / half_angles)
+    along_axis = imaginary_scale * np.sum(raw * axis, axis=-1)
+    return 2.0 * np.arctan2(along_axis, real)
+
+
+def deformation_joint_transforms(
+    joint_transforms_world: np.ndarray,
+    rotations: np.ndarray,
+    orientations: np.ndarray | None,
+    rig: DeformationRig,
+) -> np.ndarray:
+    """World 4x4 transforms of the deformation joints.
+
+    Each row starts from its followed control joint. A driven row then twists
+    about that control joint's bone axis (the third column of ``orientations``).
+    Self-driven rows twist by ``(fraction - 1) * angle``; other drivers twist
+    by ``fraction * angle``. ``rotations`` are world-aligned.
+    """
+    transforms = np.asarray(joint_transforms_world, dtype=np.float64)
+    control = np.asarray(rig.control_joint_indices, dtype=np.int32)
+    drivers = np.asarray(rig.twist_driver_indices, dtype=np.int32)
+    has_driver = drivers != NO_TWIST_DRIVER
+    if not np.any(has_driver) and not rig.has_helper_joints:
+        return transforms
+    if not np.any(has_driver):
+        return transforms[control]
+    if orientations is None:
+        raise ValueError("bone orientations are required when the deformation rig has twist drivers")
+    followed = control[has_driver]
+    driver = drivers[has_driver]
+    scales = np.asarray(rig.twist_fractions, dtype=np.float64)[has_driver] - (driver == followed).astype(np.float64)
+    bone_axes = np.asarray(orientations, dtype=np.float64)[:, :, 2]
+    axes = bone_axes[followed]
+    driver_rotations = np.asarray(rotations, dtype=np.float64)[driver]
+    twists = scales * twist_angles(driver_rotations, axes)
+    twist_matrices = axis_angle_to_matrix(axes * twists[..., None])
+    followed_transforms = transforms[followed]
+    twisted = np.array(followed_transforms, copy=True)
+    twisted[:, :3, :3] = followed_transforms[:, :3, :3] @ twist_matrices
+    control_count = rig.num_control_joints
+    output_indices = np.where(
+        has_driver,
+        control_count + np.cumsum(has_driver, dtype=np.int32) - 1,
+        control,
+    )
+    combined = np.concatenate([transforms, twisted], axis=0)
+    return combined[output_indices]
+
+
+def world_aligned_rotations(
+    rotations: np.ndarray,
+    rotation_frame: str,
+    orientations: np.ndarray | None,
+) -> np.ndarray:
+    """Return rotations in the world-aligned frame used by forward kinematics."""
+    if rotation_frame == "bone_aligned":
+        return bone_aligned_to_world_aligned_rotations(rotations, orientations)
+    if rotation_frame != "world_aligned":
+        raise ValueError(f"rotation_frame must be world_aligned or bone_aligned, got {rotation_frame!r}")
+    return rotations
+
+
 def evaluate(
     template_vertices: np.ndarray,
     template_joints: np.ndarray,
@@ -168,12 +391,47 @@ def evaluate(
     rotations: np.ndarray,
     translation: np.ndarray,
     pose_regressor: np.ndarray | None = None,
+    *,
+    rotation_frame: str = "world_aligned",
+    bone_orientations: np.ndarray | None = None,
+    deformation_rig: DeformationRig | None = None,
 ) -> np.ndarray:
-    """Posed vertices in GNM Y-up space."""
+    """Posed vertices in GNM Y-up space.
+
+    The default arguments are the v3 head path and stay numerically unchanged.
+    Bone-aligned rotations and a deformation rig are used only when supplied.
+    """
     vertices = bind_vertices(
         template_vertices, identity, identity_basis, expression, expression_basis
     )
-    vertices = vertices + pose_correctives(rotations, pose_regressor, vertices.shape[0])
+    posed_rotations = world_aligned_rotations(rotations, rotation_frame, bone_orientations)
+    vertices = vertices + pose_correctives(posed_rotations, pose_regressor, vertices.shape[0])
     joints = bind_joints(template_joints, identity, joint_basis)
-    transforms = joint_transforms(joints, rotations, translation, parents)
-    return linear_blend_skinning(vertices, joints, transforms, weights)
+    transforms = joint_transforms(joints, posed_rotations, translation, parents)
+    if deformation_rig is None:
+        return linear_blend_skinning(vertices, joints, transforms, weights)
+    if deformation_rig.num_control_joints != joints.shape[0]:
+        raise ValueError("deformation rig control joint count does not match the skeleton")
+    deformation = deformation_joint_transforms(
+        transforms, posed_rotations, bone_orientations, deformation_rig
+    )
+    skin_joints = joints[deformation_rig.control_joint_indices]
+    return linear_blend_skinning(vertices, skin_joints, deformation, deformation_rig.skinning_weights)
+
+
+def evaluate_joints(
+    template_joints: np.ndarray,
+    joint_basis: np.ndarray,
+    parents: np.ndarray,
+    identity: np.ndarray,
+    rotations: np.ndarray,
+    translation: np.ndarray,
+    *,
+    rotation_frame: str = "world_aligned",
+    bone_orientations: np.ndarray | None = None,
+) -> np.ndarray:
+    """World positions of the control joints after forward kinematics."""
+    joints = bind_joints(template_joints, identity, joint_basis)
+    posed_rotations = world_aligned_rotations(rotations, rotation_frame, bone_orientations)
+    transforms = joint_transforms(joints, posed_rotations, translation, parents)
+    return transforms[:, :3, 3].copy()
