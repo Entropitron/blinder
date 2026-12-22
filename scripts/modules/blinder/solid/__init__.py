@@ -17,8 +17,10 @@ from . import store
 # Import the sketch callable from the submodule. Binding the submodule itself
 # would hide this function from production dispatch.
 from .sketch import sketch
+# Same dispatch rule as sketch: bind the callable, not the submodule.
+from .features import feature
 
-__all__ = ["kernel_info", "create", "tessellate", "inspect", "sketch", "clear"]
+__all__ = ["kernel_info", "create", "tessellate", "inspect", "sketch", "feature", "clear"]
 
 
 def clear() -> None:
