@@ -13,9 +13,12 @@ The fixture is a synthetic archive. This test does not download weights.
 
 from __future__ import annotations
 
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import textwrap
 import types
 from pathlib import Path
 
@@ -426,10 +429,39 @@ def test_head_unchanged(math_core, model) -> None:
         shutil.rmtree(directory, ignore_errors=True)
 
 
+def _run_under_blinder(binary: str) -> None:
+    """Re-enter this file with Blender's Python, which provides NumPy."""
+    tmp = tempfile.mkdtemp(prefix="blinder_gnm_body_host_")
+    script_path = os.path.join(tmp, "script.py")
+    test_path = str(Path(__file__).resolve())
+    try:
+        with open(script_path, "w", encoding="utf-8") as handle:
+            handle.write(textwrap.dedent(f"""
+                import runpy
+                import sys
+                sys.argv = [{test_path!r}, {binary!r}]
+                runpy.run_path(sys.argv[0], run_name="__main__")
+            """).lstrip("\n"))
+        proc = subprocess.run([binary, "--python", script_path], capture_output=True, text=True, timeout=180)
+        if proc.returncode != 0:
+            raise AssertionError(
+                f"Blender re-entry failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+            )
+        if "gnm_body_math_test:" not in proc.stdout:
+            raise AssertionError(f"Blender re-entry did not finish the body math check.\nSTDOUT:\n{proc.stdout}")
+        print(proc.stdout, end="")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main() -> int:
+    binary = sys.argv[1] if len(sys.argv) > 1 else ""
     if np is None:
-        print("gnm_body_math_test needs NumPy", file=sys.stderr)
-        return 1
+        if not binary:
+            print("gnm_body_math_test needs NumPy, or a Blinder binary whose Python has it", file=sys.stderr)
+            return 1
+        _run_under_blinder(binary)
+        return 0
     math_core, model, registry, sampler = load_gnm()
     test_registry(registry, model)
     test_loader_and_sampling(model, sampler)
