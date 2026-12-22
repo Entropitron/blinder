@@ -8,6 +8,8 @@ mesh_features -> onnx_predict -> lcqremesh
 (ring_parameterizer + qex_extract) -> optional quad cleanup and planar simplify.
 dino_tier off (the default) feeds --no-dino zeros and does not import PyTorch.
 A DINOv2 tier fills sem_feats and has_sem. QuadriFlow stays a separate backend.
+Triangle order is canonicalized before the solve, because BMesh face order is
+not stable across UV-sphere builds and the remesh follows that order.
 """
 
 from __future__ import annotations
@@ -95,6 +97,28 @@ def weft_available() -> tuple[bool, str]:
 def _prepare_runtime() -> None:
     _bind_drivers()
     _ensure_lcqremesh()
+
+
+def _canonical_triangles(vertices, triangles):
+    """Order triangles by vertex index, keeping winding.
+
+    BMesh face iteration follows mempool slots. Building a UV sphere leaves that
+    order different from one call to the next, while the vertex coordinates stay
+    put. The symmetry sample and the parameterizer both follow triangle order, so
+    an unstable face order moves the Hausdorff result. Vertex indices are left
+    unchanged, so sharp edges and vertex density keep the same indices.
+    """
+    verts = np.asarray(vertices, dtype=np.float64)
+    tris = np.asarray(triangles, dtype=np.int64)
+    if len(tris) == 0:
+        return verts, tris
+    start = np.argmin(tris, axis=1)
+    rolled = np.empty_like(tris)
+    rows = np.arange(len(tris))
+    for corner in range(3):
+        rolled[:, corner] = tris[rows, (start + corner) % 3]
+    order = np.lexsort((rolled[:, 2], rolled[:, 1], rolled[:, 0]))
+    return verts, rolled[order]
 
 
 def _write_obj(path: Path, vertices, faces) -> None:
@@ -397,8 +421,7 @@ def remesh_triangles(
         transfer_field_to_half,
     )
 
-    V = np.asarray(vertices, dtype=np.float64)
-    T = np.asarray(triangles, dtype=np.int64)
+    V, T = _canonical_triangles(vertices, triangles)
     if len(T) == 0:
         raise WeftFailed("Weft input has no triangles.")
     pose = None
@@ -451,9 +474,10 @@ def remesh_triangles(
                 "(mirror Hausdorff under 0.5% of the diagonal and 98% overlap).",
             )
         use_half = bool(exact)
-    # A dense open hemisphere currently comes back under-covered. auto keeps the
-    # closed Weft solve in that case; exact and force still attempt the half.
-    if use_half and symmetry == "auto" and len(T) > 3000:
+    # A dense open hemisphere currently comes back under-covered. auto and force
+    # keep the closed Weft solve in that case. exact still attempts the half, and
+    # falls back to the full solve when the mirrored half is not watertight.
+    if use_half and symmetry in ("auto", "force") and len(T) > 3000:
         info["symmetry_fallback"] = "full"
         info["half_skipped"] = "dense"
         use_half = False

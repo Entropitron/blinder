@@ -412,6 +412,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_solid_create",
             "blinder_solid_tessellate",
             "blinder_solid_inspect",
+            "blinder_solid_sketch",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         assert len(tools) == len(tool_names), "Duplicate MCP tool names"
@@ -428,6 +429,16 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "reset_pose",
             "inspect",
         ]
+        sketch_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_sketch")
+        assert sketch_schema["inputSchema"]["required"] == ["action"]
+        assert sketch_schema["inputSchema"]["properties"]["action"]["enum"] == [
+            "create",
+            "offset",
+            "from_svg",
+            "inspect",
+            "delete",
+        ]
+        assert sketch_schema["annotations"]["readOnlyHint"] is False
         for t in tools:
             assert t["inputSchema"]["type"] == "object"
             assert t["inputSchema"]["additionalProperties"] is False

@@ -2,11 +2,12 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""In-session B-Rep solid store.
+"""In-session B-Rep solid and sketch store.
 
 Geometry is stored in millimeters. Face and edge indices follow OCCT's
 indexed topological map, and each index carries geometric descriptors so a
 later tool can select a face or edge without relying on the index alone.
+Sketches keep the planar face and wires that later solid features consume.
 """
 
 from __future__ import annotations
@@ -27,12 +28,24 @@ class SolidRecord:
     face_tags: dict[int, str] = field(default_factory=dict)
 
 
+@dataclass
+class SketchRecord:
+    name: str
+    plane: dict[str, Any]
+    face: Any
+    outer_wires: list[Any]
+    hole_wires: list[Any]
+    recipe: dict[str, Any]
+
+
 _SOLIDS: dict[str, SolidRecord] = {}
+_SKETCHES: dict[str, SketchRecord] = {}
 
 
 def clear() -> None:
-    """Drop every solid in this session."""
+    """Drop every solid and sketch in this session."""
     _SOLIDS.clear()
+    _SKETCHES.clear()
 
 
 def names() -> list[str]:
@@ -50,6 +63,28 @@ def get(name: str) -> SolidRecord:
 def put(record: SolidRecord) -> SolidRecord:
     _SOLIDS[record.name] = record
     return record
+
+
+def sketch_names() -> list[str]:
+    return sorted(_SKETCHES)
+
+
+def get_sketch(name: str) -> SketchRecord:
+    record = _SKETCHES.get(name)
+    if record is None:
+        known = ", ".join(sketch_names()) or "none"
+        raise ValueError(f"sketch {name!r} is not in the store (have {known})")
+    return record
+
+
+def put_sketch(record: SketchRecord) -> SketchRecord:
+    _SKETCHES[record.name] = record
+    return record
+
+
+def delete_sketch(name: str) -> None:
+    get_sketch(name)
+    del _SKETCHES[name]
 
 
 def set_face_tag(name: str, face_index: int, tag: str) -> None:
@@ -80,13 +115,15 @@ def indexed_shapes(shape: Any, kind: str) -> list[Any]:
         TopAbs_FACE,
         TopAbs_SOLID,
         TopAbs_VERTEX,
+        TopAbs_WIRE,
     )
     from nanocct.TopExp import TopExp
-    from nanocct.TopoDS import Edge, Face, Solid, Vertex
+    from nanocct.TopoDS import Edge, Face, Solid, Vertex, Wire
 
     kinds = {
         "face": (TopAbs_FACE, Face),
         "edge": (TopAbs_EDGE, Edge),
+        "wire": (TopAbs_WIRE, Wire),
         "vertex": (TopAbs_VERTEX, Vertex),
         "solid": (TopAbs_SOLID, Solid),
     }
