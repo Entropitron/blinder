@@ -14,13 +14,18 @@ from pathlib import Path
 VARIANT_FILES = {
     "head": "gnm_head.npz",
     "openxr_head": "gnm_openxr_head.npz",
+    "body": "gnm_body.npz",
 }
 
-# Published sha256 of the Hugging Face google/gnm-v3 archives. A file with one
-# of these names must match. Synthetic fixtures use other names.
+# Published sha256 values. Head names stay pinned to the Hugging Face
+# google/gnm-v3 archives this package already verifies. ``gnm_body.npz`` is the
+# google/gnm-v4 body archive published in that repo's model card and
+# ``v4_0/checksums.sha256``. A file with one of these names must match.
+# Synthetic fixtures use other names and are not blocked.
 KNOWN_SHA256 = {
     "gnm_head.npz": "2c2a86cfcc511bc636af4f1b5467b36c78fc0af36f9d65f72e28bb69ae62159d",
     "gnm_openxr_head.npz": "3c48cc404448da815d8df0efe518777d6a6678ef15354e17a1f49b2ec8d63800",
+    "gnm_body.npz": "262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db3556353",
 }
 
 IDENTITY_DECODER = "identity_decoder_model.npz"
