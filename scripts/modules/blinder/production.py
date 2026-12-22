@@ -4780,6 +4780,72 @@ TOOLS = {
         },
         ("action",),
     ),
+    "blinder_solid_feature": Operation(
+        "solid.feature",
+        "Build a named B-Rep solid in millimeters from sketches and solids. "
+        "operation extrude pads a sketch along its plane normal or direction by distance_mm, "
+        "with optional symmetric and draft_angle_deg. operation pocket cuts a sketch into target "
+        "by depth_mm or through_all. operation revolve turns a sketch around axis_origin and "
+        "axis_direction by angle_deg. operation loft skins sketches into a solid, with an optional "
+        "ruled surface. operation sweep moves a profile along a spline, helix, or Archimedean spiral; "
+        "mode is frenet, corrected_frenet, or fixed_binormal. operation shell hollows target by "
+        "thickness_mm, negative inward, and can open top, bottom, or face indices. "
+        "auto_tessellate also writes a Scene IR mesh in meters.",
+        {
+            "operation": {
+                "type": "string",
+                "enum": ["extrude", "pocket", "revolve", "loft", "sweep", "shell"],
+            },
+            "name": _STRING,
+            "sketch": _STRING,
+            "sketches": {"type": "array", "items": _STRING, "minItems": 2},
+            "target": _STRING,
+            "distance_mm": {"type": "number", "exclusiveMinimum": 0},
+            "depth_mm": {"type": "number", "exclusiveMinimum": 0},
+            "through_all": _BOOL,
+            "symmetric": _BOOL,
+            "draft_angle_deg": {"type": "number"},
+            "direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "axis_origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "axis_direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "angle_deg": {"type": "number"},
+            "ruled": _BOOL,
+            "solid": _BOOL,
+            "spine": {"type": "string", "enum": ["spline", "helix", "spiral"]},
+            "points": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "minItems": 2,
+            },
+            "radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "pitch_mm": {"type": "number"},
+            "turns": {"type": "number", "exclusiveMinimum": 0},
+            "taper_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "inner_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "outer_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "plane": {"type": "string", "enum": ["XY", "XZ", "YZ"]},
+            "origin_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "thickness_mm": {"type": "number"},
+            "remove_faces": {
+                "anyOf": [
+                    {"type": "string", "enum": ["top", "bottom"]},
+                    {
+                        "type": "array",
+                        "items": {
+                            "anyOf": [
+                                {"type": "integer", "minimum": 0},
+                                {"type": "string", "enum": ["top", "bottom"]},
+                            ]
+                        },
+                    },
+                ]
+            },
+            "mode": {"type": "string", "enum": ["frenet", "corrected_frenet", "fixed_binormal"]},
+            "binormal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "auto_tessellate": _BOOL,
+        },
+        ("operation",),
+    ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",
         "Submit a GNM prediction job for a portrait, several photos, a video, or landmarks. "
