@@ -4744,8 +4744,8 @@ TOOLS = {
         "solid.inspect",
         "Inspect one named solid, or list every solid in the session store. Reports "
         "validity, volume in mm^3, area in mm^2, bounding box in mm, topology counts, "
-        "and per-face and per-edge descriptors including type, size, centroid, normal "
-        "or axis, dihedral angle, and material tag.",
+        "an edge summary, and per-face and per-edge descriptors including type, size, "
+        "centroid, normal or axis, dihedral angle, adjacent faces, and material tag.",
         {"name": _STRING},
         (),
         read_only=True,
@@ -4845,6 +4845,72 @@ TOOLS = {
             "auto_tessellate": _BOOL,
         },
         ("operation",),
+    ),
+    "blinder_solid_boolean": Operation(
+        "solid.boolean",
+        "Combine named B-Rep solids in millimeters. operation union fuses, cut subtracts, "
+        "and intersect keeps the overlap. tool names one solid, or tools names several for "
+        "a multi-union, multi-cut, or multi-intersect. fuzzy_mm defaults to 0 for an exact "
+        "boolean. simplify merges coplanar faces. The result is stored under output_name, "
+        "or replaces name. keep_tools false removes the tool solids. auto_tessellate also "
+        "writes a Scene IR mesh in meters.",
+        {
+            "operation": {"type": "string", "enum": ["union", "cut", "intersect"]},
+            "name": _STRING,
+            "tool": _STRING,
+            "tools": {"type": "array", "items": _STRING, "minItems": 1},
+            "output_name": _STRING,
+            "fuzzy_mm": {"type": "number", "minimum": 0},
+            "simplify": _BOOL,
+            "keep_tools": _BOOL,
+            "auto_tessellate": _BOOL,
+        },
+        ("operation", "name"),
+    ),
+    "blinder_solid_finish": Operation(
+        "solid.finish",
+        "Fillet or chamfer selected edges of a named solid in millimeters. operation fillet "
+        "uses radius_mm. operation chamfer uses a symmetric distance_mm, asymmetric "
+        "distance1_mm and distance2_mm, or distance_mm plus angle_deg for an anglage bevel. "
+        "selector is all, top, bottom, vertical, horizontal, outer, inner, concave, convex, "
+        "or indices. axis aims vertical and horizontal. face chooses the plane for outer and "
+        "inner. min_length_mm, max_length_mm, and z_range_mm filter any selector. "
+        "tolerance_mm defaults to 0.01. The result reports matched edge count, volume, face "
+        "count, and validity. auto_tessellate also writes a Scene IR mesh in meters.",
+        {
+            "operation": {"type": "string", "enum": ["fillet", "chamfer"]},
+            "name": _STRING,
+            "output_name": _STRING,
+            "selector": {
+                "type": "string",
+                "enum": [
+                    "all",
+                    "top",
+                    "bottom",
+                    "vertical",
+                    "horizontal",
+                    "outer",
+                    "inner",
+                    "concave",
+                    "convex",
+                    "indices",
+                ],
+            },
+            "indices": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 1},
+            "radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "distance_mm": {"type": "number", "exclusiveMinimum": 0},
+            "distance1_mm": {"type": "number", "exclusiveMinimum": 0},
+            "distance2_mm": {"type": "number", "exclusiveMinimum": 0},
+            "angle_deg": {"type": "number"},
+            "axis": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "face": {"anyOf": [{"type": "string", "enum": ["top", "bottom"]}, {"type": "integer", "minimum": 0}]},
+            "min_length_mm": {"type": "number", "minimum": 0},
+            "max_length_mm": {"type": "number", "exclusiveMinimum": 0},
+            "z_range_mm": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+            "tolerance_mm": {"type": "number", "exclusiveMinimum": 0},
+            "auto_tessellate": _BOOL,
+        },
+        ("operation", "name"),
     ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",

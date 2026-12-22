@@ -65,6 +65,11 @@ def put(record: SolidRecord) -> SolidRecord:
     return record
 
 
+def delete(name: str) -> None:
+    get(name)
+    del _SOLIDS[name]
+
+
 def sketch_names() -> list[str]:
     return sorted(_SKETCHES)
 
@@ -147,7 +152,10 @@ def edge_faces(shape: Any) -> list[tuple[Any, list[Any]]]:
         edge = Edge(mapped.FindKey(index))
         faces = []
         ancestors = mapped.FindFromIndex(index)
+        # nanocct list iterators start only after Initialize. Without it More()
+        # is false and every edge looks as if it had no adjacent face.
         iterator = ancestors.Iterator()
+        iterator.Initialize(ancestors)
         while iterator.More():
             faces.append(Face(iterator.Value()))
             iterator.Next()
@@ -298,7 +306,24 @@ def face_descriptor(face: Any, index: int, tag: str | None) -> dict[str, Any]:
     return descriptor
 
 
-def edge_descriptor(edge: Any, index: int, faces: list[Any], face_index: dict[int, int]) -> dict[str, Any]:
+def face_ids_for(adjacent: list[Any], faces: list[Any]) -> list[int]:
+    """Map adjacent faces onto the solid's face index list.
+
+    nanocct TShape wrappers do not keep a stable Python identity, so IsSame is
+    the reliable match.
+    """
+    ids = []
+    for face in adjacent:
+        found = -1
+        for index, candidate in enumerate(faces):
+            if candidate.IsSame(face):
+                found = index
+                break
+        ids.append(found)
+    return ids
+
+
+def edge_descriptor(edge: Any, index: int, adjacent: list[Any], faces: list[Any]) -> dict[str, Any]:
     from nanocct.BRepAdaptor import BRepAdaptor_Curve
     from nanocct.BRepGProp import BRepGProp
     from nanocct.GProp import GProp_GProps
@@ -307,16 +332,13 @@ def edge_descriptor(edge: Any, index: int, faces: list[Any], face_index: dict[in
     BRepGProp.LinearProperties_s(edge, props)
     curve = BRepAdaptor_Curve(edge)
     mid = curve.Value(0.5 * (float(curve.FirstParameter()) + float(curve.LastParameter())))
-    face_ids = []
-    for face in faces:
-        face_ids.append(face_index.get(id(face.TShape()), -1))
     return {
         "index": index,
         "type": _curve_name(edge),
         "length_mm": float(props.Mass()),
         "midpoint_mm": _xyz(mid),
-        "dihedral_deg": dihedral_deg(edge, faces),
-        "faces": face_ids,
+        "dihedral_deg": dihedral_deg(edge, adjacent),
+        "faces": face_ids_for(adjacent, faces),
     }
 
 
@@ -334,7 +356,13 @@ def inspect_record(record: SolidRecord) -> dict[str, Any]:
     edges = edge_faces(shape)
     vertices = indexed_shapes(shape, "vertex")
     solids = indexed_shapes(shape, "solid")
-    face_index = {id(face.TShape()): index for index, face in enumerate(faces)}
+    edge_rows = [
+        edge_descriptor(edge, index, adjacent, faces)
+        for index, (edge, adjacent) in enumerate(edges)
+    ]
+    by_type: dict[str, int] = {}
+    for row in edge_rows:
+        by_type[row["type"]] = by_type.get(row["type"], 0) + 1
     return {
         "name": record.name,
         "kind": record.kind,
@@ -349,12 +377,13 @@ def inspect_record(record: SolidRecord) -> dict[str, Any]:
             "vertices": len(vertices),
             "solids": len(solids),
         },
+        "edge_summary": {
+            "count": len(edge_rows),
+            "by_type": by_type,
+        },
         "faces": [
             face_descriptor(face, index, record.face_tags.get(index))
             for index, face in enumerate(faces)
         ],
-        "edges": [
-            edge_descriptor(edge, index, adjacent, face_index)
-            for index, (edge, adjacent) in enumerate(edges)
-        ],
+        "edges": edge_rows,
     }
