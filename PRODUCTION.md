@@ -1584,8 +1584,14 @@ Use loose files for incremental editing and a generic USDZ for handoff.
 The [animated mesh test](tests/blinder/usd_deform_test.py) checks six
 texture maps and clip-backed positions after relocation. The
 [courier test](tests/blinder/usd_clips_test.py) also packages a nested
-USDZ payload. This tool neither converts to an ARKit profile nor certifies
-Quick Look playback. Use `blinder_publish_asset` for scene-based delivery.
+USDZ payload. Omit `profile` for a generic USDZ handoff. Pass
+`profile: "realitykit"` to check the packaged USDZ for Xcode, Quick Look,
+and visionOS: UsdPreviewSurface or supported MaterialX shaders, bundled
+PNG/JPEG/EXR/AVIF textures, Y-up meters, UVs on textured meshes, at most
+four skin influences per vertex, and the joint, blendshape, and texture
+budgets. `blinder_verify_delivery` accepts the same profile, including a
+`package_usdz` directory that has no `delivery.json`. These checks do not
+play the asset in Quick Look. Use `blinder_publish_asset` for scene-based delivery.
 
 ## Convert a USD point cache to an animated GLB
 

@@ -24,7 +24,7 @@ _FEATURES = ("animation", "cameras", "lights", "morphs")
 _HASH = r"0123456789abcdef"
 
 
-def blinder_verify_delivery(output_dir, expected_manifest_sha256=None, budgets=None):
+def blinder_verify_delivery(output_dir, expected_manifest_sha256=None, budgets=None, profile=None, limits=None):
     """Return ``{ok, errors, manifest_sha256, ...}`` for one published directory."""
     if not isinstance(output_dir, str) or output_dir.strip() == "":
         raise TypeError("output_dir must be a non-empty string")
@@ -32,8 +32,15 @@ def blinder_verify_delivery(output_dir, expected_manifest_sha256=None, budgets=N
         raise TypeError("expected_manifest_sha256 must be a string or omitted")
     if budgets is not None and not isinstance(budgets, dict):
         raise TypeError("budgets must be an object or omitted")
+    from .realitykit_profile import resolve_profile
+
+    canonical = resolve_profile(profile)
+    if canonical is None and limits is not None:
+        raise ValueError("limits require a RealityKit delivery profile")
 
     result = _blank()
+    if canonical is not None and not (Path(output_dir) / "delivery.json").is_file():
+        return _verify_realitykit_package(output_dir, canonical, limits, result)
     root = Path(output_dir)
     if root.is_symlink():
         result["errors"].append("delivery directory is a symlink")
@@ -76,6 +83,8 @@ def blinder_verify_delivery(output_dir, expected_manifest_sha256=None, budgets=N
     if result["errors"]:
         return _finish(result, budgets)
     _content(root, manifest, artifact, listed, budgets, result)
+    if canonical is not None and not result["errors"]:
+        _apply_realitykit(root, artifact, canonical, limits, result)
     return _finish(result, budgets)
 
 
@@ -85,6 +94,47 @@ def _blank():
         "files": {"checked": 0, "missing": [], "extra": [], "mismatched": []},
         "features": None, "clips": None, "runtime": None, "budgets": None, "external_resources": [],
     }
+
+
+def _verify_realitykit_package(output_dir, profile, limits, result):
+    """Verify a package_usdz directory that has no delivery.json."""
+    from .realitykit_profile import find_usdz, validate_realitykit_usdz
+
+    root = Path(output_dir)
+    result["profile"] = profile
+    if root.is_symlink() or not root.is_dir():
+        result["errors"].append("delivery directory is missing" if not root.exists() else "delivery directory is not a directory")
+        return _finish(result, None)
+    try:
+        package = find_usdz(root)
+    except ValueError as exc:
+        result["errors"].append(str(exc))
+        return _finish(result, None)
+    result["file"] = package.name
+    report = validate_realitykit_usdz(str(package), limits)
+    result["realitykit"] = report
+    if not report["ok"]:
+        result["errors"].extend(
+            f"{item['id']}: {item['message']}. {item['hint']}" for item in report["errors"]
+        )
+    return _finish(result, None)
+
+
+def _apply_realitykit(root, artifact, profile, limits, result):
+    from .realitykit_profile import validate_realitykit_usdz
+
+    result["profile"] = result["profile"] or profile
+    if not artifact or not str(artifact).lower().endswith(".usdz"):
+        result["errors"].append("RealityKit verification requires a USDZ delivery")
+        return
+    path = root.joinpath(*Path(artifact).parts)
+    report = validate_realitykit_usdz(str(path), limits)
+    result["realitykit"] = report
+    result["realitykit_profile"] = profile
+    if not report["ok"]:
+        result["errors"].extend(
+            f"{item['id']}: {item['message']}. {item['hint']}" for item in report["errors"]
+        )
 
 
 def _finish(result, budgets):

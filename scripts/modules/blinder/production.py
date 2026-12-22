@@ -676,8 +676,32 @@ TOOLS = {
         "Pack an existing local USD, USDA or USDC stage, its layers, value clips and textures into "
         "asset.usdz in a new output directory without flattening. Supply project_root if inputs "
         "extend beyond the root layer's directory. Use trusted files: OpenUSD resolves dependencies "
-        "before the inclusion check. Runs the installed validators. Not an ARKit conversion.",
-        {"filepath": _STRING, "output_dir": _STRING, "project_root": _STRING},
+        "before the inclusion check. Runs the installed validators. Omit profile for a generic USDZ. "
+        "Set profile to realitykit to also enforce Apple RealityKit, Quick Look, and visionOS checks.",
+        {
+            "filepath": _STRING, "output_dir": _STRING, "project_root": _STRING,
+            "profile": {
+                **_STRING,
+                "description": "Optional USDZ delivery profile. realitykit, apple, quicklook, visionos, or usd_arkit "
+                               "runs Apple RealityKit checks after packaging. Omit for the generic USDZ package.",
+            },
+            "limits": {
+                "type": "object", "additionalProperties": False,
+                "description": "Optional tighter RealityKit budgets. Requires profile.",
+                "properties": {
+                    "max_texture_resolution": {"type": "integer", "minimum": 0},
+                    "max_textures": {"type": "integer", "minimum": 0},
+                    "max_texture_memory_bytes": {"type": "integer", "minimum": 0},
+                    "max_joints": {"type": "integer", "minimum": 0},
+                    "max_influences": {"type": "integer", "minimum": 0},
+                    "max_blendshapes": {"type": "integer", "minimum": 0},
+                },
+            },
+            "strict": {
+                "type": "boolean", "default": True,
+                "description": "When a RealityKit profile is set, fail packaging if any profile check fails.",
+            },
+        },
         ("filepath", "output_dir"),
     ),
     "blinder_compile_usd_morph": Operation(
@@ -3220,8 +3244,10 @@ TOOLS = {
         "Re-open a published directory after it has been moved. Check the delivery.json SHA-256, "
         "listed files including external glTF resources, feature counts, named clips, the profile "
         "filename, and the runtime sidecar scene id and bindings when one was published. Pass budgets "
-        "to recheck equal or stricter glTF limits with the recorded Basis target. Read-only. Does not sign the package or validate an "
-        "entire USD stage. Use trusted inputs; USD resolution is not isolated.",
+        "to recheck equal or stricter glTF limits with the recorded Basis target. Pass profile "
+        "realitykit to also check Apple USDZ shader, texture, skinning, blendshape, and archive rules. "
+        "A package_usdz directory without delivery.json can be checked when that profile is set. "
+        "Read-only. Does not sign the package. Use trusted inputs; USD resolution is not isolated.",
         {
             "output_dir": _STRING,
             "expected_manifest_sha256": {
@@ -3230,6 +3256,23 @@ TOOLS = {
                                "Same digest publish returns as manifest_sha256. Not stored in the file.",
             },
             "budgets": _BUDGETS,
+            "profile": {
+                **_STRING,
+                "description": "Optional RealityKit check: realitykit, apple, quicklook, visionos, or usd_arkit. "
+                               "Omit to keep the existing manifest verification only.",
+            },
+            "limits": {
+                "type": "object", "additionalProperties": False,
+                "description": "Optional tighter RealityKit budgets. Requires profile.",
+                "properties": {
+                    "max_texture_resolution": {"type": "integer", "minimum": 0},
+                    "max_textures": {"type": "integer", "minimum": 0},
+                    "max_texture_memory_bytes": {"type": "integer", "minimum": 0},
+                    "max_joints": {"type": "integer", "minimum": 0},
+                    "max_influences": {"type": "integer", "minimum": 0},
+                    "max_blendshapes": {"type": "integer", "minimum": 0},
+                },
+            },
         },
         ("output_dir",),
         read_only=True,
