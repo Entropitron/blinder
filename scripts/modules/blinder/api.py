@@ -380,6 +380,9 @@ def clear_scene(*, purge_orphans: bool = True) -> None:
         blinder.data.objects.remove(obj, do_unlink=True)
     if blinder.context.scene is not None and "blinder_scene_ir" in blinder.context.scene:
         del blinder.context.scene["blinder_scene_ir"]
+    from .solid import clear as clear_solids
+
+    clear_solids()
     if purge_orphans:
         blinder.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
 

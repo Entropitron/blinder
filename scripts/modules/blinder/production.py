@@ -4702,6 +4702,54 @@ TOOLS = {
         },
         ("name",),
     ),
+    "blinder_solid_create": Operation(
+        "solid.create",
+        "Create a named B-Rep solid in millimeters: box, cylinder, cone, sphere, torus, "
+        "or a regular prism. Optional origin_mm and rotation_deg place the solid. "
+        "material tags every face. tessellate true also writes a Scene IR mesh in meters.",
+        {
+            "name": _STRING,
+            "kind": {"type": "string", "enum": ["box", "cylinder", "cone", "sphere", "torus", "prism"]},
+            "size_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "radius2_mm": {"type": "number", "minimum": 0},
+            "height_mm": {"type": "number", "exclusiveMinimum": 0},
+            "major_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "minor_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "sides": {"type": "integer", "minimum": 3},
+            "origin_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "rotation_deg": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "material": _STRING,
+            "tessellate": _BOOL,
+        },
+        ("name", "kind"),
+    ),
+    "blinder_solid_tessellate": Operation(
+        "solid.tessellate",
+        "Tessellate a named B-Rep solid into a Blinder mesh. Coordinates convert from "
+        "millimeters to meters. linear_deflection_mm and angular_deflection_deg control "
+        "the mesh. Per-face material tags become material slots, and edges sharper than "
+        "crease_angle_deg stay sharp. Returns vertex and triangle counts, face groups, "
+        "the meter bounding box, and a watertight check.",
+        {
+            "name": _STRING,
+            "linear_deflection_mm": {"type": "number", "exclusiveMinimum": 0},
+            "angular_deflection_deg": {"type": "number", "exclusiveMinimum": 0},
+            "mesh_name": _STRING,
+            "crease_angle_deg": {"type": "number", "minimum": 0, "maximum": 180},
+        },
+        ("name",),
+    ),
+    "blinder_solid_inspect": Operation(
+        "solid.inspect",
+        "Inspect one named solid, or list every solid in the session store. Reports "
+        "validity, volume in mm^3, area in mm^2, bounding box in mm, topology counts, "
+        "and per-face and per-edge descriptors including type, size, centroid, normal "
+        "or axis, dihedral angle, and material tag.",
+        {"name": _STRING},
+        (),
+        read_only=True,
+    ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",
         "Submit a GNM prediction job for a portrait, several photos, a video, or landmarks. "

@@ -357,6 +357,9 @@ class BlinderWorker:
         # Full factory reset to a clean empty scene and fresh baseline checkpoint.
         import blinder
         blinder.ops.wm.read_factory_settings(use_empty=True)
+        from .solid import clear as clear_solids
+
+        clear_solids()
         if self.config.undo_steps > 0:
             blinder.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
         # Re-establish step 0 as clean baseline.
