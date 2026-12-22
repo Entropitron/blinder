@@ -1336,6 +1336,572 @@ def _apply_wire_pixel_size(
     return px
 
 
+_STILL_FORMATS = {
+    "png": ("PNG", "IMAGE", "8", ".png"),
+    "jpeg": ("JPEG", "IMAGE", "8", ".jpg"),
+    "jpg": ("JPEG", "IMAGE", "8", ".jpg"),
+    "exr": ("OPEN_EXR", "IMAGE", "32", ".exr"),
+}
+_AOV_FLAGS = {
+    "depth": "use_pass_z",
+    "normal": "use_pass_normal",
+    "object_id": "use_pass_object_index",
+    "ao": "use_pass_ambient_occlusion",
+    "albedo": "use_pass_diffuse_color",
+}
+_AOV_ALIASES = {
+    "z": "depth",
+    "depth": "depth",
+    "normal": "normal",
+    "normals": "normal",
+    "object_id": "object_id",
+    "object_index": "object_id",
+    "indexob": "object_id",
+    "ao": "ao",
+    "ambient_occlusion": "ao",
+    "albedo": "albedo",
+    "diffuse_color": "albedo",
+    "diffcol": "albedo",
+}
+_VIEW_TRANSFORM_ALIASES = {
+    "agx": "AgX",
+    "khronos pbr neutral": "Khronos PBR Neutral",
+    "khronos_pbr_neutral": "Khronos PBR Neutral",
+    "filmic": "Filmic",
+    "standard": "Standard",
+}
+
+
+def available_view_transforms(scene: blinder.types.Scene | None = None) -> list[str]:
+    """View transform names the current OCIO config accepts."""
+    scene = scene or blinder.context.scene
+    if scene is None:
+        raise RuntimeError("No active scene available")
+    previous = snapshot_color_management(scene)
+    names: list[str] = []
+    try:
+        for name in ("AgX", "Khronos PBR Neutral", "Filmic", "Standard", "Raw", "ACES 1.3", "ACES 2.0"):
+            try:
+                scene.view_settings.view_transform = name
+            except TypeError:
+                continue
+            if scene.view_settings.view_transform == name and name not in names:
+                names.append(name)
+    finally:
+        restore_color_management(scene, previous)
+    return names
+
+
+def available_looks(scene: blinder.types.Scene | None = None, view_transform: str | None = None) -> list[str]:
+    """Look names accepted for ``view_transform``, or for the scene's current transform."""
+    scene = scene or blinder.context.scene
+    if scene is None:
+        raise RuntimeError("No active scene available")
+    vs = scene.view_settings
+    prev_view = vs.view_transform
+    prev_look = vs.look
+    try:
+        if view_transform is not None:
+            vs.view_transform = view_transform
+        looks = ["None"]
+        for name in (
+            "AgX - Punchy",
+            "AgX - Greyscale",
+            "AgX - Very High Contrast",
+            "AgX - High Contrast",
+            "AgX - Medium High Contrast",
+            "AgX - Base Contrast",
+            "AgX - Medium Low Contrast",
+            "AgX - Low Contrast",
+            "AgX - Very Low Contrast",
+        ):
+            try:
+                vs.look = name
+            except TypeError:
+                continue
+            if vs.look == name and name not in looks:
+                looks.append(name)
+        return looks
+    finally:
+        vs.view_transform = prev_view
+        vs.look = prev_look
+
+
+def _finite_lookdev(value: Any, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a number")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be a finite number")
+    return number
+
+
+def normalize_color_management(spec: Any, scene: blinder.types.Scene | None = None) -> dict[str, Any] | None:
+    """Validate a color-management override. ``None`` leaves the scene unchanged."""
+    if spec is None:
+        return None
+    if not isinstance(spec, dict):
+        raise ValueError("color_management must be a dict")
+    unknown = sorted(set(spec) - {"view_transform", "look", "exposure", "gamma"})
+    if unknown:
+        raise ValueError(f"unknown color_management fields: {unknown}")
+    scene = scene or blinder.context.scene
+    if scene is None:
+        raise RuntimeError("No active scene available")
+    available = available_view_transforms(scene)
+    view_transform = spec.get("view_transform", scene.view_settings.view_transform)
+    if not isinstance(view_transform, str) or not view_transform.strip():
+        raise ValueError("view_transform must be a non-empty string")
+    key = view_transform.strip()
+    resolved = _VIEW_TRANSFORM_ALIASES.get(key.lower(), key)
+    if resolved not in available:
+        raise ValueError(
+            f"view_transform {view_transform!r} is not available; supported: {available}"
+        )
+    looks = available_looks(scene, resolved)
+    if "look" in spec:
+        look = spec.get("look")
+        if look is None:
+            look = "None"
+        if not isinstance(look, str) or not look.strip():
+            raise ValueError("look must be a non-empty string")
+        look = look.strip()
+    else:
+        current_look = str(scene.view_settings.look or "None")
+        look = current_look if current_look in looks else "None"
+    if look not in looks:
+        raise ValueError(f"look {look!r} is not available for {resolved}; supported: {looks}")
+    exposure = _finite_lookdev(spec.get("exposure", scene.view_settings.exposure), "exposure")
+    gamma = _finite_lookdev(spec.get("gamma", scene.view_settings.gamma), "gamma")
+    if gamma <= 0.0:
+        raise ValueError("gamma must be > 0")
+    return {
+        "view_transform": resolved,
+        "look": look,
+        "exposure": exposure,
+        "gamma": gamma,
+    }
+
+
+def set_color_management(
+    *,
+    view_transform: str | None = None,
+    look: str | None = None,
+    exposure: float | None = None,
+    gamma: float | None = None,
+) -> dict[str, Any]:
+    """Apply scene color management and return the previous settings."""
+    scene = blinder.context.scene
+    if scene is None:
+        raise RuntimeError("No active scene available")
+    previous = snapshot_color_management(scene)
+    spec = normalize_color_management(
+        {
+            "view_transform": previous["view_transform"] if view_transform is None else view_transform,
+            "look": previous["look"] if look is None else look,
+            "exposure": previous["exposure"] if exposure is None else exposure,
+            "gamma": previous["gamma"] if gamma is None else gamma,
+        },
+        scene,
+    )
+    assert spec is not None
+    apply_color_management(scene, spec)
+    return previous
+
+
+def snapshot_color_management(scene: blinder.types.Scene) -> dict[str, Any]:
+    vs = scene.view_settings
+    return {
+        "view_transform": vs.view_transform,
+        "look": vs.look,
+        "exposure": float(vs.exposure),
+        "gamma": float(vs.gamma),
+    }
+
+
+def apply_color_management(scene: blinder.types.Scene, spec: dict[str, Any]) -> None:
+    vs = scene.view_settings
+    vs.view_transform = spec["view_transform"]
+    vs.look = spec["look"]
+    vs.exposure = float(spec["exposure"])
+    vs.gamma = float(spec["gamma"])
+
+
+def restore_color_management(scene: blinder.types.Scene, previous: dict[str, Any]) -> None:
+    vs = scene.view_settings
+    vs.view_transform = previous["view_transform"]
+    vs.look = previous["look"]
+    vs.exposure = float(previous["exposure"])
+    vs.gamma = float(previous["gamma"])
+
+
+def normalize_bloom(spec: Any) -> dict[str, Any] | None:
+    """Validate bloom settings. ``None`` or ``enabled`` false leaves the beauty pass unchanged."""
+    if spec is None or spec is False:
+        return None
+    if spec is True:
+        spec = {"enabled": True}
+    if not isinstance(spec, dict):
+        raise ValueError("bloom must be a dict or a boolean")
+    unknown = sorted(set(spec) - {"enabled", "threshold", "intensity", "radius"})
+    if unknown:
+        raise ValueError(f"unknown bloom fields: {unknown}")
+    enabled = spec.get("enabled", True)
+    if not isinstance(enabled, bool):
+        raise ValueError("bloom enabled must be a boolean")
+    if not enabled:
+        return None
+    threshold = _finite_lookdev(spec.get("threshold", 1.0), "bloom threshold")
+    intensity = _finite_lookdev(spec.get("intensity", 0.25), "bloom intensity")
+    radius = _finite_lookdev(spec.get("radius", 8.0), "bloom radius")
+    if threshold < 0.0:
+        raise ValueError("bloom threshold must be >= 0")
+    if intensity < 0.0:
+        raise ValueError("bloom intensity must be >= 0")
+    if radius <= 0.0:
+        raise ValueError("bloom radius must be > 0")
+    return {"enabled": True, "threshold": threshold, "intensity": intensity, "radius": radius}
+
+
+def normalize_still_format(format: Any, filepath: str | None = None) -> str:
+    if format is None or format == "":
+        suffix = os.path.splitext(filepath or "")[1].lower()
+        if suffix in {".exr"}:
+            return "exr"
+        if suffix in {".jpg", ".jpeg"}:
+            return "jpeg"
+        return "png"
+    if not isinstance(format, str):
+        raise ValueError("format must be png, jpeg, or exr")
+    key = format.strip().lower()
+    if key not in _STILL_FORMATS:
+        raise ValueError("format must be png, jpeg, or exr")
+    return "jpeg" if key == "jpg" else key
+
+
+def normalize_aovs(aovs: Any, passes: Any = None) -> list[str]:
+    if aovs is not None and passes is not None and list(aovs) != list(passes):
+        raise ValueError("aovs and passes must match when both are set")
+    raw = aovs if aovs is not None else passes
+    if raw is None:
+        return []
+    if not isinstance(raw, (list, tuple)) or not raw:
+        raise ValueError("aovs must be a non-empty list")
+    names: list[str] = []
+    for item in raw:
+        if not isinstance(item, str) or not item.strip():
+            raise ValueError("each AOV pass name must be a non-empty string")
+        key = _AOV_ALIASES.get(item.strip().lower())
+        if key is None:
+            raise ValueError(
+                "AOV pass must be depth, normal, object_id, ao, or albedo"
+            )
+        if key not in names:
+            names.append(key)
+    return names
+
+
+def _box_blur(image: np.ndarray, radius: int) -> np.ndarray:
+    if radius < 1:
+        return image
+    kernel = radius * 2 + 1
+    pad = ((radius, radius), (radius, radius)) + ((0, 0),) * (image.ndim - 2)
+    padded = np.pad(image, pad, mode="edge")
+    summed = np.cumsum(padded, axis=0)
+    vertical = summed[kernel - 1 :] - np.concatenate(
+        [np.zeros_like(summed[:1]), summed[:-kernel]], axis=0
+    )
+    summed = np.cumsum(vertical, axis=1)
+    horizontal = summed[:, kernel - 1 :] - np.concatenate(
+        [np.zeros_like(summed[:, :1]), summed[:, :-kernel]], axis=1
+    )
+    return horizontal / float(kernel * kernel)
+
+
+def apply_bloom(linear_rgba: np.ndarray, spec: dict[str, Any]) -> np.ndarray:
+    """Add a linear-space bloom halo around pixels brighter than the threshold."""
+    rgb = np.array(linear_rgba[..., :3], dtype=np.float32, copy=True)
+    luma = rgb[..., 0] * 0.2126 + rgb[..., 1] * 0.7152 + rgb[..., 2] * 0.0722
+    bright = rgb * (luma > float(spec["threshold"]))[..., None]
+    radius = max(1, int(round(float(spec["radius"]))))
+    blurred = _box_blur(bright, radius)
+    blurred = _box_blur(blurred, max(1, radius // 2))
+    out = np.array(linear_rgba, dtype=np.float32, copy=True)
+    out[..., :3] = rgb + blurred * float(spec["intensity"])
+    return out
+
+
+def _exr_channels(path: str) -> dict[str, np.ndarray]:
+    try:
+        import OpenEXR
+    except ImportError as exc:
+        raise RuntimeError("OpenEXR Python support is not available") from exc
+    loaded = OpenEXR.File(path)
+    channels: dict[str, np.ndarray] = {}
+    for part in loaded.parts:
+        for name, channel in part.channels.items():
+            channels[name] = np.asarray(channel.pixels)
+    return channels
+
+
+def _combined_rgba(channels: dict[str, np.ndarray]) -> np.ndarray:
+    for name, pixels in channels.items():
+        if name.endswith("Combined") or name.endswith(".Combined"):
+            rgba = np.asarray(pixels, dtype=np.float32)
+            if rgba.ndim == 3 and rgba.shape[-1] >= 3:
+                if rgba.shape[-1] == 3:
+                    alpha = np.ones(rgba.shape[:2] + (1,), dtype=np.float32)
+                    rgba = np.concatenate([rgba, alpha], axis=-1)
+                return rgba
+    for name, pixels in channels.items():
+        if name in {"RGB", "RGBA"} or name.endswith(".RGBA"):
+            rgba = np.asarray(pixels, dtype=np.float32)
+            if rgba.ndim == 3:
+                if rgba.shape[-1] == 3:
+                    alpha = np.ones(rgba.shape[:2] + (1,), dtype=np.float32)
+                    rgba = np.concatenate([rgba, alpha], axis=-1)
+                return rgba
+    raise RuntimeError("render EXR has no Combined pass")
+
+
+def _pass_array(channels: dict[str, np.ndarray], aov: str) -> np.ndarray:
+    if aov == "depth":
+        for name, pixels in channels.items():
+            if name.endswith("Depth.Z") or name.endswith(".Z"):
+                return np.asarray(pixels, dtype=np.float32)
+    if aov == "normal":
+        axes = []
+        for axis in "XYZ":
+            match = next((pixels for name, pixels in channels.items() if name.endswith(f"Normal.{axis}")), None)
+            if match is None:
+                break
+            axes.append(np.asarray(match, dtype=np.float32))
+        if len(axes) == 3:
+            return np.stack(axes, axis=-1)
+    if aov == "object_id":
+        for name, pixels in channels.items():
+            if "Object Index" in name or name.endswith("IndexOB"):
+                data = np.asarray(pixels, dtype=np.float32)
+                return data[..., 0] if data.ndim == 3 else data
+    if aov == "ao":
+        for name, pixels in channels.items():
+            if name.endswith("Ambient Occlusion"):
+                return np.asarray(pixels, dtype=np.float32)
+    if aov == "albedo":
+        for name, pixels in channels.items():
+            if name.endswith("Diffuse Color"):
+                return np.asarray(pixels, dtype=np.float32)
+    raise RuntimeError(f"render EXR is missing the {aov} pass")
+
+
+def _rgba_from_pass(data: np.ndarray, aov: str) -> np.ndarray:
+    if data.ndim == 2:
+        plane = data
+        if aov == "depth":
+            finite = plane[np.isfinite(plane) & (plane < 1.0e9)]
+            scale = float(finite.max()) if finite.size else 1.0
+            scale = scale if scale > 1.0e-6 else 1.0
+            gray = np.clip(plane / scale, 0.0, 1.0)
+            gray = np.where(np.isfinite(plane) & (plane < 1.0e9), gray, 0.0)
+        elif aov == "object_id":
+            gray = np.clip(plane / max(float(np.max(plane)), 1.0), 0.0, 1.0)
+        else:
+            gray = np.clip(plane, 0.0, 1.0)
+        rgb = np.repeat(gray[..., None], 3, axis=-1)
+    else:
+        rgb = np.asarray(data[..., :3], dtype=np.float32)
+        if aov == "normal":
+            rgb = np.clip(rgb * 0.5 + 0.5, 0.0, 1.0)
+        else:
+            rgb = np.clip(rgb, 0.0, 1.0)
+    alpha = np.ones(rgb.shape[:2] + (1,), dtype=np.float32)
+    return np.concatenate([rgb.astype(np.float32), alpha], axis=-1)
+
+
+def _write_exr(path: str, pixels: np.ndarray) -> None:
+    """Write a float OpenEXR. Blender image.save applies the view transform and drops HDR."""
+    try:
+        import OpenEXR
+    except ImportError as exc:
+        raise RuntimeError("OpenEXR Python support is not available") from exc
+    data = np.ascontiguousarray(pixels, dtype=np.float32)
+    if data.ndim == 2:
+        channels = {"Y": data}
+    elif data.ndim == 3 and data.shape[-1] == 1:
+        channels = {"Y": data[..., 0]}
+    elif data.ndim == 3 and data.shape[-1] == 3:
+        channels = {"RGB": data}
+    elif data.ndim == 3 and data.shape[-1] >= 4:
+        channels = {"RGBA": data[..., :4]}
+    else:
+        raise ValueError(f"cannot write EXR pixels with shape {data.shape}")
+    parent = os.path.dirname(os.path.abspath(path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    header = {"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}
+    OpenEXR.File(header, channels).write(path)
+
+
+def _save_float_image(path: str, rgba_top_down: np.ndarray, *, file_format: str, scene) -> None:
+    height, width = int(rgba_top_down.shape[0]), int(rgba_top_down.shape[1])
+    image = blinder.data.images.new(
+        "__blinder_lookdev",
+        width=width,
+        height=height,
+        alpha=True,
+        float_buffer=True,
+    )
+    try:
+        image.colorspace_settings.name = "Linear Rec.709"
+        bottom_up = np.ascontiguousarray(rgba_top_down[::-1], dtype=np.float32)
+        image.pixels.foreach_set(bottom_up.ravel())
+        if file_format == "PNG":
+            image.filepath_raw = path
+            image.file_format = "PNG"
+            image.save()
+        else:
+            image.save_render(path, scene=scene)
+    finally:
+        blinder.data.images.remove(image)
+
+
+def _write_beauty(path: str, rgba_top_down: np.ndarray, still_format: str, scene) -> None:
+    file_format, _media, _depth, _suffix = _STILL_FORMATS[still_format]
+    if still_format == "exr":
+        _write_exr(path, rgba_top_down)
+        return
+    # save_render uses the scene file format and view transform.
+    previous = (
+        scene.render.image_settings.media_type,
+        scene.render.image_settings.file_format,
+        scene.render.image_settings.color_mode,
+        scene.render.image_settings.color_depth,
+    )
+    try:
+        scene.render.image_settings.media_type = "IMAGE"
+        scene.render.image_settings.file_format = file_format
+        scene.render.image_settings.color_mode = "RGBA"
+        scene.render.image_settings.color_depth = "8"
+        _save_float_image(path, rgba_top_down, file_format=file_format, scene=scene)
+    finally:
+        (
+            scene.render.image_settings.media_type,
+            scene.render.image_settings.file_format,
+            scene.render.image_settings.color_mode,
+            scene.render.image_settings.color_depth,
+        ) = previous
+
+
+def _snapshot_passes(view_layer) -> dict[str, bool]:
+    return {flag: bool(getattr(view_layer, flag)) for flag in _AOV_FLAGS.values()}
+
+
+def _restore_passes(view_layer, previous: dict[str, bool]) -> None:
+    for flag, value in previous.items():
+        setattr(view_layer, flag, value)
+
+
+def _rendered_exr_path(path: str) -> str:
+    if os.path.isfile(path):
+        return path
+    if not path.lower().endswith(".exr") and os.path.isfile(path + ".exr"):
+        return path + ".exr"
+    raise RuntimeError(f"Render did not write expected EXR: {path}")
+
+
+def _pass_stats(data: np.ndarray) -> dict[str, Any]:
+    finite = data[np.isfinite(data)]
+    return {
+        "min": float(finite.min()) if finite.size else None,
+        "max": float(finite.max()) if finite.size else None,
+        "mean": float(finite.mean()) if finite.size else None,
+    }
+
+
+def _render_lookdev_frame(
+    scene,
+    out_path: str,
+    *,
+    still_format: str,
+    bloom_spec: dict[str, Any] | None,
+    aov_names: Sequence[str],
+    aov_format: str,
+    multilayer_exr: bool | str | None,
+    output_dir: str,
+    stem: str,
+) -> dict[str, Any] | None:
+    """Render a linear EXR, apply bloom, and write beauty plus optional AOV files."""
+    settings = scene.render.image_settings
+    previous = (
+        settings.media_type,
+        settings.file_format,
+        settings.color_mode,
+        settings.color_depth,
+        scene.render.filepath,
+    )
+    tmp_dir = tempfile.mkdtemp(prefix="blinder_lookdev_")
+    try:
+        raw_path = os.path.join(tmp_dir, "linear.exr")
+        multilayer = bool(aov_names) or bool(multilayer_exr)
+        if multilayer:
+            settings.media_type = "MULTI_LAYER_IMAGE"
+            settings.file_format = "OPEN_EXR_MULTILAYER"
+        else:
+            settings.media_type = "IMAGE"
+            settings.file_format = "OPEN_EXR"
+        settings.color_mode = "RGBA"
+        settings.color_depth = "32"
+        scene.render.filepath = raw_path
+        blinder.ops.render.render(write_still=True)
+        written = _rendered_exr_path(raw_path)
+        channels = _exr_channels(written)
+        rgba = _combined_rgba(channels)
+        if bloom_spec is not None:
+            rgba = apply_bloom(rgba, bloom_spec)
+        _write_beauty(out_path, rgba, still_format, scene)
+        if not aov_names and not multilayer_exr:
+            return None
+        report: dict[str, Any] = {"passes": {}, "files": {}}
+        for name in aov_names:
+            data = _pass_array(channels, name)
+            suffix = ".exr" if aov_format == "exr" else ".png"
+            pass_path = os.path.abspath(os.path.join(output_dir, f"{stem}_{name}{suffix}"))
+            if aov_format == "exr":
+                _write_exr(pass_path, data if data.ndim == 2 else data[..., :3])
+            else:
+                _save_float_image(pass_path, _rgba_from_pass(data, name), file_format="PNG", scene=scene)
+            if not os.path.isfile(pass_path) or os.path.getsize(pass_path) < 16:
+                raise RuntimeError(f"AOV pass {name} did not write {pass_path}")
+            report["files"][name] = pass_path
+            report["passes"][name] = {
+                "filepath": pass_path,
+                "format": aov_format,
+                "width": int(data.shape[1]),
+                "height": int(data.shape[0]),
+                **_pass_stats(data),
+            }
+        if multilayer_exr:
+            if isinstance(multilayer_exr, str) and multilayer_exr.strip():
+                dest = os.path.abspath(multilayer_exr)
+            else:
+                dest = os.path.abspath(os.path.join(output_dir, f"{stem}_multilayer.exr"))
+            parent = os.path.dirname(dest)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            shutil.copyfile(written, dest)
+            report["multilayer_exr"] = dest
+        return report
+    finally:
+        (
+            settings.media_type,
+            settings.file_format,
+            settings.color_mode,
+            settings.color_depth,
+            scene.render.filepath,
+        ) = previous
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
 def render_multiview(
     output_dir: str,
     *,
@@ -1370,6 +1936,13 @@ def render_multiview(
     sensor_width: float | None = None,
     shift_x: float | None = None,
     shift_y: float | None = None,
+    format: str | None = None,
+    color_management: dict[str, Any] | None = None,
+    bloom: dict[str, Any] | bool | None = None,
+    aovs: Sequence[str] | None = None,
+    passes: Sequence[str] | None = None,
+    multilayer_exr: bool | str | None = None,
+    aov_format: str = "exr",
 ) -> dict[str, Any]:
     """Render one or more Cycles diagnostic views cleanly without mutating scene state.
 
@@ -1400,6 +1973,17 @@ def render_multiview(
     _reject_attribute_params(mode_key, attribute, attribute_range, attribute_palette)
     dof_spec = _normalize_dof(dof)
     blur_spec = _normalize_motion_blur(motion_blur, shutter)
+    still_format = normalize_still_format(format)
+    cm_spec = normalize_color_management(color_management, scene)
+    bloom_spec = normalize_bloom(bloom)
+    aov_names = normalize_aovs(aovs, passes)
+    if aov_format not in ("exr", "png"):
+        raise ValueError("aov_format must be exr or png")
+    if multilayer_exr not in (None, False, True) and not isinstance(multilayer_exr, str):
+        raise ValueError("multilayer_exr must be a boolean or a file path")
+    if (cm_spec is not None or bloom_spec is not None or aov_names or still_format != "png") and mode_key != "beauty":
+        raise ValueError("color_management, bloom, aovs, and format apply to mode='beauty'")
+    lookdev = bool(bloom_spec is not None or aov_names or still_format != "png" or multilayer_exr)
     sensor_width = _optional_positive(sensor_width, "sensor_width")
     shift_x = _optional_finite(shift_x, "shift_x")
     shift_y = _optional_finite(shift_y, "shift_y")
@@ -1456,8 +2040,12 @@ def render_multiview(
         "filepath": scene.render.filepath,
         "film_transparent": scene.render.film_transparent,
         "file_format": scene.render.image_settings.file_format,
+        "media_type": scene.render.image_settings.media_type,
         "color_mode": scene.render.image_settings.color_mode,
         "color_depth": scene.render.image_settings.color_depth,
+        "color_management": snapshot_color_management(scene),
+        "passes": _snapshot_passes(blinder.context.view_layer) if blinder.context.view_layer is not None else None,
+        "pass_indices": [],
         "samples": scene.cycles.samples if hasattr(scene, "cycles") else None,
         "device": scene.cycles.device if hasattr(scene, "cycles") else None,
         "use_denoising": scene.cycles.use_denoising if hasattr(scene, "cycles") else None,
@@ -1493,6 +2081,24 @@ def render_multiview(
         scene.render.pixel_aspect_y = 1.0
         scene.render.use_sequencer = False
         scene.render.use_compositing = False
+        if cm_spec is not None:
+            apply_color_management(scene, cm_spec)
+        view_layer = blinder.context.view_layer
+        if aov_names:
+            if view_layer is None:
+                raise RuntimeError("No active view layer available")
+            for name in aov_names:
+                setattr(view_layer, _AOV_FLAGS[name], True)
+            if "object_id" in aov_names:
+                meshes = [
+                    obj
+                    for obj in api.list_objects()
+                    if obj.type == "MESH" and not obj.hide_render
+                ]
+                meshes.sort(key=lambda obj: obj.name)
+                for index, obj in enumerate(meshes, start=1):
+                    prev_state["pass_indices"].append((obj, int(obj.pass_index)))
+                    obj.pass_index = index
 
         from . import lighting as lighting_mod
 
@@ -1576,30 +2182,47 @@ def render_multiview(
                 lighting_mod.orient_cyclorama_to_camera(az)
 
                 safe_name = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in vname)
-                filename = f"{safe_prefix}_{idx:02d}_{safe_name}.png"
+                suffix = _STILL_FORMATS[still_format][3] if lookdev else ".png"
+                filename = f"{safe_prefix}_{idx:02d}_{safe_name}{suffix}"
                 out_path = os.path.abspath(os.path.join(output_dir, filename))
-                scene.render.filepath = out_path
-                blinder.ops.render.render(write_still=True)
+                pass_report = None
+                if lookdev:
+                    pass_report = _render_lookdev_frame(
+                        scene,
+                        out_path,
+                        still_format=still_format,
+                        bloom_spec=bloom_spec,
+                        aov_names=aov_names,
+                        aov_format=aov_format,
+                        multilayer_exr=multilayer_exr,
+                        output_dir=output_dir,
+                        stem=f"{safe_prefix}_{idx:02d}_{safe_name}",
+                    )
+                else:
+                    scene.render.filepath = out_path
+                    blinder.ops.render.render(write_still=True)
 
                 if not os.path.isfile(out_path):
                     raise RuntimeError(f"Render did not write expected output file: {out_path}")
                 image_paths.append(out_path)
-                rendered_views.append(
-                    {
-                        "name": vname,
-                        "azimuth_deg": az,
-                        "elevation_deg": el,
-                        "filepath": out_path,
-                        "camera_location": [round(float(v), 6) for v in cam_loc],
-                        "target_center": bounds["center"],
-                        "look_at": [round(float(v), 6) for v in aim] if aim is not None else None,
-                        "framed": owns_camera and aim is None,
-                        "distance": round(float(dist), 6),
-                        "width": w,
-                        "height": h,
-                        "bytes": os.path.getsize(out_path),
-                    }
-                )
+                view_record = {
+                    "name": vname,
+                    "azimuth_deg": az,
+                    "elevation_deg": el,
+                    "filepath": out_path,
+                    "camera_location": [round(float(v), 6) for v in cam_loc],
+                    "target_center": bounds["center"],
+                    "look_at": [round(float(v), 6) for v in aim] if aim is not None else None,
+                    "framed": owns_camera and aim is None,
+                    "distance": round(float(dist), 6),
+                    "width": w,
+                    "height": h,
+                    "bytes": os.path.getsize(out_path),
+                    "format": still_format,
+                }
+                if pass_report is not None:
+                    view_record["aovs"] = pass_report
+                rendered_views.append(view_record)
 
         sheet_path: str | None = None
         if contact_sheet and len(image_paths) > 1:
@@ -1625,6 +2248,11 @@ def render_multiview(
             res_payload["attribute_missing"] = list(attribute_shade.missing)
         if obstruction_report is not None:
             res_payload["frame_obstruction"] = obstruction_report
+        if cm_spec is not None:
+            res_payload["color_management"] = dict(cm_spec)
+        if bloom_spec is not None:
+            res_payload["bloom"] = dict(bloom_spec)
+        res_payload["format"] = still_format
         return res_payload
     finally:
         # Camera teardown, temporary preset removal, and render-state restore are
@@ -1685,9 +2313,18 @@ def render_multiview(
         scene.render.film_transparent = prev_state["film_transparent"]
         scene.render.use_motion_blur = prev_state["use_motion_blur"]
         scene.render.motion_blur_shutter = prev_state["motion_blur_shutter"]
+        scene.render.image_settings.media_type = prev_state["media_type"]
         scene.render.image_settings.file_format = prev_state["file_format"]
         scene.render.image_settings.color_mode = prev_state["color_mode"]
         scene.render.image_settings.color_depth = prev_state["color_depth"]
+        restore_color_management(scene, prev_state["color_management"])
+        if prev_state["passes"] is not None and blinder.context.view_layer is not None:
+            _restore_passes(blinder.context.view_layer, prev_state["passes"])
+        for obj, pass_index in prev_state["pass_indices"]:
+            try:
+                obj.pass_index = pass_index
+            except ReferenceError:
+                pass
         if hasattr(scene, "cycles") and prev_state["samples"] is not None:
             scene.cycles.samples = prev_state["samples"]
             scene.cycles.device = prev_state["device"]
@@ -1838,17 +2475,28 @@ def render_view(
     sensor_width: float | None = None,
     shift_x: float | None = None,
     shift_y: float | None = None,
+    format: str | None = None,
+    color_management: dict[str, Any] | None = None,
+    bloom: dict[str, Any] | bool | None = None,
+    aovs: Sequence[str] | None = None,
+    passes: Sequence[str] | None = None,
+    multilayer_exr: bool | str | None = None,
+    aov_format: str = "exr",
 ) -> dict[str, Any]:
-    """Render a single diagnostic PNG directly to `filepath`.
+    """Render a single diagnostic still directly to `filepath`.
 
     The camera frames the targets unless ``look_at`` and ``distance`` are both
-    set, or ``camera`` names an existing camera.
+    set, or ``camera`` names an existing camera. ``format`` is ``png``,
+    ``jpeg``, or ``exr``. Color management, bloom, and AOV passes apply to
+    beauty renders and are restored afterwards.
     """
     abs_path = os.path.abspath(filepath)
     out_dir = os.path.dirname(abs_path) or "."
+    still_format = normalize_still_format(format, abs_path)
     vname, az, el = _resolve_view_spec(view, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg)
     tmp_prefix = f"__blinder_single_{os.getpid()}"
     rendered_tmp: str | None = None
+    moved_aovs: list[tuple[str, str]] = []
     try:
         res = render_multiview(
             out_dir,
@@ -1879,11 +2527,39 @@ def render_view(
             sensor_width=sensor_width,
             shift_x=shift_x,
             shift_y=shift_y,
+            format=still_format,
+            color_management=color_management,
+            bloom=bloom,
+            aovs=aovs,
+            passes=passes,
+            multilayer_exr=multilayer_exr,
+            aov_format=aov_format,
         )
         rendered = res["views"][0]
         rendered_tmp = rendered["filepath"]
         os.replace(rendered_tmp, abs_path)
         rendered_tmp = None
+        aov_report = rendered.get("aovs")
+        if isinstance(aov_report, dict):
+            stem = os.path.splitext(abs_path)[0]
+            files = dict(aov_report.get("files") or {})
+            for name, src in files.items():
+                suffix = os.path.splitext(src)[1] or (".exr" if aov_format == "exr" else ".png")
+                dest = f"{stem}_{name}{suffix}"
+                if os.path.abspath(src) != os.path.abspath(dest):
+                    os.replace(src, dest)
+                    moved_aovs.append((src, dest))
+                files[name] = dest
+                if name in aov_report.get("passes", {}):
+                    aov_report["passes"][name]["filepath"] = dest
+            aov_report["files"] = files
+            multi = aov_report.get("multilayer_exr")
+            if isinstance(multi, str) and multilayer_exr is True:
+                dest = f"{stem}_multilayer.exr"
+                if os.path.abspath(multi) != os.path.abspath(dest):
+                    os.replace(multi, dest)
+                aov_report["multilayer_exr"] = dest
+            rendered["aovs"] = aov_report
     finally:
         if rendered_tmp is not None and os.path.exists(rendered_tmp):
             try:
@@ -1898,7 +2574,14 @@ def render_view(
         "bounds_world": res["bounds_world"],
         "view": rendered,
         "duration_ms": res["duration_ms"],
+        "format": still_format,
     }
+    if "color_management" in res:
+        out["color_management"] = res["color_management"]
+    if "bloom" in res:
+        out["bloom"] = res["bloom"]
+    if isinstance(rendered.get("aovs"), dict):
+        out["aovs"] = rendered["aovs"]
     if "object_id_legend" in res:
         out["object_id_legend"] = res["object_id_legend"]
     if "attribute_missing" in res:
@@ -3168,6 +3851,8 @@ def render_video(
     sensor_width: float | None = None,
     shift_x: float | None = None,
     shift_y: float | None = None,
+    color_management: dict[str, Any] | None = None,
+    bloom: dict[str, Any] | bool | None = None,
 ) -> dict[str, Any]:
     """Render a camera move to one movie file.
 
@@ -3234,6 +3919,8 @@ def render_video(
     _optional_positive(sensor_width, "sensor_width")
     _optional_finite(shift_x, "shift_x")
     _optional_finite(shift_y, "shift_y")
+    normalize_color_management(color_management)
+    normalize_bloom(bloom)
     width, height = _video_resolution(resolution)
     resolved = _resolve_view_spec(view, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg)
     azimuth_start, elevation_start = resolved[1], resolved[2]
@@ -3314,6 +4001,8 @@ def render_video(
                     attribute=attribute,
                     attribute_range=attribute_range,
                     attribute_palette=attribute_palette,
+                    color_management=color_management,
+                    bloom=bloom,
                     **optics,
                 )
                 rendered_views = list(rendered["views"])
@@ -3391,6 +4080,8 @@ def render_video(
                         sensor_width=sensor_width,
                         shift_x=shift_x,
                         shift_y=shift_y,
+                        color_management=color_management,
+                        bloom=bloom,
                     )
                     view_info = dict(view["view"])
                     view_info["scene_frame"] = scene_frame
@@ -4095,4 +4786,6 @@ __all__ = [
     "render_preview_arc",
     "render_video",
     "render_view",
+    "set_color_management",
+    "available_view_transforms",
 ]

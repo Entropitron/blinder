@@ -1237,6 +1237,13 @@ class BlinderWorker:
             "sensor_width",
             "shift_x",
             "shift_y",
+            "format",
+            "color_management",
+            "bloom",
+            "aovs",
+            "passes",
+            "multilayer_exr",
+            "aov_format",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
@@ -1313,6 +1320,8 @@ class BlinderWorker:
             "sensor_width",
             "shift_x",
             "shift_y",
+            "color_management",
+            "bloom",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
