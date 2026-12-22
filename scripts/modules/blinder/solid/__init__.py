@@ -21,6 +21,9 @@ from .sketch import sketch
 from .features import feature
 from .boolean import boolean
 from .finish import finish
+from .gears import gear
+from .fasteners import fastener
+from .patterns import pattern
 
 __all__ = [
     "kernel_info",
@@ -31,6 +34,9 @@ __all__ = [
     "feature",
     "boolean",
     "finish",
+    "gear",
+    "fastener",
+    "pattern",
     "clear",
 ]
 

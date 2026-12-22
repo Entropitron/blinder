@@ -416,9 +416,12 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_solid_feature",
             "blinder_solid_boolean",
             "blinder_solid_finish",
+            "blinder_solid_gear",
+            "blinder_solid_fastener",
+            "blinder_solid_pattern",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
-        assert len(tools) == 231, f"Expected 231 MCP tools, got {len(tools)}"
+        assert len(tools) == 234, f"Expected 234 MCP tools, got {len(tools)}"
         assert len(tools) == len(tool_names), "Duplicate MCP tool names"
         cards_tool = next(tool for tool in tools if tool["name"] == "blinder_hair_cards")
         assert "lod_levels" in cards_tool["inputSchema"]["properties"]
@@ -480,6 +483,27 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         assert finish_schema["annotations"]["readOnlyHint"] is False
         inspect_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_inspect")
         assert inspect_schema["annotations"]["readOnlyHint"] is True
+        gear_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_gear")
+        assert gear_schema["inputSchema"]["required"] == ["kind", "name", "thickness_mm"]
+        assert gear_schema["inputSchema"]["properties"]["kind"]["enum"] == [
+            "involute",
+            "cycloidal",
+            "escape_wheel",
+            "pallet_fork",
+        ]
+        assert gear_schema["annotations"]["readOnlyHint"] is False
+        fastener_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_fastener")
+        assert fastener_schema["inputSchema"]["required"] == ["kind", "name"]
+        assert fastener_schema["inputSchema"]["properties"]["kind"]["enum"] == [
+            "slotted_screw",
+            "jewel_bearing",
+            "chaton",
+        ]
+        assert fastener_schema["annotations"]["readOnlyHint"] is False
+        pattern_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_pattern")
+        assert pattern_schema["inputSchema"]["required"] == ["kind", "name", "source", "count"]
+        assert pattern_schema["inputSchema"]["properties"]["kind"]["enum"] == ["polar", "linear"]
+        assert pattern_schema["annotations"]["readOnlyHint"] is False
         for t in tools:
             assert t["inputSchema"]["type"] == "object"
             assert t["inputSchema"]["additionalProperties"] is False
