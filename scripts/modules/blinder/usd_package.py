@@ -81,9 +81,21 @@ def _check_package(package, expected_count, opaque):
     return checks
 
 
-def package_usdz(filepath, output_dir, project_root=None):
-    """Localize a trusted on-disk stage; project_root limits inclusion, not USD resolution."""
+def package_usdz(filepath, output_dir, project_root=None, profile=None, limits=None, strict=True):
+    """Localize a trusted on-disk stage; project_root limits inclusion, not USD resolution.
+
+    ``profile`` is optional. ``realitykit`` (and aliases apple, quicklook, visionos,
+    usd_arkit) runs Apple USDZ delivery checks after packaging. Omitting profile
+    keeps the generic package path unchanged.
+    """
     from pxr import Sdf, UsdUtils
+    from .realitykit_profile import resolve_profile, validate_realitykit_usdz
+
+    canonical = resolve_profile(profile)
+    if canonical is None and limits is not None:
+        raise ValueError("limits require a RealityKit delivery profile")
+    if not isinstance(strict, bool):
+        raise ValueError("strict must be a boolean")
 
     source = Path(stage_edits._existing_stage_path(filepath)).resolve()
     if source.suffix.lower() == ".usdz":
@@ -112,5 +124,14 @@ def package_usdz(filepath, output_dir, project_root=None):
             "members": len(hashes), "runtime_sidecar": sidecar, "flattened": False,
             "validators": checks["validators"], "counts": checks["counts"],
         }
+        if canonical is not None:
+            realitykit = validate_realitykit_usdz(str(package), limits)
+            report["profile"] = canonical
+            report["realitykit"] = realitykit
+            if strict and not realitykit["ok"]:
+                first = realitykit["errors"][0]
+                raise ValueError(
+                    f"RealityKit profile failed: {first['id']}: {first['message']}. {first['hint']}"
+                )
         folder.rename(destination)
     return report
