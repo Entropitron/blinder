@@ -84,13 +84,14 @@ def gear(
         "kind": kind,
         "teeth": meta.get("teeth"),
         "module_mm": meta.get("module_mm"),
+        "pitch_radius_mm": meta.get("pitch_radius_mm"),
         "thickness_mm": thickness,
         "bore_radius_mm": bore,
         "origin_mm": list(origin),
         "rotation_deg": list(rotation),
     }
     extra = {"kind": kind, **meta}
-    return build.store_result(
+    result = build.store_result(
         name=result_name,
         shape=shape,
         kind=kind,
@@ -98,6 +99,12 @@ def gear(
         auto_tessellate=auto_tessellate,
         extra=extra,
     )
+    from .assembly import attach_default_datums
+    from . import store
+
+    attach_default_datums(store.get(result_name))
+    result["datums"] = {key: dict(value) for key, value in store.get(result_name).datums.items()}
+    return result
 
 
 def meshing_center_distance(teeth: int, other_teeth: int, module_mm: float) -> float:

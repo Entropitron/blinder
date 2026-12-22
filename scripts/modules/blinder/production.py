@@ -5001,6 +5001,56 @@ TOOLS = {
         },
         ("kind", "name", "source", "count"),
     ),
+    "blinder_solid_mate": Operation(
+        "solid.mate",
+        "Define a named datum on a solid, or mate one solid to another in millimeters. "
+        "kind define stores an axis, plane, or shoulder. kind coaxial aligns a moving axis "
+        "or shoulder to a target axis, with optional flip, axial_offset_mm, and spin_deg. "
+        "kind flush seats a moving plane or shoulder on a target plane, anti-parallel by "
+        "default, with optional flip and offset_mm. kind pitch_tangent places a gear so its "
+        "pitch circle is tangent to a target gear at angle_deg, using pitch radii plus "
+        "radial_clearance_mm and a tooth phase that meshes without penetration. The stored "
+        "B-Rep and any tessellated mesh are updated, and the mate is recorded for assembly checks.",
+        {
+            "kind": {"type": "string", "enum": ["define", "coaxial", "flush", "pitch_tangent"]},
+            "name": _STRING,
+            "datum": _STRING,
+            "datum_kind": {"type": "string", "enum": ["axis", "plane", "shoulder"]},
+            "origin_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "target": _STRING,
+            "moving_datum": _STRING,
+            "target_datum": _STRING,
+            "flip": _BOOL,
+            "axial_offset_mm": {"type": "number"},
+            "spin_deg": {"type": "number"},
+            "offset_mm": {"type": "number"},
+            "angle_deg": {"type": "number"},
+            "radial_clearance_mm": {"type": "number"},
+            "phase_offset_deg": {"type": "number"},
+            "auto_tessellate": _BOOL,
+        },
+        ("kind", "name"),
+    ),
+    "blinder_assembly_check": Operation(
+        "solid.assembly_check",
+        "Check named solids, or every solid in the store, for B-Rep penetration and optional "
+        "minimum clearance. Each pair reports minimum distance and overlap volume. Declared "
+        "mates are checked against the current datums. ignore_pairs skips listed solid pairs.",
+        {
+            "names": {"type": "array", "items": _STRING, "minItems": 1},
+            "ignore_pairs": {
+                "type": "array",
+                "items": {"type": "array", "items": _STRING, "minItems": 2, "maxItems": 2},
+            },
+            "contact_tolerance_mm": {"type": "number", "minimum": 0},
+            "min_clearance_mm": {"type": "number", "minimum": 0},
+        },
+        (),
+        read_only=True,
+    ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",
         "Submit a GNM prediction job for a portrait, several photos, a video, or landmarks. "

@@ -648,6 +648,8 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         normalized["runtime"] = runtime
     if texture_presets:
         normalized["texture_presets"] = texture_presets
+    if isinstance(spec.get("assembly"), dict):
+        normalized["assembly"] = copy.deepcopy(spec["assembly"])
     for constraint in normalized["constraints"]:
         if constraint.get("type") == "scatter_on_surface" and isinstance(constraint.get("prototypes"), str):
             constraint["prototypes"] = [constraint["prototypes"]]
@@ -2173,6 +2175,9 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
             if obj.parent is not None and obj.parent.name not in turntable_rigs:
                 entry["parent"] = obj.parent.name
                 entry["parent_inverse"] = [list(row) for row in obj.matrix_parent_inverse]
+            socket_parent = obj.get("blinder_socket_parent")
+            if isinstance(socket_parent, str) and socket_parent and socket_parent != obj.name:
+                entry["socket_parent"] = socket_parent
             objects_out.append(entry)
             continue
 
@@ -2282,6 +2287,10 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
             elif obj.parent is not None:
                 entry["parent"] = obj.parent.name
                 entry["parent_inverse"] = [list(row) for row in obj.matrix_parent_inverse]
+
+        socket_parent = obj.get("blinder_socket_parent")
+        if isinstance(socket_parent, str) and socket_parent and socket_parent != obj.name:
+            entry["socket_parent"] = socket_parent
 
         if obj.type == "MESH":
             if obj.data.polygons:
@@ -2478,7 +2487,33 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
         shared_groups = _extract_shared_node_groups()
         if shared_groups:
             extracted["node_groups"] = shared_groups
+    assembly = _extract_solid_assembly()
+    if assembly is not None:
+        extracted["assembly"] = assembly
     return extracted
+
+
+def _extract_solid_assembly() -> dict[str, Any] | None:
+    """Return the solid datum and mate graph stored on the scene, if any."""
+    scene = blinder.context.scene
+    if scene is None:
+        return None
+    raw = scene.get("blinder_solid_assembly")
+    if isinstance(raw, str) and raw:
+        try:
+            loaded = json.loads(raw)
+        except json.JSONDecodeError:
+            loaded = None
+        if isinstance(loaded, dict):
+            return loaded
+    try:
+        from .solid.assembly import assembly_graph
+        from .solid import store as solid_store
+    except ImportError:
+        return None
+    if not solid_store.names() and not solid_store.mates():
+        return None
+    return assembly_graph()
 
 
 def save_scene_ir(
