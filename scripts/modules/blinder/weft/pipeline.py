@@ -4,9 +4,10 @@
 
 """Weft v6.2 ONNX remesh used by blinder_retopo.
 
-mesh_features -> onnx_predict (--no-dino zeros) -> lcqremesh
+mesh_features -> onnx_predict -> lcqremesh
 (ring_parameterizer + qex_extract) -> optional quad cleanup and planar simplify.
-No PyTorch. QuadriFlow stays a separate backend in meshtools.retopo.
+dino_tier off (the default) feeds --no-dino zeros and does not import PyTorch.
+A DINOv2 tier fills sem_feats and has_sem. QuadriFlow stays a separate backend.
 """
 
 from __future__ import annotations
@@ -117,21 +118,29 @@ def _read_obj(path: Path):
     return np.asarray(verts, dtype=np.float64), faces
 
 
-def _couple(pred, vertices, triangles, enabled: bool):
-    """Apply --no-dino partial-symmetry coupling. Returns direction, density, confidence, extra npz."""
+def _couple(pred, vertices, triangles, enabled: bool, sem_feats=None, prototype_prior=None):
+    """Couple partial symmetry. Returns direction, density, confidence, extra npz."""
     direction = np.asarray(pred["direction"], dtype=np.float32)
     log_size = np.asarray(pred["log_size"], dtype=np.float32)
     density = np.asarray(pred["density_scale"], dtype=np.float32)
     confidence = np.asarray(pred["confidence"], dtype=np.float32)
+    if prototype_prior is not None:
+        prior = np.asarray(prototype_prior, dtype=np.float32).reshape(-1)
+        if prior.shape != log_size.shape:
+            raise WeftFailed("DINOv2 prototype prior does not match the face count.")
+        log_size = (log_size + prior).astype(np.float32)
     extra = {}
     stats = {"enabled": False}
     if not enabled:
+        if prototype_prior is not None:
+            centered = (log_size - np.median(log_size)).astype(np.float32)
+            density = np.clip(np.exp(centered), 0.4, 5.0).astype(np.float32)
         return direction, density, confidence, extra, stats
     from .partial_symmetry import compute_partial_symmetry_v62, couple_rosy_and_sizing
 
     feats = pred["features"]
     n_p, _d_p, twin, w_field, w_dens, stats = compute_partial_symmetry_v62(
-        feats["V"], feats["T"], feats["normals"], sem_feats=None,
+        feats["V"], feats["T"], feats["normals"], sem_feats=sem_feats,
     )
     if stats.get("enabled"):
         e1 = feats["e1"].astype(np.float64)
@@ -360,12 +369,21 @@ def remesh_triangles(
     planar_min_quads: int = 25,
     vertex_density=None,
     time_limit: float = 120.0,
+    dino_tier: str = "off",
+    weft_checkpoint: str | None = None,
+    dino_cache_dir: str | None = None,
 ) -> dict:
     """Remesh one triangle mesh. Returns vertices, faces, and a JSON-safe report."""
     if symmetry not in SYMMETRY_MODES:
         raise WeftError("INVALID_PARAM", f"symmetry must be one of {list(SYMMETRY_MODES)}.")
     if planar_simplify not in PLANAR_MODES:
         raise WeftError("INVALID_PARAM", f"planar_simplify must be one of {list(PLANAR_MODES)}.")
+    from .semantic import SemanticError, resolve as resolve_semantics, validate as validate_semantics
+
+    try:
+        validate_semantics(dino_tier, weft_checkpoint, dino_cache_dir)
+    except SemanticError as exc:
+        raise WeftError(exc.code, str(exc)) from exc
     ok, reason = weft_available()
     if not ok:
         raise WeftUnavailable(reason)
@@ -398,8 +416,14 @@ def remesh_triangles(
         # that those quads stay inside the same chordal budget as a uniform remesh.
         if lo > 1e-8 and hi / lo > 1.05:
             target_quads = int(round(int(target_quads) * ((hi / lo) ** 0.5) * 1.5))
-    pred = predict_mesh(V, T)
-    direction, density, confidence, extra, sym_stats = _couple(pred, V, T, symmetry != "off")
+    try:
+        sem = resolve_semantics(V, T, dino_tier, weft_checkpoint, dino_cache_dir)
+    except SemanticError as exc:
+        raise WeftError(exc.code, str(exc)) from exc
+    pred = predict_mesh(V, T, sem_feats=sem["sem_feats"], has_sem=sem["has_sem"])
+    direction, density, confidence, extra, sym_stats = _couple(
+        pred, V, T, symmetry != "off", sem["sem_feats"], sem["prototype_prior"],
+    )
     density = _apply_vertex_density(density, T, vertex_density)
     angle = 180.0 if sharp_edges is False else float(sharp_angle)
     info = {
@@ -409,6 +433,8 @@ def remesh_triangles(
         "min_crease": float(min_crease),
         "quad_cleanup": bool(quad_cleanup),
         "planar_simplify": planar_simplify,
+        "dino_tier": sem["tier"],
+        "semantic_features_used": bool(sem["used"]),
     }
     if pose is not None:
         info["auto_center"] = pose_info
@@ -446,7 +472,11 @@ def remesh_triangles(
                 info["half_clean"] = clean_stats
                 # Predicting on the open half keeps a field the parameterizer can cover.
                 # Density still comes from the full mesh so region weights survive the cut.
-                half_pred = predict_mesh(Vh, Th)
+                try:
+                    half_sem = resolve_semantics(Vh, Th, dino_tier, weft_checkpoint, dino_cache_dir)
+                except SemanticError as exc:
+                    raise WeftError(exc.code, str(exc)) from exc
+                half_pred = predict_mesh(Vh, Th, sem_feats=half_sem["sem_feats"], has_sem=half_sem["has_sem"])
                 _hd, hden, hconf = transfer_field_to_half(
                     V, T, direction, density, confidence, Vh, Th,
                 )

@@ -91,8 +91,14 @@ DESCRIPTION = (
     "than 0.0001 m. A helper that cannot run is a "
     "PREP_FALLBACK warning; the copy is still remeshed when it is a closed manifold. "
     "The copy is decimated (presimplify) when it has more than 12 triangles per requested face. "
-    "The default backend is Weft v6.2 ONNX with --no-dino (no PyTorch): triangle features, "
+    "The default backend is Weft v6.2 ONNX with dino_tier off (--no-dino, no PyTorch): triangle features, "
     "the bundled ONNX cross field, then ring_parameterizer and qex_extract. "
+    "dino_tier off is the default and never imports torch. "
+    "dinov2-small, dinov2-base, dinov2-large, and dinov2-giant compute DINOv2 sem_feats "
+    "when PyTorch, the DINOv2 weights, and a Weft checkpoint are available in an optional environment "
+    "(BLINDER_WEFT_TORCH_ENV, BLINDER_WEFT_CHECKPOINT, or weft_checkpoint and dino_cache_dir). "
+    "A requested tier that is not installed returns DEPENDENCY_MISSING with install steps and does not "
+    "fall back to --no-dino or QuadriFlow. "
     "backend quadriflow, or method quadriflow, keeps QuadriFlow as the explicit fallback. "
     "If the Weft model or native drivers are missing and QuadriFlow is available, an omitted "
     "backend falls back to QuadriFlow and reports WEFT_UNAVAILABLE. If neither is available the "
@@ -177,6 +183,9 @@ _TOP_KEYS = (
     "planar_simplify",
     "planar_angle_deg",
     "planar_min_quads",
+    "dino_tier",
+    "weft_checkpoint",
+    "dino_cache_dir",
 )
 _BACKENDS = ("weft", "quadriflow")
 _SYMMETRY_MODES = ("off", "auto", "force", "exact")
@@ -1622,6 +1631,21 @@ def _parse_weft_options(sharp_edges, sharp_angle, min_crease, symmetry, quad_cle
     }
 
 
+def _parse_dino(dino_tier, weft_checkpoint, dino_cache_dir):
+    from ..weft.semantic import DINO_TIERS, SemanticError, normalize_tier
+
+    try:
+        tier = normalize_tier(dino_tier)
+    except SemanticError as exc:
+        _fail(exc.code, str(exc), "dino_tier", {"valid_values": list(DINO_TIERS)})
+    for key, value in (("weft_checkpoint", weft_checkpoint), ("dino_cache_dir", dino_cache_dir)):
+        if value is None:
+            continue
+        if not isinstance(value, str) or not value.strip():
+            _fail("INVALID_PARAM", f"{key} must be a non-empty path.", key, {})
+    return tier, weft_checkpoint, dino_cache_dir
+
+
 def _mesh_triangles(obj):
     mesh = obj.data
     coords = np.empty(len(mesh.vertices) * 3, dtype=np.float64)
@@ -1662,6 +1686,9 @@ def _remesh_weft(obj, *, target_faces, vertex_density, seed, flow, options):
         planar_min_quads=options["planar_min_quads"],
         vertex_density=vertex_density,
         time_limit=180.0,
+        dino_tier=options["dino_tier"],
+        weft_checkpoint=options["weft_checkpoint"],
+        dino_cache_dir=options["dino_cache_dir"],
     )
     _install_faces(obj, result["vertices"], result["faces"])
     info = result["info"]
@@ -1708,6 +1735,9 @@ def retopo(
     planar_simplify: str | None = None,
     planar_angle_deg: float | None = None,
     planar_min_quads: int | None = None,
+    dino_tier: str | None = None,
+    weft_checkpoint: str | None = None,
+    dino_cache_dir: str | None = None,
     **extra,
 ):
     """Build a new quad object from ``source``. Returns the envelope, or ``{ok: false, error}``."""
@@ -1743,13 +1773,16 @@ def retopo(
             planar_simplify=planar_simplify,
             planar_angle_deg=planar_angle_deg,
             planar_min_quads=planar_min_quads,
+            dino_tier=dino_tier,
+            weft_checkpoint=weft_checkpoint,
+            dino_cache_dir=dino_cache_dir,
             extra=extra,
         )
     except RetopoError as exc:
         return exc.as_dict(rid)
 
 
-def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, extra):
+def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, dino_tier, weft_checkpoint, dino_cache_dir, extra):
     from ..api import duplicate
     from ..remesh import remesh_quadriflow
     from ..weft.pipeline import WeftError
@@ -1821,6 +1854,10 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify,
         planar_angle_deg, planar_min_quads,
     )
+    dino_name, dino_checkpoint, dino_cache = _parse_dino(dino_tier, weft_checkpoint, dino_cache_dir)
+    weft_options["dino_tier"] = dino_name
+    weft_options["weft_checkpoint"] = dino_checkpoint
+    weft_options["dino_cache_dir"] = dino_cache
     if preset is None:
         preset = "generic_quad"
     if preset not in _PRESETS:
@@ -1840,17 +1877,31 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     # align_to fails before any remesh and before the lite-preset check.
     parsed_flow = _parse_flow(flow, preset)
     weft_fallback = None
+    if dino_name != "off" and backend != "weft":
+        _fail(
+            "INVALID_PARAM",
+            "dino_tier other than off requires backend weft. QuadriFlow does not use DINOv2 features.",
+            "dino_tier",
+            {"backend": backend, "dino_tier": dino_name},
+        )
+    if dino_name != "off":
+        from ..weft.semantic import SemanticError, validate as validate_dino
+
+        try:
+            validate_dino(dino_name, dino_checkpoint, dino_cache)
+        except SemanticError as exc:
+            _fail(exc.code, str(exc), "dino_tier", {"dino_tier": dino_name})
     if backend == "weft":
         from ..weft.pipeline import weft_available
 
         available, reason = weft_available()
         if not available:
-            if not backend_explicit and _quadriflow_ready():
-                weft_fallback = reason
-                backend = "quadriflow"
-            else:
+            # A requested DINOv2 tier must not silently become QuadriFlow or --no-dino.
+            if dino_name != "off" or backend_explicit or not _quadriflow_ready():
                 message = reason if _quadriflow_ready() else f"{reason} {_LITE_MESSAGE}"
-                _fail("DEPENDENCY_MISSING", message, "backend", {"weft": reason})
+                _fail("DEPENDENCY_MISSING", message, "backend", {"weft": reason, "dino_tier": dino_name})
+            weft_fallback = reason
+            backend = "quadriflow"
     elif not _quadriflow_ready():
         _fail("DEPENDENCY_MISSING", _LITE_MESSAGE, "method", {})
 

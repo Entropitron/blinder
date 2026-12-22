@@ -4070,7 +4070,7 @@ TOOLS = {
                 "type": "string",
                 "enum": ["weft", "quadriflow"],
                 "description": (
-                    "weft (default) is Weft v6.2 ONNX with --no-dino: no PyTorch. "
+                    "weft (default) is Weft v6.2 ONNX with dino_tier off (--no-dino, no PyTorch). "
                     "quadriflow is the explicit QuadriFlow fallback. "
                     "An omitted backend falls back to QuadriFlow when Weft's model or native drivers are missing "
                     "and QuadriFlow is in the build. If neither is available the error is DEPENDENCY_MISSING."
@@ -4141,6 +4141,35 @@ TOOLS = {
                 "minimum": 1,
                 "default": 25,
                 "description": "Weft minimum quads in a planar patch. Default 25.",
+            },
+            "dino_tier": {
+                "type": "string",
+                "enum": ["off", "dinov2-small", "dinov2-base", "dinov2-large", "dinov2-giant"],
+                "default": "off",
+                "description": (
+                    "Weft semantic tier. off (default) is ONNX --no-dino and does not import PyTorch. "
+                    "dinov2-small, dinov2-base, dinov2-large, and dinov2-giant compute DINOv2 sem_feats "
+                    "when an optional PyTorch environment, cached weights, and a Weft checkpoint are present. "
+                    "A missing tier returns DEPENDENCY_MISSING with install steps and does not fall back to --no-dino or QuadriFlow."
+                ),
+            },
+            "weft_checkpoint": {
+                "type": "string",
+                "minLength": 1,
+                "description": (
+                    "Optional path to v6_2_best_model.pt. Used only when dino_tier is not off. "
+                    "Overrides BLINDER_WEFT_CHECKPOINT. The checkpoint holds sem_pca_mean, sem_pca_components, "
+                    "or tier_adapters. It is not in the base bundle."
+                ),
+            },
+            "dino_cache_dir": {
+                "type": "string",
+                "minLength": 1,
+                "description": (
+                    "Optional Hugging Face or torch.hub cache that holds the requested DINOv2 weights. "
+                    "Overrides BLINDER_WEFT_DINO_CACHE. PyTorch itself comes from BLINDER_WEFT_TORCH_ENV "
+                    "or an already-installed torch, never from the base Blinder prefix."
+                ),
             },
             "target": {
                 "type": "object",
