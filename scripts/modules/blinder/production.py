@@ -4912,6 +4912,95 @@ TOOLS = {
         },
         ("operation", "name"),
     ),
+    "blinder_solid_gear": Operation(
+        "solid.gear",
+        "Generate a named mechanical or watch gear in millimeters. kind involute builds a "
+        "spur gear or pinion from teeth, module_mm, and thickness_mm. kind cycloidal builds "
+        "a watch wheel with an epicycloidal addendum. kind escape_wheel builds a Swiss lever "
+        "escape wheel. kind pallet_fork builds the matching pallet fork. Optional spokes cut "
+        "a watch wheel. The result reports pitch, outer, and root radii, and for an involute "
+        "gear the base radius, meshing center distance, and phase offset. auto_tessellate "
+        "also writes a Scene IR mesh in meters.",
+        {
+            "kind": {"type": "string", "enum": ["involute", "cycloidal", "escape_wheel", "pallet_fork"]},
+            "name": _STRING,
+            "teeth": {"type": "integer", "minimum": 6},
+            "module_mm": {"type": "number", "exclusiveMinimum": 0},
+            "thickness_mm": {"type": "number", "exclusiveMinimum": 0},
+            "pressure_angle_deg": {"type": "number"},
+            "bore_radius_mm": {"type": "number", "minimum": 0},
+            "spokes": {"type": "integer", "minimum": 2},
+            "rim_width_mm": {"type": "number", "exclusiveMinimum": 0},
+            "hub_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "backlash_mm": {"type": "number", "minimum": 0},
+            "mate_teeth": {"type": "integer", "minimum": 6},
+            "outer_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "center_to_escape_mm": {"type": "number", "exclusiveMinimum": 0},
+            "length_mm": {"type": "number", "exclusiveMinimum": 0},
+            "origin_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "rotation_deg": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "auto_tessellate": _BOOL,
+        },
+        ("kind", "name", "thickness_mm"),
+    ),
+    "blinder_solid_fastener": Operation(
+        "solid.fastener",
+        "Generate a named watch fastener or jewel in millimeters. kind slotted_screw builds "
+        "a slotted screw with a flat or domed head. kind jewel_bearing builds a ruby jewel "
+        "with a bore and oil sink. kind chaton builds a flanged setting ring. "
+        "auto_tessellate also writes a Scene IR mesh in meters.",
+        {
+            "kind": {"type": "string", "enum": ["slotted_screw", "jewel_bearing", "chaton"]},
+            "name": _STRING,
+            "head_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "head_height_mm": {"type": "number", "exclusiveMinimum": 0},
+            "shank_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "shank_length_mm": {"type": "number", "exclusiveMinimum": 0},
+            "slot_width_mm": {"type": "number", "exclusiveMinimum": 0},
+            "slot_depth_mm": {"type": "number", "exclusiveMinimum": 0},
+            "head_chamfer_mm": {"type": "number", "minimum": 0},
+            "head_style": {"type": "string", "enum": ["flat", "domed"]},
+            "tip_chamfer_mm": {"type": "number", "minimum": 0},
+            "outer_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "bore_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "inner_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "height_mm": {"type": "number", "exclusiveMinimum": 0},
+            "oil_sink_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "oil_sink_depth_mm": {"type": "number", "exclusiveMinimum": 0},
+            "flange_radius_mm": {"type": "number", "exclusiveMinimum": 0},
+            "flange_height_mm": {"type": "number", "exclusiveMinimum": 0},
+            "origin_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "rotation_deg": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "auto_tessellate": _BOOL,
+        },
+        ("kind", "name"),
+    ),
+    "blinder_solid_pattern": Operation(
+        "solid.pattern",
+        "Replicate a named solid in millimeters. kind polar copies it around axis_origin and "
+        "axis_direction by count over total_angle_deg. kind linear copies it along direction "
+        "by spacing_mm, with an optional second grid direction. fuse true unions the copies "
+        "into one solid. fuse false stores a compound and numbered solids. auto_tessellate "
+        "also writes a Scene IR mesh in meters.",
+        {
+            "kind": {"type": "string", "enum": ["polar", "linear"]},
+            "name": _STRING,
+            "source": _STRING,
+            "count": {"type": "integer", "minimum": 1},
+            "axis_origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "axis_direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "total_angle_deg": {"type": "number"},
+            "include_end": _BOOL,
+            "direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "spacing_mm": {"type": "number", "exclusiveMinimum": 0},
+            "direction2": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "spacing2_mm": {"type": "number", "exclusiveMinimum": 0},
+            "count2": {"type": "integer", "minimum": 1},
+            "fuse": _BOOL,
+            "auto_tessellate": _BOOL,
+        },
+        ("kind", "name", "source", "count"),
+    ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",
         "Submit a GNM prediction job for a portrait, several photos, a video, or landmarks. "
