@@ -26,6 +26,14 @@ from typing import Any, TextIO
 import blinder
 
 from . import production
+from .mcp_profiles import (
+    ProfileError,
+    compact_tool,
+    discover_registered_tools,
+    env_flag_enabled,
+    resolve_profile_tools,
+    resolve_runtime_profile,
+)
 from .render_modes import RENDER_MODES, mode_catalog_sentence
 from .protocol import (
     ERR_INTERNAL,
@@ -2169,6 +2177,32 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["code"],
         destructive=True,
     ),
+    _tool_def(
+        "blinder_discover_tools",
+        "Search every registered Blinder MCP tool by keyword, profile, or name prefix. "
+        "Set include_schema to return each match's full inputSchema, including tools outside the active profile.",
+        {
+            "query": {
+                "type": "string",
+                "description": "Optional keywords. Every word must appear in the tool name or description.",
+            },
+            "profile": {
+                "type": "string",
+                "description": "Optional profile filter: full, core, cad, character, lookdev, game, video, or a comma-separated union.",
+            },
+            "prefix": {
+                "type": "string",
+                "description": "Optional tool-name prefix, for example blinder_solid_.",
+            },
+            "include_schema": {
+                "type": "boolean",
+                "default": False,
+                "description": "When true, include the full inputSchema for each matched tool.",
+            },
+        },
+        read_only=True,
+        idempotent=True,
+    ),
 ]
 
 MCP_TOOLS.extend(
@@ -2202,6 +2236,14 @@ _COMPACT_INSTRUCTIONS = (
     "for an exact name to see its input schema. Use blinder_invoke with operation and arguments. "
     "Compile a Scene IR recipe or import an asset, inspect and render, then plan and publish a delivery. "
     "Use blinder://scene/ir for the current recipe. No .blend files."
+)
+
+# Keep a short pointer in the default instructions so agents can find tools outside a profile.
+SERVER_INSTRUCTIONS = (
+    SERVER_INSTRUCTIONS
+    + " Search the full catalog with `blinder_discover_tools` by keyword, profile, or prefix; "
+    "pass `include_schema` to retrieve a matched tool's input schema. "
+    "`--profile` limits `tools/list`; `tools/call` still accepts any registered tool unless `--strict-profile` is set."
 )
 
 MCP_RESOURCES: list[dict[str, Any]] = [
@@ -2309,9 +2351,16 @@ class BlinderMcpServer:
         work_dir: str | None = None,
         max_inline_image_bytes: int = DEFAULT_MAX_INLINE_IMAGE_BYTES,
         compact: bool = False,
+        profile_names: tuple[str, ...] = ("full",),
+        strict_profile: bool = False,
+        compact_schemas: bool = False,
     ) -> None:
         self.worker = worker
         self.compact = compact
+        self.profile_names = profile_names
+        self.strict_profile = strict_profile
+        self.compact_schemas = compact_schemas
+        self.profile_tools = resolve_profile_tools(profile_names, _TOOL_INDEX)
         self.max_inline_image_bytes = max_inline_image_bytes
         self.initialized = False
         self.protocol_version = DEFAULT_MCP_VERSION
@@ -2360,10 +2409,22 @@ class BlinderMcpServer:
             tools = [_DISCOVER, _INVOKE]
             if self.worker.config.python_enabled:
                 tools.append(_TOOL_INDEX["blinder_run_python"])
-            return tools
-        if self.worker.config.python_enabled:
-            return MCP_TOOLS
-        return [tool for tool in MCP_TOOLS if tool["name"] != "blinder_run_python"]
+        else:
+            tools = list(MCP_TOOLS)
+            if not self.worker.config.python_enabled:
+                tools = [tool for tool in tools if tool["name"] != "blinder_run_python"]
+            if self.profile_tools is not None:
+                tools = [tool for tool in tools if tool["name"] in self.profile_tools]
+        if self.compact_schemas:
+            return [compact_tool(tool) for tool in tools]
+        return tools
+
+    def _profile_allows(self, tool_name: str) -> bool:
+        if not self.strict_profile or self.profile_tools is None:
+            return True
+        if tool_name in ("blinder_discover", "blinder_invoke") and self.compact:
+            return True
+        return tool_name in self.profile_tools
 
     def _handle_tools_list(self, _params: dict[str, Any]) -> dict[str, Any]:
         return {"tools": self._listed_tools()}
@@ -2549,6 +2610,22 @@ class BlinderMcpServer:
             params = args
         if not isinstance(tool_name, str) or tool_name not in _TOOL_INDEX:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown tool: {tool_name!r}")
+        if not self._profile_allows(tool_name):
+            active = ",".join(self.profile_names)
+            return {
+                "content": [
+                    _json_text_block(
+                        {
+                            "error": (
+                                f"Tool {tool_name!r} is outside the active MCP profile ({active}). "
+                                "Restart without --strict-profile, or call blinder_discover_tools."
+                            ),
+                            "code": ERR_INVALID_PARAMS,
+                        }
+                    )
+                ],
+                "isError": True,
+            }
         if tool_name == "blinder_run_python" and not self.worker.config.python_enabled:
             return {
                 "content": [
@@ -2586,6 +2663,35 @@ class BlinderMcpServer:
         args = dict(raw_args)
 
         try:
+            if tool_name == "blinder_discover_tools":
+                query = args.get("query", "")
+                profile = args.get("profile")
+                prefix = args.get("prefix", "")
+                include_schema = args.get("include_schema", False)
+                if not isinstance(query, str):
+                    raise RpcError(ERR_INVALID_PARAMS, "'query' must be a string")
+                if profile is not None and not isinstance(profile, str):
+                    raise RpcError(ERR_INVALID_PARAMS, "'profile' must be a string")
+                if not isinstance(prefix, str):
+                    raise RpcError(ERR_INVALID_PARAMS, "'prefix' must be a string")
+                if not isinstance(include_schema, bool):
+                    raise RpcError(ERR_INVALID_PARAMS, "'include_schema' must be a boolean")
+                try:
+                    result = discover_registered_tools(
+                        _TOOL_INDEX,
+                        query=query,
+                        profile=profile,
+                        prefix=prefix,
+                        include_schema=include_schema,
+                        python_enabled=self.worker.config.python_enabled,
+                    )
+                except ProfileError as exc:
+                    raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+                response = {"content": [_json_text_block(result)], "isError": False}
+                if self.protocol_version >= "2025-06-18":
+                    response["structuredContent"] = to_jsonable(result)
+                return response
+
             if tool_name in production.TOOLS:
                 result = self.worker.dispatch(production.TOOLS[tool_name].method, args)
                 response = {"content": [_json_text_block(result)], "isError": False}
@@ -3368,6 +3474,24 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Advertise discovery and invocation instead of sending every operation schema up front.",
     )
     parser.add_argument(
+        "--profile",
+        default=None,
+        help=(
+            "Comma-separated MCP tool profile: full, core, cad, character, lookdev, game, video. "
+            "Defaults to full. Also read from BLINDER_MCP_PROFILE when this flag is omitted."
+        ),
+    )
+    parser.add_argument(
+        "--strict-profile",
+        action="store_true",
+        help="Reject tools/call for tools outside the active profile. Also enabled by BLINDER_MCP_STRICT_PROFILE=1.",
+    )
+    parser.add_argument(
+        "--compact-schemas",
+        action="store_true",
+        help="Shorten tools/list descriptions and schemas. Also enabled by BLINDER_MCP_COMPACT_SCHEMAS=1.",
+    )
+    parser.add_argument(
         "--no-python",
         action="store_true",
         help="Disable blinder_run_python. Also disabled when BLINDER_NO_PYTHON is 1, true, yes, or on.",
@@ -3378,6 +3502,16 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 def mcp_main(argv: list[str]) -> int:
     parser = _build_arg_parser()
     args = parser.parse_args(argv)
+
+    try:
+        profile_names = resolve_runtime_profile(args.profile)
+        resolve_profile_tools(profile_names, _TOOL_INDEX)
+    except ProfileError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+    strict_profile = bool(args.strict_profile) or env_flag_enabled("BLINDER_MCP_STRICT_PROFILE")
+    compact_schemas = bool(args.compact_schemas) or env_flag_enabled("BLINDER_MCP_COMPACT_SCHEMAS")
 
     try:
         faulthandler.enable(file=sys.stderr, all_threads=False)
@@ -3400,6 +3534,9 @@ def mcp_main(argv: list[str]) -> int:
         compact=args.compact,
         work_dir=args.work_dir,
         max_inline_image_bytes=args.max_inline_image_bytes,
+        profile_names=profile_names,
+        strict_profile=strict_profile,
+        compact_schemas=compact_schemas,
     )
 
     def _handle_stop_signal(_signum, _frame):
