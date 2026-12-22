@@ -255,7 +255,9 @@ def _bbox(shape: Any) -> list[float]:
     from nanocct.Bnd import Bnd_Box
 
     box = Bnd_Box()
-    BRepBndLib.Add_s(shape, box)
+    # Tessellation attaches a mesh whose gap can inflate the box. Solid bounds
+    # stay on the B-Rep geometry.
+    BRepBndLib.Add_s(shape, box, False)
     limits = box.Get()
     return [
         float(limits.Xmin), float(limits.Ymin), float(limits.Zmin),
