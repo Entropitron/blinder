@@ -4,7 +4,7 @@
 
 """Solid modeling (OpenCASCADE via nanocct).
 
-Solids are created in millimeters and tessellated into Scene IR meters.
+Solids and sketches are created in millimeters. Solids tessellate into Scene IR meters.
 """
 
 from __future__ import annotations
@@ -14,8 +14,11 @@ from typing import Any
 
 from .kernel import kernel_info
 from . import store
+# Import the sketch callable from the submodule. Binding the submodule itself
+# would hide this function from production dispatch.
+from .sketch import sketch
 
-__all__ = ["kernel_info", "create", "tessellate", "inspect", "clear"]
+__all__ = ["kernel_info", "create", "tessellate", "inspect", "sketch", "clear"]
 
 
 def clear() -> None:

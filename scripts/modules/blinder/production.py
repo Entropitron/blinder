@@ -4750,6 +4750,36 @@ TOOLS = {
         (),
         read_only=True,
     ),
+    "blinder_solid_sketch": Operation(
+        "solid.sketch",
+        "Create, offset, import, inspect, or delete a named planar sketch in millimeters. "
+        "action create builds a closed profile or a segment chain, with optional hole "
+        "profiles, on XY, XZ, YZ, or a custom origin, normal, and x_dir. action offset "
+        "moves the outline by distance_mm, positive outward, with arc or intersection joins. "
+        "action from_svg reads an SVG file or SVG document through the existing SVG parser "
+        "and keeps outer contours and holes. action inspect lists sketches or reports plane, "
+        "wire count, hole count, area in mm^2, perimeter in mm, bounding box in mm, and validity. "
+        "action delete removes one sketch.",
+        {
+            "action": {"type": "string", "enum": ["create", "offset", "from_svg", "inspect", "delete"]},
+            "name": _STRING,
+            "plane": {"anyOf": [{"type": "string", "enum": ["XY", "XZ", "YZ", "custom"]}, {"type": "object"}]},
+            "origin_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "x_dir": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "profile": {"type": "object"},
+            "segments": {"type": "array", "items": {"type": "object"}},
+            "holes": {"type": "array", "items": {"type": "object"}},
+            "distance_mm": {"type": "number"},
+            "join": {"type": "string", "enum": ["arc", "intersection"]},
+            "result_name": _STRING,
+            "filepath": _STRING,
+            "svg": _STRING,
+            "scale": {"type": "number"},
+            "fit_width_mm": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("action",),
+    ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",
         "Submit a GNM prediction job for a portrait, several photos, a video, or landmarks. "
