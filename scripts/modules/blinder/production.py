@@ -4581,20 +4581,22 @@ TOOLS = {
     ),
     "blinder_gnm_head": Operation(
         "gnm.create_head",
-        "Create a GNM head from a local .npz archive. "
+        "Create a GNM head or body from a local .npz archive. "
         "Missing weights return DEPENDENCY_MISSING. Blinder does not download them. "
         "Identity is coefficients, or gender plus ethnicity drawn from the local decoder. "
+        "A body can instead sample correlated skeletal proportions and edit per-bone skel_* lengths. "
         "Expression is coefficients or expression_name. "
-        "Rotations are axis-angle vectors in joint order, in the GNM Y-up frame. "
-        "The mesh is authored in Z-up metres with UDIM tiles 1001-1007, a four-joint armature, "
-        "and relative shape keys when the expression basis is small.",
+        "Rotations are axis-angle vectors in joint order, in the archive rotation frame. "
+        "The mesh is authored in Z-up metres with UDIM tiles 1001-1007 and an armature. "
+        "A body armature has 64 control bones and 24 swing-twist helpers. "
+        "Relative shape keys are authored when the expression basis is small.",
         {
-            "name": {**_STRING, "description": "Object name. Default GNMHead."},
+            "name": {**_STRING, "description": "Object name. Default GNMHead, or GNMBody when variant is body."},
             "model": {"type": "string", "description": "Path to a .npz archive or a directory that contains one."},
             "version": {"type": "string", "description": "Optional GNM version. Must match the archive when both are set."},
             "variant": {
                 "type": "string",
-                "enum": ["head", "openxr_head"],
+                "enum": ["head", "openxr_head", "body"],
                 "description": "Shape variant. Default openxr_head when model is a directory or a search root.",
             },
             "identity": {"type": "array", "items": {"type": "number"}},
@@ -4616,14 +4618,29 @@ TOOLS = {
             "blendshapes": {"type": "string", "enum": ["auto", "all", "none"]},
             "build_rig": _BOOL,
             "materials": _BOOL,
+            "skeletal_sample": {
+                **_BOOL,
+                "description": "Sample correlated body proportions and independent surface residuals.",
+            },
+            "bone_edits": {
+                "type": "object",
+                "additionalProperties": {"type": "number"},
+                "description": "Per-bone axial edits keyed by joint or skel_<joint>.",
+            },
+            "bone_units": {
+                "type": "string",
+                "enum": ["sigma", "delta"],
+                "description": "sigma multiplies the marginal 1-sigma scale. delta writes the raw length delta.",
+            },
         },
         (),
     ),
     "blinder_gnm_update": Operation(
         "gnm.update_head",
-        "Change identity, expression, or pose on a GNM head. "
+        "Change identity, expression, or pose on a GNM head or body. "
         "The mesh object and anything parented to it stay. "
         "Omitted fields keep the values stored on the object. "
+        "A body accepts skeletal_sample and per-bone bone_edits. "
         "On a retargeted face, expression may be an OpenXR weight object; "
         "that updates the shape keys and the jaw bone together.",
         {
@@ -4641,6 +4658,9 @@ TOOLS = {
             "expression_name": {"type": "string"},
             "rotations": {"type": "array", "items": {"type": "number"}},
             "translation": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "skeletal_sample": _BOOL,
+            "bone_edits": {"type": "object", "additionalProperties": {"type": "number"}},
+            "bone_units": {"type": "string", "enum": ["sigma", "delta"]},
         },
         ("name",),
     ),
@@ -4686,7 +4706,7 @@ TOOLS = {
     ),
     "blinder_gnm_lipsync": Operation(
         "gnm.lipsync",
-        "Bake OpenXR lip-sync onto a GNM head or a retargeted face. "
+        "Bake OpenXR lip-sync onto a GNM head, a GNM body, or a retargeted face. "
         "Pass a PCM WAV path, or a phoneme, viseme, or text transcript. "
         "Blinks, eye saccades, and small head nods are added by default. "
         "Shape keys and the hybrid jaw bone are keyframed when they exist.",

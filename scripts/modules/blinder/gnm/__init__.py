@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""In-process GNM head. Weights stay on disk and are never downloaded."""
+"""In-process GNM head and body. Weights stay on disk and are never downloaded."""
 
 from .body_merge import attach_body
 from .builder import create_head, update_head
