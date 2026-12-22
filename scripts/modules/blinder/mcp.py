@@ -115,6 +115,7 @@ SERVER_INSTRUCTIONS = (
     "Set mesh shading with `blinder_set_normals`: smooth, flat, or by-angle (`Mesh.set_sharp_from_angle`, degrees). "
     "On geometry-nodes objects it shades the evaluated mesh. "
     "Generate a tileable PNG with `blinder_make_texture` (noise, voronoi, fbm, ridged, crystal, domain warp, bricks, scratches, tiles, weave; grayscale or 16-bit). "
+    "Call a host image generator with `blinder_generate_image` (HTTP `/v1/images/generations` or a local CLI; set `BLINDER_IMAGE_GEN_URL` or `BLINDER_IMAGE_GEN_CMD`). "
     "Pass `normal` to also write the OpenGL height-to-normal map. `height_to_normal` on `blinder_process_texture` is unchanged. "
     "Build collision proxy meshes with `blinder_collision` (convex hull per island, bounding box, bounding sphere, capsule, or CoACD parts capped by max_hulls). "
     "Export writes KHR_implicit_shapes and KHR_physics_rigid_bodies on glTF, and UsdPhysics collision, rigid body, and mass on USD. "
@@ -2216,6 +2217,7 @@ MCP_TOOLS.extend(
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
 _TOOL_INDEX["blinder_submit_job"]["annotations"]["openWorldHint"] = True
 _TOOL_INDEX["blinder_sweep"]["annotations"]["openWorldHint"] = True
+_TOOL_INDEX["blinder_generate_image"]["annotations"]["openWorldHint"] = True
 
 # Compact mode keeps execution of arbitrary Python a separate, explicitly
 # advertised capability. The generic operation tool cannot invoke it.

@@ -151,6 +151,7 @@ _LOOKDEV_EXTRA = frozenset(
     {
         "blinder_build_shader",
         "blinder_make_texture",
+        "blinder_generate_image",
         "blinder_process_texture",
         "blinder_bake_material",
         "blinder_bake_pbr",
@@ -206,6 +207,7 @@ _GAME_EXTRA = frozenset(
         "blinder_uv_pipeline",
         "blinder_bake_cage",
         "blinder_bake_pbr",
+        "blinder_generate_image",
         "blinder_bake_geometry",
         "blinder_ref_maps",
         "blinder_inspect_gltf",

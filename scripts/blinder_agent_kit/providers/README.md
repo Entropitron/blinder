@@ -116,6 +116,21 @@ failure, cancellation, restart from a moved cache, repeatable mesh and motion
 generation, rejection of a damaged cached artifact, and stale results after
 the executable or script bytes change.
 
+## Image generator
+
+[`image_gen.py`](image_gen.py) calls a host HTTP endpoint or a local CLI. It does not vendor a model or download weights. `--print-registry` works when no generator is configured. A job with no backend writes `error.json` and names `BLINDER_IMAGE_GEN_URL` and `BLINDER_IMAGE_GEN_CMD`.
+
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| `BLINDER_IMAGE_GEN_URL` | one of URL or CMD | HTTP endpoint. A bare host posts to `/v1/images/generations`. Any other path receives the local JSON body. |
+| `BLINDER_IMAGE_GEN_CMD` | one of URL or CMD | Local CLI. The adapter passes `--prompt`, `--output`, `--width`, and `--height`, plus optional `--negative-prompt`, `--seed`, `--tileable`, and `--reference-image`. |
+| `BLINDER_IMAGE_GEN_TIMEOUT` | no | Seconds to wait. Default 120. |
+| `BLINDER_IMAGE_GEN_API_KEY` | no | Bearer token for the HTTP endpoint. |
+| `BLINDER_IMAGE_GEN_MODEL` | no | `model` field for an OpenAI-compatible request. |
+| `BLINDER_IMAGE_GEN_CONFIG` | no | JSON file with `url`, `command`, `timeout_s`, `api_key`, and `model`. Environment variables override the file. |
+
+The HTTP endpoint may return OpenAI `data[].b64_json`, a local JSON object with `image_base64` or `b64_json`, or raw PNG or JPEG bytes. `blinder_generate_image` uses the same settings and can attach the image to the current scene. The provider job only writes the image file.
+
 ## Direct3D-V3
 
 [`direct3d_v3.py`](direct3d_v3.py) runs `infer.py` from a host clone of
