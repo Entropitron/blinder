@@ -19,8 +19,20 @@ from . import store
 from .sketch import sketch
 # Same dispatch rule as sketch: bind the callable, not the submodule.
 from .features import feature
+from .boolean import boolean
+from .finish import finish
 
-__all__ = ["kernel_info", "create", "tessellate", "inspect", "sketch", "feature", "clear"]
+__all__ = [
+    "kernel_info",
+    "create",
+    "tessellate",
+    "inspect",
+    "sketch",
+    "feature",
+    "boolean",
+    "finish",
+    "clear",
+]
 
 
 def clear() -> None:

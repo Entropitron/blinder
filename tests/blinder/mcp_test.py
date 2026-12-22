@@ -414,8 +414,11 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_solid_inspect",
             "blinder_solid_sketch",
             "blinder_solid_feature",
+            "blinder_solid_boolean",
+            "blinder_solid_finish",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
+        assert len(tools) == 231, f"Expected 231 MCP tools, got {len(tools)}"
         assert len(tools) == len(tool_names), "Duplicate MCP tool names"
         cards_tool = next(tool for tool in tools if tool["name"] == "blinder_hair_cards")
         assert "lod_levels" in cards_tool["inputSchema"]["properties"]
@@ -451,6 +454,32 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "shell",
         ]
         assert feature_schema["annotations"]["readOnlyHint"] is False
+        boolean_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_boolean")
+        assert boolean_schema["inputSchema"]["required"] == ["operation", "name"]
+        assert boolean_schema["inputSchema"]["properties"]["operation"]["enum"] == [
+            "union",
+            "cut",
+            "intersect",
+        ]
+        assert boolean_schema["annotations"]["readOnlyHint"] is False
+        finish_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_finish")
+        assert finish_schema["inputSchema"]["required"] == ["operation", "name"]
+        assert finish_schema["inputSchema"]["properties"]["operation"]["enum"] == ["fillet", "chamfer"]
+        assert finish_schema["inputSchema"]["properties"]["selector"]["enum"] == [
+            "all",
+            "top",
+            "bottom",
+            "vertical",
+            "horizontal",
+            "outer",
+            "inner",
+            "concave",
+            "convex",
+            "indices",
+        ]
+        assert finish_schema["annotations"]["readOnlyHint"] is False
+        inspect_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_inspect")
+        assert inspect_schema["annotations"]["readOnlyHint"] is True
         for t in tools:
             assert t["inputSchema"]["type"] == "object"
             assert t["inputSchema"]["additionalProperties"] is False
