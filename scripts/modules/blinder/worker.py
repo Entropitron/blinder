@@ -1294,6 +1294,7 @@ class BlinderWorker:
             "attribute",
             "attribute_range",
             "attribute_palette",
+            "audio",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:

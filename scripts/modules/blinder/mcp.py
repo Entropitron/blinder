@@ -995,7 +995,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "`move` `arc` interpolates azimuth and elevation from the start pose to `azimuth_end_deg` and `elevation_end_deg`. "
         "Each frame uses the `blinder_render_view` camera framing: targets, view, azimuth, elevation, resolution, samples, "
         "lens, margin, auto light, and device. Frames are written by the direct movie writer. The default format is mp4. "
-        "The result includes a probe of the file (codec and color tags). Omit `colorspace` for BT.709. "
+        "The result includes a probe of the file (codec, color tags, and audio fields). Omit `colorspace` for BT.709. "
+        "Optional `audio` mixes tracks into mp4 or mov. "
         + mode_catalog_sentence(),
         {
             "filepath": {"type": "string", "description": "Output movie path."},
@@ -1040,6 +1041,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "mode": _RENDER_MODE_SCHEMA,
             **_ATTRIBUTE_SCHEMA,
             "transparent": {"type": "boolean", "default": False},
+            "audio": {
+                "description": "Optional audio path, track dict, or list of tracks mixed into mp4 or mov.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["filepath"],

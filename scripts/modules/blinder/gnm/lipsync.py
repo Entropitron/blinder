@@ -12,6 +12,8 @@ without audio. Blinks, saccades, and small head nods are added on top.
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import wave
 
 import numpy as np
@@ -67,8 +69,17 @@ def lipsync(
     rate = float(fps)
     if not np.isfinite(rate) or rate <= 0.0:
         raise ValueError("fps must be a positive number")
+    extracted = None
     if audio:
-        curves = curves_from_wav(audio, rate)
+        audio_path, extracted = _audio_as_wav(audio)
+        try:
+            curves = curves_from_wav(audio_path, rate)
+        finally:
+            if extracted:
+                try:
+                    os.remove(extracted)
+                except OSError:
+                    pass
     elif transcript is not None:
         curves = curves_from_transcript(transcript, rate)
     else:
@@ -83,6 +94,29 @@ def lipsync(
         "shapes": sorted({key for curve in curves for key in curve["shapes"]}),
         "jaw": bool(curve_has_jaw(obj)),
     }
+
+
+def _audio_as_wav(path: str) -> tuple[str, str | None]:
+    """Return a PCM WAV path, extracting one when the source is not WAV."""
+    if not isinstance(path, str) or not path.strip():
+        raise ValueError("audio must be a non-empty path")
+    if path.lower().endswith(".wav"):
+        return path, None
+    from blinder.movie import extract_audio, ffmpeg_available
+
+    if not ffmpeg_available():
+        raise ValueError("non-WAV audio needs FFmpeg, which this build does not include")
+    handle = tempfile.NamedTemporaryFile(prefix="blinder_lipsync_", suffix=".wav", delete=False)
+    handle.close()
+    try:
+        extract_audio(path, handle.name)
+    except Exception:
+        try:
+            os.remove(handle.name)
+        except OSError:
+            pass
+        raise
+    return handle.name, handle.name
 
 
 def curves_from_wav(path: str, fps: float) -> list[dict]:
