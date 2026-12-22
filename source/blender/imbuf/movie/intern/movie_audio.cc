@@ -21,6 +21,8 @@
 #include "BLD_string.hh"
 #include "BLD_utildefines.hh"
 
+#include "MEM_guardedalloc.h"
+
 #include "MOV_direct.hh"
 
 #ifdef WITH_FFMPEG
@@ -826,6 +828,55 @@ bool MOV_direct_mux_audio(const char *video_path,
   }
   return true;
 #endif
+}
+
+bool MOV_direct_decode_audio(const char *path,
+                             double source_start_s,
+                             double duration_s,
+                             float **r_samples,
+                             int *r_sample_count,
+                             char *r_error,
+                             int r_error_maxncpy)
+{
+  if (r_samples != nullptr) {
+    *r_samples = nullptr;
+  }
+  if (r_sample_count != nullptr) {
+    *r_sample_count = 0;
+  }
+  set_error(r_error, r_error_maxncpy, "");
+#ifndef WITH_FFMPEG
+  UNUSED_VARS(path, source_start_s, duration_s);
+  set_error(r_error, r_error_maxncpy, "FFmpeg audio decoding is not available");
+  return false;
+#else
+  DecodedAudio decoded;
+  if (!decode_audio(path, source_start_s, duration_s, &decoded, r_error, r_error_maxncpy)) {
+    return false;
+  }
+  const int count = int(decoded.samples.size());
+  float *samples = MEM_new_array_uninitialized<float>(size_t(std::max(count, 1)), __func__);
+  if (count > 0) {
+    memcpy(samples, decoded.samples.data(), sizeof(float) * size_t(count));
+  }
+  if (r_samples != nullptr) {
+    *r_samples = samples;
+  }
+  else {
+    MEM_delete(samples);
+  }
+  if (r_sample_count != nullptr) {
+    *r_sample_count = count;
+  }
+  return true;
+#endif
+}
+
+void MOV_direct_free_audio(float *samples)
+{
+  if (samples != nullptr) {
+    MEM_delete(samples);
+  }
 }
 
 }  // namespace blinder

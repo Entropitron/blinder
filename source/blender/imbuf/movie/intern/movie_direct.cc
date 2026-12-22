@@ -1043,7 +1043,13 @@ static bool probe_ffmpeg(const char *filepath, MovieProbe *probe)
               sizeof(probe->color_matrix));
 
   const char *dot = strrchr(filepath, '.');
-  const char *format_name = (dot != nullptr && BLD_strcasecmp(dot, ".mov") == 0) ? "mov" : "mp4";
+  const char *format_name = "mp4";
+  if (dot != nullptr && BLD_strcasecmp(dot, ".mov") == 0) {
+    format_name = "mov";
+  }
+  else if (dot != nullptr && BLD_strcasecmp(dot, ".webm") == 0) {
+    format_name = "webm";
+  }
   BLD_strncpy(probe->format, format_name, sizeof(probe->format));
   probe->ok = true;
   MOV_close(anim);

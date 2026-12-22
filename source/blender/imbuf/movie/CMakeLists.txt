@@ -28,6 +28,7 @@ set(SRC
   intern/movie_write_audio.cc
   intern/movie_direct.cc
   intern/movie_audio.cc
+  intern/movie_edit.cc
 )
 
 set(LIB

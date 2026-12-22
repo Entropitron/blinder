@@ -101,4 +101,73 @@ bool MOV_direct_extract_audio(const char *source_path,
                               char *r_error,
                               int r_error_maxncpy);
 
+/** One source clip for #MOV_direct_edit. */
+struct MovieEditClip {
+  char path[1024] = {};
+  double trim_start = 0.0;
+  /** < 0 means unused. */
+  double trim_end = -1.0;
+  /** <= 0 means unused. Required for a still image. */
+  double duration = 0.0;
+  char transition[16] = "cut";
+  double transition_duration = 0.5;
+  bool mute_audio = false;
+  double audio_volume = 1.0;
+};
+
+struct MovieEditSettings {
+  char output_path[1024] = {};
+  int width = 0;
+  int height = 0;
+  double fps = 0.0;
+  char format[16] = {};
+  /** < 0 means the encoder default. */
+  double crf = -1.0;
+};
+
+struct MovieEditResult {
+  char output_path[1024] = {};
+  double duration = 0.0;
+  int frames = 0;
+  double fps = 0.0;
+  int width = 0;
+  int height = 0;
+  int clip_count = 0;
+  MovieProbe probe;
+};
+
+/**
+ * Stitch clips with the linked FFmpeg libraries. Master audio uses the same
+ * track records as #MOV_direct_mux_audio.
+ */
+bool MOV_direct_edit(const MovieEditClip *clips,
+                     int clip_count,
+                     const MovieEditSettings *settings,
+                     const MovieAudioTrack *audio,
+                     int audio_count,
+                     MovieEditResult *result,
+                     char *r_error,
+                     int r_error_maxncpy);
+
+/** Decode one video frame to top-down packed RGB. \a r_pixels must hold width*height*3. */
+bool MOV_direct_read_rgb(const char *filepath,
+                         int frame_index,
+                         uint8_t *r_pixels,
+                         int pixels_size,
+                         int *r_width,
+                         int *r_height,
+                         char *r_error,
+                         int r_error_maxncpy);
+
+/** Decode audio to interleaved stereo float at 48 kHz. \a duration_s <= 0 reads to the end. */
+bool MOV_direct_decode_audio(const char *path,
+                             double source_start_s,
+                             double duration_s,
+                             float **r_samples,
+                             int *r_sample_count,
+                             char *r_error,
+                             int r_error_maxncpy);
+
+void MOV_direct_free_audio(float *samples);
+
 }  // namespace blinder

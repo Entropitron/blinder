@@ -5195,6 +5195,26 @@ TOOLS = {
         },
         ("filepath",),
     ),
+    "blinder_edit_video": Operation(
+        "movie.edit",
+        "Stitch an ordered list of video or still clips with the linked FFmpeg libraries. "
+        "Each clip may set trim_start, trim_end or duration, transition (cut, crossfade, "
+        "fade_black), mute_audio, and audio_volume. Still images need a duration. "
+        "Optional width, height, fps, format, crf, and a master audio track list are mixed "
+        "to 48 kHz stereo. Returns output path, duration, frames, size, clip count, and audio probe fields.",
+        {
+            "clips": {"type": "array", "minItems": 1},
+            "output_path": _STRING,
+            "width": {"type": "integer", "minimum": 2},
+            "height": {"type": "integer", "minimum": 2},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+            "format": {"type": "string", "enum": ["mp4", "mov", "webm"]},
+            "crf": {"type": "number", "minimum": 0},
+            "quality": {"type": "number", "minimum": 0},
+            "audio": {},
+        },
+        ("clips", "output_path"),
+    ),
     "blinder_mux_audio": Operation(
         "movie.mux_audio",
         "Stream-copy the video track of an mp4 or mov and mux mixed AAC audio. "
