@@ -248,6 +248,17 @@ def write_body(path: Path) -> None:
     )
 
 
+def _install_file(source: Path, destination: Path) -> None:
+    """Replace one installed file without exposing a partial write to other tests."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    data = source.read_bytes()
+    if destination.is_file() and destination.read_bytes() == data:
+        return
+    temporary = destination.with_name(f".{destination.name}.{os.getpid()}.installing")
+    temporary.write_bytes(data)
+    os.replace(temporary, destination)
+
+
 def install_package(blinder_bin: str) -> None:
     binary = Path(blinder_bin).resolve()
     candidates = [
@@ -258,8 +269,17 @@ def install_package(blinder_bin: str) -> None:
     if destination is None:
         return
     source = ROOT / "scripts" / "modules" / "blinder"
-    shutil.copytree(source / "gnm", destination / "gnm", dirs_exist_ok=True)
-    shutil.copy2(source / "production.py", destination / "production.py")
+    target = destination / "gnm"
+    target.mkdir(parents=True, exist_ok=True)
+    for path in (source / "gnm").rglob("*"):
+        if "__pycache__" in path.parts or path.suffix == ".pyc":
+            continue
+        installed = target / path.relative_to(source / "gnm")
+        if path.is_dir():
+            installed.mkdir(parents=True, exist_ok=True)
+        elif path.is_file():
+            _install_file(path, installed)
+    _install_file(source / "production.py", destination / "production.py")
 
 
 def launch_script(blinder_bin: str, source: str) -> dict:

@@ -4798,7 +4798,8 @@ TOOLS = {
     "blinder_gnm_lipsync": Operation(
         "gnm.lipsync",
         "Bake OpenXR lip-sync onto a GNM head, a GNM body, or a retargeted face. "
-        "Pass a PCM WAV path, or a phoneme, viseme, or text transcript. "
+        "Pass a PCM WAV path, a video or non-WAV audio file when FFmpeg is available, "
+        "or a phoneme, viseme, or text transcript. "
         "Blinks, eye saccades, and small head nods are added by default. "
         "Shape keys and the hybrid jaw bone are keyframed when they exist.",
         {
@@ -5193,6 +5194,19 @@ TOOLS = {
             "angular_deflection_deg": {"type": "number", "exclusiveMinimum": 0},
         },
         ("filepath",),
+    ),
+    "blinder_mux_audio": Operation(
+        "movie.mux_audio",
+        "Stream-copy the video track of an mp4 or mov and mux mixed AAC audio. "
+        "audio is a path, a track dict, or a list of tracks. keep_existing_audio mixes "
+        "the movie's current audio under the new tracks. Returns probe and the track summary.",
+        {
+            "video_path": _STRING,
+            "output_path": _STRING,
+            "audio": {},
+            "keep_existing_audio": _BOOL,
+        },
+        ("video_path", "output_path", "audio"),
     ),
     "blinder_gnm_fit": Operation(
         "gnm.fit",

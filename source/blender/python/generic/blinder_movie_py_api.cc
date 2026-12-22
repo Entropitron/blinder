@@ -10,6 +10,9 @@
 
 #include <Python.h>
 
+#include <cstring>
+#include <vector>
+
 #include "MEM_guardedalloc.h"
 
 #include "MOV_direct.hh"
@@ -224,8 +227,157 @@ static PyObject *py_probe(PyObject * /*self*/, PyObject *args)
   dict_set_str(dict, "color_primaries", probe.color_primaries);
   dict_set_str(dict, "color_transfer", probe.color_transfer);
   dict_set_str(dict, "color_matrix", probe.color_matrix);
+  dict_set_bool(dict, "has_audio", probe.has_audio);
+  dict_set_str(dict, "audio_codec", probe.audio_codec);
+  dict_set_int(dict, "audio_sample_rate", probe.audio_sample_rate);
+  dict_set_int(dict, "audio_channels", probe.audio_channels);
+  dict_set_float(dict, "audio_duration", probe.audio_duration);
   dict_set_str(dict, "error", probe.error);
   return dict;
+}
+
+static bool dict_number(PyObject *dict, const char *key, double fallback, double *r_value)
+{
+  PyObject *item = PyDict_GetItemString(dict, key);
+  if (item == nullptr || item == Py_None) {
+    *r_value = fallback;
+    return true;
+  }
+  const double value = PyFloat_AsDouble(item);
+  if (PyErr_Occurred()) {
+    return false;
+  }
+  *r_value = value;
+  return true;
+}
+
+static bool parse_tracks(PyObject *tracks_obj, std::vector<MovieAudioTrack> *tracks)
+{
+  if (!PyList_Check(tracks_obj) && !PyTuple_Check(tracks_obj)) {
+    PyErr_SetString(PyExc_TypeError, "audio tracks must be a list");
+    return false;
+  }
+  const Py_ssize_t count = PySequence_Size(tracks_obj);
+  tracks->clear();
+  tracks->reserve(size_t(count));
+  for (Py_ssize_t index = 0; index < count; index++) {
+    PyObject *item = PySequence_GetItem(tracks_obj, index);
+    if (item == nullptr) {
+      return false;
+    }
+    if (!PyDict_Check(item)) {
+      Py_DECREF(item);
+      PyErr_SetString(PyExc_TypeError, "each audio track must be a dict");
+      return false;
+    }
+    PyObject *path_obj = PyDict_GetItemString(item, "path");
+    if (path_obj == nullptr || !PyUnicode_Check(path_obj)) {
+      Py_DECREF(item);
+      PyErr_SetString(PyExc_ValueError, "audio track path must be a string");
+      return false;
+    }
+    const char *path = PyUnicode_AsUTF8(path_obj);
+    MovieAudioTrack track;
+    if (path == nullptr || strlen(path) >= sizeof(track.path)) {
+      Py_DECREF(item);
+      PyErr_SetString(PyExc_ValueError, "audio track path is invalid");
+      return false;
+    }
+    strncpy(track.path, path, sizeof(track.path) - 1);
+    double start_s = 0.0;
+    double source_start_s = 0.0;
+    double duration_s = 0.0;
+    double volume = 1.0;
+    double gain_db = 0.0;
+    double fade_in_s = 0.0;
+    double fade_out_s = 0.0;
+    const bool numbers_ok = dict_number(item, "start_s", 0.0, &start_s) &&
+                            dict_number(item, "source_start_s", 0.0, &source_start_s) &&
+                            dict_number(item, "duration_s", 0.0, &duration_s) &&
+                            dict_number(item, "volume", 1.0, &volume) &&
+                            dict_number(item, "gain_db", 0.0, &gain_db) &&
+                            dict_number(item, "fade_in_s", 0.0, &fade_in_s) &&
+                            dict_number(item, "fade_out_s", 0.0, &fade_out_s);
+    PyObject *loop_obj = PyDict_GetItemString(item, "loop");
+    track.loop = loop_obj != nullptr && PyObject_IsTrue(loop_obj);
+    Py_DECREF(item);
+    if (!numbers_ok) {
+      return false;
+    }
+    track.start_s = start_s;
+    track.source_start_s = source_start_s;
+    track.duration_s = duration_s;
+    track.volume = volume;
+    track.gain_db = gain_db;
+    track.fade_in_s = fade_in_s;
+    track.fade_out_s = fade_out_s;
+    tracks->push_back(track);
+  }
+  return true;
+}
+
+PyDoc_STRVAR(py_mux_audio_doc,
+             "mux_audio(video_path, output_path, tracks, keep_existing_audio=False)\n"
+             "\n"
+             "   Stream-copy video and mux mixed AAC audio. tracks is a list of dicts.\n");
+static PyObject *py_mux_audio(PyObject * /*self*/, PyObject *args, PyObject *kw)
+{
+  const char *video_path = nullptr;
+  const char *output_path = nullptr;
+  PyObject *tracks_obj = nullptr;
+  int keep_existing_audio = 0;
+  static const char *keywords[] = {
+      "video_path", "output_path", "tracks", "keep_existing_audio", nullptr};
+  if (!PyArg_ParseTupleAndKeywords(args,
+                                   kw,
+                                   "ssO|p:mux_audio",
+                                   const_cast<char **>(keywords),
+                                   &video_path,
+                                   &output_path,
+                                   &tracks_obj,
+                                   &keep_existing_audio))
+  {
+    return nullptr;
+  }
+  std::vector<MovieAudioTrack> tracks;
+  if (!parse_tracks(tracks_obj, &tracks)) {
+    return nullptr;
+  }
+  char error[512];
+  const bool ok = MOV_direct_mux_audio(video_path,
+                                       output_path,
+                                       tracks.empty() ? nullptr : tracks.data(),
+                                       int(tracks.size()),
+                                       keep_existing_audio != 0,
+                                       error,
+                                       sizeof(error));
+  if (!ok) {
+    PyErr_SetString(PyExc_ValueError, error[0] != '\0' ? error : "failed to mux audio");
+    return nullptr;
+  }
+  Py_RETURN_NONE;
+}
+
+PyDoc_STRVAR(py_extract_audio_doc,
+             "extract_audio(source_path, wav_path)\n"
+             "\n"
+             "   Decode the first audio stream to 48 kHz stereo PCM 16-bit WAV.\n");
+static PyObject *py_extract_audio(PyObject * /*self*/, PyObject *args, PyObject *kw)
+{
+  const char *source_path = nullptr;
+  const char *wav_path = nullptr;
+  static const char *keywords[] = {"source_path", "wav_path", nullptr};
+  if (!PyArg_ParseTupleAndKeywords(
+          args, kw, "ss:extract_audio", const_cast<char **>(keywords), &source_path, &wav_path))
+  {
+    return nullptr;
+  }
+  char error[512];
+  if (!MOV_direct_extract_audio(source_path, wav_path, error, sizeof(error))) {
+    PyErr_SetString(PyExc_ValueError, error[0] != '\0' ? error : "failed to extract audio");
+    return nullptr;
+  }
+  Py_RETURN_NONE;
 }
 
 PyDoc_STRVAR(py_ffmpeg_available_doc, "ffmpeg_available() -> bool\n");
@@ -239,6 +391,14 @@ static PyMethodDef methods[] = {
     {"write", py_write, METH_VARARGS, py_write_doc},
     {"close", py_close, METH_VARARGS, py_close_doc},
     {"probe", py_probe, METH_VARARGS, py_probe_doc},
+    {"mux_audio",
+     reinterpret_cast<PyCFunction>(py_mux_audio),
+     METH_VARARGS | METH_KEYWORDS,
+     py_mux_audio_doc},
+    {"extract_audio",
+     reinterpret_cast<PyCFunction>(py_extract_audio),
+     METH_VARARGS | METH_KEYWORDS,
+     py_extract_audio_doc},
     {"ffmpeg_available", py_ffmpeg_available, METH_NOARGS, py_ffmpeg_available_doc},
     {nullptr, nullptr, 0, nullptr},
 };

@@ -1047,6 +1047,7 @@ static bool probe_ffmpeg(const char *filepath, MovieProbe *probe)
   BLD_strncpy(probe->format, format_name, sizeof(probe->format));
   probe->ok = true;
   MOV_close(anim);
+  MOV_direct_fill_audio_probe(filepath, probe);
   return true;
 }
 #endif

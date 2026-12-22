@@ -2745,6 +2745,7 @@ def render_video(
     attribute: str | None = None,
     attribute_range: Sequence[float] | None = None,
     attribute_palette: str | None = None,
+    audio=None,
 ) -> dict[str, Any]:
     """Render a camera move to one movie file.
 
@@ -2758,7 +2759,7 @@ def render_video(
     ``MovieWriter``. The default format is mp4. The result includes
     ``probe`` of the finished file.
     """
-    from .movie import MovieWriter, probe
+    from .movie import MovieWriter, ffmpeg_available, mux_audio, normalize_audio_tracks, probe
 
     if not isinstance(filepath, str) or not filepath.strip():
         raise ValueError("'filepath' must be a non-empty path")
@@ -2777,6 +2778,13 @@ def render_video(
     format_key = format.strip().lower()
     if format_key not in _VIDEO_FORMATS:
         raise ValueError(f"format must be 'mp4', 'mov', or 'apng', got {format!r}")
+    tracks = []
+    if audio is not None:
+        if format_key == "apng":
+            raise ValueError("audio is not supported for format='apng'")
+        if not ffmpeg_available():
+            raise ValueError("audio needs FFmpeg, which this build does not include")
+        tracks = normalize_audio_tracks(audio)
     if colorspace is not None:
         if not isinstance(colorspace, str) or not colorspace.strip():
             raise ValueError("'colorspace' must be a non-empty string or omitted")
@@ -2850,6 +2858,10 @@ def render_video(
             written_format = writer.format
         finally:
             writer.close()
+        if tracks:
+            if written_format == "apng":
+                raise ValueError("audio is not supported for format='apng'")
+            mux_audio(abs_path, abs_path, tracks)
         encode_seconds = time.perf_counter() - encode_started
 
     info = probe(abs_path)

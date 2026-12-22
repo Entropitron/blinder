@@ -30,7 +30,26 @@ struct MovieProbe {
   char color_primaries[32] = {};
   char color_transfer[32] = {};
   char color_matrix[32] = {};
+  bool has_audio = false;
+  char audio_codec[64] = {};
+  int audio_sample_rate = 0;
+  int audio_channels = 0;
+  double audio_duration = 0.0;
   char error[256] = {};
+};
+
+/** One audio clip mixed onto a movie timeline. */
+struct MovieAudioTrack {
+  char path[1024] = {};
+  double start_s = 0.0;
+  double source_start_s = 0.0;
+  /** <= 0 means read to the end of the source segment. */
+  double duration_s = 0.0;
+  double volume = 1.0;
+  double gain_db = 0.0;
+  double fade_in_s = 0.0;
+  double fade_out_s = 0.0;
+  bool loop = false;
 };
 
 bool MOV_direct_ffmpeg_available();
@@ -60,5 +79,26 @@ bool MOV_direct_close(MovieEncode *encode, char *r_error, int r_error_maxncpy);
 const char *MOV_direct_last_error(const MovieEncode *encode);
 
 bool MOV_direct_probe(const char *filepath, MovieProbe *probe);
+
+/** Fill audio fields on an already opened probe. Safe when the file has no audio. */
+void MOV_direct_fill_audio_probe(const char *filepath, MovieProbe *probe);
+
+/**
+ * Stream-copy the video track and mux mixed AAC audio into \a output_path.
+ * \a keep_existing_audio mixes the input movie's current audio under the new tracks.
+ */
+bool MOV_direct_mux_audio(const char *video_path,
+                          const char *output_path,
+                          const MovieAudioTrack *tracks,
+                          int track_count,
+                          bool keep_existing_audio,
+                          char *r_error,
+                          int r_error_maxncpy);
+
+/** Decode the first audio stream to 48 kHz stereo PCM 16-bit WAV. */
+bool MOV_direct_extract_audio(const char *source_path,
+                              const char *wav_path,
+                              char *r_error,
+                              int r_error_maxncpy);
 
 }  // namespace blinder
