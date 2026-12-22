@@ -63,6 +63,8 @@ set(WITH_DRACO                ON  CACHE BOOL "" FORCE)
 set(WITH_MESHOPTIMIZER        ON  CACHE BOOL "" FORCE)
 set(WITH_QUADRIFLOW           ON  CACHE BOOL "" FORCE)
 set(WITH_WEFT                 ON  CACHE BOOL "" FORCE)
+# OpenCASCADE 8.0.2 via nanocct==8.0.2.2. Manifold above stays the mesh boolean.
+set(WITH_SOLID                ON  CACHE BOOL "" FORCE)
 set(WITH_COACD                ON  CACHE BOOL "" FORCE)
 set(WITH_EMBREE               ON  CACHE BOOL "" FORCE)
 set(WITH_OPENIMAGEDENOISE     ON  CACHE BOOL "" FORCE)

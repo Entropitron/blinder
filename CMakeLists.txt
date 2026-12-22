@@ -404,6 +404,10 @@ if(WIN32)
   set(WITH_WEFT OFF CACHE BOOL "Weft native build is Linux and macOS only" FORCE)
 endif()
 
+# Solid B-Rep. Off unless a preset turns it on. The full agent preset installs
+# nanocct into the bundled Python. Manifold remains the mesh boolean.
+option(WITH_SOLID "Bundle the nanocct solid-modeling kernel" OFF)
+
 option(WITH_AUDASPACE "Build with Audaspace (base Blinder audio library)" OFF)
 option(WITH_SYSTEM_AUDASPACE "Build with external Audaspace library installed on the system" OFF)
 option(WITH_RUBBERBAND "\
@@ -2640,6 +2644,7 @@ if(FIRST_RUN)
   info_cfg_option(WITH_PUGIXML)
   info_cfg_option(WITH_QUADRIFLOW)
   info_cfg_option(WITH_WEFT)
+  info_cfg_option(WITH_SOLID)
   info_cfg_option(WITH_TBB)
   info_cfg_option(WITH_USD)
   info_cfg_option(WITH_XR_OPENXR)

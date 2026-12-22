@@ -2408,3 +2408,17 @@ if(WITH_WEFT AND WITH_PYTHON_INSTALL)
     endif()
   ")
 endif()
+
+# nanocct is the solid kernel. pip is still present here; package_release.py
+# strips it from the relocatable archive. Stub files are removed by the script.
+if(WITH_SOLID AND WITH_PYTHON_INSTALL)
+  install(CODE "
+    execute_process(
+      COMMAND python3 \"${CMAKE_SOURCE_DIR}/build_files/blinder/install_solid_python_deps.py\" \"${CMAKE_INSTALL_PREFIX}\"
+      RESULT_VARIABLE _solid_py_deps
+    )
+    if(NOT _solid_py_deps EQUAL 0)
+      message(FATAL_ERROR \"Solid Python dependencies failed to install\")
+    endif()
+  ")
+endif()

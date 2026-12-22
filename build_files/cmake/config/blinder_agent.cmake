@@ -115,6 +115,9 @@ set(WITH_NANOVDB              OFF CACHE BOOL "")
 set(WITH_OPENIMAGEDENOISE     OFF CACHE BOOL "")
 set(WITH_EMBREE               OFF CACHE BOOL "")
 set(WITH_MANIFOLD             OFF CACHE BOOL "")
+# Solid B-Rep (nanocct) is a full-agent feature. blinder_agent_full.cmake
+# forces WITH_SOLID on. Manifold, above, stays the mesh boolean.
+set(WITH_SOLID                OFF CACHE BOOL "")
 set(WITH_DRACO                OFF CACHE BOOL "")
 set(WITH_MESHOPTIMIZER        OFF CACHE BOOL "")
 set(WITH_KTX                  OFF CACHE BOOL "")
