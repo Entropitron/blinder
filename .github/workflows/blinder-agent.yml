@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           # Hash LFS pointers before any `git lfs pull`. Save reuses this exact
           # key so the post-pull file bytes cannot change the cache key.
-          echo "key=blinder-install-linux-x64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_embree_without_sycl.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "key=blinder-install-linux-x64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_embree_without_sycl.sh', 'build_files/blinder/install_solid_python_deps.py') }}" >> "$GITHUB_OUTPUT"
 
       - name: Detect packaging script changes
         id: changes
@@ -583,6 +583,13 @@ jobs:
           lcq = dst / "modules" / "lcqremesh" / "remesher.py"
           if not lcq.is_file():
               sys.exit(f"cached install is missing {lcq}")
+          # nanocct is pip-installed into the bundled interpreter, outside this
+          # scripts tree. Fail if a cache hit no longer has the solid kernel.
+          nanocct = list(versions[0].glob("python/lib/python3.13/site-packages/nanocct"))
+          if len(nanocct) != 1 or not nanocct[0].is_dir():
+              sys.exit(f"cache-hit script sync must leave nanocct installed, found {nanocct}")
+          if dst.resolve() == nanocct[0].resolve() or nanocct[0].resolve().is_relative_to(dst.resolve()):
+              sys.exit(f"script sync destination overlaps nanocct: {dst}")
           print(f"synced {len(copied_files)} scripts into {dst}")
           PY
 
@@ -819,6 +826,7 @@ jobs:
           test ! -e "$py/site-packages/setuptools"
           test ! -e "$py/site-packages/docutils"
           test ! -e "$py/site-packages/requests"
+          test ! -e "$py/site-packages/urllib3"
           test ! -e "$py/site-packages/PyOpenColorIO"
           test ! -e "$py/site-packages/OpenImageIO"
           test -d "$py/site-packages/pxr/UsdPhysics"
@@ -847,6 +855,21 @@ jobs:
             exit 1
           fi
           test ! -d "$py/site-packages/torch"
+          test ! -e "$py/site-packages/build123d"
+          test ! -e "$py/site-packages/cadquery"
+          test ! -e "$py/site-packages/OCP"
+          test ! -e "$py/site-packages/vtk"
+          test ! -e "$py/site-packages/vtkmodules"
+          test -d "$py/site-packages/nanocct"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/LICENSE"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/licenses/OCCT-LGPL-2.1.txt"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/licenses/FreeImage-FIPL.txt"
+          if find "$py/site-packages/nanocct" -name '*.pyi' | grep -q .; then
+            echo "nanocct stubs were packaged" >&2
+            exit 1
+          fi
+          python3 -c 'from pathlib import Path; Path("/tmp/nanocct_import.py").write_text("import nanocct\nfrom nanocct.Standard import OCCT_Version_String_Complete\nassert nanocct.__version__ == \"8.0.2.2\", nanocct.__version__\nassert OCCT_Version_String_Complete() == \"8.0.2\"\nprint(\"nanocct_ok\", nanocct.__version__, OCCT_Version_String_Complete())\n")'
+          env -i PATH=/usr/bin:/bin HOME=/tmp "$reloc/blinder" --python /tmp/nanocct_import.py
           test -d "$py/site-packages/pxr/Usd"
           test -d "$py/site-packages/pxr/UsdGeom"
           test -d "$py/site-packages/pxr/UsdShade"
@@ -949,7 +972,7 @@ jobs:
           set -euo pipefail
           # Hash LFS pointers before any `git lfs pull`. Save reuses this exact
           # key so the post-pull file bytes cannot change the cache key.
-          echo "key=blinder-install-macos-arm64-full-v2-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_usd_without_volumes.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "key=blinder-install-macos-arm64-full-v2-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_usd_without_volumes.sh', 'build_files/blinder/install_solid_python_deps.py') }}" >> "$GITHUB_OUTPUT"
 
       - name: Detect packaging script changes
         id: changes
@@ -1387,6 +1410,13 @@ jobs:
           lcq = dst / "modules" / "lcqremesh" / "remesher.py"
           if not lcq.is_file():
               sys.exit(f"cached install is missing {lcq}")
+          # nanocct is pip-installed into the bundled interpreter, outside this
+          # scripts tree. Fail if a cache hit no longer has the solid kernel.
+          nanocct = list(versions[0].glob("python/lib/python3.13/site-packages/nanocct"))
+          if len(nanocct) != 1 or not nanocct[0].is_dir():
+              sys.exit(f"cache-hit script sync must leave nanocct installed, found {nanocct}")
+          if dst.resolve() == nanocct[0].resolve() or nanocct[0].resolve().is_relative_to(dst.resolve()):
+              sys.exit(f"script sync destination overlaps nanocct: {dst}")
           print(f"synced {len(copied_files)} scripts into {dst}")
           PY
 
@@ -1600,6 +1630,7 @@ jobs:
           test ! -e "$py/site-packages/setuptools"
           test ! -e "$py/site-packages/docutils"
           test ! -e "$py/site-packages/requests"
+          test ! -e "$py/site-packages/urllib3"
           test ! -e "$py/site-packages/PyOpenColorIO"
           test ! -e "$py/site-packages/OpenImageIO"
           test -d "$py/site-packages/pxr/UsdPhysics"
@@ -1628,6 +1659,21 @@ jobs:
             exit 1
           fi
           test ! -d "$py/site-packages/torch"
+          test ! -e "$py/site-packages/build123d"
+          test ! -e "$py/site-packages/cadquery"
+          test ! -e "$py/site-packages/OCP"
+          test ! -e "$py/site-packages/vtk"
+          test ! -e "$py/site-packages/vtkmodules"
+          test -d "$py/site-packages/nanocct"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/LICENSE"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/licenses/OCCT-LGPL-2.1.txt"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/licenses/FreeImage-FIPL.txt"
+          if find "$py/site-packages/nanocct" -name '*.pyi' | grep -q .; then
+            echo "nanocct stubs were packaged" >&2
+            exit 1
+          fi
+          python3 -c 'from pathlib import Path; Path("/tmp/nanocct_import.py").write_text("import nanocct\nfrom nanocct.Standard import OCCT_Version_String_Complete\nassert nanocct.__version__ == \"8.0.2.2\", nanocct.__version__\nassert OCCT_Version_String_Complete() == \"8.0.2\"\nprint(\"nanocct_ok\", nanocct.__version__, OCCT_Version_String_Complete())\n")'
+          env -i PATH=/usr/bin:/bin HOME=/tmp "$reloc/blinder" --python /tmp/nanocct_import.py
           test -d "$py/site-packages/pxr/Usd"
           test -d "$py/site-packages/pxr/UsdGeom"
           test -d "$py/site-packages/pxr/UsdShade"

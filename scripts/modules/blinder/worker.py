@@ -517,7 +517,22 @@ class BlinderWorker:
             "scene": self._scene_summary(),
             "checkpoints": self._checkpoint_steps_info(),
             "weft_runtime": self._weft_runtime(),
+            "solid_kernel": self._solid_kernel(),
         }
+
+    def _solid_kernel(self) -> dict[str, Any]:
+        try:
+            from .solid.kernel import kernel_info
+
+            return kernel_info()
+        except Exception as exc:
+            return {
+                "available": False,
+                "backend": "nanocct",
+                "nanocct_version": None,
+                "occt_version": None,
+                "error": str(exc),
+            }
 
     def _weft_runtime(self) -> dict[str, Any]:
         try:

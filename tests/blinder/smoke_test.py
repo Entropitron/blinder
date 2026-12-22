@@ -103,6 +103,10 @@ def test_version(blinder_bin: str) -> None:
             "weft_dino": runtime["default_dino_tier"],
             "weft_torch": runtime["torch_available"],
             "weft_onnx": runtime["onnx_available"],
+            "solid_backend": info["solid_kernel"]["backend"],
+            "solid_available": info["solid_kernel"]["available"],
+            "solid_nanocct": info["solid_kernel"]["nanocct_version"],
+            "solid_occt": info["solid_kernel"]["occt_version"],
         }))
         """
     )
@@ -120,6 +124,8 @@ def test_version(blinder_bin: str) -> None:
     assert data["tuple"] == [int(part) for part in expected.split(".")], data
     assert data["weft_backend"] == "weft" and data["weft_dino"] == "off", data
     assert data["weft_torch"] is False and data["weft_onnx"] is True, data
+    assert data["solid_available"] is True and data["solid_backend"] == "nanocct", data
+    assert data["solid_nanocct"] == "8.0.2.2" and data["solid_occt"] == "8.0.2", data
     print(f"[PASS] version ({elapsed:.3f}s + info {info_elapsed:.3f}s): {first_line}")
 
 
