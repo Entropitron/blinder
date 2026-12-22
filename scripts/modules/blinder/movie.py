@@ -14,11 +14,13 @@ from __future__ import annotations
 
 __all__ = (
     "MovieWriter",
+    "edit",
     "extract_audio",
     "ffmpeg_available",
     "mux_audio",
     "normalize_audio_tracks",
     "probe",
+    "read_frame",
 )
 
 import math
@@ -213,6 +215,214 @@ def mux_audio(video_path, output_path, audio, *, keep_existing_audio: bool = Fal
         "tracks": tracks,
         "probe": info,
     }
+
+
+_STILL_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp", ".exr"}
+_TRANSITIONS = {"cut", "crossfade", "fade_black"}
+_EDIT_FORMATS = {"mp4", "mov", "webm"}
+_CLIP_KEYS = {
+    "path",
+    "trim_start",
+    "trim_end",
+    "duration",
+    "transition",
+    "transition_duration",
+    "mute_audio",
+    "audio_volume",
+}
+_AUDIO_ALIASES = {
+    "start": "start_s",
+    "trim_start": "source_start_s",
+    "duration": "duration_s",
+    "fade_in": "fade_in_s",
+    "fade_out": "fade_out_s",
+}
+
+
+def _still_path(path: str) -> bool:
+    return os.path.splitext(path)[1].lower() in _STILL_SUFFIXES
+
+
+def _edit_format(output_path: str, format) -> str:
+    if format is None or format == "":
+        suffix = os.path.splitext(output_path)[1].lower().lstrip(".")
+        format = suffix
+    if not isinstance(format, str):
+        raise ValueError("format must be mp4, mov, or webm")
+    name = format.strip().lower()
+    if name not in _EDIT_FORMATS:
+        raise ValueError("format must be mp4, mov, or webm")
+    return name
+
+
+def _normalize_clips(clips) -> list[dict]:
+    if not isinstance(clips, (list, tuple)) or not clips:
+        raise ValueError("clips must be a non-empty list")
+    normalized = []
+    for index, item in enumerate(clips):
+        if not isinstance(item, dict):
+            raise ValueError("each clip must be a dict")
+        unknown = sorted(set(item) - _CLIP_KEYS)
+        if unknown:
+            raise ValueError(f"unknown clip fields: {unknown}")
+        path = item.get("path")
+        if not isinstance(path, str) or not path.strip():
+            raise ValueError("clip path must be a non-empty string")
+        path = os.path.abspath(path.strip())
+        if not os.path.isfile(path):
+            raise ValueError(f"clip file not found: {path}")
+        clip = {"path": path}
+        trim_start = _finite(item.get("trim_start", 0.0), "trim_start")
+        if trim_start < 0.0:
+            raise ValueError("trim_start must be >= 0")
+        clip["trim_start"] = trim_start
+        still = _still_path(path)
+        if "trim_end" in item and item["trim_end"] is not None and "duration" in item and item["duration"] is not None:
+            raise ValueError("set duration or trim_end, not both")
+        if "trim_end" in item and item["trim_end"] is not None:
+            trim_end = _finite(item["trim_end"], "trim_end")
+            if trim_end <= trim_start:
+                raise ValueError("trim_end must be greater than trim_start")
+            clip["trim_end"] = trim_end
+        if "duration" in item and item["duration"] is not None:
+            duration = _finite(item["duration"], "duration")
+            if duration <= 0.0:
+                raise ValueError("duration must be > 0")
+            clip["duration"] = duration
+        elif still:
+            raise ValueError("still image clips need a duration")
+        if still and (trim_start > 0.0 or "trim_end" in clip):
+            raise ValueError("still image clips use duration and do not take a trim range")
+        transition = item.get("transition", "cut")
+        if not isinstance(transition, str) or transition.strip().lower() not in _TRANSITIONS:
+            raise ValueError("transition must be cut, crossfade, or fade_black")
+        transition = transition.strip().lower()
+        clip["transition"] = transition
+        if transition == "cut":
+            clip["transition_duration"] = 0.0
+        else:
+            if index == 0:
+                raise ValueError("the first clip cannot start with a transition")
+            duration_value = item.get("transition_duration", 0.5)
+            transition_duration = _finite(duration_value, "transition_duration")
+            if transition_duration <= 0.0:
+                raise ValueError("transition_duration must be > 0")
+            clip["transition_duration"] = transition_duration
+        mute = item.get("mute_audio", False)
+        if not isinstance(mute, bool):
+            raise ValueError("mute_audio must be a boolean")
+        clip["mute_audio"] = mute
+        volume = _finite(item.get("audio_volume", 1.0), "audio_volume")
+        if volume < 0.0:
+            raise ValueError("audio_volume must be >= 0")
+        clip["audio_volume"] = volume
+        normalized.append(clip)
+    return normalized
+
+
+def _normalize_edit_audio(audio) -> list[dict]:
+    if audio is None:
+        return []
+    if isinstance(audio, (str, dict)):
+        items = [audio]
+    elif isinstance(audio, (list, tuple)):
+        items = list(audio)
+    else:
+        raise ValueError("audio must be a path, a track dict, or a list of tracks")
+    mapped = []
+    for item in items:
+        if isinstance(item, str):
+            mapped.append(item)
+            continue
+        if not isinstance(item, dict):
+            raise ValueError("each audio track must be a path or a dict")
+        track = dict(item)
+        for alias, canonical in _AUDIO_ALIASES.items():
+            if alias not in track:
+                continue
+            if canonical in track and track[canonical] != track[alias]:
+                raise ValueError(f"audio track sets both {alias} and {canonical}")
+            track[canonical] = track.pop(alias)
+        mapped.append(track)
+    return normalize_audio_tracks(mapped)
+
+
+def edit(
+    clips,
+    output_path,
+    *,
+    width=None,
+    height=None,
+    fps=None,
+    format=None,
+    crf=None,
+    quality=None,
+    audio=None,
+) -> dict:
+    """Stitch video and still clips, with optional transitions and a master soundtrack.
+
+    The transition on a clip is the join from the previous clip into this one.
+    ``crossfade`` and ``fade_black`` overlap the two clips, so the output is
+    shorter than the sum of the clip durations by each overlap.
+    """
+    if not isinstance(output_path, str) or not output_path.strip():
+        raise ValueError("output_path must be a non-empty path")
+    _require_ffmpeg("edit")
+    output_path = os.path.abspath(output_path.strip())
+    chosen = _edit_format(output_path, format)
+    normalized = _normalize_clips(clips)
+    if width is not None:
+        width = int(_finite(width, "width"))
+        if width < 2 or width > 4096 or width % 2:
+            raise ValueError("width must be an even integer in [2, 4096]")
+    if height is not None:
+        height = int(_finite(height, "height"))
+        if height < 2 or height > 4096 or height % 2:
+            raise ValueError("height must be an even integer in [2, 4096]")
+    if fps is not None:
+        fps = _finite(fps, "fps")
+        if fps <= 0.0 or fps > 240.0:
+            raise ValueError("fps must be in (0, 240]")
+    crf_value = -1.0
+    if crf is not None and quality is not None and float(crf) != float(quality):
+        raise ValueError("set crf or quality, not both")
+    if crf is not None or quality is not None:
+        crf_value = _finite(crf if crf is not None else quality, "crf")
+        if crf_value < 0.0:
+            raise ValueError("crf must be >= 0")
+    tracks = _normalize_edit_audio(audio)
+    parent = os.path.dirname(output_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    result = _blinder_movie.edit(
+        normalized,
+        output_path,
+        0 if width is None else width,
+        0 if height is None else height,
+        0.0 if fps is None else fps,
+        chosen,
+        crf_value,
+        tracks,
+    )
+    info = probe(output_path)
+    result["probe"] = info
+    result["format"] = chosen
+    result["has_audio"] = bool(info.get("has_audio"))
+    result["audio_codec"] = info.get("audio_codec")
+    result["audio_sample_rate"] = info.get("audio_sample_rate")
+    result["audio_channels"] = info.get("audio_channels")
+    result["audio_duration"] = info.get("audio_duration")
+    return result
+
+
+def read_frame(filepath, frame_index: int = 0) -> dict:
+    """Decode one movie frame to top-down packed RGB."""
+    if not isinstance(filepath, str) or not filepath.strip():
+        raise ValueError("filepath must be a non-empty path")
+    if isinstance(frame_index, bool) or not isinstance(frame_index, int) or frame_index < 0:
+        raise ValueError("frame_index must be an integer >= 0")
+    _require_ffmpeg("read_frame")
+    return _blinder_movie.read_rgb(os.path.abspath(filepath), frame_index)
 
 
 def extract_audio(source_path, wav_path) -> dict:
