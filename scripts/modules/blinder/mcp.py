@@ -292,8 +292,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_render_view",
-        "Render a diagnostic PNG of the scene or specific target objects from a named or custom camera angle, "
-        "returning the PNG image directly in the tool output for visual inspection. "
+        "Render a diagnostic still of the scene or specific target objects from a named or custom camera angle, "
+        "returning a PNG image directly in the tool output for visual inspection. "
+        "`format` may be png, jpeg, or exr. Optional `color_management`, `bloom`, and `aovs` apply to beauty renders. "
         "The camera frames the targets unless `look_at` and `distance` are both set, or `camera` names an existing camera. "
         + mode_catalog_sentence(),
         {
@@ -344,6 +345,45 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "sensor_width": {"type": "number", "exclusiveMinimum": 0, "description": "Camera sensor width in millimeters."},
             "shift_x": {"type": "number", "description": "Horizontal lens shift."},
             "shift_y": {"type": "number", "description": "Vertical lens shift."},
+            "format": {
+                "type": "string",
+                "enum": ["png", "jpeg", "exr"],
+                "description": "Still format. exr writes linear OpenEXR and keeps values above 1.",
+            },
+            "color_management": {
+                "type": "object",
+                "description": "Optional view transform override: view_transform, look, exposure (EV), gamma. Restored after the render.",
+                "properties": {
+                    "view_transform": {"type": "string", "description": "AgX, Khronos PBR Neutral, Filmic, or Standard, if the OCIO config provides it."},
+                    "look": {"type": "string"},
+                    "exposure": {"type": "number"},
+                    "gamma": {"type": "number", "exclusiveMinimum": 0},
+                },
+            },
+            "bloom": {
+                "type": "object",
+                "description": "Linear-space bloom before the display transform. enabled, threshold, intensity, radius.",
+                "properties": {
+                    "enabled": {"type": "boolean"},
+                    "threshold": {"type": "number"},
+                    "intensity": {"type": "number"},
+                    "radius": {"type": "number", "exclusiveMinimum": 0},
+                },
+            },
+            "aovs": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Pass names: depth, normal, object_id, ao, albedo.",
+            },
+            "passes": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Alias of aovs.",
+            },
+            "multilayer_exr": {
+                "description": "True writes a multilayer EXR beside the beauty file. A string is the output path.",
+            },
+            "aov_format": {"type": "string", "enum": ["exr", "png"], "default": "exr"},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         read_only=True,
@@ -1075,6 +1115,26 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "sensor_width": {"type": "number", "exclusiveMinimum": 0, "description": "Camera sensor width in millimeters."},
             "shift_x": {"type": "number", "description": "Horizontal lens shift."},
             "shift_y": {"type": "number", "description": "Vertical lens shift."},
+            "color_management": {
+                "type": "object",
+                "description": "Optional view transform override: view_transform, look, exposure (EV), gamma. Restored after the render.",
+                "properties": {
+                    "view_transform": {"type": "string"},
+                    "look": {"type": "string"},
+                    "exposure": {"type": "number"},
+                    "gamma": {"type": "number", "exclusiveMinimum": 0},
+                },
+            },
+            "bloom": {
+                "type": "object",
+                "description": "Linear-space bloom applied to each frame before the display transform.",
+                "properties": {
+                    "enabled": {"type": "boolean"},
+                    "threshold": {"type": "number"},
+                    "intensity": {"type": "number"},
+                    "radius": {"type": "number", "exclusiveMinimum": 0},
+                },
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["filepath"],
@@ -2548,7 +2608,11 @@ class BlinderMcpServer:
                 if inline_image:
                     view_info = result.get("view") if isinstance(result.get("view"), dict) else {}
                     img_path = view_info.get("filepath") or args["filepath"]
-                    img_block, warn = _png_image_block(img_path, self.max_inline_image_bytes)
+                    if isinstance(img_path, str) and not img_path.lower().endswith(".png"):
+                        result["inline_image_warning"] = f"Inline preview is PNG only; saved at {img_path!r}"
+                        img_block, warn = None, None
+                    else:
+                        img_block, warn = _png_image_block(img_path, self.max_inline_image_bytes)
                     if warn:
                         result["inline_image_warning"] = warn
                     content.append(_json_text_block(result))

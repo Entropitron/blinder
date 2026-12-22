@@ -218,6 +218,7 @@ from .render import (
     render_preview_arc,
     render_video,
     render_view,
+    set_color_management,
 )
 from .report import generate_qa_report
 from .rigging import (
@@ -408,6 +409,7 @@ __all__ = [
     "rigidbody_bake",
     "remesh_voxel",
     "render_view",
+    "set_color_management",
     "reset_pose",
     "save_scene_ir",
     "scatter_on_surface",
