@@ -84,7 +84,7 @@ SERVER_INSTRUCTIONS = (
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, object_id, matcap, normal, or attribute). "
     "An existing Blinder lighting rig is respected by renders instead of being replaced by the fallback studio light. "
     "Keyframe transforms, set or sample the current frame, and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
-    "Write that camera move to a movie with `blinder_render_video` (`move`: `turntable` orbits azimuth, `arc` changes azimuth and elevation). "
+    "Write that camera move to a movie with `blinder_render_video` (`move`: `turntable` orbits azimuth, `arc` changes azimuth and elevation, `scene` uses the scene camera across the timeline, `path` follows `camera_path` keyframes). `use_scene_animation` evaluates the scene on each frame. "
     "Each frame uses the same framing as `blinder_render_view` and is written by the direct movie writer. "
     "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.obj`, `.ply`, `.svg`) with `blinder_import_asset`. "
     "Pass `generator='direct3d'` for a Direct3D-V3 mesh and an optional sibling `.mp4`. "
@@ -335,6 +335,15 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "type": "string",
                 "description": "Existing camera object to render through. Its transform is left unchanged.",
             },
+            "dof": {
+                "type": "object",
+                "description": "Optional depth of field: enabled, fstop > 0, focus_target object name or [x, y, z], focus_distance > 0, blades >= 0, ratio.",
+            },
+            "motion_blur": {"type": "boolean", "description": "Enable Cycles motion blur for this render."},
+            "shutter": {"type": "number", "exclusiveMinimum": 0, "description": "Motion blur shutter. Defaults to 0.5 when motion_blur is set."},
+            "sensor_width": {"type": "number", "exclusiveMinimum": 0, "description": "Camera sensor width in millimeters."},
+            "shift_x": {"type": "number", "description": "Horizontal lens shift."},
+            "shift_y": {"type": "number", "description": "Vertical lens shift."},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         read_only=True,
@@ -993,8 +1002,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "blinder_render_video",
         "Render a camera move to one movie file. `move` `turntable` orbits azimuth across `frames` and holds elevation. "
         "`move` `arc` interpolates azimuth and elevation from the start pose to `azimuth_end_deg` and `elevation_end_deg`. "
-        "Each frame uses the `blinder_render_view` camera framing: targets, view, azimuth, elevation, resolution, samples, "
-        "lens, margin, auto light, and device. Frames are written by the direct movie writer. The default format is mp4. "
+        "`move` `scene` renders through `camera` or `scene.camera`, or a static auto-framed view, and advances the timeline. "
+        "`move` `path` interpolates `camera_path` keyframes with location, look_at, and optional lens, fstop, focus_distance, and roll. "
+        "`use_scene_animation` evaluates armatures, shape keys, and drivers on each output frame. "
+        "Each frame uses the `blinder_render_view` camera framing unless a scene camera or path pose replaces it. "
+        "Optional `dof`, `motion_blur`, `shutter`, `sensor_width`, and lens shift apply to the render. "
+        "Frames are written by the direct movie writer. The default format is mp4. "
         "The result includes a probe of the file (codec, color tags, and audio fields). Omit `colorspace` for BT.709. "
         "Optional `audio` mixes tracks into mp4 or mov. "
         + mode_catalog_sentence(),
@@ -1002,11 +1015,11 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "filepath": {"type": "string", "description": "Output movie path."},
             "move": {
                 "type": "string",
-                "enum": ["turntable", "arc"],
+                "enum": ["turntable", "arc", "scene", "path"],
                 "default": "turntable",
-                "description": "turntable orbits azimuth. arc changes azimuth and elevation.",
+                "description": "turntable orbits azimuth. arc changes azimuth and elevation. scene uses the scene camera. path follows camera_path.",
             },
-            "frames": {"type": "integer", "minimum": 1, "maximum": 512, "default": 8},
+            "frames": {"type": "integer", "minimum": 1, "maximum": 2400, "default": 8, "description": "Output frame count. Turntable and arc stay within 512 unless use_scene_animation is true. Animation clips may use up to 2400."},
             "fps": {"type": "number", "exclusiveMinimum": 0, "maximum": 240, "default": 24},
             "format": {
                 "type": "string",
@@ -1044,6 +1057,24 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "audio": {
                 "description": "Optional audio path, track dict, or list of tracks mixed into mp4 or mov.",
             },
+            "use_scene_animation": {"type": "boolean", "default": False, "description": "Advance the scene frame for each output frame."},
+            "frame_start": {"type": "integer", "description": "First scene frame. Defaults to the scene frame start when animation is on."},
+            "frame_end": {"type": "integer", "description": "Last scene frame, inclusive. When omitted, `frames` samples start at frame_start."},
+            "frame_step": {"type": "integer", "minimum": 1, "default": 1},
+            "camera": {"type": "string", "description": "Camera object for move='scene'. Defaults to scene.camera."},
+            "camera_path": {
+                "type": "array",
+                "description": "Keyframes for move='path'. Each item has location, look_at, and optional frame or t, lens, fstop, focus_distance, and roll_deg.",
+            },
+            "dof": {
+                "type": "object",
+                "description": "Optional depth of field: enabled, fstop > 0, focus_target object name or [x, y, z], focus_distance > 0, blades >= 0, ratio.",
+            },
+            "motion_blur": {"type": "boolean", "description": "Enable Cycles motion blur for this render."},
+            "shutter": {"type": "number", "exclusiveMinimum": 0, "description": "Motion blur shutter. Defaults to 0.5 when motion_blur is set."},
+            "sensor_width": {"type": "number", "exclusiveMinimum": 0, "description": "Camera sensor width in millimeters."},
+            "shift_x": {"type": "number", "description": "Horizontal lens shift."},
+            "shift_y": {"type": "number", "description": "Vertical lens shift."},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["filepath"],

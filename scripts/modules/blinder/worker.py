@@ -1231,6 +1231,12 @@ class BlinderWorker:
             "attribute",
             "attribute_range",
             "attribute_palette",
+            "dof",
+            "motion_blur",
+            "shutter",
+            "sensor_width",
+            "shift_x",
+            "shift_y",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
@@ -1295,6 +1301,18 @@ class BlinderWorker:
             "attribute_range",
             "attribute_palette",
             "audio",
+            "use_scene_animation",
+            "frame_start",
+            "frame_end",
+            "frame_step",
+            "camera",
+            "camera_path",
+            "dof",
+            "motion_blur",
+            "shutter",
+            "sensor_width",
+            "shift_x",
+            "shift_y",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
@@ -1306,8 +1324,8 @@ class BlinderWorker:
             self._coerce_samples(kwargs["samples"])
         if "frames" in kwargs:
             frame_count = kwargs["frames"]
-            if isinstance(frame_count, bool) or not isinstance(frame_count, int) or frame_count < 1 or frame_count > 512:
-                raise RpcError(ERR_INVALID_PARAMS, "'frames' must be an integer in [1..512]")
+            if isinstance(frame_count, bool) or not isinstance(frame_count, int) or frame_count < 1 or frame_count > 2400:
+                raise RpcError(ERR_INVALID_PARAMS, "'frames' must be an integer in [1..2400]")
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
