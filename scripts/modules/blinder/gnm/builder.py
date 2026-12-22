@@ -2,12 +2,16 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Build and update a GNM head datablock.
+"""Build and update a GNM head or body datablock.
 
 The mesh stays in the bind pose. Expression components are relative shape keys
 when the basis is small enough to author, and joint motion is an armature so
 later grooms and modifiers survive an update. Pose correctives are one more
 shape key because they are applied before skinning.
+
+A body archive adds the deformation-rig helper bones. Control rotations stay
+bone-aligned in the stored pose, and the armature is posed from the
+swing-twist transforms so the skinned mesh matches the evaluator.
 """
 
 from __future__ import annotations
@@ -41,7 +45,7 @@ _TILES = (
 
 
 def create_head(
-    name: str = "GNMHead",
+    name: str | None = None,
     model: str | None = None,
     version: str | None = None,
     variant: str | None = None,
@@ -56,11 +60,27 @@ def create_head(
     blendshapes: str = "auto",
     build_rig: bool = True,
     materials: bool = True,
+    skeletal_sample: bool = False,
+    bone_edits: dict | None = None,
+    bone_units: str = "sigma",
 ) -> dict:
-    """Create a head from a local GNM archive."""
+    """Create a head or body from a local GNM archive."""
     try:
         head, identity_coeff, expression_coeff, rotation_rows, translation_row = _resolve(
-            model, version, variant, identity, gender, ethnicity, seed, expression, expression_name, rotations, translation
+            model,
+            version,
+            variant,
+            identity,
+            gender,
+            ethnicity,
+            seed,
+            expression,
+            expression_name,
+            rotations,
+            translation,
+            skeletal_sample,
+            bone_edits,
+            bone_units,
         )
     except registry.MissingWeights as exc:
         return registry.dependency_report(str(exc))
@@ -68,6 +88,10 @@ def create_head(
         raise ValueError("blendshapes must be 'auto', 'all', or 'none'")
     if not isinstance(build_rig, bool) or not isinstance(materials, bool):
         raise TypeError("build_rig and materials must be booleans")
+    if name is None:
+        name = "GNMBody" if _is_body(head) else "GNMHead"
+    if not isinstance(name, str) or not name:
+        raise ValueError("name must be a nonempty string")
     author_keys = _author_keys(blendshapes, head.expression_dim) and build_rig
     return _build(
         name,
@@ -93,6 +117,9 @@ def update_head(
     expression_name: str | None = None,
     rotations: list | None = None,
     translation: list | None = None,
+    skeletal_sample: bool = False,
+    bone_edits: dict | None = None,
+    bone_units: str = "sigma",
 ) -> dict:
     """Change identity, expression, or pose on a head this tool created."""
     import blinder
@@ -114,7 +141,9 @@ def update_head(
     if head.sha256 != state["sha256"]:
         raise ValueError(f"{head.path.name} changed since {name!r} was built")
     next_seed = int(state.get("seed", 0) if seed is None else seed)
-    identity_coeff = _maybe_identity(head, state, identity, gender, ethnicity, next_seed)
+    identity_coeff = _maybe_identity(
+        head, state, identity, gender, ethnicity, next_seed, skeletal_sample, bone_edits, bone_units
+    )
     expression_coeff = _maybe_expression(head, state, expression, expression_name, next_seed)
     rotation_rows = (
         model.rotation_rows(rotations, head.joint_count)
@@ -139,8 +168,25 @@ def update_head(
     return _report(obj, head, state["shape_keys"])
 
 
+def _is_body(head: HeadModel) -> bool:
+    return head.variant == "body" or head.deformation_rig is not None
+
+
 def _resolve(
-    model_path, version, variant, identity, gender, ethnicity, seed, expression, expression_name, rotations, translation
+    model_path,
+    version,
+    variant,
+    identity,
+    gender,
+    ethnicity,
+    seed,
+    expression,
+    expression_name,
+    rotations,
+    translation,
+    skeletal_sample=False,
+    bone_edits=None,
+    bone_units="sigma",
 ):
     path = registry.resolve_model(model_path, variant)
     head = model.load_model(path)
@@ -148,7 +194,9 @@ def _resolve(
         raise ValueError(f"{path.name} is version {head.version}, not {version}")
     if variant and head.variant and head.variant != variant:
         raise ValueError(f"{path.name} is variant {head.variant}, not {variant}")
-    identity_coeff = _identity_from_request(head, identity, gender, ethnicity, int(seed))
+    identity_coeff = _identity_from_request(
+        head, identity, gender, ethnicity, int(seed), skeletal_sample, bone_edits, bone_units
+    )
     expression_coeff = _expression_from_request(head, expression, expression_name, int(seed))
     return (
         head,
@@ -159,16 +207,48 @@ def _resolve(
     )
 
 
-def _identity_from_request(head: HeadModel, identity, gender, ethnicity, seed: int) -> np.ndarray:
-    if identity is not None and (gender or ethnicity):
-        raise ValueError("pass identity coefficients or gender and ethnicity, not both")
+def _identity_from_request(
+    head: HeadModel,
+    identity,
+    gender,
+    ethnicity,
+    seed: int,
+    skeletal_sample: bool = False,
+    bone_edits=None,
+    bone_units: str = "sigma",
+) -> np.ndarray:
+    if identity is not None and (gender or ethnicity or skeletal_sample):
+        raise ValueError("pass identity coefficients or a sampler, not both")
+    if skeletal_sample and (gender or ethnicity):
+        raise ValueError("skeletal sampling and the identity decoder are separate requests")
     if gender or ethnicity:
         if not gender or not ethnicity:
             raise ValueError("gender and ethnicity are sampled together")
         decoder = registry.resolve_decoder(head.path, registry.IDENTITY_DECODER)
         sampled = sampler.sample_identity(decoder, gender, ethnicity, seed)
-        return model.coefficients(sampled, head.identity_dim, "identity decoder")
-    return model.coefficients(identity, head.identity_dim, "identity")
+        coeff = model.coefficients(sampled, head.identity_dim, "identity decoder")
+    elif skeletal_sample:
+        if not head.identity_names or head.skeletal_pca_mapping is None:
+            raise ValueError(f"{head.path.name} has no skeletal proportion mapping")
+        coeff = sampler.sample_body_identity(head.identity_names, head.skeletal_pca_mapping, seed)
+    else:
+        coeff = model.coefficients(identity, head.identity_dim, "identity")
+    return _apply_bone_edits(head, coeff, bone_edits, bone_units)
+
+
+def _apply_bone_edits(head: HeadModel, identity: np.ndarray, bone_edits, bone_units: str) -> np.ndarray:
+    if not bone_edits:
+        return identity
+    if not isinstance(bone_edits, dict):
+        raise ValueError("bone_edits must be an object of bone names to scale values")
+    if head.skeletal_pca_mapping is None or not head.identity_names:
+        raise ValueError(f"{head.path.name} has no per-bone skeletal scales")
+    edited = np.asarray(identity, dtype=np.float64).copy()
+    for bone, value in bone_edits.items():
+        edited = sampler.edit_bone_scale(
+            edited, head.identity_names, head.skeletal_pca_mapping, str(bone), float(value), units=bone_units
+        )
+    return edited
 
 
 def _expression_from_request(head: HeadModel, expression, expression_name, seed: int) -> np.ndarray:
@@ -181,10 +261,14 @@ def _expression_from_request(head: HeadModel, expression, expression_name, seed:
     return model.coefficients(expression, head.expression_dim, "expression")
 
 
-def _maybe_identity(head, state, identity, gender, ethnicity, seed: int) -> np.ndarray:
-    if identity is None and not gender and not ethnicity:
+def _maybe_identity(
+    head, state, identity, gender, ethnicity, seed: int, skeletal_sample=False, bone_edits=None, bone_units="sigma"
+) -> np.ndarray:
+    if identity is None and not gender and not ethnicity and not skeletal_sample and not bone_edits:
         return np.asarray(state["identity"], dtype=np.float64)
-    return _identity_from_request(head, identity, gender, ethnicity, seed)
+    if identity is None and not gender and not ethnicity and not skeletal_sample and bone_edits:
+        return _apply_bone_edits(head, np.asarray(state["identity"], dtype=np.float64), bone_edits, bone_units)
+    return _identity_from_request(head, identity, gender, ethnicity, seed, skeletal_sample, bone_edits, bone_units)
 
 
 def _maybe_expression(head, state, expression, expression_name, seed: int) -> np.ndarray:
@@ -211,7 +295,7 @@ def _build(name, head, identity, expression, rotations, translation, *, author_k
     )
     if not author_keys:
         bind = bind + math_core.apply_basis(expression, head.expression_basis)
-    corrective = math_core.pose_correctives(rotations, head.pose_regressor, head.vertex_count) if build_rig else None
+    corrective = _correctives(head, rotations) if build_rig else None
     positions = math_core.to_blender(bind if build_rig else model.posed_vertices(head, identity, expression, rotations, translation))
     mesh = blinder.data.meshes.new(f"{name}_Mesh")
     mesh.from_pydata(positions.tolist(), [], head.quads.tolist())
@@ -339,8 +423,15 @@ def _tile_label(tile: int) -> str:
     return f"tile_{tile}"
 
 
+def _skin_rows(head: HeadModel):
+    if head.deformation_rig is not None:
+        return head.deformation_rig.joint_names, head.deformation_rig.skinning_weights
+    return head.joint_names, head.weights
+
+
 def _write_groups(obj, head: HeadModel) -> None:
-    for name, row in zip(head.joint_names, head.weights):
+    names, weights = _skin_rows(head)
+    for name, row in zip(names, weights):
         group = obj.vertex_groups.new(name=name)
         indices = np.flatnonzero(row > 1e-8)
         for index in indices.tolist():
@@ -366,15 +457,7 @@ def _write_rig(obj, head, identity, rotations, translation) -> str:
     _activate(arm)
     blinder.ops.object.mode_set(mode="EDIT")
     try:
-        children = _children(head.parents)
-        for index, name in enumerate(head.joint_names):
-            bone = arm_data.edit_bones.new(name)
-            bone.head = joints[index].tolist()
-            bone.tail = _tail(index, joints, children).tolist()
-            bone.use_deform = True
-            parent = int(head.parents[index])
-            if index != 0 and parent != index:
-                bone.parent = arm_data.edit_bones[head.joint_names[parent]]
+        _edit_rest_bones(arm_data, head, joints)
     finally:
         blinder.ops.object.mode_set(mode="OBJECT")
     _pose_armature(arm, head, gnm_joints, rotations)
@@ -404,20 +487,71 @@ def _tail(index: int, joints: np.ndarray, children: list[list[int]]) -> np.ndarr
     return joints[index] + np.array([0.0, 0.0, _LEAF_LENGTH])
 
 
+def _correctives(head: HeadModel, rotations: np.ndarray) -> np.ndarray:
+    posed = math_core.world_aligned_rotations(
+        rotations, head.rotation_frame, head.bone_aligned_template_joint_orientations
+    )
+    return math_core.pose_correctives(posed, head.pose_regressor, head.vertex_count)
+
+
+def _skin_transforms(head: HeadModel, gnm_joints: np.ndarray, rotations: np.ndarray) -> tuple[tuple[str, ...], np.ndarray]:
+    posed = math_core.world_aligned_rotations(
+        rotations, head.rotation_frame, head.bone_aligned_template_joint_orientations
+    )
+    transforms = math_core.joint_transforms(gnm_joints, posed, np.zeros(3), head.parents)
+    if head.deformation_rig is None:
+        return head.joint_names, transforms
+    deformation = math_core.deformation_joint_transforms(
+        transforms, posed, head.bone_aligned_template_joint_orientations, head.deformation_rig
+    )
+    return head.deformation_rig.joint_names, deformation
+
+
+def _edit_rest_bones(arm_data, head: HeadModel, joints: np.ndarray) -> None:
+    children = _children(head.parents)
+    for index, name in enumerate(head.joint_names):
+        bone = arm_data.edit_bones.get(name) or arm_data.edit_bones.new(name)
+        bone.head = joints[index].tolist()
+        bone.tail = _tail(index, joints, children).tolist()
+        bone.use_deform = True
+        parent = int(head.parents[index])
+        if index != 0 and parent != index:
+            bone.parent = arm_data.edit_bones[head.joint_names[parent]]
+    rig = head.deformation_rig
+    if rig is None:
+        return
+    orientations = head.bone_aligned_template_joint_orientations
+    for offset, name in enumerate(rig.joint_names[rig.num_control_joints :], start=rig.num_control_joints):
+        follow = int(rig.control_joint_indices[offset])
+        bone = arm_data.edit_bones.get(name) or arm_data.edit_bones.new(name)
+        bone.head = joints[follow].tolist()
+        axis = np.array([0.0, 0.0, 1.0])
+        if orientations is not None:
+            axis = math_core.to_blender(orientations[follow, :, 2])
+        if float(np.linalg.norm(axis)) < 1e-8:
+            axis = np.array([0.0, 0.0, 1.0])
+        bone.tail = (joints[follow] + axis / np.linalg.norm(axis) * _LEAF_LENGTH).tolist()
+        bone.use_deform = True
+        bone.parent = arm_data.edit_bones[head.joint_names[follow]]
+
+
 def _pose_armature(arm, head: HeadModel, gnm_joints: np.ndarray, rotations: np.ndarray) -> None:
     """Set each bone's armature-space matrix from the GNM world rotation.
 
     The bone head stays on the posed joint. The bone's rest orientation is
     premultiplied by that rotation so linear blend skinning matches the
     evaluator. Root translation is the armature location, not this matrix.
+    Body helper bones use the swing-twist deformation transforms.
     """
     import blinder
     from mathutils import Matrix
 
-    transforms = math_core.joint_transforms(gnm_joints, rotations, np.zeros(3), head.parents)
+    names, transforms = _skin_transforms(head, gnm_joints, rotations)
     blinder.context.view_layer.objects.active = arm
-    for index in _hierarchy(head.parents):
-        pose_bone = arm.pose.bones[head.joint_names[index]]
+    order = list(_hierarchy(head.parents))
+    order.extend(range(len(head.joint_names), len(names)))
+    for index in order:
+        pose_bone = arm.pose.bones[names[index]]
         rest = pose_bone.bone.matrix_local.copy()
         world = transforms[index]
         rotation = math_core.TO_BLENDER @ world[:3, :3] @ math_core.TO_BLENDER.T
@@ -516,6 +650,7 @@ def _report(obj, head: HeadModel, shape_keys: bool) -> dict:
         "vertices": head.vertex_count,
         "quads": int(head.quads.shape[0]),
         "joints": list(head.joint_names),
+        "deformation_joints": list(_skin_rows(head)[0]),
         "expressions": head.expression_dim,
         "shape_keys": bool(shape_keys),
         "version": head.version,
@@ -543,7 +678,7 @@ def _apply_existing(obj, head, state, identity, expression, rotations, translati
     )
     if not author_keys:
         bind = bind + math_core.apply_basis(expression, head.expression_basis)
-    corrective = math_core.pose_correctives(rotations, head.pose_regressor, head.vertex_count) if build_rig else None
+    corrective = _correctives(head, rotations) if build_rig else None
     if build_rig:
         blocks = obj.data.shape_keys.key_blocks if obj.data.shape_keys is not None else None
         if blocks is None or "Basis" not in blocks:
@@ -578,14 +713,10 @@ def _set_rest(arm, head: HeadModel, identity: np.ndarray) -> None:
     import blinder
 
     joints = math_core.to_blender(math_core.bind_joints(head.template_joints, identity, head.joint_basis))
-    children = _children(head.parents)
     _activate(arm)
     blinder.ops.object.mode_set(mode="EDIT")
     try:
-        for index, name in enumerate(head.joint_names):
-            bone = arm.data.edit_bones[name]
-            bone.head = joints[index].tolist()
-            bone.tail = _tail(index, joints, children).tolist()
+        _edit_rest_bones(arm.data, head, joints)
     finally:
         blinder.ops.object.mode_set(mode="OBJECT")
 
