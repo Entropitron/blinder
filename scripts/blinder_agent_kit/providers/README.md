@@ -241,3 +241,14 @@ in a separate venv. The setup, `/etc/blinder/gnm_predict.json`, and the
 `providers.json` block are in [`GNM_PREDICT.md`](GNM_PREDICT.md). CI sets stub
 mode and does not download weights. A completed job with `import_to_scene`
 builds the head on the first `blinder_job_status`.
+
+## ActionMeshV2
+
+[`actionmesh_v2.py`](actionmesh_v2.py) calls a user-installed ActionMeshV2
+CLI or HTTP endpoint. ActionMeshV2 is under Meta's Noncommercial Research
+License. Blinder does not vendor that source, its weights, or its
+noncommercial dependencies, and the adapter never downloads them. Setup,
+CUDA and PyTorch versions, `diso`, `--low_vram` for 12 GB GPUs, and the
+environment variables are in [`ACTIONMESH_V2.md`](ACTIONMESH_V2.md).
+A completed job imports the animated mesh on the first `blinder_job_status`
+unless `import_mesh` is false.
