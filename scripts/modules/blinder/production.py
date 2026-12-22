@@ -4060,7 +4060,87 @@ TOOLS = {
             "method": {
                 "type": "string",
                 "enum": ["quadriflow", "voxel_quad", "decimate_tri", "learned"],
-                "description": "Default quadriflow. learned returns DEPENDENCY_MISSING. voxel_quad and decimate_tri are not this unit.",
+                "description": (
+                    "Optional. Omitted uses backend weft (Weft v6.2 ONNX, --no-dino). "
+                    "quadriflow selects the QuadriFlow fallback. learned returns DEPENDENCY_MISSING. "
+                    "voxel_quad and decimate_tri are not this unit."
+                ),
+            },
+            "backend": {
+                "type": "string",
+                "enum": ["weft", "quadriflow"],
+                "description": (
+                    "weft (default) is Weft v6.2 ONNX with --no-dino: no PyTorch. "
+                    "quadriflow is the explicit QuadriFlow fallback. "
+                    "An omitted backend falls back to QuadriFlow when Weft's model or native drivers are missing "
+                    "and QuadriFlow is in the build. If neither is available the error is DEPENDENCY_MISSING."
+                ),
+            },
+            "sharp_edges": {
+                "description": (
+                    "Weft sharp-edge lock. false disables automatic crease locking. "
+                    "true or omitted keeps sharp_angle detection. "
+                    "A list of [i, j] pairs marks edges of the prepared mesh (0-based) and still uses sharp_angle."
+                ),
+                "anyOf": [
+                    {"type": "boolean"},
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "items": {"type": "integer", "minimum": 0},
+                        },
+                    },
+                ],
+            },
+            "sharp_angle": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 180,
+                "default": 90,
+                "description": "Weft automatic crease angle in degrees, passed to ring_parameterizer. Default 90. 0 or 180 disables detection.",
+            },
+            "min_crease": {
+                "type": "number",
+                "minimum": 0,
+                "default": 2,
+                "description": "Weft minimum crease length in quad edges. Shorter chains are not locked. Default 2.",
+            },
+            "symmetry": {
+                "type": "string",
+                "enum": ["off", "auto", "force", "exact"],
+                "default": "auto",
+                "description": (
+                    "Weft symmetry. off solves the full mesh with no partial-symmetry coupling. "
+                    "auto (default) uses an X=0 half mesh when the source is already symmetric, otherwise the full mesh. "
+                    "exact requires that X=0 symmetry or returns INVALID_PARAM. "
+                    "force rotates the detected plane onto X=0, solves the half, mirrors, and restores the pose."
+                ),
+            },
+            "quad_cleanup": {
+                **_BOOL,
+                "default": True,
+                "description": "Weft quad cleanup. Default true. Keeps vertex valence at most 6.",
+            },
+            "planar_simplify": {
+                "type": "string",
+                "enum": ["off", "quads", "ngons"],
+                "default": "off",
+                "description": "Weft planar simplify. off (default), quads, or ngons.",
+            },
+            "planar_angle_deg": {
+                "type": "number",
+                "minimum": 0,
+                "default": 1.5,
+                "description": "Weft planar angle in degrees. Default 1.5.",
+            },
+            "planar_min_quads": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 25,
+                "description": "Weft minimum quads in a planar patch. Default 25.",
             },
             "target": {
                 "type": "object",

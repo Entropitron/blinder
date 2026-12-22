@@ -5,7 +5,8 @@
 
 """Install Weft's Python runtime into Blinder's bundled interpreter.
 
-scipy and onnxruntime are required by blinder.weft. PyTorch is not used.
+scipy, onnxruntime, pyyaml, trimesh, and numba are required by blinder.weft.
+PyTorch is not used.
 The bundled interpreter keeps pip until package_release.py strips it.
 """
 
@@ -16,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PACKAGES = ("scipy", "onnxruntime")
+PACKAGES = ("scipy", "onnxruntime", "pyyaml", "trimesh", "numba", "llvmlite", "threadpoolctl")
 
 
 def find_python(prefix: Path) -> Path:
@@ -37,7 +38,7 @@ def find_python(prefix: Path) -> Path:
 
 def already_installed(python: Path) -> bool:
     probe = subprocess.run(
-        [str(python), "-c", "import scipy, onnxruntime"],
+        [str(python), "-c", "import scipy, onnxruntime, yaml, trimesh, numba, llvmlite, threadpoolctl"],
         capture_output=True,
         text=True,
     )
@@ -64,7 +65,7 @@ def main() -> None:
     print(" ".join(cmd))
     subprocess.check_call(cmd)
     if not already_installed(python):
-        raise SystemExit("scipy/onnxruntime import failed after install")
+        raise SystemExit("Weft Python dependencies failed to import after install")
     torch = subprocess.run([str(python), "-c", "import torch"], capture_output=True)
     if torch.returncode == 0:
         raise SystemExit("PyTorch was imported into the Weft runtime; it must stay absent")

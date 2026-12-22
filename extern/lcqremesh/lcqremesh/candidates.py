@@ -228,7 +228,10 @@ def _worker_setup():
     waiting for it for good."""
     threadpool_limits(1)
     os.environ["AUTOREMESHER_THREADS"] = "1"
-    resource.setrlimit(resource.RLIMIT_AS, (WORKER_MEMORY, WORKER_MEMORY))
+    try:
+        resource.setrlimit(resource.RLIMIT_AS, (WORKER_MEMORY, WORKER_MEMORY))
+    except (ValueError, OSError):
+        pass
 
 
 def _score(index):

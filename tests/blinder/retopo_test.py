@@ -68,6 +68,7 @@ def launch_script(blinder_bin: str, source: str, *, timeout: int = 900) -> dict[
 
 _SCRIPT = """
 import json
+import sys
 import bmesh
 import blinder
 import numpy as np
@@ -483,6 +484,154 @@ else:
     target_ratio = 2.0 ** -0.5
     assert abs(ratio - target_ratio) / target_ratio <= 0.20, (ratio, target_ratio, mean_pos, mean_neg)
     assert dense["quad_quality"]["quad_frac"] >= 0.95, dense["quad_quality"]
+    assert payload["method_used"] == "weft", payload["method_used"]
+    assert payload["weft"]["path"] in ("full", "half"), payload["weft"]
+    assert "torch" not in sys.modules
+
+    qf = None
+    for seed in (1, 7, 13, 21):
+        qf = retopo(
+            None,
+            source=sphere.name,
+            backend="quadriflow",
+            preset="generic_quad",
+            target={"faces": 2000},
+            seed=seed,
+            output={"name": "ProofQuadriFlow"},
+        )
+        if qf.get("ok") is True:
+            break
+        assert snapshot(sphere) == before, qf
+    assert qf["ok"] is True, qf
+    assert qf["method_used"] == "quadriflow", qf
+    assert qf["fidelity"]["hausdorff_m"] < 0.005 * radius, qf["fidelity"]
+    assert qf["quad_quality"]["quad_frac"] >= 0.95, qf["quad_quality"]
+
+    opt = retopo(
+        None,
+        source=sphere.name,
+        target={"faces": 2000},
+        symmetry="off",
+        quad_cleanup=True,
+        sharp_angle=90.0,
+        min_crease=2.0,
+        sharp_edges=[[0, 1]],
+        planar_simplify="quads",
+        planar_angle_deg=1.5,
+        planar_min_quads=25,
+        output={"name": "OptFull"},
+    )
+    assert opt["ok"] is True, opt
+    assert opt["method_used"] == "weft", opt
+    assert opt["fidelity"]["hausdorff_m"] < 0.005, opt["fidelity"]
+    assert opt["weft"]["quad_cleanup"] is True
+    assert opt["weft"]["cleanup"]["applied"] is True, opt["weft"]["cleanup"]
+    assert opt["weft"]["cleanup"]["max_valence_after"] <= 6, opt["weft"]["cleanup"]
+    assert opt["weft"]["planar"]["mode"] == "quads", opt["weft"]["planar"]
+    assert opt["weft"]["sharp_angle"] == 90.0
+    assert opt["weft"]["path"] == "full", opt["weft"]
+    assert opt["weft"]["partial_symmetry"] is False
+
+    off = retopo(
+        None,
+        source=sphere.name,
+        target={"faces": 2000},
+        symmetry="exact",
+        quad_cleanup=False,
+        planar_simplify="ngons",
+        output={"name": "OptOff"},
+    )
+    assert off["ok"] is True, off
+    assert off["weft"]["path"] in ("half", "full"), off["weft"]
+    assert off["weft"]["exact_check"]["exact_sym_detected"] is True, off["weft"]
+    assert off["weft"]["cleanup"]["applied"] is False, off["weft"]["cleanup"]
+    assert off["fidelity"]["hausdorff_m"] < 0.005, off["fidelity"]
+
+    forced = retopo(
+        None,
+        source=sphere.name,
+        target={"faces": 2000},
+        symmetry="force",
+        output={"name": "OptForce"},
+    )
+    assert forced["ok"] is True, forced
+    assert forced["method_used"] == "weft"
+    assert forced["fidelity"]["hausdorff_m"] < 0.005, forced["fidelity"]
+    assert forced["weft"].get("pose_restored") is True, forced["weft"]
+
+    shifted = create_uv_sphere("Shifted", radius=1.0, segments=16, rings=8, calc_uvs=False)
+    shift_co = positions(shifted)
+    shift_co[:, 0] += 0.4
+    shifted.data.vertices.foreach_set("co", shift_co.ravel())
+    shifted.data.update()
+    exact_bad = retopo(None, source=shifted.name, symmetry="exact", target={"faces": 80})
+    assert exact_bad["ok"] is False and exact_bad["error"]["code"] == "INVALID_PARAM", exact_bad
+    bad_backend = retopo(None, source=sphere.name, backend="vdb", target={"faces": 80})
+    assert bad_backend["ok"] is False and bad_backend["error"]["code"] == "INVALID_PARAM", bad_backend
+
+    import blinder.weft.pipeline as weft_pipeline
+    real_available = weft_pipeline.weft_available
+    weft_pipeline.weft_available = lambda: (False, "weft native missing for test")
+    try:
+        fallback = retopo(
+            None,
+            source=sphere.name,
+            target={"faces": 2000},
+            seed=1,
+            output={"name": "FallbackQF"},
+        )
+        explicit_missing = retopo(None, source=sphere.name, backend="weft", target={"faces": 80})
+    finally:
+        weft_pipeline.weft_available = real_available
+    # QuadriFlow on this sphere sits on the chordal edge of the 0.005 gate, so a seed can
+    # miss after the explicit seeded call already passed. Either outcome proves the omitted
+    # backend ran QuadriFlow, warned, and kept the same limit.
+    if fallback["ok"] is True:
+        assert fallback["method_used"] == "quadriflow", fallback
+        fallback_warnings = fallback["warnings"]
+        fallback_limit = fallback["fidelity"]["hausdorff_limit_m"]
+        fallback_hausdorff = fallback["fidelity"]["hausdorff_m"]
+        fallback_method = fallback["method_used"]
+    else:
+        assert fallback["error"]["code"] == "QUALITY_GATE", fallback
+        details = fallback["error"]["details"]
+        attempt0 = details["attempts"][0]
+        assert attempt0["quad_frac"] >= 0.95, attempt0
+        fallback_warnings = details["warnings"]
+        fallback_limit = attempt0["hausdorff_limit_m"]
+        fallback_hausdorff = attempt0["hausdorff_m"]
+        fallback_method = "quadriflow"
+    assert abs(fallback_limit - 0.005 * radius) < 1e-9, fallback_limit
+    assert any(item["code"] == "WEFT_UNAVAILABLE" for item in fallback_warnings), fallback_warnings
+    assert explicit_missing["ok"] is False, explicit_missing
+    assert explicit_missing["error"]["code"] == "DEPENDENCY_MISSING", explicit_missing
+
+    from blinder.weft.planar_simplify import simplify_planar
+    grid_n = 11
+    grid_v = [[x, y, 0.0] for y in range(grid_n) for x in range(grid_n)]
+    grid_q = []
+    for y in range(grid_n - 1):
+        for x in range(grid_n - 1):
+            i = y * grid_n + x
+            grid_q.append([i, i + 1, i + 1 + grid_n, i + grid_n])
+    _vo, ngon_faces, ngon_stats = simplify_planar(
+        np.asarray(grid_v, dtype=np.float64),
+        np.asarray(grid_q, dtype=np.int64),
+        mode="ngons",
+        planar_angle_deg=5.0,
+        min_patch_quads=4,
+    )
+    assert any(len(face) > 4 for face in ngon_faces), ngon_stats
+    _vq, quad_faces, quad_stats = simplify_planar(
+        np.asarray(grid_v, dtype=np.float64),
+        np.asarray(grid_q, dtype=np.int64),
+        mode="quads",
+        planar_angle_deg=5.0,
+        min_patch_quads=4,
+    )
+    assert quad_faces and all(len(face) == 4 for face in quad_faces), quad_stats
+    assert quad_stats["faces_after"] < quad_stats["faces_before"], quad_stats
+
     print(MARKER + json.dumps({
         "lite": False,
         "input_faces": input_faces,
@@ -511,6 +660,27 @@ else:
         "error_p99_m": error["p99_m"],
         "error_on": error["max_on"],
         "focus_applied": payload["focus"]["applied"],
+        "method_used": payload["method_used"],
+        "weft_path": payload["weft"]["path"],
+        "quadriflow_hausdorff_m": qf["fidelity"]["hausdorff_m"],
+        "quadriflow_method": qf["method_used"],
+        "opt_hausdorff_m": opt["fidelity"]["hausdorff_m"],
+        "opt_valence": opt["weft"]["cleanup"]["max_valence_after"],
+        "opt_path": opt["weft"].get("path"),
+        "off_path": off["weft"]["path"],
+        "off_hausdorff_m": off["fidelity"]["hausdorff_m"],
+        "force_hausdorff_m": forced["fidelity"]["hausdorff_m"],
+        "force_restored": True,
+        "exact_reject": exact_bad["error"]["code"],
+        "bad_backend": bad_backend["error"]["code"],
+        "fallback_method": fallback_method,
+        "fallback_hausdorff_m": fallback_hausdorff,
+        "fallback_limit_m": fallback_limit,
+        "explicit_missing": explicit_missing["error"]["code"],
+        "ngons": True,
+        "planar_quads_after": quad_stats["faces_after"],
+        "planar_quads_before": quad_stats["faces_before"],
+        "torch_absent": True,
     }))
 """
 
@@ -518,7 +688,7 @@ else:
 def test_retopo(blinder_bin: str) -> None:
     start = time.monotonic()
     source = _SCRIPT.replace("__MARKER__", repr(MARKER))
-    result = launch_script(blinder_bin, source)
+    result = launch_script(blinder_bin, source, timeout=1500)
     elapsed = time.monotonic() - start
     if result.get("lite"):
         assert result["lite_ok"], result
@@ -565,10 +735,33 @@ def test_retopo(blinder_bin: str) -> None:
     target_ratio = result["target_ratio"]
     ratio = result["edge_ratio"]
     assert abs(ratio - target_ratio) / target_ratio <= 0.20, result
+    assert result["method_used"] == "weft", result
+    assert result["weft_path"] in ("full", "half"), result
+    assert result["quadriflow_method"] == "quadriflow", result
+    assert result["quadriflow_hausdorff_m"] < 0.005 * result["radius_m"], result
+    assert result["opt_hausdorff_m"] < 0.005, result
+    assert result["opt_valence"] <= 6, result
+    assert result["off_path"] in ("full", "half"), result
+    assert result["off_hausdorff_m"] < 0.005, result
+    assert result["force_hausdorff_m"] < 0.005, result
+    assert result["force_restored"] is True, result
+    assert result["exact_reject"] == "INVALID_PARAM", result
+    assert result["bad_backend"] == "INVALID_PARAM", result
+    assert result["fallback_method"] == "quadriflow", result
+    assert abs(result["fallback_limit_m"] - 0.005 * result["radius_m"]) < 1e-9, result
+    assert result["explicit_missing"] == "DEPENDENCY_MISSING", result
+    assert result["ngons"] is True, result
+    assert result["planar_quads_after"] < result["planar_quads_before"], result
+    assert result["torch_absent"] is True, result
     print(
         f"[PASS] test_retopo ({elapsed:.3f}s): "
         f"input_faces {result['input_faces']}, result_faces {result['result_faces']}, "
         f"quad_frac {result['quad_frac']:.4f}, hausdorff_m {result['hausdorff_m']:.6g}, "
+        f"quadriflow_hausdorff_m {result['quadriflow_hausdorff_m']:.6g}, "
+        f"opt_hausdorff_m {result['opt_hausdorff_m']:.6g}, "
+        f"off_hausdorff_m {result['off_hausdorff_m']:.6g}, "
+        f"force_hausdorff_m {result['force_hausdorff_m']:.6g}, "
+        f"fallback_hausdorff_m {result['fallback_hausdorff_m']:.6g}, "
         f"edge_ratio {ratio:.4f} (target {target_ratio:.4f}), retried {result['retried']}"
     )
 

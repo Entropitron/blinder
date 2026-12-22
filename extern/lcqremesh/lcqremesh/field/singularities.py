@@ -72,6 +72,91 @@ def _interior_components(graph, vertices):
     return comp
 
 
+def split_compound_singularities(field, weight=0.05):
+    """Break vertices whose index is not ±1 into that many unit cones.
+
+    The MIQ parameterizer stores edge rotations mod 4, so an index of ±4 (a full
+    turn, typical of a smooth field at a sphere's pole) is invisible to it and the
+    map collapses. Moving that index onto separate neighboring vertices, one
+    quarter turn each, is a set of ordinary valence-3 or valence-5 cones.
+    Returns a new field; the input is left unchanged. A component whose index
+    cannot be moved is left as it was.
+    """
+    from lcqremesh.field.repair import refit_angles
+    from lcqremesh.mesh.topology import TriangleField
+
+    index = field.index()
+    compound = np.flatnonzero(np.abs(index) >= 2)
+    if len(compound) == 0:
+        return field
+    vertices, faces = field.vertices, field.faces
+    neighbors = [set() for _ in range(len(vertices))]
+    for a, b, c in faces:
+        for i, j in ((int(a), int(b)), (int(b), int(c)), (int(c), int(a))):
+            neighbors[i].add(j)
+            neighbors[j].add(i)
+    delta = np.zeros(len(vertices), dtype=np.int64)
+    claimed = set()
+    for vertex in compound:
+        count = int(abs(index[vertex]))
+        sign = 1 if index[vertex] > 0 else -1
+        ring = sorted(neighbors[int(vertex)])
+        if len(ring) < 3:
+            continue
+        origin = vertices[int(vertex)]
+        basis = None
+        for other in ring:
+            edge = vertices[other] - origin
+            if np.linalg.norm(edge) > 1e-8:
+                basis = edge
+                break
+        if basis is None:
+            continue
+        normal = np.zeros(3)
+        for face in faces:
+            if int(vertex) in (int(face[0]), int(face[1]), int(face[2])):
+                normal += np.cross(vertices[face[1]] - vertices[face[0]],
+                                   vertices[face[2]] - vertices[face[0]])
+        if np.linalg.norm(normal) < 1e-12:
+            normal = np.array([0.0, 0.0, 1.0])
+        normal /= np.linalg.norm(normal)
+        tangent = basis - normal * np.dot(basis, normal)
+        if np.linalg.norm(tangent) < 1e-12:
+            tangent = np.array([1.0, 0.0, 0.0])
+        tangent /= np.linalg.norm(tangent)
+        bitangent = np.cross(normal, tangent)
+        ordered = sorted(ring, key=lambda other: np.arctan2(
+            np.dot(vertices[other] - origin, bitangent),
+            np.dot(vertices[other] - origin, tangent)))
+        step = len(ordered) / count
+        chosen = []
+        for i in range(count):
+            for shift in range(len(ordered)):
+                candidate = ordered[int(i * step + shift) % len(ordered)]
+                if candidate not in claimed and candidate not in set(int(v) for v in compound):
+                    chosen.append(candidate)
+                    claimed.add(candidate)
+                    break
+        if len(chosen) != count:
+            continue
+        delta[int(vertex)] += int(index[vertex])
+        for other in chosen:
+            delta[other] -= sign
+    if not np.any(delta):
+        return field
+    matching, _ = move_index(field, field.matching(), delta, log=None)
+    theta = refit_angles(field, matching, field.theta, np.full(len(faces), weight))
+    rebuilt = TriangleField(vertices, faces, field.directions(theta))
+    # A refit that failed to place unit cones is worse than the field we had.
+    rebuilt_index = rebuilt.index()
+    if np.any(np.abs(rebuilt_index) >= 2):
+        return field
+    for name in ("_density_scale", "_sym_pairs", "_rosy_text"):
+        if hasattr(field, name):
+            setattr(rebuilt, name, getattr(field, name))
+    return rebuilt
+
+
 def move_index(field, matching, delta, log=print):
     """Adjust matching so each vertex index changes by -delta[v], within each interior component."""
     matching = np.array(matching, dtype=np.int64)
