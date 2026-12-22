@@ -868,8 +868,6 @@ jobs:
             echo "nanocct stubs were packaged" >&2
             exit 1
           fi
-          python3 -c 'from pathlib import Path; Path("/tmp/nanocct_import.py").write_text("import nanocct\nfrom nanocct.Standard import OCCT_Version_String_Complete\nassert nanocct.__version__ == \"8.0.2.2\", nanocct.__version__\nassert OCCT_Version_String_Complete() == \"8.0.2\"\nprint(\"nanocct_ok\", nanocct.__version__, OCCT_Version_String_Complete())\n")'
-          env -i PATH=/usr/bin:/bin HOME=/tmp "$reloc/blinder" --python /tmp/nanocct_import.py
           test -d "$py/site-packages/pxr/Usd"
           test -d "$py/site-packages/pxr/UsdGeom"
           test -d "$py/site-packages/pxr/UsdShade"
@@ -898,6 +896,8 @@ jobs:
             find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) >&2
             exit 1
           fi
+          python3 -c 'from pathlib import Path; Path("/tmp/nanocct_import.py").write_text("import nanocct\nfrom nanocct.Standard import OCCT_Version_String_Complete\nassert nanocct.__version__ == \"8.0.2.2\", nanocct.__version__\nassert OCCT_Version_String_Complete() == \"8.0.2\"\nprint(\"nanocct_ok\", nanocct.__version__, OCCT_Version_String_Complete())\n")'
+          env -i PATH=/usr/bin:/bin HOME=/tmp PYTHONDONTWRITEBYTECODE=1 "$reloc/blinder" --python /tmp/nanocct_import.py
           du -sb "$reloc" "$reloc/resources" "$reloc/lib" || true
           python_archives=$(find /tmp/verify-reloc -name 'libpython3*.a' | wc -l)
           if [ "${python_archives}" -ne 0 ]; then
@@ -1672,8 +1672,6 @@ jobs:
             echo "nanocct stubs were packaged" >&2
             exit 1
           fi
-          python3 -c 'from pathlib import Path; Path("/tmp/nanocct_import.py").write_text("import nanocct\nfrom nanocct.Standard import OCCT_Version_String_Complete\nassert nanocct.__version__ == \"8.0.2.2\", nanocct.__version__\nassert OCCT_Version_String_Complete() == \"8.0.2\"\nprint(\"nanocct_ok\", nanocct.__version__, OCCT_Version_String_Complete())\n")'
-          env -i PATH=/usr/bin:/bin HOME=/tmp "$reloc/blinder" --python /tmp/nanocct_import.py
           test -d "$py/site-packages/pxr/Usd"
           test -d "$py/site-packages/pxr/UsdGeom"
           test -d "$py/site-packages/pxr/UsdShade"
@@ -1695,6 +1693,8 @@ jobs:
             find "$py" \( -name '__pycache__' -o -name 'OpenEXR*.so' \) >&2
             exit 1
           fi
+          python3 -c 'from pathlib import Path; Path("/tmp/nanocct_import.py").write_text("import nanocct\nfrom nanocct.Standard import OCCT_Version_String_Complete\nassert nanocct.__version__ == \"8.0.2.2\", nanocct.__version__\nassert OCCT_Version_String_Complete() == \"8.0.2\"\nprint(\"nanocct_ok\", nanocct.__version__, OCCT_Version_String_Complete())\n")'
+          env -i PATH=/usr/bin:/bin HOME=/tmp PYTHONDONTWRITEBYTECODE=1 "$reloc/blinder" --python /tmp/nanocct_import.py
           du -sk "$reloc" "$reloc/resources" "$reloc/lib" || true
           python_archives=$(find /tmp/verify-reloc -name 'libpython3*.a' | wc -l)
           if [ "${python_archives}" -ne 0 ]; then
