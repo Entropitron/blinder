@@ -76,6 +76,7 @@ class Operation:
             if function == "status":
                 report = _import_direct3d_meshes(report)
                 report = _import_gnm_predictions(report)
+                report = _import_actionmesh_meshes(report)
             return report
         target = import_module("." + module, __package__)
         if (
@@ -194,6 +195,94 @@ def _import_gnm_predictions(report):
     report["imported_objects"] = imported["objects"]
     report["imported_cameras"] = imported.get("cameras", [])
     return report
+
+
+def _import_actionmesh_meshes(report):
+    """Import a finished ActionMeshV2 mesh once, when the request asked for it.
+
+    The provider writes mesh files and does not touch the scene. The first
+    completed status imports GLB, USD, OBJ, or a frame sequence. A later
+    status reads scene_import.json and does not import again.
+    """
+    if not isinstance(report, dict) or report.get("state") != "completed":
+        return report
+    directory = report.get("directory")
+    if not isinstance(directory, str) or not directory:
+        return report
+    root = Path(directory)
+    request_path = root / "request.json"
+    if not request_path.is_file():
+        return report
+    try:
+        request = json.loads(request_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return report
+    if not isinstance(request, dict):
+        return report
+    result = report.get("result") if isinstance(report.get("result"), dict) else {}
+    metadata = result.get("metadata") if isinstance(result.get("metadata"), dict) else {}
+    if request.get("provider") != "actionmesh_v2" and metadata.get("adapter") != "actionmesh_v2":
+        return report
+    parameters = request.get("parameters") if isinstance(request.get("parameters"), dict) else {}
+    if parameters.get("import_mesh", True) is not True:
+        return report
+    marker = root / "scene_import.json"
+    if marker.is_file():
+        try:
+            saved = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            saved = None
+        if isinstance(saved, dict) and isinstance(saved.get("objects"), list):
+            report["imported_objects"] = saved["objects"]
+            return report
+    paths = []
+    for item in result.get("artifacts") or []:
+        if not isinstance(item, dict) or item.get("type") != "mesh":
+            continue
+        absolute = item.get("absolute_path")
+        relative = item.get("path")
+        if isinstance(absolute, str) and absolute:
+            paths.append(absolute)
+        elif isinstance(relative, str) and relative:
+            paths.append(str(root / relative))
+    if not paths:
+        return report
+    preferred = parameters.get("output_format", "glb")
+    chosen = _actionmesh_import_paths(paths, preferred if isinstance(preferred, str) else "glb")
+    from .api import import_asset
+
+    names = []
+    for path in chosen:
+        for obj in import_asset(path):
+            names.append(obj.name)
+    temporary = marker.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps({"objects": names}), encoding="utf-8")
+    temporary.replace(marker)
+    report["imported_objects"] = names
+    return report
+
+
+def _actionmesh_import_paths(paths, preferred):
+    """Prefer one animated asset. Fall back to a frame sequence."""
+    named = []
+    for path in paths:
+        name = Path(path).name.lower()
+        if name.startswith("animated.") and Path(path).suffix.lower() in {".glb", ".gltf", ".usd", ".usda", ".usdc", ".usdz", ".obj"}:
+            named.append(path)
+    if preferred == "usd":
+        usd = [path for path in named if Path(path).suffix.lower() in {".usd", ".usda", ".usdc", ".usdz"}]
+        if usd:
+            return usd[:1]
+    glb = [path for path in named if Path(path).suffix.lower() in {".glb", ".gltf"}]
+    if glb:
+        return glb[:1]
+    if named:
+        return named[:1]
+    frames = [
+        path for path in paths
+        if Path(path).suffix.lower() in {".glb", ".gltf", ".usd", ".usda", ".usdc", ".usdz", ".obj"}
+    ]
+    return frames
 
 
 _STRING = {"type": "string", "minLength": 1}
@@ -3075,7 +3164,9 @@ TOOLS = {
         "When that job's parameters set import_mesh, the first completed status imports "
         "the mesh into the current scene and returns imported_objects. "
         "A gnm_predict job imports the fitted head on the first completed status unless "
-        "import_to_scene is false, and a later status returns the same imported_objects.",
+        "import_to_scene is false, and a later status returns the same imported_objects. "
+        "An actionmesh_v2 job imports the animated mesh on the first completed status unless "
+        "import_mesh is false, and a later status returns the same imported_objects.",
         {"job_id": _STRING}, ("job_id",), read_only=True,
     ),
     "blinder_cancel_job": Operation(
