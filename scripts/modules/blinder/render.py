@@ -1364,6 +1364,12 @@ def render_multiview(
     attribute: str | None = None,
     attribute_range: Sequence[float] | None = None,
     attribute_palette: str | None = None,
+    dof: dict[str, Any] | None = None,
+    motion_blur: bool | None = None,
+    shutter: float | None = None,
+    sensor_width: float | None = None,
+    shift_x: float | None = None,
+    shift_y: float | None = None,
 ) -> dict[str, Any]:
     """Render one or more Cycles diagnostic views cleanly without mutating scene state.
 
@@ -1392,6 +1398,11 @@ def render_multiview(
     if mode_key not in RENDER_MODES:
         raise ValueError(f"Unknown render mode {mode!r}; supported modes: {list(RENDER_MODES)}")
     _reject_attribute_params(mode_key, attribute, attribute_range, attribute_palette)
+    dof_spec = _normalize_dof(dof)
+    blur_spec = _normalize_motion_blur(motion_blur, shutter)
+    sensor_width = _optional_positive(sensor_width, "sensor_width")
+    shift_x = _optional_finite(shift_x, "shift_x")
+    shift_y = _optional_finite(shift_y, "shift_y")
     attribute_shade = (
         _prepare_attribute_shade(targets, attribute, attribute_range, attribute_palette)
         if mode_key == "attribute"
@@ -1452,6 +1463,9 @@ def render_multiview(
         "use_denoising": scene.cycles.use_denoising if hasattr(scene, "cycles") else None,
         "use_adaptive_sampling": scene.cycles.use_adaptive_sampling if hasattr(scene, "cycles") else None,
         "cycles_prefs": _snapshot_cycles_prefs(),
+        "use_motion_blur": bool(scene.render.use_motion_blur),
+        "motion_blur_shutter": float(scene.render.motion_blur_shutter),
+        "camera_optics": None,
     }
 
     safe_prefix = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in str(prefix)) or "view"
@@ -1516,6 +1530,17 @@ def render_multiview(
             cam_obj = blinder.data.objects.new("__blinder_diag_cam", cam_data)
             scene.collection.objects.link(cam_obj)
         scene.camera = cam_obj
+        if user_camera is not None:
+            prev_state["camera_optics"] = _snapshot_camera_optics(cam_data)
+        if sensor_width is not None:
+            cam_data.sensor_width = float(sensor_width)
+        if shift_x is not None:
+            cam_data.shift_x = float(shift_x)
+        if shift_y is not None:
+            cam_data.shift_y = float(shift_y)
+        if blur_spec is not None:
+            scene.render.use_motion_blur = blur_spec[0]
+            scene.render.motion_blur_shutter = blur_spec[1]
 
         w, h = int(resolution[0]), int(resolution[1])
         rendered_views: list[dict[str, Any]] = []
@@ -1547,6 +1572,7 @@ def render_multiview(
                     _apply_wire_pixel_size(
                         targets, float(dist), float(cam_data.lens), w, h,
                     )
+                _apply_dof(cam_obj, dof_spec)
                 lighting_mod.orient_cyclorama_to_camera(az)
 
                 safe_name = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in vname)
@@ -1606,6 +1632,11 @@ def render_multiview(
         # or putting the previous world back.
         try:
             scene.camera = prev_state["camera"]
+            if user_camera is not None and prev_state.get("camera_optics") is not None:
+                try:
+                    _restore_camera_optics(user_camera.data, prev_state["camera_optics"])
+                except ReferenceError:
+                    pass
             if owns_camera and cam_obj is not None:
                 api.delete(cam_obj, purge_data=True)
             if temp_objs:
@@ -1652,6 +1683,8 @@ def render_multiview(
         scene.render.use_compositing = prev_state["use_compositing"]
         scene.render.filepath = prev_state["filepath"]
         scene.render.film_transparent = prev_state["film_transparent"]
+        scene.render.use_motion_blur = prev_state["use_motion_blur"]
+        scene.render.motion_blur_shutter = prev_state["motion_blur_shutter"]
         scene.render.image_settings.file_format = prev_state["file_format"]
         scene.render.image_settings.color_mode = prev_state["color_mode"]
         scene.render.image_settings.color_depth = prev_state["color_depth"]
@@ -1799,6 +1832,12 @@ def render_view(
     attribute: str | None = None,
     attribute_range: Sequence[float] | None = None,
     attribute_palette: str | None = None,
+    dof: dict[str, Any] | None = None,
+    motion_blur: bool | None = None,
+    shutter: float | None = None,
+    sensor_width: float | None = None,
+    shift_x: float | None = None,
+    shift_y: float | None = None,
 ) -> dict[str, Any]:
     """Render a single diagnostic PNG directly to `filepath`.
 
@@ -1834,6 +1873,12 @@ def render_view(
             attribute=attribute,
             attribute_range=attribute_range,
             attribute_palette=attribute_palette,
+            dof=dof,
+            motion_blur=motion_blur,
+            shutter=shutter,
+            sensor_width=sensor_width,
+            shift_x=shift_x,
+            shift_y=shift_y,
         )
         rendered = res["views"][0]
         rendered_tmp = rendered["filepath"]
@@ -2641,8 +2686,14 @@ def render_preview_arc(
 
 _check_frame_obstruction = check_frame_obstruction
 
-VIDEO_MOVES: tuple[str, ...] = ("turntable", "arc")
+VIDEO_MOVES: tuple[str, ...] = ("turntable", "arc", "scene", "path")
 _VIDEO_FORMATS = frozenset({"mp4", "mov", "apng"})
+_VIDEO_FRAME_LIMIT = 512
+_VIDEO_ANIMATION_FRAME_LIMIT = 2400
+_DOF_KEYS = frozenset({"enabled", "fstop", "focus_target", "focus_distance", "blades", "ratio"})
+_PATH_KEYS = frozenset(
+    {"frame", "t", "location", "look_at", "lens", "fstop", "focus_distance", "roll_deg"}
+)
 
 
 def _finite_number(value: object, label: str) -> float:
@@ -2652,6 +2703,365 @@ def _finite_number(value: object, label: str) -> float:
     if not math.isfinite(number):
         raise ValueError(f"{label} must be a finite number")
     return number
+
+
+def _optional_finite(value: object, label: str) -> float | None:
+    if value is None:
+        return None
+    return _finite_number(value, label)
+
+
+def _optional_positive(value: object, label: str) -> float | None:
+    number = _optional_finite(value, label)
+    if number is None:
+        return None
+    if number <= 0.0:
+        raise ValueError(f"{label} must be > 0")
+    return number
+
+
+def _normalize_dof(dof: object) -> dict[str, Any] | None:
+    if dof is None:
+        return None
+    if not isinstance(dof, dict):
+        raise ValueError("'dof' must be a dict")
+    unknown = set(dof) - _DOF_KEYS
+    if unknown:
+        raise ValueError(f"Unknown dof fields: {sorted(unknown)}")
+    enabled = dof.get("enabled", True)
+    if not isinstance(enabled, bool):
+        raise ValueError("'dof.enabled' must be a boolean")
+    fstop = _finite_number(dof.get("fstop", 2.8), "dof.fstop")
+    if fstop <= 0.0:
+        raise ValueError("dof.fstop must be > 0")
+    blades = dof.get("blades", 0)
+    if isinstance(blades, bool) or not isinstance(blades, int) or blades < 0:
+        raise ValueError("dof.blades must be an integer >= 0")
+    ratio = _finite_number(dof.get("ratio", 1.0), "dof.ratio")
+    if ratio <= 0.0:
+        raise ValueError("dof.ratio must be > 0")
+    focus_distance = dof.get("focus_distance")
+    if focus_distance is not None:
+        focus_distance = _finite_number(focus_distance, "dof.focus_distance")
+        if focus_distance <= 0.0:
+            raise ValueError("dof.focus_distance must be > 0")
+    focus_object = None
+    focus_point = None
+    focus_target = dof.get("focus_target")
+    if focus_target is not None:
+        if isinstance(focus_target, str):
+            name = focus_target.strip()
+            if not name:
+                raise ValueError("dof.focus_target must be an object name or [x, y, z]")
+            if blinder.data.objects.get(name) is None:
+                raise ValueError(f"focus_target object {name!r} was not found")
+            focus_object = name
+        else:
+            focus_point = _as_vec3(focus_target, "dof.focus_target")
+    return {
+        "enabled": enabled,
+        "fstop": fstop,
+        "blades": blades,
+        "ratio": ratio,
+        "focus_distance": focus_distance,
+        "focus_object": focus_object,
+        "focus_point": focus_point,
+    }
+
+
+def _normalize_motion_blur(
+    motion_blur: object, shutter: object
+) -> tuple[bool, float] | None:
+    if motion_blur is None and shutter is None:
+        return None
+    if motion_blur is None:
+        motion_blur = False
+    if not isinstance(motion_blur, bool):
+        raise ValueError("'motion_blur' must be a boolean")
+    shutter_value = 0.5 if shutter is None else _finite_number(shutter, "shutter")
+    if shutter_value <= 0.0:
+        raise ValueError("shutter must be > 0")
+    return motion_blur, shutter_value
+
+
+def _snapshot_camera_optics(cam_data: Any) -> dict[str, Any]:
+    dof = cam_data.dof
+    focus = dof.focus_object
+    return {
+        "lens": float(cam_data.lens),
+        "sensor_width": float(cam_data.sensor_width),
+        "shift_x": float(cam_data.shift_x),
+        "shift_y": float(cam_data.shift_y),
+        "use_dof": bool(dof.use_dof),
+        "focus_distance": float(dof.focus_distance),
+        "focus_object": None if focus is None else focus.name,
+        "aperture_fstop": float(dof.aperture_fstop),
+        "aperture_blades": int(dof.aperture_blades),
+        "aperture_ratio": float(dof.aperture_ratio),
+    }
+
+
+def _restore_camera_optics(cam_data: Any, snap: dict[str, Any]) -> None:
+    cam_data.lens = snap["lens"]
+    cam_data.sensor_width = snap["sensor_width"]
+    cam_data.shift_x = snap["shift_x"]
+    cam_data.shift_y = snap["shift_y"]
+    dof = cam_data.dof
+    dof.use_dof = snap["use_dof"]
+    dof.focus_distance = snap["focus_distance"]
+    focus_name = snap["focus_object"]
+    dof.focus_object = None if focus_name is None else blinder.data.objects.get(focus_name)
+    dof.aperture_fstop = snap["aperture_fstop"]
+    dof.aperture_blades = snap["aperture_blades"]
+    dof.aperture_ratio = snap["aperture_ratio"]
+
+
+def _object_world_center(obj: Any) -> Vector:
+    api.sync()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
+    evaluated = obj.evaluated_get(depsgraph)
+    corners = [evaluated.matrix_world @ Vector(corner) for corner in evaluated.bound_box]
+    if not corners:
+        return Vector(evaluated.matrix_world.translation)
+    center = Vector((0.0, 0.0, 0.0))
+    for corner in corners:
+        center += corner
+    return center / float(len(corners))
+
+
+def _apply_dof(cam_obj: Any, dof_spec: dict[str, Any] | None) -> None:
+    if dof_spec is None:
+        return
+    blinder.context.view_layer.update()
+    dof = cam_obj.data.dof
+    dof.use_dof = bool(dof_spec["enabled"])
+    if not dof_spec["enabled"]:
+        return
+    dof.aperture_fstop = float(dof_spec["fstop"])
+    dof.aperture_blades = int(dof_spec["blades"])
+    dof.aperture_ratio = float(dof_spec["ratio"])
+    focus_name = dof_spec["focus_object"]
+    if focus_name is not None:
+        target = blinder.data.objects.get(focus_name)
+        if target is None:
+            raise ValueError(f"focus_target object {focus_name!r} was not found")
+        dof.focus_object = None
+        center = _object_world_center(target)
+        dof.focus_distance = max((Vector(cam_obj.matrix_world.translation) - center).length, 1e-4)
+        return
+    dof.focus_object = None
+    if dof_spec["focus_point"] is not None:
+        point = dof_spec["focus_point"]
+        dof.focus_distance = max((Vector(cam_obj.matrix_world.translation) - point).length, 1e-4)
+    elif dof_spec["focus_distance"] is not None:
+        dof.focus_distance = float(dof_spec["focus_distance"])
+
+
+def _as_frame_bound(value: object, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"'{label}' must be an integer")
+    return int(value)
+
+
+def _video_scene_frames(
+    *,
+    animation: bool,
+    frames: int,
+    frame_start: int | None,
+    frame_end: int | None,
+    frame_step: int,
+) -> list[int] | None:
+    if isinstance(frame_step, bool) or not isinstance(frame_step, int) or frame_step < 1:
+        raise ValueError("'frame_step' must be an integer >= 1")
+    if frame_start is not None:
+        frame_start = _as_frame_bound(frame_start, "frame_start")
+    if frame_end is not None:
+        frame_end = _as_frame_bound(frame_end, "frame_end")
+    if not animation:
+        if frame_start is not None or frame_end is not None:
+            raise ValueError("frame_start and frame_end need use_scene_animation=True or move='scene'")
+        return None
+    scene = blinder.context.scene
+    start = int(scene.frame_start) if frame_start is None else frame_start
+    if frame_end is not None:
+        if frame_end < start:
+            raise ValueError("frame_end must be >= frame_start")
+        planned = list(range(start, frame_end + 1, frame_step))
+    else:
+        planned = [start + index * frame_step for index in range(frames)]
+    if not planned:
+        raise ValueError("frame range produced no frames")
+    if len(planned) > _VIDEO_ANIMATION_FRAME_LIMIT:
+        raise ValueError(f"animation frame count must be <= {_VIDEO_ANIMATION_FRAME_LIMIT}")
+    return planned
+
+
+def _normalize_camera_path(camera_path: object) -> list[dict[str, Any]]:
+    if not isinstance(camera_path, (list, tuple)) or not camera_path:
+        raise ValueError("'camera_path' must be a non-empty list of keyframes")
+    keys: list[dict[str, Any]] = []
+    saw_frame = False
+    saw_t = False
+    for index, raw in enumerate(camera_path):
+        if not isinstance(raw, dict):
+            raise ValueError(f"camera_path[{index}] must be a dict")
+        unknown = set(raw) - _PATH_KEYS
+        if unknown:
+            raise ValueError(f"Unknown camera_path[{index}] fields: {sorted(unknown)}")
+        if "location" not in raw or "look_at" not in raw:
+            raise ValueError(f"camera_path[{index}] needs location and look_at")
+        location = _as_vec3(raw["location"], f"camera_path[{index}].location")
+        look_at = _as_vec3(raw["look_at"], f"camera_path[{index}].look_at")
+        if (look_at - location).length <= 1e-8:
+            raise ValueError(f"camera_path[{index}] location and look_at must differ")
+        key: dict[str, Any] = {"location": location, "look_at": look_at}
+        if "frame" in raw:
+            saw_frame = True
+            key["time"] = _finite_number(raw["frame"], f"camera_path[{index}].frame")
+            key["time_is_t"] = False
+        if "t" in raw:
+            saw_t = True
+            key["time"] = _finite_number(raw["t"], f"camera_path[{index}].t")
+            key["time_is_t"] = True
+        if "frame" in raw and "t" in raw:
+            raise ValueError(f"camera_path[{index}] cannot set both frame and t")
+        for field, positive in (("lens", True), ("fstop", True), ("focus_distance", True), ("roll_deg", False)):
+            if field not in raw:
+                continue
+            number = _finite_number(raw[field], f"camera_path[{index}].{field}")
+            if positive and number <= 0.0:
+                raise ValueError(f"camera_path[{index}].{field} must be > 0")
+            key[field] = number
+        keys.append(key)
+    if saw_frame and saw_t:
+        raise ValueError("camera_path must use either frame or t on every keyframe")
+    if saw_frame or saw_t:
+        if any("time" not in key for key in keys):
+            raise ValueError("camera_path must set frame or t on every keyframe")
+    else:
+        span = max(len(keys) - 1, 1)
+        for index, key in enumerate(keys):
+            key["time"] = 0.0 if len(keys) == 1 else index / float(span)
+            key["time_is_t"] = True
+        saw_t = True
+    keys.sort(key=lambda item: item["time"])
+    for field in ("lens", "fstop", "focus_distance", "roll_deg"):
+        present = [field in key for key in keys]
+        if any(present) and not all(present):
+            raise ValueError(f"camera_path must set {field} on every keyframe or on none")
+    return keys
+
+
+def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
+    t2 = t * t
+    t3 = t2 * t
+    return 0.5 * (
+        (2.0 * p1)
+        + (-p0 + p2) * t
+        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+        + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+    )
+
+
+def _sample_camera_path(keys: list[dict[str, Any]], time_value: float) -> dict[str, Any]:
+    if time_value <= keys[0]["time"] or len(keys) == 1:
+        chosen = keys[0]
+        return {
+            "location": chosen["location"].copy(),
+            "look_at": chosen["look_at"].copy(),
+            "lens": chosen.get("lens"),
+            "fstop": chosen.get("fstop"),
+            "focus_distance": chosen.get("focus_distance"),
+            "roll_deg": chosen.get("roll_deg", 0.0),
+        }
+    if time_value >= keys[-1]["time"]:
+        chosen = keys[-1]
+        return {
+            "location": chosen["location"].copy(),
+            "look_at": chosen["look_at"].copy(),
+            "lens": chosen.get("lens"),
+            "fstop": chosen.get("fstop"),
+            "focus_distance": chosen.get("focus_distance"),
+            "roll_deg": chosen.get("roll_deg", 0.0),
+        }
+    index = 0
+    while index + 1 < len(keys) and keys[index + 1]["time"] < time_value:
+        index += 1
+    left = keys[index]
+    right = keys[index + 1]
+    span = right["time"] - left["time"]
+    local = 0.0 if span <= 1e-12 else (time_value - left["time"]) / span
+    before = keys[index - 1] if index > 0 else left
+    after = keys[index + 2] if index + 2 < len(keys) else right
+
+    def blend_vec(field: str) -> Vector:
+        if len(keys) == 2:
+            return left[field].lerp(right[field], local)
+        return Vector(
+            tuple(
+                _catmull(
+                    float(before[field][axis]),
+                    float(left[field][axis]),
+                    float(right[field][axis]),
+                    float(after[field][axis]),
+                    local,
+                )
+                for axis in range(3)
+            )
+        )
+
+    def blend_scalar(field: str, default: float | None) -> float | None:
+        if field not in left:
+            return default
+        if len(keys) == 2:
+            return float(left[field]) + (float(right[field]) - float(left[field])) * local
+        return _catmull(
+            float(before[field]),
+            float(left[field]),
+            float(right[field]),
+            float(after[field]),
+            local,
+        )
+
+    return {
+        "location": blend_vec("location"),
+        "look_at": blend_vec("look_at"),
+        "lens": blend_scalar("lens", None),
+        "fstop": blend_scalar("fstop", None),
+        "focus_distance": blend_scalar("focus_distance", None),
+        "roll_deg": blend_scalar("roll_deg", 0.0),
+    }
+
+
+def _aim_camera(cam_obj: Any, location: Vector, look_at: Vector, roll_deg: float) -> None:
+    direction = look_at - location
+    if direction.length <= 1e-8:
+        raise ValueError("camera location and look_at must differ")
+    quat = direction.to_track_quat("-Z", "Y")
+    if abs(float(roll_deg)) > 1e-8:
+        from mathutils import Quaternion
+
+        quat = quat @ Quaternion((0.0, 0.0, 1.0), math.radians(float(roll_deg)))
+    cam_obj.rotation_mode = "XYZ"
+    cam_obj.location = location
+    cam_obj.rotation_euler = quat.to_euler("XYZ")
+    blinder.context.view_layer.update()
+
+
+def _path_time(
+    keys: list[dict[str, Any]],
+    *,
+    index: int,
+    count: int,
+    scene_frame: int | None,
+) -> float:
+    """Sample frame-based keys on the scene frame, and t-based keys across the clip."""
+    if scene_frame is not None and not keys[0].get("time_is_t", False):
+        return float(scene_frame)
+    if count <= 1:
+        return float(keys[0]["time"])
+    alpha = index / float(count - 1)
+    return float(keys[0]["time"]) + (float(keys[-1]["time"]) - float(keys[0]["time"])) * alpha
 
 
 def _video_resolution(resolution: tuple[int, int] | list[int]) -> tuple[int, int]:
@@ -2746,30 +3156,47 @@ def render_video(
     attribute_range: Sequence[float] | None = None,
     attribute_palette: str | None = None,
     audio=None,
+    use_scene_animation: bool = False,
+    frame_start: int | None = None,
+    frame_end: int | None = None,
+    frame_step: int = 1,
+    camera: str | None = None,
+    camera_path: Sequence[dict[str, Any]] | None = None,
+    dof: dict[str, Any] | None = None,
+    motion_blur: bool | None = None,
+    shutter: float | None = None,
+    sensor_width: float | None = None,
+    shift_x: float | None = None,
+    shift_y: float | None = None,
 ) -> dict[str, Any]:
     """Render a camera move to one movie file.
 
     ``move='turntable'`` orbits azimuth across ``frames`` and holds elevation.
     ``move='arc'`` interpolates azimuth and elevation from the start pose to
     ``azimuth_end_deg`` and ``elevation_end_deg`` (defaults: plus 90 degrees
-    and plus 25 degrees). Each frame uses the camera framing in ``render_view``:
-    targets, view, azimuth, elevation, resolution, samples, lens, margin,
-    auto light, and device. That path is ``render_multiview``, which
-    ``render_view`` calls for one view. Frames are written with
-    ``MovieWriter``. The default format is mp4. The result includes
-    ``probe`` of the finished file.
+    and plus 25 degrees). ``move='scene'`` renders through an existing camera,
+    or a static auto-framed view when the scene has no camera, and advances
+    the timeline. ``move='path'`` follows ``camera_path`` keyframes.
+    ``use_scene_animation`` evaluates the scene on each output frame.
+    Each frame uses the camera framing in ``render_view`` unless a scene
+    camera or path pose replaces it. Frames are written with ``MovieWriter``.
+    The default format is mp4. The result includes ``probe`` of the finished file.
     """
     from .movie import MovieWriter, ffmpeg_available, mux_audio, normalize_audio_tracks, probe
 
     if not isinstance(filepath, str) or not filepath.strip():
         raise ValueError("'filepath' must be a non-empty path")
     if not isinstance(move, str):
-        raise ValueError(f"move must be 'turntable' or 'arc', got {move!r}")
+        raise ValueError(f"move must be one of {list(VIDEO_MOVES)}, got {move!r}")
     move_key = move.strip().lower()
     if move_key not in VIDEO_MOVES:
-        raise ValueError(f"move must be 'turntable' or 'arc', got {move!r}")
-    if isinstance(frames, bool) or not isinstance(frames, int) or frames < 1 or frames > 512:
-        raise ValueError("'frames' must be an integer in [1, 512]")
+        raise ValueError(f"move must be one of {list(VIDEO_MOVES)}, got {move!r}")
+    if not isinstance(use_scene_animation, bool):
+        raise ValueError("'use_scene_animation' must be a boolean")
+    animation = use_scene_animation or move_key == "scene"
+    frame_limit = _VIDEO_ANIMATION_FRAME_LIMIT if animation or move_key == "path" else _VIDEO_FRAME_LIMIT
+    if isinstance(frames, bool) or not isinstance(frames, int) or frames < 1 or frames > frame_limit:
+        raise ValueError(f"'frames' must be an integer in [1, {frame_limit}]")
     rate = _finite_number(fps, "fps")
     if rate <= 0.0 or rate > 240.0:
         raise ValueError(f"fps must be in (0, 240], got {fps!r}")
@@ -2795,78 +3222,239 @@ def render_video(
         raise ValueError("'auto_light' must be a boolean")
     if not isinstance(transparent, bool):
         raise ValueError("'transparent' must be a boolean")
+    if camera is not None and move_key != "scene":
+        raise ValueError("'camera' applies to move='scene'")
+    if camera_path is not None and move_key != "path":
+        raise ValueError("'camera_path' applies to move='path'")
+    if move_key == "path" and camera_path is None:
+        raise ValueError("move='path' needs camera_path")
+    path_keys = _normalize_camera_path(camera_path) if move_key == "path" else None
+    dof_spec = _normalize_dof(dof)
+    _normalize_motion_blur(motion_blur, shutter)
+    _optional_positive(sensor_width, "sensor_width")
+    _optional_finite(shift_x, "shift_x")
+    _optional_finite(shift_y, "shift_y")
     width, height = _video_resolution(resolution)
     resolved = _resolve_view_spec(view, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg)
     azimuth_start, elevation_start = resolved[1], resolved[2]
-    poses = _video_poses(
-        move_key,
-        frames,
-        azimuth_start,
-        elevation_start,
-        azimuth_end_deg,
-        elevation_end_deg,
+    scene = blinder.context.scene
+    if scene is None:
+        raise RuntimeError("No active scene available")
+    scene_frames = _video_scene_frames(
+        animation=animation,
+        frames=frames,
+        frame_start=frame_start,
+        frame_end=frame_end,
+        frame_step=frame_step,
     )
-    views = [
-        {"name": move_key, "azimuth_deg": azimuth, "elevation_deg": elevation}
-        for azimuth, elevation in poses
-    ]
+    frame_count = len(scene_frames) if scene_frames is not None else frames
+    poses: list[tuple[float, float]] | None = None
+    if move_key in ("turntable", "arc"):
+        poses = _video_poses(
+            move_key,
+            frame_count,
+            azimuth_start,
+            elevation_start,
+            azimuth_end_deg,
+            elevation_end_deg,
+        )
     abs_path = os.path.abspath(filepath)
     parent = os.path.dirname(abs_path)
     if parent:
         os.makedirs(parent, exist_ok=True)
     channels = 4 if transparent else 3
+    optics = {
+        "dof": dof,
+        "motion_blur": motion_blur,
+        "shutter": shutter,
+        "sensor_width": sensor_width,
+        "shift_x": shift_x,
+        "shift_y": shift_y,
+    }
 
+    previous_frame = int(scene.frame_current)
+    previous_camera = scene.camera
+    previous_blur = bool(scene.render.use_motion_blur)
+    previous_shutter = float(scene.render.motion_blur_shutter)
+    path_camera = None
+    path_camera_data = None
+    rendered_views: list[dict[str, Any]] = []
+    device_report: Any = None
+    attribute_missing = None
     render_started = time.perf_counter()
-    with tempfile.TemporaryDirectory(prefix="blinder_render_video_") as tmp:
-        rendered = render_multiview(
-            tmp,
-            targets=targets,
-            views=views,
-            resolution=(width, height),
-            samples=samples,
-            lens=lens,
-            margin=margin,
-            transparent=transparent,
-            auto_light=auto_light,
-            background_color=background_color,
-            device=device,
-            use_denoising=use_denoising,
-            contact_sheet=False,
-            prefix="frame",
-            mode=mode,
-            attribute=attribute,
-            attribute_range=attribute_range,
-            attribute_palette=attribute_palette,
-        )
-        if len(rendered["views"]) != frames:
-            raise RuntimeError(f"rendered {len(rendered['views'])} frames, expected {frames}")
-        render_seconds = time.perf_counter() - render_started
-        encode_started = time.perf_counter()
-        writer = MovieWriter(
-            abs_path,
-            width,
-            height,
-            rate,
-            format=format_key,
-            colorspace=colorspace,
-        )
-        try:
-            for view_info in rendered["views"]:
-                writer.write_frame(
-                    _movie_frame_bytes(view_info["filepath"], width, height, channels=channels)
+    try:
+        with tempfile.TemporaryDirectory(prefix="blinder_render_video_") as tmp:
+            if move_key == "path":
+                path_camera_data = blinder.data.cameras.new("__blinder_path_cam_data")
+                path_camera_data.lens = float(lens)
+                path_camera = blinder.data.objects.new("__blinder_path_cam", path_camera_data)
+                scene.collection.objects.link(path_camera)
+            use_legacy = move_key in ("turntable", "arc") and scene_frames is None
+            if use_legacy:
+                views = [
+                    {"name": move_key, "azimuth_deg": azimuth, "elevation_deg": elevation}
+                    for azimuth, elevation in poses or []
+                ]
+                rendered = render_multiview(
+                    tmp,
+                    targets=targets,
+                    views=views,
+                    resolution=(width, height),
+                    samples=samples,
+                    lens=lens,
+                    margin=margin,
+                    transparent=transparent,
+                    auto_light=auto_light,
+                    background_color=background_color,
+                    device=device,
+                    use_denoising=use_denoising,
+                    contact_sheet=False,
+                    prefix="frame",
+                    mode=mode,
+                    attribute=attribute,
+                    attribute_range=attribute_range,
+                    attribute_palette=attribute_palette,
+                    **optics,
                 )
-            written_format = writer.format
-        finally:
-            writer.close()
-        if tracks:
-            if written_format == "apng":
-                raise ValueError("audio is not supported for format='apng'")
-            mux_audio(abs_path, abs_path, tracks)
-        encode_seconds = time.perf_counter() - encode_started
+                rendered_views = list(rendered["views"])
+                device_report = rendered.get("device")
+                attribute_missing = rendered.get("attribute_missing")
+            else:
+                for index in range(frame_count):
+                    scene_frame = None if scene_frames is None else scene_frames[index]
+                    if scene_frame is not None:
+                        scene.frame_set(scene_frame)
+                    frame_path = os.path.join(tmp, f"frame_{index:02d}.png")
+                    view_camera = None
+                    view_lens = lens
+                    frame_dof = dof
+                    azimuth = azimuth_start
+                    elevation = elevation_start
+                    path_sample = None
+                    if move_key in ("turntable", "arc"):
+                        azimuth, elevation = poses[index]
+                    elif move_key == "scene":
+                        if camera is not None:
+                            view_camera = camera
+                        elif scene.camera is not None and scene.camera.type == "CAMERA":
+                            view_camera = scene.camera.name
+                    elif move_key == "path":
+                        path_sample = _sample_camera_path(
+                            path_keys or [],
+                            _path_time(
+                                path_keys or [],
+                                index=index,
+                                count=frame_count,
+                                scene_frame=scene_frame,
+                            ),
+                        )
+                        if path_sample["lens"] is not None:
+                            view_lens = float(path_sample["lens"])
+                            path_camera_data.lens = view_lens
+                        _aim_camera(
+                            path_camera,
+                            path_sample["location"],
+                            path_sample["look_at"],
+                            float(path_sample["roll_deg"] or 0.0),
+                        )
+                        if path_sample["fstop"] is not None or path_sample["focus_distance"] is not None:
+                            frame_dof = dict(dof or {})
+                            frame_dof.setdefault("enabled", True)
+                            if path_sample["fstop"] is not None:
+                                frame_dof["fstop"] = path_sample["fstop"]
+                            if path_sample["focus_distance"] is not None and "focus_target" not in frame_dof:
+                                frame_dof["focus_distance"] = path_sample["focus_distance"]
+                        view_camera = path_camera.name
+                    view = render_view(
+                        frame_path,
+                        targets=targets,
+                        view=resolved[0],
+                        azimuth_deg=azimuth,
+                        elevation_deg=elevation,
+                        resolution=(width, height),
+                        samples=samples,
+                        lens=view_lens,
+                        margin=margin,
+                        transparent=transparent,
+                        auto_light=auto_light,
+                        background_color=background_color,
+                        device=device,
+                        use_denoising=use_denoising,
+                        mode=mode,
+                        camera=view_camera,
+                        attribute=attribute,
+                        attribute_range=attribute_range,
+                        attribute_palette=attribute_palette,
+                        dof=frame_dof,
+                        motion_blur=motion_blur,
+                        shutter=shutter,
+                        sensor_width=sensor_width,
+                        shift_x=shift_x,
+                        shift_y=shift_y,
+                    )
+                    view_info = dict(view["view"])
+                    view_info["scene_frame"] = scene_frame
+                    if path_sample is not None:
+                        view_info["lens"] = round(float(view_lens), 6)
+                        view_info["look_at"] = _round_vec(path_sample["look_at"])
+                        if path_sample["fstop"] is not None:
+                            view_info["fstop"] = round(float(path_sample["fstop"]), 6)
+                    rendered_views.append(view_info)
+                    device_report = view.get("device")
+                    if attribute_missing is None and "attribute_missing" in view:
+                        attribute_missing = view["attribute_missing"]
+            if len(rendered_views) != frame_count:
+                raise RuntimeError(f"rendered {len(rendered_views)} frames, expected {frame_count}")
+            render_seconds = time.perf_counter() - render_started
+            encode_started = time.perf_counter()
+            writer = MovieWriter(
+                abs_path,
+                width,
+                height,
+                rate,
+                format=format_key,
+                colorspace=colorspace,
+            )
+            try:
+                for view_info in rendered_views:
+                    writer.write_frame(
+                        _movie_frame_bytes(view_info["filepath"], width, height, channels=channels)
+                    )
+                written_format = writer.format
+            finally:
+                writer.close()
+            if tracks:
+                if written_format == "apng":
+                    raise ValueError("audio is not supported for format='apng'")
+                mux_audio(abs_path, abs_path, tracks)
+            encode_seconds = time.perf_counter() - encode_started
+    finally:
+        try:
+            if int(scene.frame_current) != previous_frame:
+                scene.frame_set(previous_frame)
+        except ReferenceError:
+            pass
+        try:
+            scene.camera = previous_camera
+        except ReferenceError:
+            pass
+        scene.render.use_motion_blur = previous_blur
+        scene.render.motion_blur_shutter = previous_shutter
+        if path_camera is not None:
+            try:
+                api.delete(path_camera, purge_data=True)
+            except Exception:
+                pass
+        elif path_camera_data is not None:
+            try:
+                if path_camera_data.users == 0:
+                    blinder.data.cameras.remove(path_camera_data)
+            except ReferenceError:
+                pass
 
     info = probe(abs_path)
-    if int(info.get("frame_count") or 0) != frames:
-        raise RuntimeError(f"probed {info.get('frame_count')} frames, wrote {frames}")
+    if int(info.get("frame_count") or 0) != frame_count:
+        raise RuntimeError(f"probed {info.get('frame_count')} frames, wrote {frame_count}")
     if int(info.get("width") or 0) != width or int(info.get("height") or 0) != height:
         raise RuntimeError(
             f"probed {info.get('width')}x{info.get('height')}, rendered {width}x{height}"
@@ -2875,28 +3463,39 @@ def render_video(
         target_names: list[str] = []
     else:
         target_names = [obj.name for obj in api._resolve_objects(targets)]
-    device_report = rendered.get("device")
     selected_device = None
     if isinstance(device_report, dict):
         selected = device_report.get("selected_device")
         if isinstance(selected, str):
             selected_device = selected
+    elif isinstance(device_report, str):
+        selected_device = device_report
     frame_records = []
-    for index, (pose, view_info) in enumerate(zip(poses, rendered["views"])):
-        frame_records.append(
-            {
-                "index": index,
-                "azimuth_deg": round(float(pose[0]), 6),
-                "elevation_deg": round(float(pose[1]), 6),
-                "camera_location": view_info["camera_location"],
-                "distance": view_info["distance"],
-            }
-        )
+    for index, view_info in enumerate(rendered_views):
+        record = {
+            "index": index,
+            "camera_location": view_info["camera_location"],
+            "distance": view_info["distance"],
+        }
+        if poses is not None:
+            record["azimuth_deg"] = round(float(poses[index][0]), 6)
+            record["elevation_deg"] = round(float(poses[index][1]), 6)
+        if view_info.get("scene_frame") is not None:
+            record["frame"] = int(view_info["scene_frame"])
+        elif scene_frames is not None:
+            record["frame"] = int(scene_frames[index])
+        if "lens" in view_info:
+            record["lens"] = view_info["lens"]
+        if "fstop" in view_info:
+            record["fstop"] = view_info["fstop"]
+        if view_info.get("look_at") is not None and move_key == "path":
+            record["look_at"] = view_info["look_at"]
+        frame_records.append(record)
     video_result = {
         "filepath": abs_path,
         "format": written_format,
         "move": move_key,
-        "frames": frames,
+        "frames": frame_count,
         "fps": rate,
         "resolution": [width, height],
         "samples": samples,
@@ -2913,8 +3512,15 @@ def render_video(
         "color_matrix": info.get("color_matrix"),
         "probe": info,
     }
-    if "attribute_missing" in rendered:
-        video_result["attribute_missing"] = rendered["attribute_missing"]
+    if attribute_missing is not None:
+        video_result["attribute_missing"] = attribute_missing
+    if dof_spec is not None:
+        video_result["dof"] = {
+            "enabled": dof_spec["enabled"],
+            "fstop": dof_spec["fstop"],
+            "focus_object": dof_spec["focus_object"],
+            "focus_distance": dof_spec["focus_distance"],
+        }
     return video_result
 
 
