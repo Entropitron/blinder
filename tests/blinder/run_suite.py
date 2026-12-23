@@ -77,7 +77,7 @@ SMOKE_SUITES = (
     "gltf_core_test.py",
     "solid_kernel_test.py",
     "material_library_test.py",
-    "retopo_test.py",
+    "weft_native_test.py",
     "providers_test.py",
     "ffmpeg_encode_test.py",
     "realitykit_usdz_profile_test.py",
@@ -90,10 +90,11 @@ FAST_EXCLUDE = frozenset(
     {
         "benchmark_suite.py",
         "gnm_predict_live_test.py",
-        "groom_perf_test.py",
         "retopo_bake_test.py",
+        "retopo_test.py",
+        "solid_assembly_test.py",
+        "solid_step_io_test.py",
         "solid_watch_movement_test.py",
-        "weft_native_test.py",
     }
 )
 
