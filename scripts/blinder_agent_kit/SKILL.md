@@ -2,15 +2,17 @@
 name: blinder-3d-agent
 description: >-
   Author, measure, revise, and deliver glTF/USD assets with Blinder Scene IR.
-  Use when an agent should connect with compact --no-python MCP discovery,
-  optionally limit tools with --profile / --strict-profile / --compact-schemas,
-  run trusted Python, revise a recipe, read reference uncertainty, call a
-  provider, publish a verified package, or budget a world streaming path.
+  Use when an agent should connect with compact --no-python MCP discovery
+  over stdio or Streamable HTTP, optionally limit tools with --profile /
+  --strict-profile / --compact-schemas, run trusted Python, revise a
+  Scene IR v1.1 recipe, compare scenes or renders, read reference
+  uncertainty, call a provider, publish a verified package, or budget a
+  world streaming path.
 ---
 
 # Blinder 3D Agent
 
-Blinder is a headless 3D production engine with its own API. One stdio process holds one live scene. Persist the editable source as plain-text Scene IR (`.blinder.json`). Deliver glTF, GLB, USD, USDA, USDC, USDZ, texture maps, and runtime JSON. Paths in tool arguments are on the server filesystem. There is no GUI and no `.blend` workflow.
+Blinder is a headless 3D production engine with its own API. One MCP process holds one live scene. Persist the editable source as plain-text Scene IR (`.blinder.json`). Deliver glTF, GLB, USD, USDA, USDC, USDZ, STEP, texture maps, and runtime JSON. Paths in tool arguments are on the server filesystem. There is no GUI and no `.blend` workflow. The live catalog is 244 MCP tools, including 182 production tools from `ops_registry/` and shared writers in `material_common.py`.
 
 Do not treat a frozen tool catalog as complete. In compact mode, discover an operation and read its `inputSchema` before calling it.
 
@@ -40,6 +42,8 @@ Read the JSON text in the tool result. Omit `--compact` to advertise every opera
 
 `--profile` accepts `full`, `core`, `cad`, `character`, `lookdev`, `game`, `video`, or a comma-separated union and limits `tools/list`. `tools/call` still accepts any registered tool unless `--strict-profile` is set. `--compact-schemas` shortens listed descriptions and schemas. Search the full catalog with `blinder_discover_tools` by keyword, profile, or prefix; pass `include_schema` to retrieve a matched tool's `inputSchema`. The same settings can come from `BLINDER_MCP_PROFILE`, `BLINDER_MCP_STRICT_PROFILE`, and `BLINDER_MCP_COMPACT_SCHEMAS`.
 
+Default transport is stdio. Streamable HTTP uses `blinder -c mcp --transport http --host 127.0.0.1 --port 8765 --auth-token ...`. POST JSON-RPC to `/mcp`. After `initialize`, send `Mcp-Session-Id`. When a token is set, send `Authorization: Bearer`. SSE progress notifications use `event: message` when the client accepts `text/event-stream` and the request includes a `progressToken`. Untrusted browser `Origin` values are rejected. A non-loopback `--host` needs `--auth-token` or `BLINDER_MCP_AUTH_TOKEN` unless `--allow-unauthenticated` is set. `--path` defaults to `/mcp`. `--port 0` asks the OS for an ephemeral port.
+
 Live resources: `blinder://scene/ir`, `blinder://scene/summary`, `blinder://info`, `blinder://api/reference`, `blinder://export/profiles`, `blinder://materials/presets`, `blinder://lighting/presets`.
 
 For a trusted agent, remove `--no-python` to allow arbitrary Python in the same process as the scene. In compact mode call `blinder_run_python` directly, not through `blinder_invoke`. Python can change files and the scene; an exception does not undo those edits. This is not a sandbox: use a dedicated workspace and trusted providers. BLINDER_NO_PYTHON set to 1, true, yes, or on disables Python even when the flag is omitted.
@@ -48,7 +52,9 @@ For a trusted agent, remove `--no-python` to allow arbitrary Python in the same 
 
 ## Revise a recipe
 
-`schema_version` is `"1.0"`. Discover `blinder_compile_scene`, `blinder_load_scene`, `blinder_patch_scene`, and `blinder_save_scene` for the current fields. Materials use exactly one of `preset`, `pbr`, or `graph`. Save with `blinder_save_scene` and keep external maps beside the file.
+`schema_version` is `"1.0"` or `"1.1"`. Version `"1.0"` files still compile. Version `"1.1"` adds optional `lookdev` (color management, world, samples), `cameras[]` optics and DOF, `motion_blur`, CAD `solids` (`sketches`, `bodies`, `mates`, datums, and face tags), `metadata`, and `simulation`. Discover `blinder_compile_scene`, `blinder_load_scene`, `blinder_patch_scene`, and `blinder_save_scene` for the current fields. Patch keys include `set_lookdev`, `set_cameras`, `set_solids`, `set_scene_metadata`, `set_simulation`, and `set_motion_blur`. Materials use exactly one of `preset`, `pbr`, or `graph`. Save with `blinder_save_scene` and keep external maps beside the file.
+
+`blinder_diff_scene` compares two Scene IR sources, or a saved document against the live scene. `blinder_visual_qa` scores a render against a reference with SSIM, edge alignment, silhouette IoU, RGB color distance, PSNR, and MAE. Optional `thresholds` (`min_ssim`, `min_edge_alignment`, `min_silhouette_iou`, `max_color_distance`) set `passed`. Optional `diff_output_path` writes a difference heatmap PNG.
 
 `blinder_revise_materials` replaces whole authored PBR definitions by material name. The value is a definition that contains `pbr`, such as the object returned by `blinder_generate_surface`. Preview first (`preview: true`), check `objects`, then apply with `preview: false` and `expected_revision` set to `before`. A stale hash is refused. Absolute texture paths. This does not rebuild geometry or animation.
 
@@ -102,7 +108,9 @@ After Godot imports the project, use `apply(model, "res://courier", true)` to ch
 
 Discover geometry, UV, rig, glTF, and USD operations by keyword (`optimize`, `uv`, `rig`, `gltf`, `stage`, `finish`). `blinder_derive_gltf` writes a sibling and checks source hashes; keeping unknown extension bytes is not the same as evaluating them. Use `variants: [{"name":"Patina","bindings":[{"mesh":0,"primitive":1,"material":3}]}]` for selectable finishes on existing slots. In a separate derivation use `variant: "Patina"` to replace mapped defaults.
 
-CAD solids are millimeter B-Rep bodies on `nanocct`. Discover `blinder_solid_sketch`, `blinder_solid_feature`, `blinder_solid_boolean`, `blinder_solid_finish`, `blinder_solid_mate`, `blinder_assembly_check`, `blinder_solid_export_step`, and `blinder_solid_import_step`. Tessellate a stored solid before mesh QA.
+CAD solids are millimeter B-Rep bodies on `nanocct`. Discover `blinder_solid_sketch`, `blinder_solid_feature`, `blinder_solid_boolean`, `blinder_solid_finish`, `blinder_solid_mate`, `blinder_assembly_check`, `blinder_solid_export_step`, and `blinder_solid_import_step`. Tessellate a stored solid before mesh QA. Scene IR v1.1 can persist those sketches, bodies, datums, face tags, and mates in `solids`.
+
+`blinder_cloth_sim` runs a vectorized XPBD cloth solver with pins, wind, and capsule collision, then writes a USD point cache, glTF morphs, and a VAT. `blinder_sweep` expands `grid`, `random`, `lhs`, or `sobol` designs through the provider pool. `blinder_contact_sheet` accepts `turntable` views and `heatmap` shading (`displacement`, `curvature`, or `attribute`). `blinder_sculpt` symmetry accepts `radial`, `tiled`, and `combo`; `mirror_copy` copies one side of a mirror plane, and `break_symmetry` applies a seeded offset.
 
 `blinder_retopo` can run Weft v6.2 through the packaged ONNX runtime. Characters use `blinder_gnm_head`, `blinder_gnm_attach_body` (GNM Body v4), and the groom tools. An `actionmesh_v2` provider job imports the animated mesh on the first completed status unless the request opts out.
 
@@ -133,6 +141,8 @@ Templates in `templates/`:
 | `studio_prop.blinder.json` | `game_realtime` | Ceramic and brushed-metal trophy lamp on a wood pedestal |
 | `architectural_room.blinder.json` | `web_gltf` | Sunlit alcove: concrete shell, wood plinth, ceramic frame, floor lamp |
 | `hard_surface_console.blinder.json` | `game_realtime` | Beveled metal chassis, angled plastic deck, emissive screen, fin array |
+| `cad_bracket_lookdev.blinder.json` | `game_realtime` | Scene IR v1.1 mounting bracket: sketch, holes, extrude, fillet, studio lookdev, DOF camera |
+| `product_turntable_v1_1.blinder.json` | `game_realtime` | Scene IR v1.1 hero product: ceramic body, metal cap, wood plinth, lookdev, DOF camera |
 
 Load with `blinder_load_scene`, then `blinder_spatial_check`. `drafting_lamp.py`, `courier.py`, `quadruped.py`, and `sonde.py` print Scene IR recipes; they are host Python scripts, not MCP tools. Sonde's controls, trim, and finish are procedural. The images support measurements; they do not infer that design.
 
@@ -161,7 +171,7 @@ The host sets `BLINDER_PROVIDERS` to a registry file. Only the host chooses comm
 1. `blinder_plan_delivery` with `profile` and any `required` features. It writes nothing. `blocked` must be empty before publishing.
 2. `blinder_publish_asset` to a new `output_dir`, with the same profile and requirements. It runs strict QA, checks the written file, and writes a SHA-256 manifest. Provide UVs first. Publishing is local. A failed build does not replace a previous package. USD animation stays off unless `options.export_animation` is true. glTF clips use `options.export_animations`.
 3. `blinder_verify_runtime` checks the asset SHA-256, stable IDs, and embedded components against the `.runtime.json` sidecar.
-4. Keep the publisher's `manifest_sha256` separately. After a move, pass it as `expected_manifest_sha256` to `blinder_verify_delivery` with the new `output_dir`. A mismatch stops before the asset opens. Require `ok` and inspect `errors`, `files`, `features`, `clips` and `runtime` on failure. For glTF only, pass `budgets` to recheck equal or tighter limits. Use trusted packages. Verification does not authenticate the sender or isolate USD resolution.
+4. Keep the publisher's `manifest_sha256` separately. After a move, pass it as `expected_manifest_sha256` to `blinder_verify_delivery` with the new `output_dir`. A mismatch stops before the asset opens. Require `ok` and inspect `errors`, `files`, `features`, `clips` and `runtime` on failure. For glTF only, pass `budgets` to recheck equal or tighter limits. Optional `profile` values are `realitykit`, `webgl`, `unreal`, `unity`, and `print3d`. Use trusted packages. Verification does not authenticate the sender or isolate USD resolution.
 
 `delivery.json` records node indices or prim paths, per-file checksums, and losses the request accepted (for example a transmission fallback or a style bake). `blinder_analyze_realtime` can budget a written glTF before or after publish. Unknown or excessive requested costs block publication. `max_influences` counts nonzero weights, not padded slots.
 
