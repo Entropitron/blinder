@@ -35,8 +35,9 @@ the mean edge length in metres from ``meshtools.stats.curvature_report``.
 Otherwise it uses a numeric ``score`` field in the provider JSON. Lengths in
 the report are metres. This version does not render a contact sheet.
 
-``random``, ``lhs``, and ``sobol`` are not implemented. They return
-``INVALID_PARAM`` and list ``grid``.
+``random``, ``lhs``, and ``sobol`` draw ``samples`` points from the same
+axes. ``seed`` fixes the draw. ``lhs`` visits each stratum once per axis.
+``sobol`` is a scrambled Joe-Kuo sequence, up to 21 axes.
 """
 
 from __future__ import annotations
@@ -54,8 +55,10 @@ from pathlib import Path
 DESCRIPTION = (
     "Run a grid of parameters through one registered provider. Jobs go through "
     "ProviderPool.submit, the same path as blinder_submit_job. There is no second runner. "
-    "design grid is implemented. random, lhs, and sobol return INVALID_PARAM and list grid. "
-    "plan validates and expands the grid and creates nothing: no directory, no provider jobs, "
+    "design grid, random, lhs, and sobol are implemented. random, lhs, and sobol need samples. "
+    "The same seed expands the same points. lhs visits each stratum once per axis. "
+    "sobol is a seeded scrambled Joe-Kuo sequence. "
+    "plan validates and expands the design and creates nothing: no directory, no provider jobs, "
     "and the scene mesh is left unchanged. "
     "start writes sweep.json, jobs.jsonl, and results.jsonl, then submits the grid. "
     "resume, or start with resume_from, replays jobs.jsonl. A finished cell whose output file "
@@ -88,6 +91,7 @@ _PLAN_KEYS = (
     "params",
     "provider",
     "resources",
+    "samples",
     "seed",
     "seed_policy",
     "seeds",
@@ -100,8 +104,32 @@ _RANK_KEYS = ("sweep", "top")
 _LIMIT_KEYS = ("max_jobs",)
 _RESOURCE_KEYS = ("gpu",)
 _GPU_KEYS = ("device", "lease", "vram_budget_mb", "vram_estimate_mb")
-_RANGE_KEYS = ("count", "from", "scale", "step", "to")
-_DESIGNS = ("grid",)
+_RANGE_KEYS = ("count", "from", "max", "min", "scale", "step", "to")
+_DESIGNS = ("grid", "random", "lhs", "sobol")
+_SOBOL_MAX_DIM = 21
+# Joe-Kuo new-joe-kuo-6.21201 rows for dimensions 2..21: (s, a, m_i).
+_JOE_KUO = (
+    (1, 0, (1,)),
+    (2, 1, (1, 3)),
+    (3, 1, (1, 3, 1)),
+    (3, 2, (1, 1, 1)),
+    (4, 1, (1, 1, 3, 3)),
+    (4, 4, (1, 3, 5, 13)),
+    (5, 2, (1, 1, 5, 5, 17)),
+    (5, 4, (1, 1, 5, 5, 5)),
+    (5, 7, (1, 1, 7, 11, 19)),
+    (5, 11, (1, 1, 5, 1, 1)),
+    (5, 13, (1, 1, 1, 3, 11)),
+    (5, 14, (1, 3, 5, 5, 31)),
+    (6, 1, (1, 3, 3, 9, 7, 49)),
+    (6, 13, (1, 1, 1, 15, 21, 21)),
+    (6, 16, (1, 3, 1, 13, 27, 49)),
+    (6, 19, (1, 1, 1, 15, 7, 5)),
+    (6, 22, (1, 3, 1, 15, 13, 25)),
+    (6, 25, (1, 1, 5, 5, 19, 61)),
+    (7, 1, (1, 3, 7, 11, 23, 15, 103)),
+    (7, 4, (1, 3, 7, 13, 13, 15, 69)),
+)
 _SEED_POLICIES = ("derived", "per_axis")
 _DEFAULT_MAX_JOBS = 64
 _HARD_CAP = 500
@@ -251,13 +279,25 @@ def _axis_values(path: str, spec: dict) -> list:
     return _range_values(path + ".range", spec["range"])
 
 
+def _range_bounds(path: str, spec: dict) -> tuple:
+    start = spec["from"] if "from" in spec else spec.get("min")
+    end = spec["to"] if "to" in spec else spec.get("max")
+    if start is None or end is None:
+        _fail("INVALID_PARAM", f"{path} requires from/to or min/max.", path, {"valid_keys": list(_RANGE_KEYS)})
+    if "from" in spec and "min" in spec and spec["from"] != spec["min"]:
+        _fail("INVALID_PARAM", f"{path} has both from and min.", path, {})
+    if "to" in spec and "max" in spec and spec["to"] != spec["max"]:
+        _fail("INVALID_PARAM", f"{path} has both to and max.", path, {})
+    return start, end
+
+
 def _range_values(path: str, spec: dict) -> list:
-    if "from" not in spec or "to" not in spec:
-        _fail("INVALID_PARAM", f"{path} requires from and to.", path, {"valid_keys": list(_RANGE_KEYS)})
-    start = spec["from"]
-    end = spec["to"]
+    start, end = _range_bounds(path, spec)
     if not _is_number(start) or not _is_number(end):
         _fail("INVALID_PARAM", f"{path}.from and to must be finite numbers.", path, {})
+    spec = dict(spec)
+    spec["from"] = start
+    spec["to"] = end
     if "step" in spec and "count" in spec:
         _fail("INVALID_PARAM", f"{path} accepts step or count, not both.", path, {"valid_keys": ["step", "count"]})
     scale = spec.get("scale", "linear")
@@ -299,6 +339,187 @@ def _range_values(path: str, spec: dict) -> list:
     if not values:
         _fail("INVALID_PARAM", f"{path} produced no values.", path, {})
     return values
+
+
+def _parse_axes(params: dict) -> tuple[dict, list]:
+    if not isinstance(params, dict):
+        _fail("INVALID_PARAM", "params must be an object.", "params", {})
+    constants = {}
+    axes = []
+    for key, value in params.items():
+        if not isinstance(key, str) or not key:
+            _fail("INVALID_PARAM", "params keys must be non-empty strings.", "params", {})
+        path = "params." + key
+        if isinstance(value, dict) and ("values" in value or "range" in value):
+            axes.append((key, value, path))
+        else:
+            _check_json_value(value, path)
+            constants[key] = value
+    return constants, axes
+
+
+def _axis_kind(path: str, spec: dict) -> dict:
+    """Classify one sampler axis as discrete values or a numeric range."""
+    if "values" in spec and "range" in spec:
+        _fail(
+            "INVALID_PARAM",
+            f"{path} has both values and range.",
+            path,
+            {"valid_keys": ["values", "range"]},
+        )
+    if "values" in spec:
+        values = _axis_values(path, spec)
+        return {"kind": "discrete", "values": values}
+    if "range" not in spec:
+        _fail("INVALID_PARAM", f"{path} is not an axis.", path, {"valid_keys": ["values", "range"]})
+    _keys(path, spec, ("range",))
+    range_spec = spec["range"]
+    _keys(path + ".range", range_spec, _RANGE_KEYS)
+    start, end = _range_bounds(path + ".range", range_spec)
+    if not _is_number(start) or not _is_number(end):
+        _fail("INVALID_PARAM", f"{path}.range.from and to must be finite numbers.", path + ".range", {})
+    scale = range_spec.get("scale", "linear")
+    if scale not in ("linear", "log"):
+        _fail(
+            "INVALID_PARAM",
+            f"{path}.range.scale must be linear or log.",
+            path + ".range.scale",
+            {"valid_keys": ["linear", "log"]},
+        )
+    if scale == "log" and (start <= 0 or end <= 0):
+        _fail("INVALID_PARAM", f"{path}.range log range needs from and to above 0.", path + ".range", {})
+    if "count" in range_spec:
+        return {"kind": "discrete", "values": _range_values(path + ".range", range_spec)}
+    step = range_spec.get("step")
+    integer = _is_int(start) and _is_int(end) and (step is None or _is_int(step))
+    if integer:
+        return {"kind": "discrete", "values": _range_values(path + ".range", range_spec)}
+    if step is not None:
+        if not _is_number(step) or step == 0:
+            _fail("INVALID_PARAM", f"{path}.range.step must be a non-zero finite number.", path + ".range.step", {})
+        if (end - start) * step < 0:
+            _fail("INVALID_PARAM", f"{path}.range.step points away from to.", path + ".range.step", {})
+    lo = float(start)
+    hi = float(end)
+    if hi < lo:
+        lo, hi = hi, lo
+    return {"kind": "continuous", "from": lo, "to": hi, "scale": scale, "integer": False}
+
+
+def _map_unit(axis: dict, unit: float):
+    clipped = 0.0 if unit <= 0.0 else (1.0 - 1e-15 if unit >= 1.0 else float(unit))
+    if axis["kind"] == "discrete":
+        values = axis["values"]
+        index = min(int(clipped * len(values)), len(values) - 1)
+        return values[index]
+    lo = axis["from"]
+    hi = axis["to"]
+    if axis["scale"] == "log":
+        mapped = math.exp(math.log(lo) + clipped * (math.log(hi) - math.log(lo)))
+    else:
+        mapped = lo + clipped * (hi - lo)
+    if mapped < lo:
+        return lo
+    if mapped > hi:
+        return hi
+    return mapped
+
+
+def _unit_random(samples: int, dims: int, seed: int):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    if dims == 0:
+        return np.zeros((samples, 0), dtype=np.float64)
+    return rng.random((samples, dims))
+
+
+def _unit_lhs(samples: int, dims: int, seed: int):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    if dims == 0:
+        return np.zeros((samples, 0), dtype=np.float64)
+    out = np.empty((samples, dims), dtype=np.float64)
+    for dim in range(dims):
+        order = rng.permutation(samples)
+        jitter = rng.random(samples)
+        out[:, dim] = (order + jitter) / float(samples)
+    return out
+
+
+def _sobol_direction_numbers(dim: int, bits: int) -> list[list[int]]:
+    directions = []
+    first = [0] + [1 << (bits - index) for index in range(1, bits + 1)]
+    directions.append(first)
+    for axis in range(1, dim):
+        degree, coeff, initial = _JOE_KUO[axis - 1]
+        vector = [0] * (bits + 1)
+        for index in range(1, min(degree, bits) + 1):
+            vector[index] = int(initial[index - 1]) << (bits - index)
+        for index in range(degree + 1, bits + 1):
+            value = vector[index - degree] ^ (vector[index - degree] >> degree)
+            for bit in range(1, degree):
+                if (coeff >> (degree - 1 - bit)) & 1:
+                    value ^= vector[index - bit]
+            vector[index] = value
+        directions.append(vector)
+    return directions
+
+
+def _unit_sobol(samples: int, dims: int, seed: int):
+    import numpy as np
+
+    if dims > _SOBOL_MAX_DIM:
+        _fail(
+            "INVALID_PARAM",
+            f"sobol supports at most {_SOBOL_MAX_DIM} axes.",
+            "params",
+            {"axes": dims, "max": _SOBOL_MAX_DIM},
+        )
+    if dims == 0:
+        return np.zeros((samples, 0), dtype=np.float64)
+    bits = 32
+    directions = _sobol_direction_numbers(dims, bits)
+    rng = np.random.default_rng(seed)
+    shifts = [int(value) for value in rng.integers(0, 1 << bits, size=dims, dtype=np.uint32)]
+    state = [0] * dims
+    scale = float(1 << bits)
+    out = np.empty((samples, dims), dtype=np.float64)
+    for row in range(samples):
+        if row == 0:
+            for dim in range(dims):
+                out[row, dim] = ((state[dim] ^ shifts[dim]) & ((1 << bits) - 1)) / scale
+            continue
+        cursor = row - 1
+        bit = 1
+        while cursor & 1:
+            bit += 1
+            cursor >>= 1
+        for dim in range(dims):
+            state[dim] ^= directions[dim][bit]
+            out[row, dim] = ((state[dim] ^ shifts[dim]) & ((1 << bits) - 1)) / scale
+    return out
+
+
+def expand_sampled(params: dict, design: str, samples: int, seed: int) -> list:
+    constants, raw_axes = _parse_axes(params)
+    axes = [(name, _axis_kind(path, spec)) for name, spec, path in raw_axes]
+    if design == "random":
+        unit = _unit_random(samples, len(axes), seed)
+    elif design == "lhs":
+        unit = _unit_lhs(samples, len(axes), seed)
+    elif design == "sobol":
+        unit = _unit_sobol(samples, len(axes), seed)
+    else:
+        _fail("INVALID_PARAM", f"design {design!r} is not implemented.", "design", {"valid_keys": list(_DESIGNS)})
+    points = []
+    for row in range(samples):
+        point = dict(constants)
+        for index, (name, axis) in enumerate(axes):
+            point[name] = _map_unit(axis, float(unit[row, index]) if len(axes) else 0.0)
+        points.append(point)
+    return points
 
 
 def expand_points(params: dict) -> list:
@@ -506,7 +727,7 @@ def _resolve(worker, body: dict, *, allow_resume: bool) -> dict:
             f"design {design!r} is not implemented.",
             "design",
             {"valid_keys": list(_DESIGNS)},
-            "Use design grid.",
+            "Use design grid, random, lhs, or sobol.",
         )
     if "params" not in body:
         _fail("INVALID_PARAM", "params is required.", "params", {"valid_keys": list(valid)})
@@ -520,7 +741,18 @@ def _resolve(worker, body: dict, *, allow_resume: bool) -> dict:
     seed_axis = _seed_values(seeds) if seeds is not None else None
     if policy == "per_axis" and seed_axis is None:
         _fail("INVALID_PARAM", "seed_policy per_axis requires seeds.", "seed_policy", {})
-    points = expand_points(body["params"])
+    samples = body.get("samples")
+    if design == "grid":
+        points = expand_points(body["params"])
+    else:
+        if not _is_int(samples) or samples < 1 or samples > _HARD_CAP:
+            _fail(
+                "INVALID_PARAM",
+                f"samples must be an integer from 1 to {_HARD_CAP} for design {design}.",
+                "samples",
+                {"max": _HARD_CAP},
+            )
+        points = expand_sampled(body["params"], design, samples, sweep_seed)
     if seed_axis is not None:
         if any("seed" in point for point in points):
             _fail("INVALID_PARAM", "seed is both a params axis and seeds.", "seeds", {})
@@ -529,7 +761,7 @@ def _resolve(worker, body: dict, *, allow_resume: bool) -> dict:
     if len(points) > max_jobs:
         _fail(
             "PLAN_TOO_LARGE",
-            f"The grid has {len(points)} points and limit.max_jobs is {max_jobs}.",
+            f"The design has {len(points)} points and limit.max_jobs is {max_jobs}.",
             "limit.max_jobs",
             {"count": len(points), "max_jobs": max_jobs},
             "Raise limit.max_jobs (hard cap 500) or drop an axis value.",
@@ -576,6 +808,8 @@ def _resolve(worker, body: dict, *, allow_resume: bool) -> dict:
         "seeds": seeds,
         "task": task,
     }
+    if design != "grid":
+        resolved["samples"] = samples
     warning = _vram_warning()
     return {
         "name": name,

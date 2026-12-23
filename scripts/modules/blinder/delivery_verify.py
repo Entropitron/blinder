@@ -32,7 +32,7 @@ def blinder_verify_delivery(output_dir, expected_manifest_sha256=None, budgets=N
         raise TypeError("expected_manifest_sha256 must be a string or omitted")
     if budgets is not None and not isinstance(budgets, dict):
         raise TypeError("budgets must be an object or omitted")
-    from .realitykit_profile import resolve_profile
+    from .delivery_profiles import PROFILE_REALITYKIT, resolve_profile
 
     canonical = resolve_profile(profile)
     if canonical is None and limits is not None:
@@ -40,7 +40,9 @@ def blinder_verify_delivery(output_dir, expected_manifest_sha256=None, budgets=N
 
     result = _blank()
     if canonical is not None and not (Path(output_dir) / "delivery.json").is_file():
-        return _verify_realitykit_package(output_dir, canonical, limits, result)
+        if canonical == PROFILE_REALITYKIT:
+            return _verify_realitykit_package(output_dir, canonical, limits, result)
+        return _verify_profile_package(output_dir, canonical, limits, result)
     root = Path(output_dir)
     if root.is_symlink():
         result["errors"].append("delivery directory is a symlink")
@@ -84,7 +86,10 @@ def blinder_verify_delivery(output_dir, expected_manifest_sha256=None, budgets=N
         return _finish(result, budgets)
     _content(root, manifest, artifact, listed, budgets, result)
     if canonical is not None and not result["errors"]:
-        _apply_realitykit(root, artifact, canonical, limits, result)
+        if canonical == PROFILE_REALITYKIT:
+            _apply_realitykit(root, artifact, canonical, limits, result)
+        else:
+            _apply_delivery_profile(root, canonical, limits, result)
     return _finish(result, budgets)
 
 
@@ -118,6 +123,38 @@ def _verify_realitykit_package(output_dir, profile, limits, result):
             f"{item['id']}: {item['message']}. {item['hint']}" for item in report["errors"]
         )
     return _finish(result, None)
+
+
+def _verify_profile_package(output_dir, profile, limits, result):
+    """Verify a directory of delivered assets that has no delivery.json."""
+    from .delivery_profiles import validate_profile_directory
+
+    root = Path(output_dir)
+    result["profile"] = profile
+    if root.is_symlink() or not root.is_dir():
+        result["errors"].append("delivery directory is missing" if not root.exists() else "delivery directory is not a directory")
+        return _finish(result, None)
+    report = validate_profile_directory(root, profile, limits)
+    result[profile] = report
+    result["file"] = report["files"][0] if report.get("files") else None
+    if not report["ok"]:
+        result["errors"].extend(
+            f"{item['id']}: {item['message']}. {item['hint']}" for item in report["errors"]
+        )
+    return _finish(result, None)
+
+
+def _apply_delivery_profile(root, profile, limits, result):
+    from .delivery_profiles import validate_profile_directory
+
+    result["profile"] = result["profile"] or profile
+    report = validate_profile_directory(root, profile, limits)
+    result[profile] = report
+    result["delivery_profile"] = profile
+    if not report["ok"]:
+        result["errors"].extend(
+            f"{item['id']}: {item['message']}. {item['hint']}" for item in report["errors"]
+        )
 
 
 def _apply_realitykit(root, artifact, profile, limits, result):

@@ -190,11 +190,13 @@ class BlinderWorker:
         self.request_count = 0
         self.shutdown_requested = False
         self._internal_tx_counter = 0
+        self._checkpoint_side_states: list[dict[str, Any]] = []
 
         # Configure undo stack capacity and establish clean baseline checkpoint.
         if config.undo_steps > 0:
             blinder.context.preferences.edit.undo_steps = min(max(config.undo_steps, 4), 256)
         self._ensure_baseline_checkpoint()
+        self._record_checkpoint_side_state()
 
         # Enable structured C++ ReportList capture and drain any startup noise.
         self._set_report_capture(True)
@@ -266,6 +268,74 @@ class BlinderWorker:
         ]
         return {"active_index": active_idx, "steps": steps}
 
+    def _capture_side_state(self) -> dict[str, Any]:
+        from .solid import snapshot as solid_snapshot
+        from . import render as blinder_render
+
+        return {
+            "solid": solid_snapshot(),
+            "references": {key: dict(value) for key, value in blinder_render._REFERENCES.items()},
+        }
+
+    def _apply_side_state(self, state: dict[str, Any] | None) -> None:
+        from .solid import restore as solid_restore
+        from . import render as blinder_render
+
+        if not isinstance(state, dict):
+            solid_restore({"solids": {}, "sketches": {}, "mates": []})
+            blinder_render.clear_references()
+            return
+        solid_restore(state.get("solid") or {"solids": {}, "sketches": {}, "mates": []})
+        blinder_render._REFERENCES.clear()
+        stored = state.get("references") or {}
+        if isinstance(stored, dict):
+            for key, value in stored.items():
+                if isinstance(value, dict):
+                    blinder_render._REFERENCES[key] = dict(value)
+
+    def _truncate_side_states_to_active(self) -> None:
+        info = self._checkpoint_steps_info()
+        active = info["active_index"]
+        if active < 0:
+            self._checkpoint_side_states = []
+            return
+        self._checkpoint_side_states = self._checkpoint_side_states[: active + 1]
+
+    def _record_checkpoint_side_state(self) -> None:
+        """Snapshot solids and references onto the undo step that is now active.
+
+        A new ``undo_push`` drops redo steps, so the side-state list is first
+        trimmed to the previously active index. If the undo limit then evicts
+        the oldest steps, the same prefix is dropped here.
+        """
+        info = self._checkpoint_steps_info()
+        steps = info["steps"]
+        active = info["active_index"]
+        captured = self._capture_side_state()
+        if not steps or active < 0:
+            self._checkpoint_side_states = [captured]
+            return
+        expected = len(self._checkpoint_side_states) + 1
+        if expected > len(steps):
+            drop = expected - len(steps)
+            self._checkpoint_side_states = self._checkpoint_side_states[drop:]
+        while len(self._checkpoint_side_states) < active:
+            filler = self._checkpoint_side_states[-1] if self._checkpoint_side_states else captured
+            self._checkpoint_side_states.append(filler)
+        if len(self._checkpoint_side_states) > active:
+            self._checkpoint_side_states = self._checkpoint_side_states[:active]
+        self._checkpoint_side_states.append(captured)
+        if len(self._checkpoint_side_states) > len(steps):
+            self._checkpoint_side_states = self._checkpoint_side_states[-len(steps) :]
+        while len(self._checkpoint_side_states) < len(steps):
+            self._checkpoint_side_states.insert(0, self._checkpoint_side_states[0] if self._checkpoint_side_states else captured)
+
+    def _restore_checkpoint_side_state(self, active_index: int) -> None:
+        if 0 <= active_index < len(self._checkpoint_side_states):
+            self._apply_side_state(self._checkpoint_side_states[active_index])
+            return
+        self._apply_side_state(None)
+
     def _create_checkpoint(self, name: str) -> dict[str, Any]:
         import blinder
         if not name or not isinstance(name, str):
@@ -273,9 +343,11 @@ class BlinderWorker:
         if len(name.encode("utf-8")) > 63:
             raise RpcError(ERR_INVALID_PARAMS, "'name' must be at most 63 UTF-8 bytes for UndoStep.name")
         self._ensure_object_mode_for_checkpoint()
+        self._truncate_side_states_to_active()
         res = blinder.ops.ed.undo_push(message=name)
         if "FINISHED" not in res:
             raise RpcError(ERR_CHECKPOINT, f"undo_push did not finish: {sorted(res)}")
+        self._record_checkpoint_side_state()
         info = self._checkpoint_steps_info()
         return {
             "name": name,
@@ -321,9 +393,11 @@ class BlinderWorker:
             #    still discards uncommitted Python edits instead of being a no-op.
             # 2. Blinder's incremental `memfile_undo` decoder sees every ID mutated since
             #    `active_index` and restores them cleanly from `target_index`.
+            self._truncate_side_states_to_active()
             push_res = blinder.ops.ed.undo_push(message="__blinder_pre_restore__")
             if "FINISHED" not in push_res:
                 raise RpcError(ERR_CHECKPOINT, f"pre-restore undo_push failed: {sorted(push_res)}")
+            self._record_checkpoint_side_state()
             pushed_info = self._checkpoint_steps_info()
             pushed_steps = pushed_info["steps"]
             evicted = (active_index + 2) - len(pushed_steps)
@@ -346,6 +420,7 @@ class BlinderWorker:
                 raise RpcError(ERR_CHECKPOINT, f"undo_history(item={target_index}) failed: {sorted(res)}")
 
         updated = self._checkpoint_steps_info()
+        self._restore_checkpoint_side_state(updated["active_index"])
         restored_step = updated["steps"][updated["active_index"]]
         return {
             "restored": restored_step,
@@ -358,12 +433,16 @@ class BlinderWorker:
         import blinder
         blinder.ops.wm.read_factory_settings(use_empty=True)
         from .solid import clear as clear_solids
+        from . import render as blinder_render
 
         clear_solids()
+        blinder_render.clear_references()
         if self.config.undo_steps > 0:
             blinder.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
         # Re-establish step 0 as clean baseline.
+        self._checkpoint_side_states = []
         blinder.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
+        self._record_checkpoint_side_state()
         return {
             "reset": True,
             "scene": self._scene_summary(),

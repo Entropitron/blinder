@@ -12,6 +12,7 @@ Sketches keep the planar face and wires that later solid features consume.
 
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import dataclass, field
 from typing import Any
@@ -49,6 +50,85 @@ def clear() -> None:
     _SOLIDS.clear()
     _SKETCHES.clear()
     _MATES.clear()
+
+
+def _copy_shape(shape: Any) -> Any:
+    """Return an independent OCCT handle when the kernel can copy one.
+
+    ``TopoDS_Shape`` is a value-like handle. Mate and finish replace
+    ``record.shape`` rather than mutating the TShape in place, so retaining
+    the handle is already enough for Python-side restore. Copying isolates
+    the snapshot from later tessellation meshes attached to the live shape.
+    """
+    if shape is None:
+        return None
+    try:
+        from nanocct.BRepBuilderAPI import BRepBuilderAPI_Copy
+
+        copied = BRepBuilderAPI_Copy(shape, True).Shape()
+    except Exception:
+        return shape
+    return shape if copied is None else copied
+
+
+def _copy_solid(record: SolidRecord) -> SolidRecord:
+    return SolidRecord(
+        name=record.name,
+        shape=_copy_shape(record.shape),
+        kind=record.kind,
+        recipe=copy.deepcopy(record.recipe),
+        face_tags=dict(record.face_tags),
+        datums={key: copy.deepcopy(value) for key, value in record.datums.items()},
+    )
+
+
+def _copy_sketch(record: SketchRecord) -> SketchRecord:
+    return SketchRecord(
+        name=record.name,
+        plane=copy.deepcopy(record.plane),
+        face=_copy_shape(record.face),
+        outer_wires=[_copy_shape(wire) for wire in record.outer_wires],
+        hole_wires=[_copy_shape(wire) for wire in record.hole_wires],
+        recipe=copy.deepcopy(record.recipe),
+    )
+
+
+def snapshot() -> dict[str, Any]:
+    """Copy solids, sketches, and mates so a later in-place edit cannot leak in.
+
+    ``set_datum``, ``set_face_tag``, and mate mutate the live ``SolidRecord``
+    and then ``put`` the same object. The snapshot therefore stores copied
+    records, not aliases of the objects currently in ``_SOLIDS``.
+    """
+    return {
+        "solids": {name: _copy_solid(record) for name, record in _SOLIDS.items()},
+        "sketches": {name: _copy_sketch(record) for name, record in _SKETCHES.items()},
+        "mates": [copy.deepcopy(item) for item in _MATES],
+    }
+
+
+def restore(snap: dict[str, Any]) -> None:
+    """Replace the live store with a snapshot from ``snapshot()``."""
+    if not isinstance(snap, dict):
+        raise ValueError("solid snapshot must be a dict")
+    solids = snap.get("solids") or {}
+    sketches = snap.get("sketches") or {}
+    mates = snap.get("mates") or []
+    if not isinstance(solids, dict) or not isinstance(sketches, dict) or not isinstance(mates, list):
+        raise ValueError("solid snapshot is missing solids, sketches, or mates")
+    _SOLIDS.clear()
+    _SKETCHES.clear()
+    _MATES.clear()
+    for name, record in solids.items():
+        copied = _copy_solid(record)
+        copied.name = name
+        _SOLIDS[name] = copied
+    for name, record in sketches.items():
+        copied = _copy_sketch(record)
+        copied.name = name
+        _SKETCHES[name] = copied
+    for item in mates:
+        _MATES.append(copy.deepcopy(item))
 
 
 def mates() -> list[dict[str, Any]]:

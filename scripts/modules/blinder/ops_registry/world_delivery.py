@@ -487,7 +487,8 @@ TOOLS = {
         "filename, and the runtime sidecar scene id and bindings when one was published. Pass budgets "
         "to recheck equal or stricter glTF limits with the recorded Basis target. Pass profile "
         "realitykit to also check Apple USDZ shader, texture, skinning, blendshape, and archive rules. "
-        "A package_usdz directory without delivery.json can be checked when that profile is set. "
+        "Pass webgl, unreal, unity, or print3d to run those opt-in delivery checks on glTF, USD, STL, "
+        "or OBJ assets. A package directory without delivery.json can be checked when a profile is set. "
         "Read-only. Does not sign the package. Use trusted inputs; USD resolution is not isolated.",
         {
             "output_dir": _STRING,
@@ -499,12 +500,13 @@ TOOLS = {
             "budgets": _BUDGETS,
             "profile": {
                 **_STRING,
-                "description": "Optional RealityKit check: realitykit, apple, quicklook, visionos, or usd_arkit. "
-                               "Omit to keep the existing manifest verification only.",
+                "description": "Optional delivery profile: realitykit, apple, quicklook, visionos, usd_arkit, "
+                               "webgl, threejs, web, unreal, ue5, nanite, unity, urp, hdrp, print3d, "
+                               "manufacturing, 3dprint, or stl. Omit to keep the existing manifest verification only.",
             },
             "limits": {
                 "type": "object", "additionalProperties": False,
-                "description": "Optional tighter RealityKit budgets. Requires profile.",
+                "description": "Optional tighter profile budgets. Requires profile.",
                 "properties": {
                     "max_texture_resolution": {"type": "integer", "minimum": 0},
                     "max_textures": {"type": "integer", "minimum": 0},
@@ -512,6 +514,18 @@ TOOLS = {
                     "max_joints": {"type": "integer", "minimum": 0},
                     "max_influences": {"type": "integer", "minimum": 0},
                     "max_blendshapes": {"type": "integer", "minimum": 0},
+                    "warn_file_bytes": {"type": "integer", "minimum": 0},
+                    "max_file_bytes": {"type": "integer", "minimum": 0},
+                    "max_draws": {"type": "integer", "minimum": 0},
+                    "max_triangles": {"type": "integer", "minimum": 0},
+                    "draco_triangle_threshold": {"type": "integer", "minimum": 0},
+                    "min_extent_m": {"type": "number", "minimum": 0},
+                    "max_extent_m": {"type": "number", "minimum": 0},
+                    "lod_triangle_threshold": {"type": "integer", "minimum": 0},
+                    "max_bones": {"type": "integer", "minimum": 0},
+                    "min_dimension_mm": {"type": "number", "minimum": 0},
+                    "max_build_mm": {"type": "number", "minimum": 0},
+                    "overhang_degrees": {"type": "number", "minimum": 0},
                 },
             },
         },
