@@ -345,16 +345,33 @@ result = {"coarse": coarse, "dense": dense, "edge": edge}
         assert missing["error"]["code"] == "ITEM_NOT_FOUND"
         is_error, _ = client.tool_raw("blinder_contact_sheet", {"items": ["Sphere"], "not_a_field": 1})
         assert is_error is True
-        for arguments in (
-            {"items": ["Sphere"], "views": [{"turntable": {"frames": 36}}]},
-            {"items": ["Sphere"], "heatmap": {"field": "d"}},
-            {"items": ["Sphere"], "shading": {"mode": "heatmap"}},
-            {"items": ["Sphere"], "output": {"format": "gif"}},
-        ):
-            later = client.tool("blinder_contact_sheet", {**arguments, "dry_run": True})
-            assert later["ok"] is False, arguments
-            assert later["error"]["code"] == "INVALID_PARAM"
-            assert "later" in later["error"]["message"]
+        turned = client.tool("blinder_contact_sheet", {
+            "items": ["Sphere"],
+            "views": [{"turntable": {"frames": 36}}],
+            "dry_run": True,
+        })
+        assert turned["ok"] is True, turned
+        assert len(turned["setup"]["cameras"]) == 36, turned
+        heat = client.tool("blinder_contact_sheet", {
+            "items": ["Sphere"],
+            "heatmap": {"field": "d"},
+            "dry_run": True,
+        })
+        assert heat["ok"] is True and heat["setup"]["mode"] == "heatmap", heat
+        shaded = client.tool("blinder_contact_sheet", {
+            "items": ["Sphere"],
+            "shading": {"mode": "heatmap"},
+            "dry_run": True,
+        })
+        assert shaded["ok"] is True and shaded["setup"]["mode"] == "heatmap", shaded
+        later = client.tool("blinder_contact_sheet", {
+            "items": ["Sphere"],
+            "output": {"format": "gif"},
+            "dry_run": True,
+        })
+        assert later["ok"] is False, later
+        assert later["error"]["code"] == "INVALID_PARAM"
+        assert "later" in later["error"]["message"]
         assert client.python(_STATE) == before
     finally:
         client.close()
