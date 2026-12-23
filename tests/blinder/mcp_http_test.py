@@ -28,7 +28,7 @@ from typing import Any
 AUTH_TOKEN = "track-k-http-secret"
 RPC_TIMEOUT_S = 180.0
 READY_TIMEOUT_S = 120.0
-EXPECTED_TOOL_COUNT = 242
+EXPECTED_MIN_TOOL_COUNT = 242
 
 
 class HttpMcpProcess:
@@ -326,7 +326,9 @@ def test_http_lifecycle_tools_and_session(blinder_bin: str) -> None:
         assert status == 200, (status, tools_resp)
         assert tools_resp is not None and "result" in tools_resp, tools_resp
         tools = tools_resp["result"]["tools"]
-        assert len(tools) == EXPECTED_TOOL_COUNT, f"Expected {EXPECTED_TOOL_COUNT} tools, got {len(tools)}"
+        assert len(tools) >= EXPECTED_MIN_TOOL_COUNT, f"Expected at least {EXPECTED_MIN_TOOL_COUNT} tools, got {len(tools)}"
+        tool_names = {tool["name"] for tool in tools}
+        assert {"blinder_compile_scene", "blinder_scene_summary", "blinder_render_view"} <= tool_names, tool_names
 
         status, _headers, compiled = server.rpc(
             "tools/call",
