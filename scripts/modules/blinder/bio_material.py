@@ -16,6 +16,14 @@ from pathlib import Path
 
 import numpy as np
 
+from .material_common import (
+    gray_rgba as _gray,
+    make_swatch_target,
+    normal_from_height as _normal,
+    set_shader_input as _set,
+    write_png as _write_png,
+)
+
 _PRESETS = ("skin", "eyes", "feathers", "carapace", "metallic_flake")
 
 
@@ -223,59 +231,4 @@ def _wired_inputs(material) -> list[str]:
 
 
 def _swatch(preset: str):
-    import blinder
-
-    mesh = blinder.data.meshes.new(f"Bio_{preset}")
-    mesh.from_pydata(
-        [(-0.5, -0.5, 0.0), (0.5, -0.5, 0.0), (0.5, 0.5, 0.0), (-0.5, 0.5, 0.0)],
-        [],
-        [(0, 1, 2, 3)],
-    )
-    mesh.update()
-    uv = mesh.uv_layers.new(name="UVMap")
-    for loop, coord in zip(uv.data, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
-        loop.uv = coord
-    obj = blinder.data.objects.new(mesh.name, mesh)
-    blinder.context.scene.collection.objects.link(obj)
-    return obj
-
-
-def _set(shader, name, value) -> None:
-    if name in shader.inputs:
-        shader.inputs[name].default_value = value
-
-
-def _gray(values: np.ndarray) -> np.ndarray:
-    image = np.zeros(values.shape + (4,), dtype=np.float64)
-    image[..., 0] = values
-    image[..., 1] = values
-    image[..., 2] = values
-    image[..., 3] = 1.0
-    return image
-
-
-def _normal(height: np.ndarray) -> np.ndarray:
-    dx = np.zeros_like(height)
-    dy = np.zeros_like(height)
-    dx[:, 1:-1] = height[:, 2:] - height[:, :-2]
-    dy[1:-1, :] = height[2:, :] - height[:-2, :]
-    normal = np.zeros(height.shape + (4,), dtype=np.float64)
-    normal[..., 0] = np.clip(0.5 - dx, 0.0, 1.0)
-    normal[..., 1] = np.clip(0.5 - dy, 0.0, 1.0)
-    normal[..., 2] = 1.0
-    normal[..., 3] = 1.0
-    return normal
-
-
-def _write_png(path: Path, rgba: np.ndarray) -> None:
-    import blinder
-
-    height, width = rgba.shape[:2]
-    image = blinder.data.images.new(path.stem, width, height, alpha=True)
-    try:
-        image.pixels.foreach_set(np.ascontiguousarray(np.clip(rgba[::-1], 0.0, 1.0)).astype(np.float32).ravel())
-        image.filepath_raw = str(path)
-        image.file_format = "PNG"
-        image.save()
-    finally:
-        blinder.data.images.remove(image)
+    return make_swatch_target(None, "Bio", preset)

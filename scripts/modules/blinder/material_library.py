@@ -15,6 +15,12 @@ from pathlib import Path
 
 import numpy as np
 
+from .material_common import (
+    make_swatch_target,
+    normal_from_height as _normal,
+    write_png as _write_png,
+)
+
 # name, family, pattern, base color, metallic, roughness
 _ENTRIES = (
     ("anodized_aluminum", "metal", "brushed", (0.72, 0.75, 0.78), 1.0, 0.32),
@@ -278,53 +284,7 @@ def _material(preset, paths, metallic, rough, wear, pattern):
 
 
 def _target(name, preset):
-    import blinder
-
-    if name:
-        obj = blinder.data.objects.get(name)
-        if obj is None or obj.type != "MESH":
-            raise ValueError(f"mesh {name!r} was not found")
-        return obj
-    mesh = blinder.data.meshes.new(f"Library_{preset}")
-    mesh.from_pydata(
-        [(-0.5, -0.5, 0.0), (0.5, -0.5, 0.0), (0.5, 0.5, 0.0), (-0.5, 0.5, 0.0)],
-        [],
-        [(0, 1, 2, 3)],
-    )
-    mesh.update()
-    uv = mesh.uv_layers.new(name="UVMap")
-    for loop, coord in zip(uv.data, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
-        loop.uv = coord
-    obj = blinder.data.objects.new(mesh.name, mesh)
-    blinder.context.scene.collection.objects.link(obj)
-    return obj
-
-
-def _normal(height: np.ndarray) -> np.ndarray:
-    dx = np.zeros_like(height)
-    dy = np.zeros_like(height)
-    dx[:, 1:-1] = height[:, 2:] - height[:, :-2]
-    dy[1:-1, :] = height[2:, :] - height[:-2, :]
-    normal = np.zeros(height.shape + (4,), dtype=np.float64)
-    normal[..., 0] = np.clip(0.5 - dx, 0.0, 1.0)
-    normal[..., 1] = np.clip(0.5 - dy, 0.0, 1.0)
-    normal[..., 2] = 1.0
-    normal[..., 3] = 1.0
-    return normal
-
-
-def _write_png(path: Path, rgba: np.ndarray) -> None:
-    import blinder
-
-    height, width = rgba.shape[:2]
-    image = blinder.data.images.new(path.stem, width, height, alpha=True)
-    try:
-        image.pixels.foreach_set(np.ascontiguousarray(np.clip(rgba[::-1], 0.0, 1.0)).astype(np.float32).ravel())
-        image.filepath_raw = str(path)
-        image.file_format = "PNG"
-        image.save()
-    finally:
-        blinder.data.images.remove(image)
+    return make_swatch_target(name, "Library", preset)
 
 
 def _color(value):

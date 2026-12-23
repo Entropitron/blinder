@@ -16,6 +16,10 @@ from pathlib import Path
 
 import numpy as np
 
+from .material_common import (
+    write_png as _write_png,
+)
+
 _LAYERS = ("edge_wear", "chipped_paint", "cavity_grime", "rust_streaks", "moss_snow")
 
 
@@ -335,17 +339,3 @@ def _noise(x, y, seed) -> float:
 
 def _edge(a, b, c) -> float:
     return float((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0]))
-
-
-def _write_png(path: Path, rgba: np.ndarray) -> None:
-    import blinder
-
-    height, width = rgba.shape[:2]
-    image = blinder.data.images.new(path.stem, width, height, alpha=True)
-    try:
-        image.pixels.foreach_set(np.ascontiguousarray(np.clip(rgba[::-1], 0.0, 1.0)).astype(np.float32).ravel())
-        image.filepath_raw = str(path)
-        image.file_format = "PNG"
-        image.save()
-    finally:
-        blinder.data.images.remove(image)

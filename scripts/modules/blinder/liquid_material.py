@@ -15,6 +15,16 @@ from pathlib import Path
 
 import numpy as np
 
+from .material_common import (
+    data_image as _data_image,
+    gray_rgba as _gray,
+    make_swatch_target,
+    normal_from_height as _normal,
+    set_shader_input as _set,
+    voronoi2d as _voronoi,
+    write_png as _write_png,
+)
+
 _PRESETS = (
     "oil",
     "honey",
@@ -319,7 +329,6 @@ def _material(preset: str, paths: dict):
     wire_volume(material.node_tree, output, color, distance, scatter=scatter)
     return material
 
-
 _VOLUME = {
     "oil": ((0.35, 0.22, 0.08), 0.40, False),
     "honey": ((0.85, 0.55, 0.12), 0.22, True),
@@ -351,103 +360,4 @@ def _wired_inputs(material) -> list[str]:
 
 
 def _target(name: str | None, preset: str):
-    import blinder
-
-    if name:
-        target = blinder.data.objects.get(name)
-        if target is None or target.type != "MESH":
-            raise ValueError(f"mesh {name!r} was not found")
-        return target
-    mesh = blinder.data.meshes.new(f"Liquid_{preset}")
-    mesh.from_pydata(
-        [(-0.5, -0.5, 0.0), (0.5, -0.5, 0.0), (0.5, 0.5, 0.0), (-0.5, 0.5, 0.0)],
-        [],
-        [(0, 1, 2, 3)],
-    )
-    mesh.update()
-    uv = mesh.uv_layers.new(name="UVMap")
-    for loop, coord in zip(uv.data, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
-        loop.uv = coord
-    obj = blinder.data.objects.new(mesh.name, mesh)
-    blinder.context.scene.collection.objects.link(obj)
-    return obj
-
-
-def _voronoi(u: np.ndarray, v: np.ndarray, scale: float, seed: int):
-    x = u * scale
-    y = v * scale
-    ix = np.floor(x).astype(np.int32)
-    iy = np.floor(y).astype(np.int32)
-    f1 = np.full(u.shape, 1.0e9, dtype=np.float64)
-    f2 = np.full(u.shape, 1.0e9, dtype=np.float64)
-    cid = np.zeros(u.shape, dtype=np.float64)
-    for oy in (-1, 0, 1):
-        for ox in (-1, 0, 1):
-            cx = ix + ox
-            cy = iy + oy
-            jitter_x = _hash(cx, cy, seed)
-            jitter_y = _hash(cx, cy, seed + 19)
-            dx = x - (cx + jitter_x)
-            dy = y - (cy + jitter_y)
-            dist = np.sqrt(dx * dx + dy * dy)
-            closer = dist < f1
-            f2 = np.where(closer, f1, np.minimum(f2, dist))
-            cid = np.where(closer, jitter_x + 2.0 * jitter_y, cid)
-            f1 = np.where(closer, dist, f1)
-    return f1, f2, cid
-
-
-def _hash(x: np.ndarray, y: np.ndarray, seed: int) -> np.ndarray:
-    n = np.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453
-    return n - np.floor(n)
-
-
-def _set(shader, name, value) -> None:
-    if name in shader.inputs:
-        shader.inputs[name].default_value = value
-
-
-def _gray(values: np.ndarray) -> np.ndarray:
-    image = np.zeros(values.shape + (4,), dtype=np.float64)
-    image[..., 0] = values
-    image[..., 1] = values
-    image[..., 2] = values
-    image[..., 3] = 1.0
-    return image
-
-
-def _normal(height: np.ndarray) -> np.ndarray:
-    dx = np.zeros_like(height)
-    dy = np.zeros_like(height)
-    dx[:, 1:-1] = height[:, 2:] - height[:, :-2]
-    dy[1:-1, :] = height[2:, :] - height[:-2, :]
-    normal = np.zeros(height.shape + (4,), dtype=np.float64)
-    normal[..., 0] = np.clip(0.5 - dx, 0.0, 1.0)
-    normal[..., 1] = np.clip(0.5 - dy, 0.0, 1.0)
-    normal[..., 2] = 1.0
-    normal[..., 3] = 1.0
-    return normal
-
-
-def _data_image(path: str):
-    import blinder
-
-    image = blinder.data.images.load(path)
-    image.colorspace_settings.name = "Non-Color"
-    return image
-
-
-def _write_png(path: Path, rgba: np.ndarray) -> None:
-    import blinder
-
-    height, width = rgba.shape[:2]
-    image = blinder.data.images.new(path.stem, width, height, alpha=True)
-    try:
-        image.pixels.foreach_set(
-            np.ascontiguousarray(np.clip(rgba[::-1], 0.0, 1.0)).astype(np.float32).ravel()
-        )
-        image.filepath_raw = str(path)
-        image.file_format = "PNG"
-        image.save()
-    finally:
-        blinder.data.images.remove(image)
+    return make_swatch_target(name, "Liquid", preset)
