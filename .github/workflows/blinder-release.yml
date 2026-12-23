@@ -352,7 +352,28 @@ jobs:
           set -euo pipefail
           rm -rf /tmp/verify-blinder && mkdir -p /tmp/verify-blinder
           tar -xzf "$PWD/dist/blinder-${{ steps.ver.outputs.version }}-linux-x64.tar.gz" -C /tmp/verify-blinder
-          BIN="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-linux-x64/blinder"
+          reloc="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-linux-x64"
+          BIN="${reloc}/blinder"
+          py="$reloc/resources/python/lib/python3.13"
+          for required in \
+            "$py/site-packages/onnxruntime" \
+            "$reloc/resources/datafiles/weft/v6_2_best_model_nodino.onnx"
+          do
+            if [ ! -e "$required" ]; then
+              echo "missing packaged Weft runtime file: $required" >&2
+              exit 1
+            fi
+          done
+          test -d "$py/site-packages/nanocct"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/LICENSE"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/licenses/OCCT-LGPL-2.1.txt"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/licenses/FreeImage-FIPL.txt"
+          if find "$py/site-packages/nanocct" -name '*.pyi' | grep -q .; then
+            echo "nanocct stubs were packaged" >&2
+            exit 1
+          fi
+          python3 -c 'from pathlib import Path; Path("/tmp/nanocct_import.py").write_text("import nanocct\nfrom nanocct.Standard import OCCT_Version_String_Complete\nassert nanocct.__version__ == \"8.0.2.2\", nanocct.__version__\nassert OCCT_Version_String_Complete() == \"8.0.2\"\nprint(\"nanocct_ok\", nanocct.__version__, OCCT_Version_String_Complete())\n")'
+          env -i PATH=/usr/bin:/bin HOME=/tmp PYTHONDONTWRITEBYTECODE=1 "$BIN" --python /tmp/nanocct_import.py
           python3 tests/blinder/ffmpeg_encode_test.py --linkage-only "$(dirname "${BIN}")"
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/run_suite.py --jobs 4 --blinder "${BIN}" --include-all tests/blinder/usd_stack_test.py:--require-full tests/blinder/stage_validation_test.py:--require-registry tests/blinder/leather_test.py:--require-native
 
@@ -739,12 +760,39 @@ jobs:
             blinder-ccache-macos-arm64-full-
             blinder-ccache-macos-arm64-
 
+      - name: Select Python 3.12+ for packaging and verification
+        id: py
+        run: |
+          set -euo pipefail
+          py=""
+          for candidate in python3.13 python3.12 python3; do
+            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then
+              py="$(command -v "$candidate")"
+              break
+            fi
+          done
+          if [ -z "$py" ]; then
+            brew install python@3.13
+            py="$(brew --prefix python@3.13)/bin/python3.13"
+          fi
+          "$py" --version
+          echo "bin=${py}" >> "$GITHUB_OUTPUT"
+          # Homebrew's python@3.13 bin dir ships python3.13, not python3.
+          # CMake install(CODE) runs `python3`, so expose a python3 shim.
+          mkdir -p "$RUNNER_TEMP/py3-bin"
+          ln -sfn "$py" "$RUNNER_TEMP/py3-bin/python3"
+          echo "$RUNNER_TEMP/py3-bin" >> "$GITHUB_PATH"
+
       - name: Configure, build, and install Blinder (macOS arm64 full preset)
         env:
           CCACHE_MAXSIZE: 4G
         run: |
           set -euo pipefail
           export CCACHE_DIR="$HOME/Library/Caches/ccache"
+          export PATH="$RUNNER_TEMP/py3-bin:$PATH"
+          command -v python3
+          python3 --version
+          python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'
           cmake -G Ninja -S . -B build_agent \
             -C build_files/cmake/config/blinder_agent_full.cmake \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -764,24 +812,6 @@ jobs:
           path: ~/Library/Caches/ccache
           key: blinder-ccache-macos-arm64-full-${{ github.sha }}
 
-      - name: Select Python 3.12+ for packaging and verification
-        id: py
-        run: |
-          set -euo pipefail
-          py=""
-          for candidate in python3.13 python3.12 python3; do
-            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then
-              py="$(command -v "$candidate")"
-              break
-            fi
-          done
-          if [ -z "$py" ]; then
-            brew install python@3.13
-            py="$(brew --prefix python@3.13)/bin/python3.13"
-          fi
-          "$py" --version
-          echo "bin=${py}" >> "$GITHUB_OUTPUT"
-
       - name: Package self-contained relocatable tarball
         run: |
           "${{ steps.py.outputs.bin }}" build_files/blinder/package_release.py \
@@ -798,7 +828,28 @@ jobs:
           set -euo pipefail
           rm -rf /tmp/verify-blinder && mkdir -p /tmp/verify-blinder
           tar -xzf "$PWD/dist/blinder-${{ steps.ver.outputs.version }}-macos-arm64.tar.gz" -C /tmp/verify-blinder
-          BIN="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-macos-arm64/blinder"
+          reloc="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-macos-arm64"
+          BIN="${reloc}/blinder"
+          py="$reloc/resources/python/lib/python3.13"
+          for required in \
+            "$py/site-packages/onnxruntime" \
+            "$reloc/resources/datafiles/weft/v6_2_best_model_nodino.onnx"
+          do
+            if [ ! -e "$required" ]; then
+              echo "missing packaged Weft runtime file: $required" >&2
+              exit 1
+            fi
+          done
+          test -d "$py/site-packages/nanocct"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/LICENSE"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/licenses/OCCT-LGPL-2.1.txt"
+          test -f "$py/site-packages/nanocct-8.0.2.2.dist-info/licenses/licenses/FreeImage-FIPL.txt"
+          if find "$py/site-packages/nanocct" -name '*.pyi' | grep -q .; then
+            echo "nanocct stubs were packaged" >&2
+            exit 1
+          fi
+          "${{ steps.py.outputs.bin }}" -c 'from pathlib import Path; Path("/tmp/nanocct_import.py").write_text("import nanocct\nfrom nanocct.Standard import OCCT_Version_String_Complete\nassert nanocct.__version__ == \"8.0.2.2\", nanocct.__version__\nassert OCCT_Version_String_Complete() == \"8.0.2\"\nprint(\"nanocct_ok\", nanocct.__version__, OCCT_Version_String_Complete())\n")'
+          env -i PATH=/usr/bin:/bin HOME=/tmp PYTHONDONTWRITEBYTECODE=1 "$BIN" --python /tmp/nanocct_import.py
           "${{ steps.py.outputs.bin }}" tests/blinder/ffmpeg_encode_test.py --linkage-only "$(dirname "${BIN}")"
           env -i PATH=/usr/bin:/bin HOME=/tmp BLINDER_DISABLE_GPU=1 "${{ steps.py.outputs.bin }}" tests/blinder/run_suite.py --jobs 2 --blinder "${BIN}" --include-all tests/blinder/usd_stack_test.py:--require-full tests/blinder/stage_validation_test.py:--require-registry tests/blinder/leather_test.py:--require-native
 
@@ -834,6 +885,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
       - name: Download the Linux release artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -850,80 +906,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           TAG="${GITHUB_REF#refs/tags/}"
           VER="${TAG#v}"
+          notes_args=(--generate-notes)
+          if python3 build_files/blinder/release_notes.py --version "${VER}" --output /tmp/blinder-release-notes.md; then
+            notes_args=(--notes-file /tmp/blinder-release-notes.md)
+          else
+            status=$?
+            if [ "${status}" -ne 3 ]; then
+              exit "${status}"
+            fi
+            echo "No RELEASE_NOTES.md section for ${VER}; using GitHub auto-generated notes."
+          fi
           gh release create "${TAG}" release-assets/*.tar.gz release-assets/*.sha256 release-assets/SHA256SUMS.txt \
             --repo "${GITHUB_REPOSITORY}" \
             --title "Blinder ${TAG}" \
-            --generate-notes \
-            --notes "$(cat <<EOF
-          ## Blinder ${TAG}
-
-          Relocatable headless builds for Linux x64 and macOS arm64, both from this commit. Linux is published with the release. The macOS arm64 archive is added after the \`mini\` environment is approved and that runner finishes the build and the clean-host check. \`linux_arm64\` is not built.
-
-          This is 1.6.2. The v1.6.0 and v1.6.1 tags and their releases stay where they are. v1.5.0 is unchanged.
-
-          ### Since 1.6.1
-
-          QuadriFlow pre-subdivision now sizes against the maximum user density, so a dense region keeps its target edge length when retopo retries at 1.5× faces. The 0.005 Hausdorff gate is unchanged (#323).
-
-          ### Included from 1.6.1
-
-          These changes shipped on the v1.6.1 tag and are in this build.
-
-          Retopo keeps a density field's edge lengths. QuadriFlow no longer equalizes irregular vertices back to one length while a user density is set, and the post-remesh snap projects along the vertex normal instead of sliding to the nearest surface point. A scale of 2 stays near \`1/sqrt(2)\`. The 0.005 Hausdorff gate is unchanged (#321).
-
-          ### Included from 1.6.0
-
-          These changes shipped on the v1.6.0 tag and are in this build.
-
-          ### Sculpt and tools
-
-          The sculpt and tools set is in this build. It landed on the v1.5.0 tag.
-
-          - \`blinder_sculpt_measure\`, smooth, detail_smooth, inflate, mirror, layers, shape keys, stored masks and face sets, shape ops, recipes, goal solvers, topology remesh, transfer, heatmap and mask renders, noise, stamp, wear, pattern, and brush strokes (#246, #249, #255–#270).
-          - Mesh stats, closest-point compare, labeled contact sheets, reference compare, and mesh repair (#250–#254).
-          - QuadriFlow density, retopo, the UV pipeline, baked source maps, reference maps, autorig, and pose (#272–#280).
-          - Guarded decimate, self-intersection fix, and denoise (#271).
-
-          ### GPU ports
-
-          Sculpt ops run in torch on the accelerator. One GPU lease serializes provider jobs (#248). The CI comparison uses a stub helper when no GPU is present (#284).
-
-          - Smooth and inflate through the external torch helper (#261), then clay, crease, and pinch (#283).
-          - Differentiable \`fit_silhouette\`, including cuda and mps (#281, #282).
-          - Analytic shape ops, neighborhood shape ops, detail ops, \`fit_mesh\` closest-point, and brush strokes (#285–#289).
-
-          ### Version and runner fixes
-
-          - \`--version\` and the package name come from the product version header (#291).
-          - Release checkout clears leftover macOS library clones and partial checkouts before \`git lfs fetch\` (#290, #292).
-
-          ### Aslan fixes
-
-          Repair and QuadriFlow return structured errors (#293). Floater removal, verdicts, inflate, displacement, and compare match the measured meshes (#294). \`detail_smooth\` and decimate weight writes are faster, and the CUDA low-pass stays in float32 (#295, #304). QA, contact sheets, and mask listing are easier to read, and explicit contact-sheet views are named by angle with thinner wires (#296, #308). Retopo snaps onto the source and is judged by the Hausdorff gate, including focus regions with all-quad step-downs (#297, #300, #302). Short holes close after small-mode floater removal (#298). Silhouette score uses the subject, not the backdrop (#299). Sculpt normals are copied onto the retopo and used in the QA shade (#301). A thin fin no longer rejects an inflate (#303). A through-volume ray no longer sets the displacement scale (#305). Retopo prep dissolves edges shorter than 0.3 mm and closes again (#306). \`fix_non_manifold\` no longer walks every face once per vertex (#307). \`enhance_strength\` scales in normal space from straight up (#309).
-
-          ### Groom fixes
-
-          Groom roots are sampled from one area table (#310). The strand cap is 500000, and Hair Generate rejects a count above that (#311, #313). Generated strands get the groom material (#312). Fur collision no longer crashes on empty faces (#314). A .blend save is refused while a groom is live, and a hand-built \`hair_curves\` datablock still saves (#315, #319). A 0.016 m coat no longer crashes in surface collision (#316). Cycles keeps hair keys in padded buffers, so more than a few frames in one session no longer crash (#317). Duplicating a groom gives the copy its own hair node group (#318).
-
-          ### Quickstart
-
-          \`\`\`bash
-          # Unpack the Linux tarball. The macOS archive uses the same layout when it is attached.
-          tar -xzf blinder-${VER}-linux-x64.tar.gz
-          cd blinder-${VER}-linux-x64
-          ./blinder --version
-
-          # Print ready-to-paste MCP configs for Cursor, Claude Code, Claude Desktop, and Codex CLI
-          ./print-mcp-config.sh
-          \`\`\`
-
-          ### Checksums
-
-          Verify downloads against \`SHA256SUMS.txt\` (\`sha256sum -c SHA256SUMS.txt\` or \`shasum -a 256 -c SHA256SUMS.txt\`).
-          EOF
-          )"
+            "${notes_args[@]}"
 
   attach-macos:
     name: Attach macOS arm64 to the release

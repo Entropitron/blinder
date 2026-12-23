@@ -49,7 +49,6 @@ def test_lookdev_aovs(blinder_bin: str) -> None:
 
             import blinder
             import numpy as np
-            import OpenEXR
 
             out = {tmp!r}
             blinder.clear_scene()
@@ -97,24 +96,22 @@ def test_lookdev_aovs(blinder_bin: str) -> None:
             def mean_abs(a, b):
                 return float(np.mean(np.abs(a[..., :3] - b[..., :3])))
 
+            def load_exr(path):
+                img = blinder.data.images.load(path, check_existing=False)
+                try:
+                    width, height = int(img.size[0]), int(img.size[1])
+                    pixels = np.asarray(img.pixels[:], dtype=np.float32)
+                    if width < 1 or height < 1 or pixels.size != width * height * 4:
+                        raise AssertionError(f"EXR did not load as float RGBA: {{path}}")
+                    return pixels.reshape(height, width, 4)
+                finally:
+                    blinder.data.images.remove(img)
+
             def exr_max(path):
-                loaded = OpenEXR.File(path)
-                peak = 0.0
-                for part in loaded.parts:
-                    for channel in part.channels.values():
-                        peak = max(peak, float(np.max(np.asarray(channel.pixels))))
-                return peak
+                return float(np.max(load_exr(path)))
 
             def exr_plane(path):
-                loaded = OpenEXR.File(path)
-                for part in loaded.parts:
-                    for channel in part.channels.values():
-                        pixels = np.asarray(channel.pixels)
-                        if pixels.ndim == 2:
-                            return pixels
-                        if pixels.ndim == 3:
-                            return pixels[..., 0]
-                raise AssertionError(f"no plane in {{path}}")
+                return load_exr(path)[..., 0]
 
             before = snapshot()
             cube = blinder.create_cube("LookCube", size=1.2, location=(0.0, 0.0, 0.0))
@@ -283,11 +280,8 @@ def test_lookdev_aovs(blinder_bin: str) -> None:
                 raise AssertionError(f"object_id did not distinguish objects: {{unique}}")
             if int(np.count_nonzero(ids < 0.5)) < 4:
                 raise AssertionError("object_id has no background")
-            normal = OpenEXR.File(files["normal"])
-            normal_peak = 0.0
-            for part in normal.parts:
-                for channel in part.channels.values():
-                    normal_peak = max(normal_peak, float(np.max(np.abs(np.asarray(channel.pixels)))))
+            normal = load_exr(files["normal"])
+            normal_peak = float(np.max(np.abs(normal[..., :3])))
             if normal_peak < 0.1:
                 raise AssertionError("normal pass is empty")
             multi = (aov.get("aovs") or {{}}).get("multilayer_exr")
