@@ -4,7 +4,9 @@
 
 """Read-only ``blinder_mesh_compare`` for two live mesh objects.
 
-Positions are object-space coordinates. Nothing is written.
+Positions default to object-space (``space`` ``local`` or ``object``). ``space``
+``world`` transforms vertices by each object's ``matrix_world`` and transforms
+normals by the inverse-transpose of the linear part. Nothing is written.
 
 ``correspondence`` ``closest`` (the default) queries every vertex of each mesh
 against the other mesh's triangles with ``mathutils.bvhtree.BVHTree``. That
@@ -20,7 +22,12 @@ index pairing (vertex i of A with vertex i of B) for its mean and p95.
 Volume is ``sculpt.mesh.signed_volume``. ``volume_valid`` is true only when
 ``from_object().closed`` is true for both meshes.
 
-Alignment, voxel IoU, silhouette IoU, renders, and ``write_fields`` are later.
+``align`` defaults to ``none``. ``bbox`` translates B so its bounding-box
+centroid matches A; optional ``scale`` ``uniform`` or ``per_axis`` matches
+size. ``icp`` is rigid iterative closest point (NumPy, SciPy ``cKDTree``,
+Kabsch SVD). An explicit 4x4 matrix is applied to B before comparison. The
+report returns the applied transform. Voxel IoU, silhouette IoU, renders, and
+``write_fields`` stay unimplemented and return INVALID_PARAM.
 """
 
 from __future__ import annotations
@@ -33,24 +40,33 @@ import numpy as np
 DESCRIPTION = (
     "Read-only distance between two mesh objects. Does not move vertices, "
     "write attributes, or push an undo step. committed is false and device is cpu. "
-    "a and b are mesh object names in object space. "
+    "a and b are mesh object names. Default space is local (object coordinates). "
+    "space world transforms vertices by matrix_world and normals by the inverse-transpose "
+    "of the linear part. "
     "Default metrics: distance, hausdorff, chamfer, and volume. "
     "correspondence closest queries every vertex of each mesh against the other "
     "mesh's triangles with a BVHTree. Hausdorff is the max of the two directed maxima. "
     "Chamfer is the mean of the two directed means. approximate is false. "
     "correspondence index requires equal vertex counts and calls sculpt.measure "
-    "compare for per_vertex max_m, mean_m, p95_m, and verts_moved. Hausdorff is that max_m. "
+    "compare for per_vertex max_m, mean_m, p95_m, and verts_moved when space is local "
+    "and align is none. Hausdorff is that max_m. "
     "per_region evaluates a sculpt region on A and reports the count, mean, and p95 "
     "of distances for vertices with weight > 0. "
     "Volume is the signed tetrahedron sum. volume_valid is false when either mesh is open. "
-    "align, voxel, views, renders, and write_fields are later."
+    "align none leaves B as read. align bbox translates B so bbox centroids match; "
+    "scale uniform or per_axis is optional. align icp is rigid ICP with bounded iterations. "
+    "An explicit 4x4 matrix is applied to B. The report returns the applied transform, "
+    "and for ICP the converged flag and residual."
 )
 
 _DEFAULT_METRICS = ("distance", "hausdorff", "chamfer", "volume")
 _ALLOWED_METRICS = _DEFAULT_METRICS + ("per_vertex", "per_region")
 _DISTANCE_METRICS = frozenset(("distance", "hausdorff", "chamfer"))
 _INDEX_KEYS = ("max_m", "mean_m", "p95_m", "verts_moved")
-_LATER_KEYS = ("align", "voxel", "views", "renders", "write_fields")
+_LATER_KEYS = ("voxel", "views", "renders", "write_fields")
+_ALIGN_MODES = ("none", "bbox", "icp")
+_ICP_MAX_ITERATIONS = 40
+_ICP_TOLERANCE = 1e-7
 
 
 class _CallError(Exception):
@@ -163,11 +179,26 @@ def _parse_regions(regions):
     return list(regions)
 
 
-def _mesh_ref(value, path: str) -> str:
+def _normalize_space(space, path: str) -> str:
+    if space is None:
+        return "local"
+    if space in ("local", "object"):
+        return "local"
+    if space == "world":
+        return "world"
+    raise _CallError(
+        "INVALID_PARAM",
+        "space must be local, object, or world.",
+        path,
+        {"valid_values": ["local", "object", "world"]},
+    )
+
+
+def _mesh_ref(value, path: str) -> tuple[str, str]:
     if isinstance(value, str):
         if not value:
             raise _CallError("INVALID_PARAM", "Expected a mesh object name.", path, {})
-        return value
+        return value, "local"
     if isinstance(value, dict):
         if "file" in value:
             raise _CallError(
@@ -176,22 +207,15 @@ def _mesh_ref(value, path: str) -> str:
                 path,
                 {"later": ["file"]},
             )
-        space = value.get("space", "object")
-        if space != "object":
-            raise _CallError(
-                "INVALID_PARAM",
-                "World space is later. This unit reads object-space coordinates.",
-                path,
-                {"later": ["world"], "valid_values": ["object"]},
-            )
+        space = _normalize_space(value.get("space", "object"), path + ".space")
         name = value.get("object")
         if isinstance(name, str) and name and set(value) <= {"object", "space"}:
-            return name
+            return name, space
         raise _CallError(
             "INVALID_PARAM",
-            "Expected a mesh object name, or {object} in object space. file and world are later.",
+            "Expected a mesh object name, or {object, space} with space local, object, or world. file is later.",
             path,
-            {"later": ["file", "world"]},
+            {"later": ["file"]},
         )
     raise _CallError("INVALID_PARAM", "Expected a mesh object name.", path, {})
 
@@ -384,10 +408,319 @@ def _scale_warning(mesh_a, mesh_b) -> dict | None:
         return None
     return {
         "code": "SCALE_MISMATCH",
-        "message": "Bounding-box diagonals differ by more than 1.5. Alignment is later.",
+        "message": "Bounding-box diagonals differ by more than 1.5. Pass align bbox or icp to match them.",
         "path": "b",
         "details": {"a_diagonal_m": diag_a, "b_diagonal_m": diag_b},
     }
+
+
+def _matrix4(value, path: str) -> np.ndarray:
+    raw = value.get("matrix") if isinstance(value, dict) and "matrix" in value and "mode" not in value else value
+    if isinstance(raw, dict) and "matrix" in raw:
+        raw = raw["matrix"]
+    try:
+        matrix = np.asarray(raw, dtype=np.float64)
+    except (TypeError, ValueError) as exc:
+        raise _CallError("INVALID_PARAM", "align matrix must be a 4x4 list of numbers.", path, {}) from exc
+    if matrix.shape != (4, 4) or not np.all(np.isfinite(matrix)):
+        raise _CallError("INVALID_PARAM", "align matrix must be a finite 4x4 matrix.", path, {})
+    return matrix
+
+
+def _matrix_list(matrix: np.ndarray) -> list[list[float]]:
+    return [[float(matrix[r, c]) for c in range(4)] for r in range(4)]
+
+
+def _transform_points(points: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    coords = np.asarray(points, dtype=np.float64).reshape(-1, 3)
+    if len(coords) == 0:
+        return coords.reshape(0, 3)
+    homo = np.concatenate([coords, np.ones((len(coords), 1), dtype=np.float64)], axis=1)
+    return (homo @ matrix.T)[:, :3]
+
+
+def _transform_normals(normals: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    if len(normals) == 0:
+        return np.asarray(normals, dtype=np.float64).reshape(0, 3)
+    linear = np.asarray(matrix, dtype=np.float64)[:3, :3]
+    try:
+        inverse = np.linalg.inv(linear)
+    except np.linalg.LinAlgError:
+        inverse = np.linalg.pinv(linear)
+    transformed = normals @ inverse
+    lengths = np.linalg.norm(transformed, axis=1, keepdims=True)
+    lengths = np.maximum(lengths, 1e-18)
+    return transformed / lengths
+
+
+def _read_normals(mesh) -> np.ndarray:
+    count = len(mesh.vertices)
+    normals = np.empty((count, 3), dtype=np.float64)
+    if count:
+        mesh.vertices.foreach_get("normal", normals.ravel())
+    return normals
+
+
+def _rebuild_mesh(positions: np.ndarray, triangles: np.ndarray):
+    from ..sculpt.mesh import MeshArrays, _build_adjacency, bbox_of
+
+    offsets, neighbors, lengths, closed = _build_adjacency(positions, triangles)
+    low, high, diagonal = bbox_of(positions)
+    mean_edge = float(lengths.mean()) if len(lengths) else 0.0
+    return MeshArrays(
+        positions=np.asarray(positions, dtype=np.float64),
+        triangles=triangles,
+        offsets=offsets,
+        neighbors=neighbors,
+        edge_lengths=lengths,
+        closed=bool(closed) and len(triangles) > 0,
+        mean_edge_m=mean_edge,
+        bbox_min=low,
+        bbox_max=high,
+        diagonal_m=diagonal,
+    )
+
+
+def _mesh_in_space(obj, space: str):
+    from ..sculpt.mesh import from_object
+
+    mesh = from_object(obj)
+    normals = _read_normals(obj.data)
+    if space != "world":
+        return mesh, normals, np.eye(4, dtype=np.float64)
+    matrix = np.array(obj.matrix_world, dtype=np.float64)
+    positions = _transform_points(mesh.positions, matrix)
+    world_normals = _transform_normals(normals, matrix)
+    return _rebuild_mesh(positions, mesh.triangles), world_normals, matrix
+
+
+def _parse_align(align):
+    if align is None or align == "none":
+        return {"mode": "none"}
+    if isinstance(align, str):
+        if align in _ALIGN_MODES:
+            return {"mode": align}
+        raise _CallError(
+            "INVALID_PARAM",
+            f"align {align!r} is not none, bbox, icp, or a 4x4 matrix.",
+            "align",
+            {"valid_values": list(_ALIGN_MODES)},
+        )
+    if isinstance(align, (list, tuple)):
+        return {"mode": "matrix", "matrix": _matrix4(align, "align")}
+    if isinstance(align, dict):
+        if "matrix" in align and align.get("mode") in (None, "matrix"):
+            parsed = {"mode": "matrix", "matrix": _matrix4(align, "align")}
+            unknown = sorted(set(align) - {"mode", "matrix"})
+            if unknown:
+                raise _CallError(
+                    "INVALID_PARAM",
+                    f"Unknown align key {unknown[0]!r}.",
+                    f"align.{unknown[0]}",
+                    {"unknown": unknown},
+                )
+            return parsed
+        mode = align.get("mode", "none")
+        if mode not in _ALIGN_MODES:
+            raise _CallError(
+                "INVALID_PARAM",
+                f"align mode {mode!r} is not none, bbox, or icp.",
+                "align.mode",
+                {"valid_values": list(_ALIGN_MODES)},
+            )
+        parsed = {"mode": mode}
+        if mode == "bbox":
+            unknown = sorted(set(align) - {"mode", "scale"})
+            if unknown:
+                raise _CallError(
+                    "INVALID_PARAM",
+                    f"Unknown align key {unknown[0]!r}.",
+                    f"align.{unknown[0]}",
+                    {"unknown": unknown},
+                )
+            scale = align.get("scale", False)
+            if scale in (False, None, "none"):
+                parsed["scale"] = "none"
+            elif scale in (True, "uniform"):
+                parsed["scale"] = "uniform"
+            elif scale == "per_axis":
+                parsed["scale"] = "per_axis"
+            else:
+                raise _CallError(
+                    "INVALID_PARAM",
+                    "align.scale must be false, true, uniform, or per_axis.",
+                    "align.scale",
+                    {"valid_values": [False, True, "uniform", "per_axis"]},
+                )
+            return parsed
+        if mode == "icp":
+            unknown = sorted(set(align) - {"mode", "max_iterations", "tolerance"})
+            if unknown:
+                raise _CallError(
+                    "INVALID_PARAM",
+                    f"Unknown align key {unknown[0]!r}.",
+                    f"align.{unknown[0]}",
+                    {"unknown": unknown},
+                )
+            iterations = align.get("max_iterations", _ICP_MAX_ITERATIONS)
+            if isinstance(iterations, bool) or not isinstance(iterations, int) or iterations < 1:
+                raise _CallError(
+                    "INVALID_PARAM",
+                    "align.max_iterations must be an integer >= 1.",
+                    "align.max_iterations",
+                    {},
+                )
+            parsed["max_iterations"] = min(int(iterations), 200)
+            tolerance = align.get("tolerance", _ICP_TOLERANCE)
+            parsed["tolerance"] = _finite(tolerance, "align.tolerance")
+            return parsed
+        unknown = sorted(set(align) - {"mode"})
+        if unknown:
+            raise _CallError(
+                "INVALID_PARAM",
+                f"Unknown align key {unknown[0]!r}.",
+                f"align.{unknown[0]}",
+                {"unknown": unknown},
+            )
+        return parsed
+    raise _CallError(
+        "INVALID_PARAM",
+        "align must be none, bbox, icp, a 4x4 matrix, or an object with mode or matrix.",
+        "align",
+        {"valid_values": list(_ALIGN_MODES)},
+    )
+
+
+def _bbox_align(mesh_a, mesh_b, scale: str) -> tuple[np.ndarray, np.ndarray]:
+    low_a, high_a = mesh_a.bbox_min, mesh_a.bbox_max
+    low_b, high_b = mesh_b.bbox_min, mesh_b.bbox_max
+    centre_a = 0.5 * (low_a + high_a)
+    centre_b = 0.5 * (low_b + high_b)
+    scale_vec = np.ones(3, dtype=np.float64)
+    if scale == "uniform":
+        diag_a = float(mesh_a.diagonal_m)
+        diag_b = float(mesh_b.diagonal_m)
+        factor = 1.0 if diag_b <= 0.0 else diag_a / diag_b
+        scale_vec[:] = factor
+    elif scale == "per_axis":
+        extent_a = high_a - low_a
+        extent_b = high_b - low_b
+        for axis in range(3):
+            if extent_b[axis] > 1e-18:
+                scale_vec[axis] = float(extent_a[axis] / extent_b[axis])
+    matrix = np.eye(4, dtype=np.float64)
+    matrix[0, 0], matrix[1, 1], matrix[2, 2] = (float(scale_vec[0]), float(scale_vec[1]), float(scale_vec[2]))
+    translation = centre_a - scale_vec * centre_b
+    matrix[:3, 3] = translation
+    moved = (mesh_b.positions * scale_vec) + translation
+    return matrix, moved
+
+
+def _kabsch(source: np.ndarray, target: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    centre_s = source.mean(axis=0)
+    centre_t = target.mean(axis=0)
+    covariance = (source - centre_s).T @ (target - centre_t)
+    u_mat, _singular, vt_mat = np.linalg.svd(covariance)
+    rotation = vt_mat.T @ u_mat.T
+    if np.linalg.det(rotation) < 0.0:
+        vt_mat = vt_mat.copy()
+        vt_mat[-1, :] *= -1.0
+        rotation = vt_mat.T @ u_mat.T
+    translation = centre_t - rotation @ centre_s
+    return rotation, translation
+
+
+def _rigid_matrix(rotation: np.ndarray, translation: np.ndarray) -> np.ndarray:
+    matrix = np.eye(4, dtype=np.float64)
+    matrix[:3, :3] = rotation
+    matrix[:3, 3] = translation
+    return matrix
+
+
+def _icp_align(mesh_a, mesh_b, max_iterations: int, tolerance: float) -> dict:
+    from scipy.spatial import cKDTree
+
+    if mesh_a.vertex_count == 0 or mesh_b.vertex_count == 0:
+        raise _CallError("EMPTY_MESH", "ICP needs vertices on both meshes.", "align", {})
+    tree = cKDTree(mesh_a.positions)
+    current = np.array(mesh_b.positions, dtype=np.float64, copy=True)
+    rotation_total = np.eye(3, dtype=np.float64)
+    translation_total = np.zeros(3, dtype=np.float64)
+    previous = None
+    residual = 0.0
+    converged = False
+    used = 0
+    diag = max(float(mesh_a.diagonal_m), 1e-12)
+    limit = float(tolerance) * diag if tolerance < 1.0 else float(tolerance)
+    for iteration in range(max_iterations):
+        used = iteration + 1
+        _distances, indices = tree.query(current, k=1)
+        matched = mesh_a.positions[np.asarray(indices, dtype=np.int64)]
+        rotation, translation = _kabsch(current, matched)
+        current = (current @ rotation.T) + translation
+        rotation_total = rotation @ rotation_total
+        translation_total = rotation @ translation_total + translation
+        residual = float(np.sqrt(np.mean(np.sum((current - matched) ** 2, axis=1))))
+        if previous is not None and abs(previous - residual) <= limit:
+            converged = True
+            break
+        previous = residual
+    matrix = _rigid_matrix(rotation_total, translation_total)
+    return {
+        "matrix": matrix,
+        "positions": current,
+        "converged": converged,
+        "residual": residual,
+        "iterations": used,
+    }
+
+
+def _apply_align(mesh_a, mesh_b, spec: dict) -> tuple[object, dict]:
+    mode = spec["mode"]
+    report = {
+        "mode": mode,
+        "matrix": _matrix_list(np.eye(4, dtype=np.float64)),
+        "applied_to": "b",
+    }
+    if mode == "none":
+        return mesh_b, report
+    if mode == "bbox":
+        scale = spec.get("scale", "none")
+        matrix, moved = _bbox_align(mesh_a, mesh_b, scale)
+        report["matrix"] = _matrix_list(matrix)
+        report["scale"] = scale
+        report["translation"] = [float(matrix[0, 3]), float(matrix[1, 3]), float(matrix[2, 3])]
+        return _rebuild_mesh(moved, mesh_b.triangles), report
+    if mode == "icp":
+        outcome = _icp_align(
+            mesh_a,
+            mesh_b,
+            int(spec.get("max_iterations", _ICP_MAX_ITERATIONS)),
+            float(spec.get("tolerance", _ICP_TOLERANCE)),
+        )
+        report["matrix"] = _matrix_list(outcome["matrix"])
+        report["converged"] = bool(outcome["converged"])
+        report["residual"] = float(outcome["residual"])
+        report["iterations"] = int(outcome["iterations"])
+        return _rebuild_mesh(outcome["positions"], mesh_b.triangles), report
+    matrix = spec["matrix"]
+    moved = _transform_points(mesh_b.positions, matrix)
+    report["matrix"] = _matrix_list(matrix)
+    return _rebuild_mesh(moved, mesh_b.triangles), report
+
+
+def _index_summary_arrays(positions_a: np.ndarray, positions_b: np.ndarray) -> tuple[dict, np.ndarray]:
+    if len(positions_a) == 0:
+        zeros = np.zeros((0,), dtype=np.float64)
+        return {"max_m": 0.0, "mean_m": 0.0, "p95_m": 0.0, "verts_moved": 0}, zeros
+    dist = np.linalg.norm(positions_a - positions_b, axis=1)
+    moved = int(np.count_nonzero(dist > 1e-12))
+    return {
+        "max_m": float(np.max(dist)),
+        "mean_m": float(np.mean(dist)),
+        "p95_m": float(np.quantile(dist, 0.95)),
+        "verts_moved": moved,
+    }, dist
 
 
 def _execute(
@@ -399,14 +732,22 @@ def _execute(
     tolerance_m,
     seed_value: int,
     request_id: str,
+    space_a: str = "local",
+    space_b: str = "local",
+    align_spec: dict | None = None,
 ) -> dict:
     from ..sculpt.mesh import from_object
 
     obj_a = _lookup(name_a, "a")
     obj_b = _lookup(name_b, "b")
     before = [_read_positions(obj_a.data), _read_positions(obj_b.data)]
-    mesh_a = from_object(obj_a)
-    mesh_b = from_object(obj_b)
+    mesh_a_local = from_object(obj_a)
+    mesh_a, normals_a, _matrix_a = _mesh_in_space(obj_a, space_a)
+    mesh_b, normals_b, _matrix_b = _mesh_in_space(obj_b, space_b)
+    align_spec = align_spec or {"mode": "none"}
+    mesh_b, align_report = _apply_align(mesh_a, mesh_b, align_spec)
+    if align_spec["mode"] != "none":
+        normals_b = _transform_normals(normals_b, np.asarray(align_report["matrix"], dtype=np.float64))
     if tolerance_m is None:
         tolerance = 0.001 * float(mesh_a.diagonal_m)
     else:
@@ -451,16 +792,28 @@ def _execute(
         },
         "correspondence": mode,
         "tolerance_m": float(tolerance),
+        "space": {"a": space_a, "b": space_b},
+        "align": align_report,
+        "normals": {
+            "a_space": space_a,
+            "b_space": space_b,
+            "a_count": int(len(normals_a)),
+            "b_count": int(len(normals_b)),
+        },
     }
 
     per_vertex = None
     index_dist = None
+    use_live_index = mode == "index" and space_a == "local" and space_b == "local" and align_spec["mode"] == "none"
     if mode == "index":
-        per_vertex = _index_summary(obj_a.name, obj_b.name)
-        if mesh_a.vertex_count:
-            index_dist = np.linalg.norm(mesh_a.positions - mesh_b.positions, axis=1)
+        if use_live_index:
+            per_vertex = _index_summary(obj_a.name, obj_b.name)
+            if mesh_a.vertex_count:
+                index_dist = np.linalg.norm(mesh_a.positions - mesh_b.positions, axis=1)
+            else:
+                index_dist = np.zeros((0,), dtype=np.float64)
         else:
-            index_dist = np.zeros((0,), dtype=np.float64)
+            per_vertex, index_dist = _index_summary_arrays(mesh_a.positions, mesh_b.positions)
 
     dist_ab = None
     dist_ba = None
@@ -518,7 +871,7 @@ def _execute(
             samples = index_dist
         else:
             samples = dist_ab
-        stats["per_region"] = _per_region(region_specs, samples, mesh_a, obj_a)
+        stats["per_region"] = _per_region(region_specs, samples, mesh_a_local, obj_a)
 
     after = [_read_positions(obj_a.data), _read_positions(obj_b.data)]
     return {
@@ -574,7 +927,6 @@ def compare(
             request,
         )
     later_values = {
-        "align": align,
         "voxel": voxel,
         "views": views,
         "renders": renders,
@@ -600,11 +952,12 @@ def compare(
         seed_value = int(seed)
     started = time.perf_counter()
     try:
-        name_a = _mesh_ref(a, "a")
-        name_b = _mesh_ref(b, "b")
+        name_a, space_a = _mesh_ref(a, "a")
+        name_b, space_b = _mesh_ref(b, "b")
         wanted = _parse_metrics(metrics)
         mode = _parse_correspondence(correspondence)
         region_specs = _parse_regions(regions)
+        align_spec = _parse_align(align)
         payload = _execute(
             name_a,
             name_b,
@@ -614,6 +967,9 @@ def compare(
             tolerance_m,
             seed_value,
             request,
+            space_a,
+            space_b,
+            align_spec,
         )
     except _CallError as exc:
         return _fail(exc.code, exc.message, exc.path, exc.details, request)

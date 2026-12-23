@@ -53,8 +53,9 @@ from .holes import _boundary_edges, _walk_loops, hole_report
 
 DESCRIPTION = (
     "Repair a mesh in place: weld (merge by distance), remove_degenerate, remove_floaters, "
-    "fix_non_manifold, fill_holes, fix_normals, fix_self_intersections, denoise, and decimate, "
-    "with presets ai_generated, scan, and minimal. "
+    "fix_non_manifold, fill_holes, fix_normals, fix_self_intersections, denoise, decimate, "
+    "remove_internal, close_shell, recenter, triangulate, quadify, voxel_remesh, and quad_remesh, "
+    "with presets ai_generated, scan, minimal, auto, cad_import, game_ready, and print_ready. "
     "Floaters are small shells that touch or sit inside the main shell, or sit farther than "
     "0.02 of the bounding-box diagonal (blinder_mesh_stats parts rule). A small shell in the "
     "open gap between those stays. The main shell is never removed. "
@@ -86,9 +87,21 @@ DESCRIPTION = (
     "fix_self_intersections(local_retriangulate), denoise(frequency_split, strength 0.35), "
     "decimate(ratio 0.95, error_budget 0.5 m). "
     "minimal = weld, remove_degenerate, fix_normals. "
-    "remove_internal stays later on ai_generated (STEP_LATER). "
-    "voxel_remesh, quad_remesh, close_shell, recenter, triangulate, and quadify are later. "
-    "Presets auto, cad_import, game_ready, and print_ready are later (INVALID_PARAM). "
+    "remove_internal deletes interior faces whose two offset sides both sit inside the solid, "
+    "and duplicate faces that share a vertex set. "
+    "close_shell fills every remaining boundary loop. "
+    "recenter mode ground (default) centres XY on the origin and rests min-Z on Z=0; "
+    "mode centroid moves the vertex centroid to the origin. "
+    "triangulate calls bmesh.ops.triangulate. quadify calls bmesh.ops.join_triangles. "
+    "voxel_remesh calls optimize.remesh_voxel on a temporary object. "
+    "quad_remesh calls remesh.remesh_quadriflow (QuadriFlow) on a temporary object. "
+    "Presets: auto diagnoses non-manifold edges, holes, loose parts, inverted normals, and "
+    "degenerate faces, then runs the matching cleanup. "
+    "cad_import = weld, remove_degenerate, fix_normals, remove_floaters, fix_non_manifold(split_vertices). "
+    "game_ready = weld, remove_degenerate, remove_floaters, fix_normals, triangulate. "
+    "print_ready = weld, remove_floaters, fix_non_manifold, close_shell, fill_holes, "
+    "fix_normals(orient_outward), recenter(ground). "
+    "ai_generated, scan, and minimal keep their previous pipelines. "
     "Lengths are metres. Unknown keys are INVALID_PARAM and list the valid keys. "
     "dry_run runs the plan on a copy and writes nothing: committed false, no undo step. "
     "checkpoint defaults to true when not a dry_run (undo name at most 63 UTF-8 bytes, repair:<request_id> or repair). "
@@ -110,8 +123,6 @@ _IMPLEMENTED = (
     "fix_self_intersections",
     "denoise",
     "decimate",
-)
-_LATER_OPS = (
     "remove_internal",
     "voxel_remesh",
     "quad_remesh",
@@ -146,11 +157,38 @@ _PRESETS = {
         {"op": "remove_degenerate"},
         {"op": "fix_normals", "method": "orient_outward"},
     ),
+    "cad_import": (
+        {"op": "weld"},
+        {"op": "remove_degenerate"},
+        {"op": "fix_normals", "method": "orient_outward"},
+        {"op": "remove_floaters", "mode": "small"},
+        {"op": "fix_non_manifold", "strategy": "split_vertices"},
+    ),
+    "game_ready": (
+        {"op": "weld"},
+        {"op": "remove_degenerate"},
+        {"op": "remove_floaters", "mode": "small"},
+        {"op": "fix_normals", "method": "orient_outward"},
+        {"op": "triangulate"},
+    ),
+    "print_ready": (
+        {"op": "weld"},
+        {"op": "remove_floaters", "mode": "small"},
+        {"op": "fix_non_manifold", "strategy": "auto"},
+        {"op": "close_shell"},
+        {"op": "fill_holes", "method": "harmonic"},
+        {"op": "fix_normals", "method": "orient_outward"},
+        {"op": "recenter", "mode": "ground"},
+    ),
 }
 _PRESET_LATER = {
-    "ai_generated": ["remove_internal"],
+    "ai_generated": [],
     "scan": [],
     "minimal": [],
+    "cad_import": [],
+    "game_ready": [],
+    "print_ready": [],
+    "auto": [],
 }
 _GUARD_GROUP = "_blinder_repair_guard"
 _DECIMATE_RETRIES = {"fast": 2, "balanced": 4, "best": 8}
@@ -162,7 +200,7 @@ _GUARD_KEYS = (
     "max_volume_change_pct",
     "require_silhouette_iou",
 )
-_LATER_PRESETS = ("auto", "cad_import", "game_ready", "print_ready")
+_AUTO_PRESET = "auto"
 
 
 class RepairError(Exception):
@@ -1749,6 +1787,398 @@ def _step_denoise(bm, spec, path, ctx):
     }
 
 
+def _drop_temp_object(obj_temp, mesh_temp, snapshot=None) -> None:
+    import blinder
+
+    if obj_temp is not None:
+        live = obj_temp.data
+        blinder.data.objects.remove(obj_temp, do_unlink=True)
+        if live is not None and getattr(live, "users", 1) == 0:
+            blinder.data.meshes.remove(live)
+    elif mesh_temp is not None and getattr(mesh_temp, "users", 1) == 0:
+        blinder.data.meshes.remove(mesh_temp)
+    if snapshot is not None and getattr(snapshot, "users", 1) == 0:
+        blinder.data.meshes.remove(snapshot)
+
+
+def _bmesh_via_temp(bm, name: str, runner):
+    """Write ``bm`` onto a temporary object, run ``runner(obj)``, read the mesh back."""
+    import blinder
+
+    mesh_temp = blinder.data.meshes.new(name)
+    obj_temp = None
+    try:
+        bm.to_mesh(mesh_temp)
+        mesh_temp.update()
+        obj_temp = blinder.data.objects.new(mesh_temp.name, mesh_temp)
+        blinder.context.scene.collection.objects.link(obj_temp)
+        runner(obj_temp)
+        bm.clear()
+        bm.from_mesh(obj_temp.data)
+        bm.normal_update()
+    finally:
+        _drop_temp_object(obj_temp, mesh_temp)
+
+
+def _ray_hits(tree, origin, direction, limit: int = 64) -> int:
+    from mathutils import Vector
+
+    start = Vector(origin)
+    heading = Vector(direction)
+    if heading.length < 1e-18:
+        return 0
+    heading.normalize()
+    hits = 0
+    cursor = start
+    for _ in range(limit):
+        found = tree.ray_cast(cursor, heading)
+        if found is None or found[0] is None:
+            break
+        hits += 1
+        cursor = found[0] + heading * 1e-7
+    return hits
+
+
+def _point_inside(tree, point) -> bool:
+    return _ray_hits(tree, point, (1.0, 0.0, 0.0)) % 2 == 1
+
+
+def _step_remove_internal(bm, spec, path, ctx):
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+
+    _step_keys(spec, (), path)
+    faces_before = len(bm.faces)
+    bm.faces.ensure_lookup_table()
+    bm.verts.ensure_lookup_table()
+    bm.verts.index_update()
+    seen: dict[tuple, object] = {}
+    duplicates = []
+    for face in bm.faces:
+        key = tuple(sorted(vert.index for vert in face.verts))
+        previous = seen.get(key)
+        if previous is None:
+            seen[key] = face
+        else:
+            duplicates.append(face)
+    removed_dup = 0
+    if duplicates:
+        candidates = {vert for face in duplicates for vert in face.verts}
+        bmesh.ops.delete(bm, geom=duplicates, context="FACES_ONLY")
+        _drop_orphans(bm, candidates)
+        removed_dup = len(duplicates)
+    bm.faces.ensure_lookup_table()
+    bm.normal_update()
+    closed = bool(bm.edges) and all(len(edge.link_faces) == 2 for edge in bm.edges)
+    removed_internal = 0
+    if bm.faces:
+        positions, starts, totals, loops = _arrays(bm)
+        from ..sculpt.mesh import fan_triangles
+
+        triangles = fan_triangles(starts, totals, loops) if len(totals) else np.zeros((0, 3), dtype=np.int32)
+        if len(triangles):
+            tree = BVHTree.FromPolygons(positions.tolist(), triangles.tolist(), all_triangles=True)
+            diag = _diagonal(positions)
+            offset = max(1e-6 * diag, 1e-8)
+            doomed = []
+            for face in bm.faces:
+                if not face.is_valid:
+                    continue
+                centre = face.calc_center_median()
+                normal = face.normal
+                if normal.length < 1e-18:
+                    continue
+                step = normal.normalized() * offset
+                plus = centre + step
+                minus = centre - step
+                if _point_inside(tree, (plus.x, plus.y, plus.z)) and _point_inside(
+                    tree, (minus.x, minus.y, minus.z)
+                ):
+                    doomed.append(face)
+            if doomed:
+                candidates = {vert for face in doomed for vert in face.verts}
+                bmesh.ops.delete(bm, geom=doomed, context="FACES_ONLY")
+                _drop_orphans(bm, candidates)
+                removed_internal = len(doomed)
+    return {
+        "faces_removed": faces_before - len(bm.faces),
+        "duplicate_faces_removed": removed_dup,
+        "internal_faces_removed": removed_internal,
+    }, {"closed": closed}
+
+
+def _step_close_shell(bm, spec, path, ctx):
+    import bmesh
+
+    _step_keys(spec, ("method", "sides"), path)
+    method = spec.get("method", "flat")
+    if method not in ("flat", "harmonic"):
+        raise RepairError(
+            "INVALID_PARAM",
+            "close_shell method must be flat or harmonic.",
+            f"{path}.method",
+            {"valid": ["flat", "harmonic"]},
+        )
+    loops, items, _positions = _loops_with_ids(bm)
+    filled = 0
+    skipped = []
+    faces_before = len(bm.faces)
+    bm.verts.ensure_lookup_table()
+    for index, loop in enumerate(loops):
+        if not _boundary_loop_ok(bm, loop):
+            skipped.append({"hole": index, "edges": len(loop), "reason": "not_boundary"})
+            continue
+        try:
+            if method == "flat":
+                edges = [
+                    bm.edges.get((bm.verts[loop[i]], bm.verts[loop[(i + 1) % len(loop)]]))
+                    for i in range(len(loop))
+                ]
+                bmesh.ops.holes_fill(bm, edges=edges, sides=len(loop))
+            else:
+                outcome = _fill_one_harmonic(bm, loop, 2, ctx.get("max_displacement_m"), ctx)
+                if outcome.get("skipped"):
+                    skipped.append({
+                        "hole": index,
+                        "edges": len(loop),
+                        "reason": outcome.get("reason", "existing_face"),
+                    })
+                    continue
+            filled += 1
+        except ValueError as exc:
+            skipped.append({"hole": index, "edges": len(loop), "reason": "face_exists", "detail": str(exc)})
+        bm.verts.ensure_lookup_table()
+    remaining = sum(1 for edge in bm.edges if len(edge.link_faces) == 1)
+    return {
+        "holes_filled": filled,
+        "holes_skipped": len(skipped),
+        "faces_added": len(bm.faces) - faces_before,
+        "boundary_edges_after": remaining,
+    }, {"method": method, "skipped": skipped, "holes": len(items)}
+
+
+def _step_recenter(bm, spec, path, ctx):
+    _step_keys(spec, ("mode",), path)
+    mode = spec.get("mode", "ground")
+    if mode not in ("ground", "centroid"):
+        raise RepairError(
+            "INVALID_PARAM",
+            "recenter mode must be ground or centroid.",
+            f"{path}.mode",
+            {"valid": ["ground", "centroid"]},
+        )
+    if not bm.verts:
+        return {"verts_moved": 0}, {"mode": mode, "translation": [0.0, 0.0, 0.0]}
+    positions, *_ = _arrays(bm)
+    if mode == "centroid":
+        delta = -positions.mean(axis=0)
+    else:
+        centre_xy = 0.5 * (positions[:, :2].min(axis=0) + positions[:, :2].max(axis=0))
+        delta = np.array([-centre_xy[0], -centre_xy[1], -float(positions[:, 2].min())], dtype=np.float64)
+    moved = 0
+    bm.verts.ensure_lookup_table()
+    for vert in bm.verts:
+        vert.co = (
+            float(vert.co.x + delta[0]),
+            float(vert.co.y + delta[1]),
+            float(vert.co.z + delta[2]),
+        )
+        moved += 1
+    return {"verts_moved": moved}, {
+        "mode": mode,
+        "translation": [float(delta[0]), float(delta[1]), float(delta[2])],
+    }
+
+
+def _step_triangulate(bm, spec, path, ctx):
+    import bmesh
+
+    _step_keys(spec, ("quad_method", "ngon_method"), path)
+    quad_method = spec.get("quad_method", "BEAUTY")
+    ngon_method = spec.get("ngon_method", "BEAUTY")
+    if quad_method not in ("BEAUTY", "FIXED", "ALTERNATE", "SHORT_EDGE", "LONG_EDGE"):
+        raise RepairError(
+            "INVALID_PARAM",
+            "quad_method must be BEAUTY, FIXED, ALTERNATE, SHORT_EDGE, or LONG_EDGE.",
+            f"{path}.quad_method",
+            {"valid": ["BEAUTY", "FIXED", "ALTERNATE", "SHORT_EDGE", "LONG_EDGE"]},
+        )
+    if ngon_method not in ("BEAUTY", "EAR_CLIP"):
+        raise RepairError(
+            "INVALID_PARAM",
+            "ngon_method must be BEAUTY or EAR_CLIP.",
+            f"{path}.ngon_method",
+            {"valid": ["BEAUTY", "EAR_CLIP"]},
+        )
+    faces_before = len(bm.faces)
+    ngons = sum(1 for face in bm.faces if len(face.verts) > 3)
+    if bm.faces:
+        bmesh.ops.triangulate(bm, faces=list(bm.faces), quad_method=quad_method, ngon_method=ngon_method)
+    return {
+        "faces_added": max(0, len(bm.faces) - faces_before),
+        "ngons_split": ngons,
+    }, {"quad_method": quad_method, "ngon_method": ngon_method}
+
+
+def _step_quadify(bm, spec, path, ctx):
+    import bmesh
+
+    _step_keys(spec, ("max_face_angle_deg", "max_shape_angle_deg"), path)
+    face_deg = spec.get("max_face_angle_deg", 40.0)
+    shape_deg = spec.get("max_shape_angle_deg", 40.0)
+    face_deg = _positive(face_deg, f"{path}.max_face_angle_deg", 40.0, allow_zero=True)
+    shape_deg = _positive(shape_deg, f"{path}.max_shape_angle_deg", 40.0, allow_zero=True)
+    if face_deg > 180.0 or shape_deg > 180.0:
+        raise RepairError("INVALID_PARAM", "quadify angles must be from 0 to 180.", path, {})
+    faces_before = len(bm.faces)
+    tris_before = sum(1 for face in bm.faces if len(face.verts) == 3)
+    if bm.faces:
+        bmesh.ops.join_triangles(
+            bm,
+            faces=list(bm.faces),
+            angle_face_threshold=math.radians(float(face_deg)),
+            angle_shape_threshold=math.radians(float(shape_deg)),
+        )
+    tris_after = sum(1 for face in bm.faces if len(face.verts) == 3)
+    return {
+        "faces_removed": max(0, faces_before - len(bm.faces)),
+        "triangles_joined": max(0, tris_before - tris_after),
+    }, {"max_face_angle_deg": float(face_deg), "max_shape_angle_deg": float(shape_deg)}
+
+
+def _step_voxel_remesh(bm, spec, path, ctx):
+    from ..optimize import remesh_voxel
+
+    _step_keys(spec, ("voxel_size", "adaptivity", "smooth_normals"), path)
+    positions, *_ = _arrays(bm)
+    diag = _diagonal(positions)
+    default_size = 0.05 if diag <= 0.0 else max(diag / 64.0, 1e-4)
+    voxel_size = _positive(spec.get("voxel_size"), f"{path}.voxel_size", default_size, allow_zero=False)
+    adaptivity = spec.get("adaptivity", 0.0)
+    adaptivity = _positive(adaptivity, f"{path}.adaptivity", 0.0, allow_zero=True)
+    if adaptivity > 1.0:
+        raise RepairError("INVALID_PARAM", "adaptivity must be from 0 to 1.", f"{path}.adaptivity", {})
+    smooth = spec.get("smooth_normals", True)
+    if not isinstance(smooth, bool):
+        raise RepairError("INVALID_PARAM", "smooth_normals must be a boolean.", f"{path}.smooth_normals", {})
+    before = _counts(bm)
+
+    def run(obj):
+        remesh_voxel(
+            obj,
+            voxel_size=float(voxel_size),
+            adaptivity=float(adaptivity),
+            smooth_normals=smooth,
+            project_uvs=False,
+        )
+
+    try:
+        _bmesh_via_temp(bm, "_blinder_repair_voxel", run)
+    except (ValueError, RuntimeError, TypeError) as exc:
+        raise RepairError("MESH_OP_FAILED", f"voxel_remesh stopped: {exc}. Nothing was written.", path, {}) from exc
+    after = _counts(bm)
+    return {
+        "verts_removed": max(0, before["verts"] - after["verts"]),
+        "faces_removed": max(0, before["faces"] - after["faces"]),
+        "faces_added": max(0, after["faces"] - before["faces"]),
+    }, {"voxel_size": float(voxel_size), "adaptivity": float(adaptivity)}
+
+
+def _step_quad_remesh(bm, spec, path, ctx):
+    from ..remesh import remesh_quadriflow
+
+    _step_keys(spec, ("target_faces", "preserve_sharp", "preserve_boundary"), path)
+    target = spec.get("target_faces", 400)
+    if isinstance(target, bool) or not isinstance(target, int) or target < 4:
+        raise RepairError("INVALID_PARAM", "target_faces must be an integer >= 4.", f"{path}.target_faces", {})
+    preserve_sharp = spec.get("preserve_sharp", False)
+    preserve_boundary = spec.get("preserve_boundary", False)
+    if not isinstance(preserve_sharp, bool) or not isinstance(preserve_boundary, bool):
+        raise RepairError("INVALID_PARAM", "preserve_sharp and preserve_boundary must be booleans.", path, {})
+    before = _counts(bm)
+    seed = int(ctx.get("seed", 0))
+
+    def run(obj):
+        remesh_quadriflow(
+            obj,
+            target_faces=int(target),
+            preserve_sharp=preserve_sharp,
+            preserve_boundary=preserve_boundary,
+            seed=seed,
+        )
+
+    try:
+        _bmesh_via_temp(bm, "_blinder_repair_quad", run)
+    except (ValueError, RuntimeError, TypeError) as exc:
+        raise RepairError("MESH_OP_FAILED", f"quad_remesh stopped: {exc}. Nothing was written.", path, {}) from exc
+    after = _counts(bm)
+    quads = sum(1 for face in bm.faces if len(face.verts) == 4)
+    return {
+        "verts_removed": max(0, before["verts"] - after["verts"]),
+        "faces_removed": max(0, before["faces"] - after["faces"]),
+        "faces_added": max(0, after["faces"] - before["faces"]),
+    }, {"target_faces": int(target), "quads": int(quads), "seed": seed}
+
+
+def _diagnose_mesh(bm) -> dict:
+    from ..sculpt.mesh import fan_triangles, signed_volume
+
+    counts = _counts(bm)
+    positions, starts, totals, loops = _arrays(bm)
+    triangles = fan_triangles(starts, totals, loops) if len(totals) else np.zeros((0, 3), dtype=np.int32)
+    volume = float(signed_volume(positions, triangles)) if len(triangles) else 0.0
+    diag = _diagonal(positions)
+    area_rel = 1e-12
+    degenerate = 0
+    bm.normal_update()
+    for face in bm.faces:
+        if face.calc_area() <= area_rel * diag * diag:
+            degenerate += 1
+    loose = 0
+    if len(bm.faces):
+        report = parts_report(
+            positions,
+            starts,
+            totals,
+            loops,
+            total_faces=len(bm.faces),
+            bbox_diagonal=diag,
+        )
+        loose = int(sum(1 for item in report["items"] if item["is_floater"]))
+        parts = int(report["count"])
+    else:
+        parts = 0
+    inverted = volume < 0.0
+    return {
+        "non_manifold_edges": counts["non_manifold_edges"],
+        "boundary_edges": counts["boundary_edges"],
+        "holes": counts["boundary_edges"] > 0,
+        "loose_parts": loose,
+        "parts": parts,
+        "inverted_normals": inverted,
+        "degenerate_faces": degenerate,
+        "signed_volume_m3": volume,
+    }
+
+
+def _auto_steps(bm) -> list[dict]:
+    diagnosis = _diagnose_mesh(bm)
+    steps: list[dict] = [{"op": "weld"}, {"op": "remove_degenerate"}]
+    if diagnosis["loose_parts"] > 0:
+        steps.append({"op": "remove_floaters", "mode": "small"})
+    if diagnosis["non_manifold_edges"] > 0:
+        steps.append({"op": "fix_non_manifold", "strategy": "auto"})
+        steps.append({"op": "remove_internal"})
+    if diagnosis["holes"]:
+        steps.append({"op": "fill_holes", "method": "harmonic"})
+        steps.append({"op": "close_shell"})
+    if diagnosis["inverted_normals"] or diagnosis["non_manifold_edges"] > 0 or diagnosis["holes"]:
+        steps.append({"op": "fix_normals", "method": "orient_outward"})
+    else:
+        steps.append({"op": "fix_normals", "method": "orient_consistent"})
+    return steps
+
+
 _STEPS = {
     "weld": (_step_weld, ("merge_dist",)),
     "remove_degenerate": (_step_degenerate, ("min_area_rel", "min_edge")),
@@ -1759,12 +2189,20 @@ _STEPS = {
     "fix_self_intersections": (_step_self_intersections, None),
     "denoise": (_step_denoise, None),
     "decimate": (_step_decimate, None),
+    "remove_internal": (_step_remove_internal, None),
+    "close_shell": (_step_close_shell, None),
+    "recenter": (_step_recenter, None),
+    "triangulate": (_step_triangulate, None),
+    "quadify": (_step_quadify, None),
+    "voxel_remesh": (_step_voxel_remesh, None),
+    "quad_remesh": (_step_quad_remesh, None),
 }
 
 
-def resolve_pipeline(preset, pipeline):
-    """Return ``(steps, source, warnings)``. Later ops and presets are INVALID_PARAM."""
+def resolve_pipeline(preset, pipeline, bm=None):
+    """Return ``(steps, source, warnings)``."""
     warnings: list[dict] = []
+    available = sorted(set(_PRESETS) | {_AUTO_PRESET})
     if pipeline is not None:
         if not isinstance(pipeline, list) or not pipeline:
             raise RepairError("INVALID_PARAM", "pipeline must be a non-empty list.", "pipeline", {})
@@ -1772,13 +2210,6 @@ def resolve_pipeline(preset, pipeline):
         for index, spec in enumerate(pipeline):
             path = f"pipeline[{index}]"
             name = spec.get("op") if isinstance(spec, dict) else None
-            if name in _LATER_OPS:
-                raise RepairError(
-                    "INVALID_PARAM",
-                    f"op {name!r} is later. Implemented: {list(_IMPLEMENTED)}.",
-                    f"{path}.op",
-                    {"later": [name], "implemented": list(_IMPLEMENTED)},
-                )
             if name not in _STEPS:
                 raise RepairError(
                     "INVALID_PARAM",
@@ -1796,10 +2227,21 @@ def resolve_pipeline(preset, pipeline):
             "INVALID_PARAM",
             "Give preset or pipeline.",
             "preset",
-            {"presets": sorted(_PRESETS), "ops": list(_IMPLEMENTED)},
+            {"presets": available, "ops": list(_IMPLEMENTED)},
         )
+    if preset == _AUTO_PRESET:
+        if bm is None:
+            raise RepairError("INTERNAL", "auto preset needs a mesh to diagnose.", "preset", {})
+        steps = _auto_steps(bm)
+        warnings.append({
+            "code": "AUTO_DIAGNOSIS",
+            "message": "Preset auto diagnosed the mesh and resolved a cleanup pipeline.",
+            "path": "preset",
+            "details": _diagnose_mesh(bm),
+        })
+        return steps, "preset", warnings
     if preset in _PRESETS:
-        later = _PRESET_LATER[preset]
+        later = _PRESET_LATER.get(preset, [])
         if later:
             warnings.append({
                 "code": "STEP_LATER",
@@ -1807,15 +2249,8 @@ def resolve_pipeline(preset, pipeline):
                 "path": "preset",
             })
         return [dict(step) for step in _PRESETS[preset]], "preset", warnings
-    if preset in _LATER_PRESETS:
-        raise RepairError(
-            "INVALID_PARAM",
-            f"preset {preset!r} is later. Available: {sorted(_PRESETS)}.",
-            "preset",
-            {"later": [preset], "available": sorted(_PRESETS)},
-        )
     raise RepairError(
-        "INVALID_PARAM", f"Unknown preset {preset!r}.", "preset", {"available": sorted(_PRESETS)}
+        "INVALID_PARAM", f"Unknown preset {preset!r}.", "preset", {"available": available}
     )
 
 
@@ -1920,8 +2355,18 @@ def repair(
         if want_checkpoint:
             _checkpoint_name(checkpoint, request_id)
         guard_values = _parse_guards(guards)
-        steps, source, warnings = resolve_pipeline(preset, pipeline)
         obj = _lookup(object, "object")
+        diagnose_bm = None
+        try:
+            if preset == _AUTO_PRESET and pipeline is None:
+                import bmesh
+
+                diagnose_bm = bmesh.new()
+                diagnose_bm.from_mesh(obj.data)
+            steps, source, warnings = resolve_pipeline(preset, pipeline, diagnose_bm)
+        finally:
+            if diagnose_bm is not None:
+                diagnose_bm.free()
         return _execute(
             worker, obj, steps, source, warnings, guard_values, dry_run, want_checkpoint, checkpoint, rid, seed, started
         )
@@ -1947,6 +2392,7 @@ def _execute(worker, obj, steps, source, warnings, guard_values, dry_run, want_c
             "object": obj,
             "matrix_world": np.array(obj.matrix_world, dtype=np.float64).copy(),
             "warnings": warnings,
+            "seed": seed,
         }
         reports = []
         for index, spec in enumerate(steps):
