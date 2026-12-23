@@ -18,7 +18,14 @@ assets. An agent turns a brief, calibrated reference photos, or an existing
 model into calls to a Model Context Protocol (MCP) server. Blinder builds
 geometry, materials, rigs, animation, and streaming worlds, checks budgets
 and runtime bindings, and delivers **glTF, GLB, USD, USDA, USDC, USDZ,
-texture maps, and runtime JSON**.
+STEP, texture maps, movies, and runtime JSON**.
+
+Current production coverage includes CAD/B-Rep solid modeling on `nanocct`
+with STEP import and export, Weft v6.2 ONNX retopology, GNM Body v4
+characters, the ActionMeshV2 provider, native FFmpeg video editing and
+audio muxing, Cycles lookdev with color management, bloom, and AOVs,
+MCP tool profiles and schema compaction, the Apple RealityKit USDZ
+delivery profile, and host image generation through `blinder_generate_image`.
 
 Blinder is built from Blender 5.3.0 source, with its own API and build. There
 is no GUI, no `.blend` workflow, and no Blender compatibility contract. Keep
@@ -64,12 +71,19 @@ holds one live scene across calls.
 
 In compact `--no-python` mode, Blinder advertises two tools:
 
-- `blinder_discover` — call with `{}` for all operation names, a keyword
+- `blinder_discover` — call with `{}` for operation names, a keyword
   `query` such as `"calibrate camera"` for matches, or an exact operation
-  name for its full JSON schema.
+  name for its full JSON schema. Optional `profile` and `prefix` filters
+  narrow the catalog. When the server is started with `--profile`, matches
+  stay inside that profile.
 - `blinder_invoke` — call with `{"operation": "<name>", "arguments": {...}}`.
 
-Omit `--compact` to advertise every operation schema directly. Live resources
+Omit `--compact` to advertise every operation schema directly. Limit the
+listed catalog with `--profile` (`full`, `core`, `cad`, `character`,
+`lookdev`, `game`, `video`, or a comma-separated union). `--strict-profile`
+rejects `tools/call` for tools outside that profile. `--compact-schemas`
+shortens `tools/list` descriptions and schemas. Search the full catalog
+with `blinder_discover_tools` by keyword, profile, or prefix. Live resources
 include `blinder://scene/ir`, `blinder://scene/summary`, `blinder://info`,
 `blinder://api/reference`, `blinder://export/profiles`,
 `blinder://materials/presets`, and `blinder://lighting/presets`.
@@ -172,6 +186,18 @@ repository root.
   sweeps, route planning, cell HLOD bakes, prelit impostor atlases, and
   [independent moving actor layers](PRODUCTION.md#add-moving-actors) with
   pre-publish streaming memory budgets.
+- **CAD, characters, retopo, lookdev, and delivery profiles.**
+  Millimeter B-Rep solids run on `nanocct`: sketches, features, booleans,
+  edge finishes, gears, fasteners, mates, assembly clearance, and STEP
+  I/O. `blinder_retopo` can run Weft v6.2 through the packaged ONNX
+  runtime. Characters use GNM heads plus GNM Body v4 and groom, card, and
+  fur-shell conversion. ActionMeshV2 jobs import an animated mesh on the
+  first completed status. Cycles lookdev accepts `color_management`,
+  `bloom`, and `aovs` on beauty renders. `blinder_render_video`,
+  `blinder_edit_video`, and `blinder_mux_audio` write and cut movies with
+  native FFmpeg. `blinder_generate_image` calls a host image or texture
+  generator. Publish or package USDZ with profile `realitykit` for Apple
+  RealityKit, Quick Look, and visionOS checks.
 
 ## Verification and evidence
 

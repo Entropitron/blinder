@@ -266,6 +266,58 @@ def test_discover_and_strict_profile(blinder_bin: str) -> None:
     print(f"[PASS] test_discover_and_strict_profile ({time.monotonic() - start:.3f}s)")
 
 
+def test_compact_profile_filters_blinder_discover(blinder_bin: str) -> None:
+    start = time.monotonic()
+    client = StdioJsonRpcClient(
+        blinder_bin,
+        "mcp",
+        ["--compact", "--profile", "cad", "--strict-profile", "--no-python"],
+    )
+    try:
+        _initialize(client)
+        names = {tool["name"] for tool in _list_tools(client)}
+        assert names == {"blinder_discover", "blinder_invoke"}, names
+
+        listed = json.loads(client.call_tool("blinder_discover")["content"][0]["text"])["operations"]
+        assert "blinder_solid_create" in listed, listed
+        assert "blinder_scene_summary" in listed, listed
+        assert "blinder_gnm_lipsync" not in listed, listed
+        assert "blinder_providers" not in listed, listed
+
+        found = json.loads(client.call_tool("blinder_discover", {"query": "gnm lipsync"})["content"][0]["text"])
+        assert "blinder_gnm_lipsync" not in found, found
+
+        exact_out = json.loads(
+            client.call_tool("blinder_discover", {"query": "blinder_gnm_lipsync"})["content"][0]["text"]
+        )
+        assert exact_out.get("filtered") is True, exact_out
+        assert exact_out.get("operations") == [], exact_out
+        assert "inputSchema" not in exact_out, exact_out
+
+        exact_in = json.loads(
+            client.call_tool("blinder_discover", {"query": "blinder_solid_create"})["content"][0]["text"]
+        )
+        assert exact_in["name"] == "blinder_solid_create", exact_in
+        assert "inputSchema" in exact_in, exact_in
+
+        prefixed = json.loads(
+            client.call_tool("blinder_discover", {"prefix": "blinder_solid_"})["content"][0]["text"]
+        )["operations"]
+        assert prefixed and all(name.startswith("blinder_solid_") for name in prefixed), prefixed
+
+        profiled = json.loads(
+            client.call_tool("blinder_discover", {"profile": "cad", "prefix": "blinder_solid_"})["content"][0]["text"]
+        )["operations"]
+        assert profiled == prefixed, (profiled, prefixed)
+
+        blocked = client.call_tool("blinder_invoke", {"operation": "blinder_gnm_lipsync", "arguments": {}})
+        assert blocked.get("isError") is True, blocked
+    finally:
+        client.force_close()
+
+    print(f"[PASS] test_compact_profile_filters_blinder_discover ({time.monotonic() - start:.3f}s)")
+
+
 def test_profile_env_vars(blinder_bin: str) -> None:
     start = time.monotonic()
     env = os.environ.copy()
@@ -327,6 +379,7 @@ def main() -> int:
     test_invalid_profile_fails_cleanly(args.blinder_bin)
     test_compact_schemas_shrink_payload(args.blinder_bin)
     test_discover_and_strict_profile(args.blinder_bin)
+    test_compact_profile_filters_blinder_discover(args.blinder_bin)
     test_profile_env_vars(args.blinder_bin)
     print("All Blinder MCP profile tests passed.")
     return 0
