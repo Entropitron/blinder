@@ -14,8 +14,10 @@ import json
 import math
 import os
 import shutil
+import struct
 import tempfile
 import time
+import zlib
 from typing import Any, Iterable, Iterator, Sequence
 
 import blinder
@@ -1631,17 +1633,166 @@ def apply_bloom(linear_rgba: np.ndarray, spec: dict[str, Any]) -> np.ndarray:
     return out
 
 
-def _exr_channels(path: str) -> dict[str, np.ndarray]:
-    try:
-        import OpenEXR
-    except ImportError as exc:
-        raise RuntimeError("OpenEXR Python support is not available") from exc
-    loaded = OpenEXR.File(path)
-    channels: dict[str, np.ndarray] = {}
-    for part in loaded.parts:
-        for name, channel in part.channels.items():
-            channels[name] = np.asarray(channel.pixels)
+_EXR_MAGIC = 20000630
+_EXR_MULTI_PART = 0x1000
+_EXR_UINT = 0
+_EXR_HALF = 1
+_EXR_FLOAT = 2
+_EXR_PIXEL_SIZE = {_EXR_UINT: 4, _EXR_HALF: 2, _EXR_FLOAT: 4}
+_EXR_ZIP_LINES = {2: 16, 3: 16}
+
+
+def _exr_cstr(data: bytes, offset: int) -> tuple[str, int]:
+    end = data.index(b"\x00", offset)
+    return data[offset:end].decode("latin1"), end + 1
+
+
+def _exr_header(data: bytes, offset: int) -> tuple[dict[str, tuple[str, bytes]], int]:
+    attrs: dict[str, tuple[str, bytes]] = {}
+    while True:
+        if data[offset] == 0:
+            return attrs, offset + 1
+        name, offset = _exr_cstr(data, offset)
+        typ, offset = _exr_cstr(data, offset)
+        size = struct.unpack_from("<i", data, offset)[0]
+        offset += 4
+        attrs[name] = (typ, data[offset : offset + size])
+        offset += size
+
+
+def _exr_chlist(raw: bytes) -> list[tuple[str, int]]:
+    channels: list[tuple[str, int]] = []
+    offset = 0
+    while offset < len(raw) and raw[offset] != 0:
+        name, offset = _exr_cstr(raw, offset)
+        pixel_type = struct.unpack_from("<i", raw, offset)[0]
+        offset += 16
+        channels.append((name, pixel_type))
     return channels
+
+
+def _exr_undo_zip(payload: bytes) -> bytes:
+    data = np.frombuffer(zlib.decompress(payload), dtype=np.uint8).copy()
+    for index in range(1, data.size):
+        data[index] = (int(data[index - 1]) + int(data[index]) - 128) & 255
+    half = (data.size + 1) // 2
+    out = np.empty_like(data)
+    out[0::2] = data[:half]
+    out[1::2] = data[half:]
+    return out.tobytes()
+
+
+def _exr_chunk_count(header: dict[str, tuple[str, bytes]]) -> int:
+    if "chunkCount" in header:
+        return struct.unpack("<i", header["chunkCount"][1])[0]
+    compression = header["compression"][1][0]
+    _xmin, ymin, _xmax, ymax = struct.unpack("<iiii", header["dataWindow"][1])
+    height = ymax - ymin + 1
+    lines = _EXR_ZIP_LINES.get(compression, 1)
+    return (height + lines - 1) // lines
+
+
+def _exr_channels(path: str) -> dict[str, np.ndarray]:
+    """Read scanline OpenEXR channels with the stdlib, including Blender multipart files.
+
+    Packaged releases strip the OpenEXR Python wheel, so lookdev cannot import it.
+    """
+    with open(path, "rb") as handle:
+        data = handle.read()
+    magic, version = struct.unpack_from("<II", data, 0)
+    if magic != _EXR_MAGIC:
+        raise RuntimeError(f"not an OpenEXR file: {path}")
+    multipart = bool(version & _EXR_MULTI_PART)
+    offset = 8
+    headers: list[dict[str, tuple[str, bytes]]] = []
+    while True:
+        header, offset = _exr_header(data, offset)
+        headers.append(header)
+        if not multipart:
+            break
+        if data[offset] == 0:
+            offset += 1
+            break
+    for header in headers:
+        offset += 8 * _exr_chunk_count(header)
+
+    chunks_by_part: list[list[tuple[int, bytes]]] = [[] for _ in headers]
+    while offset < len(data):
+        if multipart:
+            part_no = struct.unpack_from("<i", data, offset)[0]
+            offset += 4
+        else:
+            part_no = 0
+        y = struct.unpack_from("<i", data, offset)[0]
+        offset += 4
+        size = struct.unpack_from("<i", data, offset)[0]
+        offset += 4
+        chunks_by_part[part_no].append((y, data[offset : offset + size]))
+        offset += size
+
+    channels_out: dict[str, np.ndarray] = {}
+    for header, chunks in zip(headers, chunks_by_part):
+        compression = header["compression"][1][0]
+        xmin, ymin, xmax, ymax = struct.unpack("<iiii", header["dataWindow"][1])
+        width = xmax - xmin + 1
+        height = ymax - ymin + 1
+        chlist = _exr_chlist(header["channels"][1])
+        planes = {name: np.zeros((height, width), dtype=np.float32) for name, _typ in chlist}
+        lines_per_chunk = _EXR_ZIP_LINES.get(compression, 1)
+        for y, payload in chunks:
+            y0 = y - ymin
+            nlines = min(lines_per_chunk, height - y0)
+            expected = 0
+            for _name, pixel_type in chlist:
+                expected += width * nlines * _EXR_PIXEL_SIZE[pixel_type]
+            if compression == 0 or len(payload) == expected:
+                raw = payload
+            elif compression in _EXR_ZIP_LINES:
+                raw = _exr_undo_zip(payload)
+            else:
+                raise RuntimeError(f"unsupported EXR compression {compression} in {path}")
+            cursor = 0
+            for line in range(nlines):
+                for name, pixel_type in chlist:
+                    nbytes = width * _EXR_PIXEL_SIZE[pixel_type]
+                    sample = raw[cursor : cursor + nbytes]
+                    cursor += nbytes
+                    if pixel_type == _EXR_FLOAT:
+                        values = np.frombuffer(sample, dtype="<f4")
+                    elif pixel_type == _EXR_HALF:
+                        values = np.frombuffer(sample, dtype="<f2").astype(np.float32)
+                    elif pixel_type == _EXR_UINT:
+                        values = np.frombuffer(sample, dtype="<u4").astype(np.float32)
+                    else:
+                        raise RuntimeError(f"unsupported EXR pixel type {pixel_type} in {path}")
+                    planes[name][y0 + line] = values
+        packed: set[str] = set()
+        groups: dict[str, dict[str, str]] = {}
+        for name, _typ in chlist:
+            if "." in name:
+                prefix, suffix = name.rsplit(".", 1)
+            else:
+                prefix, suffix = "", name
+            groups.setdefault(prefix, {})[suffix] = name
+        for prefix, group in groups.items():
+            if {"R", "G", "B", "A"} <= set(group):
+                key = prefix if prefix else "RGBA"
+                channels_out[key] = np.stack(
+                    [planes[group["R"]], planes[group["G"]], planes[group["B"]], planes[group["A"]]],
+                    axis=-1,
+                )
+                packed.update(group[suffix] for suffix in ("R", "G", "B", "A"))
+            elif {"R", "G", "B"} <= set(group):
+                key = prefix if prefix else "RGB"
+                channels_out[key] = np.stack(
+                    [planes[group["R"]], planes[group["G"]], planes[group["B"]]],
+                    axis=-1,
+                )
+                packed.update(group[suffix] for suffix in ("R", "G", "B"))
+        for name, plane in planes.items():
+            if name not in packed:
+                channels_out[name] = plane
+    return channels_out
 
 
 def _combined_rgba(channels: dict[str, np.ndarray]) -> np.ndarray:
@@ -1718,28 +1869,49 @@ def _rgba_from_pass(data: np.ndarray, aov: str) -> np.ndarray:
     return np.concatenate([rgb.astype(np.float32), alpha], axis=-1)
 
 
-def _write_exr(path: str, pixels: np.ndarray) -> None:
-    """Write a float OpenEXR. Blender image.save applies the view transform and drops HDR."""
-    try:
-        import OpenEXR
-    except ImportError as exc:
-        raise RuntimeError("OpenEXR Python support is not available") from exc
+def _exr_rgba(pixels: np.ndarray) -> np.ndarray:
     data = np.ascontiguousarray(pixels, dtype=np.float32)
     if data.ndim == 2:
-        channels = {"Y": data}
-    elif data.ndim == 3 and data.shape[-1] == 1:
-        channels = {"Y": data[..., 0]}
-    elif data.ndim == 3 and data.shape[-1] == 3:
-        channels = {"RGB": data}
-    elif data.ndim == 3 and data.shape[-1] >= 4:
-        channels = {"RGBA": data[..., :4]}
-    else:
-        raise ValueError(f"cannot write EXR pixels with shape {data.shape}")
+        rgb = np.repeat(data[..., None], 3, axis=-1)
+        alpha = np.ones(data.shape + (1,), dtype=np.float32)
+        return np.concatenate([rgb, alpha], axis=-1)
+    if data.ndim == 3 and data.shape[-1] == 1:
+        return _exr_rgba(data[..., 0])
+    if data.ndim == 3 and data.shape[-1] == 3:
+        alpha = np.ones(data.shape[:2] + (1,), dtype=np.float32)
+        return np.concatenate([data, alpha], axis=-1)
+    if data.ndim == 3 and data.shape[-1] >= 4:
+        return data[..., :4]
+    raise ValueError(f"cannot write EXR pixels with shape {data.shape}")
+
+
+def _write_exr(path: str, pixels: np.ndarray) -> None:
+    """Write a float OpenEXR through Blinder's native image save.
+
+    Packaged releases strip the OpenEXR Python wheel. ``image.save`` keeps
+    float values above 1 when the buffer is Linear Rec.709.
+    """
+    rgba = _exr_rgba(pixels)
     parent = os.path.dirname(os.path.abspath(path))
     if parent:
         os.makedirs(parent, exist_ok=True)
-    header = {"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}
-    OpenEXR.File(header, channels).write(path)
+    height, width = int(rgba.shape[0]), int(rgba.shape[1])
+    image = blinder.data.images.new(
+        "__blinder_lookdev_exr",
+        width=width,
+        height=height,
+        alpha=True,
+        float_buffer=True,
+    )
+    try:
+        image.colorspace_settings.name = "Linear Rec.709"
+        bottom_up = np.ascontiguousarray(rgba[::-1], dtype=np.float32)
+        image.pixels.foreach_set(bottom_up.ravel())
+        image.filepath_raw = path
+        image.file_format = "OPEN_EXR"
+        image.save()
+    finally:
+        blinder.data.images.remove(image)
 
 
 def _save_float_image(path: str, rgba_top_down: np.ndarray, *, file_format: str, scene) -> None:
