@@ -33,9 +33,9 @@ namespace blinder {
  * MCP `serverInfo.version`, and serve `blinder_version`.
  * This is independent of #BLENDER_VERSION / #BLENDER_FILE_VERSION.
  */
-#define BLINDER_VERSION_MAJOR 1
-#define BLINDER_VERSION_MINOR 6
-#define BLINDER_VERSION_PATCH 2
+#define BLINDER_VERSION_MAJOR 2
+#define BLINDER_VERSION_MINOR 0
+#define BLINDER_VERSION_PATCH 0
 
 /* Blinder file format version. */
 #define BLENDER_FILE_VERSION BLENDER_VERSION
