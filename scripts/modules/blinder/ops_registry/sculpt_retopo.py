@@ -122,10 +122,11 @@ TOOLS = {
                     "Ordered ops. Each object has op smooth, detail_smooth, inflate, symmetrize, "
                     "fit_silhouette, match_measurements, match_volume, fit_mesh, clay, crease, pinch, stroke, "
                     "draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, blob, "
-                    "noise_displace, scatter_stamp, wear, or pattern. "
+                    "noise_displace, scatter_stamp, wear, pattern, mirror_copy, or break_symmetry. "
                     "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and "
                     "direction (copy_left_to_right, copy_right_to_left, or both). "
-                    "mirror_copy and break_symmetry are later. "
+                    "mirror_copy takes plane or axis and direction +to- (default) or -to+. "
+                    "break_symmetry takes axis, side, amount_m, and seed. "
                     "fit_silhouette takes views (1 to 8 of {mask, projection}), "
                     "iterations (1 to 30, default 30), and allow_worse (boolean, default false). "
                     "match_measurements takes measurements of {girth: {target_m, axis}}. "
@@ -163,7 +164,8 @@ TOOLS = {
                     "or {mirror: {plane: {point, normal} or x|y|z, tolerance_m, mode}}. "
                     "mode is both (default), copy_left_to_right, or copy_right_to_left. "
                     "Mirrors the region field before each op. "
-                    "radial, tiled, and combo are later."
+                    "radial is {axis, count} with count >= 2. tiled is {axes, step_m}. "
+                    "combo composes mirror, radial, and tiled on the existing vertices."
                 ),
                 "anyOf": [{"type": "string"}, {"type": "object"}],
             },

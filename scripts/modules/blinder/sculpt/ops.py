@@ -59,6 +59,8 @@ OP_NAMES = (
     "detail_smooth",
     "inflate",
     "symmetrize",
+    "mirror_copy",
+    "break_symmetry",
     "fit_silhouette",
     "match_measurements",
     "match_volume",
@@ -68,7 +70,6 @@ OP_NAMES = (
     "pinch",
     "stroke",
 ) + _SHAPE_OPS + _DETAIL_OPS
-LATER_OPS = ("mirror_copy", "break_symmetry")
 SMOOTH_METHODS = ("laplacian", "taubin")
 DETAIL_METHODS = ("frequency_split",)
 _COMMON = ("op", "region", "strength", "label")
@@ -76,6 +77,8 @@ _SMOOTH_KEYS = _COMMON + ("method", "iterations", "lambda", "mu")
 _DETAIL_KEYS = _COMMON + ("method", "cutoff")
 _INFLATE_KEYS = _COMMON + ("amount_m", "volume_pct")
 _SYMMETRIZE_KEYS = _COMMON + ("plane", "direction", "tolerance_m")
+_MIRROR_COPY_KEYS = _COMMON + ("plane", "axis", "direction", "tolerance_m")
+_BREAK_KEYS = _COMMON + ("axis", "side", "amount_m", "seed")
 _GOAL_OPS = ("match_measurements", "match_volume", "fit_mesh")
 
 
@@ -450,6 +453,21 @@ def _symmetrize(spec: dict, positions: np.ndarray, _mesh, weights: np.ndarray, p
     return result, symmetry.asymmetry_report(result, context)
 
 
+def _mirror_copy(spec: dict, positions: np.ndarray, _mesh, weights: np.ndarray, path: str):
+    _keys(spec, _MIRROR_COPY_KEYS, path)
+    target, context = symmetry.mirror_copy_target(positions, spec, path)
+    result = _blend(positions, target, weights, _strength(spec, path))
+    return result, symmetry.asymmetry_report(result, context)
+
+
+def _break_symmetry(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str):
+    _keys(spec, _BREAK_KEYS, path)
+    normals = smoothed_normals(positions, mesh)
+    target, context = symmetry.break_symmetry_target(positions, normals, spec, path)
+    result = _blend(positions, target, weights, _strength(spec, path))
+    return result, context
+
+
 def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path: str, obj=None):
     """Return ``(positions, warning, info)``.
 
@@ -461,12 +479,6 @@ def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
     if not isinstance(spec, dict):
         _fail("Each op must be an object.", path, {"valid_ops": list(OP_NAMES)})
     name = spec.get("op")
-    if name in LATER_OPS:
-        _fail(
-            f"{name} is later and is not implemented. mirror_copy and break_symmetry are later.",
-            f"{path}.op",
-            {"later": list(LATER_OPS), "valid_ops": list(OP_NAMES)},
-        )
     if name not in OP_NAMES:
         _fail(
             f"Unknown op {name!r}. Valid ops: {list(OP_NAMES)}.",
@@ -482,6 +494,12 @@ def apply_op(spec: dict, positions: np.ndarray, mesh, weights: np.ndarray, path:
         result, warning = _detail(spec, positions, mesh, weights, path)
     elif name == "inflate":
         result = _inflate(spec, positions, mesh, weights, path)
+        warning = None
+    elif name == "mirror_copy":
+        result, info = _mirror_copy(spec, positions, mesh, weights, path)
+        warning = None
+    elif name == "break_symmetry":
+        result, info = _break_symmetry(spec, positions, mesh, weights, path)
         warning = None
     elif name == "clay":
         from .strokes import apply_clay

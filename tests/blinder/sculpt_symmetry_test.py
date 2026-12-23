@@ -464,21 +464,20 @@ def run(binary: str) -> None:
             ops=[{"op": "inflate", "amount_m": 0.01}],
             checkpoint=False,
         )
-        assert radial["ok"] is False and radial["error"]["code"] == "INVALID_PARAM", radial
-        assert "radial" in radial["error"]["message"] and "later" in radial["error"]["message"]
-        assert "tiled" in radial["error"]["message"] and "combo" in radial["error"]["message"]
-        assert digest(client, "Radial") == radial_before
+        assert radial["ok"] is True and radial["committed"] is True, radial
+        assert radial["stats"]["symmetry"]["kind"] == "radial", radial["stats"]["symmetry"]
+        assert radial["stats"]["symmetry"]["count"] == 4, radial["stats"]["symmetry"]
+        assert digest(client, "Radial") != radial_before
 
         later_before = digest(client, "LaterOp")
         later = sculpt(
             client,
             object="LaterOp",
-            ops=[{"op": "mirror_copy"}, {"op": "break_symmetry"}],
+            ops=[{"op": "mirror_copy"}, {"op": "break_symmetry", "seed": 1, "amount_m": 0.002}],
             checkpoint=False,
         )
-        assert later["ok"] is False and later["error"]["code"] == "INVALID_PARAM", later
-        assert "mirror_copy" in later["error"]["message"] and "later" in later["error"]["message"]
-        assert digest(client, "LaterOp") == later_before
+        assert later["ok"] is True and later["committed"] is True, later
+        assert digest(client, "LaterOp") != later_before
 
         print(
             f"sculpt_symmetry mirror_error_m {measured['symmetry']['max_error_m']:.8f}"

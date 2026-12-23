@@ -61,7 +61,7 @@ DESCRIPTION = (
     "Apply an ordered list of sculpt ops to one mesh's vertex positions. "
     "Ops: smooth, detail_smooth, inflate, symmetrize, fit_silhouette, match_measurements, match_volume, fit_mesh, clay, crease, pinch, stroke, "
     "draw, offset, grab, scale_region, rotate, twist, bend, flatten, fill, scrape, relax, blob, "
-    "noise_displace, scatter_stamp, wear, and pattern. "
+    "noise_displace, scatter_stamp, wear, pattern, mirror_copy, and break_symmetry. "
     "Optional layer stores this call's net displacement (final positions minus the positions the op started from) "
     "as the float vector attribute .sculpt_layer_<name> and leaves the mesh at the evaluated stack. "
     "The op starts from the current evaluated mesh. "
@@ -69,7 +69,9 @@ DESCRIPTION = (
     "Omit layer and positions are written with no layer attribute. "
     "A later sculpt without layer uses the current evaluated mesh as its base; editing a layer does not move that base. "
     "No remove_floaters in this unit. "
-    "mirror_copy and break_symmetry are later. "
+    "mirror_copy copies matched vertices from one side of a mirror plane onto the other. "
+    "direction is +to- (default) or -to+. "
+    "break_symmetry applies a seeded offset of amount_m on one side of axis x, y, or z. "
     "device is auto (default), cpu, cuda, or mps. "
     "cpu is numpy in this process and does not start a provider. "
     "cuda and mps run smooth, detail_smooth, inflate, fit_silhouette, clay, crease, pinch, "
@@ -193,7 +195,9 @@ DESCRIPTION = (
     "copy_left_to_right and copy_right_to_left replace the destination side's move with that reflection. "
     "Weight 0 vertices are not moved by this. "
     "stats.symmetry describes the positions at the start of the call, before any op moves them. "
-    "radial, tiled, and combo are later. "
+    "radial is {axis, count} with count >= 2 and axis X, Y, or Z. It replicates the region field and the op displacement by N-fold rotation around the bounding-box centre. "
+    "tiled is {axes, step_m} and replicates by periodic translation. "
+    "combo composes mirror, radial, and tiled on the existing vertices. "
     "symmetrize takes plane (x, y, z, auto_x, auto_y, auto_z, or {point, normal}) and direction. "
     "direction uses the same three copy modes and defaults to both. Optional tolerance_m defaults to 0.001. "
     "both moves each matched vertex to the midpoint of itself and the reflection of its partner. "
@@ -552,7 +556,10 @@ def run(
             from .fit import copy_goal_fields
 
             if not copy_goal_fields(entry, info) and info is not None:
-                entry["asymmetry"] = refresh_after(info, proposed)
+                if spec.get("op") in ("symmetrize", "mirror_copy"):
+                    entry["asymmetry"] = refresh_after(info, proposed)
+                elif spec.get("op") == "break_symmetry":
+                    entry["break_symmetry"] = info
             per_op.append(entry)
             current = proposed
         if limited_total:
