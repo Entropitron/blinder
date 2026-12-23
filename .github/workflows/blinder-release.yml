@@ -777,7 +777,11 @@ jobs:
           fi
           "$py" --version
           echo "bin=${py}" >> "$GITHUB_OUTPUT"
-          echo "$(dirname "$py")" >> "$GITHUB_PATH"
+          # Homebrew's python@3.13 bin dir ships python3.13, not python3.
+          # CMake install(CODE) runs `python3`, so expose a python3 shim.
+          mkdir -p "$RUNNER_TEMP/py3-bin"
+          ln -sfn "$py" "$RUNNER_TEMP/py3-bin/python3"
+          echo "$RUNNER_TEMP/py3-bin" >> "$GITHUB_PATH"
 
       - name: Configure, build, and install Blinder (macOS arm64 full preset)
         env:
@@ -785,7 +789,7 @@ jobs:
         run: |
           set -euo pipefail
           export CCACHE_DIR="$HOME/Library/Caches/ccache"
-          export PATH="$(dirname "${{ steps.py.outputs.bin }}"):$PATH"
+          export PATH="$RUNNER_TEMP/py3-bin:$PATH"
           command -v python3
           python3 --version
           python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'
