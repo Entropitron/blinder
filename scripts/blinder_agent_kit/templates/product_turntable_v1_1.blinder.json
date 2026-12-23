@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.1",
+  "name": "ProductTurntable",
+  "units": "meters",
+  "qa_preset": "game_realtime",
+  "materials": {
+    "PlinthWood": {
+      "preset": "wood",
+      "params": {"scale": 4.5, "roughness": 0.4}
+    },
+    "BodyCeramic": {
+      "preset": "ceramic",
+      "params": {"base_color": [0.91, 0.88, 0.82, 1.0], "roughness": 0.14}
+    },
+    "CapMetal": {
+      "preset": "brushed_metal",
+      "params": {"roughness": 0.22, "base_color": [0.74, 0.72, 0.66, 1.0]}
+    },
+    "LabelPlastic": {
+      "preset": "matte_plastic",
+      "params": {"base_color": [0.12, 0.28, 0.46, 1.0], "roughness": 0.38}
+    }
+  },
+  "objects": [
+    {
+      "name": "WoodPlinth",
+      "kind": "cylinder",
+      "params": {"radius": 0.09, "depth": 0.018, "segments": 24, "cap_tris": true},
+      "location": [0.0, 0.0, 0.009],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "PlinthWood"
+    },
+    {
+      "name": "CeramicBody",
+      "kind": "cylinder",
+      "params": {"radius": 0.038, "depth": 0.11, "segments": 24, "cap_tris": true},
+      "location": [0.0, 0.0, 0.073],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "BodyCeramic"
+    },
+    {
+      "name": "MetalCap",
+      "kind": "cylinder",
+      "params": {"radius": 0.03, "depth": 0.016, "segments": 24, "cap_tris": true},
+      "location": [0.0, 0.0, 0.136],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "CapMetal"
+    },
+    {
+      "name": "LabelDisc",
+      "kind": "cylinder",
+      "params": {"radius": 0.016, "depth": 0.003, "segments": 24, "cap_tris": true},
+      "location": [0.064, 0.0, 0.0195],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "LabelPlastic"
+    },
+    {
+      "name": "HeroCam",
+      "kind": "camera",
+      "location": [0.16, -0.22, 0.12],
+      "params": {
+        "lens": 85.0,
+        "clip_start": 0.02,
+        "clip_end": 20.0,
+        "sensor_width": 36.0,
+        "look_at_point": [0.0, 0.0, 0.07],
+        "set_active": true
+      },
+      "dof": {"use_dof": true, "focus_object": "CeramicBody", "aperture_fstop": 2.0}
+    },
+    {
+      "name": "KeyLight",
+      "kind": "light",
+      "location": [0.18, -0.16, 0.28],
+      "params": {
+        "light_type": "AREA",
+        "energy": 140.0,
+        "size": 0.28,
+        "color": [1.0, 0.97, 0.94],
+        "look_at_point": [0.0, 0.0, 0.07]
+      }
+    },
+    {
+      "name": "RimLight",
+      "kind": "light",
+      "location": [-0.16, 0.14, 0.2],
+      "params": {
+        "light_type": "AREA",
+        "energy": 60.0,
+        "size": 0.2,
+        "color": [0.78, 0.86, 1.0],
+        "look_at_point": [0.0, 0.0, 0.08]
+      }
+    }
+  ],
+  "constraints": [
+    {"type": "snap_to_ground", "targets": ["WoodPlinth"], "ground_z": 0.0},
+    {"type": "place_on_top", "target": "CeramicBody", "support": "WoodPlinth", "align_xy": "center"},
+    {"type": "place_on_top", "target": "MetalCap", "support": "CeramicBody", "align_xy": "center"},
+    {"type": "place_on_top", "target": "LabelDisc", "support": "WoodPlinth"}
+  ],
+  "lookdev": {
+    "view_transform": "AgX",
+    "look": "None",
+    "exposure": 0.2,
+    "gamma": 1.0,
+    "display_device": "sRGB",
+    "samples": 24,
+    "world": {"color": [0.1, 0.11, 0.13, 1.0], "strength": 0.4}
+  },
+  "cameras": [
+    {
+      "name": "HeroCam",
+      "lens": 85.0,
+      "sensor_width": 36.0,
+      "clip_start": 0.02,
+      "clip_end": 20.0,
+      "dof": {"use_dof": true, "focus_object": "CeramicBody", "aperture_fstop": 2.0}
+    }
+  ],
+  "motion_blur": {"use_motion_blur": false, "shutter": 0.5},
+  "metadata": {
+    "tags": ["product", "turntable", "hero"],
+    "custom_properties": {"shot": "hero_packshot"}
+  }
+}

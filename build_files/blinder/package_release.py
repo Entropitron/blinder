@@ -1036,6 +1036,8 @@ Starter scenes live in `agent-kit/templates/`:
 - `studio_prop.blinder.json` — ceramic and brushed-metal studio trophy lamp (`game_realtime`)
 - `architectural_room.blinder.json` — sunlit gallery alcove (`web_gltf`)
 - `hard_surface_console.blinder.json` — beveled sci-fi control console (`game_realtime`)
+- `cad_bracket_lookdev.blinder.json` — Scene IR v1.1 CAD bracket with studio lookdev (`game_realtime`)
+- `product_turntable_v1_1.blinder.json` — Scene IR v1.1 hero product with lookdev and DOF (`game_realtime`)
 
 Load a template with `blinder_load_scene` (discover its arguments first).
 Offline provider examples and the provider protocol are in `agent-kit/providers/`.
@@ -1154,6 +1156,21 @@ args = {args_json}
 
 {trusted_python}
 
+`--profile <name>` limits `tools/list` to `full`, `core`, `cad`, `character`,
+`lookdev`, `game`, `video`, or a comma-separated union. `--strict-profile`
+rejects `tools/call` outside that profile. `--compact-schemas` shortens listed
+schemas.
+
+Streamable HTTP mode:
+
+```bash
+./blinder -c mcp --transport http --host 127.0.0.1 --port 8765 --auth-token "$TOKEN"
+```
+
+POST JSON-RPC to `/mcp`. After `initialize`, send `Mcp-Session-Id`. When a
+token is set, send `Authorization: Bearer`. `--profile` and `--compact` work
+on HTTP the same way as stdio.
+
 ## 3. Run Headless Scripts or Persistent Worker
 
 ```bash
@@ -1202,6 +1219,12 @@ EOF
 cat <<'NOTE'
 
 {trusted_python}
+
+--profile <name> limits tools/list to full, core, cad, character, lookdev, game, video, or a comma-separated union. --strict-profile rejects tools/call outside that profile. --compact-schemas shortens listed schemas.
+
+Streamable HTTP:
+  ./blinder -c mcp --transport http --host 127.0.0.1 --port 8765 --auth-token "$TOKEN"
+POST JSON-RPC to /mcp. After initialize, send Mcp-Session-Id. When a token is set, send Authorization: Bearer. --profile and --compact work on HTTP the same way as stdio.
 NOTE
 """
     helper_path = bundle_dir / "print-mcp-config.sh"

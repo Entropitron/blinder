@@ -28,6 +28,7 @@ The examples describe the development branch, not the older packaged release.
 - [Publish a stylized mesh](#publish-a-stylized-mesh)
 - [Make a custom surface](#make-a-custom-surface)
 - [Bring your own generator](#bring-your-own-generator)
+- [Connect, inspect, and persist 2.0 scenes](#connect-inspect-and-persist-20-scenes)
 - [Verify a build](#verify-a-build)
 
 ## Build an animated lamp
@@ -2111,6 +2112,50 @@ cover mesh, finish, motion and replay. Job provenance includes input, output,
 executable and script hashes. Declare model weights and other indirect inputs
 explicitly, or bump the provider version when they change.
 
+## Connect, inspect, and persist 2.0 scenes
+
+The development catalog advertises **244** MCP tools: **62** core tools
+and **182** production tools registered from
+`scripts/modules/blinder/ops_registry/`. Shared material writers live in
+`material_common.py`. Compact stdio remains the default client snippet.
+`--profile`, `--strict-profile`, `--compact`, and `--compact-schemas`
+limit or shorten that catalog.
+
+For Streamable HTTP:
+
+```bash
+blinder -c mcp --transport http --host 127.0.0.1 --port 8765 --auth-token "$TOKEN"
+```
+
+POST JSON-RPC to `/mcp`. Keep `Mcp-Session-Id` after initialize. Send
+`Authorization: Bearer` when a token is configured. SSE progress frames
+are `event: message` when the client accepts `text/event-stream` and the
+request carries a `progressToken`. Untrusted browser `Origin` values
+receive HTTP 403.
+
+`blinder_diff_scene` compares two Scene IR sources, or a saved document
+against the live scene. `blinder_visual_qa` scores `render_path` against
+`reference_path` with SSIM, edge alignment, silhouette IoU, RGB color
+distance, PSNR, and MAE. Optional `thresholds` set `passed`. Optional
+`diff_output_path` writes a difference heatmap PNG.
+
+`blinder_verify_delivery` accepts opt-in `profile` values `realitykit`,
+`webgl`, `unreal`, `unity`, and `print3d`. Aliases include `threejs`,
+`ue5`, `urp`, and `stl`.
+
+Scene IR `schema_version` `"1.1"` keeps `"1.0"` files valid and adds
+`lookdev`, `cameras[]` optics and DOF, `motion_blur`, CAD `solids`
+(`sketches`, `bodies`, `mates`, datums, face tags), `metadata`, and
+`simulation`. Starter files live in
+`scripts/blinder_agent_kit/templates/`, including
+`cad_bracket_lookdev.blinder.json` and `product_turntable_v1_1.blinder.json`.
+
+`blinder_cloth_sim` uses a vectorized NumPy XPBD solver with pins, wind,
+and capsule collision. `blinder_sweep` designs are `grid`, `random`,
+`lhs`, and `sobol`. `blinder_contact_sheet` accepts `turntable` and
+`heatmap`. `blinder_sculpt` symmetry accepts `radial`, `tiled`, and
+`combo`; ops include `mirror_copy` and `break_symmetry`.
+
 ## Verify a build
 
 ```bash
@@ -2135,7 +2180,9 @@ python3 tests/blinder/surfaces_test.py "$bin"
 
 Add `--include-all` to `run_suite.py` to run every other adjacent
 `*_test.py` and `benchmark_suite.py` with default settings. Explicit
-entries keep their flags. For the independent reader and validation
+entries keep their flags. `--tier smoke|fast|all` selects a catalog.
+`--list` prints the selected paths. `--json-report PATH` writes per-suite
+timings and pass/fail results. For the independent reader and validation
 options used in CI, see the [Linux workflow](.github/workflows/blinder-agent.yml).
 
 ### Read the interchange report

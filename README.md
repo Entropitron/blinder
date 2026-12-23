@@ -24,8 +24,13 @@ Current production coverage includes CAD/B-Rep solid modeling on `nanocct`
 with STEP import and export, Weft v6.2 ONNX retopology, GNM Body v4
 characters, the ActionMeshV2 provider, native FFmpeg video editing and
 audio muxing, Cycles lookdev with color management, bloom, and AOVs,
-MCP tool profiles and schema compaction, the Apple RealityKit USDZ
-delivery profile, and host image generation through `blinder_generate_image`.
+MCP tool profiles and schema compaction, Streamable HTTP MCP transport,
+Scene IR v1.1 lookdev and CAD persistence, `blinder_diff_scene` and
+`blinder_visual_qa`, five opt-in delivery verification profiles, XPBD
+cloth, sampled sweeps, turntable and heatmap contact sheets, sculpt
+symmetry ops, and host image generation through `blinder_generate_image`.
+The live catalog is **244 MCP tools** (**182** production tools plus
+**62** core tools).
 
 Blinder is built from Blender 5.3.0 source, with its own API and build. There
 is no GUI, no `.blend` workflow, and no Blender compatibility contract. Keep
@@ -87,6 +92,21 @@ with `blinder_discover_tools` by keyword, profile, or prefix. Live resources
 include `blinder://scene/ir`, `blinder://scene/summary`, `blinder://info`,
 `blinder://api/reference`, `blinder://export/profiles`,
 `blinder://materials/presets`, and `blinder://lighting/presets`.
+
+The default transport is stdio. For Streamable HTTP, start:
+
+```bash
+blinder -c mcp --transport http --host 127.0.0.1 --port 8765 --auth-token "$BLINDER_MCP_AUTH_TOKEN"
+```
+
+The endpoint defaults to `/mcp`. After `initialize`, send `Mcp-Session-Id`
+on later requests. When a token is set, pass `Authorization: Bearer …`.
+A request that includes `Accept: text/event-stream` and a `progressToken`
+receives SSE progress notifications. Browser `Origin` values must be
+loopback, or match a non-loopback bind host. A non-loopback `--host`
+requires `--auth-token` or `BLINDER_MCP_AUTH_TOKEN` unless
+`--allow-unauthenticated` is set. `--profile`, `--strict-profile`,
+`--compact`, and `--compact-schemas` apply on HTTP the same way as stdio.
 
 ## Publish your first GLB
 
@@ -197,15 +217,31 @@ repository root.
   `blinder_edit_video`, and `blinder_mux_audio` write and cut movies with
   native FFmpeg. `blinder_generate_image` calls a host image or texture
   generator. Publish or package USDZ with profile `realitykit` for Apple
-  RealityKit, Quick Look, and visionOS checks.
+  RealityKit, Quick Look, and visionOS checks. `blinder_verify_delivery`
+  also accepts opt-in profiles `webgl`, `unreal`, `unity`, and `print3d`.
+  `blinder_diff_scene` compares Scene IR documents. `blinder_visual_qa`
+  scores a render against a reference with SSIM, edge alignment,
+  silhouette IoU, RGB color distance, and an optional diff heatmap PNG.
+  Scene IR `schema_version` `"1.1"` persists `lookdev`, camera optics and
+  DOF, `motion_blur`, CAD `solids` with datums, face tags, and mates, plus
+  `metadata` and `simulation`. Version `"1.0"` files still compile.
+  `blinder_cloth_sim` runs a vectorized XPBD cloth solver.
+  `blinder_sweep` expands `grid`, `random`, `lhs`, and `sobol` designs.
+  `blinder_contact_sheet` can write `turntable` and `heatmap` sheets.
+  Sculpt symmetry accepts `radial`, `tiled`, and `combo`, plus
+  `mirror_copy` and `break_symmetry`.
 
 ## Verification and evidence
 
 Blinder separates fixture assertions, clean-host install tests, and physical
 GPU runs rather than extrapolating from one to another:
 
-- **Automated test suite.** 156 suites via `tests/blinder/run_suite.py --include-all`
-  and 58 isolated installed-archive suites via `tests/blinder/verify_install.py`
+- **Automated test suite.** 319 suites via `tests/blinder/run_suite.py --include-all`
+  or `--tier all`. `--tier smoke` runs the curated smoke catalog,
+  `--tier fast` skips the heaviest multi-minute suites, `--list` prints
+  the selected paths, and `--json-report` writes timings and pass/fail
+  results. 58 isolated installed-archive suites run via
+  `tests/blinder/verify_install.py`
   (unpacking the verified `.tar.gz` to a path with spaces under a fresh
   `HOME` and stripped `env -i` environment).
 - **Independent readers and validators.** Verified offline against Godot 4.8

@@ -1,0 +1,152 @@
+{
+  "schema_version": "1.1",
+  "name": "CadBracketLookdev",
+  "units": "meters",
+  "qa_preset": "game_realtime",
+  "materials": {
+    "BracketSteel": {
+      "preset": "brushed_metal",
+      "params": {"roughness": 0.28, "base_color": [0.62, 0.64, 0.67, 1.0]}
+    },
+    "StudioFloor": {
+      "preset": "matte_plastic",
+      "params": {"base_color": [0.18, 0.18, 0.2, 1.0], "roughness": 0.72}
+    }
+  },
+  "objects": [
+    {
+      "name": "StudioFloor",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.0, 0.0, -0.006],
+      "scale": [0.28, 0.22, 0.012],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "StudioFloor"
+    },
+    {
+      "name": "BracketMesh",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.0, 0.0, 0.004],
+      "scale": [0.08, 0.04, 0.008],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "BracketSteel",
+      "modifiers": [
+        {"name": "BracketBevel", "type": "BEVEL", "params": {"width": 0.0012, "segments": 2}, "apply": false}
+      ]
+    },
+    {
+      "name": "ShotCam",
+      "kind": "camera",
+      "location": [0.11, -0.14, 0.07],
+      "params": {
+        "lens": 50.0,
+        "clip_start": 0.01,
+        "clip_end": 10.0,
+        "sensor_width": 36.0,
+        "look_at_point": [0.0, 0.0, 0.01],
+        "set_active": true
+      },
+      "dof": {"use_dof": true, "focus_distance": 0.18, "aperture_fstop": 2.8}
+    },
+    {
+      "name": "KeyLight",
+      "kind": "light",
+      "location": [0.12, -0.1, 0.16],
+      "params": {
+        "light_type": "AREA",
+        "energy": 80.0,
+        "size": 0.18,
+        "color": [1.0, 0.97, 0.93],
+        "look_at_point": [0.0, 0.0, 0.01]
+      }
+    },
+    {
+      "name": "FillLight",
+      "kind": "light",
+      "location": [-0.14, -0.06, 0.1],
+      "params": {
+        "light_type": "AREA",
+        "energy": 28.0,
+        "size": 0.22,
+        "color": [0.82, 0.88, 1.0],
+        "look_at_point": [0.0, 0.0, 0.01]
+      }
+    }
+  ],
+  "constraints": [
+    {"type": "snap_to_ground", "targets": ["StudioFloor"], "ground_z": 0.0},
+    {"type": "place_on_top", "target": "BracketMesh", "support": "StudioFloor", "align_xy": "center"}
+  ],
+  "lookdev": {
+    "view_transform": "AgX",
+    "look": "None",
+    "exposure": 0.15,
+    "gamma": 1.0,
+    "display_device": "sRGB",
+    "samples": 16,
+    "world": {"color": [0.08, 0.09, 0.11, 1.0], "strength": 0.35}
+  },
+  "cameras": [
+    {
+      "name": "ShotCam",
+      "lens": 50.0,
+      "sensor_width": 36.0,
+      "clip_start": 0.01,
+      "clip_end": 10.0,
+      "dof": {"use_dof": true, "focus_distance": 0.18, "aperture_fstop": 2.8}
+    }
+  ],
+  "solids": {
+    "sketches": [
+      {
+        "name": "BracketSketch",
+        "plane": "XY",
+        "recipe": {
+          "action": "create",
+          "profile": {"kind": "rectangle", "width_mm": 80.0, "height_mm": 40.0},
+          "holes": [
+            {"kind": "circle", "center_mm": [-22.0, 0.0], "radius_mm": 4.0},
+            {"kind": "circle", "center_mm": [22.0, 0.0], "radius_mm": 4.0}
+          ]
+        }
+      }
+    ],
+    "bodies": [
+      {
+        "name": "BracketBlank",
+        "kind": "extrude",
+        "recipe": {
+          "operation": "extrude",
+          "sketch": "BracketSketch",
+          "distance_mm": 8.0
+        }
+      },
+      {
+        "name": "Bracket",
+        "kind": "fillet",
+        "recipe": {
+          "operation": "fillet",
+          "name": "BracketBlank",
+          "radius_mm": 2.0,
+          "selector": "vertical"
+        },
+        "face_tags": {"0": "base"},
+        "datums": {
+          "mount_axis": {
+            "kind": "axis",
+            "origin_mm": [0.0, 0.0, 0.0],
+            "direction": [0.0, 0.0, 1.0]
+          }
+        }
+      }
+    ],
+    "mates": []
+  },
+  "metadata": {
+    "tags": ["cad", "lookdev", "bracket"],
+    "custom_properties": {"part": "mounting_bracket"}
+  }
+}
