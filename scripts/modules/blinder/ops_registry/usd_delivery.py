@@ -205,7 +205,8 @@ TOOLS = {
             "profile": {
                 **_STRING,
                 "description": "Optional USDZ delivery profile. realitykit, apple, quicklook, visionos, or usd_arkit "
-                               "runs Apple RealityKit checks after packaging. Omit for the generic USDZ package.",
+                               "runs Apple RealityKit checks after packaging. Omit for the generic USDZ package. "
+                               "webgl, unreal, unity, and print3d are verify-only profiles for blinder_verify_delivery.",
             },
             "limits": {
                 "type": "object", "additionalProperties": False,
