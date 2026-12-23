@@ -206,6 +206,189 @@ def main() -> int:
     else:
         raise AssertionError("missing macOS libopenvdb must fail packaging")
 
+    omppool = Path(
+        "/bundle/resources/python/lib/python3.13/site-packages/"
+        "numba/np/ufunc/omppool.cpython-313-darwin.so"
+    )
+    assert pkg._resolve_macos_dep(
+        "@rpath/libomp.dylib",
+        omppool,
+        Path("/tmp/blinder"),
+        [],
+        [],
+        {},
+    ) is None
+    with tempfile.TemporaryDirectory() as tmp:
+        libomp = Path(tmp) / "libomp.dylib"
+        libomp.write_bytes(b"omp")
+        assert pkg._resolve_macos_dep(
+            "@rpath/libomp.dylib",
+            omppool,
+            Path("/tmp/blinder"),
+            [],
+            [Path(tmp)],
+            {},
+        ) == libomp
+    try:
+        pkg._resolve_macos_dep(
+            "@rpath/libomp.dylib",
+            usd,
+            Path("/tmp/blinder"),
+            [],
+            [],
+            {},
+        )
+    except RuntimeError as exc:
+        assert "libomp.dylib" in str(exc)
+    else:
+        raise AssertionError("missing macOS libomp on a required library must fail packaging")
+    try:
+        pkg._resolve_macos_dep(
+            "@rpath/libopenvdb.dylib",
+            omppool,
+            Path("/tmp/blinder"),
+            [],
+            [],
+            {},
+        )
+    except RuntimeError as exc:
+        assert "libopenvdb.dylib" in str(exc)
+    else:
+        raise AssertionError("missing macOS libopenvdb on numba omppool must fail packaging")
+
+    message_so = Path(
+        "install_agent/resources/python/lib/python3.13/site-packages/google/_upb/_message.abi3.so"
+    )
+    otool_d_universal = (
+        f"{message_so} (architecture x86_64):\n"
+        "bazel-out/k8-opt-ST-9e73343f3d22/bin/python/lib_message_binary.so\n"
+        f"{message_so} (architecture arm64):\n"
+        "bazel-out/k8-opt-ST-d581c5370a66/bin/python/lib_message_binary.so\n"
+    )
+    otool_l_universal = (
+        f"{message_so} (architecture x86_64):\n"
+        "\tbazel-out/k8-opt-ST-9e73343f3d22/bin/python/lib_message_binary.so "
+        "(compatibility version 0.0.0, current version 0.0.0)\n"
+        "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1300.23.0)\n"
+        "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1311.100.3)\n"
+        "\t/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation "
+        "(compatibility version 150.0.0, current version 1858.112.0)\n"
+        f"{message_so} (architecture arm64):\n"
+        "\tbazel-out/k8-opt-ST-d581c5370a66/bin/python/lib_message_binary.so "
+        "(compatibility version 0.0.0, current version 0.0.0)\n"
+        "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1300.23.0)\n"
+        "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1311.100.3)\n"
+        "\t/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation "
+        "(compatibility version 150.0.0, current version 1858.112.0)\n"
+    )
+    otool_load_universal = (
+        f"{message_so} (architecture x86_64):\n"
+        "Load command 12\n"
+        "          cmd LC_RPATH\n"
+        "      cmdsize 48\n"
+        "         path @loader_path/x86 (offset 12)\n"
+        f"{message_so} (architecture arm64):\n"
+        "Load command 12\n"
+        "          cmd LC_RPATH\n"
+        "      cmdsize 48\n"
+        "         path @loader_path/arm (offset 12)\n"
+    )
+    gcc_dylib = Path("scipy/.dylibs/libgcc_s.1.1.dylib")
+    otool_d_one_arch = (
+        f"{gcc_dylib} (architecture arm64):\n"
+        "@rpath/libgcc_s.1.1.dylib\n"
+    )
+    otool_l_one_arch = (
+        f"{gcc_dylib} (architecture arm64):\n"
+        "\t@rpath/libgcc_s.1.1.dylib (compatibility version 1.0.0, current version 1.1.0)\n"
+        "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1311.100.3)\n"
+    )
+    otool_load_one_arch = (
+        f"{gcc_dylib} (architecture arm64):\n"
+        "Load command 8\n"
+        "          cmd LC_RPATH\n"
+        "      cmdsize 32\n"
+        "         path @loader_path (offset 12)\n"
+    )
+    otool_d_single = (
+        "/bundle/lib/libusd_ms.dylib:\n"
+        "@rpath/libusd_ms.dylib\n"
+    )
+    otool_l_single = (
+        "/bundle/lib/libusd_ms.dylib:\n"
+        "\t@rpath/libusd_ms.dylib (compatibility version 0.0.0, current version 0.0.0)\n"
+        "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1311.100.3)\n"
+        "\t@rpath/libopenvdb.dylib (compatibility version 11.0.0, current version 11.0.0)\n"
+    )
+    otool_load_single = (
+        "/bundle/lib/libusd_ms.dylib:\n"
+        "Load command 8\n"
+        "          cmd LC_RPATH\n"
+        "      cmdsize 32\n"
+        "         path @loader_path (offset 12)\n"
+    )
+    system_libs = [
+        "/usr/lib/libc++.1.dylib",
+        "/usr/lib/libSystem.B.dylib",
+        "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+    ]
+
+    class _FakeProc:
+        def __init__(self, stdout: str) -> None:
+            self.stdout = stdout
+
+    saved_run = pkg._run
+
+    def _install_otool(outputs: dict[str, str]) -> None:
+        def _fake_run(cmd, *, env=None, check=True):
+            return _FakeProc(outputs[cmd[1]])
+
+        pkg._run = _fake_run
+
+    try:
+        _install_otool({"-D": otool_d_universal, "-L": otool_l_universal, "-l": otool_load_universal})
+        assert pkg._macos_otool_id(message_so, arch="arm64") == (
+            "bazel-out/k8-opt-ST-d581c5370a66/bin/python/lib_message_binary.so"
+        )
+        assert pkg._macos_otool_deps(message_so, arch="arm64") == system_libs
+        assert pkg._macos_otool_rpaths(message_so, arch="arm64") == ["@loader_path/arm"]
+        assert pkg._macos_otool_id(message_so, arch="x86_64") == (
+            "bazel-out/k8-opt-ST-9e73343f3d22/bin/python/lib_message_binary.so"
+        )
+        assert pkg._macos_otool_deps(message_so, arch="x86_64") == system_libs
+        assert pkg._macos_otool_rpaths(message_so, arch="x86_64") == ["@loader_path/x86"]
+        assert pkg._macos_otool_id(message_so, arch="ppc") == (
+            "bazel-out/k8-opt-ST-9e73343f3d22/bin/python/lib_message_binary.so"
+        )
+        assert pkg._macos_otool_deps(message_so, arch="ppc") == system_libs
+        assert pkg._macos_otool_rpaths(message_so, arch="ppc") == ["@loader_path/x86"]
+
+        _install_otool({"-D": otool_d_one_arch, "-L": otool_l_one_arch, "-l": otool_load_one_arch})
+        assert pkg._macos_otool_id(gcc_dylib, arch="arm64") == "@rpath/libgcc_s.1.1.dylib"
+        assert pkg._macos_otool_deps(gcc_dylib, arch="arm64") == ["/usr/lib/libSystem.B.dylib"]
+        assert pkg._macos_otool_rpaths(gcc_dylib, arch="arm64") == ["@loader_path"]
+        assert pkg._macos_otool_id(gcc_dylib, arch="x86_64") == "@rpath/libgcc_s.1.1.dylib"
+        assert pkg._macos_otool_deps(gcc_dylib, arch="x86_64") == ["/usr/lib/libSystem.B.dylib"]
+
+        _install_otool({"-D": otool_d_single, "-L": otool_l_single, "-l": otool_load_single})
+        assert pkg._macos_otool_id(Path("/bundle/lib/libusd_ms.dylib")) == "@rpath/libusd_ms.dylib"
+        assert pkg._macos_otool_deps(Path("/bundle/lib/libusd_ms.dylib")) == [
+            "/usr/lib/libSystem.B.dylib",
+            "@rpath/libopenvdb.dylib",
+        ]
+        assert pkg._macos_otool_rpaths(Path("/bundle/lib/libusd_ms.dylib")) == ["@loader_path"]
+
+        _install_otool({"-D": "", "-L": "", "-l": ""})
+        assert pkg._macos_otool_id(message_so) is None
+        assert pkg._macos_otool_deps(message_so) == []
+        assert pkg._macos_otool_rpaths(message_so) == []
+        _install_otool({"-D": f"{message_so}:\n", "-L": f"{message_so}:\n", "-l": f"{message_so}:\n"})
+        assert pkg._macos_otool_id(message_so) is None
+        assert pkg._macos_otool_deps(message_so) == []
+        assert pkg._macos_otool_rpaths(message_so) == []
+    finally:
+        pkg._run = saved_run
+
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         lib = root / "lib"

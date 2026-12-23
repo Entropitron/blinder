@@ -716,20 +716,58 @@ def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
     return total_libs
 
 
-def _macos_otool_id(binary: Path) -> str | None:
+_MACOS_OTOOL_ARCH_HEADER = re.compile(r".+\s+\(architecture\s+([^)]+)\):$")
+
+
+def _select_macos_arch_lines(stdout: str, arch: str | None = None) -> list[str]:
+    """Return the otool body lines for one Mach-O slice.
+
+    Universal binaries print a `<path> (architecture <arch>):` header before
+    each slice. Single-arch `otool -D` / `-L` / `-l` print only `<path>:` and
+    keep the historical `lines[1:]` body.
+    """
+    lines = stdout.splitlines()
+    sections: list[tuple[str, list[str]]] = []
+    current_arch: str | None = None
+    current_body: list[str] = []
+    saw_arch_header = False
+    for line in lines:
+        match = _MACOS_OTOOL_ARCH_HEADER.match(line.rstrip())
+        if match:
+            if saw_arch_header and current_arch is not None:
+                sections.append((current_arch, current_body))
+            saw_arch_header = True
+            current_arch = match.group(1)
+            current_body = []
+            continue
+        if saw_arch_header:
+            current_body.append(line)
+    if saw_arch_header:
+        if current_arch is not None:
+            sections.append((current_arch, current_body))
+        wanted = arch or platform.machine()
+        for name, body in sections:
+            if name == wanted:
+                return body
+        return sections[0][1] if sections else []
+    return lines[1:]
+
+
+def _macos_otool_id(binary: Path, arch: str | None = None) -> str | None:
     proc = _run(["otool", "-D", str(binary)], check=False)
-    lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
-    if len(lines) >= 2:
-        return lines[1]
+    for line in _select_macos_arch_lines(proc.stdout, arch):
+        stripped = line.strip()
+        if stripped:
+            return stripped
     return None
 
 
-def _macos_otool_deps(binary: Path) -> list[str]:
-    own_id = _macos_otool_id(binary)
+def _macos_otool_deps(binary: Path, arch: str | None = None) -> list[str]:
+    own_id = _macos_otool_id(binary, arch=arch)
     proc = _run(["otool", "-L", str(binary)])
     deps: list[str] = []
     skipped_self = False
-    for line in proc.stdout.splitlines()[1:]:
+    for line in _select_macos_arch_lines(proc.stdout, arch):
         dep = line.strip().split(" (", 1)[0].strip()
         if not dep:
             continue
@@ -741,10 +779,10 @@ def _macos_otool_deps(binary: Path) -> list[str]:
     return deps
 
 
-def _macos_otool_rpaths(binary: Path) -> list[str]:
+def _macos_otool_rpaths(binary: Path, arch: str | None = None) -> list[str]:
     proc = _run(["otool", "-l", str(binary)])
     rpaths: list[str] = []
-    lines = proc.stdout.splitlines()
+    lines = _select_macos_arch_lines(proc.stdout, arch)
     for i, line in enumerate(lines):
         if "cmd LC_RPATH" in line:
             for j in range(i + 1, min(i + 6, len(lines))):
@@ -823,6 +861,16 @@ def _resolve_macos_dep(
     # Same host driver / optional-plugin rule as Linux ldd: a missing NVIDIA,
     # ROCm, or OpenCL dylib must not fail the relocatable macOS bundle.
     if _is_host_driver_lib(dep) or _is_optional_gpu_plugin(owner):
+        _note_skipped_host_lib(Path(dep).name, owner)
+        return None
+    # numba.np.ufunc.parallel imports omppool inside try/except ImportError and
+    # falls back to the workqueue threading layer when libomp is absent.
+    if (
+        owner.name.startswith("omppool")
+        and "numba/np/ufunc" in owner.as_posix()
+        and Path(dep).name.startswith("libomp")
+        and Path(dep).name.endswith(".dylib")
+    ):
         _note_skipped_host_lib(Path(dep).name, owner)
         return None
     raise RuntimeError(f"Unresolved macOS dylib {dep!r} required by {owner}")
