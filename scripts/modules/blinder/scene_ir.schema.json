@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://blinder.dev/schema/scene-ir-1.0.json",
+  "$id": "https://blinder.dev/schema/scene-ir-1.1.json",
   "title": "Blinder Scene IR",
-  "description": "Declarative scene compiled by blinder_compile_scene and blinder_patch_scene. Object field material names one material. material_slots, face_materials, groups, sharp_angle_deg, sharp_edges, and sculpt_layers belong on kind mesh.",
+  "description": "Declarative scene compiled by blinder_compile_scene and blinder_patch_scene. schema_version 1.0 and 1.1 are both accepted. Optional 1.1 sections cover lookdev, camera optics, CAD solids, and scene metadata. Object field material names one material. material_slots, face_materials, groups, sharp_angle_deg, sharp_edges, and sculpt_layers belong on kind mesh.",
   "type": "object",
   "additionalProperties": true,
   "properties": {
-    "schema_version": {"const": "1.0"},
+    "schema_version": {"enum": ["1.0", "1.1"]},
     "name": {"type": "string"},
     "units": {"type": "string"},
     "frame_rate": {
@@ -90,7 +90,25 @@
           "seed": {"type": "integer", "minimum": 0}
         }
       }
-    }
+    },
+    "lookdev": {"$ref": "#/$defs/lookdev"},
+    "cameras": {
+      "type": "array",
+      "description": "Optional camera optics overlays. Matching objects of kind camera still carry placement.",
+      "items": {"$ref": "#/$defs/camera_optics"}
+    },
+    "solids": {"$ref": "#/$defs/solids"},
+    "metadata": {
+      "type": "object",
+      "description": "Optional scene-level tags and custom properties, including cloth, groom, and audio references.",
+      "additionalProperties": true
+    },
+    "simulation": {
+      "type": "object",
+      "description": "Optional simulation, groom, or audio metadata preserved across save and load.",
+      "additionalProperties": true
+    },
+    "motion_blur": {"$ref": "#/$defs/motion_blur"}
   },
   "$defs": {
     "loop_uvs": {
@@ -238,6 +256,100 @@
         "params": {"type": "object"},
         "apply": {"type": "boolean"},
         "after_geometry_nodes": {"type": "boolean"}
+      }
+    },
+    "camera_dof": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "use_dof": {"type": "boolean"},
+        "focus_distance": {"type": "number"},
+        "aperture_fstop": {"type": "number", "exclusiveMinimum": 0},
+        "focus_object": {"type": ["string", "null"]}
+      }
+    },
+    "camera_optics": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "lens": {"type": "number"},
+        "sensor_width": {"type": "number"},
+        "clip_start": {"type": "number"},
+        "clip_end": {"type": "number"},
+        "dof": {"$ref": "#/$defs/camera_dof"}
+      }
+    },
+    "motion_blur": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "use_motion_blur": {"type": "boolean"},
+        "enabled": {"type": "boolean"},
+        "shutter": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "lookdev": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Color management, display device, world background, and optional render engine settings.",
+      "properties": {
+        "view_transform": {"type": "string"},
+        "look": {"type": "string"},
+        "exposure": {"type": "number"},
+        "gamma": {"type": "number"},
+        "display_device": {"type": "string"},
+        "engine": {"type": "string"},
+        "samples": {"type": "integer", "minimum": 1},
+        "world": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "color": {"type": "array", "minItems": 3, "maxItems": 4, "items": {"type": "number"}},
+            "strength": {"type": "number"},
+            "hdri": {"type": "string"},
+            "hdri_path": {"type": "string"},
+            "image": {"type": "string"}
+          }
+        },
+        "motion_blur": {"$ref": "#/$defs/motion_blur"}
+      }
+    },
+    "solids": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Live CAD B-Rep sketches, bodies, and mates restored through blinder.solid.",
+      "properties": {
+        "sketches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["name"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "plane": {},
+              "recipe": {"type": "object"}
+            }
+          }
+        },
+        "bodies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["name"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "kind": {"type": "string"},
+              "recipe": {"type": "object"},
+              "face_tags": {"type": "object"},
+              "datums": {"type": "object"}
+            }
+          }
+        },
+        "mates": {"type": "array", "items": {"type": "object"}}
       }
     },
     "boolean_op": {
@@ -521,7 +633,11 @@
             "threshold": {"type": "number"},
             "seed": {"type": "integer", "minimum": 0}
           }
-        }
+        },
+        "dof": {"$ref": "#/$defs/camera_dof"},
+        "sensor_width": {"type": "number"},
+        "clip_start": {"type": "number"},
+        "clip_end": {"type": "number"}
       },
       "allOf": [
         {
@@ -604,7 +720,7 @@
         },
         {
           "if": {"required": ["kind"], "properties": {"kind": {"const": "camera"}}},
-          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"lens": {"type": "number"}, "clip_start": {"type": "number"}, "clip_end": {"type": "number"}, "look_at_point": {"type": "array"}, "set_active": {"type": "boolean"}}}}}
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"lens": {"type": "number"}, "clip_start": {"type": "number"}, "clip_end": {"type": "number"}, "sensor_width": {"type": "number"}, "look_at_point": {"type": ["array", "null"]}, "set_active": {"type": "boolean"}, "use_dof": {"type": "boolean"}, "focus_distance": {"type": "number"}, "aperture_fstop": {"type": "number"}, "focus_object": {"type": ["string", "null"]}}}, "dof": {"$ref": "#/$defs/camera_dof"}, "sensor_width": {"type": "number"}, "clip_start": {"type": "number"}, "clip_end": {"type": "number"}}}
         },
         {
           "if": {"required": ["kind"], "properties": {"kind": {"const": "light"}}},
