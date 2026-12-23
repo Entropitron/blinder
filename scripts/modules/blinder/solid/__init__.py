@@ -44,11 +44,21 @@ __all__ = [
     "import_step",
     "export_step",
     "clear",
+    "snapshot",
+    "restore",
 ]
 
 
 def clear() -> None:
     store.clear()
+
+
+def snapshot() -> dict[str, Any]:
+    return store.snapshot()
+
+
+def restore(snap: dict[str, Any]) -> None:
+    store.restore(snap)
 
 
 def _vec3(value: Any, name: str, default: tuple[float, float, float]) -> tuple[float, float, float]:
