@@ -311,7 +311,8 @@ TOOLS = {
     ),
     "blinder_gnm_attach_body": Operation(
         "gnm.attach_body",
-        "Stitch a GNM head or a retargeted creature face onto a body armature. "
+        "Stitch an existing face armature onto a body armature. Loads no weights. "
+        "Create a GNM Body v4 with blinder_gnm_head and variant \"body\". "
         "The face keeps its shape keys and facial bones. "
         "The face armature is parented to the body head bone so posing and gait clips carry it. "
         "Grooms on the face surface stay attached.",

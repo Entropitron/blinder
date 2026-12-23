@@ -384,7 +384,7 @@ def _maybe_reexec(settings: dict) -> None:
 
 def _prepare_runtime(settings: dict, device: str) -> None:
     os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
-    os.environ.setdefault("XLA_PYTHON_CLIENT_ALLOCATOR", "platform")
+    os.environ.setdefault("XLA_PYTHON_CLIENT_ALLOCATOR", "cuda_async")
     if device == "cpu":
         os.environ["JAX_PLATFORMS"] = "cpu"
         os.environ["CUDA_VISIBLE_DEVICES"] = ""
@@ -406,14 +406,68 @@ def _require_gnm() -> None:
         )
 
 
+def _is_array(node) -> bool:
+    return hasattr(node, "shape") and hasattr(node, "dtype")
+
+
+def _unwrap(node):
+    """Read Parameter.value and Landmarks.points without mutating frozen nodes."""
+    seen = 0
+    while node is not None and seen < 4 and not _is_array(node):
+        seen += 1
+        if hasattr(node, "points"):
+            points = node.points
+            if points is not node:
+                node = points
+                continue
+        if hasattr(node, "value"):
+            value = node.value
+            if value is not node:
+                node = value
+                continue
+        break
+    return node
+
+
 def _value(node):
     import numpy as np
 
+    node = _unwrap(node)
     if node is None:
         return None
-    if hasattr(node, "value"):
-        node = node.value
     return np.asarray(node)
+
+
+def _camera_frames(array, frames: int, width: int):
+    """Broadcast a shared camera vector onto every frame. Operates on NumPy only."""
+    import numpy as np
+
+    data = np.asarray(array, dtype=np.float64)
+    if data.shape == (frames, width):
+        return data
+    shared = data.shape == (width,) or data.shape == (1, width) or (
+        frames > 1 and data.size == width
+    )
+    if shared:
+        return np.broadcast_to(data.reshape(width), (frames, width)).copy()
+    return data.reshape(frames, width)
+
+
+def _landmark_frames(array, frames: int):
+    """Collapse Landmarks.points ``(P, F, U, L, 2)`` or a plain ``(F, L, 2)`` stack."""
+    import numpy as np
+
+    data = np.asarray(array, dtype=np.float64)
+    if data.ndim == 5:
+        data = data[0, :, 0]
+    elif data.ndim == 4 and data.shape[-1] == 2:
+        if data.shape[0] == frames:
+            data = data[:, 0]
+        elif data.shape[1] == frames:
+            data = data[0]
+    if data.ndim == 2 and data.shape[-1] == 2:
+        data = data.reshape(1, data.shape[0], 2)
+    return data.reshape(frames, -1, 2)
 
 
 def _squeeze_frames(array, trailing: tuple[int, ...]):
@@ -459,18 +513,28 @@ def _extract_fit(fitted, observations, frames_hint: int) -> dict:
     translation = np.asarray(_value(gnm.translation), dtype=np.float64).reshape(-1, 3)
     frames = int(expression.shape[0])
     camera = fitted.camera
-    rotation = np.asarray(_value(camera.rotation), dtype=np.float64).reshape(frames, 3)
-    position = np.asarray(_value(camera.position), dtype=np.float64).reshape(frames, 3)
-    focal = np.asarray(_value(camera.focal_length), dtype=np.float64).reshape(frames, 2)
-    principal = np.asarray(_value(camera.principal_point), dtype=np.float64).reshape(frames, 2)
-    sizes = np.asarray(_value(camera.image_size), dtype=np.float64).reshape(frames, 2)
+    rotation = _camera_frames(_value(camera.rotation), frames, 3)
+    position = _camera_frames(_value(camera.position), frames, 3)
+    focal = _camera_frames(_value(camera.focal_length), frames, 2)
+    principal = _camera_frames(_value(camera.principal_point), frames, 2)
+    sizes = _camera_frames(_value(camera.image_size), frames, 2)
     landmarks = np.zeros((frames, LANDMARK_COUNT, 2), dtype=np.float64)
     sigmas = np.ones((frames, LANDMARK_COUNT, 1), dtype=np.float64)
     raw_landmarks = getattr(observations, "landmarks", None)
     if raw_landmarks is not None:
-        points = np.asarray(_value(raw_landmarks), dtype=np.float64).reshape(frames, -1, 2)
+        points = _landmark_frames(_value(raw_landmarks), frames)
         take = min(LANDMARK_COUNT, points.shape[1])
         landmarks[:, :take] = points[:, :take]
+    raw_sigmas = getattr(observations, "landmark_sigmas", None)
+    if raw_sigmas is None:
+        raw_sigmas = getattr(raw_landmarks, "sigmas", None) if raw_landmarks is not None else None
+    if raw_sigmas is not None:
+        sigma_points = np.asarray(_value(raw_sigmas), dtype=np.float64)
+        if sigma_points.ndim == 5:
+            sigma_points = sigma_points[0, :, 0]
+        flat = sigma_points.reshape(frames, -1)
+        take = min(LANDMARK_COUNT, flat.shape[1])
+        sigmas[:, :take, 0] = flat[:, :take]
     del frames_hint
     return {
         "identity": identity,
@@ -548,7 +612,7 @@ def _run_pipeline(sample, scenario_name: str, landmark_model, gmr_model, gnm_np,
         image_processor=sample.image_processor,
     )
     if chosen == scenario.Scenario.SINGLE_PERSON_VIDEO:
-        from gnm.prediction.predictors import landmark_tracker
+        landmark_tracker = _import_landmark_tracker()
 
         tracker = landmark_tracker.LandmarkTracker(
             model=landmark_model,
@@ -615,6 +679,39 @@ def _map_openxr(expression, rotations, version_name: str):
     return np.stack(weights, axis=0), np.array(list(names))
 
 
+def _import_landmark_tracker():
+    """google-gnm 3.0 moved the tracker under ``predictors.trackers``."""
+    try:
+        from gnm.prediction.predictors.trackers import landmark_tracker
+    except ImportError:
+        from gnm.prediction.predictors import landmark_tracker
+    return landmark_tracker
+
+
+def _rgb_uint8(path: Path):
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(path) as image:
+        return np.asarray(image.convert("RGB"), dtype=np.uint8)
+
+
+def _landmark_output_arrays(output):
+    import numpy as np
+
+    coords = getattr(output, "image_coordinates", None)
+    if coords is None:
+        coords = getattr(output, "coordinates", None)
+    if coords is None:
+        coords = getattr(output, "landmarks", output)
+    array = np.asarray(_unwrap(coords), dtype=np.float64)
+    array = array.reshape(-1, array.shape[-1])
+    raw_sigma = getattr(output, "image_sigmas", None)
+    if raw_sigma is None:
+        raw_sigma = getattr(output, "sigmas", None)
+    return array, raw_sigma
+
+
 def _predict_landmarks_only(inputs: list[Path], params: dict, settings: dict) -> dict:
     import numpy as np
 
@@ -633,24 +730,26 @@ def _predict_landmarks_only(inputs: list[Path], params: dict, settings: dict) ->
         if path.suffix.lower() not in IMAGE_EXTS:
             fail(f"predict_landmarks needs an image, got {path.name}")
         images.append(path)
-    # The landmark model accepts a file path through its public predict entry when present.
+    predict_from_image = getattr(model, "predict_from_image", None)
     predict = getattr(model, "predict", None) or getattr(model, "__call__", None)
-    if predict is None:
+    if predict_from_image is None and predict is None:
         fail("LandmarkModel has no predict method")
     points = []
     sigmas = []
     for path in images:
-        output = predict(str(path))
-        array = np.asarray(getattr(output, "landmarks", output), dtype=np.float64)
-        array = array.reshape(-1, array.shape[-1])
+        image = _rgb_uint8(path)
+        if predict_from_image is not None:
+            output = predict_from_image(image)
+        else:
+            output = predict(image)
+        array, raw_sigma = _landmark_output_arrays(output)
         row = np.zeros((LANDMARK_COUNT, 2), dtype=np.float64)
         take = min(LANDMARK_COUNT, array.shape[0])
         row[:take] = array[:take, :2]
         points.append(row)
         sigma = np.ones((LANDMARK_COUNT, 1), dtype=np.float64)
-        raw_sigma = getattr(output, "sigmas", None)
         if raw_sigma is not None:
-            flat = np.asarray(raw_sigma, dtype=np.float64).reshape(-1)
+            flat = np.asarray(_unwrap(raw_sigma), dtype=np.float64).reshape(-1)
             sigma[: min(LANDMARK_COUNT, flat.shape[0]), 0] = flat[:LANDMARK_COUNT]
         sigmas.append(sigma)
     frames = len(points)

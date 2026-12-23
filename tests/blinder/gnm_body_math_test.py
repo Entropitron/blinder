@@ -267,8 +267,9 @@ def test_registry(registry, model) -> None:
     assert registry.KNOWN_SHA256["gnm_body.npz"] == (
         "262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db3556353"
     )
-    assert registry.KNOWN_SHA256["gnm_head.npz"] == (
-        "2c2a86cfcc511bc636af4f1b5467b36c78fc0af36f9d65f72e28bb69ae62159d"
+    assert registry.known_hashes("gnm_head.npz") == (
+        "2c2a86cfcc511bc636af4f1b5467b36c78fc0af36f9d65f72e28bb69ae62159d",
+        "89bfb586614cf9baf7afbbe552877d6e96ea9d1877117fb8d01ebca0b0a2fc44",
     )
     directory = Path(tempfile.mkdtemp(prefix="blinder_gnm_body_hash_"))
     try:

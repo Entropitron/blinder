@@ -188,7 +188,7 @@ def _resolve(
     bone_edits=None,
     bone_units="sigma",
 ):
-    path = registry.resolve_model(model_path, variant)
+    path = registry.resolve_model(model_path, variant, version)
     head = model.load_model(path)
     if version and head.version not in ("unknown", "") and str(version) not in (head.version, head.version.split(".")[0]):
         raise ValueError(f"{path.name} is version {head.version}, not {version}")

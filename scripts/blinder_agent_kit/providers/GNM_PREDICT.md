@@ -25,8 +25,9 @@ git clone https://github.com/google/GNM.git /opt/google-gnm
 [`requirements-gnm-predict.txt`](requirements-gnm-predict.txt).
 
 The adapter sets `XLA_PYTHON_CLIENT_PREALLOCATE=false` and
-`XLA_PYTHON_CLIENT_ALLOCATOR=platform` so JAX does not reserve most of the
-card before the fit starts. LiteRT defaults to CPU (`tflite_accelerator`).
+`XLA_PYTHON_CLIENT_ALLOCATOR=cuda_async` so JAX does not reserve most of the
+card before the fit starts. An explicit environment value is left unchanged.
+LiteRT defaults to CPU (`tflite_accelerator`).
 That keeps GLR and GMR off the GPU on cards where the LiteRT GPU delegate
 does not support the device. JAX still uses CUDA when `device` is `cuda`.
 

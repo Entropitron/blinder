@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from . import math_core
+from . import registry
 from .registry import verify_archive
 
 
@@ -123,10 +124,17 @@ def load_model(path: Path) -> HeadModel:
         joint_basis = np.asarray(archive["joint_identity_basis"], dtype=np.float64)
         expression = np.asarray(archive["expression_basis"], dtype=np.float64)
         weights = np.asarray(archive["skinning_weights"], dtype=np.float64)
-        parents = np.asarray(archive["joint_parent_indices"], dtype=np.int32).reshape(-1)
+        # Copy so a read-only mmap buffer is never mutated. Official archives
+        # store the root parent as -1; callers treat the root as parent 0.
+        parents = np.array(archive["joint_parent_indices"], dtype=np.int32, copy=True).reshape(-1)
+        if parents.size and int(parents[0]) == -1:
+            parents[0] = 0
         quads = np.asarray(archive["quads"], dtype=np.int32)
         uvs = np.asarray(archive["quad_uvs"], dtype=np.float64)
         version = _scalar_text(_optional(archive, "version"), "unknown")
+        published_version = registry.version_for_digest(path.name, digest)
+        if published_version:
+            version = published_version
         variant = _scalar_text(_optional(archive, "variant"), "")
         pose = _optional(archive, "pose_correctives_regressor")
         pose_regressor = None if pose is None else np.asarray(pose, dtype=np.float64)
@@ -207,6 +215,8 @@ def _validate(path, vertices, joints, identity, joint_basis, expression, weights
         raise ValueError(f"{path.name} skinning weights must be (J, V)")
     if parents.shape != (joint_count,):
         raise ValueError(f"{path.name} parent indices must have one entry per joint")
+    # Root parent -1 is normalized to 0 before this check. Any remaining
+    # negative index, including -1 on a non-root joint, is rejected.
     if np.any((parents < 0) | (parents >= joint_count)):
         raise ValueError(f"{path.name} parent index is outside the joint list")
     if quads.ndim != 2 or quads.shape[1] != 4:
