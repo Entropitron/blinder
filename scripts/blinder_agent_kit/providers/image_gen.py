@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -37,6 +38,8 @@ MIN_SIDE = 16
 MAX_SIDE = 4096
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 JPEG_SIG = b"\xff\xd8\xff"
+_TRUE_FLAGS = frozenset({"1", "true", "yes", "on"})
+_METADATA_HOSTS = frozenset({"169.254.169.254", "metadata.google.internal"})
 
 PARAMETER_SCHEMA = {
     "type": "object",
@@ -326,7 +329,89 @@ def _decode_b64(text: str) -> bytes:
         raise ImageGenError("BAD_RESPONSE", f"Image payload is not base64 ({exc})") from exc
 
 
-def extract_image_bytes(payload: bytes, content_type: str = "") -> bytes:
+def _allow_external_urls() -> bool:
+    raw = os.environ.get("BLINDER_IMAGE_GEN_ALLOW_EXTERNAL_URLS", "")
+    return raw.strip().lower() in _TRUE_FLAGS
+
+
+def _url_origin(url: str) -> tuple[str, str, int]:
+    parsed = urllib.parse.urlparse(url)
+    scheme = (parsed.scheme or "").lower()
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if parsed.port is not None:
+        port = int(parsed.port)
+    elif scheme == "https":
+        port = 443
+    elif scheme == "http":
+        port = 80
+    else:
+        port = -1
+    return scheme, host, port
+
+
+def _reject_image_url(url: str, message: str) -> None:
+    raise ImageGenError(
+        "BAD_RESPONSE",
+        message
+        + " Return PNG or JPEG bytes, or base64, from the generator, or set "
+        "BLINDER_IMAGE_GEN_ALLOW_EXTERNAL_URLS=1 to allow a different origin.",
+        url=url,
+    )
+
+
+def _check_download_url(url: str, base_url: str | None) -> None:
+    parsed = urllib.parse.urlparse(url)
+    scheme = (parsed.scheme or "").lower()
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if scheme not in {"http", "https"}:
+        _reject_image_url(url, f"Image URL must be http or https, got {url!r}.")
+    if not host:
+        _reject_image_url(url, f"Image URL is missing a hostname: {url!r}.")
+    if host in _METADATA_HOSTS or host.endswith(".metadata.google.internal"):
+        raise ImageGenError(
+            "BAD_RESPONSE",
+            f"Image URL host {host!r} is a blocked cloud metadata endpoint. "
+            "Point BLINDER_IMAGE_GEN_URL at the generator, not a metadata service.",
+            url=url,
+        )
+    if _allow_external_urls():
+        return
+    if not isinstance(base_url, str) or not base_url.strip():
+        _reject_image_url(
+            url,
+            "Image URL download requires a configured HTTP endpoint origin.",
+        )
+    if _url_origin(url) != _url_origin(base_url):
+        _reject_image_url(
+            url,
+            "Image URL origin "
+            + repr(_url_origin(url))
+            + " does not match the configured generator origin "
+            + repr(_url_origin(base_url))
+            + ".",
+        )
+
+
+class _OriginLockedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects onto a different origin or a blocked metadata host."""
+
+    def __init__(self, base_url: str | None):
+        super().__init__()
+        self.base_url = base_url
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        absolute = urllib.parse.urljoin(req.full_url, newurl)
+        _check_download_url(absolute, self.base_url)
+        return super().redirect_request(req, fp, code, msg, headers, absolute)
+
+
+def extract_image_bytes(
+    payload: bytes,
+    content_type: str = "",
+    *,
+    timeout: float | None = None,
+    base_url: str | None = None,
+) -> bytes:
     kind = content_type.split(";", 1)[0].strip().lower()
     if image_kind(payload) and (kind.startswith("image/") or kind in {"", "application/octet-stream"}):
         return payload
@@ -374,8 +459,8 @@ def extract_image_bytes(payload: bytes, content_type: str = "") -> bytes:
                     if isinstance(value, str) and value.strip():
                         candidates.append(value)
                 url = item.get("url")
-                if isinstance(url, str) and url.startswith(("http://", "https://")):
-                    return _download_image(url)
+                if isinstance(url, str) and url.strip():
+                    return _download_image(url.strip(), timeout=timeout, base_url=base_url)
             elif isinstance(item, str) and item.strip():
                 candidates.append(item)
     artifacts = document.get("artifacts")
@@ -388,20 +473,39 @@ def extract_image_bytes(payload: bytes, content_type: str = "") -> bytes:
         if image_kind(decoded):
             return decoded
     url = document.get("url")
-    if isinstance(url, str) and url.startswith(("http://", "https://")):
-        return _download_image(url)
+    if isinstance(url, str) and url.strip():
+        return _download_image(url.strip(), timeout=timeout, base_url=base_url)
     raise ImageGenError("BAD_RESPONSE", "Image generator JSON response has no PNG or JPEG image")
 
 
-def _download_image(url: str) -> bytes:
+def _download_image(
+    url: str,
+    *,
+    timeout: float | None = None,
+    base_url: str | None = None,
+) -> bytes:
+    wait = DEFAULT_TIMEOUT_S if timeout is None else float(timeout)
+    _check_download_url(url, base_url)
     request = urllib.request.Request(url, method="GET")
+    opener = urllib.request.build_opener(_OriginLockedRedirectHandler(base_url))
     try:
-        with urllib.request.urlopen(request, timeout=DEFAULT_TIMEOUT_S) as response:
+        with opener.open(request, timeout=wait) as response:
+            final_url = response.geturl() or url
+            _check_download_url(final_url, base_url)
             payload = response.read()
             content_type = response.headers.get("Content-Type", "")
+    except ImageGenError:
+        raise
+    except TimeoutError as exc:
+        raise ImageGenError("TIMEOUT", f"Image URL timed out after {wait:g}s") from exc
+    except urllib.error.HTTPError as exc:
+        raise ImageGenError("BACKEND", f"Image URL returned HTTP {exc.code} ({url})") from exc
     except urllib.error.URLError as exc:
+        reason = str(exc.reason)
+        if "timed out" in reason.lower():
+            raise ImageGenError("TIMEOUT", f"Image URL timed out after {wait:g}s") from exc
         raise ImageGenError("BACKEND", f"Image URL is unreachable ({exc})") from exc
-    data = extract_image_bytes(payload, content_type)
+    data = extract_image_bytes(payload, content_type, timeout=wait, base_url=base_url)
     if not image_kind(data):
         raise ImageGenError("BAD_RESPONSE", "Downloaded image is not PNG or JPEG")
     return data
@@ -478,7 +582,7 @@ def run_http(settings: dict[str, str], request: dict) -> tuple[bytes, dict]:
             "BACKEND",
             f"Image generator HTTP endpoint is unreachable at {endpoint} ({exc.reason}). Check BLINDER_IMAGE_GEN_URL.",
         ) from exc
-    image = extract_image_bytes(raw, content_type)
+    image = extract_image_bytes(raw, content_type, timeout=timeout, base_url=settings["url"])
     return image, {"backend": "http", "endpoint": endpoint, "openai_compatible": openai}
 
 
@@ -549,12 +653,17 @@ def run_cli(settings: dict[str, str], request: dict, work: Path) -> tuple[bytes,
         if image_kind(data):
             return data, {"backend": "cli", "command": argv[0]}
         try:
-            return extract_image_bytes(data, "application/json"), {"backend": "cli", "command": argv[0]}
+            return extract_image_bytes(
+                data, "application/json", timeout=timeout, base_url=settings.get("url")
+            ), {"backend": "cli", "command": argv[0]}
         except ImageGenError:
             pass
     stdout = completed.stdout or b""
     if stdout:
-        return extract_image_bytes(stdout, ""), {"backend": "cli", "command": argv[0]}
+        return extract_image_bytes(stdout, "", timeout=timeout, base_url=settings.get("url")), {
+            "backend": "cli",
+            "command": argv[0],
+        }
     raise ImageGenError("BAD_RESPONSE", "Image generator CLI wrote no PNG or JPEG")
 
 

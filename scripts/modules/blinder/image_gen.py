@@ -11,11 +11,17 @@ structured diagnostic instead of raising through MCP startup.
 
 from __future__ import annotations
 
+import atexit
 import importlib.util
 import os
+import shutil
 import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
+
+_TRUE_FLAGS = frozenset({"1", "true", "yes", "on"})
+_FALSE_FLAGS = frozenset({"0", "false", "no", "off"})
 
 
 def _adapter_path() -> Path | None:
@@ -42,6 +48,32 @@ def _load_adapter():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def _cleanup_work(path: str) -> None:
+    shutil.rmtree(path, ignore_errors=True)
+
+
+def _gpu_lease_requested(settings: dict[str, str]) -> bool:
+    """CLI backends take the GPU lease unless BLINDER_IMAGE_GEN_GPU_LEASE opts out."""
+    raw = os.environ.get("BLINDER_IMAGE_GEN_GPU_LEASE")
+    if isinstance(raw, str) and raw.strip():
+        flag = raw.strip().lower()
+        if flag in _TRUE_FLAGS:
+            return True
+        if flag in _FALSE_FLAGS:
+            return False
+    command = (settings.get("command") or "").strip()
+    url = (settings.get("url") or "").strip()
+    return bool(command) and not url
+
+
+def _gpu_lease_context(enabled: bool):
+    if not enabled:
+        return nullcontext()
+    from .providers import gpu_lease
+
+    return gpu_lease()
 
 
 def _diagnostic(code: str, message: str, **details: Any) -> dict[str, Any]:
@@ -146,45 +178,63 @@ def generate(
         return _diagnostic(code, problem)
 
     work = Path(tempfile.mkdtemp(prefix="blinder_image_gen_"))
+    keep_work = False
+    leased = _gpu_lease_requested(settings)
     try:
-        image, metadata = adapter.generate_bytes(settings, request, work)
-        if output_path:
-            written = adapter.write_image(Path(output_path), image)
-        else:
-            suffix = ".png" if adapter.image_kind(image) == "png" else ".jpg"
-            written = adapter.write_image(work / f"generated{suffix}", image)
-    except adapter.ImageGenError as exc:
-        payload = exc.as_dict()
-        payload["configured"] = True
-        return payload
-
-    result: dict[str, Any] = {
-        "ok": True,
-        "configured": True,
-        "path": written,
-        "format": adapter.image_kind(image),
-        "width": request["width"],
-        "height": request["height"],
-        "tileable": request["tileable"],
-        "bytes": len(image),
-        "backend": metadata.get("backend"),
-    }
-    if request["seed"] is not None:
-        result["seed"] = request["seed"]
-    if metadata.get("endpoint"):
-        result["endpoint"] = metadata["endpoint"]
-    wants_scene = bool(load_image or image_name or material or object)
-    if wants_scene:
         try:
-            result["scene"] = _attach_scene(
-                written,
-                load_image=True,
-                image_name=image_name,
-                material=material,
-                object_name=object,
-            )
-        except (ValueError, TypeError, RuntimeError, OSError) as exc:
-            result["ok"] = False
-            result["code"] = "SCENE_ATTACH_FAILED"
-            result["error"] = str(exc)
-    return result
+            with _gpu_lease_context(leased):
+                image, metadata = adapter.generate_bytes(settings, request, work)
+                if output_path:
+                    written = adapter.write_image(Path(output_path), image)
+                else:
+                    suffix = ".png" if adapter.image_kind(image) == "png" else ".jpg"
+                    written = adapter.write_image(work / f"generated{suffix}", image)
+                    keep_work = True
+                    atexit.register(_cleanup_work, str(work))
+                    for leftover in work.iterdir():
+                        if leftover.name.startswith("generated"):
+                            continue
+                        if leftover.is_file() or leftover.is_symlink():
+                            leftover.unlink(missing_ok=True)
+                        elif leftover.is_dir():
+                            shutil.rmtree(leftover, ignore_errors=True)
+        except adapter.ImageGenError as exc:
+            payload = exc.as_dict()
+            payload["configured"] = True
+            payload["gpu_lease"] = leased
+            return payload
+
+        result: dict[str, Any] = {
+            "ok": True,
+            "configured": True,
+            "path": written,
+            "format": adapter.image_kind(image),
+            "width": request["width"],
+            "height": request["height"],
+            "tileable": request["tileable"],
+            "bytes": len(image),
+            "backend": metadata.get("backend"),
+            "gpu_lease": leased,
+        }
+        if request["seed"] is not None:
+            result["seed"] = request["seed"]
+        if metadata.get("endpoint"):
+            result["endpoint"] = metadata["endpoint"]
+        wants_scene = bool(load_image or image_name or material or object)
+        if wants_scene:
+            try:
+                result["scene"] = _attach_scene(
+                    written,
+                    load_image=True,
+                    image_name=image_name,
+                    material=material,
+                    object_name=object,
+                )
+            except (ValueError, TypeError, RuntimeError, OSError) as exc:
+                result["ok"] = False
+                result["code"] = "SCENE_ATTACH_FAILED"
+                result["error"] = str(exc)
+        return result
+    finally:
+        if not keep_work:
+            _cleanup_work(str(work))
