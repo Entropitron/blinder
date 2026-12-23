@@ -70,7 +70,17 @@ which is ``bake_transfer_maps``, from the untouched source onto the new
 object. When ``cage`` is omitted, extrusion is 1% of the new object's world
 bounding-box diagonal and the ray distance is 2%. Those numbers are passed
 into the existing bake values. Maps are reported by name, path, and size. A
-failed bake is an error on this result. LODs are not this unit.
+failed bake is an error on this result.
+
+``lods`` builds a chain from the LOD0 retopo mesh. Each later level is a
+duplicate of that mesh, decimated with ``optimize.decimate_mesh`` (collapse,
+UVs kept when LOD0 has them). ``preset="game_lod"`` uses ratios
+``[1.0, 0.5, 0.25, 0.1]`` when ``lods`` is omitted. Specs are ratios in
+``(0, 1]``, integers ``>= 4`` as target triangle counts, or dicts with
+``ratio`` / ``target_faces`` / ``target_tris`` and optional ``name`` or
+``suffix``. Objects are named ``<out>_LOD0``, ``<out>_LOD1``, ... unless a
+spec overrides the name. The result lists each LOD's name, level, counts,
+ratio, and Hausdorff versus LOD0.
 """
 
 from __future__ import annotations
@@ -151,7 +161,12 @@ DESCRIPTION = (
     "from the untouched source onto the new object. "
     "Omitted cage uses extrusion 1% of the new object's world bounding-box diagonal and max_ray_distance 2%. "
     "The result reports each map's name, path, width, and height. A failed bake is an error on this result. "
-    "lods are not this unit. "
+    "lods is a list of ratios in (0, 1], integers >= 4 as target triangle counts, or dicts with "
+    "ratio, target_faces, or target_tris and optional name or suffix. "
+    "preset game_lod uses ratios [1.0, 0.5, 0.25, 0.1] when lods is omitted. "
+    "Each later LOD is a duplicate of the retopo mesh, collapse-decimated with UVs kept when LOD0 has them, "
+    "placed in the same collection and parent, and named <out>_LOD0, <out>_LOD1, ... unless a spec overrides the name. "
+    "The result lods array reports name, level, vertices, faces, triangles, ratio, and hausdorff_m versus LOD0. "
     "Errors are {ok: false, error: {code, message, path, details}}."
 )
 
@@ -223,12 +238,14 @@ _PREP_STEPS = (
     {"op": "fill_holes"},
     {"op": "fix_normals"},
 )
-# Preset geometry defaults. LODs, guides, and projection are not applied.
+# Preset geometry defaults. Guides and projection are not applied.
 # uv runs meshtools.uv_pipeline on the new object. bake calls sculpt transfer.
+# game_lod uses the same remesh defaults as generic_quad, then builds the LOD chain.
 _PRESET_ADAPTIVE = {
     "generic_quad": 0.3,
     "groom_base": 0.0,
     "deformation": 0.0,
+    "game_lod": 0.3,
     "hard_surface": 0.8,
     "sculpt_base": 0.2,
 }
@@ -236,10 +253,15 @@ _PRESET_PRESERVE = {
     "generic_quad": ("sharp",),
     "groom_base": (),
     "deformation": (),
+    "game_lod": ("sharp",),
     "hard_surface": ("sharp",),
     "sculpt_base": (),
 }
-_SYMMETRY_AUTO = ("generic_quad", "groom_base", "deformation", "sculpt_base")
+_SYMMETRY_AUTO = ("generic_quad", "groom_base", "deformation", "game_lod", "sculpt_base")
+_GAME_LOD_RATIOS = (1.0, 0.5, 0.25, 0.1)
+_GAME_LOD_DEFAULT_TARGET = {"ratio": 0.25}
+_LOD_DICT_KEYS = ("suffix", "name", "ratio", "target_faces", "target_tris", "faces", "tris")
+_LOD_TARGET_KEYS = ("ratio", "target_faces", "target_tris", "faces", "tris")
 _QUAD_FRAC_MIN = 0.95
 _POLES_PER_1K_MAX = 20.0
 _HAUSDORFF_OF_RADIUS = 0.005
@@ -1632,6 +1654,301 @@ def _parse_weft_options(sharp_edges, sharp_angle, min_crease, symmetry, quad_cle
     }
 
 
+def _lod_int(value, path: str) -> int:
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 4:
+        _fail("INVALID_PARAM", f"{path} must be an integer >= 4.", path, {})
+    return int(value)
+
+
+def _lod_ratio(value, path: str) -> float:
+    number = _number(value, path)
+    if number <= 0.0 or number > 1.0:
+        _fail("INVALID_PARAM", f"{path} must be a ratio in (0, 1].", path, {})
+    return float(number)
+
+
+def _lod_name_text(value, path: str) -> str:
+    if not isinstance(value, str) or not value:
+        _fail("INVALID_PARAM", f"{path} must be a non-empty string.", path, {})
+    if len(value.encode("utf-8")) > 63:
+        _fail("INVALID_PARAM", f"{path} must be at most 63 UTF-8 bytes.", path, {})
+    return value
+
+
+def _parse_lod_spec(item, index: int) -> dict:
+    path = f"lods[{index}]"
+    spec = {
+        "ratio": None,
+        "target_faces": None,
+        "target_tris": None,
+        "name": None,
+        "suffix": None,
+    }
+    if isinstance(item, bool) or item is None:
+        _fail(
+            "INVALID_PARAM",
+            "A lods entry must be a ratio in (0, 1], an integer >= 4, or an object.",
+            path,
+            {},
+        )
+    if isinstance(item, int):
+        if item == 1:
+            spec["ratio"] = 1.0
+            return spec
+        spec["target_tris"] = _lod_int(item, path)
+        return spec
+    if isinstance(item, float):
+        if item.is_integer() and int(item) >= 4:
+            spec["target_tris"] = int(item)
+            return spec
+        spec["ratio"] = _lod_ratio(item, path)
+        return spec
+    if not isinstance(item, dict):
+        _fail(
+            "INVALID_PARAM",
+            "A lods entry must be a ratio in (0, 1], an integer >= 4, or an object.",
+            path,
+            {},
+        )
+    unknown = sorted(set(item) - set(_LOD_DICT_KEYS))
+    if unknown:
+        _fail(
+            "INVALID_PARAM",
+            f"Unknown key {unknown[0]!r}. Valid keys: {list(_LOD_DICT_KEYS)}.",
+            f"{path}.{unknown[0]}",
+            {"valid_keys": list(_LOD_DICT_KEYS), "unknown": unknown},
+        )
+    present = [key for key in _LOD_TARGET_KEYS if key in item]
+    if len(present) != 1:
+        _fail(
+            "INVALID_PARAM",
+            "A lods object needs exactly one of ratio, target_faces, target_tris, faces, tris.",
+            path,
+            {"valid_keys": list(_LOD_TARGET_KEYS)},
+        )
+    key = present[0]
+    if key == "ratio":
+        spec["ratio"] = _lod_ratio(item["ratio"], f"{path}.ratio")
+    elif key in ("target_faces", "faces"):
+        spec["target_faces"] = _lod_int(item[key], f"{path}.{key}")
+    else:
+        spec["target_tris"] = _lod_int(item[key], f"{path}.{key}")
+    if "name" in item and "suffix" in item:
+        _fail("INVALID_PARAM", "A lods object cannot set both name and suffix.", path, {})
+    if "name" in item:
+        spec["name"] = _lod_name_text(item["name"], f"{path}.name")
+    if "suffix" in item:
+        spec["suffix"] = _lod_name_text(item["suffix"], f"{path}.suffix")
+    return spec
+
+
+def _identity_lod(spec: dict, lod0_faces: int | None = None, lod0_tris: int | None = None) -> bool:
+    if spec.get("ratio") is not None and abs(float(spec["ratio"]) - 1.0) <= 1e-12:
+        return True
+    if lod0_faces is not None and spec.get("target_faces") is not None and int(spec["target_faces"]) >= int(lod0_faces):
+        return True
+    if lod0_tris is not None and spec.get("target_tris") is not None and int(spec["target_tris"]) >= int(lod0_tris):
+        return True
+    return False
+
+
+def _parse_lods(lods, preset: str):
+    """``None`` when no chain is requested. Otherwise a list of parsed specs, LOD0 first."""
+    if lods is None or lods is False:
+        if preset != "game_lod":
+            return None
+        lods = list(_GAME_LOD_RATIOS)
+    if not isinstance(lods, list) or not lods:
+        _fail("INVALID_PARAM", "lods must be a non-empty list of LOD specs.", "lods", {})
+    parsed = [_parse_lod_spec(item, index) for index, item in enumerate(lods)]
+    if not _identity_lod(parsed[0]):
+        parsed = [{
+            "ratio": 1.0,
+            "target_faces": None,
+            "target_tris": None,
+            "name": None,
+            "suffix": None,
+        }, *parsed]
+    previous = parsed[0]
+    for index, spec in enumerate(parsed[1:], start=1):
+        if spec["ratio"] is not None and previous["ratio"] is not None and spec["ratio"] >= previous["ratio"] - 1e-12:
+            _fail(
+                "INVALID_PARAM",
+                "lods ratios must strictly decrease after LOD0.",
+                f"lods[{index}]",
+                {"ratio": spec["ratio"], "previous": previous["ratio"]},
+            )
+        previous = spec
+    return parsed
+
+
+def _lod_base_name(result_name: str) -> str:
+    suffix = "_LOD0"
+    if result_name.endswith(suffix) and len(result_name) > len(suffix):
+        return result_name[: -len(suffix)]
+    return result_name
+
+
+def _clip_object_name(text: str) -> str:
+    clipped = text.encode("utf-8")[:63].decode("utf-8", "ignore")
+    return clipped or "Retopo"
+
+
+def _planned_lod_name(base: str, spec: dict, level: int) -> str:
+    if spec.get("name"):
+        return spec["name"]
+    if spec.get("suffix"):
+        return _clip_object_name(base + spec["suffix"])
+    return _clip_object_name(f"{base}_LOD{level}")
+
+
+def _require_free_lod_names(base: str, specs: list, source_name: str) -> list[str]:
+    import blinder
+
+    names = [_planned_lod_name(base, spec, level) for level, spec in enumerate(specs)]
+    if len(set(names)) != len(names):
+        _fail("INVALID_PARAM", "LOD object names must be unique.", "lods", {"names": names})
+    for level, name in enumerate(names):
+        if name == source_name:
+            _fail("INVALID_PARAM", "A LOD name must be a new object, not the source.", f"lods[{level}]", {"name": name})
+        if blinder.data.objects.get(name) is not None:
+            _fail("INVALID_PARAM", f"Object {name!r} already exists.", f"lods[{level}]", {"name": name})
+    return names
+
+
+def _mesh_has_valid_normals(mesh) -> bool:
+    count = len(mesh.vertices)
+    if count == 0 or len(mesh.polygons) == 0:
+        return False
+    mesh.update()
+    normals = np.empty(count * 3, dtype=np.float64)
+    mesh.vertices.foreach_get("normal", normals)
+    lengths = np.linalg.norm(normals.reshape(-1, 3), axis=1)
+    return bool(np.all(np.isfinite(lengths)) and float(lengths.min()) > 1e-8)
+
+
+def _uvs_in_range(mesh) -> bool:
+    if not _has_uvs(mesh):
+        return True
+    layer = mesh.uv_layers.active or mesh.uv_layers[0]
+    count = len(mesh.loops)
+    if count == 0:
+        return False
+    coords = np.empty(count * 2, dtype=np.float64)
+    layer.data.foreach_get("uv", coords)
+    return bool(np.all(np.isfinite(coords)))
+
+
+def _hausdorff_vs(reference: str, other: str) -> float | None:
+    from .compare import compare
+
+    if reference == other:
+        return 0.0
+    report = compare(reference, other, metrics=["hausdorff"])
+    if not isinstance(report, dict) or report.get("ok") is False:
+        return None
+    distance = (report.get("stats") or {}).get("distance") or {}
+    if "hausdorff_m" not in distance:
+        return None
+    return float(distance["hausdorff_m"])
+
+
+def _lod_ratio_of(spec: dict, lod0_faces: int, lod0_tris: int, triangles: int) -> float:
+    if spec.get("ratio") is not None:
+        return float(spec["ratio"])
+    if lod0_tris > 0:
+        return float(triangles) / float(lod0_tris)
+    if spec.get("target_faces") is not None and lod0_faces > 0:
+        return float(spec["target_faces"]) / float(lod0_faces)
+    return 1.0
+
+
+def _decimate_lod(obj, spec: dict, previous_tris: int, lod0_faces: int, lod0_tris: int, keep_uvs: bool) -> None:
+    from ..optimize import decimate_mesh
+
+    kwargs = {"mode": "COLLAPSE", "preserve_uvs": bool(keep_uvs), "triangulate": False}
+    if spec.get("ratio") is not None:
+        ratio = float(spec["ratio"])
+        if ratio < 1.0 - 1e-8:
+            decimate_mesh(obj, ratio=ratio, **kwargs)
+    elif spec.get("target_tris") is not None:
+        target = min(int(spec["target_tris"]), max(4, previous_tris - 1))
+        if target < lod0_tris:
+            decimate_mesh(obj, target_triangles=target, **kwargs)
+    elif spec.get("target_faces") is not None:
+        target_faces = int(spec["target_faces"])
+        ratio = min(1.0, float(target_faces) / float(max(lod0_faces, 1)))
+        if ratio < 1.0 - 1e-8:
+            decimate_mesh(obj, ratio=ratio, **kwargs)
+    current = _triangle_count(obj.data)
+    if current >= previous_tris:
+        forced = max(4, previous_tris - 1)
+        if forced < current:
+            decimate_mesh(obj, target_triangles=forced, mode="COLLAPSE", preserve_uvs=bool(keep_uvs), triangulate=False)
+        current = _triangle_count(obj.data)
+    if current >= previous_tris:
+        _fail(
+            "LOD_FAILED",
+            f"LOD {obj.name!r} has {current} triangles, which is not below the previous LOD ({previous_tris}).",
+            "lods",
+            {"triangles": current, "previous_triangles": previous_tris},
+        )
+
+
+def _build_lod_chain(kept, specs: list, names: list[str], collection: str | None):
+    """Rename LOD0 and decimate later levels from copies of that mesh."""
+    from ..api import duplicate
+
+    created = []
+    try:
+        if kept.name != names[0]:
+            kept.name = names[0]
+        lod0 = kept
+        keep_uvs = _has_uvs(lod0.data)
+        lod0_faces = len(lod0.data.polygons)
+        lod0_tris = _triangle_count(lod0.data)
+        previous_tris = lod0_tris
+        report = []
+        objects = [lod0]
+        for level, spec in enumerate(specs):
+            if level == 0:
+                lod_obj = lod0
+            else:
+                lod_obj = duplicate(lod0, name=names[level], collection=collection)
+                created.append(lod_obj)
+                lod_obj.parent = lod0.parent
+                if lod0.parent is not None:
+                    lod_obj.matrix_parent_inverse = lod0.matrix_parent_inverse.copy()
+                _decimate_lod(lod_obj, spec, previous_tris, lod0_faces, lod0_tris, keep_uvs)
+                objects.append(lod_obj)
+            mesh = lod_obj.data
+            triangles = _triangle_count(mesh)
+            if keep_uvs and not _has_uvs(mesh):
+                _fail("LOD_FAILED", f"LOD {lod_obj.name!r} lost its UV layers.", "lods", {"name": lod_obj.name})
+            if not _uvs_in_range(mesh):
+                _fail("LOD_FAILED", f"LOD {lod_obj.name!r} has invalid UVs.", "lods", {"name": lod_obj.name})
+            if not _mesh_has_valid_normals(mesh):
+                _fail("LOD_FAILED", f"LOD {lod_obj.name!r} has invalid normals.", "lods", {"name": lod_obj.name})
+            hausdorff = _hausdorff_vs(lod0.name, lod_obj.name)
+            report.append({
+                "name": lod_obj.name,
+                "level": int(level),
+                "vertices": int(len(mesh.vertices)),
+                "faces": int(len(mesh.polygons)),
+                "triangles": int(triangles),
+                "ratio": _lod_ratio_of(spec, lod0_faces, lod0_tris, triangles),
+                "hausdorff_m": hausdorff,
+            })
+            previous_tris = triangles
+        return lod0, created, report, objects
+    except Exception:
+        for obj in created:
+            _discard(obj)
+        raise
+
+
 def _parse_dino(dino_tier, weft_checkpoint, dino_cache_dir):
     from ..weft.semantic import DINO_TIERS, SemanticError, normalize_tier
 
@@ -1805,8 +2122,6 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     copy_normals = _parse_transfer_normals(transfer_normals)
     uv_spec = _parse_uv(uv)
     bake_spec = _parse_bake(bake)
-    if lods is not None:
-        _fail("INVALID_PARAM", "lods are not part of this geometry unit.", "lods", {})
     if project is not None:
         _fail("INVALID_PARAM", "project is not part of this geometry unit.", "project", {})
     if transfer is not None:
@@ -1868,13 +2183,9 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             "preset",
             {"valid_values": list(_PRESETS)},
         )
-    if preset == "game_lod":
-        _fail(
-            "INVALID_PARAM",
-            "preset game_lod needs LOD chains, which are not part of this geometry unit.",
-            "preset",
-            {},
-        )
+    lod_specs = _parse_lods(lods, preset)
+    if target is None and preset == "game_lod":
+        target = dict(_GAME_LOD_DEFAULT_TARGET)
     # align_to fails before any remesh and before the lite-preset check.
     parsed_flow = _parse_flow(flow, preset)
     weft_fallback = None
@@ -2016,6 +2327,10 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         _fail("INVALID_PARAM", "output.collection must be a collection name.", "output.collection", {})
     _require_target_shape(target)
     result_name = _result_name(source_name, output_block)
+    lod_base = _lod_base_name(result_name)
+    lod_names = None
+    if lod_specs is not None:
+        lod_names = _require_free_lod_names(lod_base, lod_specs, source_name)
     if collection is not None:
         import blinder
 
@@ -2054,6 +2369,16 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                     "maps": list(bake_spec["maps"]),
                     "resolution": [bake_spec["width"], bake_spec["height"]],
                 },
+                "lods": None if lod_specs is None else [
+                    {
+                        "level": level,
+                        "name": lod_names[level],
+                        "ratio": spec.get("ratio"),
+                        "target_faces": spec.get("target_faces"),
+                        "target_tris": spec.get("target_tris"),
+                    }
+                    for level, spec in enumerate(lod_specs)
+                ],
             },
             "warnings": warnings,
             "source_unchanged": True,
@@ -2063,6 +2388,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     prep_obj = None
     attempt = None
     kept = None
+    lod_created = []
     try:
         prep_name = _free_name(f"{source_name}_retopo_prep")
         prep_obj = duplicate(obj, name=prep_name)
@@ -2237,12 +2563,63 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             _discard(kept)
             kept = None
             _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
+        lod_report = None
+        lod_objects = [kept]
+        try:
+            if lod_specs is not None:
+                kept, lod_created, lod_report, lod_objects = _build_lod_chain(
+                    kept, lod_specs, lod_names, collection,
+                )
+                result_name = kept.name
+        except RetopoError:
+            for lod_obj in lod_created:
+                _discard(lod_obj)
+            lod_created = []
+            _discard(kept)
+            kept = None
+            if _fingerprint(obj) != before:
+                _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
+            raise
+        except Exception as exc:
+            for lod_obj in lod_created:
+                _discard(lod_obj)
+            lod_created = []
+            _discard(kept)
+            kept = None
+            raise RetopoError("LOD_FAILED", str(exc), "lods", {"kept_object": False}) from exc
+        after = _fingerprint(obj)
+        if after != before:
+            for lod_obj in lod_created:
+                _discard(lod_obj)
+            lod_created = []
+            _discard(kept)
+            kept = None
+            _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
         if hide_source:
             obj.hide_viewport = True
             obj.hide_render = True
         topo = _topology(kept)
         last = attempts[-1]
         quad_stats = remesh_stats_view(stats, topo)
+        objects_payload = []
+        if lod_report is None:
+            objects_payload.append({
+                "name": kept.name,
+                "role": "base",
+                "faces": topo["faces"],
+                "quads": topo["quads"],
+                "tris": topo["triangle_count"],
+            })
+        else:
+            for lod_obj, entry in zip(lod_objects, lod_report):
+                lod_topo = _topology(lod_obj)
+                objects_payload.append({
+                    "name": lod_obj.name,
+                    "role": f"lod{entry['level']}",
+                    "faces": lod_topo["faces"],
+                    "quads": lod_topo["quads"],
+                    "tris": lod_topo["triangle_count"],
+                })
         payload = {
             "ok": True,
             "request_id": request_id,
@@ -2252,13 +2629,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             "source_faces": int(source_faces),
             "source_unchanged": True,
             "source_hash": before["hash"],
-            "objects": [{
-                "name": kept.name,
-                "role": "base",
-                "faces": topo["faces"],
-                "quads": topo["quads"],
-                "tris": topo["triangle_count"],
-            }],
+            "objects": objects_payload,
             "method_used": backend,
             "preset": preset,
             "retried": retried,
@@ -2310,6 +2681,8 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             payload["uv"] = uv_block
         if bake_block is not None:
             payload["bake"] = bake_block
+        if lod_report is not None:
+            payload["lods"] = lod_report
         return payload
     finally:
         _discard(prep_obj)

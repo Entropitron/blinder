@@ -55,7 +55,12 @@ TOOLS = {
             "preset": {
                 "type": "string",
                 "enum": ["generic_quad", "groom_base", "deformation", "game_lod", "hard_surface", "sculpt_base"],
-                "description": "Geometry preset. game_lod is rejected in this unit (LODs are later). Default generic_quad.",
+                "description": (
+                    "Geometry preset. Default generic_quad. "
+                    "game_lod remeshes LOD0, then builds a LOD chain. "
+                    "When lods is omitted, game_lod uses ratios [1.0, 0.5, 0.25, 0.1] "
+                    "and, when target is omitted, target ratio 0.25."
+                ),
             },
             "method": {
                 "type": "string",
@@ -63,7 +68,7 @@ TOOLS = {
                 "description": (
                     "Optional. Omitted uses backend weft (Weft v6.2 ONNX, --no-dino). "
                     "quadriflow selects the QuadriFlow fallback. learned returns DEPENDENCY_MISSING. "
-                    "voxel_quad and decimate_tri are not this unit."
+                    "voxel_quad and decimate_tri return INVALID_PARAM."
                 ),
             },
             "backend": {
@@ -180,7 +185,7 @@ TOOLS = {
                 "description": (
                     "adaptive is 0..1 curvature adaptivity. It is unsupported when use_mesh_curvature is compiled out. "
                     "regions is [{region, scale}] with scale > 1 meaning smaller quads. "
-                    "min_edge and max_edge are ignored in this unit."
+                    "min_edge and max_edge are ignored."
                 ),
             },
             "flow": {
@@ -188,7 +193,7 @@ TOOLS = {
                 "description": (
                     "align_to other than none returns UNSUPPORTED_IN_V1 and does not remesh. "
                     "preserve can include boundary and sharp. symmetry true sets use_mesh_symmetry. "
-                    "guides and pole_policy are not this unit."
+                    "guides and pole_policy return INVALID_PARAM."
                 ),
             },
             "prep": {
@@ -291,21 +296,40 @@ TOOLS = {
                 ],
             },
             "lods": {
-                "type": "object",
-                "description": "Not this unit. Returns INVALID_PARAM.",
-            },
-            "project": {
-                "description": "Not this unit. Returns INVALID_PARAM.",
-            },
-            "transfer": {
-                "description": "Not this unit. Returns INVALID_PARAM.",
-            },
-            "verify": {
-                "description": "Not this unit. The quad-ratio and Hausdorff gate always runs.",
+                "type": "array",
+                "minItems": 1,
+                "description": (
+                    "LOD chain built from the retopo mesh. Each entry is a ratio in (0, 1] relative to LOD0, "
+                    "an integer >= 4 as a target triangle count, or an object with exactly one of "
+                    "ratio, target_faces, target_tris, faces, tris, plus optional name or suffix. "
+                    "preset game_lod uses [1.0, 0.5, 0.25, 0.1] when lods is omitted. "
+                    "LOD0 is the retopo result. Later levels are collapse-decimated copies that keep UVs when LOD0 has them. "
+                    "Objects share the result collection and parent and are named <out>_LOD0, <out>_LOD1, ... "
+                    "unless a spec sets name or suffix. The result lods array reports name, level, vertices, faces, "
+                    "triangles, ratio, and hausdorff_m versus LOD0."
+                ),
+                "items": {
+                    "anyOf": [
+                        {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                        {"type": "integer", "minimum": 4},
+                        {
+                            "type": "object",
+                            "properties": {
+                                "suffix": {"type": "string", "minLength": 1},
+                                "name": {"type": "string", "minLength": 1},
+                                "ratio": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                                "target_faces": {"type": "integer", "minimum": 4},
+                                "target_tris": {"type": "integer", "minimum": 4},
+                                "faces": {"type": "integer", "minimum": 4},
+                                "tris": {"type": "integer", "minimum": 4},
+                            },
+                        },
+                    ],
+                },
             },
             "dry_run": {
                 **_BOOL,
-                "description": "Validate and return the plan. Creates no object. The target/4 quality probe is not run in this unit.",
+                "description": "Validate and return the plan. Creates no object. The target/4 quality probe is not run.",
             },
             "seed": {"type": "integer", "default": 0, "description": "QuadriFlow seed."},
             "request_id": {**_STRING, "description": "Echoed."},
@@ -400,7 +424,7 @@ TOOLS = {
                 "type": "object",
                 "description": (
                     "max_stretch, min_coverage, and max_density_variation are checked against uv_quality numbers. "
-                    "A miss is a VERIFY_MISSED warning and still returns the numbers. renders is not this unit."
+                    "A miss is a VERIFY_MISSED warning and still returns the numbers. renders returns INVALID_PARAM."
                 ),
             },
             "dry_run": {
