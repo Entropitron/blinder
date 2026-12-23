@@ -15,6 +15,7 @@ A content change invalidates reuse even when the version string is unchanged.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import copy
 import hashlib
 import json
@@ -220,6 +221,23 @@ def _read_progress(path: Path) -> dict:
 # Any other hardware value, including a missing field, stays on the CPU workers.
 _GPU_HARDWARE = frozenset({"gpu", "cuda", "mps"})
 _MAX_JOBS = 128
+# Process-wide GPU lease. ProviderPool GPU jobs and in-process GPU callers
+# (local image generation) take this same lock so they cannot occupy VRAM together.
+_PROCESS_GPU_LOCK = threading.Lock()
+
+
+@contextmanager
+def gpu_lease():
+    """Hold the process-wide GPU lease shared with ``ProviderPool`` GPU jobs.
+
+    Local GPU work such as image generation uses this so it serializes with
+    provider jobs whose ``hardware`` is ``gpu``, ``cuda``, or ``mps``.
+    """
+    _PROCESS_GPU_LOCK.acquire()
+    try:
+        yield
+    finally:
+        _PROCESS_GPU_LOCK.release()
 
 
 class _Job:
@@ -430,12 +448,18 @@ class ProviderPool:
         return {"directory": str(final), "cached": True, "result": cached, "provenance": recorded["command"]}
 
     def _run(self, spec, request, key, cancel, provenance, job):
-        self._mark_started(job)
+        acquired = False
         try:
+            if job.holds_lease:
+                _PROCESS_GPU_LOCK.acquire()
+                acquired = True
+            self._mark_started(job)
             if cancel.is_set():
                 return None
             return self._execute(spec, request, key, cancel, provenance)
         finally:
+            if acquired:
+                _PROCESS_GPU_LOCK.release()
             if job.holds_lease:
                 self._release_gpu(key)
 

@@ -12,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import base64
+import importlib.util
 import json
 import os
 import shutil
@@ -34,6 +35,7 @@ MODULE_FILES = (
     "production.py",
     "mcp.py",
     "mcp_profiles.py",
+    "providers.py",
 )
 
 ENV_KEYS = (
@@ -43,7 +45,10 @@ ENV_KEYS = (
     "BLINDER_IMAGE_GEN_API_KEY",
     "BLINDER_IMAGE_GEN_MODEL",
     "BLINDER_IMAGE_GEN_CONFIG",
+    "BLINDER_IMAGE_GEN_ALLOW_EXTERNAL_URLS",
+    "BLINDER_IMAGE_GEN_GPU_LEASE",
     "BLINDER_PROVIDERS",
+    "LEASE_DIR",
 )
 
 
@@ -98,7 +103,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             return
         encoded = base64.b64encode(PNG).decode("ascii")
-        if Handler.mode == "simple":
+        if Handler.mode == "url":
+            host, port = self.server.server_address
+            document = {"url": f"http://{host}:{port}/image.png"}
+        elif Handler.mode == "cross_url":
+            document = {"url": Handler.cross_url}
+        elif Handler.mode == "simple":
             document = {"image_base64": encoded, "tileable": True}
         else:
             document = {"data": [{"b64_json": encoded}]}
@@ -111,6 +121,28 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(payload)
         except BrokenPipeError:
             return
+
+    def do_GET(self):
+        if Handler.mode == "slow_get":
+            time.sleep(2.0)
+        if self.path.startswith("/redirect"):
+            self.send_response(302)
+            self.send_header("Location", Handler.redirect_to)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(PNG)))
+        self.end_headers()
+        try:
+            self.wfile.write(PNG)
+        except BrokenPipeError:
+            return
+
+
+Handler.cross_url = "http://example.invalid/image.png"
+Handler.redirect_to = "http://example.invalid/image.png"
 
 
 def start_server(mode: str) -> tuple[ThreadingHTTPServer, str]:
@@ -128,17 +160,34 @@ def clear_env() -> None:
         os.environ.pop(key, None)
 
 
+def _copy_runtime_file(source: Path, target: Path) -> None:
+    if not target.parent.is_dir():
+        return
+    if source.resolve() == target.resolve():
+        return
+    shutil.copy2(source, target)
+
+
 def install_runtime(binary: str) -> None:
     root = Path(binary).resolve().parent / "resources/scripts"
     modules = root / "modules/blinder"
     providers = root / "blinder_agent_kit/providers"
     for name in MODULE_FILES:
-        source = REPO / "scripts/modules/blinder" / name
-        target = modules / name
-        if target.parent.is_dir():
-            shutil.copy2(source, target)
-    if providers.is_dir():
-        shutil.copy2(ADAPTER, providers / "image_gen.py")
+        _copy_runtime_file(REPO / "scripts/modules/blinder" / name, modules / name)
+    _copy_runtime_file(ADAPTER, providers / "image_gen.py")
+
+
+def load_adapter():
+    spec = importlib.util.spec_from_file_location("blinder_image_gen_adapter_test", ADAPTER)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def image_gen_temps() -> set[Path]:
+    root = Path(tempfile.gettempdir())
+    return {path for path in root.glob("blinder_image_gen_*") if path.is_dir()}
 
 
 def write_cli(path: Path) -> None:
@@ -298,6 +347,7 @@ def test_mcp(binary: str) -> None:
         assert generated["ok"] is True, generated
         assert output.read_bytes().startswith(b"\x89PNG")
         assert generated["tileable"] is True
+        assert generated["gpu_lease"] is False, generated
         client.close()
         client = None
 
@@ -351,6 +401,7 @@ def test_mcp(binary: str) -> None:
             },
         )
         assert attached["ok"] is True, attached
+        assert attached["gpu_lease"] is True, attached
         assert attached["scene"]["image"] == "ConceptSheet", attached
         assert attached["scene"]["material"] == "ConceptMat", attached
         assert attached["scene"]["object"] == "Swatch", attached
@@ -428,13 +479,323 @@ def test_mcp(binary: str) -> None:
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_temp_cleanup(binary: str) -> None:
+    install_runtime(binary)
+    root = Path(tempfile.mkdtemp(prefix="blinder_image_gen_cleanup_"))
+    server = None
+    client = None
+    before = image_gen_temps()
+    try:
+        clear_env()
+        server, url = start_server("openai")
+        os.environ["BLINDER_IMAGE_GEN_URL"] = url
+        client = McpClient(binary)
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        output = root / "kept.png"
+        generated = _tool(
+            client,
+            "blinder_generate_image",
+            {"prompt": "cleanup success", "output_path": str(output)},
+        )
+        assert generated["ok"] is True, generated
+        assert output.read_bytes().startswith(b"\x89PNG")
+        leaked = image_gen_temps() - before
+        assert not leaked, leaked
+        client.close()
+        client = None
+
+        error_server, error_url = start_server("error")
+        try:
+            os.environ["BLINDER_IMAGE_GEN_URL"] = error_url + "/generate"
+            client = McpClient(binary)
+            client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+            failed = _tool(client, "blinder_generate_image", {"prompt": "cleanup failure"})
+            assert failed["ok"] is False, failed
+            assert failed["code"] == "BACKEND", failed
+            leaked = image_gen_temps() - before
+            assert not leaked, leaked
+            client.close()
+            client = None
+        finally:
+            error_server.shutdown()
+        print("image_gen_provider_test: temp directory cleanup passed")
+    finally:
+        clear_env()
+        if client is not None:
+            client.close()
+        if server is not None:
+            server.shutdown()
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_download_hardening() -> None:
+    adapter = load_adapter()
+    clear_env()
+    server, url = start_server("openai")
+    other = None
+    try:
+        host, port = server.server_address
+        same_origin = f"http://{host}:{port}/image.png"
+        downloaded = adapter._download_image(same_origin, timeout=2.0, base_url=url)
+        assert downloaded.startswith(b"\x89PNG")
+
+        Handler.mode = "slow_get"
+        started = time.monotonic()
+        try:
+            adapter._download_image(same_origin, timeout=0.3, base_url=url)
+            raise AssertionError("slow image download should time out")
+        except adapter.ImageGenError as exc:
+            elapsed = time.monotonic() - started
+            assert exc.code == "TIMEOUT", exc
+            assert elapsed < 1.5, elapsed
+
+        Handler.mode = "openai"
+        other, other_url = start_server("openai")
+        other_host, other_port = other.server_address
+        foreign = f"http://{other_host}:{other_port}/image.png"
+        try:
+            adapter._download_image(foreign, timeout=2.0, base_url=url)
+            raise AssertionError("cross-origin image URL should be rejected")
+        except adapter.ImageGenError as exc:
+            assert exc.code == "BAD_RESPONSE", exc
+            assert "BLINDER_IMAGE_GEN_ALLOW_EXTERNAL_URLS" in exc.message
+
+        os.environ["BLINDER_IMAGE_GEN_ALLOW_EXTERNAL_URLS"] = "1"
+        allowed = adapter._download_image(foreign, timeout=2.0, base_url=url)
+        assert allowed.startswith(b"\x89PNG")
+        os.environ.pop("BLINDER_IMAGE_GEN_ALLOW_EXTERNAL_URLS", None)
+
+        try:
+            adapter._download_image("file:///etc/passwd", timeout=1.0, base_url=url)
+            raise AssertionError("non-http image URL should be rejected")
+        except adapter.ImageGenError as exc:
+            assert exc.code == "BAD_RESPONSE", exc
+
+        try:
+            adapter._download_image(
+                "http://169.254.169.254/latest/meta-data",
+                timeout=1.0,
+                base_url=url,
+            )
+            raise AssertionError("metadata image URL should be rejected")
+        except adapter.ImageGenError as exc:
+            assert exc.code == "BAD_RESPONSE", exc
+            assert "metadata" in exc.message
+
+        Handler.redirect_to = foreign
+        try:
+            adapter._download_image(
+                f"http://{host}:{port}/redirect",
+                timeout=2.0,
+                base_url=url,
+            )
+            raise AssertionError("cross-origin redirect should be rejected")
+        except adapter.ImageGenError as exc:
+            assert exc.code == "BAD_RESPONSE", exc
+
+        Handler.mode = "url"
+        settings = adapter.settings_from(url=url, timeout_s=2.0)
+        request = adapter.normalize_request(prompt="same origin url")
+        image, metadata = adapter.generate_bytes(settings, request)
+        assert image.startswith(b"\x89PNG")
+        assert metadata["backend"] == "http"
+
+        Handler.mode = "cross_url"
+        Handler.cross_url = foreign
+        try:
+            adapter.generate_bytes(settings, request)
+            raise AssertionError("cross-origin generator URL should be rejected")
+        except adapter.ImageGenError as exc:
+            assert exc.code == "BAD_RESPONSE", exc
+        print("image_gen_provider_test: download timeout and origin checks passed")
+    finally:
+        clear_env()
+        server.shutdown()
+        if other is not None:
+            other.shutdown()
+
+
+GPU_WORKER = """
+import json
+import os
+import pathlib
+import time
+
+request = json.loads(pathlib.Path("request.json").read_text(encoding="utf-8"))
+params = request["parameters"]
+token = params["token"]
+root = pathlib.Path(os.environ["LEASE_DIR"])
+root.mkdir(parents=True, exist_ok=True)
+log = root / (token + ".log")
+with log.open("a", encoding="utf-8") as handle:
+    handle.write("start %.6f\\n" % time.time())
+    handle.flush()
+    os.fsync(handle.fileno())
+time.sleep(float(params.get("sleep_s", 0)))
+with log.open("a", encoding="utf-8") as handle:
+    handle.write("end %.6f\\n" % time.time())
+    handle.flush()
+    os.fsync(handle.fileno())
+pathlib.Path("out.bin").write_bytes(b"ok")
+pathlib.Path("result.json").write_text(
+    json.dumps({"version": 1, "artifacts": [{"type": "mesh", "path": "out.bin"}]}),
+    encoding="utf-8",
+)
+"""
+
+
+def write_timed_cli(path: Path, log_path: Path, sleep_s: float) -> None:
+    path.write_text(
+        "#!/usr/bin/env python3\n"
+        "import argparse, pathlib, time\n"
+        f"PNG = bytes.fromhex({PNG.hex()!r})\n"
+        f"LOG = pathlib.Path({str(log_path)!r})\n"
+        f"SLEEP = {sleep_s}\n"
+        "parser = argparse.ArgumentParser()\n"
+        "parser.add_argument('--prompt', required=True)\n"
+        "parser.add_argument('--output', required=True)\n"
+        "parser.add_argument('--width', type=int, default=1024)\n"
+        "parser.add_argument('--height', type=int, default=1024)\n"
+        "parser.add_argument('--negative-prompt')\n"
+        "parser.add_argument('--seed', type=int)\n"
+        "parser.add_argument('--tileable', action='store_true')\n"
+        "parser.add_argument('--reference-image')\n"
+        "args = parser.parse_args()\n"
+        "LOG.parent.mkdir(parents=True, exist_ok=True)\n"
+        "with LOG.open('a', encoding='utf-8') as handle:\n"
+        "    handle.write('start %.6f\\n' % time.time())\n"
+        "time.sleep(SLEEP)\n"
+        "pathlib.Path(args.output).write_bytes(PNG)\n"
+        "with LOG.open('a', encoding='utf-8') as handle:\n"
+        "    handle.write('end %.6f\\n' % time.time())\n",
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+
+
+def _marks(path: Path) -> list[tuple[str, float]]:
+    if not path.is_file():
+        return []
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) != 2:
+            continue
+        rows.append((parts[0], float(parts[1])))
+    return rows
+
+
+def _moment(path: Path, kind: str) -> float:
+    found = [when for name, when in _marks(path) if name == kind]
+    assert found, (path, kind, _marks(path))
+    return found[-1]
+
+
+def test_gpu_lease_serialization(binary: str) -> None:
+    install_runtime(binary)
+    root = Path(tempfile.mkdtemp(prefix="blinder_image_gen_lease_"))
+    client = None
+    try:
+        clear_env()
+        stamp = root / "stamps"
+        stamp.mkdir()
+        worker = root / "lease_worker.py"
+        worker.write_text(GPU_WORKER, encoding="utf-8")
+        registry = root / "providers.json"
+        registry.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "cache_dir": str(root / "cache"),
+                    "providers": {
+                        "gpu": {
+                            "version": "1.0",
+                            "tasks": ["mesh"],
+                            "command": [sys.executable, str(worker)],
+                            "outputs": ["mesh"],
+                            "deterministic": False,
+                            "timeout_s": 30,
+                            "hardware": "cuda",
+                            "parameters": {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "required": ["token"],
+                                "properties": {
+                                    "token": {"type": "string"},
+                                    "sleep_s": {"type": "number", "minimum": 0, "maximum": 60},
+                                },
+                            },
+                        }
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        cli = root / "timed_cli.py"
+        image_log = stamp / "image_gen.log"
+        write_timed_cli(cli, image_log, 0.25)
+        os.environ["BLINDER_PROVIDERS"] = str(registry)
+        os.environ["LEASE_DIR"] = str(stamp)
+        os.environ["BLINDER_IMAGE_GEN_CMD"] = f"{sys.executable} {cli}"
+        client = McpClient(binary)
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        submitted = _tool(
+            client,
+            "blinder_submit_job",
+            {
+                "provider": "gpu",
+                "task": "mesh",
+                "parameters": {"token": "gpu-holder", "sleep_s": 0.9},
+            },
+        )
+        job_id = submitted["job_id"]
+        gpu_log = stamp / "gpu-holder.log"
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            if any(name == "start" for name, _ in _marks(gpu_log)):
+                break
+            time.sleep(0.02)
+        else:
+            raise AssertionError("GPU provider never started")
+        generated = _tool(
+            client,
+            "blinder_generate_image",
+            {
+                "prompt": "lease serial",
+                "command": f"{sys.executable} {cli}",
+                "output_path": str(root / "lease.png"),
+            },
+        )
+        assert generated["ok"] is True, generated
+        assert generated["gpu_lease"] is True, generated
+        finish_deadline = time.monotonic() + 10
+        status = None
+        while time.monotonic() < finish_deadline:
+            status = _tool(client, "blinder_job_status", {"job_id": job_id})
+            if status["state"] not in ("running", "queued"):
+                break
+            time.sleep(0.02)
+        assert status is not None and status["state"] == "completed", status
+        gap = _moment(image_log, "start") - _moment(gpu_log, "end")
+        assert gap >= -0.05, gap
+        print(f"image_gen_provider_test: gpu lease serialization gap_s {gap:.3f}")
+    finally:
+        clear_env()
+        if client is not None:
+            client.close()
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def main() -> int:
     binary = sys.argv[1] if len(sys.argv) > 1 else ""
     if not binary:
         print("image_gen_provider_test needs a Blinder binary", file=sys.stderr)
         return 1
     test_direct()
+    test_download_hardening()
     test_mcp(binary)
+    test_temp_cleanup(binary)
+    test_gpu_lease_serialization(binary)
     return 0
 
 
