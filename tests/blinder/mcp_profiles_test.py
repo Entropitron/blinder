@@ -28,10 +28,10 @@ PROFILE_NAMES = ("core", "cad", "character", "lookdev", "game", "video")
 VALID_PROFILES = ("full",) + PROFILE_NAMES
 
 DOMAIN_TOOLS = {
-    "core": ("blinder_scene_summary", "blinder_render_view", "blinder_export_asset", "blinder_discover_tools"),
+    "core": ("blinder_scene_summary", "blinder_render_view", "blinder_export_asset", "blinder_discover_tools", "blinder_diff_scene", "blinder_visual_qa"),
     "cad": ("blinder_solid_create", "blinder_solid_boolean", "blinder_solid_sketch", "blinder_assembly_check", "blinder_solid_export_step"),
     "character": ("blinder_gnm_head", "blinder_gnm_lipsync", "blinder_groom", "blinder_autorig", "blinder_sculpt"),
-    "lookdev": ("blinder_material_ball", "blinder_build_shader", "blinder_generate_image", "blinder_render_video", "blinder_edit_video", "blinder_mux_audio"),
+    "lookdev": ("blinder_material_ball", "blinder_build_shader", "blinder_generate_image", "blinder_render_video", "blinder_edit_video", "blinder_mux_audio", "blinder_visual_qa"),
     "game": ("blinder_retopo", "blinder_uv_pipeline", "blinder_bake_cage", "blinder_generate_image", "blinder_derive_gltf", "blinder_collision"),
     "video": ("blinder_animate", "blinder_render_video", "blinder_edit_video", "blinder_mux_audio", "blinder_setup_lighting"),
 }
@@ -111,7 +111,7 @@ def test_default_lists_full_catalog(blinder_bin: str) -> None:
         tools = _list_tools(client)
         names = [tool["name"] for tool in tools]
         assert len(names) == len(set(names)), "Duplicate MCP tool names"
-        assert len(tools) == 242, f"Expected 242 MCP tools, got {len(tools)}"
+        assert len(tools) == 244, f"Expected 244 MCP tools, got {len(tools)}"
         assert "blinder_discover_tools" in names
         inspect = next(tool for tool in tools if tool["name"] == "blinder_inspect_mesh")
         description = inspect["inputSchema"]["properties"]["name"]["description"]
@@ -150,7 +150,11 @@ def test_named_profiles_are_valid_subsets(blinder_bin: str) -> None:
             assert not missing, f"{profile} missing domain tools: {missing}"
             if profile == "core":
                 assert 35 <= len(names) <= 45, f"core profile size {len(names)} is outside 35-45"
+                assert "blinder_diff_scene" in names
+                assert "blinder_visual_qa" in names
                 assert OUT_OF_CORE not in names
+            if profile == "lookdev":
+                assert "blinder_visual_qa" in names
             listed[profile] = names
         finally:
             client.force_close()

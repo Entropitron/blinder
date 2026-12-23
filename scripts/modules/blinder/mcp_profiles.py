@@ -55,6 +55,8 @@ CORE_TOOLS = frozenset(
         "blinder_publish_asset",
         "blinder_generate_report",
         "blinder_run_python",
+        "blinder_diff_scene",
+        "blinder_visual_qa",
     }
 )
 
@@ -192,6 +194,7 @@ _LOOKDEV_EXTRA = frozenset(
         "blinder_compare_images",
         "blinder_reference",
         "blinder_ref_compare",
+        "blinder_visual_qa",
     }
 )
 
