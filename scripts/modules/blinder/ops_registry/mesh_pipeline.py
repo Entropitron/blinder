@@ -22,7 +22,9 @@ _CONTACT_SHEET_DESCRIPTION = (
     "The scene is not edited: committed is false, no undo step is pushed, no object moves. "
     "The only file written is output.path (paths.sheet). dry_run writes nothing and returns the layout and setup. "
     "Layout rectangles are [x, y, w, h] from the top left. Label strips are always reserved. "
-    "Turntables, heatmap shading, gif and webm are later and return INVALID_PARAM."
+    "turntable {frames, elevation_deg, start_azimuth_deg} or a view {turntable: ...} adds evenly spaced azimuth views around 360 degrees. "
+    "heatmap {attribute, mode, min, max, palette} or shading {mode: heatmap} renders displacement, curvature, or a named attribute through the attribute pipeline. "
+    "gif and webm are later and return INVALID_PARAM."
 )
 from .core import (
     Operation,
@@ -310,7 +312,7 @@ TOOLS = {
                 "type": "array",
                 "minItems": 1,
                 "items": {"type": "object"},
-                "description": "Default front, three_quarter, and side. {preset: front|side|three_quarter} or {azimuth_deg, elevation_deg}. {turntable} is later.",
+                "description": "Default front, three_quarter, and side. {preset: front|side|three_quarter}, {azimuth_deg, elevation_deg}, or {turntable: {frames, elevation_deg, start_azimuth_deg}}.",
             },
             "layout": {
                 "type": "object",
@@ -322,7 +324,7 @@ TOOLS = {
             },
             "shading": {
                 "type": "object",
-                "description": "{mode}: a render mode, default clay. heatmap is later.",
+                "description": "{mode}: a render mode, default clay. mode heatmap renders a vertex heatmap. Optional attribute, min, max, and palette.",
             },
             "labels": {
                 "type": "object",
@@ -340,8 +342,14 @@ TOOLS = {
             },
             "samples": {"type": "integer", "minimum": 1, "description": "Cycles samples per cell. Default 16."},
             "engine": {"type": "string", "description": "default or cycles. Others are later."},
-            "turntable": {"type": "object", "description": "Later. Returns INVALID_PARAM."},
-            "heatmap": {"type": "object", "description": "Later. Returns INVALID_PARAM."},
+            "turntable": {
+                "type": "object",
+                "description": "{frames, elevation_deg, start_azimuth_deg}. Evenly spaced azimuth views around 360 degrees. Default frames 8, elevation 15, start 0.",
+            },
+            "heatmap": {
+                "type": "object",
+                "description": "{attribute, mode, min, max, palette}. mode is displacement (default), curvature, or attribute. palette is gray, turbo, or diverging.",
+            },
             "output": {
                 "type": "object",
                 "description": "{path}: where the sheet PNG goes. Default a temp file. Only png.",

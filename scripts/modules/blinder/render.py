@@ -4239,6 +4239,11 @@ _SHEET_MAX_PIXELS = 64_000_000
 _SHEET_LATER_ITEM_KEYS = ("group", "material", "transform", "variant")
 _SHEET_BAR_H = 6
 _SHEET_LABEL_FG = (0.92, 0.92, 0.92)
+_SHEET_HEATMAP_ATTR = ".blinder_contact_heatmap"
+_SHEET_HEATMAP_MODES = ("displacement", "curvature", "attribute")
+_SHEET_HEATMAP_KEYS = ("attribute", "mode", "min", "max", "palette", "field")
+_SHEET_TURNTABLE_KEYS = ("frames", "elevation_deg", "start_azimuth_deg")
+_SHEET_MAX_TURNTABLE_FRAMES = 128
 
 
 class _SheetError(Exception):
@@ -4283,8 +4288,118 @@ def _sheet_color(value: Any, path: str) -> tuple[float, float, float]:
     return (float(value[0]), float(value[1]), float(value[2]))
 
 
+def _sheet_finite(value: Any, path: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+        raise _SheetError("INVALID_PARAM", f"{path} must be a finite number.", path)
+    return float(value)
+
+
+def _sheet_parse_turntable(spec: Any, path: str) -> list[dict[str, Any]]:
+    if spec is True:
+        spec = {}
+    if not isinstance(spec, dict):
+        raise _SheetError("INVALID_PARAM", f"{path} must be an object {{frames, elevation_deg, start_azimuth_deg}}.", path)
+    extra = sorted(set(spec) - set(_SHEET_TURNTABLE_KEYS))
+    if extra:
+        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"{path}.{extra[0]}")
+    frames = _sheet_int(spec.get("frames", 8), f"{path}.frames", 1)
+    if frames > _SHEET_MAX_TURNTABLE_FRAMES:
+        raise _SheetError(
+            "INVALID_PARAM",
+            f"{path}.frames must be an integer in [1..{_SHEET_MAX_TURNTABLE_FRAMES}].",
+            f"{path}.frames",
+        )
+    elevation = _sheet_finite(spec.get("elevation_deg", 15.0), f"{path}.elevation_deg")
+    start = _sheet_finite(spec.get("start_azimuth_deg", 0.0), f"{path}.start_azimuth_deg")
+    views = []
+    for index in range(frames):
+        azimuth = start + (360.0 * index / float(frames))
+        views.append(
+            {
+                "name": _sheet_angle_token(azimuth, elevation),
+                "azimuth_deg": azimuth,
+                "elevation_deg": elevation,
+            }
+        )
+    return views
+
+
+def _sheet_parse_heatmap(spec: Any, path: str) -> dict[str, Any]:
+    if spec is True:
+        spec = {}
+    if spec is None:
+        spec = {}
+    if not isinstance(spec, dict):
+        raise _SheetError("INVALID_PARAM", f"{path} must be an object {{attribute, mode, min, max, palette}}.", path)
+    extra = sorted(set(spec) - set(_SHEET_HEATMAP_KEYS))
+    if extra:
+        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"{path}.{extra[0]}")
+    attribute = spec.get("attribute")
+    field = spec.get("field")
+    if attribute is None and isinstance(field, str) and field:
+        attribute = field
+    mode = spec.get("mode")
+    if mode is None:
+        mode = "attribute" if isinstance(attribute, str) and attribute else "displacement"
+    if not isinstance(mode, str) or mode not in _SHEET_HEATMAP_MODES:
+        raise _SheetError(
+            "INVALID_PARAM",
+            f"{path}.mode must be one of {list(_SHEET_HEATMAP_MODES)}.",
+            f"{path}.mode",
+        )
+    if mode == "attribute":
+        if not isinstance(attribute, str) or not attribute:
+            raise _SheetError("INVALID_PARAM", f"{path}.attribute must be a non-empty string.", f"{path}.attribute")
+    elif attribute is not None and (not isinstance(attribute, str) or not attribute):
+        raise _SheetError("INVALID_PARAM", f"{path}.attribute must be a non-empty string.", f"{path}.attribute")
+    low = spec.get("min")
+    high = spec.get("max")
+    value_range = None
+    if low is not None or high is not None:
+        if low is None or high is None:
+            raise _SheetError("INVALID_PARAM", f"{path} min and max must be set together.", path)
+        low_f = _sheet_finite(low, f"{path}.min")
+        high_f = _sheet_finite(high, f"{path}.max")
+        if not low_f < high_f:
+            raise _SheetError("INVALID_PARAM", f"{path} needs min < max.", path)
+        value_range = (low_f, high_f)
+    palette = spec.get("palette", "turbo")
+    if not isinstance(palette, str) or palette.strip().lower() not in _ATTRIBUTE_PALETTES:
+        raise _SheetError(
+            "INVALID_PARAM",
+            f"{path}.palette must be one of {list(_ATTRIBUTE_PALETTES)}.",
+            f"{path}.palette",
+        )
+    return {
+        "mode": mode,
+        "attribute": attribute if isinstance(attribute, str) else None,
+        "range": value_range,
+        "palette": palette.strip().lower(),
+    }
+
+
+def _sheet_expand_views(views, turntable) -> list[Any]:
+    if turntable is not None and views is not None:
+        raise _SheetError("INVALID_PARAM", "Pass turntable or views, not both.", "turntable")
+    if turntable is not None:
+        return _sheet_parse_turntable(turntable, "turntable")
+    source = list(views if views is not None else _SHEET_DEFAULT_VIEWS)
+    expanded: list[Any] = []
+    for index, view in enumerate(source):
+        path = f"views[{index}]"
+        if isinstance(view, dict) and "turntable" in view:
+            extra = sorted(set(view) - {"turntable"})
+            if extra:
+                raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"{path}.{extra[0]}")
+            expanded.extend(_sheet_parse_turntable(view["turntable"], f"{path}.turntable"))
+            continue
+        expanded.append(view)
+    return expanded
+
+
 def _sheet_parse(
-    items, views, layout, framing, shading, labels, annotate, output, scale_bar_m, samples, engine
+    items, views, layout, framing, shading, labels, annotate, output, scale_bar_m, samples, engine,
+    turntable=None, heatmap=None,
 ) -> dict[str, Any]:
     if not isinstance(items, list) or not items:
         raise _SheetError("INVALID_PARAM", "items must be a non-empty list.", "items")
@@ -4311,14 +4426,21 @@ def _sheet_parse(
         parsed_items.append((name, label))
 
     parsed_views: list[dict[str, Any]] = []
-    for index, view in enumerate(views if views is not None else _SHEET_DEFAULT_VIEWS):
+    for index, view in enumerate(_sheet_expand_views(views, turntable)):
         path = f"views[{index}]"
         if isinstance(view, str):
             view = {"preset": view}
         if not isinstance(view, dict):
             raise _SheetError("INVALID_PARAM", f"{path} must be a view object.", path)
-        if "turntable" in view:
-            raise _SheetError("INVALID_PARAM", "views.turntable is later and is not part of blinder_contact_sheet yet.", f"{path}.turntable")
+        if "name" in view and "azimuth_deg" in view and "elevation_deg" in view and "preset" not in view:
+            parsed_views.append(
+                {
+                    "name": str(view["name"]),
+                    "azimuth_deg": float(view["azimuth_deg"]),
+                    "elevation_deg": float(view["elevation_deg"]),
+                }
+            )
+            continue
         if "preset" in view:
             preset = view["preset"]
             if preset not in _SHEET_VIEW_PRESETS:
@@ -4331,7 +4453,11 @@ def _sheet_parse(
             # the object name off the end of the strip.
             name = _sheet_angle_token(az, el)
         else:
-            raise _SheetError("INVALID_PARAM", f"{path} needs preset or azimuth_deg/elevation_deg; camera and look_at views are later.", path)
+            raise _SheetError(
+                "INVALID_PARAM",
+                f"{path} needs preset, azimuth_deg/elevation_deg, or turntable; camera and look_at views are later.",
+                path,
+            )
         parsed_views.append({"name": name, "azimuth_deg": az, "elevation_deg": el})
     if not parsed_views:
         raise _SheetError("INVALID_PARAM", "views must not be empty.", "views")
@@ -4373,14 +4499,34 @@ def _sheet_parse(
     shading = shading if shading is not None else {}
     if not isinstance(shading, dict):
         raise _SheetError("INVALID_PARAM", "shading must be an object.", "shading")
-    if "heatmap" in shading or shading.get("mode") == "heatmap":
-        raise _SheetError("INVALID_PARAM", "shading heatmap is later and is not part of blinder_contact_sheet yet.", "shading.mode")
-    extra = sorted(set(shading) - {"mode"})
-    if extra:
-        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"shading.{extra[0]}")
-    mode = shading.get("mode", "clay")
-    if mode not in RENDER_MODES or mode == "attribute":
-        raise _SheetError("INVALID_PARAM", f"shading.mode {mode!r} is not supported; use one of {[m for m in RENDER_MODES if m != 'attribute']}.", "shading.mode")
+    heatmap_spec = None
+    if heatmap is not None or "heatmap" in shading or shading.get("mode") == "heatmap":
+        merged = {}
+        if isinstance(shading.get("heatmap"), dict):
+            merged.update(shading["heatmap"])
+        for key in _SHEET_HEATMAP_KEYS:
+            if key in shading and key != "mode":
+                merged[key] = shading[key]
+        if shading.get("mode") in _SHEET_HEATMAP_MODES:
+            merged.setdefault("mode", shading["mode"])
+        if isinstance(heatmap, dict):
+            merged.update(heatmap)
+        elif heatmap is True:
+            pass
+        elif heatmap is not None:
+            raise _SheetError("INVALID_PARAM", "heatmap must be an object {attribute, mode, min, max, palette}.", "heatmap")
+        heatmap_spec = _sheet_parse_heatmap(merged, "heatmap")
+        extra = sorted(set(shading) - {"mode", "heatmap", "attribute", "min", "max", "palette", "field"})
+        if extra:
+            raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"shading.{extra[0]}")
+        mode = "heatmap"
+    else:
+        extra = sorted(set(shading) - {"mode"})
+        if extra:
+            raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"shading.{extra[0]}")
+        mode = shading.get("mode", "clay")
+        if mode not in RENDER_MODES or mode == "attribute":
+            raise _SheetError("INVALID_PARAM", f"shading.mode {mode!r} is not supported; use one of {[m for m in RENDER_MODES if m != 'attribute']}.", "shading.mode")
 
     labels = labels if labels is not None else {}
     if not isinstance(labels, dict):
@@ -4431,6 +4577,7 @@ def _sheet_parse(
         "gap": gap, "margin": margin, "background": background, "scale_mode": scale_mode,
         "frame_margin": float(frame_margin), "mode": mode, "show_labels": show, "font_px": font_px,
         "want_bar": want_bar, "scale_bar_m": scale_bar_m, "output_path": out_path, "samples": samples,
+        "heatmap": heatmap_spec,
     }
 
 
@@ -4544,6 +4691,133 @@ def _sheet_read_top_down(path: str) -> np.ndarray:
     return np.flipud(_load_rgba(path)).astype(np.float32)
 
 
+def _sheet_capture_attr(mesh, name: str):
+    attr = mesh.attributes.get(name)
+    if attr is None:
+        return None
+    data_type = str(attr.data_type)
+    domain = str(attr.domain)
+    count = len(attr.data)
+    if data_type == "FLOAT":
+        values = np.empty(count, dtype=np.float32)
+        if count:
+            attr.data.foreach_get("value", values)
+        return (data_type, domain, values, "value")
+    if data_type in ("FLOAT_VECTOR", "FLOAT_COLOR", "BYTE_COLOR"):
+        width = 3 if data_type == "FLOAT_VECTOR" else 4
+        values = np.empty(count * width, dtype=np.float32)
+        prop = "vector" if data_type == "FLOAT_VECTOR" else "color"
+        if count:
+            attr.data.foreach_get(prop, values)
+        return (data_type, domain, values, prop)
+    raise _SheetError("INVALID_PARAM", f"Cannot replace attribute {name!r} of type {data_type!r} for the heatmap.", "heatmap")
+
+
+def _sheet_restore_attr(mesh, name: str, saved) -> None:
+    attr = mesh.attributes.get(name)
+    if attr is not None:
+        mesh.attributes.remove(attr)
+    if saved is None:
+        return
+    data_type, domain, values, prop = saved
+    restored = mesh.attributes.new(name=name, type=data_type, domain=domain)
+    if len(values):
+        restored.data.foreach_set(prop, np.ascontiguousarray(values))
+
+
+def _sheet_write_float(mesh, name: str, values: np.ndarray) -> None:
+    attr = mesh.attributes.get(name)
+    if attr is not None:
+        mesh.attributes.remove(attr)
+    attr = mesh.attributes.new(name=name, type="FLOAT", domain="POINT")
+    if len(values):
+        attr.data.foreach_set("value", np.ascontiguousarray(values, dtype=np.float32).ravel())
+
+
+def _sheet_read_named_scalar(obj, name: str) -> np.ndarray:
+    attr = obj.data.attributes.get(name)
+    if attr is None:
+        available = sorted(str(item.name) for item in obj.data.attributes)
+        raise _SheetError(
+            "INVALID_PARAM",
+            f"Attribute {name!r} was not found on {obj.name!r}. Available attributes: {available}",
+            "heatmap.attribute",
+            {"object": obj.name, "attribute": name, "available": available},
+        )
+    data_type = str(attr.data_type)
+    domain = str(attr.domain)
+    if domain != "POINT":
+        raise _SheetError(
+            "INVALID_PARAM",
+            f"Attribute {name!r} on {obj.name!r} uses domain {domain!r}; heatmap reads POINT attributes.",
+            "heatmap.attribute",
+        )
+    count = len(obj.data.vertices)
+    if data_type == "FLOAT":
+        values = np.empty(count, dtype=np.float32)
+        if count:
+            attr.data.foreach_get("value", values)
+        return values.astype(np.float64)
+    if data_type in ("INT", "INT8", "BOOLEAN"):
+        dtype = {"INT": np.int32, "INT8": np.int8, "BOOLEAN": np.bool_}[data_type]
+        values = np.empty(count, dtype=dtype)
+        if count:
+            attr.data.foreach_get("value", values)
+        return values.astype(np.float64)
+    raise _SheetError(
+        "INVALID_PARAM",
+        f"Attribute {name!r} on {obj.name!r} has type {data_type!r}; heatmap needs a scalar POINT attribute.",
+        "heatmap.attribute",
+    )
+
+
+def _sheet_heatmap_values(obj, heatmap: dict[str, Any]) -> np.ndarray:
+    mode = heatmap["mode"]
+    if mode == "attribute":
+        return _sheet_read_named_scalar(obj, heatmap["attribute"])
+    if mode == "curvature":
+        from .sculpt.fields import _surface_signals
+        from .sculpt.mesh import from_object
+
+        arrays = from_object(obj)
+        signed, _normals = _surface_signals(arrays.positions, arrays.triangles)
+        return np.abs(signed)
+    from .sculpt.renders import displacement_lengths
+
+    if heatmap.get("attribute"):
+        return _sheet_read_named_scalar(obj, heatmap["attribute"])
+    return displacement_lengths(obj.data).astype(np.float64)
+
+
+def _sheet_install_heatmaps(item_info: list[dict[str, Any]], heatmap: dict[str, Any]) -> list[tuple[Any, Any]]:
+    saved: list[tuple[Any, Any]] = []
+    try:
+        for info in item_info:
+            obj = blinder.data.objects.get(info["object"])
+            if obj is None or getattr(obj, "type", None) != "MESH":
+                raise _SheetError("INVALID_PARAM", f"{info['object']!r} is not a mesh.", "items")
+            mesh = obj.data
+            saved.append((mesh, _sheet_capture_attr(mesh, _SHEET_HEATMAP_ATTR)))
+            values = _sheet_heatmap_values(obj, heatmap)
+            _sheet_write_float(mesh, _SHEET_HEATMAP_ATTR, values)
+            mesh.update()
+        return saved
+    except Exception:
+        for mesh, previous in saved:
+            _sheet_restore_attr(mesh, _SHEET_HEATMAP_ATTR, previous)
+            mesh.update()
+        raise
+
+
+def _sheet_restore_heatmaps(saved: list[tuple[Any, Any]]) -> None:
+    for mesh, previous in saved:
+        try:
+            _sheet_restore_attr(mesh, _SHEET_HEATMAP_ATTR, previous)
+            mesh.update()
+        except ReferenceError:
+            pass
+
+
 def contact_sheet(
     items=None,
     views=None,
@@ -4575,14 +4849,14 @@ def contact_sheet(
         return _sheet_fail(_SheetError("INVALID_PARAM", "request_id must be a string.", "request_id"), "")
     started = time.perf_counter()
     try:
-        for key, value in (("turntable", turntable), ("heatmap", heatmap)):
-            if value is not None:
-                raise _SheetError("INVALID_PARAM", f"{key} is later and is not part of blinder_contact_sheet yet.", key)
         if dry_run is not None and not isinstance(dry_run, bool):
             raise _SheetError("INVALID_PARAM", "dry_run must be a boolean.", "dry_run")
         if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
             raise _SheetError("INVALID_PARAM", "seed must be an integer.", "seed")
-        spec = _sheet_parse(items, views, layout, framing, shading, labels, annotate, output, scale_bar_m, samples, engine)
+        spec = _sheet_parse(
+            items, views, layout, framing, shading, labels, annotate, output, scale_bar_m, samples, engine,
+            turntable=turntable, heatmap=heatmap,
+        )
         geometry = _sheet_layout(spec)
         lens = 50.0
         factor = 1.0 + spec["frame_margin"]
@@ -4665,6 +4939,14 @@ def contact_sheet(
             "background": list(spec["background"]),
             "light": "studio rig of blinder_render_view",
         }
+        if spec["heatmap"] is not None:
+            heat = spec["heatmap"]
+            setup["heatmap"] = {
+                "mode": heat["mode"],
+                "attribute": heat["attribute"],
+                "palette": heat["palette"],
+                "range": list(heat["range"]) if heat["range"] is not None else None,
+            }
         setup["setup_hash"] = hashlib.sha256(json.dumps(setup, sort_keys=True).encode()).hexdigest()
 
         sheet_path = spec["output_path"] or os.path.join(tempfile.gettempdir(), f"blinder_contact_sheet_{os.getpid()}.png")
@@ -4707,7 +4989,11 @@ def contact_sheet(
         canvas[:, :, :3] = np.asarray(spec["background"], dtype=np.float32)
         canvas[:, :, 3] = 1.0
         render_started = time.perf_counter()
+        heatmap_saved: list[tuple[Any, Any]] = []
+        render_mode = "attribute" if spec["heatmap"] is not None else spec["mode"]
         try:
+            if spec["heatmap"] is not None:
+                heatmap_saved = _sheet_install_heatmaps(item_info, spec["heatmap"])
             for slot, (i_index, v_index, dist) in enumerate(cell_plan):
                 info = item_info[i_index]
                 view = spec["views"][v_index]
@@ -4715,22 +5001,29 @@ def contact_sheet(
                 saved: list[tuple[str, bool]] = []
                 try:
                     _hide_non_targets([info["object"]], saved)
-                    render_view(
-                        cell_path,
-                        targets=[info["object"]],
-                        view=view["name"],
-                        azimuth_deg=view["azimuth_deg"],
-                        elevation_deg=view["elevation_deg"],
-                        resolution=(cw, ch),
-                        samples=spec["samples"],
-                        lens=lens,
-                        margin=factor,
-                        background_color=scene_bg,
-                        use_denoising=False,
-                        mode=spec["mode"],
-                        look_at=info["bounds"]["center"],
-                        distance=dist,
-                    )
+                    view_kwargs: dict[str, Any] = {
+                        "targets": [info["object"]],
+                        "view": view["name"],
+                        "azimuth_deg": view["azimuth_deg"],
+                        "elevation_deg": view["elevation_deg"],
+                        "resolution": (cw, ch),
+                        "samples": spec["samples"],
+                        "lens": lens,
+                        "margin": factor,
+                        "background_color": scene_bg,
+                        "use_denoising": False,
+                        "mode": render_mode,
+                        "look_at": info["bounds"]["center"],
+                        "distance": dist,
+                    }
+                    if spec["heatmap"] is not None:
+                        heat = spec["heatmap"]
+                        view_kwargs["attribute"] = _SHEET_HEATMAP_ATTR
+                        view_kwargs["attribute_palette"] = heat["palette"]
+                        view_kwargs["auto_light"] = False
+                        if heat["range"] is not None:
+                            view_kwargs["attribute_range"] = list(heat["range"])
+                    render_view(cell_path, **view_kwargs)
                 finally:
                     _restore_hide_render(saved)
                 tile = _sheet_read_top_down(cell_path)
@@ -4748,6 +5041,8 @@ def contact_sheet(
                     )
                     _sheet_stamp_text(canvas, caption, lx + 2, ly + (lh - 7 * s) // 2, s, lw - 4, _SHEET_LABEL_FG + (1.0,))
         finally:
+            if heatmap_saved:
+                _sheet_restore_heatmaps(heatmap_saved)
             shutil.rmtree(tmp_dir, ignore_errors=True)
         render_ms = (time.perf_counter() - render_started) * 1000.0
 
