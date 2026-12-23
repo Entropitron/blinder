@@ -222,9 +222,9 @@ def run(binary):
         assert "provider" in unknown_key["error"]["details"]["valid_keys"]
         assert "nope" in unknown_key["error"]["message"]
         for design in ("random", "lhs", "sobol"):
-            rejected = tool("blinder_sweep", {"action": {"plan": {**grid_spec, "design": design}}})
-            assert rejected["ok"] is False and rejected["error"]["code"] == "INVALID_PARAM", rejected
-            assert rejected["error"]["details"]["valid_keys"] == ["grid"], rejected
+            planned = tool("blinder_sweep", {"action": {"plan": {**grid_spec, "design": design, "samples": 4, "seed": 3}}})
+            assert planned["ok"] is True, planned
+            assert planned["plan"]["points"] == 4, planned
 
         tool("blinder_run_python", {
             "timeout_s": 60,

@@ -2,11 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Zero-dependency Model Context Protocol (MCP) stdio server for `blinder -c mcp`.
+"""Zero-dependency Model Context Protocol (MCP) server for `blinder -c mcp`.
 
-Exposes Blinder's persistent headless worker over MCP (JSON-RPC 2.0 on fd-isolated stdio)
-with typed JSON-Schema tools, vision-native PNG image responses for renders, live API/RNA
-introspection, resources, and workflow prompts.
+Exposes Blinder's persistent headless worker over MCP (JSON-RPC 2.0 on fd-isolated stdio,
+or optional Streamable HTTP) with typed JSON-Schema tools, vision-native PNG image
+responses for renders, live API/RNA introspection, resources, and workflow prompts.
 """
 
 from __future__ import annotations
@@ -3735,7 +3735,7 @@ def _serve_mcp_stream(
 def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="blinder -c mcp",
-        description="Run Blinder as a native Model Context Protocol (MCP) stdio server.",
+        description="Run Blinder as a native Model Context Protocol (MCP) server over stdio or Streamable HTTP.",
     )
     parser.add_argument(
         "--default-timeout",
@@ -3811,6 +3811,38 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Disable blinder_run_python. Also disabled when BLINDER_NO_PYTHON is 1, true, yes, or on.",
     )
+    parser.add_argument(
+        "--transport",
+        choices=("stdio", "http"),
+        default="stdio",
+        help="MCP transport: 'stdio' (default, JSON-RPC on stdin/stdout) or 'http' (Streamable HTTP).",
+    )
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="HTTP bind host when --transport http (default: 127.0.0.1).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="HTTP bind port when --transport http (default: 8765). Use 0 for an OS-assigned ephemeral port.",
+    )
+    parser.add_argument(
+        "--path",
+        default="/mcp",
+        help="HTTP MCP endpoint path when --transport http (default: /mcp).",
+    )
+    parser.add_argument(
+        "--auth-token",
+        default=None,
+        help="Bearer token for HTTP transport. Also read from BLINDER_MCP_AUTH_TOKEN when this flag is omitted.",
+    )
+    parser.add_argument(
+        "--allow-unauthenticated",
+        action="store_true",
+        help="Allow --transport http on a non-loopback --host without an auth token (unsafe).",
+    )
     return parser
 
 
@@ -3828,19 +3860,35 @@ def mcp_main(argv: list[str]) -> int:
     strict_profile = bool(args.strict_profile) or env_flag_enabled("BLINDER_MCP_STRICT_PROFILE")
     compact_schemas = bool(args.compact_schemas) or env_flag_enabled("BLINDER_MCP_COMPACT_SCHEMAS")
 
+    if args.port < 0 or args.port > 65535:
+        print("--port must be in [0, 65535]", file=sys.stderr)
+        return 2
+
+    http_auth_token = None
+    if args.transport == "http":
+        from .mcp_http import resolve_auth_token, validate_http_bind
+
+        http_auth_token = resolve_auth_token(args.auth_token)
+        bind_error = validate_http_bind(args.host, http_auth_token, bool(args.allow_unauthenticated))
+        if bind_error:
+            print(bind_error, file=sys.stderr)
+            return 2
+
     try:
         faulthandler.enable(file=sys.stderr, all_threads=False)
     except Exception:
         pass
 
-    proto_out = _isolate_stdio_protocol_stream()
+    proto_out: TextIO | None = None
+    if args.transport == "stdio":
+        proto_out = _isolate_stdio_protocol_stream()
 
     config = WorkerConfig(
         default_timeout_s=args.default_timeout,
         max_rss_mb=args.max_rss_mb,
         max_objects=args.max_objects,
         undo_steps=args.undo_steps,
-        transport="mcp-stdio",
+        transport="mcp-http" if args.transport == "http" else "mcp-stdio",
         python_enabled=python_exec_enabled(cli_disabled=bool(args.no_python)),
     )
     worker = BlinderWorker(config)
@@ -3862,9 +3910,24 @@ def mcp_main(argv: list[str]) -> int:
     prev_sigint = signal.signal(signal.SIGINT, _handle_stop_signal)
 
     try:
-        if args.ready_file:
-            _write_ready_file(args.ready_file, transport="mcp-stdio", socket_path=None)
-        _serve_mcp_stream(mcp_server, sys.stdin, proto_out, args.max_line_bytes)
+        if args.transport == "http":
+            from .mcp_http import serve_mcp_http
+
+            serve_mcp_http(
+                mcp_server,
+                host=args.host,
+                port=args.port,
+                path=args.path,
+                auth_token=http_auth_token,
+                max_line_bytes=args.max_line_bytes,
+                ready_file=args.ready_file,
+                ready_stream=sys.stdout,
+            )
+        else:
+            if args.ready_file:
+                _write_ready_file(args.ready_file, transport="mcp-stdio", socket_path=None)
+            assert proto_out is not None
+            _serve_mcp_stream(mcp_server, sys.stdin, proto_out, args.max_line_bytes)
     except (_ShutdownSignal, KeyboardInterrupt):
         pass
     finally:
@@ -3872,11 +3935,12 @@ def mcp_main(argv: list[str]) -> int:
         signal.signal(signal.SIGINT, prev_sigint)
         mcp_server.close()
         worker.close()
-        try:
-            proto_out.flush()
-            proto_out.close()
-        except OSError:
-            pass
+        if proto_out is not None:
+            try:
+                proto_out.flush()
+                proto_out.close()
+            except OSError:
+                pass
 
     return 0
 

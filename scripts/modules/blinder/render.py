@@ -2337,6 +2337,11 @@ def render_multiview(
 _REFERENCES: dict[tuple[str, str], dict[str, Any]] = {}
 
 
+def clear_references() -> None:
+    """Drop every registered reference image."""
+    _REFERENCES.clear()
+
+
 def _load_rgba(path: str, *, linear: bool = False) -> np.ndarray:
     """Read bottom-up RGBA. Byte image pixels are encoded, not scene-linear."""
     abs_path = os.path.abspath(path)

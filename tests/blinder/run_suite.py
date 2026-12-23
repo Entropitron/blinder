@@ -16,6 +16,13 @@ Every other suite is invoked as:
 ``*_test.py`` and ``benchmark_suite.py`` scripts beside this file. Positional
 specs are required unless that flag is set.
 
+``--tier {all,fast,smoke}`` selects a catalog of suites beside this file.
+The default is ``all``. Omitting ``--tier`` keeps the original contract:
+positional specs or ``--include-all`` are required, and every listed suite
+runs. Passing ``--tier`` without specs runs that catalog. ``--list`` prints
+the selected paths and exits 0 without launching Blinder. ``--json-report``
+writes per-suite timings and pass/fail results.
+
 Examples:
     python3 tests/blinder/run_suite.py --blinder "$PWD/install_agent/blinder" \\
         tests/blinder/package_release_test.py \\
@@ -27,6 +34,11 @@ Examples:
 
     python3 tests/blinder/run_suite.py --include-all --blinder ./install_agent/blinder \\
         tests/blinder/delivery_test.py:--consumers
+
+    python3 tests/blinder/run_suite.py --tier smoke --list
+
+    python3 tests/blinder/run_suite.py --tier smoke --jobs 4 \\
+        --blinder ./install_agent/blinder --json-report /tmp/smoke.json
 """
 
 from __future__ import annotations
@@ -52,6 +64,41 @@ _PURE_PYTHON_SCRIPTS = frozenset(
         "run_suite_test.py",
     }
 )
+
+# Curated smoke catalog: one suite per critical subsystem. Every name must
+# exist beside this file. Keep this list short enough for a PR smoke pass.
+SMOKE_SUITES = (
+    "smoke_test.py",
+    "mcp_test.py",
+    "mcp_profiles_test.py",
+    "scene_ir_test.py",
+    "report_test.py",
+    "render_modes_test.py",
+    "gltf_core_test.py",
+    "solid_kernel_test.py",
+    "material_library_test.py",
+    "weft_native_test.py",
+    "providers_test.py",
+    "ffmpeg_encode_test.py",
+    "realitykit_usdz_profile_test.py",
+    "usd_stack_test.py",
+)
+
+# Heaviest multi-minute suites. Fast still covers every subsystem through the
+# remaining catalog, including every name in SMOKE_SUITES.
+FAST_EXCLUDE = frozenset(
+    {
+        "benchmark_suite.py",
+        "gnm_predict_live_test.py",
+        "retopo_bake_test.py",
+        "retopo_test.py",
+        "solid_assembly_test.py",
+        "solid_step_io_test.py",
+        "solid_watch_movement_test.py",
+    }
+)
+
+TIERS = ("all", "fast", "smoke")
 
 
 @dataclass
@@ -97,6 +144,59 @@ def parse_spec(token: str, global_args: list[str]) -> SuiteSpec:
     return SuiteSpec(script=script, extra_args=extra, pure_python=pure)
 
 
+def suite_root() -> Path:
+    return Path(__file__).resolve().parent
+
+
+def catalog_paths() -> list[Path]:
+    root = suite_root()
+    return sorted([*root.glob("*_test.py"), *root.glob("benchmark_suite.py")])
+
+
+def catalog_by_name() -> dict[str, Path]:
+    return {path.name: path for path in catalog_paths()}
+
+
+def suite_display_path(script: Path) -> str:
+    resolved = script.resolve()
+    repo = suite_root().parents[1]
+    try:
+        return resolved.relative_to(repo).as_posix()
+    except ValueError:
+        return str(resolved)
+
+
+def require_named_suites(names: tuple[str, ...] | frozenset[str], *, label: str) -> dict[str, Path]:
+    found = catalog_by_name()
+    missing = [name for name in names if name not in found]
+    if missing:
+        raise ValueError(f"{label} lists missing suites: {', '.join(missing)}")
+    return found
+
+
+def paths_for_tier(tier: str) -> list[Path]:
+    if tier not in TIERS:
+        raise ValueError(f"unknown tier {tier!r}; expected one of {', '.join(TIERS)}")
+    found = catalog_by_name()
+    if tier == "all":
+        return catalog_paths()
+    if tier == "smoke":
+        require_named_suites(SMOKE_SUITES, label="SMOKE_SUITES")
+        return [found[name] for name in SMOKE_SUITES]
+    require_named_suites(FAST_EXCLUDE, label="FAST_EXCLUDE")
+    smoke_excluded = [name for name in SMOKE_SUITES if name in FAST_EXCLUDE]
+    if smoke_excluded:
+        raise ValueError(f"SMOKE_SUITES overlap FAST_EXCLUDE: {', '.join(smoke_excluded)}")
+    return [path for path in catalog_paths() if path.name not in FAST_EXCLUDE]
+
+
+def filter_specs_for_tier(specs: list[SuiteSpec], tier: str) -> list[SuiteSpec]:
+    if tier == "all":
+        return specs
+    allowed = {path.name for path in paths_for_tier(tier)}
+    return [spec for spec in specs if spec.script.name in allowed]
+
+
 def plan_suites(tokens: list[str], global_args: list[str], *, include_all: bool) -> list[SuiteSpec]:
     if not tokens and not include_all:
         raise ValueError("at least one test spec is required (or pass --include-all)")
@@ -104,15 +204,69 @@ def plan_suites(tokens: list[str], global_args: list[str], *, include_all: bool)
     if not include_all:
         return specs
     listed = {spec.script.resolve() for spec in specs}
-    root = Path(__file__).resolve().parent
-    found = sorted([*root.glob("*_test.py"), *root.glob("benchmark_suite.py")])
-    for path in found:
+    for path in catalog_paths():
         resolved = path.resolve()
         if resolved in listed:
             continue
         listed.add(resolved)
         specs.append(parse_spec(str(path), global_args))
     return specs
+
+
+def select_specs(
+    tokens: list[str],
+    global_args: list[str],
+    *,
+    include_all: bool,
+    tier: str | None,
+    list_only: bool,
+) -> list[SuiteSpec]:
+    """Choose suites for a run.
+
+    Omitting ``tier`` preserves the original planner. ``--list`` and an
+    explicit ``--tier`` may select from the catalog when no specs are given.
+    """
+    if tokens or include_all:
+        specs = plan_suites(tokens, global_args, include_all=include_all)
+        if tier is not None:
+            specs = filter_specs_for_tier(specs, tier)
+            if not specs:
+                raise ValueError(f"--tier {tier} matched none of the selected suites")
+        return specs
+    if list_only or tier is not None:
+        chosen = paths_for_tier(tier or "all")
+        return [parse_spec(str(path), global_args) for path in chosen]
+    raise ValueError("at least one test spec is required (or pass --include-all)")
+
+
+def write_json_report(
+    path: Path,
+    results: list[SuiteResult],
+    *,
+    wall: float,
+    jobs: int,
+    tier: str,
+) -> None:
+    ordered = sorted(results, key=lambda item: item.spec.name)
+    payload = {
+        "tier": tier,
+        "jobs": jobs,
+        "wall_seconds": round(wall, 3),
+        "passed": sum(1 for item in ordered if item.passed),
+        "failed": sum(1 for item in ordered if not item.passed),
+        "suites": [
+            {
+                "name": item.spec.name,
+                "path": suite_display_path(item.spec.script),
+                "elapsed_seconds": round(item.elapsed, 3),
+                "passed": item.passed,
+                "returncode": item.returncode,
+            }
+            for item in ordered
+        ],
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def build_command(spec: SuiteSpec, blinder: str | None) -> list[str]:
@@ -196,9 +350,28 @@ def main(argv: list[str] | None = None) -> int:
         help="Also run unlisted *_test.py and benchmark_suite.py scripts beside this file.",
     )
     parser.add_argument(
+        "--tier",
+        choices=TIERS,
+        default=None,
+        help=(
+            "Suite catalog: all, fast, or smoke. Default all. "
+            "Omitting this flag keeps positional/--include-all selection unchanged."
+        ),
+    )
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="Print selected test files and exit 0 without launching Blinder.",
+    )
+    parser.add_argument(
+        "--json-report",
+        type=Path,
+        help="Write a JSON timing and pass/fail summary after the run.",
+    )
+    parser.add_argument(
         "specs",
         nargs="*",
-        help="Test script path, or path:extra args. Required unless --include-all is set.",
+        help="Test script path, or path:extra args. Required unless --include-all or --tier/--list is set.",
     )
     args = parser.parse_args(argv)
 
@@ -207,7 +380,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        specs = plan_suites(args.specs, args.args, include_all=args.include_all)
+        specs = select_specs(
+            args.specs,
+            args.args,
+            include_all=args.include_all,
+            tier=args.tier,
+            list_only=args.list,
+        )
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
@@ -217,6 +396,11 @@ def main(argv: list[str] | None = None) -> int:
         for path in missing:
             print(f"Error: test script not found: {path}", file=sys.stderr)
         return 2
+
+    if args.list:
+        for spec in specs:
+            print(suite_display_path(spec.script), flush=True)
+        return 0
 
     needs_blinder = any(not spec.pure_python for spec in specs)
     blinder: str | None = None
@@ -248,6 +432,14 @@ def main(argv: list[str] | None = None) -> int:
         from interchange_evidence import build
         report = build(results, blinder)
         args.evidence_out.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    if args.json_report:
+        write_json_report(
+            args.json_report,
+            results,
+            wall=wall,
+            jobs=args.jobs,
+            tier=args.tier or "all",
+        )
     return 0 if all(item.passed for item in results) else 1
 
 

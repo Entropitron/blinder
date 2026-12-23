@@ -15,6 +15,11 @@ from pathlib import Path
 
 import numpy as np
 
+from .material_common import (
+    make_swatch_target,
+    write_png as _write_png,
+)
+
 _PRESETS = (
     "toon_ramp",
     "gouache",
@@ -432,26 +437,7 @@ def _albedo(preset, tint, resolution, seed):
 
 
 def _target(name, preset):
-    import blinder
-
-    if name:
-        obj = blinder.data.objects.get(name)
-        if obj is None or obj.type != "MESH":
-            raise ValueError(f"mesh {name!r} was not found")
-        return obj
-    mesh = blinder.data.meshes.new(f"Stylized_{preset}")
-    mesh.from_pydata(
-        [(-0.5, -0.5, 0.0), (0.5, -0.5, 0.0), (0.5, 0.5, 0.0), (-0.5, 0.5, 0.0)],
-        [],
-        [(0, 1, 2, 3)],
-    )
-    mesh.update()
-    uv = mesh.uv_layers.new(name="UVMap")
-    for loop, coord in zip(uv.data, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
-        loop.uv = coord
-    obj = blinder.data.objects.new(mesh.name, mesh)
-    blinder.context.scene.collection.objects.link(obj)
-    return obj
+    return make_swatch_target(name, "Stylized", preset)
 
 
 def _color(value):
@@ -469,17 +455,3 @@ def _in(node, identifier):
 
 def _out(node, identifier):
     return next(socket for socket in node.outputs if socket.identifier == identifier)
-
-
-def _write_png(path: Path, rgba: np.ndarray) -> None:
-    import blinder
-
-    height, width = rgba.shape[:2]
-    image = blinder.data.images.new(path.stem, width, height, alpha=True)
-    try:
-        image.pixels.foreach_set(np.ascontiguousarray(np.clip(rgba[::-1], 0.0, 1.0)).astype(np.float32).ravel())
-        image.filepath_raw = str(path)
-        image.file_format = "PNG"
-        image.save()
-    finally:
-        blinder.data.images.remove(image)

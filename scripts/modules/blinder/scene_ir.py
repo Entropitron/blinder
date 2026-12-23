@@ -28,7 +28,58 @@ from . import api, boolean, export, inspect as inspect_mod, lighting, nodes, rig
 from .scene_ir_schema import SceneIRSchemaError, validate_instance
 
 SCENE_IR_VERSION = "1.0"
+SCENE_IR_VERSIONS = ("1.0", "1.1")
 _SCENE_IR_PROP = "blinder_scene_ir"
+_METADATA_PROP = "blinder_scene_metadata"
+_SIMULATION_PROP = "blinder_scene_simulation"
+_INTERNAL_SCENE_PROPS = frozenset({
+    _SCENE_IR_PROP,
+    _METADATA_PROP,
+    _SIMULATION_PROP,
+    "blinder_solid_assembly",
+    "blinder_runtime_id",
+})
+_DEFAULT_LOOKDEV = {
+    "view_transform": "AgX",
+    "look": "None",
+    "exposure": 0.0,
+    "gamma": 1.0,
+    "display_device": "sRGB",
+}
+_DEFAULT_CAMERA_OPTICS = {
+    "sensor_width": 36.0,
+    "clip_start": 0.1,
+    "clip_end": 1000.0,
+    "use_dof": False,
+    "focus_distance": 10.0,
+    "aperture_fstop": 2.8,
+}
+_DEFAULT_MOTION_BLUR = {"use_motion_blur": False, "shutter": 0.5}
+_SOLID_PRIMITIVE_KINDS = frozenset({"box", "cylinder", "cone", "sphere", "torus", "prism", "primitive"})
+_SOLID_GEAR_KINDS = frozenset({"involute", "cycloidal", "escape_wheel", "pallet_fork", "gear"})
+_SOLID_FASTENER_KINDS = frozenset({"slotted_screw", "jewel_bearing", "chaton", "fastener"})
+_SOLID_FEATURE_KINDS = frozenset({"extrude", "revolve", "pocket", "loft", "sweep", "shell", "sketch"})
+_SOLID_BOOLEAN_KINDS = frozenset({"union", "cut", "intersect", "boolean"})
+_SOLID_FINISH_KINDS = frozenset({"fillet", "chamfer", "finish"})
+_MATE_KWARGS = (
+    "name",
+    "datum",
+    "datum_kind",
+    "origin_mm",
+    "direction",
+    "normal",
+    "radius_mm",
+    "target",
+    "moving_datum",
+    "target_datum",
+    "flip",
+    "axial_offset_mm",
+    "spin_deg",
+    "offset_mm",
+    "angle_deg",
+    "radial_clearance_mm",
+    "phase_offset_deg",
+)
 _RUNTIME_ID = "blinder_runtime_id"
 _DEFAULT_RATE = {"fps": 24, "fps_base": 1.0}
 # Face boolean attributes. USD export writes face-domain attributes as uniform
@@ -97,8 +148,13 @@ _PRIMITIVE_PARAMS: dict[str, dict[str, Any]] = {
         "lens": "number",
         "clip_start": "number",
         "clip_end": "number",
+        "sensor_width": "number",
         "look_at_point": "array",
         "set_active": "boolean",
+        "use_dof": "boolean",
+        "focus_distance": "number",
+        "aperture_fstop": "number",
+        "focus_object": "string",
     },
     "light": {
         "light_type": ("POINT", "SUN", "SPOT", "AREA"),
@@ -355,8 +411,10 @@ def _normalize_primitive_params(name: str, kind: str, params: Any) -> dict[str, 
         elif spec == "number":
             if isinstance(raw, bool) or not isinstance(raw, (int, float)):
                 raise TypeError(f"Object {name!r} params.{key} must be a number, got {raw!r}")
-        elif spec == "array" and not isinstance(raw, (list, tuple)):
+        elif spec == "array" and raw is not None and not isinstance(raw, (list, tuple)):
             raise TypeError(f"Object {name!r} params.{key} must be an array, got {raw!r}")
+        elif spec == "string" and raw is not None and not isinstance(raw, str):
+            raise TypeError(f"Object {name!r} params.{key} must be a string, got {raw!r}")
         normalized[key] = raw
     return normalized
 
@@ -403,8 +461,8 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"Scene IR does not match the published schema: {exc}") from exc
 
     ver = str(spec.get("schema_version", SCENE_IR_VERSION))
-    if ver != SCENE_IR_VERSION:
-        raise ValueError(f"Unsupported schema_version {ver!r} (expected {SCENE_IR_VERSION!r})")
+    if ver not in SCENE_IR_VERSIONS:
+        raise ValueError(f"Unsupported schema_version {ver!r} (expected one of {list(SCENE_IR_VERSIONS)})")
 
     materials = spec.get("materials", {})
     if not isinstance(materials, dict):
@@ -617,8 +675,17 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         if rig["name"] in seen_names:
             raise ValueError(f"Rig name {rig['name']!r} collides with an object name")
 
+    lookdev_spec = _normalize_lookdev(spec.get("lookdev")) if "lookdev" in spec else None
+    cameras_spec = _normalize_cameras(spec.get("cameras")) if "cameras" in spec else None
+    solids_spec = _normalize_solids(spec.get("solids")) if "solids" in spec else None
+    metadata_spec = _normalize_scene_metadata(spec.get("metadata"), "metadata") if "metadata" in spec else None
+    simulation_spec = _normalize_scene_metadata(spec.get("simulation"), "simulation") if "simulation" in spec else None
+    motion_blur_spec = _normalize_motion_blur(spec.get("motion_blur")) if "motion_blur" in spec else None
+    if lookdev_spec is not None and motion_blur_spec is None and isinstance(lookdev_spec.get("motion_blur"), dict):
+        motion_blur_spec = lookdev_spec.get("motion_blur")
+
     normalized = {
-        "schema_version": SCENE_IR_VERSION,
+        "schema_version": ver,
         "name": str(spec.get("name", "blinder_scene")),
         "units": str(spec.get("units", "meters")),
         "qa_preset": str(spec.get("qa_preset", "web_gltf")),
@@ -650,6 +717,18 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         normalized["texture_presets"] = texture_presets
     if isinstance(spec.get("assembly"), dict):
         normalized["assembly"] = copy.deepcopy(spec["assembly"])
+    if lookdev_spec is not None:
+        normalized["lookdev"] = lookdev_spec
+    if cameras_spec is not None:
+        normalized["cameras"] = cameras_spec
+    if solids_spec is not None:
+        normalized["solids"] = solids_spec
+    if metadata_spec is not None:
+        normalized["metadata"] = metadata_spec
+    if simulation_spec is not None:
+        normalized["simulation"] = simulation_spec
+    if motion_blur_spec is not None:
+        normalized["motion_blur"] = motion_blur_spec
     for constraint in normalized["constraints"]:
         if constraint.get("type") == "scatter_on_surface" and isinstance(constraint.get("prototypes"), str):
             constraint["prototypes"] = [constraint["prototypes"]]
@@ -1147,6 +1226,9 @@ def _build_object(
     if kind in _PRIMITIVE_BUILDERS:
         builder = _PRIMITIVE_BUILDERS[kind]
         call_kwargs = dict(params)
+        if kind == "camera":
+            for extra in ("sensor_width", "use_dof", "focus_distance", "aperture_fstop", "focus_object", "dof"):
+                call_kwargs.pop(extra, None)
         call_kwargs["location"] = location
         if kind in ("camera", "light"):
             if obj_def.get("rotation") is not None:
@@ -1446,7 +1528,9 @@ def compile_scene_ir(
             raise ValueError("Cannot retime existing objects on append; omit frame_rate to inherit the scene rate")
     if clear:
         api.clear_scene()
+        _reset_lookdev_defaults()
 
+    warnings: list[dict[str, Any]] = []
     try:
         if clear or "frame_rate" in normalized:
             render.fps, render.fps_base = rate["fps"], rate["fps_base"]
@@ -1576,6 +1660,16 @@ def compile_scene_ir(
                 light_spec["hdri_path"] = _resolve_rel_path(str(light_spec["hdri_path"]), base_dir)
             lighting_result = lighting.setup_lighting(preset_name, targets=light_targets, **light_spec)
 
+        if normalized.get("lookdev"):
+            _apply_lookdev(normalized["lookdev"], base_dir=base_dir)
+        _apply_camera_optics(normalized, objects_map)
+        if normalized.get("motion_blur"):
+            _apply_motion_blur(normalized["motion_blur"])
+        if "solids" in normalized:
+            warnings.extend(_compile_solids(normalized.get("solids") or {}, clear_existing=clear, base_dir=base_dir))
+        if "metadata" in normalized or "simulation" in normalized:
+            _apply_scene_metadata(normalized.get("metadata"), normalized.get("simulation"))
+
         api.sync()
 
         if blinder.context.scene is not None:
@@ -1599,7 +1693,7 @@ def compile_scene_ir(
 
         scene_info = inspect_mod.inspect_scene()
         return {
-            "schema_version": SCENE_IR_VERSION,
+            "schema_version": normalized["schema_version"],
             "name": normalized["name"],
             "materials_created": list(materials_map.keys()),
             "objects_created": list(objects_map.keys()),
@@ -1611,6 +1705,7 @@ def compile_scene_ir(
             "scene_bounds": scene_info.get("bounds"),
             "object_count": scene_info.get("object_count", len(objects_map)),
             "exports": export_results,
+            "warnings": warnings,
         }
     except Exception:
         render.fps, render.fps_base = prior_rate
@@ -2233,6 +2328,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
                 "clip_end": round(float(obj.data.clip_end), 6),
                 "look_at_point": None,
             }
+            _overlay_camera_optics(entry, obj)
         elif obj.type == "CURVES":
             from .groom import extract_groom_fields
 
@@ -2382,6 +2478,9 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
             if isinstance(loaded_collision, dict):
                 entry["collision"] = loaded_collision
 
+        if obj.type == "CAMERA":
+            _overlay_camera_optics(entry, obj)
+
         objects_out.append(entry)
 
     emitted = {entry["name"] for entry in objects_out if isinstance(entry.get("name"), str)}
@@ -2450,8 +2549,9 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
         if extracted_keys is not None:
             animation_out.append(extracted_keys)
 
+    stored_version = str(stored.get("schema_version") or SCENE_IR_VERSION)
     extracted: dict[str, Any] = {
-        "schema_version": SCENE_IR_VERSION,
+        "schema_version": stored_version if stored_version in SCENE_IR_VERSIONS else SCENE_IR_VERSION,
         "name": str(stored.get("name", blinder.context.scene.name if blinder.context.scene else "blinder_scene")),
         "units": str(stored.get("units", "meters")),
         "qa_preset": str(stored.get("qa_preset", "web_gltf")),
@@ -2490,6 +2590,24 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
     assembly = _extract_solid_assembly()
     if assembly is not None:
         extracted["assembly"] = assembly
+    lookdev = _extract_lookdev()
+    if lookdev is not None:
+        extracted["lookdev"] = lookdev
+    cameras = _extract_cameras(objects_out)
+    if cameras:
+        extracted["cameras"] = cameras
+    solids = _extract_solids()
+    if solids is not None:
+        extracted["solids"] = solids
+    metadata = _extract_scene_metadata("metadata")
+    if metadata is not None:
+        extracted["metadata"] = metadata
+    simulation = _extract_scene_metadata("simulation")
+    if simulation is not None:
+        extracted["simulation"] = simulation
+    motion_blur = _extract_motion_blur()
+    if motion_blur is not None:
+        extracted["motion_blur"] = motion_blur
     return extracted
 
 
@@ -2609,6 +2727,12 @@ def patch_scene_ir(
       - `set_lighting`: replace the lighting preset dict, or null to clear it
       - `set_booleans`: replace the boolean operation list, or null to clear it
       - `set_exports`: replace entire exports list
+      - `set_lookdev`: replace lookdev / color management, or null to clear it
+      - `set_cameras`: replace camera optics overlays, or null to clear them
+      - `set_solids`: replace the CAD B-Rep solids section, or null to clear it
+      - `set_scene_metadata`: replace scene metadata, or null to clear it
+      - `set_simulation`: replace simulation / groom / audio metadata, or null to clear it
+      - `set_motion_blur`: replace scene motion blur, or null to clear it
     """
     if not isinstance(patch, dict):
         raise TypeError("'patch' must be a dict")
@@ -2627,6 +2751,12 @@ def patch_scene_ir(
         "set_lighting",
         "set_booleans",
         "set_exports",
+        "set_lookdev",
+        "set_cameras",
+        "set_solids",
+        "set_scene_metadata",
+        "set_simulation",
+        "set_motion_blur",
     }
     unknown = set(patch.keys()) - allowed_keys
     if unknown:
@@ -2777,6 +2907,36 @@ def patch_scene_ir(
         doc["booleans"] = [] if patch["set_booleans"] is None else copy.deepcopy(patch["set_booleans"])
     if "set_exports" in patch:
         doc["exports"] = copy.deepcopy(patch["set_exports"])
+    if "set_lookdev" in patch:
+        if patch["set_lookdev"] is None:
+            doc.pop("lookdev", None)
+        else:
+            doc["lookdev"] = copy.deepcopy(patch["set_lookdev"])
+    if "set_cameras" in patch:
+        if patch["set_cameras"] is None:
+            doc.pop("cameras", None)
+        else:
+            doc["cameras"] = copy.deepcopy(patch["set_cameras"])
+    if "set_solids" in patch:
+        if patch["set_solids"] is None:
+            doc.pop("solids", None)
+        else:
+            doc["solids"] = copy.deepcopy(patch["set_solids"])
+    if "set_scene_metadata" in patch:
+        if patch["set_scene_metadata"] is None:
+            doc.pop("metadata", None)
+        else:
+            doc["metadata"] = copy.deepcopy(patch["set_scene_metadata"])
+    if "set_simulation" in patch:
+        if patch["set_simulation"] is None:
+            doc.pop("simulation", None)
+        else:
+            doc["simulation"] = copy.deepcopy(patch["set_simulation"])
+    if "set_motion_blur" in patch:
+        if patch["set_motion_blur"] is None:
+            doc.pop("motion_blur", None)
+        else:
+            doc["motion_blur"] = copy.deepcopy(patch["set_motion_blur"])
 
     doc = validate_scene_ir(doc)
     diff = diff_scene_ir(before, doc)
@@ -2831,11 +2991,943 @@ def diff_scene_ir(spec_a: dict[str, Any], spec_b: dict[str, Any]) -> dict[str, A
         "lighting_changed": a.get("lighting") != b.get("lighting"),
         "booleans_changed": a.get("booleans") != b.get("booleans"),
         "exports_changed": a["exports"] != b["exports"],
+        "lookdev_changed": a.get("lookdev") != b.get("lookdev"),
+        "cameras_changed": a.get("cameras") != b.get("cameras"),
+        "solids_changed": a.get("solids") != b.get("solids"),
+        "metadata_changed_v11": a.get("metadata") != b.get("metadata"),
+        "simulation_changed": a.get("simulation") != b.get("simulation"),
+        "motion_blur_changed": a.get("motion_blur") != b.get("motion_blur"),
     }
+
+
+def _finite_number(value: Any, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{label} must be a number")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{label} must be finite")
+    return number
+
+
+def _round_float(value: Any, ndigits: int = 6) -> float:
+    return round(float(value), ndigits)
+
+
+def _nearly_equal(left: Any, right: Any, tol: float = 1e-5) -> bool:
+    try:
+        return abs(float(left) - float(right)) <= tol
+    except (TypeError, ValueError):
+        return left == right
+
+
+def _jsonable(value: Any) -> Any:
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    if hasattr(value, "to_list"):
+        try:
+            return _jsonable(value.to_list())
+        except Exception:
+            return str(value)
+    return str(value)
+
+
+def _normalize_lookdev(spec: Any) -> dict[str, Any] | None:
+    if spec is None:
+        return None
+    if not isinstance(spec, dict):
+        raise TypeError("'lookdev' must be an object or null")
+    out: dict[str, Any] = {}
+    for key in ("view_transform", "look", "display_device", "engine"):
+        if key in spec and spec[key] is not None:
+            if not isinstance(spec[key], str) or not spec[key].strip():
+                raise ValueError(f"lookdev.{key} must be a non-empty string")
+            out[key] = spec[key]
+    for key in ("exposure", "gamma"):
+        if key in spec and spec[key] is not None:
+            out[key] = _finite_number(spec[key], f"lookdev.{key}")
+    if "samples" in spec and spec["samples"] is not None:
+        samples = spec["samples"]
+        if isinstance(samples, bool) or not isinstance(samples, int) or samples < 1:
+            raise ValueError("lookdev.samples must be an integer >= 1")
+        out["samples"] = samples
+    world = spec.get("world")
+    if world is not None:
+        if not isinstance(world, dict):
+            raise TypeError("lookdev.world must be an object")
+        world_out: dict[str, Any] = {}
+        if "color" in world and world["color"] is not None:
+            color = world["color"]
+            if not isinstance(color, (list, tuple)) or len(color) < 3:
+                raise ValueError("lookdev.world.color must be an RGB or RGBA array")
+            world_out["color"] = [float(c) for c in color[:4]]
+        if "strength" in world and world["strength"] is not None:
+            world_out["strength"] = _finite_number(world["strength"], "lookdev.world.strength")
+        hdri = world.get("hdri", world.get("hdri_path", world.get("image")))
+        if hdri is not None:
+            if not isinstance(hdri, str) or not hdri.strip():
+                raise ValueError("lookdev.world HDRI path must be a non-empty string")
+            world_out["hdri"] = hdri
+        if world_out:
+            out["world"] = world_out
+    if "motion_blur" in spec:
+        blur = _normalize_motion_blur(spec.get("motion_blur"))
+        if blur is not None:
+            out["motion_blur"] = blur
+    return out
+
+
+def _normalize_motion_blur(spec: Any) -> dict[str, Any] | None:
+    if spec is None:
+        return None
+    if isinstance(spec, bool):
+        return {"use_motion_blur": spec, "shutter": _DEFAULT_MOTION_BLUR["shutter"]}
+    if not isinstance(spec, dict):
+        raise TypeError("'motion_blur' must be an object, boolean, or null")
+    use = spec.get("use_motion_blur", spec.get("enabled", False))
+    if not isinstance(use, bool):
+        raise TypeError("motion_blur.use_motion_blur must be a boolean")
+    shutter = spec.get("shutter", _DEFAULT_MOTION_BLUR["shutter"])
+    shutter_v = _finite_number(shutter, "motion_blur.shutter")
+    if shutter_v <= 0.0:
+        raise ValueError("motion_blur.shutter must be > 0")
+    return {"use_motion_blur": use, "shutter": shutter_v}
+
+
+def _normalize_dof(spec: Any, label: str) -> dict[str, Any] | None:
+    if spec is None:
+        return None
+    if not isinstance(spec, dict):
+        raise TypeError(f"{label} must be an object")
+    out: dict[str, Any] = {}
+    if "use_dof" in spec:
+        if not isinstance(spec["use_dof"], bool):
+            raise TypeError(f"{label}.use_dof must be a boolean")
+        out["use_dof"] = spec["use_dof"]
+    if "focus_distance" in spec and spec["focus_distance"] is not None:
+        out["focus_distance"] = _finite_number(spec["focus_distance"], f"{label}.focus_distance")
+    if "aperture_fstop" in spec and spec["aperture_fstop"] is not None:
+        fstop = _finite_number(spec["aperture_fstop"], f"{label}.aperture_fstop")
+        if fstop <= 0.0:
+            raise ValueError(f"{label}.aperture_fstop must be > 0")
+        out["aperture_fstop"] = fstop
+    if "focus_object" in spec:
+        focus = spec["focus_object"]
+        if focus is not None and (not isinstance(focus, str) or not focus.strip()):
+            raise ValueError(f"{label}.focus_object must be a camera/object name or null")
+        out["focus_object"] = focus
+    return out
+
+
+def _normalize_cameras(spec: Any) -> list[dict[str, Any]] | None:
+    if spec is None:
+        return None
+    if not isinstance(spec, list):
+        raise TypeError("'cameras' must be a list or null")
+    cameras: list[dict[str, Any]] = []
+    for idx, item in enumerate(spec):
+        if not isinstance(item, dict):
+            raise TypeError(f"cameras[{idx}] must be an object")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"cameras[{idx}] requires a non-empty 'name'")
+        entry: dict[str, Any] = {"name": name}
+        for key in ("sensor_width", "clip_start", "clip_end", "lens"):
+            if key in item and item[key] is not None:
+                entry[key] = _finite_number(item[key], f"cameras[{idx}].{key}")
+        if "dof" in item:
+            dof = _normalize_dof(item.get("dof"), f"cameras[{idx}].dof")
+            if dof is not None:
+                entry["dof"] = dof
+        cameras.append(entry)
+    return cameras
+
+
+def _normalize_solids(spec: Any) -> dict[str, Any] | None:
+    if spec is None:
+        return None
+    if not isinstance(spec, dict):
+        raise TypeError("'solids' must be an object or null")
+    sketches_in = spec.get("sketches", [])
+    bodies_in = spec.get("bodies", spec.get("solids", []))
+    mates_in = spec.get("mates", [])
+    if sketches_in is None:
+        sketches_in = []
+    if bodies_in is None:
+        bodies_in = []
+    if mates_in is None:
+        mates_in = []
+    if not isinstance(sketches_in, list) or not isinstance(bodies_in, list) or not isinstance(mates_in, list):
+        raise TypeError("solids.sketches, solids.bodies, and solids.mates must be lists")
+    sketches: list[dict[str, Any]] = []
+    for idx, item in enumerate(sketches_in):
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"].strip():
+            raise ValueError(f"solids.sketches[{idx}] requires a non-empty name")
+        sketches.append(copy.deepcopy(item))
+    bodies: list[dict[str, Any]] = []
+    for idx, item in enumerate(bodies_in):
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"].strip():
+            raise ValueError(f"solids.bodies[{idx}] requires a non-empty name")
+        bodies.append(copy.deepcopy(item))
+    mates: list[dict[str, Any]] = []
+    for idx, item in enumerate(mates_in):
+        if not isinstance(item, dict):
+            raise TypeError(f"solids.mates[{idx}] must be an object")
+        mates.append(copy.deepcopy(item))
+    return {"sketches": sketches, "bodies": bodies, "mates": mates}
+
+
+def _normalize_scene_metadata(spec: Any, label: str) -> dict[str, Any] | None:
+    if spec is None:
+        return None
+    if not isinstance(spec, dict):
+        raise TypeError(f"'{label}' must be an object or null")
+    return copy.deepcopy(spec)
+
+
+def _reset_lookdev_defaults() -> None:
+    scene = blinder.context.scene
+    if scene is None:
+        return
+    try:
+        scene.view_settings.view_transform = _DEFAULT_LOOKDEV["view_transform"]
+    except (TypeError, ValueError):
+        pass
+    try:
+        scene.view_settings.look = _DEFAULT_LOOKDEV["look"]
+    except (TypeError, ValueError):
+        pass
+    scene.view_settings.exposure = float(_DEFAULT_LOOKDEV["exposure"])
+    scene.view_settings.gamma = float(_DEFAULT_LOOKDEV["gamma"])
+    try:
+        scene.display_settings.display_device = _DEFAULT_LOOKDEV["display_device"]
+    except (TypeError, ValueError):
+        pass
+    scene.render.use_motion_blur = bool(_DEFAULT_MOTION_BLUR["use_motion_blur"])
+    scene.render.motion_blur_shutter = float(_DEFAULT_MOTION_BLUR["shutter"])
+    if _METADATA_PROP in scene:
+        del scene[_METADATA_PROP]
+    if _SIMULATION_PROP in scene:
+        del scene[_SIMULATION_PROP]
+
+
+def _apply_lookdev(spec: dict[str, Any], *, base_dir: str | None) -> None:
+    scene = blinder.context.scene
+    if scene is None:
+        raise RuntimeError("No active scene available")
+    if spec.get("view_transform"):
+        try:
+            scene.view_settings.view_transform = str(spec["view_transform"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Unknown view_transform {spec['view_transform']!r}") from exc
+    if spec.get("look") is not None:
+        try:
+            scene.view_settings.look = str(spec["look"])
+        except (TypeError, ValueError):
+            pass
+    if "exposure" in spec:
+        scene.view_settings.exposure = float(spec["exposure"])
+    if "gamma" in spec:
+        scene.view_settings.gamma = float(spec["gamma"])
+    if spec.get("display_device"):
+        try:
+            scene.display_settings.display_device = str(spec["display_device"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Unknown display_device {spec['display_device']!r}") from exc
+    if spec.get("engine"):
+        try:
+            scene.render.engine = str(spec["engine"])
+        except (TypeError, ValueError):
+            pass
+    if "samples" in spec and hasattr(scene, "cycles"):
+        scene.cycles.samples = int(spec["samples"])
+    world_spec = spec.get("world")
+    if isinstance(world_spec, dict):
+        _apply_world_lookdev(world_spec, base_dir=base_dir)
+    if isinstance(spec.get("motion_blur"), dict):
+        _apply_motion_blur(spec["motion_blur"])
+
+
+def _apply_world_lookdev(world_spec: dict[str, Any], *, base_dir: str | None) -> None:
+    scene = blinder.context.scene
+    world = scene.world
+    if world is None:
+        world = blinder.data.worlds.new("World")
+        scene.world = world
+    if hasattr(world, "use_nodes") and not world.use_nodes:
+        world.use_nodes = True
+    color = world_spec.get("color")
+    strength = world_spec.get("strength")
+    hdri = world_spec.get("hdri")
+    if color is not None and hasattr(world, "color"):
+        rgba = list(color) + [1.0] * (4 - len(color))
+        world.color = tuple(float(c) for c in rgba[:3])
+    tree = world.node_tree
+    if tree is None:
+        return
+    background = next((node for node in tree.nodes if node.type == "BACKGROUND"), None)
+    output = next((node for node in tree.nodes if node.type == "OUTPUT_WORLD"), None)
+    if background is None:
+        background = tree.nodes.new("ShaderNodeBackground")
+    if output is None:
+        output = tree.nodes.new("ShaderNodeOutputWorld")
+    if not background.outputs["Background"].is_linked:
+        tree.links.new(background.outputs["Background"], output.inputs["Surface"])
+    if color is not None:
+        rgba = list(color) + [1.0] * max(0, 4 - len(color))
+        background.inputs["Color"].default_value = tuple(float(c) for c in rgba[:4])
+    if strength is not None:
+        background.inputs["Strength"].default_value = float(strength)
+    if isinstance(hdri, str) and hdri.strip():
+        hdri_path = _resolve_rel_path(hdri, base_dir)
+        image = blinder.data.images.load(hdri_path, check_existing=True)
+        env = next((node for node in tree.nodes if node.type == "TEX_ENVIRONMENT"), None)
+        if env is None:
+            env = tree.nodes.new("ShaderNodeTexEnvironment")
+        env.image = image
+        tree.links.new(env.outputs["Color"], background.inputs["Color"])
+
+
+def _apply_motion_blur(spec: dict[str, Any]) -> None:
+    scene = blinder.context.scene
+    if scene is None:
+        return
+    scene.render.use_motion_blur = bool(spec.get("use_motion_blur", False))
+    if "shutter" in spec:
+        scene.render.motion_blur_shutter = float(spec["shutter"])
+
+
+def _camera_optics_from_def(obj_def: dict[str, Any]) -> dict[str, Any]:
+    params = obj_def.get("params") if isinstance(obj_def.get("params"), dict) else {}
+    optics: dict[str, Any] = {}
+    for key in ("sensor_width", "clip_start", "clip_end", "lens"):
+        if key in obj_def and obj_def[key] is not None:
+            optics[key] = obj_def[key]
+        elif key in params and params[key] is not None:
+            optics[key] = params[key]
+    dof = obj_def.get("dof")
+    if not isinstance(dof, dict):
+        dof = {}
+        for key in ("use_dof", "focus_distance", "aperture_fstop", "focus_object"):
+            if key in obj_def:
+                dof[key] = obj_def[key]
+            elif key in params:
+                dof[key] = params[key]
+    if dof:
+        optics["dof"] = dof
+    return optics
+
+
+def _apply_camera_optics(normalized: dict[str, Any], objects_map: dict[str, Any]) -> None:
+    overlays = {item["name"]: item for item in (normalized.get("cameras") or []) if isinstance(item, dict) and item.get("name")}
+    for obj_def in normalized.get("objects") or []:
+        if not isinstance(obj_def, dict) or obj_def.get("kind") != "camera":
+            continue
+        name = obj_def.get("name")
+        obj = objects_map.get(name) or (api.get_object(name) if isinstance(name, str) else None)
+        if obj is None or obj.type != "CAMERA":
+            continue
+        optics = _camera_optics_from_def(obj_def)
+        overlay = overlays.get(name)
+        if isinstance(overlay, dict):
+            merged = dict(optics)
+            merged.update({k: v for k, v in overlay.items() if k != "name" and v is not None})
+            if isinstance(overlay.get("dof"), dict):
+                dof = dict(optics.get("dof") or {})
+                dof.update(overlay["dof"])
+                merged["dof"] = dof
+            optics = merged
+        _write_camera_optics(obj, optics)
+    for name, overlay in overlays.items():
+        if name in objects_map:
+            continue
+        obj = blinder.data.objects.get(name)
+        if obj is not None and obj.type == "CAMERA":
+            _write_camera_optics(obj, overlay)
+
+
+def _write_camera_optics(obj: Any, optics: dict[str, Any]) -> None:
+    data = obj.data
+    if "lens" in optics:
+        data.lens = float(optics["lens"])
+    if "clip_start" in optics:
+        data.clip_start = float(optics["clip_start"])
+    if "clip_end" in optics:
+        data.clip_end = float(optics["clip_end"])
+    if "sensor_width" in optics:
+        data.sensor_width = float(optics["sensor_width"])
+    dof = optics.get("dof") if isinstance(optics.get("dof"), dict) else {}
+    if "use_dof" in dof:
+        data.dof.use_dof = bool(dof["use_dof"])
+    if "focus_distance" in dof and dof["focus_distance"] is not None:
+        data.dof.focus_distance = float(dof["focus_distance"])
+    if "aperture_fstop" in dof and dof["aperture_fstop"] is not None:
+        data.dof.aperture_fstop = float(dof["aperture_fstop"])
+    if "focus_object" in dof:
+        focus_name = dof.get("focus_object")
+        data.dof.focus_object = blinder.data.objects.get(focus_name) if isinstance(focus_name, str) and focus_name else None
+
+
+def _overlay_camera_optics(entry: dict[str, Any], obj: Any) -> None:
+    data = obj.data
+    params = dict(entry.get("params") or {})
+    params["lens"] = _round_float(data.lens)
+    params["clip_start"] = _round_float(data.clip_start)
+    params["clip_end"] = _round_float(data.clip_end)
+    sensor = _round_float(data.sensor_width)
+    if not _nearly_equal(sensor, _DEFAULT_CAMERA_OPTICS["sensor_width"]):
+        params["sensor_width"] = sensor
+        entry["sensor_width"] = sensor
+    if not _nearly_equal(params["clip_start"], _DEFAULT_CAMERA_OPTICS["clip_start"]):
+        entry["clip_start"] = params["clip_start"]
+    if not _nearly_equal(params["clip_end"], _DEFAULT_CAMERA_OPTICS["clip_end"]):
+        entry["clip_end"] = params["clip_end"]
+    dof = {
+        "use_dof": bool(data.dof.use_dof),
+        "focus_distance": _round_float(data.dof.focus_distance),
+        "aperture_fstop": _round_float(data.dof.aperture_fstop),
+        "focus_object": None if data.dof.focus_object is None else data.dof.focus_object.name,
+    }
+    non_default = (
+        dof["use_dof"]
+        or not _nearly_equal(dof["focus_distance"], _DEFAULT_CAMERA_OPTICS["focus_distance"])
+        or not _nearly_equal(dof["aperture_fstop"], _DEFAULT_CAMERA_OPTICS["aperture_fstop"])
+        or dof["focus_object"] is not None
+    )
+    if non_default:
+        entry["dof"] = dof
+        params["use_dof"] = dof["use_dof"]
+        params["focus_distance"] = dof["focus_distance"]
+        params["aperture_fstop"] = dof["aperture_fstop"]
+        if dof["focus_object"] is not None:
+            params["focus_object"] = dof["focus_object"]
+    entry["params"] = params
+
+
+def _extract_cameras(objects_out: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    cameras: list[dict[str, Any]] = []
+    for entry in objects_out:
+        if not isinstance(entry, dict) or entry.get("kind") != "camera":
+            continue
+        item: dict[str, Any] = {"name": entry["name"]}
+        params = entry.get("params") if isinstance(entry.get("params"), dict) else {}
+        interesting = False
+        for key in ("sensor_width", "clip_start", "clip_end"):
+            value = entry.get(key, params.get(key))
+            if value is None:
+                continue
+            default = _DEFAULT_CAMERA_OPTICS.get(key)
+            if default is None or not _nearly_equal(value, default):
+                item[key] = value
+                interesting = True
+        if isinstance(entry.get("dof"), dict):
+            item["dof"] = copy.deepcopy(entry["dof"])
+            interesting = True
+        if interesting:
+            cameras.append(item)
+    return cameras
+
+
+def _extract_lookdev() -> dict[str, Any] | None:
+    scene = blinder.context.scene
+    if scene is None:
+        return None
+    lookdev: dict[str, Any] = {
+        "view_transform": str(scene.view_settings.view_transform),
+        "look": str(scene.view_settings.look or "None"),
+        "exposure": _round_float(scene.view_settings.exposure),
+        "gamma": _round_float(scene.view_settings.gamma),
+        "display_device": str(scene.display_settings.display_device),
+        "engine": str(scene.render.engine),
+    }
+    if hasattr(scene, "cycles"):
+        lookdev["samples"] = int(scene.cycles.samples)
+    world = _extract_world_lookdev()
+    if world is not None:
+        lookdev["world"] = world
+    non_default = (
+        lookdev["view_transform"] != _DEFAULT_LOOKDEV["view_transform"]
+        or lookdev["look"] not in {_DEFAULT_LOOKDEV["look"], "NONE", "None"}
+        or not _nearly_equal(lookdev["exposure"], _DEFAULT_LOOKDEV["exposure"])
+        or not _nearly_equal(lookdev["gamma"], _DEFAULT_LOOKDEV["gamma"])
+        or lookdev["display_device"] != _DEFAULT_LOOKDEV["display_device"]
+        or lookdev.get("engine") not in {None, "CYCLES"}
+        or (lookdev.get("samples") not in {None, 4096})
+        or world is not None
+    )
+    stored = _stored_scene_ir() or {}
+    if not non_default and not isinstance(stored.get("lookdev"), dict):
+        return None
+    return lookdev
+
+
+def _extract_world_lookdev() -> dict[str, Any] | None:
+    scene = blinder.context.scene
+    if scene is None or scene.world is None:
+        return None
+    world = scene.world
+    out: dict[str, Any] = {}
+    if world.use_nodes and world.node_tree is not None:
+        background = next((node for node in world.node_tree.nodes if node.type == "BACKGROUND"), None)
+        env = next((node for node in world.node_tree.nodes if node.type == "TEX_ENVIRONMENT"), None)
+        if background is not None:
+            color = list(background.inputs["Color"].default_value)
+            out["color"] = [_round_float(c) for c in color[:4]]
+            out["strength"] = _round_float(background.inputs["Strength"].default_value)
+        if env is not None and getattr(env, "image", None) is not None:
+            path = getattr(env.image, "filepath", None) or getattr(env.image, "filepath_raw", None)
+            if isinstance(path, str) and path:
+                out["hdri"] = path
+    elif hasattr(world, "color"):
+        out["color"] = [_round_float(c) for c in list(world.color)[:3]]
+        out["strength"] = 1.0
+    return out or None
+
+
+def _extract_motion_blur() -> dict[str, Any] | None:
+    scene = blinder.context.scene
+    if scene is None:
+        return None
+    spec = {
+        "use_motion_blur": bool(scene.render.use_motion_blur),
+        "shutter": _round_float(scene.render.motion_blur_shutter),
+    }
+    stored = _stored_scene_ir() or {}
+    if (
+        spec["use_motion_blur"] == _DEFAULT_MOTION_BLUR["use_motion_blur"]
+        and _nearly_equal(spec["shutter"], _DEFAULT_MOTION_BLUR["shutter"])
+        and "motion_blur" not in stored
+    ):
+        return None
+    return spec
+
+
+def _extract_solids() -> dict[str, Any] | None:
+    try:
+        from .solid import store as solid_store
+    except ImportError:
+        return None
+    sketches = []
+    for name in solid_store.sketch_names():
+        record = solid_store.get_sketch(name)
+        sketches.append({
+            "name": record.name,
+            "plane": _jsonable(record.plane),
+            "recipe": _jsonable(record.recipe),
+        })
+    bodies = []
+    for name in solid_store.names():
+        record = solid_store.get(name)
+        bodies.append({
+            "name": record.name,
+            "kind": record.kind,
+            "recipe": _jsonable(record.recipe),
+            "face_tags": {str(index): tag for index, tag in record.face_tags.items()},
+            "datums": _jsonable(record.datums),
+        })
+    mates = [_jsonable(item) for item in solid_store.mates()]
+    if not sketches and not bodies and not mates:
+        stored = _stored_scene_ir() or {}
+        if isinstance(stored.get("solids"), dict):
+            return copy.deepcopy(stored["solids"])
+        return None
+    return {"sketches": sketches, "bodies": bodies, "mates": mates}
+
+
+def _extract_scene_metadata(section: str) -> dict[str, Any] | None:
+    stored = _stored_scene_ir() or {}
+    collected: dict[str, Any] = {}
+    if isinstance(stored.get(section), dict):
+        collected.update(copy.deepcopy(stored[section]))
+    scene = blinder.context.scene
+    if scene is None:
+        return collected or None
+    prop = _METADATA_PROP if section == "metadata" else _SIMULATION_PROP
+    raw = scene.get(prop)
+    if isinstance(raw, str) and raw:
+        try:
+            loaded = json.loads(raw)
+        except json.JSONDecodeError:
+            loaded = None
+        if isinstance(loaded, dict):
+            collected.update(loaded)
+    elif isinstance(raw, dict):
+        collected.update(raw)
+    if section == "metadata":
+        custom: dict[str, Any] = {}
+        for key in scene.keys():
+            if key in _INTERNAL_SCENE_PROPS or str(key).startswith("_"):
+                continue
+            custom[str(key)] = _jsonable(scene.get(key))
+        if custom:
+            existing = collected.get("custom_properties")
+            if isinstance(existing, dict):
+                merged = dict(existing)
+                merged.update(custom)
+                collected["custom_properties"] = merged
+            else:
+                collected["custom_properties"] = custom
+        tags = collected.get("tags")
+        if tags is None and isinstance(scene.get("blinder_scene_tags"), (list, tuple)):
+            collected["tags"] = list(scene.get("blinder_scene_tags"))
+    return collected or None
+
+
+def _apply_scene_metadata(metadata: Any, simulation: Any) -> None:
+    scene = blinder.context.scene
+    if scene is None:
+        return
+    if isinstance(metadata, dict):
+        scene[_METADATA_PROP] = json.dumps(metadata)
+        custom = metadata.get("custom_properties")
+        if isinstance(custom, dict):
+            for key, value in custom.items():
+                if not isinstance(key, str) or key in _INTERNAL_SCENE_PROPS:
+                    continue
+                scene[key] = _jsonable(value)
+        tags = metadata.get("tags")
+        if isinstance(tags, list):
+            scene["blinder_scene_tags"] = list(tags)
+        for key in ("cloth", "groom", "audio"):
+            if key in metadata:
+                scene[f"blinder_{key}_ref"] = _jsonable(metadata[key])
+    if isinstance(simulation, dict):
+        scene[_SIMULATION_PROP] = json.dumps(simulation)
+        for key, value in simulation.items():
+            if isinstance(key, str) and key not in _INTERNAL_SCENE_PROPS:
+                scene[f"blinder_sim_{key}"] = _jsonable(value)
+
+
+def _solid_warning(name: str, kind: str, message: str) -> dict[str, Any]:
+    return {"code": "solid_replay", "name": name, "kind": kind, "message": message}
+
+
+def _compile_solids(solids: dict[str, Any], *, clear_existing: bool, base_dir: str | None) -> list[dict[str, Any]]:
+    warnings: list[dict[str, Any]] = []
+    try:
+        from . import solid as solid_mod
+        from .solid import store as solid_store
+    except ImportError as exc:
+        return [_solid_warning("", "solids", f"solid kernel unavailable: {exc}")]
+    if clear_existing:
+        solid_mod.clear()
+    for sketch in solids.get("sketches") or []:
+        try:
+            _replay_sketch(solid_mod, sketch)
+        except Exception as exc:
+            warnings.append(_solid_warning(str(sketch.get("name", "")), "sketch", str(exc)))
+    pending = [body for body in (solids.get("bodies") or []) if isinstance(body, dict)]
+    safety = 0
+    while pending and safety < max(8, len(pending) * 3):
+        safety += 1
+        remaining: list[dict[str, Any]] = []
+        progressed = False
+        for body in pending:
+            try:
+                if _replay_body(solid_mod, solid_store, body, base_dir=base_dir):
+                    progressed = True
+                    _restore_body_attrs(solid_store, body)
+                else:
+                    remaining.append(body)
+            except Exception as exc:
+                kind = str(body.get("kind") or (body.get("recipe") or {}).get("kind") or "")
+                warnings.append(_solid_warning(str(body.get("name", "")), kind, str(exc)))
+                progressed = True
+        if not progressed:
+            for body in remaining:
+                kind = str(body.get("kind") or "")
+                warnings.append(_solid_warning(str(body.get("name", "")), kind, "recipe dependencies were not ready"))
+            remaining = []
+        pending = remaining
+    for mate in solids.get("mates") or []:
+        if not isinstance(mate, dict):
+            continue
+        try:
+            _replay_mate(solid_mod, mate)
+        except Exception as exc:
+            warnings.append(_solid_warning(str(mate.get("name", "")), str(mate.get("kind", "mate")), str(exc)))
+    for body in solids.get("bodies") or []:
+        if isinstance(body, dict):
+            try:
+                _restore_body_attrs(solid_store, body)
+            except Exception as exc:
+                warnings.append(_solid_warning(str(body.get("name", "")), str(body.get("kind", "")), str(exc)))
+    return warnings
+
+
+def _replay_sketch(solid_mod: Any, sketch: dict[str, Any]) -> None:
+    recipe = sketch.get("recipe") if isinstance(sketch.get("recipe"), dict) else {}
+    action = str(recipe.get("action") or "create")
+    name = sketch["name"]
+    plane = sketch.get("plane")
+    kwargs: dict[str, Any] = {"name": name}
+    if isinstance(plane, dict):
+        kwargs["plane"] = plane
+        if plane.get("origin_mm") is not None:
+            kwargs["origin_mm"] = plane.get("origin_mm")
+        if plane.get("normal") is not None:
+            kwargs["normal"] = plane.get("normal")
+        if plane.get("x_dir") is not None:
+            kwargs["x_dir"] = plane.get("x_dir")
+    elif isinstance(plane, str):
+        kwargs["plane"] = plane
+    if action == "offset":
+        solid_mod.sketch(
+            "offset",
+            name=recipe.get("source") or recipe.get("name"),
+            distance_mm=recipe.get("distance_mm"),
+            join=recipe.get("join", "arc"),
+            result_name=name,
+        )
+        return
+    if action == "from_svg":
+        solid_mod.sketch(
+            "from_svg",
+            name=name,
+            filepath=recipe.get("filepath"),
+            scale=recipe.get("scale"),
+            fit_width_mm=recipe.get("fit_width_mm"),
+            **{k: kwargs[k] for k in ("plane", "origin_mm", "normal", "x_dir") if k in kwargs},
+        )
+        return
+    profile = recipe.get("profile")
+    segments = recipe.get("segments")
+    holes = recipe.get("holes")
+    if profile is None and segments is None:
+        profile = sketch.get("profile")
+        segments = sketch.get("segments")
+        holes = sketch.get("holes")
+    solid_mod.sketch(
+        "create",
+        profile=profile,
+        segments=segments,
+        holes=holes,
+        **kwargs,
+    )
+
+
+def _recipe_kind(body: dict[str, Any]) -> str:
+    recipe = body.get("recipe") if isinstance(body.get("recipe"), dict) else {}
+    for key in ("kind", "operation"):
+        value = recipe.get(key) or body.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return str(body.get("kind") or "")
+
+
+def _replay_body(solid_mod: Any, solid_store: Any, body: dict[str, Any], *, base_dir: str | None) -> bool:
+    name = body["name"]
+    recipe = dict(body.get("recipe") or {})
+    kind = _recipe_kind(body)
+    if kind in _SOLID_PRIMITIVE_KINDS or kind == "primitive":
+        prim = recipe.get("kind") if recipe.get("kind") in _SOLID_PRIMITIVE_KINDS - {"primitive"} else kind
+        if prim == "primitive":
+            prim = str(recipe.get("primitive") or recipe.get("shape") or "box")
+        solid_mod.create(
+            name,
+            prim,
+            size_mm=recipe.get("size_mm"),
+            radius_mm=recipe.get("radius_mm"),
+            radius2_mm=recipe.get("radius2_mm"),
+            height_mm=recipe.get("height_mm"),
+            major_radius_mm=recipe.get("major_radius_mm"),
+            minor_radius_mm=recipe.get("minor_radius_mm"),
+            sides=recipe.get("sides"),
+            origin_mm=recipe.get("origin_mm"),
+            rotation_deg=recipe.get("rotation_deg"),
+            material=recipe.get("material"),
+        )
+        return True
+    if kind in _SOLID_GEAR_KINDS:
+        gear_kind = recipe.get("kind") if recipe.get("kind") in _SOLID_GEAR_KINDS - {"gear"} else kind
+        if gear_kind == "gear":
+            gear_kind = "involute"
+        solid_mod.gear(
+            gear_kind,
+            name=name,
+            teeth=recipe.get("teeth"),
+            module_mm=recipe.get("module_mm"),
+            thickness_mm=recipe.get("thickness_mm"),
+            pressure_angle_deg=recipe.get("pressure_angle_deg"),
+            bore_radius_mm=recipe.get("bore_radius_mm"),
+            spokes=recipe.get("spokes"),
+            rim_width_mm=recipe.get("rim_width_mm"),
+            hub_radius_mm=recipe.get("hub_radius_mm"),
+            backlash_mm=recipe.get("backlash_mm"),
+            mate_teeth=recipe.get("mate_teeth"),
+            outer_radius_mm=recipe.get("outer_radius_mm"),
+            center_to_escape_mm=recipe.get("center_to_escape_mm"),
+            length_mm=recipe.get("length_mm"),
+            origin_mm=recipe.get("origin_mm"),
+            rotation_deg=recipe.get("rotation_deg"),
+        )
+        return True
+    if kind in _SOLID_FASTENER_KINDS:
+        fastener_kind = recipe.get("kind") if recipe.get("kind") in _SOLID_FASTENER_KINDS - {"fastener"} else kind
+        solid_mod.fastener(
+            fastener_kind,
+            name=name,
+            head_radius_mm=recipe.get("head_radius_mm"),
+            head_height_mm=recipe.get("head_height_mm"),
+            shank_radius_mm=recipe.get("shank_radius_mm"),
+            shank_length_mm=recipe.get("shank_length_mm"),
+            slot_width_mm=recipe.get("slot_width_mm"),
+            slot_depth_mm=recipe.get("slot_depth_mm"),
+            head_chamfer_mm=recipe.get("head_chamfer_mm"),
+            head_style=recipe.get("head_style"),
+            tip_chamfer_mm=recipe.get("tip_chamfer_mm"),
+            outer_radius_mm=recipe.get("outer_radius_mm"),
+            bore_radius_mm=recipe.get("bore_radius_mm"),
+            inner_radius_mm=recipe.get("inner_radius_mm"),
+            height_mm=recipe.get("height_mm"),
+            oil_sink_radius_mm=recipe.get("oil_sink_radius_mm"),
+            oil_sink_depth_mm=recipe.get("oil_sink_depth_mm"),
+            flange_radius_mm=recipe.get("flange_radius_mm"),
+            flange_height_mm=recipe.get("flange_height_mm"),
+            origin_mm=recipe.get("origin_mm"),
+            rotation_deg=recipe.get("rotation_deg"),
+        )
+        return True
+    if kind in {"extrude", "revolve", "pocket", "loft", "sweep", "shell"}:
+        sketch_name = recipe.get("sketch")
+        if kind != "loft" and kind != "shell" and isinstance(sketch_name, str):
+            if sketch_name not in solid_store.sketch_names():
+                return False
+        if kind == "pocket":
+            target = recipe.get("target")
+            if isinstance(target, str) and target not in solid_store.names():
+                return False
+        if kind == "shell":
+            target = recipe.get("target") or recipe.get("name")
+            if isinstance(target, str) and target not in solid_store.names() and target != name:
+                return False
+        solid_mod.feature(
+            kind,
+            name=name,
+            sketch=recipe.get("sketch"),
+            sketches=recipe.get("sketches"),
+            target=recipe.get("target"),
+            distance_mm=recipe.get("distance_mm"),
+            depth_mm=recipe.get("depth_mm"),
+            through_all=bool(recipe.get("through_all", False)),
+            symmetric=bool(recipe.get("symmetric", False)),
+            draft_angle_deg=recipe.get("draft_angle_deg"),
+            direction=recipe.get("direction"),
+            axis_origin=recipe.get("axis_origin"),
+            axis_direction=recipe.get("axis_direction"),
+            angle_deg=recipe.get("angle_deg"),
+            ruled=bool(recipe.get("ruled", False)),
+            solid=bool(recipe.get("solid", True)),
+            thickness_mm=recipe.get("thickness_mm"),
+            remove_faces=recipe.get("remove_faces"),
+        )
+        return True
+    if kind in _SOLID_BOOLEAN_KINDS:
+        operation = recipe.get("operation") or kind
+        if operation == "boolean":
+            operation = str(recipe.get("kind") or "union")
+        base = recipe.get("base") or recipe.get("name")
+        tools = recipe.get("tools") or recipe.get("tool")
+        if isinstance(base, str) and base not in solid_store.names():
+            return False
+        tool_names = tools if isinstance(tools, list) else ([tools] if isinstance(tools, str) else [])
+        if any(tool not in solid_store.names() for tool in tool_names):
+            return False
+        kwargs: dict[str, Any] = {
+            "name": base,
+            "output_name": name,
+            "fuzzy_mm": recipe.get("fuzzy_mm"),
+            "simplify": bool(recipe.get("simplify", True)),
+            "keep_tools": True,
+        }
+        if len(tool_names) == 1:
+            kwargs["tool"] = tool_names[0]
+        else:
+            kwargs["tools"] = tool_names
+        solid_mod.boolean(operation, **kwargs)
+        return True
+    if kind in _SOLID_FINISH_KINDS:
+        operation = recipe.get("operation") or kind
+        if operation == "finish":
+            operation = "fillet" if recipe.get("radius_mm") is not None else "chamfer"
+        source = recipe.get("name") or recipe.get("source") or recipe.get("target") or name
+        if source not in solid_store.names():
+            if name in solid_store.names():
+                source = name
+            else:
+                return False
+        solid_mod.finish(
+            operation,
+            name=source,
+            output_name=name,
+            selector=recipe.get("selector", "all"),
+            indices=recipe.get("indices"),
+            radius_mm=recipe.get("radius_mm"),
+            distance_mm=recipe.get("distance_mm"),
+            distance1_mm=recipe.get("distance1_mm"),
+            distance2_mm=recipe.get("distance2_mm"),
+            angle_deg=recipe.get("angle_deg"),
+        )
+        return True
+    if kind in {"step", "import_step"} or recipe.get("filepath"):
+        filepath = recipe.get("filepath")
+        if not isinstance(filepath, str) or not filepath:
+            raise ValueError("STEP recipe is missing filepath")
+        solid_mod.import_step(
+            _resolve_rel_path(filepath, base_dir),
+            name=name,
+            split_solids=bool(recipe.get("split_solids", True)),
+            auto_tessellate=False,
+        )
+        return True
+    if kind in {"polar", "linear", "pattern"}:
+        source = recipe.get("source")
+        if isinstance(source, str) and source not in solid_store.names():
+            return False
+        solid_mod.pattern(
+            recipe.get("kind") if recipe.get("kind") in {"polar", "linear"} else kind,
+            name=name,
+            source=source,
+            count=recipe.get("count"),
+            fuse=bool(recipe.get("fuse", False)),
+        )
+        return True
+    raise ValueError(f"unsupported solid recipe kind {kind!r}")
+
+
+def _restore_body_attrs(solid_store: Any, body: dict[str, Any]) -> None:
+    name = body.get("name")
+    if not isinstance(name, str) or name not in solid_store.names():
+        return
+    tags = body.get("face_tags") or {}
+    if isinstance(tags, dict):
+        for key, tag in tags.items():
+            if tag is None:
+                continue
+            solid_store.set_face_tag(name, int(key), str(tag))
+    datums = body.get("datums") or {}
+    if isinstance(datums, dict):
+        for datum_name, datum in datums.items():
+            if isinstance(datum_name, str) and isinstance(datum, dict):
+                solid_store.set_datum(name, datum_name, datum)
+
+
+def _replay_mate(solid_mod: Any, mate: dict[str, Any]) -> None:
+    kind = mate.get("kind")
+    if not isinstance(kind, str) or not kind:
+        raise ValueError("mate record requires kind")
+    kwargs = {key: mate[key] for key in _MATE_KWARGS if key in mate}
+    solid_mod.mate(kind, **kwargs)
 
 
 __all__ = [
     "SCENE_IR_VERSION",
+    "SCENE_IR_VERSIONS",
     "compile_scene_ir",
     "diff_scene_ir",
     "extract_scene_ir",
