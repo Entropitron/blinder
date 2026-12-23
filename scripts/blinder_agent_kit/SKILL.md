@@ -3,8 +3,9 @@ name: blinder-3d-agent
 description: >-
   Author, measure, revise, and deliver glTF/USD assets with Blinder Scene IR.
   Use when an agent should connect with compact --no-python MCP discovery,
-  optionally run trusted Python, revise a recipe, read reference uncertainty,
-  call a provider, publish a verified package, or budget a world streaming path.
+  optionally limit tools with --profile / --strict-profile / --compact-schemas,
+  run trusted Python, revise a recipe, read reference uncertainty, call a
+  provider, publish a verified package, or budget a world streaming path.
 ---
 
 # Blinder 3D Agent
@@ -32,10 +33,12 @@ Packaged configs and `print-mcp-config.sh` suggest:
 
 Compact `--no-python` advertises two tools:
 
-- `blinder_discover`. Omit `query` for `{"operations": ["blinder_...", ...]}`. A keyword `query` such as `"calibrate camera"` returns matching names mapped to descriptions clipped at 140 characters. An exact operation name returns that operation's tool definition, including `inputSchema` (`additionalProperties` is false). `blinder_run_python` is never in this index.
+- `blinder_discover`. Omit `query` for `{"operations": ["blinder_...", ...]}`. A keyword `query` such as `"calibrate camera"` returns matching names mapped to descriptions clipped at 140 characters. An exact operation name returns that operation's tool definition, including `inputSchema` (`additionalProperties` is false). Optional `profile` and `prefix` filters narrow the catalog. When the server is started with `--profile`, matches stay inside that profile; an exact name outside the profile is omitted, and `--strict-profile` marks that filtered result. `blinder_run_python` is never in this index.
 - `blinder_invoke` with `{"operation": "<name>", "arguments": {...}}`. Unknown argument names are rejected. It cannot run `blinder_run_python`.
 
 Read the JSON text in the tool result. Omit `--compact` to advertise every operation schema directly. `--no-python` still hides `blinder_run_python`.
+
+`--profile` accepts `full`, `core`, `cad`, `character`, `lookdev`, `game`, `video`, or a comma-separated union and limits `tools/list`. `tools/call` still accepts any registered tool unless `--strict-profile` is set. `--compact-schemas` shortens listed descriptions and schemas. Search the full catalog with `blinder_discover_tools` by keyword, profile, or prefix; pass `include_schema` to retrieve a matched tool's `inputSchema`. The same settings can come from `BLINDER_MCP_PROFILE`, `BLINDER_MCP_STRICT_PROFILE`, and `BLINDER_MCP_COMPACT_SCHEMAS`.
 
 Live resources: `blinder://scene/ir`, `blinder://scene/summary`, `blinder://info`, `blinder://api/reference`, `blinder://export/profiles`, `blinder://materials/presets`, `blinder://lighting/presets`.
 
@@ -98,6 +101,12 @@ For Sable, load `courier.py`'s recipe. Run `python3 courier.py --styles /work/ra
 After Godot imports the project, use `apply(model, "res://courier", true)` to check the packaged source hashes against the trusted manifest and install all eight surface overrides. Use the model loaded from that GLB; the adapter matches source material names, not geometry. Use two arguments when exports remap sources, and verify the package before importing. Call `restore(model)` before changing deliveries. It removes only installed overrides still in place. Keep each revision in its own directory to avoid stale imported resources.
 
 Discover geometry, UV, rig, glTF, and USD operations by keyword (`optimize`, `uv`, `rig`, `gltf`, `stage`, `finish`). `blinder_derive_gltf` writes a sibling and checks source hashes; keeping unknown extension bytes is not the same as evaluating them. Use `variants: [{"name":"Patina","bindings":[{"mesh":0,"primitive":1,"material":3}]}]` for selectable finishes on existing slots. In a separate derivation use `variant: "Patina"` to replace mapped defaults.
+
+CAD solids are millimeter B-Rep bodies on `nanocct`. Discover `blinder_solid_sketch`, `blinder_solid_feature`, `blinder_solid_boolean`, `blinder_solid_finish`, `blinder_solid_mate`, `blinder_assembly_check`, `blinder_solid_export_step`, and `blinder_solid_import_step`. Tessellate a stored solid before mesh QA.
+
+`blinder_retopo` can run Weft v6.2 through the packaged ONNX runtime. Characters use `blinder_gnm_head`, `blinder_gnm_attach_body` (GNM Body v4), and the groom tools. An `actionmesh_v2` provider job imports the animated mesh on the first completed status unless the request opts out.
+
+Beauty renders accept `color_management`, `bloom`, and `aovs`. Write camera moves with `blinder_render_video`, cut clips with native FFmpeg `blinder_edit_video`, and mux a soundtrack with `blinder_mux_audio`. `blinder_generate_image` calls a host image generator when `BLINDER_IMAGE_GEN_URL` or `BLINDER_IMAGE_GEN_CMD` is set.
 
 `add_animation` can also target an existing perspective `yfov` (`/cameras/i/perspective/yfov`, radians in `(0, pi)`) and an existing punctual-light linear RGB `color` (three components in `[0, 1]`) or nonnegative `intensity` (`/extensions/KHR_lights_punctual/lights/i/color` or `.../intensity`). Use the camera or light index, not the node index. Scalar keys are one-element vectors. `blinder_sample_gltf` returns those pointer paths with the other channels.
 

@@ -31,6 +31,7 @@ from .mcp_profiles import (
     compact_tool,
     discover_registered_tools,
     env_flag_enabled,
+    parse_profile_spec,
     resolve_profile_tools,
     resolve_runtime_profile,
 )
@@ -2223,8 +2224,22 @@ _TOOL_INDEX["blinder_generate_image"]["annotations"]["openWorldHint"] = True
 # advertised capability. The generic operation tool cannot invoke it.
 _DISCOVER = _tool_def(
     "blinder_discover", "Find operations by keywords. Omit query for a name index. "
-    "Pass an exact operation name as query to get its full input schema.",
-    {"query": {"type": "string"}}, read_only=True, idempotent=True,
+    "Pass an exact operation name as query to get its full input schema. "
+    "Optional profile and prefix filters narrow the catalog; an active --profile "
+    "already limits matches to that profile.",
+    {
+        "query": {"type": "string"},
+        "profile": {
+            "type": "string",
+            "description": "Optional profile filter: full, core, cad, character, lookdev, game, video, or a comma-separated union.",
+        },
+        "prefix": {
+            "type": "string",
+            "description": "Optional tool-name prefix, for example blinder_solid_.",
+        },
+    },
+    read_only=True,
+    idempotent=True,
 )
 _INVOKE = _tool_def(
     "blinder_invoke", "Run a discovered operation with its named arguments. "
@@ -2320,6 +2335,42 @@ MCP_PROMPTS: list[dict[str, Any]] = [
             {"name": "export_profile", "description": "Target export profile (default: gltf_glb).", "required": False},
         ],
     },
+    {
+        "name": "cad_solid_assembly",
+        "description": "Guided workflow for millimeter B-Rep CAD: sketches, features, booleans, mates, STEP I/O, tessellation, and assembly clearance.",
+        "arguments": [
+            {"name": "assembly_description", "description": "What CAD assembly or mechanical part to build.", "required": True},
+            {"name": "step_path", "description": "Optional STEP file to import or export.", "required": False},
+            {"name": "output_path", "description": "Destination mesh or STEP path (default: assembly.step).", "required": False},
+        ],
+    },
+    {
+        "name": "character_gnm_and_groom",
+        "description": "Guided workflow for GNM Body v4 characters: head/body fit, autorig, groom, cards or fur shells, and lookdev renders.",
+        "arguments": [
+            {"name": "character_description", "description": "What character to build or revise.", "required": True},
+            {"name": "reference_path", "description": "Optional reference image or mesh path.", "required": False},
+            {"name": "output_path", "description": "Destination export path (default: character.glb).", "required": False},
+        ],
+    },
+    {
+        "name": "lookdev_video_and_aovs",
+        "description": "Guided workflow for Cycles lookdev: lighting, color management, bloom, AOVs, turntables, FFmpeg edit, and audio mux.",
+        "arguments": [
+            {"name": "subject", "description": "Object or scene to lookdev.", "required": True},
+            {"name": "output_dir", "description": "Directory for stills, AOVs, and movies (default: lookdev/).", "required": False},
+            {"name": "audio_path", "description": "Optional audio file to mux onto the movie.", "required": False},
+        ],
+    },
+    {
+        "name": "concept_to_realitykit_usdz",
+        "description": "Guided workflow from a concept image or brief to a RealityKit-checked USDZ package for Apple platforms.",
+        "arguments": [
+            {"name": "concept", "description": "Concept brief or image description.", "required": True},
+            {"name": "concept_image", "description": "Optional concept image path for blinder_generate_image or reconstruction.", "required": False},
+            {"name": "output_dir", "description": "Fresh delivery directory (default: realitykit/).", "required": False},
+        ],
+    },
 ]
 
 
@@ -2367,6 +2418,10 @@ class BlinderMcpServer:
         self.initialized = False
         self.protocol_version = DEFAULT_MCP_VERSION
         self._render_counter = 0
+        self._protocol_writer: TextIO | None = None
+        self._cancelled_request_ids: set[Any] = set()
+        self._active_request_id: Any = None
+        self._active_request_cancelled = False
 
         if work_dir:
             os.makedirs(work_dir, exist_ok=True)
@@ -2379,6 +2434,98 @@ class BlinderMcpServer:
     def close(self) -> None:
         if self._owns_work_dir and os.path.isdir(self.work_dir):
             shutil.rmtree(self.work_dir, ignore_errors=True)
+
+    def bind_protocol_writer(self, writer: TextIO) -> None:
+        self._protocol_writer = writer
+
+    def emit_progress(
+        self,
+        progress_token: Any,
+        progress: float,
+        *,
+        total: float | None = None,
+        message: str | None = None,
+    ) -> None:
+        """Write a JSON-RPC notifications/progress frame to the MCP protocol stream."""
+        writer = self._protocol_writer
+        if writer is None or progress_token is None:
+            return
+        params: dict[str, Any] = {
+            "progressToken": progress_token,
+            "progress": progress,
+        }
+        if total is not None:
+            params["total"] = total
+        if message is not None:
+            params["message"] = message
+        frame = {
+            "jsonrpc": "2.0",
+            "method": "notifications/progress",
+            "params": params,
+        }
+        writer.write(json.dumps(frame, separators=(",", ":"), ensure_ascii=False) + "\n")
+        writer.flush()
+
+    def _progress_token(self, params: dict[str, Any]) -> Any:
+        meta = params.get("_meta")
+        if isinstance(meta, dict) and "progressToken" in meta:
+            return meta.get("progressToken")
+        return None
+
+    def _record_cancellation(self, params: dict[str, Any]) -> None:
+        request_id = params.get("requestId")
+        if isinstance(request_id, bool) or not isinstance(request_id, (str, int)):
+            return
+        self._cancelled_request_ids.add(request_id)
+        if self._active_request_id == request_id:
+            self._active_request_cancelled = True
+
+    def request_cancelled(self, request_id: Any = None) -> bool:
+        tracked = self._active_request_id if request_id is None else request_id
+        if tracked is None:
+            return self._active_request_cancelled
+        return tracked in self._cancelled_request_ids or (
+            tracked == self._active_request_id and self._active_request_cancelled
+        )
+
+    def _cancelled_tool_result(self, request_id: Any) -> dict[str, Any]:
+        return {
+            "content": [
+                _json_text_block(
+                    {
+                        "error": f"Request {request_id!r} was cancelled",
+                        "code": ERR_INVALID_REQUEST,
+                        "cancelled": True,
+                    }
+                )
+            ],
+            "isError": True,
+        }
+
+    def _finalize_tool_result(self, response: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(response, dict) or response.get("isError"):
+            return response
+        if self.protocol_version < "2025-06-18":
+            return response
+        if "structuredContent" in response:
+            structured = to_jsonable(response["structuredContent"])
+            if not isinstance(structured, dict):
+                structured = {"result": structured}
+            response["structuredContent"] = structured
+            return response
+        payload: Any = {}
+        for block in response.get("content") or []:
+            if isinstance(block, dict) and block.get("type") == "text" and isinstance(block.get("text"), str):
+                try:
+                    payload = json.loads(block["text"])
+                except json.JSONDecodeError:
+                    payload = {"text": block["text"]}
+                break
+        structured = to_jsonable(payload)
+        if not isinstance(structured, dict):
+            structured = {"result": structured}
+        response["structuredContent"] = structured
+        return response
 
     def _next_render_path(self, suffix: str) -> str:
         self._render_counter += 1
@@ -2542,6 +2689,98 @@ class BlinderMcpServer:
                 "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
             }
 
+        if name == "cad_solid_assembly":
+            desc = str(args.get("assembly_description") or "a CAD assembly")
+            step_path = str(args.get("step_path") or "")
+            out_path = str(args.get("output_path") or "assembly.step")
+            import_step = (
+                f"1. Import `{step_path}` with `blinder_solid_import_step` and inspect solids via `blinder_solid_inspect`.\n"
+                if step_path
+                else "1. Sketch profiles with `blinder_solid_sketch`, then create solids with `blinder_solid_create` or `blinder_solid_feature` (extrude, pocket, revolve, loft, sweep, shell).\n"
+            )
+            text = (
+                f"Build {desc} as a millimeter B-Rep assembly in Blinder and deliver `{out_path}`.\n\n"
+                "Recommended steps:\n"
+                + import_step
+                + "2. Add mechanical details with `blinder_solid_gear`, `blinder_solid_fastener`, and `blinder_solid_pattern`. Combine bodies with `blinder_solid_boolean` and finish edges with `blinder_solid_finish`.\n"
+                "3. Place parts with `blinder_solid_mate` (coaxial, flush, pitch_tangent) and verify clearance with `blinder_assembly_check`.\n"
+                "4. Tessellate stored solids with `blinder_solid_tessellate`, then inspect the mesh via `blinder_inspect_mesh` and `blinder_spatial_check`.\n"
+                f"5. Export the B-Rep with `blinder_solid_export_step(filepath={out_path!r})` or tessellate and publish a mesh delivery after `blinder_qa_validate`."
+            )
+            return {
+                "description": "Guided CAD solid modeling, mating, clearance, and STEP delivery workflow.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+            }
+
+        if name == "character_gnm_and_groom":
+            desc = str(args.get("character_description") or "a character")
+            reference = str(args.get("reference_path") or "")
+            out_path = str(args.get("output_path") or "character.glb")
+            ref_step = (
+                f"1. Register `{reference}` with `blinder_reference` and fit the head via `blinder_gnm_fit` / `blinder_gnm_head`.\n"
+                if reference
+                else "1. Create the head with `blinder_gnm_head` and the body with `blinder_gnm_attach_body` (GNM Body v4, 88-bone rig).\n"
+            )
+            text = (
+                f"Build {desc} in Blinder and export `{out_path}`.\n\n"
+                "Recommended steps:\n"
+                + ref_step
+                + "2. Update identity or expression with `blinder_gnm_update`, retarget blendshapes with `blinder_gnm_retarget`, and bake speech with `blinder_gnm_lipsync` when needed.\n"
+                "3. Project skin with `blinder_project_gnm_skin`, then autorig or refine with `blinder_autorig`, `blinder_rig`, and `blinder_skin_polish`.\n"
+                "4. Groom hair or fur with `blinder_groom` / `blinder_groom_coat`, simulate guides with `blinder_groom_sim`, and convert to `blinder_groom_to_cards` or `blinder_groom_fur_shells` for realtime.\n"
+                f"5. Light and render with `blinder_setup_lighting` and `blinder_render_multiview`, QA with `blinder_qa_validate`, then export `{out_path}`."
+            )
+            return {
+                "description": "Guided GNM character, body, groom, and realtime conversion workflow.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+            }
+
+        if name == "lookdev_video_and_aovs":
+            subject = str(args.get("subject") or "the hero asset")
+            output_dir = str(args.get("output_dir") or "lookdev")
+            audio_path = str(args.get("audio_path") or "")
+            mux_step = (
+                f"5. Mux `{audio_path}` onto the movie with `blinder_mux_audio`.\n"
+                if audio_path
+                else "5. Optionally mux a soundtrack with `blinder_mux_audio` after the picture edit.\n"
+            )
+            text = (
+                f"Lookdev `{subject}` in Blinder and write stills, AOVs, and a movie under `{output_dir}`.\n\n"
+                "Recommended steps:\n"
+                "1. Light the subject with `blinder_setup_lighting` and assign lookdev materials via `blinder_build_shader`, `blinder_material_ball`, or a domain material tool.\n"
+                "2. Render beauty and diagnostic views with `blinder_render_view` / `blinder_render_multiview`. Pass `color_management`, `bloom`, and `aovs` on beauty renders.\n"
+                "3. Probe pixels with `blinder_probe_pixels` and compare plates with `blinder_compare_images`.\n"
+                f"4. Write a camera move with `blinder_render_video` or `blinder_render_turntable`, then cut clips with native FFmpeg `blinder_edit_video` into `{output_dir}`.\n"
+                + mux_step
+            )
+            return {
+                "description": "Guided Cycles lookdev, AOV, video edit, and audio mux workflow.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+            }
+
+        if name == "concept_to_realitykit_usdz":
+            concept = str(args.get("concept") or "a realtime asset")
+            concept_image = str(args.get("concept_image") or "")
+            output_dir = str(args.get("output_dir") or "realitykit")
+            image_step = (
+                f"1. Start from `{concept_image}`: call `blinder_generate_image` for variations if needed, reconstruct or import the mesh, and keep the concept as `blinder_reference`.\n"
+                if concept_image
+                else "1. Turn the brief into geometry with `blinder_compile_scene`, `blinder_generate_asset`, or a configured mesh provider. Use `blinder_generate_image` when a host image generator is configured.\n"
+            )
+            text = (
+                f"Take {concept} to an Apple RealityKit USDZ delivery in `{output_dir}`.\n\n"
+                "Recommended steps:\n"
+                + image_step
+                + "2. Retopo with `blinder_retopo` (Weft), unwrap with `blinder_uv_pipeline`, and bake PBR maps with `blinder_bake_pbr` or `blinder_material_pack`.\n"
+                "3. Inspect with `blinder_inspect_mesh`, `blinder_qa_validate`, and `blinder_render_multiview`.\n"
+                f"4. Plan and publish with `blinder_plan_delivery` / `blinder_publish_asset` using profile `realitykit` into `{output_dir}`, or package an existing stage with `blinder_package_usdz(profile='realitykit')`.\n"
+                "5. Recheck the directory with `blinder_verify_delivery` and the same `realitykit` profile. Keep `manifest_sha256` separately from the package."
+            )
+            return {
+                "description": "Guided concept-to-RealityKit USDZ delivery workflow.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+            }
+
         raise RpcError(ERR_INVALID_PARAMS, f"Unknown prompt: {name!r}")
 
     def _call_introspect_tool(self, args: dict[str, Any]) -> dict[str, Any]:
@@ -2583,29 +2822,72 @@ class BlinderMcpServer:
             return self.worker.dispatch("introspect.scene_ir", {})
         raise RpcError(ERR_INVALID_PARAMS, f"Unknown introspect kind: {kind!r}")
 
+    def _discover_allowed_names(self, *, profile: str | None, prefix: str) -> list[str]:
+        names = [name for name in _TOOL_INDEX if name != "blinder_run_python"]
+        if self.profile_tools is not None:
+            names = [name for name in names if name in self.profile_tools]
+        if profile:
+            selected = parse_profile_spec(profile)
+            allowed = resolve_profile_tools(selected, _TOOL_INDEX)
+            if allowed is not None:
+                names = [name for name in names if name in allowed]
+        if prefix:
+            names = [name for name in names if name.startswith(prefix)]
+        return names
+
+    def _handle_compact_discover(self, args: dict[str, Any]) -> dict[str, Any]:
+        extra = set(args) - {"query", "profile", "prefix"}
+        if extra:
+            raise RpcError(ERR_INVALID_PARAMS, "Expected a query string")
+        query = args.get("query", "")
+        profile = args.get("profile")
+        prefix = args.get("prefix", "")
+        if not isinstance(query, str):
+            raise RpcError(ERR_INVALID_PARAMS, "Expected a query string")
+        if profile is not None and not isinstance(profile, str):
+            raise RpcError(ERR_INVALID_PARAMS, "'profile' must be a string")
+        if not isinstance(prefix, str):
+            raise RpcError(ERR_INVALID_PARAMS, "'prefix' must be a string")
+        try:
+            allowed_names = self._discover_allowed_names(profile=profile, prefix=prefix)
+        except ProfileError as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        allowed = set(allowed_names)
+        words = query.casefold().split()
+        matches = [
+            _TOOL_INDEX[name]
+            for name in allowed_names
+            if all(word in (name + " " + _TOOL_INDEX[name]["description"]).casefold() for word in words)
+        ]
+        if query in _TOOL_INDEX and query != "blinder_run_python":
+            outside_profile = self.profile_tools is not None and query not in self.profile_tools
+            if query in allowed:
+                payload: Any = _TOOL_INDEX[query]
+            else:
+                payload = {
+                    "operations": [],
+                    "query": query,
+                    "filtered": True,
+                    "profile": ",".join(self.profile_names),
+                }
+                if self.strict_profile and outside_profile:
+                    payload["strict_profile"] = True
+        elif words:
+            payload = {tool["name"]: tool["description"][:140] for tool in matches}
+        else:
+            payload = {"operations": [tool["name"] for tool in matches]}
+        return {"content": [_json_text_block(payload)], "isError": False}
+
     def _handle_tools_call(self, params: dict[str, Any]) -> dict[str, Any]:
+        if self.request_cancelled():
+            return self._cancelled_tool_result(self._active_request_id)
         tool_name = params.get("name")
         if self.compact and tool_name in ("blinder_discover", "blinder_invoke"):
             args = params.get("arguments", {})
             if not isinstance(args, dict):
                 raise RpcError(ERR_INVALID_PARAMS, "Expected an arguments object")
             if tool_name == "blinder_discover":
-                query = args.get("query", "")
-                if not isinstance(query, str) or set(args) - {"query"}:
-                    raise RpcError(ERR_INVALID_PARAMS, "Expected a query string")
-                words = query.casefold().split()
-                matches = [
-                    tool for name, tool in _TOOL_INDEX.items()
-                    if name != "blinder_run_python"
-                    and all(word in (name + " " + tool["description"]).casefold() for word in words)
-                ]
-                if query in _TOOL_INDEX and query != "blinder_run_python":
-                    payload = _TOOL_INDEX[query]
-                elif words:
-                    payload = {tool["name"]: tool["description"][:140] for tool in matches}
-                else:
-                    payload = {"operations": [tool["name"] for tool in matches]}
-                return {"content": [_json_text_block(payload)], "isError": False}
+                return self._handle_compact_discover(args)
             tool_name = args.get("operation")
             if tool_name == "blinder_run_python" or set(args) - {"operation", "arguments"}:
                 raise RpcError(ERR_INVALID_PARAMS, "Expected a discovered operation and arguments")
@@ -3338,8 +3620,17 @@ class BlinderMcpServer:
                 "isError": True,
             }
 
-    def dispatch(self, method: str, params: dict[str, Any], *, is_notification: bool = False) -> Any:
+    def dispatch(
+        self,
+        method: str,
+        params: dict[str, Any],
+        *,
+        is_notification: bool = False,
+        request_id: Any = None,
+    ) -> Any:
         if is_notification or method.startswith("notifications/"):
+            if method == "notifications/cancelled":
+                self._record_cancellation(params if isinstance(params, dict) else {})
             return None
 
         handlers = {
@@ -3355,7 +3646,26 @@ class BlinderMcpServer:
         handler = handlers.get(method)
         if handler is None:
             raise RpcError(ERR_METHOD_NOT_FOUND, f"Unknown MCP method: {method!r}")
-        return handler(params)
+
+        previous_id = self._active_request_id
+        previous_cancelled = self._active_request_cancelled
+        self._active_request_id = request_id
+        self._active_request_cancelled = self.request_cancelled(request_id)
+        progress_token = self._progress_token(params) if method == "tools/call" else None
+        try:
+            if method == "tools/call" and self.request_cancelled(request_id):
+                return self._cancelled_tool_result(request_id)
+            if progress_token is not None:
+                self.emit_progress(progress_token, 0, total=1, message="started")
+            result = handler(params)
+            if method == "tools/call":
+                result = self._finalize_tool_result(result)
+            if progress_token is not None:
+                self.emit_progress(progress_token, 1, total=1, message="completed")
+            return result
+        finally:
+            self._active_request_id = previous_id
+            self._active_request_cancelled = previous_cancelled
 
 
 def _process_mcp_line(server: BlinderMcpServer, raw_line: str) -> str | None:
@@ -3363,7 +3673,9 @@ def _process_mcp_line(server: BlinderMcpServer, raw_line: str) -> str | None:
     is_notification = False
     try:
         req_id, method, params, is_notification = parse_request_line(raw_line)
-        result = server.dispatch(method, params, is_notification=is_notification)
+        result = server.dispatch(
+            method, params, is_notification=is_notification, request_id=req_id
+        )
         if is_notification:
             return None
         return format_result(req_id, result)
@@ -3389,6 +3701,7 @@ def _serve_mcp_stream(
     writer: TextIO,
     max_line_bytes: int,
 ) -> None:
+    server.bind_protocol_writer(writer)
     while not server.worker.shutdown_requested:
         line = reader.readline(max_line_bytes + 1)
         if not line:
