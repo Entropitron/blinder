@@ -209,7 +209,7 @@ def main() -> int:
             assert "profile" in tools["blinder_package_usdz"]["inputSchema"]["properties"]
             assert "profile" in tools["blinder_verify_delivery"]["inputSchema"]["properties"]
             assert tools["blinder_verify_delivery"]["inputSchema"]["required"] == ["output_dir"]
-            assert len(tools) == 242
+            assert len(tools) == 244
 
             good = root / "good"
             good.mkdir()
