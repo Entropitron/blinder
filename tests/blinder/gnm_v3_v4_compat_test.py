@@ -9,6 +9,9 @@ The fixtures are synthetic archives. Published hashes are accepted by mocking
 the digest of a file named like the official archive. This test does not
 download weights.
 
+The outer driver uses only the Python standard library. NumPy, the GNM
+package, and ``gnm_predict.py`` run inside Blinder's bundled Python:
+
     python3 tests/blinder/gnm_v3_v4_compat_test.py
     python3 tests/blinder/gnm_v3_v4_compat_test.py /path/to/blinder
 """
@@ -18,24 +21,25 @@ from __future__ import annotations
 import importlib.util
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import textwrap
 import types
 from dataclasses import dataclass
 from pathlib import Path
 
-try:
-    import numpy as np
-except ModuleNotFoundError:
-    np = None
-
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTER = ROOT / "scripts" / "blinder_agent_kit" / "providers" / "gnm_predict.py"
+INNER_ENV = "BLINDER_GNM_V3_V4_COMPAT_INNER"
 
 V3_HEAD = "2c2a86cfcc511bc636af4f1b5467b36c78fc0af36f9d65f72e28bb69ae62159d"
 V4_HEAD = "89bfb586614cf9baf7afbbe552877d6e96ea9d1877117fb8d01ebca0b0a2fc44"
 V3_OPENXR = "3c48cc404448da815d8df0efe518777d6a6678ef15354e17a1f49b2ec8d63800"
 V4_BODY = "262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db3556353"
+
+# Bound by ``_run_unit_tests`` after NumPy is imported inside Blinder's Python.
+np = None
 
 
 def load_gnm():
@@ -396,6 +400,42 @@ def _drop_modules(created: list[str]) -> None:
         sys.modules.pop(name, None)
 
 
+class _FakeOpenedImage:
+    """Stand-in for ``PIL.Image.Image`` used by ``gnm_predict._rgb_uint8``."""
+
+    def __init__(self, array):
+        self._array = array
+
+    def convert(self, _mode):
+        return self._array
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+
+def _install_fake_pil(array) -> dict[str, object]:
+    """Install a stdlib ``PIL.Image`` mock. Blinder's bundled Python has no Pillow."""
+    previous = {name: sys.modules.get(name) for name in ("PIL", "PIL.Image")}
+    image_module = types.ModuleType("PIL.Image")
+    image_module.open = lambda _path: _FakeOpenedImage(array)
+    pil_module = types.ModuleType("PIL")
+    pil_module.Image = image_module
+    sys.modules["PIL"] = pil_module
+    sys.modules["PIL.Image"] = image_module
+    return previous
+
+
+def _restore_modules(previous: dict[str, object]) -> None:
+    for name, module in previous.items():
+        if module is None:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = module
+
+
 def test_predict_landmarks_only(adapter) -> None:
     seen = {}
 
@@ -415,12 +455,12 @@ def test_predict_landmarks_only(adapter) -> None:
             return Output()
 
     created = _install_gnm_modules(LandmarkModel, types.ModuleType("tracker"), "trackers")
+    rgb = np.zeros((6, 8, 3), dtype=np.uint8)
+    previous_pil = _install_fake_pil(rgb)
     directory = Path(tempfile.mkdtemp(prefix="blinder_gnm_landmarks_"))
     try:
         image_path = directory / "face.png"
-        from PIL import Image
-
-        Image.fromarray(np.zeros((6, 8, 3), dtype=np.uint8), mode="RGB").save(image_path)
+        image_path.write_bytes(b"fake-png")
         payload = adapter._predict_landmarks_only(
             [image_path],
             {"landmark_preset": "vit_large"},
@@ -455,6 +495,7 @@ def test_predict_landmarks_only(adapter) -> None:
         np.testing.assert_allclose(payload["landmarks_2d"][0, 0], [5.0, 6.0])
         np.testing.assert_allclose(payload["landmarks_sigmas"][0, 0, 0], 0.75)
     finally:
+        _restore_modules(previous_pil)
         _drop_modules(created)
         shutil.rmtree(directory, ignore_errors=True)
 
@@ -485,10 +526,52 @@ def test_tracker_import(adapter) -> None:
         sys.modules.pop("gnm.prediction.predictors.landmark_tracker", None)
 
 
-def main() -> int:
-    if np is None:
-        print("gnm_v3_v4_compat_test needs NumPy", file=sys.stderr)
+def _run_under_blinder(binary: str) -> None:
+    """Re-enter this file with Blinder's Python, which provides NumPy."""
+    tmp = tempfile.mkdtemp(prefix="blinder_gnm_compat_host_")
+    script_path = os.path.join(tmp, "script.py")
+    test_path = str(Path(__file__).resolve())
+    try:
+        with open(script_path, "w", encoding="utf-8") as handle:
+            handle.write(textwrap.dedent(f"""
+                import runpy
+                import sys
+                sys.argv = [{test_path!r}, {binary!r}]
+                runpy.run_path(sys.argv[0], run_name="__main__")
+            """).lstrip("\n"))
+        env = os.environ.copy()
+        env[INNER_ENV] = "1"
+        proc = subprocess.run(
+            [binary, "--python", script_path],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            env=env,
+        )
+        if proc.returncode != 0:
+            raise AssertionError(
+                f"Blinder re-entry failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+            )
+        if "gnm_v3_v4_compat_test:" not in proc.stdout:
+            raise AssertionError(
+                f"Blinder re-entry did not finish the v3/v4 compatibility check.\nSTDOUT:\n{proc.stdout}"
+            )
+        print(proc.stdout, end="")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _run_unit_tests() -> int:
+    global np
+    try:
+        import numpy as numpy_module
+    except ModuleNotFoundError:
+        print(
+            "gnm_v3_v4_compat_test needs NumPy, or a Blinder binary whose Python has it",
+            file=sys.stderr,
+        )
         return 1
+    np = numpy_module
     math_core, model, registry, children_fn, hierarchy_fn = load_gnm()
     adapter = load_adapter()
     test_root_parent(model, math_core, children_fn, hierarchy_fn)
@@ -501,6 +584,14 @@ def main() -> int:
     test_tracker_import(adapter)
     print("gnm_v3_v4_compat_test: parents, hashes, search roots, and predict adapter passed")
     return 0
+
+
+def main() -> int:
+    binary = sys.argv[1] if len(sys.argv) > 1 else ""
+    if binary and os.environ.get(INNER_ENV) != "1":
+        _run_under_blinder(binary)
+        return 0
+    return _run_unit_tests()
 
 
 if __name__ == "__main__":
