@@ -144,6 +144,156 @@ def _qa_report(preset: str) -> dict[str, Any]:
     return qa.validate_asset(preset=preset)
 
 
+_CANONICAL_DELIVERY_PROFILES = ("print3d", "realitykit", "unity", "unreal", "webgl")
+
+
+def _delivery_profile_help() -> str:
+    names = ", ".join(_CANONICAL_DELIVERY_PROFILES)
+    return (
+        f"Optional delivery profile ({names}). "
+        "Aliases from delivery_profiles.py are accepted and stored as the canonical name."
+    )
+
+
+def _parse_delivery_profile(text: str) -> str:
+    from .delivery_profiles import resolve_profile
+
+    try:
+        resolved = resolve_profile(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    if not resolved:
+        raise argparse.ArgumentTypeError("delivery profile must be a non-empty string")
+    return resolved
+
+
+def _validate_asset_accepts_delivery_profile() -> bool:
+    import inspect
+
+    from . import qa
+
+    try:
+        return "delivery_profile" in inspect.signature(qa.validate_asset).parameters
+    except (TypeError, ValueError):
+        return False
+
+
+def _profile_report_passed(report: dict[str, Any] | None) -> bool:
+    if not isinstance(report, dict):
+        return False
+    if "ok" in report:
+        return bool(report.get("ok"))
+    if "passed" in report:
+        return bool(report.get("passed"))
+    return False
+
+
+def _extract_qa_delivery_report(qa_report: dict[str, Any], profile: str) -> dict[str, Any] | None:
+    for key in ("delivery_profile_report", "delivery_profile", profile):
+        value = qa_report.get(key)
+        if isinstance(value, dict) and ("ok" in value or "passed" in value or "errors" in value):
+            return value
+    return None
+
+
+def _copy_delivery_sidecars(source: str, directory: str) -> str:
+    import shutil
+
+    src = os.path.abspath(source)
+    dest = os.path.join(directory, os.path.basename(src))
+    shutil.copy2(src, dest)
+    if _ext(src) == ".gltf":
+        parent = os.path.dirname(src)
+        for name in os.listdir(parent):
+            sibling = os.path.join(parent, name)
+            if os.path.isfile(sibling) and os.path.abspath(sibling) != src:
+                shutil.copy2(sibling, os.path.join(directory, name))
+    return dest
+
+
+def _export_loaded_scene_for_profile(profile: str, directory: str) -> str:
+    from . import export as export_mod
+
+    if profile == "realitykit":
+        path = os.path.join(directory, "asset.usdz")
+        export_mod.export_asset(path, profile="usd_arkit", qa_enabled=False, qa_strict=False)
+        return path
+    path = os.path.join(directory, "asset.glb")
+    export_mod.export_asset(path, profile="gltf_glb", qa_enabled=False, qa_strict=False)
+    return path
+
+
+def _check_delivery_profile_file(path: str, profile: str) -> dict[str, Any]:
+    import shutil
+    import tempfile
+    from pathlib import Path
+
+    from .delivery_profiles import PROFILE_REALITYKIT, validate_profile_directory
+
+    source = Path(path)
+    if profile == PROFILE_REALITYKIT:
+        from .realitykit_profile import validate_realitykit_usdz
+
+        if source.suffix.lower() != ".usdz":
+            return {
+                "ok": False,
+                "profile": profile,
+                "filepath": str(source),
+                "errors": [
+                    {
+                        "id": "asset",
+                        "message": f"{source.name} is not a USDZ package",
+                        "hint": "Pass a .usdz file for the RealityKit delivery profile.",
+                        "path": source.name,
+                    }
+                ],
+                "warnings": [],
+                "files": [source.name],
+            }
+        return validate_realitykit_usdz(str(source))
+
+    tmp = tempfile.mkdtemp(prefix="blinder_cli_delivery_")
+    try:
+        _copy_delivery_sidecars(str(source), tmp)
+        return validate_profile_directory(tmp, profile)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _run_delivery_profile_check(path: str, profile: str, *, kind: str) -> dict[str, Any]:
+    import shutil
+    import tempfile
+
+    if kind == "scene_ir":
+        tmp = tempfile.mkdtemp(prefix="blinder_cli_delivery_scene_")
+        try:
+            exported = _export_loaded_scene_for_profile(profile, tmp)
+            return _check_delivery_profile_file(exported, profile)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    return _check_delivery_profile_file(path, profile)
+
+
+def _attach_delivery_profile(
+    payload: dict[str, Any],
+    human: str,
+    *,
+    profile: str | None,
+    report: dict[str, Any] | None,
+    passed: bool,
+) -> tuple[dict[str, Any], str, bool]:
+    if not profile:
+        return payload, human, passed
+    profile_passed = _profile_report_passed(report)
+    passed = bool(passed) and profile_passed
+    payload["delivery_profile"] = profile
+    payload["delivery_profile_passed"] = profile_passed
+    payload["delivery_profile_report"] = report
+    payload["passed"] = passed
+    human = f"{human} delivery_profile={profile} delivery_profile_passed={profile_passed}"
+    return payload, human, passed
+
+
 def _parse_rule(text: str) -> tuple[str, str | None]:
     if "=" not in text:
         raise argparse.ArgumentTypeError(f"rule must be KEY=SEVERITY, got {text!r}")
@@ -342,6 +492,13 @@ def _build_validate_parser() -> _CLIParser:
     parser.add_argument("asset", help="Path to a .blinder.json scene or a 3D asset.")
     parser.add_argument("--preset", default="web_gltf", help="QA preset (default: web_gltf).")
     parser.add_argument(
+        "--delivery-profile",
+        default=None,
+        type=_parse_delivery_profile,
+        metavar="PROFILE",
+        help=_delivery_profile_help(),
+    )
+    parser.add_argument(
         "--check-spatial",
         action="store_true",
         help="Also run intersection and grounding checks.",
@@ -425,6 +582,9 @@ def _run_validate(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
         qa_kwargs["max_material_slots_per_mesh"] = args.max_material_slots
     if args.rule:
         qa_kwargs["rules"] = dict(args.rule)
+    delivery_profile = getattr(args, "delivery_profile", None)
+    if delivery_profile and _validate_asset_accepts_delivery_profile():
+        qa_kwargs["delivery_profile"] = delivery_profile
     qa_report = qa.validate_asset(**qa_kwargs)
     spatial = _spatial_report(float(args.ground_z)) if args.check_spatial else None
     gltf_audit = None
@@ -437,6 +597,12 @@ def _run_validate(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
         passed = passed and bool(spatial.get("ok"))
     if gltf_audit is not None and args.audit_gltf:
         passed = passed and bool(gltf_audit.get("ok"))
+    delivery_report = None
+    if delivery_profile:
+        delivery_report = _extract_qa_delivery_report(qa_report, delivery_profile)
+        if delivery_report is None:
+            delivery_report = _run_delivery_profile_check(path, delivery_profile, kind=kind)
+        passed = passed and _profile_report_passed(delivery_report)
     exit_code = 1 if ((args.strict or args.fail_on_warnings) and not passed) else 0
     payload = {
         "ok": exit_code == 0,
@@ -460,6 +626,15 @@ def _run_validate(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
         f"blinder validate: passed={passed} preset={args.preset} kind={kind} "
         f"errors={qa_report.get('summary', {}).get('error_count')} path={path}{detail}"
     )
+    payload, human, passed = _attach_delivery_profile(
+        payload,
+        human,
+        profile=delivery_profile,
+        report=delivery_report,
+        passed=passed,
+    )
+    payload["ok"] = exit_code == 0
+    payload["passed"] = passed
     return exit_code, payload, human
 
 
@@ -760,6 +935,13 @@ def _build_report_parser() -> _CLIParser:
         help="QA preset (default: game_realtime).",
     )
     parser.add_argument(
+        "--delivery-profile",
+        default=None,
+        type=_parse_delivery_profile,
+        metavar="PROFILE",
+        help=_delivery_profile_help(),
+    )
+    parser.add_argument(
         "--resolution",
         type=_parse_resolution,
         default=(256, 256),
@@ -816,6 +998,11 @@ def _run_report(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
     )
     spatial_ok = (not bool(report.get("has_intersections"))) and bool(report.get("all_grounded"))
     passed = bool(report.get("qa_passed")) and spatial_ok
+    delivery_profile = getattr(args, "delivery_profile", None)
+    delivery_report = None
+    if delivery_profile:
+        delivery_report = _run_delivery_profile_check(path, delivery_profile, kind=source_kind)
+        passed = passed and _profile_report_passed(delivery_report)
     exit_code = 1 if (args.strict and not passed) else 0
     payload = {
         "ok": exit_code == 0,
@@ -831,6 +1018,15 @@ def _run_report(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
         f"blinder report: passed={passed} preset={args.qa_preset} "
         f"images={report.get('image_count')} bytes={report.get('bytes')} path={report.get('filepath')}"
     )
+    payload, human, passed = _attach_delivery_profile(
+        payload,
+        human,
+        profile=delivery_profile,
+        report=delivery_report,
+        passed=passed,
+    )
+    payload["ok"] = exit_code == 0
+    payload["passed"] = passed
     return exit_code, payload, human
 
 
