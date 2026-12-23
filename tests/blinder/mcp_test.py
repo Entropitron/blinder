@@ -120,6 +120,20 @@ class StdioJsonRpcClient:
         assert "result" in resp, f"Expected tool result for {name}, got: {resp}"
         return resp["result"]
 
+    def read_message(self, timeout: float = RPC_TIMEOUT_S) -> dict[str, Any]:
+        try:
+            line = self._stdout_q.get(timeout=timeout)
+        except queue.Empty as exc:
+            raise AssertionError(f"Timed out waiting for an MCP frame.\nSTDERR:\n{self.stderr_text}") from exc
+        if line is None:
+            raise AssertionError(f"EOF waiting for an MCP frame.\nSTDERR:\n{self.stderr_text}")
+        return json.loads(line)
+
+    def send(self, payload: dict[str, Any]) -> None:
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(json.dumps(payload) + "\n")
+        self.proc.stdin.flush()
+
     def close_eof(self, timeout: float = 15.0) -> int:
         if self.proc.stdin is not None and not self.proc.stdin.closed:
             self.proc.stdin.close()
@@ -563,7 +577,12 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "create_and_export_asset",
             "inspect_and_fix_mesh",
             "import_review_and_reexport",
+            "cad_solid_assembly",
+            "character_gnm_and_groom",
+            "lookdev_video_and_aovs",
+            "concept_to_realitykit_usdz",
         }
+        assert len(prompts) == 7
         p1 = client.call(
             "prompts/get",
             {"name": "create_and_export_asset", "arguments": {"asset_description": "a coffee mug", "export_profile": "gltf_glb"}},
@@ -579,6 +598,30 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             {"name": "import_review_and_reexport", "arguments": {"input_path": "prop.blinder.json", "output_path": "prop.glb"}},
         )["result"]
         assert "blinder_load_scene" in p3["messages"][0]["content"]["text"]
+        p4 = client.call(
+            "prompts/get",
+            {"name": "cad_solid_assembly", "arguments": {"assembly_description": "a watch gear train"}},
+        )["result"]
+        assert "watch gear train" in p4["messages"][0]["content"]["text"]
+        assert "blinder_solid_mate" in p4["messages"][0]["content"]["text"]
+        p5 = client.call(
+            "prompts/get",
+            {"name": "character_gnm_and_groom", "arguments": {"character_description": "a courier"}},
+        )["result"]
+        assert "courier" in p5["messages"][0]["content"]["text"]
+        assert "blinder_gnm_attach_body" in p5["messages"][0]["content"]["text"]
+        p6 = client.call(
+            "prompts/get",
+            {"name": "lookdev_video_and_aovs", "arguments": {"subject": "HeroCube", "audio_path": "score.wav"}},
+        )["result"]
+        assert "HeroCube" in p6["messages"][0]["content"]["text"]
+        assert "blinder_mux_audio" in p6["messages"][0]["content"]["text"]
+        p7 = client.call(
+            "prompts/get",
+            {"name": "concept_to_realitykit_usdz", "arguments": {"concept": "a desk lamp", "output_dir": "/work/lamp"}},
+        )["result"]
+        assert "desk lamp" in p7["messages"][0]["content"]["text"]
+        assert "realitykit" in p7["messages"][0]["content"]["text"]
 
         assert "blinder_exec" not in tool_names
         assert "blinder_run_python" in tool_names
@@ -990,6 +1033,146 @@ def test_compact_mode(blinder_bin: str) -> None:
         client.close_eof()
 
 
+def _assert_structured_tool(result: dict[str, Any], tool_name: str) -> dict[str, Any]:
+    assert result.get("isError") is False, result
+    payload = json.loads(result["content"][0]["text"])
+    assert "structuredContent" in result, f"{tool_name} missing structuredContent: {result.keys()}"
+    assert isinstance(result["structuredContent"], dict), result["structuredContent"]
+    assert result["structuredContent"] == payload, (tool_name, result["structuredContent"], payload)
+    return payload
+
+
+def test_structured_content_on_direct_tools(blinder_bin: str) -> None:
+    start = time.monotonic()
+    for version in ("2025-06-18", "2025-11-25"):
+        client = StdioJsonRpcClient(blinder_bin, "mcp")
+        try:
+            init = client.call(
+                "initialize",
+                {"protocolVersion": version, "capabilities": {}, "clientInfo": {"name": "structured", "version": "1"}},
+            )
+            assert init["result"]["protocolVersion"] == version, init
+            client.notify("notifications/initialized")
+            summary = _assert_structured_tool(client.call_tool("blinder_scene_summary"), "blinder_scene_summary")
+            assert "object_count" in summary, summary
+            compiled = client.call_tool(
+                "blinder_compile_scene",
+                {
+                    "clear": True,
+                    "spec": {
+                        "schema_version": "1.0",
+                        "name": "Structured",
+                        "units": "meters",
+                        "objects": [{"name": "HeroCube", "kind": "cube", "params": {"size": 1.0}}],
+                    },
+                },
+            )
+            _assert_structured_tool(compiled, "blinder_compile_scene")
+            rendered = client.call_tool(
+                "blinder_render_view",
+                {"targets": ["HeroCube"], "view": "iso", "resolution": [32, 32], "samples": 1, "inline_image": False},
+            )
+            _assert_structured_tool(rendered, "blinder_render_view")
+            discovered = client.call_tool("blinder_discover_tools", {"prefix": "blinder_scene_"})
+            found = _assert_structured_tool(discovered, "blinder_discover_tools")
+            assert found["count"] >= 1, found
+        finally:
+            client.force_close()
+
+    legacy = StdioJsonRpcClient(blinder_bin, "mcp")
+    try:
+        legacy.call(
+            "initialize",
+            {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "legacy", "version": "1"}},
+        )
+        legacy.notify("notifications/initialized")
+        result = legacy.call_tool("blinder_scene_summary")
+        assert result.get("isError") is False, result
+        assert "structuredContent" not in result, result
+    finally:
+        legacy.force_close()
+
+    compact = StdioJsonRpcClient(blinder_bin, "mcp", ["--compact", "--no-python"])
+    try:
+        compact.call(
+            "initialize",
+            {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "compact-struct", "version": "1"}},
+        )
+        compact.notify("notifications/initialized")
+        discovered = compact.call_tool("blinder_discover", {"query": "blinder_scene_summary"})
+        payload = _assert_structured_tool(discovered, "blinder_discover")
+        assert payload["name"] == "blinder_scene_summary", payload
+        invoked = compact.call_tool("blinder_invoke", {"operation": "blinder_scene_summary"})
+        _assert_structured_tool(invoked, "blinder_invoke")
+    finally:
+        compact.force_close()
+
+    print(f"[PASS] test_structured_content_on_direct_tools ({time.monotonic() - start:.3f}s)")
+
+
+def test_notifications_cancelled_and_progress(blinder_bin: str) -> None:
+    start = time.monotonic()
+    client = StdioJsonRpcClient(blinder_bin, "mcp")
+    try:
+        client.call(
+            "initialize",
+            {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "cancel", "version": "1"}},
+        )
+        client.notify("notifications/initialized")
+        client.notify("notifications/cancelled", {"requestId": "pre-cancel", "reason": "client abandoned"})
+        cancelled = client.call(
+            "tools/call",
+            {"name": "blinder_scene_summary", "arguments": {}},
+            req_id="pre-cancel",
+        )
+        assert "result" in cancelled, cancelled
+        assert cancelled["result"]["isError"] is True, cancelled
+        payload = json.loads(cancelled["result"]["content"][0]["text"])
+        assert payload.get("cancelled") is True, payload
+        assert "structuredContent" not in cancelled["result"], cancelled
+
+        client.notify("notifications/cancelled", {"requestId": "nonexistent"})
+        ping = client.call("ping")
+        assert ping["result"] == {}, ping
+
+        client.send(
+            {
+                "jsonrpc": "2.0",
+                "id": "progress-1",
+                "method": "tools/call",
+                "params": {
+                    "name": "blinder_scene_summary",
+                    "arguments": {},
+                    "_meta": {"progressToken": "tok-summary"},
+                },
+            }
+        )
+        frames: list[dict[str, Any]] = []
+        result_frame: dict[str, Any] | None = None
+        deadline = time.monotonic() + RPC_TIMEOUT_S
+        while time.monotonic() < deadline:
+            frame = client.read_message(timeout=max(0.1, deadline - time.monotonic()))
+            frames.append(frame)
+            if frame.get("id") == "progress-1":
+                result_frame = frame
+                break
+        assert result_frame is not None, frames
+        progress = [frame for frame in frames if frame.get("method") == "notifications/progress"]
+        assert len(progress) >= 2, frames
+        tokens = {frame["params"]["progressToken"] for frame in progress}
+        assert tokens == {"tok-summary"}, progress
+        assert progress[0]["params"]["progress"] == 0, progress
+        assert progress[-1]["params"]["progress"] == 1, progress
+        assert result_frame["result"]["isError"] is False, result_frame
+        _assert_structured_tool(result_frame["result"], "blinder_scene_summary")
+
+        followed = client.call_tool("blinder_info")
+        assert followed.get("isError") is False, followed
+        print(f"[PASS] test_notifications_cancelled_and_progress ({time.monotonic() - start:.3f}s)")
+    finally:
+        client.force_close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run Blinder MCP server & live introspection tests.")
     parser.add_argument("blinder_bin", help="Path to installed Blinder executable")
@@ -1007,6 +1190,8 @@ def main() -> int:
         test_mcp_live_introspection,
         test_mcp_vision_render_qa_checkpoint_and_export_loop,
         test_serve_introspect_rpcs,
+        test_structured_content_on_direct_tools,
+        test_notifications_cancelled_and_progress,
     ]
     for fn in tests:
         fn(args.blinder_bin)
