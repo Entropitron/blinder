@@ -317,7 +317,7 @@ def test_mesh_repair_guards(blinder_bin: str) -> None:
         assert "denoise calls sculpt detail_smooth" in description, description
         assert "decimate calls optimize._apply_decimate_modifier" in description, description
         assert "local_retriangulate" in description, description
-        assert "remove_internal stays later" in description, description
+        assert "remove_internal deletes interior faces" in description, description
 
         fixture = client.python(_SETUP)
         target = max(8, int(fixture["guard_tris"] * 0.8))
@@ -446,31 +446,33 @@ def test_mesh_repair_guards(blinder_bin: str) -> None:
         })
         assert topo["ok"] is True, topo
 
-        for later in (
+        for op_name in (
             "remove_internal",
-            "voxel_remesh",
-            "quad_remesh",
             "close_shell",
             "recenter",
             "triangulate",
             "quadify",
         ):
-            refused = client.tool("blinder_mesh_repair", {
+            ran = client.tool("blinder_mesh_repair", {
                 "object": "ScanSphere",
-                "pipeline": [{"op": later}],
+                "dry_run": True,
+                "pipeline": [{"op": op_name}],
             })
-            assert refused["ok"] is False and refused["committed"] is False, refused
-            assert refused["error"]["code"] == "INVALID_PARAM", refused
-            assert "later" in refused["error"]["message"], refused
+            assert ran["ok"] is True and ran["committed"] is False, ran
+            assert ran["steps"][0]["op"] == op_name, ran
         unknown = client.tool("blinder_mesh_repair", {
             "object": "ScanSphere",
             "pipeline": [{"op": "not_an_op"}],
         })
         assert unknown["ok"] is False and unknown["error"]["code"] == "INVALID_PARAM", unknown
         assert "decimate" in unknown["error"]["message"], unknown
-        game = client.tool("blinder_mesh_repair", {"object": "ScanSphere", "preset": "game_ready"})
-        assert game["ok"] is False and game["error"]["code"] == "INVALID_PARAM", game
-        assert "later" in game["error"]["message"], game
+        game = client.tool("blinder_mesh_repair", {
+            "object": "ScanSphere",
+            "preset": "game_ready",
+            "dry_run": True,
+        })
+        assert game["ok"] is True and game["committed"] is False, game
+        assert [step["op"] for step in game["pipeline"]["resolved"]][-1] == "triangulate"
     finally:
         client.close()
 

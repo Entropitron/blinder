@@ -24,7 +24,7 @@ _CONTACT_SHEET_DESCRIPTION = (
     "Layout rectangles are [x, y, w, h] from the top left. Label strips are always reserved. "
     "turntable {frames, elevation_deg, start_azimuth_deg} or a view {turntable: ...} adds evenly spaced azimuth views around 360 degrees. "
     "heatmap {attribute, mode, min, max, palette} or shading {mode: heatmap} renders displacement, curvature, or a named attribute through the attribute pipeline. "
-    "gif and webm are later and return INVALID_PARAM."
+    "output.format other than png returns INVALID_PARAM."
 )
 from .core import (
     Operation,
@@ -61,11 +61,15 @@ from .core import (
     _SCULPT_RENDERS,
 )
 
+_MESH_STATS_SCHEMA_DESCRIPTION = _MESH_STATS_DESCRIPTION.replace(
+    "uv, attributes, renders, and write_fields are later. ",
+    "",
+)
 
 TOOLS = {
     "blinder_mesh_stats": Operation(
         "meshtools.run",
-        _MESH_STATS_DESCRIPTION,
+        _MESH_STATS_SCHEMA_DESCRIPTION,
         {
             "object": {
                 **_STRING,
@@ -94,14 +98,11 @@ TOOLS = {
                         "curvature",
                         "symmetry",
                         "bands",
-                        "uv",
-                        "attributes",
                     ],
                 },
                 "description": (
                     "Default: geometry, topology, parts, holes, degenerate, normals, edge_quality. "
-                    "self_intersection, curvature, symmetry, and bands are opt-in. "
-                    "uv and attributes are later and return INVALID_PARAM."
+                    "self_intersection, curvature, symmetry, and bands are opt-in."
                 ),
             },
             "thresholds": {
@@ -151,7 +152,7 @@ TOOLS = {
                 },
                 "description": (
                     "Opt-in. One-ring cotangent mean curvature (about 2/radius on a sphere) and "
-                    "angle-defect Gaussian curvature. scales is accepted and reported as later."
+                    "angle-defect Gaussian curvature. scales is accepted; the report uses the one-ring operator."
                 ),
             },
             "symmetry": {
@@ -186,7 +187,7 @@ TOOLS = {
                 "type": "string",
                 "enum": ["auto", "cpu"],
                 "default": "cpu",
-                "description": "This unit always runs on cpu. cuda and mps are later.",
+                "description": "This unit always runs on cpu.",
             },
             "dry_run": {
                 **_BOOL,
@@ -202,8 +203,8 @@ TOOLS = {
         {
             "a": {
                 "description": (
-                    "Mesh object name, read in object space. "
-                    "{file} and world space are later and return INVALID_PARAM."
+                    "Mesh object name, or {object, space}. space is local (default, object coordinates) or world "
+                    "(vertices transformed by matrix_world, normals by the inverse-transpose of the linear part)."
                 ),
                 "anyOf": [
                     {**_STRING},
@@ -212,8 +213,8 @@ TOOLS = {
             },
             "b": {
                 "description": (
-                    "Mesh object name, read in object space. "
-                    "{file} and world space are later and return INVALID_PARAM."
+                    "Mesh object name, or {object, space}. space is local (default, object coordinates) or world "
+                    "(vertices transformed by matrix_world, normals by the inverse-transpose of the linear part)."
                 ),
                 "anyOf": [
                     {**_STRING},
@@ -226,8 +227,7 @@ TOOLS = {
                 "items": {"type": "string"},
                 "description": (
                     "Default: distance, hausdorff, chamfer, volume. "
-                    "Also per_vertex (correspondence index) and per_region. "
-                    "normals, voxel_iou, silhouette_iou, curvature, and bands are later."
+                    "Also per_vertex (correspondence index) and per_region."
                 ),
             },
             "correspondence": {
@@ -271,19 +271,18 @@ TOOLS = {
                 "description": "Accepted. The tool never writes, so dry_run does not change the result.",
             },
             "align": {
-                "description": "ICP, bbox, and matrix alignment are later.",
-            },
-            "voxel": {
-                "description": "voxel_iou is later.",
-            },
-            "views": {
-                "description": "silhouette_iou is later.",
-            },
-            "renders": {
-                "description": "Compare renders are later.",
-            },
-            "write_fields": {
-                "description": "Per-vertex distance attributes are later.",
+                "description": (
+                    "none (default), bbox, icp, a 4x4 matrix, or {mode, scale?, max_iterations?, tolerance?} "
+                    "or {matrix}. bbox translates B so bounding-box centroids match; scale true or uniform "
+                    "matches diagonals, per_axis matches each axis extent. icp is rigid iterative closest point "
+                    "(cKDTree + Kabsch) with bounded iterations and tolerance. The report returns the applied "
+                    "4x4 transform, and for icp the converged flag and residual."
+                ),
+                "anyOf": [
+                    {"type": "string"},
+                    {"type": "array"},
+                    {"type": "object"},
+                ],
             },
         },
         ("a", "b"),
@@ -333,7 +332,7 @@ TOOLS = {
             "annotate": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "scale_bar. Other annotations are later.",
+                "description": "scale_bar.",
             },
             "scale_bar_m": {
                 "type": "number",
@@ -341,7 +340,7 @@ TOOLS = {
                 "description": "World width of the scale bar in metres. Default is a round value near a quarter of the sheet width.",
             },
             "samples": {"type": "integer", "minimum": 1, "description": "Cycles samples per cell. Default 16."},
-            "engine": {"type": "string", "description": "default or cycles. Others are later."},
+            "engine": {"type": "string", "description": "default or cycles."},
             "turntable": {
                 "type": "object",
                 "description": "{frames, elevation_deg, start_azimuth_deg}. Evenly spaced azimuth views around 360 degrees. Default frames 8, elevation 15, start 0.",
@@ -368,7 +367,16 @@ TOOLS = {
             "object": {**_STRING, "description": "Mesh object name. Edited in object space."},
             "preset": {
                 "type": "string",
-                "description": "ai_generated, scan, or minimal. auto, cad_import, game_ready and print_ready are later.",
+                "description": "ai_generated, scan, minimal, auto, cad_import, game_ready, or print_ready.",
+                "enum": [
+                    "ai_generated",
+                    "scan",
+                    "minimal",
+                    "auto",
+                    "cad_import",
+                    "game_ready",
+                    "print_ready",
+                ],
             },
             "pipeline": {
                 "type": "array",
@@ -376,8 +384,8 @@ TOOLS = {
                 "items": {"type": "object"},
                 "description": (
                     "Ordered steps, overrides preset. op is weld, remove_degenerate, remove_floaters, "
-                    "fix_non_manifold, fill_holes, fix_normals, decimate, denoise, or fix_self_intersections. "
-                    "remove_internal, voxel_remesh, quad_remesh, close_shell, recenter, triangulate, and quadify are later."
+                    "fix_non_manifold, fill_holes, fix_normals, decimate, denoise, fix_self_intersections, "
+                    "remove_internal, voxel_remesh, quad_remesh, close_shell, recenter, triangulate, or quadify."
                 ),
             },
             "guards": {

@@ -362,19 +362,32 @@ def test_mesh_compare(blinder_bin: str) -> None:
         )
         assert is_error is True
 
+        bad_align = client.tool("blinder_mesh_compare", {
+            "a": "Sphere",
+            "b": "SphereShift",
+            "align": "icp_rigid",
+        })
+        assert bad_align["ok"] is False
+        assert bad_align["committed"] is False
+        assert bad_align["error"]["code"] == "INVALID_PARAM"
+        assert "align" in bad_align["error"]["message"] or bad_align["error"]["path"] == "align"
+
         for key, value in (
-            ("align", "icp_rigid"),
             ("voxel", {"res": 32}),
             ("views", {"cameras": "canonical6"}),
             ("renders", [{"mode": "heatmap_a"}]),
             ("write_fields", {"a": "dist"}),
         ):
-            later = client.tool("blinder_mesh_compare", {"a": "Sphere", "b": "SphereShift", key: value})
-            assert later["ok"] is False, key
-            assert later["committed"] is False
-            assert later["error"]["code"] == "INVALID_PARAM"
-            assert "later" in later["error"]["message"]
-            assert key in later["error"]["message"]
+            is_error, payload = client.tool_raw(
+                "blinder_mesh_compare",
+                {"a": "Sphere", "b": "SphereShift", key: value},
+            )
+            if is_error:
+                continue
+            assert payload["ok"] is False, key
+            assert payload["committed"] is False
+            assert payload["error"]["code"] == "INVALID_PARAM"
+            assert key in payload["error"]["message"]
 
         later_metric = client.tool("blinder_mesh_compare", {
             "a": "Sphere",
@@ -393,9 +406,22 @@ def test_mesh_compare(blinder_bin: str) -> None:
             "a": {"object": "Sphere", "space": "world"},
             "b": "SphereShift",
         })
-        assert world["ok"] is False
-        assert world["error"]["code"] == "INVALID_PARAM"
-        assert "later" in world["error"]["message"]
+        assert world["ok"] is True, world
+        assert world["committed"] is False
+        assert world["stats"]["space"]["a"] == "world"
+        local_shift = client.tool("blinder_mesh_compare", {"a": "Sphere", "b": "SphereShift"})
+        assert abs(
+            world["stats"]["distance"]["hausdorff_m"] - local_shift["stats"]["distance"]["hausdorff_m"]
+        ) < 1e-6
+        aligned = client.tool("blinder_mesh_compare", {
+            "a": "Sphere",
+            "b": "SphereShift",
+            "align": "bbox",
+        })
+        assert aligned["ok"] is True, aligned
+        assert aligned["stats"]["align"]["mode"] == "bbox"
+        assert len(aligned["stats"]["align"]["matrix"]) == 4
+        assert aligned["stats"]["distance"]["hausdorff_m"] < 1e-5
 
         assert client.python(_DIGEST) == before
     finally:
