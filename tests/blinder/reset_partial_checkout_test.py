@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "build_files" / "blinder" / "reset_partial_checkout.sh"
 RELEASE = ROOT / ".github" / "workflows" / "blinder-release.yml"
+AGENT = ROOT / ".github" / "workflows" / "blinder-agent.yml"
 CLEAN_HOST = ROOT / ".github" / "workflows" / "blinder-clean-host-macos.yml"
 MARKER = "RESET_PARTIAL_CHECKOUT"
 
@@ -220,13 +221,20 @@ def main() -> int:
     assert _run(Path("/tmp")) == "kept\n"
 
     release = RELEASE.read_text(encoding="utf-8")
+    agent = AGENT.read_text(encoding="utf-8")
     clean = CLEAN_HOST.read_text(encoding="utf-8")
     assert _extract(release) == [script]
+    assert _extract(agent) == [script]
     assert _extract(clean) == [script]
     _assert_step_before_checkout(release, "Checkout repository")
     drop = release.index("Drop a leftover partial or sparse checkout")
     macos_checkout = release.index("Checkout repository", drop)
     assert drop < release.index("Remove leftover library clones", drop) < macos_checkout
+    macos_agent = agent[agent.index("  macos-arm64-agent:") :]
+    _assert_step_before_checkout(macos_agent, "Checkout repository")
+    agent_drop = macos_agent.index("Drop a leftover partial or sparse checkout")
+    agent_checkout = macos_agent.index("Checkout repository", agent_drop)
+    assert agent_drop < macos_agent.index("Remove leftover library clones", agent_drop) < agent_checkout
     hosted, _, runner = clean.partition("installed-on-runner:")
     assert "Drop a leftover partial or sparse checkout" not in hosted
     _assert_step_before_checkout(runner, "Check out test drivers and fixtures only")
