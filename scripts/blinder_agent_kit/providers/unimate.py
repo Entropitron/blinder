@@ -304,6 +304,7 @@ def registry_document(config_path: Path | None = None) -> dict:
     command = [sys.executable, str(Path(__file__).resolve())]
     if config_path is not None:
         command.extend(["--config", str(config_path)])
+    stub = bool(settings_from(config_path).get("stub"))
     return {
         "version": 1,
         "cache_dir": cache,
@@ -315,7 +316,7 @@ def registry_document(config_path: Path | None = None) -> dict:
                 "outputs": list(OUTPUTS),
                 "deterministic": False,
                 "timeout_s": 1800,
-                "hardware": "cuda",
+                "hardware": "cpu" if stub else "cuda",
                 "parameters": PARAMETER_SCHEMA,
             }
         },

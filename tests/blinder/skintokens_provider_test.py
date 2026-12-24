@@ -102,6 +102,10 @@ def test_print_registry(root: Path) -> None:
     assert spec["tasks"] == ["autorig", "rig"]
     assert spec["outputs"] == ["rig"]
     assert spec["hardware"] == "cuda"
+    stub_printed = run_adapter(["--print-registry"], root, {"BLINDER_SKINTOKENS_STUB": "1"})
+    assert stub_printed.returncode == 0, stub_printed.stderr
+    stub_spec = json.loads(stub_printed.stdout)["providers"]["skintokens"]
+    assert stub_spec["hardware"] == "cpu"
     props = spec["parameters"]["properties"]
     assert props["backend"]["enum"] == ["skintokens", "unirig"]
     assert props["template_hint"]["default"] == "auto"

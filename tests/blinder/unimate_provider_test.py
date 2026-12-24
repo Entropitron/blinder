@@ -147,6 +147,11 @@ def test_direct() -> None:
         assert spec["parameters"]["properties"]["frames"]["minimum"] == 2
         assert "prompt" in spec["parameters"]["properties"]
 
+        stub_printed = run_adapter(["--print-registry"], root, {"BLINDER_UNIMATE_STUB": "1"})
+        assert stub_printed.returncode == 0, stub_printed.stderr
+        stub_spec = json.loads(stub_printed.stdout)["providers"]["unimate"]
+        assert stub_spec["hardware"] == "cpu"
+
         unknown = run_adapter(["--not-a-flag"], root)
         assert unknown.returncode != 0
         assert "Unknown argument" in unknown.stderr

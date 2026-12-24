@@ -91,9 +91,36 @@ def write_png(path: Path) -> None:
     )
 
 
+def print_registry(env: dict[str, str] | None = None, args: list[str] | None = None) -> dict:
+    merged = os.environ.copy()
+    merged.pop("BLINDER_GNM_PREDICT_STUB", None)
+    if env:
+        merged.update(env)
+    printed = subprocess.check_output(
+        [sys.executable, str(ADAPTER), *(args or []), "--print-registry"],
+        text=True,
+        env=merged,
+    )
+    return json.loads(printed)
+
+
+def test_registry() -> None:
+    spec = print_registry()["providers"]["gnm_predict"]
+    assert spec["hardware"] == "cuda"
+    stub_spec = print_registry({"BLINDER_GNM_PREDICT_STUB": "1"})["providers"]["gnm_predict"]
+    assert stub_spec["hardware"] == "cpu"
+    root = Path(tempfile.mkdtemp(prefix="blinder_gnm_predict_registry_"))
+    try:
+        config = root / "gnm_predict.json"
+        config.write_text(json.dumps({"stub": True, "device": "cpu"}), encoding="utf-8")
+        config_spec = print_registry(args=["--config", str(config)])["providers"]["gnm_predict"]
+        assert config_spec["hardware"] == "cpu"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def provider_spec(command: list[str], *, timeout_s: int = 30) -> dict:
-    printed = json.loads(subprocess.check_output([sys.executable, str(ADAPTER), "--print-registry"], text=True))
-    spec = printed["providers"]["gnm_predict"]
+    spec = print_registry()["providers"]["gnm_predict"]
     spec["command"] = command
     spec["timeout_s"] = timeout_s
     return spec
@@ -314,6 +341,7 @@ def test_mcp(binary: str) -> None:
 
 
 def main() -> int:
+    test_registry()
     binary = sys.argv[1] if len(sys.argv) > 1 else ""
     if not binary:
         print("gnm_predict_provider_test needs a Blinder binary", file=sys.stderr)

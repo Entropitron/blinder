@@ -171,9 +171,10 @@ def load_config(path: Path | None) -> dict:
     return settings
 
 
-def registry_document() -> dict:
+def registry_document(config_path: Path | None = None) -> dict:
     cache = os.environ.get("BLINDER_PROVIDER_CACHE", "/var/tmp/blinder-provider-cache")
     command = [sys.executable, str(Path(__file__).resolve())]
+    stub = bool(load_config(config_path).get("stub"))
     return {
         "version": 1,
         "cache_dir": cache,
@@ -185,7 +186,7 @@ def registry_document() -> dict:
                 "outputs": list(OUTPUTS),
                 "deterministic": False,
                 "timeout_s": 3600,
-                "hardware": "cuda",
+                "hardware": "cpu" if stub else "cuda",
                 "parameters": PARAMETER_SCHEMA,
             }
         },
@@ -943,7 +944,7 @@ def _peak_vram_mib():
 def main(argv: list[str] | None = None) -> None:
     config_path, print_registry = parse_cli(list(sys.argv[1:] if argv is None else argv))
     if print_registry:
-        json.dump(registry_document(), sys.stdout)
+        json.dump(registry_document(config_path), sys.stdout)
         sys.stdout.write("\n")
         return
     settings = load_config(config_path)
