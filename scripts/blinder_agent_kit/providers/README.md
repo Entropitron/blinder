@@ -267,3 +267,23 @@ CUDA and PyTorch versions, `diso`, `--low_vram` for 12 GB GPUs, and the
 environment variables are in [`ACTIONMESH_V2.md`](ACTIONMESH_V2.md).
 A completed job imports the animated mesh on the first `blinder_job_status`
 unless `import_mesh` is false.
+
+## UniMate
+
+[`unimate.py`](unimate.py) calls a user-installed UniMate CLI, clone, or
+HTTP endpoint and writes a BVH clip. UniMate code is MIT. The checkpoints
+are CC BY-NC 4.0, and the Truebones-trained models carry the provenance
+note on the model card. Blinder does not vendor that source or those
+weights, and the adapter never downloads them. Setup, stub mode, and the
+environment variables are in [`UNIMATE.md`](UNIMATE.md). CI sets
+`BLINDER_UNIMATE_STUB` and does not need a GPU.
+
+## Kimodo
+
+[`kimodo.py`](kimodo.py) calls a user-installed Kimodo CLI, clone, or HTTP
+endpoint and writes a BVH clip. Kimodo SOMA and G1 checkpoints are under
+the NVIDIA Open Model License. Blinder does not vendor that source or
+those weights, and the adapter never downloads them. Setup, stub mode,
+path constraints, and the environment variables are in
+[`KIMODO.md`](KIMODO.md). CI sets `BLINDER_KIMODO_STUB` and does not need
+a GPU.
