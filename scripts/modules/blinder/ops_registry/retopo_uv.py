@@ -214,7 +214,7 @@ TOOLS = {
                     "levels is 1 or 2. Masked faces are subdivided and the ring around them becomes a 2:1 quad step-down when it pairs, otherwise a 3:1 step. A second level refines the interior of that patch. "
                     "New vertices are shrinkwrapped onto the source and smoothed lightly. "
                     "With no masks, the worst-error patch is refined. "
-                    "Omitted focus refines that patch only when Hausdorff misses the gate of 0.5% of the object-space radius. "
+                    "Omitted focus refines that patch only when Hausdorff misses the gate of 0.5% of the object-space radius, or the override from max_hausdorff_m or max_hausdorff_rel. "
                     "The result is kept when it is closer or it clears a missed gate, and the mesh stays quads and manifold."
                 ),
             },
@@ -326,6 +326,26 @@ TOOLS = {
                         },
                     ],
                 },
+            },
+            "max_hausdorff_m": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": (
+                    "Optional absolute Hausdorff gate in meters. Replaces the default gate of "
+                    "0.5% of the object-space radius. If max_hausdorff_rel is also set, the "
+                    "stricter (smaller) meter limit is used. The success report and QUALITY_GATE "
+                    "details include the limit that was applied."
+                ),
+            },
+            "max_hausdorff_rel": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": (
+                    "Optional Hausdorff gate as a positive fraction of the object-space radius. "
+                    "0.005 is the default gate of 0.5% of the object-space radius. "
+                    "If max_hausdorff_m is also set, the stricter (smaller) meter limit is used. "
+                    "The success report and QUALITY_GATE details include the limit that was applied."
+                ),
             },
             "dry_run": {
                 **_BOOL,
