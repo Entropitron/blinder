@@ -3,10 +3,13 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Offline MoCapAnything provider checks. No GPU, weights, or Blinder binary.
+"""Offline MoCapAnything provider checks. No GPU or weights.
+
+Host Python without NumPy re-enters Blinder for BVH and pose ingest.
 
 Usage:
     python3 tests/blinder/mocap_anything_provider_test.py
+    python3 tests/blinder/mocap_anything_provider_test.py /path/to/blinder
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import types
 from pathlib import Path
 
@@ -151,42 +155,104 @@ def test_direct() -> None:
         progress = json.loads((pose_job / "progress.json").read_text(encoding="utf-8"))
         assert progress["fraction"] == 1.0
 
-        video_motion = load_module("blinder.video_motion", "video_motion.py")
-        track = video_motion.bvh_to_track(biped / "generated.bvh")
-        assert track["fps"] > 0
-        assert "Hips" in track["joints"]
-        assert track["joints"]["Hips"].shape[0] >= 2
-        assert track["joints"]["Hips"].shape[1] == 3
-        loaded = video_motion._load(str(biped / "generated.bvh"), "mocap_anything")
-        assert "LeftFoot" in loaded["joints"]
-        json_track = video_motion._load(str(pose_job / "pose.json"), "sam3d")
-        assert json_track["joints"]["Hips"].shape[0] == 2
-
-        pose_api = load_module("blinder.autorig.pose", "pose.py")
-        previous = os.environ.get("BLINDER_POSE_ESTIMATOR")
-        os.environ["BLINDER_POSE_ESTIMATOR"] = str(pose_job / "pose.json")
-        try:
-            solved = pose_api.prepare_from_image({"rig": "LimbRig", "image": str(image)})
-            assert solved["bones"]
-        finally:
-            if previous is None:
-                os.environ.pop("BLINDER_POSE_ESTIMATOR", None)
-            else:
-                os.environ["BLINDER_POSE_ESTIMATOR"] = previous
-        os.environ.pop("BLINDER_POSE_ESTIMATOR", None)
-        try:
-            pose_api.prepare_from_image({"rig": "LimbRig", "image": str(image)})
-        except pose_api.PoseError as exc:
-            assert exc.code == "ESTIMATOR_MISSING"
-            assert "mocap_anything" in str(exc)
-        else:
-            raise AssertionError("missing estimator was accepted")
-    finally:
+        return biped, pose_job, image
+    except Exception:
         shutil.rmtree(root, ignore_errors=True)
+        raise
+
+
+def test_ingest(biped: Path, pose_job: Path, image: Path) -> None:
+    video_motion = load_module("blinder.video_motion", "video_motion.py")
+    track = video_motion.bvh_to_track(biped / "generated.bvh")
+    assert track["fps"] > 0
+    assert "Hips" in track["joints"]
+    assert track["joints"]["Hips"].shape[0] >= 2
+    assert track["joints"]["Hips"].shape[1] == 3
+    loaded = video_motion._load(str(biped / "generated.bvh"), "mocap_anything")
+    assert "LeftFoot" in loaded["joints"]
+    json_track = video_motion._load(str(pose_job / "pose.json"), "sam3d")
+    assert json_track["joints"]["Hips"].shape[0] == 2
+
+    pose_api = load_module("blinder.autorig.pose", "pose.py")
+    previous = os.environ.get("BLINDER_POSE_ESTIMATOR")
+    os.environ["BLINDER_POSE_ESTIMATOR"] = str(pose_job / "pose.json")
+    try:
+        solved = pose_api.prepare_from_image({"rig": "LimbRig", "image": str(image)})
+        assert solved["bones"]
+    finally:
+        if previous is None:
+            os.environ.pop("BLINDER_POSE_ESTIMATOR", None)
+        else:
+            os.environ["BLINDER_POSE_ESTIMATOR"] = previous
+    os.environ.pop("BLINDER_POSE_ESTIMATOR", None)
+    try:
+        pose_api.prepare_from_image({"rig": "LimbRig", "image": str(image)})
+    except pose_api.PoseError as exc:
+        assert exc.code == "ESTIMATOR_MISSING"
+        assert "mocap_anything" in str(exc)
+    else:
+        raise AssertionError("missing estimator was accepted")
+
+
+def _have_numpy() -> bool:
+    try:
+        import numpy  # noqa: F401
+    except ModuleNotFoundError:
+        return False
+    return True
+
+
+def _run_ingest_under_blinder(binary: str, biped: Path, pose_job: Path, image: Path) -> None:
+    tmp = tempfile.mkdtemp(prefix="blinder_mocap_anything_host_")
+    script_path = os.path.join(tmp, "script.py")
+    test_path = str(Path(__file__).resolve())
+    try:
+        with open(script_path, "w", encoding="utf-8") as handle:
+            handle.write(textwrap.dedent(f"""
+                import runpy
+                import sys
+                sys.argv = [
+                    {test_path!r},
+                    {binary!r},
+                    "--ingest",
+                    {str(biped)!r},
+                    {str(pose_job)!r},
+                    {str(image)!r},
+                ]
+                runpy.run_path(sys.argv[0], run_name="__main__")
+            """).lstrip("\n"))
+        proc = subprocess.run(
+            [binary, "--background", "--python", script_path],
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        if proc.returncode != 0 or "mocap_anything_ingest:" not in proc.stdout:
+            raise AssertionError(
+                f"Blinder ingest re-entry failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+            )
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main() -> int:
-    test_direct()
+    if len(sys.argv) > 2 and sys.argv[2] == "--ingest":
+        test_ingest(Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
+        print("mocap_anything_ingest: BVH and pose ingest passed")
+        return 0
+    binary = sys.argv[1] if len(sys.argv) > 1 else ""
+    biped, pose_job, image = test_direct()
+    root = biped.parent
+    try:
+        if _have_numpy():
+            test_ingest(biped, pose_job, image)
+        elif binary:
+            _run_ingest_under_blinder(binary, biped, pose_job, image)
+        else:
+            print("mocap_anything_provider_test needs numpy or a Blinder binary", file=sys.stderr)
+            return 1
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
     print("mocap_anything_provider_test: stub BVH, image pose, BVH ingest, and registry passed")
     return 0
 

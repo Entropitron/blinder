@@ -3,17 +3,22 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Parse Audio2Face curves.json without a Blinder binary.
+"""Parse Audio2Face curves.json. Host Python without NumPy re-enters Blinder.
 
 Usage:
     python3 tests/blinder/lipsync_curves_test.py
+    python3 tests/blinder/lipsync_curves_test.py /path/to/blinder
 """
 
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
+import textwrap
 import types
 from pathlib import Path
 
@@ -102,11 +107,47 @@ def test_curves_from_file(lipsync) -> None:
             raise AssertionError("curves JSON without frames was accepted")
 
 
+def _run_under_blinder(binary: str) -> None:
+    tmp = tempfile.mkdtemp(prefix="blinder_lipsync_curves_host_")
+    script_path = os.path.join(tmp, "script.py")
+    test_path = str(Path(__file__).resolve())
+    try:
+        with open(script_path, "w", encoding="utf-8") as handle:
+            handle.write(textwrap.dedent(f"""
+                import runpy
+                import sys
+                sys.argv = [{test_path!r}, {binary!r}]
+                runpy.run_path(sys.argv[0], run_name="__main__")
+            """).lstrip("\n"))
+        proc = subprocess.run(
+            [binary, "--background", "--python", script_path],
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        if proc.returncode != 0 or "lipsync_curves_test:" not in proc.stdout:
+            raise AssertionError(
+                f"Blinder re-entry failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+            )
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main() -> int:
+    binary = sys.argv[1] if len(sys.argv) > 1 else ""
+    try:
+        import blinder
+        inside = hasattr(blinder, "data")
+    except ModuleNotFoundError:
+        inside = False
     if sys.modules.get("numpy") is None:
         try:
             import numpy  # noqa: F401
         except ModuleNotFoundError:
+            if binary and not inside:
+                _run_under_blinder(binary)
+                print("lipsync_curves_test: curves.json parsing and idle overlay flags passed")
+                return 0
             print("lipsync_curves_test needs numpy", file=sys.stderr)
             return 1
     lipsync = load_lipsync()

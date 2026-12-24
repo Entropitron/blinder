@@ -295,14 +295,20 @@ def main() -> int:
         inside = hasattr(blinder, "data")
     except ModuleNotFoundError:
         inside = False
-    test_parse_bvh_channel_order()
     if not inside:
-        if not binary:
-            print("mocap_retarget_test: parse_bvh channel order passed; bake skipped without a Blinder binary")
+        if binary:
+            _run_under_blinder(binary)
+            print("mocap_retarget_test: mapping, root motion, foot lock, and export passed")
             return 0
-        _run_under_blinder(binary)
-        print("mocap_retarget_test: mapping, root motion, foot lock, and export passed")
+        try:
+            import numpy  # noqa: F401
+        except ModuleNotFoundError:
+            print("mocap_retarget_test: parse and bake skipped without numpy or a Blinder binary")
+            return 0
+        test_parse_bvh_channel_order()
+        print("mocap_retarget_test: parse_bvh channel order passed; bake skipped without a Blinder binary")
         return 0
+    test_parse_bvh_channel_order()
     test_retarget()
     print("mocap_retarget_test: mapping, root motion, foot lock, and export passed")
     return 0
