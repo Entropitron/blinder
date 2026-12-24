@@ -117,6 +117,78 @@ def synthetic_head():
     }
 
 
+def synthetic_mouth():
+    """Open mouth with inner-lip, teeth, and tongue vertices behind the lips."""
+    head = synthetic_head()
+    verts = [row.tolist() for row in head["vertices"]]
+    faces = [tuple(face) for face in head["faces"]]
+    landmarks = dict(head["landmarks"])
+    upper_inner = []
+    lower_inner = []
+    teeth = []
+    tongue = []
+    # Face sits at y=-0.02; cavity vertices sit inward at y=0.00.
+    xs = (-0.04, 0.0, 0.04)
+    for x in xs:
+        upper_inner.append(len(verts))
+        verts.append([x, 0.00, 0.008])
+        teeth.append(len(verts))
+        verts.append([x, 0.00, 0.006])
+        lower_inner.append(len(verts))
+        verts.append([x, 0.00, -0.008])
+        teeth.append(len(verts))
+        verts.append([x, 0.00, -0.006])
+        tongue.append(len(verts))
+        verts.append([x, 0.00, -0.004])
+    # Tie each oral vertex to the matching lip so a transfer can carry it.
+    for i, x in enumerate(xs):
+        ui = upper_inner[i]
+        li = lower_inner[i]
+        # Nearest outer-lip vertices on the 9-wide grid: x=-0.04,0,0.04 -> xi 2,4,6.
+        xi = (2, 4, 6)[i]
+        # Recover lip ids from the original synthetic layout: 9 verts per of 8 rows.
+        upper_lip = 3 * 9 + xi
+        lower_lip = 4 * 9 + xi
+        faces.append((upper_lip, ui, teeth[2 * i], upper_lip))
+        faces.append((lower_lip, li, teeth[2 * i + 1], lower_lip))
+        faces.append((ui, teeth[2 * i], tongue[i], li))
+    vertices = np.asarray(verts, dtype=np.float64)
+    posed = vertices.copy()
+    posed[head["lower"], 2] -= 0.04
+    posed[head["landmarks"]["chin"], 2] -= 0.04
+    # A bad transfer pulls upper teeth and the upper inner lip through the seam.
+    crossing = posed.copy()
+    crossing[upper_inner, 2] = -0.02
+    crossing[teeth[0::2], 2] = -0.018
+    crossing[tongue, 2] = 0.02
+    groups = {
+        "upper_lip": np.asarray(head["upper"], dtype=np.int64),
+        "lower_lip": np.asarray(head["lower"], dtype=np.int64),
+        "upper_inner_lip": np.asarray(upper_inner, dtype=np.int64),
+        "lower_inner_lip": np.asarray(lower_inner, dtype=np.int64),
+        "inner_lip": np.asarray(upper_inner + lower_inner, dtype=np.int64),
+        "teeth": np.asarray(teeth, dtype=np.int64),
+        "tongue": np.asarray(tongue, dtype=np.int64),
+    }
+    return {
+        "vertices": vertices,
+        "faces": faces,
+        "landmarks": landmarks,
+        "upper": head["upper"],
+        "lower": head["lower"],
+        "posed": posed,
+        "crossing": crossing,
+        "masks": {"upper_lip": head["upper"], "lower_lip": head["lower"]},
+        "groups": groups,
+        "upper_inner": upper_inner,
+        "lower_inner": lower_inner,
+        "teeth": teeth,
+        "tongue": tongue,
+        "upper_teeth": teeth[0::2],
+        "lower_teeth": teeth[1::2],
+    }
+
+
 def test_seam_match(correspondence, landmarks):
     head = synthetic_head()
     triangles = correspondence.triangulate(head["faces"])
@@ -189,6 +261,87 @@ def test_self_transfer(correspondence, deform_transfer, landmarks):
     assert np.all(np.isfinite(solved))
     # Mouth stays ordered: upper lip remains above the lowered lower lip.
     assert float(solved[head["upper"], 2].mean()) > float(solved[head["lower"], 2].mean()) + 0.01
+
+
+def test_oral_hygiene(correspondence, deform_transfer, landmarks):
+    mouth = synthetic_mouth()
+    marks = landmarks.landmark_positions(mouth["vertices"], mouth["landmarks"])
+    triangles = correspondence.triangulate(mouth["faces"])
+    labels = landmarks.seam_labels(
+        mouth["vertices"].shape[0],
+        mouth["masks"],
+        vertices=mouth["vertices"],
+        landmarks=marks,
+    )
+    warped, aligned = correspondence.align_source(
+        mouth["vertices"],
+        marks,
+        mouth["vertices"],
+        marks,
+        source_labels=labels,
+        target_labels=labels,
+        source_triangles=triangles,
+        iterations=2,
+    )
+    offset = warped - correspondence.apply_tps(aligned["warp"], mouth["vertices"])
+    state = {
+        "warp": aligned["warp"],
+        "source_neutral": correspondence.apply_tps(aligned["warp"], mouth["vertices"]),
+        "icp_offset": offset,
+    }
+    posed = correspondence.apply_warp(state, mouth["crossing"])
+    gradients = deform_transfer.deformation_gradients(warped, posed, triangles)
+    classes = landmarks.triangle_classes(triangles, labels)
+    mapping = correspondence.match_triangles(
+        mouth["vertices"], triangles, warped, triangles, classes, classes
+    )
+    anchors = deform_transfer._anchors(mouth["vertices"], marks, triangles)
+    system = deform_transfer.build_system(mouth["vertices"], triangles, anchors)
+    solved = deform_transfer.solve_pose(system, mouth["vertices"], triangles, gradients[mapping])
+    origin, normal = deform_transfer.jaw_seam(marks)
+    oral = deform_transfer.oral_vertex_indices(
+        mouth["vertices"].shape[0], mouth["groups"], mouth["vertices"], marks
+    )
+    assert oral.size >= 9
+    rest_side = (mouth["vertices"] - origin) @ normal
+    solved_side = (solved - origin) @ normal
+    crossed_before = 0
+    for index in oral.tolist():
+        if rest_side[index] > 0.0 and solved_side[index] < 0.0:
+            crossed_before += 1
+        if rest_side[index] < 0.0 and solved_side[index] > 0.0:
+            crossed_before += 1
+    # Force a crossing if the solver happened to keep every oral vertex on side.
+    if crossed_before == 0:
+        solved = mouth["crossing"].copy()
+        solved_side = (solved - origin) @ normal
+        crossed_before = int(
+            np.count_nonzero((rest_side[oral] > 0.0) & (solved_side[oral] < 0.0))
+            + np.count_nonzero((rest_side[oral] < 0.0) & (solved_side[oral] > 0.0))
+        )
+    assert crossed_before > 0, "the authored transfer must cross the jaw seam"
+    pinned_before = solved[anchors].copy()
+    corrected, count = deform_transfer.oral_hygiene(
+        mouth["vertices"],
+        {"jaw_drop": solved},
+        marks,
+        groups=mouth["groups"],
+        anchors=anchors,
+    )
+    cleaned = corrected["jaw_drop"]
+    assert count > 0, "hygiene must correct the oral vertices that crossed"
+    cleaned_side = (cleaned - origin) @ normal
+    for index in mouth["upper_inner"] + mouth["upper_teeth"]:
+        assert cleaned_side[index] > 0.0, f"upper oral vertex {index} crossed the seam"
+    for index in mouth["lower_inner"] + mouth["lower_teeth"] + mouth["tongue"]:
+        assert cleaned_side[index] < 0.0, f"lower oral vertex {index} crossed the seam"
+    assert np.allclose(cleaned[anchors], pinned_before)
+    # Geometric fallback still finds cavity vertices when oral groups are absent.
+    fallback = deform_transfer.oral_vertex_indices(
+        mouth["vertices"].shape[0], {}, mouth["vertices"], marks
+    )
+    cavity = set(mouth["upper_inner"] + mouth["lower_inner"] + mouth["teeth"] + mouth["tongue"])
+    assert cavity.issubset(set(fallback.tolist())), "lip-opening fallback missed oral vertices"
 
 
 def _run_under_blinder(binary: str) -> None:
@@ -308,6 +461,7 @@ def main() -> int:
     correspondence, deform_transfer, landmarks = load_modules()
     test_seam_match(correspondence, landmarks)
     test_self_transfer(correspondence, deform_transfer, landmarks)
+    test_oral_hygiene(correspondence, deform_transfer, landmarks)
     test_auto_landmark_geometry()
     if binary:
         # The installed package is what the binary imports. Scene coverage runs there.
@@ -323,7 +477,7 @@ def main() -> int:
         else:
             test_operation(binary)
             test_dog_jaw_under_blinder(binary)
-    print("gnm_retarget_test: seam, self-retarget, and operation checks passed")
+    print("gnm_retarget_test: seam, self-retarget, oral hygiene, and operation checks passed")
     return 0
 
 

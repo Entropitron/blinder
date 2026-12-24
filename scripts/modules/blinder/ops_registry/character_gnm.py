@@ -293,7 +293,8 @@ TOOLS = {
         "Missing GNM weights return DEPENDENCY_MISSING. "
         "jaw_bone adds a jaw bone and leaves only the fleshy residual in jaw_drop. "
         "landmarks may be \"auto\" to detect features and mouth seams. "
-        "creature_bones adds eye, ear, and tongue bones.",
+        "creature_bones adds eye, ear, and tongue bones. "
+        "Oral-cavity hygiene keeps teeth, tongue, and inner-lip vertices on their own side of the jaw seam.",
         {
             "target_object": _STRING,
             "landmarks": {"anyOf": [{"type": "object"}, {"type": "string", "enum": ["auto"]}]},

@@ -8,7 +8,8 @@ Each triangle gets a fourth vertex along its normal. The deformation gradient
 maps that frame from the warped source neutral to a warped source pose. Target
 vertices are solved so their edges follow the transferred gradients. Neck and
 back-of-head anchors stay pinned, and one sparse system is reused for every
-shape key.
+shape key. After the keys are written, an oral-cavity hygiene pass keeps teeth,
+tongue, and inner-lip vertices on their own side of the jaw seam.
 """
 
 from __future__ import annotations
@@ -22,6 +23,14 @@ from . import correspondence, landmarks as landmark_table, math_core, model, reg
 PROP = "blinder_gnm_retarget"
 _NOISE = 1e-6
 _LAMBDA = 1e-4
+_ORAL_GROUPS = (
+    "teeth",
+    "tongue",
+    "inner_lip",
+    "upper_inner_lip",
+    "lower_inner_lip",
+)
+_ORAL_SIDE_EPS = 1e-5
 
 
 def retarget(
@@ -158,6 +167,10 @@ def retarget(
         from . import creature
 
         creature.apply_creature_bones(target, landmarks if isinstance(landmarks, dict) else target_marks)
+    oral_corrected = apply_oral_hygiene(target, target_marks, anchors, groups=target_groups)
+    stored = json.loads(target[PROP]) if isinstance(target.get(PROP), str) else dict(state)
+    stored["oral_corrected"] = int(oral_corrected)
+    target[PROP] = json.dumps(stored)
     return {
         "ok": True,
         "name": target.name,
@@ -169,6 +182,7 @@ def retarget(
         "jaw_max_angle_deg": angle,
         "creature_bones": bool(creature_bones),
         "landmarks_auto": detected_target is not None,
+        "oral_corrected": int(oral_corrected),
     }
 
 
@@ -530,3 +544,206 @@ def _assign_key(key, world: np.ndarray, inverse: np.ndarray) -> None:
     local = (homo @ inverse.T)[:, :3]
     flat = np.ascontiguousarray(local, dtype=np.float32).reshape(-1)
     key.data.foreach_set("co", flat)
+
+
+def oral_vertex_indices(
+    vertex_count: int,
+    groups: dict | None,
+    vertices: np.ndarray,
+    landmarks: dict[str, np.ndarray],
+) -> np.ndarray:
+    """Oral cavity vertices from named groups, or from the lip opening."""
+    group_map = groups if isinstance(groups, dict) else {}
+    collected = []
+    for name in _ORAL_GROUPS:
+        if name not in group_map:
+            continue
+        ids = np.asarray(group_map[name], dtype=np.int64).reshape(-1)
+        if ids.size:
+            collected.append(ids)
+    if collected:
+        chosen = np.unique(np.concatenate(collected))
+        return chosen[(chosen >= 0) & (chosen < int(vertex_count))]
+    return _oral_from_landmarks(np.asarray(vertices, dtype=np.float64), landmarks)
+
+
+def jaw_seam(landmarks: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray] | None:
+    """Lip-midline plane: origin between the lips, normal toward the upper lip."""
+    if "upper_lip_mid" not in landmarks or "lower_lip_mid" not in landmarks:
+        return None
+    upper = np.asarray(landmarks["upper_lip_mid"], dtype=np.float64)
+    lower = np.asarray(landmarks["lower_lip_mid"], dtype=np.float64)
+    origin = 0.5 * (upper + lower)
+    normal = upper - lower
+    length = float(np.linalg.norm(normal))
+    if length < 1e-8:
+        corners = [
+            np.asarray(landmarks[name], dtype=np.float64)
+            for name in ("mouth_corner_left", "mouth_corner_right")
+            if name in landmarks
+        ]
+        if len(corners) == 2:
+            across = corners[0] - corners[1]
+            hint = np.array([0.0, 0.0, 1.0])
+            normal = np.cross(across, hint)
+            length = float(np.linalg.norm(normal))
+        if length < 1e-8:
+            normal = np.array([0.0, 0.0, 1.0])
+            length = 1.0
+    return origin, normal / length
+
+
+def oral_hygiene(
+    basis: np.ndarray,
+    shapes: dict[str, np.ndarray],
+    landmarks: dict[str, np.ndarray],
+    *,
+    groups: dict | None = None,
+    anchors: np.ndarray | None = None,
+) -> tuple[dict[str, np.ndarray], int]:
+    """Clamp oral vertices that crossed the jaw seam. Pinned anchors stay put."""
+    rest = np.asarray(basis, dtype=np.float64)
+    marks = landmarks if _landmarks_are_points(landmarks) else landmark_table.landmark_positions(rest, landmarks)
+    seam = jaw_seam(marks)
+    corrected = {name: np.array(coords, dtype=np.float64, copy=True) for name, coords in shapes.items()}
+    if seam is None:
+        return corrected, 0
+    origin, normal = seam
+    oral = oral_vertex_indices(rest.shape[0], groups, rest, marks)
+    if oral.size == 0:
+        return corrected, 0
+    pinned = np.zeros(rest.shape[0], dtype=bool)
+    if anchors is not None and np.asarray(anchors).size:
+        pinned[np.asarray(anchors, dtype=np.int64)] = True
+    rest_side = (rest - origin) @ normal
+    moved = np.zeros(rest.shape[0], dtype=bool)
+    for name, posed in corrected.items():
+        posed_side = (posed - origin) @ normal
+        for index in oral.tolist():
+            if pinned[index]:
+                continue
+            side = float(rest_side[index])
+            if abs(side) < _ORAL_SIDE_EPS:
+                continue
+            current = float(posed_side[index])
+            if side > 0.0 and current < _ORAL_SIDE_EPS:
+                posed[index] = posed[index] + (_ORAL_SIDE_EPS - current) * normal
+                moved[index] = True
+            elif side < 0.0 and current > -_ORAL_SIDE_EPS:
+                posed[index] = posed[index] + (-_ORAL_SIDE_EPS - current) * normal
+                moved[index] = True
+        corrected[name] = posed
+    return corrected, int(np.count_nonzero(moved))
+
+
+def apply_oral_hygiene(obj, landmarks: dict, anchors: np.ndarray, groups: dict | None = None) -> int:
+    """Rewrite authored shape keys so oral vertices stay on their jaw-seam side."""
+    keys = obj.data.shape_keys
+    if keys is None or "Basis" not in keys.key_blocks:
+        return 0
+    matrix = np.array(obj.matrix_world, dtype=np.float64)
+    inverse = np.array(obj.matrix_world.inverted(), dtype=np.float64)
+    basis = _key_world(keys.key_blocks["Basis"], matrix)
+    shapes = {}
+    for block in keys.key_blocks:
+        if block.name == "Basis":
+            continue
+        shapes[block.name] = _key_world(block, matrix)
+    if not shapes:
+        return 0
+    group_map = groups if isinstance(groups, dict) else _groups_from_object(obj)
+    marks = landmarks if _landmarks_are_points(landmarks) else landmark_table.landmark_positions(basis, landmarks)
+    corrected, count = oral_hygiene(basis, shapes, marks, groups=group_map, anchors=anchors)
+    if count:
+        for name, coords in corrected.items():
+            _assign_key(keys.key_blocks[name], coords, inverse)
+        obj.data.update()
+    return count
+
+
+def _landmarks_are_points(landmarks: dict) -> bool:
+    if not isinstance(landmarks, dict) or not landmarks:
+        return False
+    sample = next(iter(landmarks.values()))
+    array = np.asarray(sample, dtype=np.float64).reshape(-1)
+    return array.shape == (3,)
+
+
+def _oral_from_landmarks(vertices: np.ndarray, landmarks: dict[str, np.ndarray]) -> np.ndarray:
+    needed = ("upper_lip_mid", "lower_lip_mid", "mouth_corner_left", "mouth_corner_right")
+    if any(name not in landmarks for name in needed):
+        return np.zeros(0, dtype=np.int64)
+    upper = np.asarray(landmarks["upper_lip_mid"], dtype=np.float64)
+    lower = np.asarray(landmarks["lower_lip_mid"], dtype=np.float64)
+    left = np.asarray(landmarks["mouth_corner_left"], dtype=np.float64)
+    right = np.asarray(landmarks["mouth_corner_right"], dtype=np.float64)
+    center = 0.25 * (upper + lower + left + right)
+    up = upper - lower
+    across = left - right
+    up_len = float(np.linalg.norm(up))
+    side_len = float(np.linalg.norm(across))
+    if up_len < 1e-8 or side_len < 1e-8:
+        return np.zeros(0, dtype=np.int64)
+    up = up / up_len
+    across = across / side_len
+    inward = np.cross(across, up)
+    inward_len = float(np.linalg.norm(inward))
+    if inward_len < 1e-8:
+        return np.zeros(0, dtype=np.int64)
+    inward = inward / inward_len
+    if "nose_tip" in landmarks:
+        nose = np.asarray(landmarks["nose_tip"], dtype=np.float64)
+        if float(np.dot(nose - center, inward)) > 0.0:
+            inward = -inward
+    relative = vertices - center
+    half_width = 0.5 * side_len
+    half_height = 0.5 * up_len
+    radius = max(half_width, half_height, 1e-6)
+    lateral = np.abs(relative @ across)
+    height = np.abs(relative @ up)
+    depth = relative @ inward
+    # The lip rim sits on the opening plane. Cavity vertices sit behind it.
+    # Stay well short of the back of the head so neck anchors are never oral.
+    inside = (
+        (lateral <= half_width * 0.98)
+        & (height <= half_height * 1.6)
+        & (depth > 0.05 * radius)
+        & (depth <= 1.25 * radius)
+        & (np.linalg.norm(relative, axis=1) <= 1.8 * radius)
+    )
+    chosen = np.flatnonzero(inside).astype(np.int64)
+    if chosen.size == 0:
+        return chosen
+    lip_points = np.stack(
+        [
+            np.asarray(landmarks[name], dtype=np.float64)
+            for name in (
+                "upper_lip_mid",
+                "lower_lip_mid",
+                "mouth_corner_left",
+                "mouth_corner_right",
+                "upper_lip_left",
+                "upper_lip_right",
+                "lower_lip_left",
+                "lower_lip_right",
+            )
+            if name in landmarks
+        ]
+    )
+    nearest = np.min(np.linalg.norm(vertices[chosen][:, None, :] - lip_points[None, :, :], axis=2), axis=1)
+    return chosen[nearest > 1e-5]
+
+
+def _key_world(key, matrix: np.ndarray) -> np.ndarray:
+    local = np.array([item.co[:] for item in key.data], dtype=np.float64)
+    homo = np.concatenate([local, np.ones((local.shape[0], 1))], axis=1)
+    return (homo @ matrix.T)[:, :3]
+
+
+def _groups_from_object(obj) -> dict:
+    groups = {}
+    mesh = obj.data
+    for group in obj.vertex_groups:
+        ids = [vertex.index for vertex in mesh.vertices if any(item.group == group.index for item in vertex.groups)]
+        groups[group.name] = np.asarray(ids, dtype=np.int64)
+    return groups
