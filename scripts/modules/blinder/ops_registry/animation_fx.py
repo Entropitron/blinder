@@ -158,7 +158,9 @@ TOOLS = {
         "motion_gen.generate",
         "Generate a text-to-motion clip, retarget it onto an autorig with foot locking, "
         "and score the result. provider mock is the offline fallback. "
-        "http, hy-motion, momask, mdm, and motiongpt post to endpoint.",
+        "http, hy-motion, momask, mdm, and motiongpt post to endpoint. "
+        "Optional skeleton, path, keyframes, and constraints are forwarded when the backend accepts them. "
+        "UniMate and Kimodo jobs use blinder_submit_job.",
         {
             "target": {**_STRING, "description": "Target autorig armature name."},
             "prompt": {**_STRING, "description": "Motion description."},
@@ -168,17 +170,32 @@ TOOLS = {
             "seed": {"type": "integer"},
             "endpoint": _STRING,
             "foot_lock": _BOOL,
+            "skeleton": {
+                "anyOf": [_STRING, {"type": "object"}, {"type": "array"}],
+                "description": "Optional target skeleton or T-pose forwarded to the backend.",
+            },
+            "constraints": {
+                "anyOf": [{"type": "object"}, {"type": "array"}],
+                "description": "Optional motion constraints forwarded to the backend.",
+            },
+            "path": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 3},
+                "description": "Optional root waypoints forwarded to the backend.",
+            },
+            "keyframes": {"type": "array", "description": "Optional keyframe constraints forwarded to the backend."},
         },
         ("target", "prompt"),
     ),
     "blinder_video_motion": Operation(
         "video_motion.ingest",
-        "Load a JSON or NPZ pose track, denoise it, align the feet to the ground, "
-        "and retarget it onto a Blinder rig with foot locking.",
+        "Load a JSON, NPZ, or BVH pose track, denoise it, align the feet to the ground, "
+        "and retarget it onto a Blinder rig with foot locking. "
+        "A mocap_anything job can write the track first.",
         {
             "target": {**_STRING, "description": "Target autorig armature name."},
-            "filepath": {**_STRING, "description": "JSON or NPZ pose track."},
-            "backend": {"type": "string", "enum": ["json", "npz", "wham", "gvhmr", "vitpose", "mediapipe"]},
+            "filepath": {**_STRING, "description": "JSON, NPZ, or BVH pose track."},
+            "backend": {"type": "string", "enum": ["json", "npz", "wham", "gvhmr", "vitpose", "mediapipe", "mocap_anything", "sam3d"]},
             "denoise": {"type": "string", "enum": ["none", "one_euro", "savgol", "both"]},
             "fps": {"type": "number", "exclusiveMinimum": 0},
             "foot_lock": _BOOL,
@@ -293,6 +310,42 @@ TOOLS = {
             },
         },
         ("armature",),
+    ),
+    "blinder_motion_loop": Operation(
+        "motion_loop.loop",
+        "Turn a baked clip into a seamless loop. The pass finds a phase-matched cut, "
+        "crossfades the window with quaternion slerp, matches root velocity, and bakes "
+        "<armature>_loop.",
+        {
+            "armature": {**_STRING, "description": "Armature that owns the clip."},
+            "frames": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"start": {"type": "integer"}, "end": {"type": "integer"}},
+            },
+            "blend_frames": {"type": "integer", "minimum": 1},
+            "fps": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("armature",),
+    ),
+    "blinder_motion_layer": Operation(
+        "motion_layer.layer",
+        "Layer an overlay clip onto an armature action. overlay is another armature or a "
+        "BVH, glTF, GLB, or NPZ filepath. override slerps listed bones toward the overlay. "
+        "additive applies the overlay delta from its first frame. Bakes <armature>_layer.",
+        {
+            "armature": {**_STRING, "description": "Armature that owns the base clip."},
+            "overlay": {**_STRING, "description": "Overlay armature name or clip filepath."},
+            "bones": {"type": "array", "items": _STRING, "minItems": 1},
+            "mode": {"type": "string", "enum": ["override", "additive"]},
+            "weight": {"type": "number", "minimum": 0, "maximum": 1},
+            "frames": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"start": {"type": "integer"}, "end": {"type": "integer"}},
+            },
+        },
+        ("armature", "overlay"),
     ),
     "blinder_fx_destruction": Operation(
         "fx_destruction.destroy",

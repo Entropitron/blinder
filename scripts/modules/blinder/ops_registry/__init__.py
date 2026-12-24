@@ -135,6 +135,8 @@ TOOL_ORDER = (
     "blinder_motion_path",
     "blinder_motion_style",
     "blinder_motion_ground",
+    "blinder_motion_loop",
+    "blinder_motion_layer",
     "blinder_fx_destruction",
     "blinder_fx_flipbook",
     "blinder_fx_particles",

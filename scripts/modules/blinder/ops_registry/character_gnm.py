@@ -51,14 +51,14 @@ from .core import (
 TOOLS = {
     "blinder_retarget_motion": Operation(
         "retarget.retarget",
-        "Retarget a BVH, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
-        "Bone names match through Mixamo, BVH, and Rigify aliases, plus optional overrides. "
+        "Retarget a BVH, NPZ, glTF, or Mixamo clip onto a Blinder autorig skeleton. "
+        "Bone names match through Mixamo, BVH, Rigify, SMPL, SOMA, and quadruped aliases, plus optional overrides. "
         "Rotations use a rest-pose delta, root travel is scaled by hip height, "
-        "and planted feet are locked with two-bone IK.",
+        "and planted feet or paws are locked with IK.",
         {
             "target": {**_STRING, "description": "Target autorig armature name."},
             "source": {**_STRING, "description": "Source armature already in the scene."},
-            "filepath": {**_STRING, "description": "BVH, glTF, or GLB clip path."},
+            "filepath": {**_STRING, "description": "BVH, NPZ, glTF, or GLB clip path."},
             "mapping": {
                 "type": "object",
                 "additionalProperties": _STRING,
@@ -330,13 +330,14 @@ TOOLS = {
         "gnm.lipsync",
         "Bake OpenXR lip-sync onto a GNM head, a GNM body, or a retargeted face. "
         "Pass a PCM WAV path, a video or non-WAV audio file when FFmpeg is available, "
-        "or a phoneme, viseme, or text transcript. "
+        "a phoneme, viseme, or text transcript, or a curves.json file from Audio2Face. "
         "Blinks, eye saccades, and small head nods are added by default. "
         "Shape keys and the hybrid jaw bone are keyframed when they exist.",
         {
             "name": _STRING,
             "audio": _STRING,
             "transcript": {"anyOf": [{"type": "string"}, {"type": "array"}]},
+            "curves": {**_STRING, "description": "Audio2Face-style curves.json path."},
             "fps": {"type": "number", "exclusiveMinimum": 0},
             "blink": _BOOL,
             "saccades": _BOOL,
