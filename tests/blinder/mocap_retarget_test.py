@@ -195,6 +195,10 @@ def test_retarget() -> None:
         _write_bvh(bvh)
         parsed = parse_bvh(bvh.read_text(encoding="utf-8"))
         assert parsed["joints"][0]["name"] == "Hips"
+        assert parsed["joints"][0]["channels"] == [
+            "Xposition", "Yposition", "Zposition", "Zrotation", "Xrotation", "Yrotation",
+        ]
+        assert parsed["joints"][1]["channels"] == ["Zrotation", "Xrotation", "Yrotation"]
         assert parsed["frames"].shape[0] == 3
         bvh_report = retarget(target=target.name, filepath=str(bvh), foot_lock=True)
         assert bvh_report["ok"] is True
@@ -245,6 +249,45 @@ def _run_under_blinder(binary: str) -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _load_retarget():
+    import importlib.util
+
+    path = ROOT / "scripts/modules/blinder/retarget.py"
+    spec = importlib.util.spec_from_file_location("blinder_retarget_pure", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_parse_bvh_channel_order() -> None:
+    retarget = _load_retarget()
+    with tempfile.TemporaryDirectory(prefix="blinder_mocap_parse_") as tmp:
+        bvh = Path(tmp) / "walk.bvh"
+        _write_bvh(bvh)
+        parsed = retarget.parse_bvh(bvh.read_text(encoding="utf-8"))
+        assert parsed["joints"][0]["channels"] == [
+            "Xposition", "Yposition", "Zposition", "Zrotation", "Xrotation", "Yrotation",
+        ]
+        assert parsed["joints"][1]["channels"] == ["Zrotation", "Xrotation", "Yrotation"]
+        zxy = retarget.compose_bvh_rotation(
+            ["Zrotation", "Xrotation", "Yrotation"],
+            [25.0, 40.0, 15.0],
+        )
+        xyz = retarget.compose_bvh_rotation(
+            ["Xrotation", "Yrotation", "Zrotation"],
+            [40.0, 15.0, 25.0],
+        )
+        assert zxy != xyz
+        identity = retarget.compose_bvh_rotation(["Zrotation", "Xrotation", "Yrotation"], [0.0, 0.0, 0.0])
+        assert identity == (1.0, 0.0, 0.0, 0.0)
+        folded = {"".join(ch for ch in alias.lower() if ch.isalnum()) for alias in retarget._ALIASES["paw_l"]}
+        assert "frontleftfoot" in folded
+        assert "lffoot" in folded
+        assert "pawl" in folded
+        assert retarget._LEGS[2] == ("shoulder_l", "elbow_l", "carpus_l", "paw_l")
+        assert retarget._LEGS[4] == ("hip_l", "stifle_l", "hock_l", "hind_paw_l")
+
+
 def main() -> int:
     binary = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
@@ -252,10 +295,11 @@ def main() -> int:
         inside = hasattr(blinder, "data")
     except ModuleNotFoundError:
         inside = False
+    test_parse_bvh_channel_order()
     if not inside:
         if not binary:
-            print("mocap_retarget_test needs a Blinder binary", file=sys.stderr)
-            return 1
+            print("mocap_retarget_test: parse_bvh channel order passed; bake skipped without a Blinder binary")
+            return 0
         _run_under_blinder(binary)
         print("mocap_retarget_test: mapping, root motion, foot lock, and export passed")
         return 0

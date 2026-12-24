@@ -25,6 +25,10 @@ def generate(
     seed: int = 0,
     endpoint: str | None = None,
     foot_lock: bool = True,
+    skeleton=None,
+    constraints=None,
+    path=None,
+    keyframes=None,
 ) -> dict:
     """Generate a clip, retarget it onto ``target``, and return the QA report."""
     from .motion_qa import inspect_motion
@@ -41,12 +45,29 @@ def generate(
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError("seed must be an integer")
     backend = motion_provider(provider)
-    clip = backend.generate(prompt, frames=frames, fps=fps, seed=seed, endpoint=endpoint)
-    bvh = _as_bvh(clip, fps)
-    with tempfile.TemporaryDirectory(prefix="blinder_motion_gen_") as tmp:
-        path = Path(tmp) / "generated.bvh"
-        path.write_text(bvh, encoding="utf-8")
-        baked = retarget(target, filepath=str(path), foot_lock=foot_lock, fps=fps)
+    clip = _provider_generate(
+        backend,
+        prompt,
+        frames=frames,
+        fps=fps,
+        seed=seed,
+        endpoint=endpoint,
+        skeleton=skeleton,
+        constraints=constraints,
+        path=path,
+        keyframes=keyframes,
+    )
+    if _has_inline_clip(clip):
+        bvh = _as_bvh(clip, fps)
+        with tempfile.TemporaryDirectory(prefix="blinder_motion_gen_") as tmp:
+            out = Path(tmp) / "generated.bvh"
+            out.write_text(bvh, encoding="utf-8")
+            baked = retarget(target, filepath=str(out), foot_lock=foot_lock, fps=fps)
+    else:
+        written = _clip_filepath(clip)
+        if written is None:
+            raise ValueError("motion provider must return BVH text or joint JSON")
+        baked = retarget(target, filepath=str(written), foot_lock=foot_lock, fps=fps)
     qa = inspect_motion(armature=target, frames={"start": baked["frames"][0], "end": baked["frames"][1]})
     return {
         "ok": True,
@@ -63,6 +84,61 @@ def generate(
     }
 
 
+def _provider_generate(backend, prompt: str, **kwargs) -> dict:
+    import inspect
+
+    try:
+        signature = inspect.signature(backend.generate)
+    except (TypeError, ValueError):
+        signature = None
+    call = {
+        "frames": kwargs["frames"],
+        "fps": kwargs["fps"],
+        "seed": kwargs["seed"],
+        "endpoint": kwargs["endpoint"],
+    }
+    extra = ("skeleton", "constraints", "path", "keyframes")
+    if signature is None:
+        call.update({key: kwargs[key] for key in extra})
+    else:
+        params = signature.parameters
+        accepts_var_kw = any(param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values())
+        for key in extra:
+            if key in params or accepts_var_kw:
+                call[key] = kwargs[key]
+            elif kwargs[key] is not None:
+                raise TypeError(f"motion provider {getattr(backend, 'name', backend)!r} does not accept {key}")
+    return backend.generate(prompt, **call)
+
+
+def _has_inline_clip(clip: dict) -> bool:
+    if not isinstance(clip, dict):
+        return False
+    if clip.get("format") == "bvh" and isinstance(clip.get("bvh"), str) and clip["bvh"].lstrip().startswith("HIERARCHY"):
+        return True
+    if clip.get("format") == "json" and isinstance(clip.get("joints"), list):
+        return True
+    return False
+
+
+def _clip_filepath(clip: dict) -> Path | None:
+    if not isinstance(clip, dict):
+        return None
+    raw = clip.get("filepath")
+    if not isinstance(raw, str) or not raw:
+        return None
+    path = Path(raw)
+    if not path.is_file():
+        raise ValueError(f"motion clip filepath {raw!r} was not found")
+    suffix = path.suffix.lower()
+    if suffix not in {".bvh", ".npz", ".gltf", ".glb"}:
+        raise ValueError("motion clip filepath must be a .bvh, .npz, .gltf, or .glb file")
+    fmt = clip.get("format")
+    if fmt not in (None, "bvh", "json", "npz", "gltf", "glb"):
+        raise ValueError("motion provider must return BVH text or joint JSON")
+    return path
+
+
 def _as_bvh(clip: dict, fps: float) -> str:
     if not isinstance(clip, dict):
         raise ValueError("motion provider must return an object")
@@ -70,6 +146,11 @@ def _as_bvh(clip: dict, fps: float) -> str:
         return clip["bvh"]
     if clip.get("format") == "json" and isinstance(clip.get("joints"), list):
         return _json_to_bvh(clip["joints"], float(clip.get("fps", fps)))
+    filepath = clip.get("filepath")
+    if isinstance(filepath, str) and Path(filepath).is_file() and Path(filepath).suffix.lower() == ".bvh":
+        text = Path(filepath).read_text(encoding="utf-8", errors="replace")
+        if text.lstrip().startswith("HIERARCHY"):
+            return text
     raise ValueError("motion provider must return BVH text or joint JSON")
 
 
