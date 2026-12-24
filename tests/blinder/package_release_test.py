@@ -30,6 +30,36 @@ def _load_packager():
     return module
 
 
+_WORLD_HDRIS = (
+    "city",
+    "courtyard",
+    "forest",
+    "interior",
+    "night",
+    "studio",
+    "sunrise",
+    "sunset",
+)
+_STUDIO_LIGHTS = ("basic", "outdoor", "paint", "rim", "studio")
+_EXR_MAGIC = b"\x76\x2f\x31\x01"
+
+
+def _write_studiolights(lights: Path) -> None:
+    world = lights / "world"
+    matcap = lights / "matcap"
+    studio = lights / "studio"
+    world.mkdir(parents=True, exist_ok=True)
+    matcap.mkdir(parents=True, exist_ok=True)
+    studio.mkdir(parents=True, exist_ok=True)
+    for name in _WORLD_HDRIS:
+        (world / f"{name}.exr").write_bytes(_EXR_MAGIC + b"world")
+    (world / "license.txt").write_text("world license\n", encoding="utf-8")
+    (matcap / "clay_studio.exr").write_bytes(_EXR_MAGIC + b"matcap")
+    (matcap / "license.txt").write_text("matcap license\n", encoding="utf-8")
+    for name in _STUDIO_LIGHTS:
+        (studio / f"{name}.sl").write_bytes(b"light")
+
+
 def _mcp_json(text: str, start_marker: str, end_marker: str) -> dict:
     chunk = text.split(start_marker, 1)[1].split(end_marker, 1)[0]
     value, _end = json.JSONDecoder().raw_decode(chunk, chunk.index("{"))
@@ -454,6 +484,7 @@ def main() -> int:
         icons = bundle / "resources" / "datafiles" / "icons"
         icons.mkdir(parents=True)
         (icons / "icon.png").write_bytes(b"icon")
+        _write_studiolights(bundle / "resources" / "datafiles" / "studiolights")
         assert pkg._resource_dir_name(bundle) == "resources"
         saved = pkg._slim_headless_bundle(bundle, pkg._resource_dir_name(bundle))
         assert not icons.exists()
@@ -480,25 +511,7 @@ def main() -> int:
         world = lights / "world"
         matcap = lights / "matcap"
         studio = lights / "studio"
-        world.mkdir(parents=True)
-        matcap.mkdir(parents=True)
-        studio.mkdir(parents=True)
-        exr_magic = b"\x76\x2f\x31\x01"
-        for name in (
-            "city",
-            "courtyard",
-            "forest",
-            "interior",
-            "night",
-            "studio",
-            "sunrise",
-            "sunset",
-        ):
-            (world / f"{name}.exr").write_bytes(exr_magic + b"world")
-        (world / "license.txt").write_text("world license\n", encoding="utf-8")
-        (matcap / "clay_studio.exr").write_bytes(exr_magic + b"matcap")
-        (matcap / "license.txt").write_text("matcap license\n", encoding="utf-8")
-        (studio / "studio.sl").write_bytes(b"light")
+        _write_studiolights(lights)
         saved_data = pkg._slim_headless_bundle(bundle, "resources")
         assert saved_data > 0
         assert (fonts / "Inter.woff2").is_file()
@@ -510,17 +523,10 @@ def main() -> int:
         assert (world / "license.txt").is_file()
         assert (matcap / "license.txt").is_file()
         assert (studio / "studio.sl").is_file()
-        for name in (
-            "city",
-            "courtyard",
-            "forest",
-            "interior",
-            "night",
-            "studio",
-            "sunrise",
-            "sunset",
-        ):
+        for name in _WORLD_HDRIS:
             assert (world / f"{name}.exr").is_file()
+        for name in _STUDIO_LIGHTS:
+            assert (studio / f"{name}.sl").is_file()
         assert (matcap / "clay_studio.exr").is_file()
 
         stdlib = embedded
@@ -580,8 +586,19 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         bundle = Path(tmp)
-        pointer = bundle / "resources" / "datafiles" / "studiolights" / "world" / "studio.exr"
-        pointer.parent.mkdir(parents=True)
+        (bundle / "resources" / "datafiles").mkdir(parents=True)
+        try:
+            pkg._slim_headless_bundle(bundle, "resources")
+        except RuntimeError as exc:
+            assert "studiolights" in str(exc)
+        else:
+            raise AssertionError("a bundle missing studiolights must fail packaging")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        bundle = Path(tmp)
+        lights = bundle / "resources" / "datafiles" / "studiolights"
+        _write_studiolights(lights)
+        pointer = lights / "world" / "studio.exr"
         pointer.write_bytes(
             b"version https://git-lfs.github.com/spec/v1\n"
             b"oid sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n"

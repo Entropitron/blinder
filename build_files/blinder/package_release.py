@@ -158,6 +158,18 @@ _GUI_PRUNE_REL_PATHS = (
 )
 _OPENEXR_MAGIC = b"\x76\x2f\x31\x01"
 _GIT_LFS_POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1"
+# Same names the packaging workflows require after a relocatable bundle is built.
+_STUDIOLIGHT_WORLD_HDRIS = (
+    "city",
+    "courtyard",
+    "forest",
+    "interior",
+    "night",
+    "studio",
+    "sunrise",
+    "sunset",
+)
+_STUDIOLIGHT_STUDIO_LIGHTS = ("basic", "outdoor", "paint", "rim", "studio")
 _BL_PKG_REL_PATH = "scripts/addons_core/bl_pkg"
 _VERSION_DIR_RE = re.compile(r"^resources$")
 _STARTUP_IMPORT_RE_CACHE: dict[str, re.Pattern[str]] = {}
@@ -615,10 +627,28 @@ def prune_duplicate_materialx(bundle_dir: Path, resource_dir: str) -> int:
 
 
 def _assert_studiolight_exrs_materialized(bundle_dir: Path, resource_dir: str) -> None:
-    """Refuse Git LFS pointers or non-OpenEXR payloads under datafiles/studiolights."""
+    """Refuse a missing studiolights tree, Git LFS pointers, or non-OpenEXR payloads."""
     lights = bundle_dir / resource_dir / "datafiles" / "studiolights"
     if not lights.is_dir():
-        return
+        raise RuntimeError(
+            f"refusing to package without {lights}: lookdev HDRIs, matcaps, and studio lights are required"
+        )
+    required = [
+        lights / "world" / "license.txt",
+        lights / "matcap" / "license.txt",
+        *(lights / "world" / f"{name}.exr" for name in _STUDIOLIGHT_WORLD_HDRIS),
+        *(lights / "studio" / f"{name}.sl" for name in _STUDIOLIGHT_STUDIO_LIGHTS),
+    ]
+    missing = [path for path in required if not path.is_file()]
+    matcap_dir = lights / "matcap"
+    matcaps = sorted(matcap_dir.glob("*.exr")) if matcap_dir.is_dir() else []
+    if not matcaps:
+        missing.append(matcap_dir / "*.exr")
+    if missing:
+        raise RuntimeError(
+            "refusing to package without required studiolights: "
+            + ", ".join(str(path) for path in missing)
+        )
     for path in sorted(lights.rglob("*.exr")):
         header = path.read_bytes()[:64]
         if header.startswith(_GIT_LFS_POINTER_PREFIX) or not header.startswith(_OPENEXR_MAGIC):
@@ -1865,6 +1895,7 @@ def main() -> int:
     shutil.copytree(install_dir, bundle_dir, symlinks=True, ignore=_ignore_junk)
     blinder_bin = bundle_dir / "blinder"
     resource_dir = _resource_dir_name(bundle_dir)
+    _assert_studiolight_exrs_materialized(bundle_dir, resource_dir)
     if not args.no_slim:
         saved_mb = _slim_headless_bundle(bundle_dir, resource_dir)
         print(f"      Pruned {saved_mb:.1f} MiB of GUI-only datafiles (brushes, node assets, icons)")
