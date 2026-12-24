@@ -105,6 +105,7 @@ def verify(archive):
             "delivery_profiles_test.py", "realitykit_usdz_profile_test.py",
             "scene_ir_v1_1_test.py", "scene_diff_visual_qa_test.py",
             "cloth_xpbd_test.py", "lookdev_aov_test.py", "material_ball_test.py",
+            "clean_host_gnm_neural_test.py",
         )
         clean_env = {"PATH": "/usr/bin:/bin", "HOME": str(home)}
         if os.environ.get("BLINDER_DISABLE_GPU"):
