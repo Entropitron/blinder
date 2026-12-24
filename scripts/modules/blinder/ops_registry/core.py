@@ -58,6 +58,7 @@ class Operation:
                 report = _import_gnm_predictions(report)
                 report = _import_actionmesh_meshes(report)
                 report = _import_animation_jobs(report)
+                report = _finalize_import_status(report)
             return report
         target = import_module("." + module, _BLINDER_PACKAGE)
         if (
@@ -101,6 +102,24 @@ def _error(
     if retryable is not None:
         error["retryable"] = retryable
     return {"ok": False, "error": error}
+
+
+def _record_import_failure(report, exc) -> dict:
+    """Keep provider artifacts, but do not report a failed scene import as success."""
+    message = str(exc)
+    report["import_error"] = message
+    report["state"] = "failed"
+    report["ok"] = False
+    if not report.get("error"):
+        report["error"] = message
+    return report
+
+
+def _finalize_import_status(report):
+    """Turn any import_error left on a status report into a failed result."""
+    if isinstance(report, dict) and report.get("import_error"):
+        return _record_import_failure(report, report["import_error"])
+    return report
 
 
 def _import_direct3d_meshes(report):
@@ -166,7 +185,8 @@ def _import_gnm_predictions(report):
     The provider writes gnm_params.npz. The first completed status builds the
     head on this thread. A later status reads scene_import.json and does not
     build again. Missing shape weights leave the marker unwritten so a later
-    status can import after the archive is installed.
+    status can import after the archive is installed. Until that import
+    succeeds, the status report is failed and keeps import_error.
     """
     if not isinstance(report, dict) or report.get("state") != "completed":
         return report
@@ -201,8 +221,7 @@ def _import_gnm_predictions(report):
     try:
         imported = import_prediction(root, parameters)
     except MissingWeights as exc:
-        report["import_error"] = str(exc)
-        return report
+        return _record_import_failure(report, exc)
     temporary = marker.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(imported), encoding="utf-8")
     temporary.replace(marker)
@@ -411,8 +430,7 @@ def _import_motion_job(report, root, request, parameters, result):
             )
             objects = [baked["target"]]
     except Exception as exc:
-        report["import_error"] = str(exc)
-        return report
+        return _record_import_failure(report, exc)
     _write_import_marker(root, {"objects": objects})
     report["imported_objects"] = objects
     return report
@@ -445,8 +463,7 @@ def _import_rig_job(report, root, parameters, result):
             max_influences=int(influences) if isinstance(influences, int) and not isinstance(influences, bool) else 4,
         )
     except Exception as exc:
-        report["import_error"] = str(exc)
-        return report
+        return _record_import_failure(report, exc)
     objects = [applied["armature"], applied["mesh"]]
     _write_import_marker(root, {"objects": objects})
     report["imported_objects"] = objects
@@ -479,8 +496,7 @@ def _import_curve_job(report, root, parameters, result):
             nods=parameters.get("nods", True) is not False,
         )
     except Exception as exc:
-        report["import_error"] = str(exc)
-        return report
+        return _record_import_failure(report, exc)
     objects = [baked["name"]]
     _write_import_marker(root, {"objects": objects})
     report["imported_objects"] = objects
