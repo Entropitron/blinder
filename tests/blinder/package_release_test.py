@@ -476,15 +476,52 @@ def main() -> int:
         nodes = bundle / "resources" / "datafiles" / "assets" / "nodes"
         nodes.mkdir(parents=True)
         (nodes / "geometry_nodes_essentials.blend").write_bytes(b"nodes")
-        lights = bundle / "resources" / "datafiles" / "studiolights" / "studio"
-        lights.mkdir(parents=True)
-        (lights / "studio.sl").write_bytes(b"light")
+        lights = bundle / "resources" / "datafiles" / "studiolights"
+        world = lights / "world"
+        matcap = lights / "matcap"
+        studio = lights / "studio"
+        world.mkdir(parents=True)
+        matcap.mkdir(parents=True)
+        studio.mkdir(parents=True)
+        exr_magic = b"\x76\x2f\x31\x01"
+        for name in (
+            "city",
+            "courtyard",
+            "forest",
+            "interior",
+            "night",
+            "studio",
+            "sunrise",
+            "sunset",
+        ):
+            (world / f"{name}.exr").write_bytes(exr_magic + b"world")
+        (world / "license.txt").write_text("world license\n", encoding="utf-8")
+        (matcap / "clay_studio.exr").write_bytes(exr_magic + b"matcap")
+        (matcap / "license.txt").write_text("matcap license\n", encoding="utf-8")
+        (studio / "studio.sl").write_bytes(b"light")
         saved_data = pkg._slim_headless_bundle(bundle, "resources")
         assert saved_data > 0
         assert (fonts / "Inter.woff2").is_file()
         assert not (fonts / "Noto Sans CJK Regular.woff2").exists()
         assert not nodes.exists()
-        assert not (bundle / "resources" / "datafiles" / "studiolights").exists()
+        assert world.is_dir()
+        assert matcap.is_dir()
+        assert studio.is_dir()
+        assert (world / "license.txt").is_file()
+        assert (matcap / "license.txt").is_file()
+        assert (studio / "studio.sl").is_file()
+        for name in (
+            "city",
+            "courtyard",
+            "forest",
+            "interior",
+            "night",
+            "studio",
+            "sunrise",
+            "sunset",
+        ):
+            assert (world / f"{name}.exr").is_file()
+        assert (matcap / "clay_studio.exr").is_file()
 
         stdlib = embedded
         (stdlib / "ensurepip").mkdir()
@@ -540,6 +577,22 @@ def main() -> int:
         assert py_copy.is_symlink() and not py_copy.readlink().is_absolute()
         assert py_copy.samefile(kept)
         assert (py_copy / "stdlib" / "stdlib_defs.mtlx").read_bytes() == b"keep"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        bundle = Path(tmp)
+        pointer = bundle / "resources" / "datafiles" / "studiolights" / "world" / "studio.exr"
+        pointer.parent.mkdir(parents=True)
+        pointer.write_bytes(
+            b"version https://git-lfs.github.com/spec/v1\n"
+            b"oid sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n"
+            b"size 123\n"
+        )
+        try:
+            pkg._slim_headless_bundle(bundle, "resources")
+        except RuntimeError as exc:
+            assert "git lfs pull" in str(exc)
+        else:
+            raise AssertionError("Git LFS pointer studiolights EXR must fail packaging")
 
     _check_connection_docs(pkg)
     print("[PASS] package_release host-library classification")

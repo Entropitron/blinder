@@ -140,12 +140,12 @@ _OPTIONAL_GPU_PLUGIN_PREFIXES = (
 # the resource directory (for example `resources/datafiles/icons`).
 # `datafiles/assets/nodes` is the geometry-node essentials bundle. The agent
 # shades with mesh data, not OBJECT_OT_shade_smooth_by_angle, and does not add
-# empty hair. Studio lights are viewport-only. The CJK face is a fallback for
-# CJK code points; Latin text uses Inter.woff2.
+# empty hair. The CJK face is a fallback for CJK code points; Latin text uses
+# Inter.woff2. `datafiles/studiolights` stays in the bundle: lookdev HDRIs,
+# matcaps, and studio lights are loaded from world/, matcap/, and studio/.
 _GUI_PRUNE_REL_PATHS = (
     "datafiles/icons",
     "datafiles/locale",
-    "datafiles/studiolights",
     "datafiles/assets/brushes",
     "datafiles/assets/nodes",
     "datafiles/fonts/Noto Sans CJK Regular.woff2",
@@ -156,6 +156,8 @@ _GUI_PRUNE_REL_PATHS = (
     "scripts/addons_core/viewport_vr_preview",
     "scripts/addons_core/copy_global_transform",
 )
+_OPENEXR_MAGIC = b"\x76\x2f\x31\x01"
+_GIT_LFS_POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1"
 _BL_PKG_REL_PATH = "scripts/addons_core/bl_pkg"
 _VERSION_DIR_RE = re.compile(r"^resources$")
 _STARTUP_IMPORT_RE_CACHE: dict[str, re.Pattern[str]] = {}
@@ -612,8 +614,23 @@ def prune_duplicate_materialx(bundle_dir: Path, resource_dir: str) -> int:
     return removed
 
 
+def _assert_studiolight_exrs_materialized(bundle_dir: Path, resource_dir: str) -> None:
+    """Refuse Git LFS pointers or non-OpenEXR payloads under datafiles/studiolights."""
+    lights = bundle_dir / resource_dir / "datafiles" / "studiolights"
+    if not lights.is_dir():
+        return
+    for path in sorted(lights.rglob("*.exr")):
+        header = path.read_bytes()[:64]
+        if header.startswith(_GIT_LFS_POINTER_PREFIX) or not header.startswith(_OPENEXR_MAGIC):
+            raise RuntimeError(
+                f"{path} is not a materialized OpenEXR file. "
+                "Run `git lfs pull` to materialize Git LFS payloads before packaging."
+            )
+
+
 def _slim_headless_bundle(bundle_dir: Path, resource_dir: str) -> float:
-    """Remove GUI-only datafiles (brushes, studio lights, node assets, icons, the CJK font)."""
+    """Remove GUI-only datafiles (brushes, node assets, icons, the CJK font)."""
+    _assert_studiolight_exrs_materialized(bundle_dir, resource_dir)
     prune_relpaths = [
         Path(resource_dir) / rel
         for rel in _GUI_PRUNE_REL_PATHS
@@ -1786,7 +1803,7 @@ def main() -> int:
     parser.add_argument(
         "--no-slim",
         action="store_true",
-        help="Keep GUI-only datafiles (sculpt brush .blends, viewport matcaps, UI icons).",
+        help="Keep GUI-only datafiles (sculpt brush .blends, UI icons).",
     )
     parser.add_argument(
         "--strip-binaries",
@@ -1850,7 +1867,7 @@ def main() -> int:
     resource_dir = _resource_dir_name(bundle_dir)
     if not args.no_slim:
         saved_mb = _slim_headless_bundle(bundle_dir, resource_dir)
-        print(f"      Pruned {saved_mb:.1f} MiB of GUI-only datafiles (brushes, matcaps, icons)")
+        print(f"      Pruned {saved_mb:.1f} MiB of GUI-only datafiles (brushes, node assets, icons)")
 
     print(f"[2/6] Bundling embedded Python runtime + numpy under {resource_dir}/python")
     _bundle_python(bundle_dir, resource_dir, args.python_bin)
