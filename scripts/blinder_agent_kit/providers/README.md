@@ -287,3 +287,13 @@ those weights, and the adapter never downloads them. Setup, stub mode,
 path constraints, and the environment variables are in
 [`KIMODO.md`](KIMODO.md). CI sets `BLINDER_KIMODO_STUB` and does not need
 a GPU.
+
+## SkinTokens
+
+[`skintokens.py`](skintokens.py) predicts a skeleton and skin weights from
+one mesh by calling a user-installed SkinTokens or UniRig tree, a custom
+CLI, or an HTTP endpoint. SkinTokens and UniRig stay outside Blinder.
+UniRig is MIT. SkinTokens code and weights follow their upstream license.
+The adapter never downloads those models. Setup, stub mode, and job I/O
+are in [`SKINTOKENS.md`](SKINTOKENS.md). CI sets `BLINDER_SKINTOKENS_STUB`.
+`--print-registry` works with no install.
