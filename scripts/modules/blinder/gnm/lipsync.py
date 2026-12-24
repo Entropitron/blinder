@@ -6,7 +6,9 @@
 
 Audio is read as PCM WAV. Envelope and spectral-band energy drive jaw and lip
 curves. A timed phoneme, viseme, or text transcript can drive the same curves
-without audio. Blinks, saccades, and small head nods are added on top.
+without audio. A curves.json file from the Audio2Face provider can bake those
+frames directly. Blinks, saccades, and small head nods are added on top
+unless the supplied curves already contain those keys.
 """
 
 from __future__ import annotations
@@ -48,6 +50,19 @@ _TEXT = {
 }
 
 
+_BLINK_KEYS = ("eyes_closed_l", "eyes_closed_r")
+_SACCADE_KEYS = (
+    "eyes_look_left_l",
+    "eyes_look_right_l",
+    "eyes_look_up_l",
+    "eyes_look_down_l",
+    "eyes_look_left_r",
+    "eyes_look_right_r",
+    "eyes_look_up_r",
+    "eyes_look_down_r",
+)
+
+
 def lipsync(
     name: str,
     audio: str | None = None,
@@ -57,6 +72,7 @@ def lipsync(
     saccades: bool = True,
     nods: bool = True,
     start_frame: int = 1,
+    curves: str | None = None,
 ) -> dict:
     """Bake lip-sync and idle curves onto ``name``."""
     import blinder
@@ -70,10 +86,17 @@ def lipsync(
     if not np.isfinite(rate) or rate <= 0.0:
         raise ValueError("fps must be a positive number")
     extracted = None
-    if audio:
+    loaded = None
+    if curves:
+        loaded, file_fps = curves_from_file(curves)
+        if file_fps is not None:
+            rate = float(file_fps)
+            if not np.isfinite(rate) or rate <= 0.0:
+                raise ValueError("fps must be a positive number")
+    elif audio:
         audio_path, extracted = _audio_as_wav(audio)
         try:
-            curves = curves_from_wav(audio_path, rate)
+            loaded = curves_from_wav(audio_path, rate)
         finally:
             if extracted:
                 try:
@@ -81,17 +104,18 @@ def lipsync(
                 except OSError:
                     pass
     elif transcript is not None:
-        curves = curves_from_transcript(transcript, rate)
+        loaded = curves_from_transcript(transcript, rate)
     else:
-        raise ValueError("pass audio or transcript")
-    curves = add_idle(curves, rate, blink=blink, saccades=saccades, nods=nods)
-    frames = bake(obj, curves, rate, int(start_frame))
+        raise ValueError("pass audio, transcript, or curves")
+    blink, saccades, nods = _idle_flags(loaded, blink=blink, saccades=saccades, nods=nods)
+    loaded = add_idle(loaded, rate, blink=blink, saccades=saccades, nods=nods)
+    frames = bake(obj, loaded, rate, int(start_frame))
     return {
         "ok": True,
         "name": obj.name,
         "frames": frames,
         "fps": rate,
-        "shapes": sorted({key for curve in curves for key in curve["shapes"]}),
+        "shapes": sorted({key for curve in loaded for key in curve["shapes"]}),
         "jaw": bool(curve_has_jaw(obj)),
     }
 
@@ -155,6 +179,79 @@ def curves_from_wav(path: str, fps: float) -> list[dict]:
     return curves
 
 
+def curves_from_file(path: str) -> tuple[list[dict], float | None]:
+    """Load Audio2Face-style curves.json. Does not import blinder."""
+    if not isinstance(path, str) or not path.strip():
+        raise ValueError("curves must be a non-empty path")
+    source = path
+    try:
+        with open(source, encoding="utf-8") as handle:
+            document = json.load(handle)
+    except OSError as exc:
+        raise ValueError(f"curves file {path!r} could not be read") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"curves file {path!r} is not JSON") from exc
+    if not isinstance(document, dict) or not isinstance(document.get("frames"), list):
+        raise ValueError("curves JSON needs a frames list")
+    frames = document["frames"]
+    if not frames:
+        raise ValueError("curves JSON frames list is empty")
+    curves = []
+    for index, frame in enumerate(frames):
+        if not isinstance(frame, dict):
+            raise ValueError(f"curves frame {index} must be an object")
+        raw_shapes = frame.get("shapes") or {}
+        if not isinstance(raw_shapes, dict):
+            raise ValueError(f"curves frame {index} shapes must be an object")
+        shapes = {}
+        for key, value in raw_shapes.items():
+            if not isinstance(key, str) or not key:
+                raise ValueError(f"curves frame {index} has an invalid shape name")
+            try:
+                weight = float(value)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"curves frame {index} shape {key!r} must be a number") from exc
+            if not np.isfinite(weight):
+                raise ValueError(f"curves frame {index} shape {key!r} must be finite")
+            shapes[key] = weight
+        nod = frame.get("nod", 0.0)
+        try:
+            nod_value = float(nod)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"curves frame {index} nod must be a number") from exc
+        curves.append({"shapes": shapes, "nod": nod_value, "_has_nod": "nod" in frame})
+    file_fps = document.get("fps")
+    rate = None
+    if file_fps is not None:
+        try:
+            rate = float(file_fps)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("curves JSON fps must be a number") from exc
+    return curves, rate
+
+
+def _curve_has_keys(curves: list[dict], keys: tuple[str, ...]) -> bool:
+    return any(any(key in curve.get("shapes", {}) for key in keys) for curve in curves)
+
+
+def _idle_flags(curves: list[dict], *, blink: bool, saccades: bool, nods: bool) -> tuple[bool, bool, bool]:
+    if blink and _curve_has_keys(curves, _BLINK_KEYS):
+        blink = False
+    if saccades and _curve_has_keys(curves, _SACCADE_KEYS):
+        saccades = False
+    # File curves keep the nod they already store. WAV/transcript curves
+    # always include nod 0.0 from this module, so only skip when the
+    # loader marked the key as present on the source frame.
+    if nods and any(curve.get("_has_nod") for curve in curves):
+        nods = False
+    cleaned = []
+    for curve in curves:
+        item = {"shapes": dict(curve["shapes"]), "nod": float(curve.get("nod", 0.0))}
+        cleaned.append(item)
+    curves[:] = cleaned
+    return blink, saccades, nods
+
+
 def curves_from_transcript(transcript: list | str, fps: float) -> list[dict]:
     """Turn a phoneme list, viseme list, or text string into frame curves."""
     events = _events(transcript)
@@ -191,7 +288,7 @@ def add_idle(curves: list[dict], fps: float, *, blink: bool, saccades: bool, nod
             look = ("eyes_look_left_l", "eyes_look_right_l", "eyes_look_up_l", "eyes_look_down_l")[step % 4]
             shapes[look] = 0.25
             shapes[look[:-1] + "r"] = 0.25
-        nod = 0.0
+        nod = float(curve.get("nod", 0.0))
         if nods:
             nod = 0.035 * float(np.sin(2.0 * np.pi * time / 2.4))
         out.append({"shapes": shapes, "nod": nod})

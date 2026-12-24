@@ -4,9 +4,11 @@
 
 """Ingest a pose track from video and retarget it onto a Blinder rig.
 
-JSON and NPZ tracks from WHAM, GVHMR, ViTPose, or MediaPipe are denoised with
-a One-Euro filter and a Savitzky-Golay smoother, dropped onto the ground
-plane, then retargeted with foot locking.
+JSON and NPZ tracks from WHAM, GVHMR, ViTPose, MediaPipe, MoCapAnything, or
+SAM-3D-Body are denoised with a One-Euro filter and a Savitzky-Golay
+smoother, dropped onto the ground plane, then retargeted with foot locking.
+A ``.bvh`` filepath is converted to a joint track. Backends ``mocap_anything``
+and ``sam3d`` accept the same JSON, NPZ, or BVH files as the earlier names.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-_BACKENDS = ("json", "npz", "wham", "gvhmr", "vitpose", "mediapipe")
+_BACKENDS = ("json", "npz", "wham", "gvhmr", "vitpose", "mediapipe", "mocap_anything", "sam3d")
 _FEET = ("LeftFoot", "RightFoot", "foot_l", "foot_r", "left_ankle", "right_ankle", "LEFT_ANKLE", "RIGHT_ANKLE")
 _ALIASES = {
     "left_hip": "LeftUpLeg",
@@ -54,7 +56,12 @@ def ingest(
     fps: float | None = None,
     foot_lock: bool = True,
 ) -> dict:
-    """Denoise a pose track, align it to the ground, and retarget it."""
+    """Denoise a pose track, align it to the ground, and retarget it.
+
+    ``filepath`` may be JSON, NPZ, or BVH. JSON and NPZ keep the existing
+    pre-extracted joint layout for every backend, including ``wham``,
+    ``gvhmr``, ``vitpose``, ``mediapipe``, ``mocap_anything``, and ``sam3d``.
+    """
     from .retarget import retarget
 
     if backend not in _BACKENDS:
@@ -97,9 +104,166 @@ def _load(filepath: str, backend: str) -> dict:
     path = Path(filepath)
     if not path.is_file():
         raise ValueError(f"pose track {filepath!r} was not found")
-    if path.suffix.lower() == ".npz" or backend == "npz":
+    suffix = path.suffix.lower()
+    if suffix == ".bvh":
+        return bvh_to_track(path)
+    if suffix == ".npz" or backend == "npz":
         return _load_npz(path)
     return _load_json(path)
+
+
+def bvh_to_track(path: str | Path) -> dict:
+    """Convert a BVH clip into the joint-track layout ``ingest`` consumes.
+
+    World joint positions are reconstructed from offsets and channel values.
+    BVH Y-up coordinates are converted to Blinder Z-up. This helper does not
+    import blinder.
+    """
+    source = Path(path)
+    text = source.read_text(encoding="utf-8", errors="replace")
+    clip = _parse_bvh(text)
+    joints_meta = clip["joints"]
+    frames = clip["frames"]
+    fps = float(clip["fps"])
+    names = [_canonical(joint["name"]) for joint in joints_meta]
+    parents = {}
+    for index, joint in enumerate(joints_meta):
+        parent = joint["parent"]
+        parents[names[index]] = None if parent < 0 else names[parent]
+    tracks = {name: [] for name in names}
+    for row in frames:
+        positions = _bvh_frame_positions(joints_meta, row)
+        for index, name in enumerate(names):
+            x, y, z = positions[index]
+            tracks[name].append([x, -z, y])
+    joints = {}
+    for name, samples in tracks.items():
+        if len(samples) == 1:
+            samples = [samples[0], samples[0]]
+        joints[name] = _samples(samples, name)
+    if not joints:
+        raise ValueError("BVH has no joints")
+    return {"joints": joints, "parents": parents, "fps": fps}
+
+
+def _parse_bvh(text: str) -> dict:
+    tokens = text.replace("\r", "\n").split()
+    if not tokens or tokens[0] != "HIERARCHY":
+        raise ValueError("BVH must start with HIERARCHY")
+    joints = []
+    index = 1
+    stack: list[int] = []
+    current = -1
+    while index < len(tokens) and tokens[index] != "MOTION":
+        token = tokens[index]
+        if token in ("ROOT", "JOINT"):
+            if index + 1 >= len(tokens):
+                raise ValueError("BVH joint is missing a name")
+            name = tokens[index + 1]
+            parent = stack[-1] if stack else -1
+            joints.append({"name": name, "parent": parent, "offset": (0.0, 0.0, 0.0), "channels": []})
+            current = len(joints) - 1
+            index += 2
+        elif token == "{":
+            stack.append(current)
+            index += 1
+        elif token == "}":
+            if stack:
+                stack.pop()
+            index += 1
+        elif token == "OFFSET":
+            if current < 0 or index + 3 >= len(tokens):
+                raise ValueError("BVH OFFSET is incomplete")
+            joints[current]["offset"] = tuple(float(tokens[index + i]) for i in (1, 2, 3))
+            index += 4
+        elif token == "CHANNELS":
+            count = int(tokens[index + 1])
+            joints[current]["channels"] = tokens[index + 2:index + 2 + count]
+            index += 2 + count
+        elif token == "End":
+            index += 1
+            if index < len(tokens) and tokens[index] == "Site":
+                index += 1
+            if index < len(tokens) and tokens[index] == "{":
+                index += 1
+            if index < len(tokens) and tokens[index] == "OFFSET":
+                index += 4
+            if index < len(tokens) and tokens[index] == "}":
+                index += 1
+        else:
+            raise ValueError(f"unexpected BVH token {token}")
+    if index >= len(tokens) or tokens[index] != "MOTION":
+        raise ValueError("BVH is missing MOTION")
+    index += 1
+    if index >= len(tokens) or tokens[index] != "Frames:":
+        raise ValueError("BVH is missing Frames")
+    frame_count = int(tokens[index + 1])
+    index += 2
+    if index + 2 >= len(tokens) or tokens[index] != "Frame" or tokens[index + 1] != "Time:":
+        raise ValueError("BVH is missing Frame Time")
+    frame_time = float(tokens[index + 2])
+    index += 3
+    width = sum(len(joint["channels"]) for joint in joints)
+    values = [float(item) for item in tokens[index:]]
+    if frame_count < 1 or width < 1:
+        raise ValueError("BVH has no frames")
+    if len(values) != frame_count * width:
+        raise ValueError("BVH frame data length does not match the channel count")
+    frames = np.asarray(values, dtype=np.float64).reshape(frame_count, width)
+    fps = 1.0 / frame_time if frame_time else 24.0
+    return {"joints": joints, "frames": frames, "frame_time": frame_time, "fps": fps}
+
+
+def _bvh_frame_positions(joints: list[dict], row) -> list[tuple[float, float, float]]:
+    cursor = 0
+    world: list[np.ndarray] = []
+    rotations: list[np.ndarray] = []
+    for joint in joints:
+        location = np.zeros(3, dtype=np.float64)
+        rotation = np.eye(3, dtype=np.float64)
+        order = []
+        angles = []
+        for channel in joint["channels"]:
+            value = float(row[cursor])
+            cursor += 1
+            if channel == "Xposition":
+                location[0] = value
+            elif channel == "Yposition":
+                location[1] = value
+            elif channel == "Zposition":
+                location[2] = value
+            elif channel == "Xrotation":
+                order.append("X")
+                angles.append(value)
+            elif channel == "Yrotation":
+                order.append("Y")
+                angles.append(value)
+            elif channel == "Zrotation":
+                order.append("Z")
+                angles.append(value)
+        for axis, angle in zip(order, angles):
+            rotation = rotation @ _axis_rotation(axis, math.radians(angle))
+        offset = np.asarray(joint["offset"], dtype=np.float64)
+        parent = joint["parent"]
+        if parent < 0:
+            # Root CHANNELS usually carry the animated position. Keep the
+            # OFFSET as the rest translation when the clip leaves position at 0.
+            world.append(location if np.any(location) else offset)
+        else:
+            local = offset + location
+            world.append(world[parent] + rotations[parent] @ local)
+        rotations.append((rotations[parent] @ rotation) if parent >= 0 else rotation)
+    return [(float(item[0]), float(item[1]), float(item[2])) for item in world]
+
+
+def _axis_rotation(axis: str, angle: float) -> np.ndarray:
+    cosine = math.cos(angle)
+    sine = math.sin(angle)
+    if axis == "X":
+        return np.array([[1.0, 0.0, 0.0], [0.0, cosine, -sine], [0.0, sine, cosine]], dtype=np.float64)
+    if axis == "Y":
+        return np.array([[cosine, 0.0, sine], [0.0, 1.0, 0.0], [-sine, 0.0, cosine]], dtype=np.float64)
+    return np.array([[cosine, -sine, 0.0], [sine, cosine, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
 
 
 def _load_json(path: Path) -> dict:

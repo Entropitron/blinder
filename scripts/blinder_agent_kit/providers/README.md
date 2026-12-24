@@ -297,3 +297,32 @@ UniRig is MIT. SkinTokens code and weights follow their upstream license.
 The adapter never downloads those models. Setup, stub mode, and job I/O
 are in [`SKINTOKENS.md`](SKINTOKENS.md). CI sets `BLINDER_SKINTOKENS_STUB`.
 `--print-registry` works with no install.
+
+## Audio2Face
+
+[`audio2face.py`](audio2face.py) turns one audio file into OpenXR-style
+`curves.json` by calling a user-installed Audio2Face CLI or HTTP endpoint.
+Audio2Face is under the NVIDIA Open Model License. Blinder does not vendor
+that source, its weights, or PyTorch, and the adapter never downloads them.
+Setup and the environment variables are in [`AUDIO2FACE.md`](AUDIO2FACE.md).
+CI sets `BLINDER_AUDIO2FACE_STUB=1` and does not need a GPU. In-process
+`lipsync(..., curves=...)` can bake the written frames.
+
+## EMAGE
+
+[`emage.py`](emage.py) turns one audio file into co-speech `generated.bvh`
+by calling a user-installed EMAGE CLI or HTTP endpoint. EMAGE weights are
+research / noncommercial as published upstream. Blinder does not vendor
+that source or its weights. Setup is in [`EMAGE.md`](EMAGE.md). CI sets
+`BLINDER_EMAGE_STUB=1`. `video_motion.ingest` can load the BVH.
+
+## MoCapAnything
+
+[`mocap_anything.py`](mocap_anything.py) turns a video into BVH, or a still
+image into `pose.json` with joints and keypoints, by calling a host install
+of MoCapAnythingV2, GVHMR, or SAM-3D-Body. MoCapAnythingV2 is MIT. GVHMR is
+noncommercial. Blinder does not vendor any of those projects or their
+weights. Setup is in [`MOCAP_ANYTHING.md`](MOCAP_ANYTHING.md). CI sets
+`BLINDER_MOCAP_ANYTHING_STUB=1`. `video_motion.ingest` loads the BVH or
+JSON track. `blinder_pose` `from_image` can read keypoints from
+`BLINDER_POSE_ESTIMATOR` when that variable points at the pose JSON.
