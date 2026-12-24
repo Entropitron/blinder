@@ -355,6 +355,28 @@ jobs:
           reloc="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-linux-x64"
           BIN="${reloc}/blinder"
           py="$reloc/resources/python/lib/python3.13"
+          lights="$reloc/resources/datafiles/studiolights"
+          test -f "$lights/world/license.txt"
+          test -f "$lights/matcap/license.txt"
+          for hdri in city courtyard forest interior night studio sunrise sunset; do
+            test -f "$lights/world/${hdri}.exr"
+          done
+          matcaps=0
+          for exr in "$lights"/matcap/*.exr; do
+            test -f "$exr"
+            matcaps=$((matcaps + 1))
+          done
+          test "$matcaps" -ge 1
+          for sl in basic outdoor paint rim studio; do
+            test -f "$lights/studio/${sl}.sl"
+          done
+          while IFS= read -r -d '' exr; do
+            magic=$(head -c 4 "$exr" | od -An -tx1 | tr -d ' \n')
+            if [ "$magic" != "762f3101" ]; then
+              echo "studiolights EXR is not OpenEXR (Git LFS pointer?): $exr" >&2
+              exit 1
+            fi
+          done < <(find "$lights" -name '*.exr' -print0)
           for required in \
             "$py/site-packages/onnxruntime" \
             "$reloc/resources/datafiles/weft/v6_2_best_model_nodino.onnx"
@@ -831,6 +853,28 @@ jobs:
           reloc="/tmp/verify-blinder/blinder-${{ steps.ver.outputs.version }}-macos-arm64"
           BIN="${reloc}/blinder"
           py="$reloc/resources/python/lib/python3.13"
+          lights="$reloc/resources/datafiles/studiolights"
+          test -f "$lights/world/license.txt"
+          test -f "$lights/matcap/license.txt"
+          for hdri in city courtyard forest interior night studio sunrise sunset; do
+            test -f "$lights/world/${hdri}.exr"
+          done
+          matcaps=0
+          for exr in "$lights"/matcap/*.exr; do
+            test -f "$exr"
+            matcaps=$((matcaps + 1))
+          done
+          test "$matcaps" -ge 1
+          for sl in basic outdoor paint rim studio; do
+            test -f "$lights/studio/${sl}.sl"
+          done
+          while IFS= read -r -d '' exr; do
+            magic=$(head -c 4 "$exr" | od -An -tx1 | tr -d ' \n')
+            if [ "$magic" != "762f3101" ]; then
+              echo "studiolights EXR is not OpenEXR (Git LFS pointer?): $exr" >&2
+              exit 1
+            fi
+          done < <(find "$lights" -name '*.exr' -print0)
           for required in \
             "$py/site-packages/onnxruntime" \
             "$reloc/resources/datafiles/weft/v6_2_best_model_nodino.onnx"
