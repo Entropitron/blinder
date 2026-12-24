@@ -12,7 +12,7 @@ description: >-
 
 # Blinder 3D Agent
 
-Blinder is a headless 3D production engine with its own API. One MCP process holds one live scene. Persist the editable source as plain-text Scene IR (`.blinder.json`). Deliver glTF, GLB, USD, USDA, USDC, USDZ, STEP, texture maps, and runtime JSON. Paths in tool arguments are on the server filesystem. There is no GUI and no `.blend` workflow. The live catalog is 244 MCP tools, including 182 production tools from `ops_registry/` and shared writers in `material_common.py`.
+Blinder is a headless 3D production engine with its own API. One MCP process holds one live scene. Persist the editable source as plain-text Scene IR (`.blinder.json`). Deliver glTF, GLB, USD, USDA, USDC, USDZ, STEP, texture maps, and runtime JSON. Paths in tool arguments are on the server filesystem. There is no GUI and no `.blend` workflow. The live catalog is 246 MCP tools, including 184 production tools from `ops_registry/` and shared writers in `material_common.py`.
 
 Do not treat a frozen tool catalog as complete. In compact mode, discover an operation and read its `inputSchema` before calling it.
 
@@ -112,7 +112,7 @@ CAD solids are millimeter B-Rep bodies on `nanocct`. Discover `blinder_solid_ske
 
 `blinder_cloth_sim` runs a vectorized XPBD cloth solver with pins, wind, and capsule collision, then writes a USD point cache, glTF morphs, and a VAT. `blinder_sweep` expands `grid`, `random`, `lhs`, or `sobol` designs through the provider pool. `blinder_contact_sheet` accepts `turntable` views and `heatmap` shading (`displacement`, `curvature`, or `attribute`). `blinder_sculpt` symmetry accepts `radial`, `tiled`, and `combo`; `mirror_copy` copies one side of a mirror plane, and `break_symmetry` applies a seeded offset.
 
-`blinder_retopo` can run Weft v6.2 through the packaged ONNX runtime. Characters use `blinder_gnm_head` (pass `variant: "body"` to create a GNM Body v4), `blinder_gnm_attach_body` to stitch an existing face armature onto a body armature (it loads no weights), and the groom tools. An `actionmesh_v2` provider job imports the animated mesh on the first completed status unless the request opts out.
+`blinder_retopo` can run Weft v6.2 through the packaged ONNX runtime. Characters use `blinder_gnm_head` (pass `variant: "body"` to create a GNM Body v4), `blinder_gnm_attach_body` to stitch an existing face armature onto a body armature (it loads no weights), and the groom tools. An `actionmesh_v2` provider job imports the animated mesh on the first completed status unless the request opts out. UniMate, Kimodo, EMAGE, and MoCapAnything jobs retarget onto `parameters.target`. SkinTokens binds `parameters.mesh`. Audio2Face bakes `curves.json` onto `parameters.target`. `blinder_motion_loop` seals a clip, and `blinder_motion_layer` combines locomotion with an overlay.
 
 Beauty renders accept `color_management`, `bloom`, and `aovs`. Write camera moves with `blinder_render_video`, cut clips with native FFmpeg `blinder_edit_video`, and mux a soundtrack with `blinder_mux_audio`. `blinder_generate_image` calls a host image generator when `BLINDER_IMAGE_GEN_URL` or `BLINDER_IMAGE_GEN_CMD` is set.
 

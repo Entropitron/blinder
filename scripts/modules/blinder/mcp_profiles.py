@@ -132,6 +132,8 @@ _CHARACTER_EXTRA = frozenset(
         "blinder_motion_path",
         "blinder_motion_style",
         "blinder_motion_ground",
+        "blinder_motion_loop",
+        "blinder_motion_layer",
         "blinder_sculpt",
         "blinder_sculpt_job",
         "blinder_sculpt_brush",
@@ -243,6 +245,8 @@ _VIDEO_EXTRA = frozenset(
         "blinder_anim_synth",
         "blinder_clip_pack",
         "blinder_video_motion",
+        "blinder_motion_loop",
+        "blinder_motion_layer",
         "blinder_inspect_motion",
         "blinder_setup_lighting",
     }

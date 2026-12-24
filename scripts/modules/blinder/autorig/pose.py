@@ -18,14 +18,18 @@ FK writes pose-bone rotations through ``blinder.set_pose``. IK calls
 A vertex whose blended 3x3 has a singular value below ``SINGULAR_SIGMA`` and a
 non-zero edit is refused (``SINGULAR_SKIN``).
 
-``from_image`` takes keypoints the caller supplies. A keypoint estimator is
-not part of v1.
+``from_image`` takes keypoints the caller supplies. When keypoints are
+missing and ``image`` is set, ``BLINDER_POSE_ESTIMATOR`` may point at a JSON
+file of keypoints. This module does not run a model. A mocap_anything
+``image_pose`` job can write that JSON. Without keypoints and without that
+file, ``from_image`` returns ``ESTIMATOR_MISSING``.
 """
 
 from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import time
 from pathlib import Path
@@ -41,7 +45,7 @@ DESCRIPTION = (
     "set writes pose-bone rotations (FK) through blinder.set_pose. pose names a library entry. "
     "ik calls blinder_add_ik. A target point creates an empty; a target string names an object. "
     "library save, list, load, apply, and mirror store template-relative local rotations as JSON. "
-    "from_image uses keypoints the caller supplies. An estimator returns ESTIMATOR_MISSING. "
+    "from_image uses keypoints the caller supplies, or a JSON file named by BLINDER_POSE_ESTIMATOR. A missing estimator returns ESTIMATOR_MISSING. "
     "evaluate reports closed-mesh volume change and edge-stretch against rest. "
     "Defaults: volume loss 15 percent, stretch p99 1.6. "
     "to_rest maps a posed-space FLOAT_VECTOR edit back by the inverse of linear blend skinning "
@@ -353,18 +357,31 @@ def mirror_channels(bones: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any
 
 
 def prepare_from_image(body: dict[str, Any]) -> dict[str, Any]:
-    """Solve local rotations from supplied keypoints. No estimator and no scene edit."""
+    """Solve local rotations from supplied keypoints. No in-process estimator and no scene edit."""
     _keys(body, "action.from_image", _IMAGE_KEYS)
     keypoints = body.get("keypoints")
     views = body.get("views") or []
     if views is not None and not isinstance(views, list):
         _fail("INVALID_PARAM", "views must be a list.", "action.from_image.views", {})
-    if isinstance(keypoints, dict) and "estimator" in keypoints:
+    estimator_request = isinstance(keypoints, dict) and "estimator" in keypoints
+    missing = keypoints is None or estimator_request
+    if missing and body.get("image"):
+        loaded = _keypoints_from_estimator_file()
+        if loaded is not None:
+            keypoints = loaded
+            missing = False
+            estimator_request = False
+    if estimator_request or (missing and body.get("image")):
         _fail(
             "ESTIMATOR_MISSING",
-            "A keypoint estimator is not part of v1. Pass keypoints.",
+            "A keypoint estimator is not part of v1. Pass keypoints, or set "
+            "BLINDER_POSE_ESTIMATOR to a JSON file. A mocap_anything image_pose "
+            "job can write keypoints JSON.",
             "action.from_image.keypoints",
-            {"hint": "pass keypoints: [{joint, image_px, conf?}]", "estimator": keypoints.get("estimator")},
+            {
+                "hint": "pass keypoints: [{joint, image_px, conf?}] or set BLINDER_POSE_ESTIMATOR",
+                "estimator": keypoints.get("estimator") if isinstance(keypoints, dict) else None,
+            },
         )
     packets = []
     if keypoints is not None:
@@ -377,7 +394,8 @@ def prepare_from_image(body: dict[str, Any]) -> dict[str, Any]:
     if not packets:
         _fail(
             "INVALID_PARAM",
-            "from_image needs keypoints. An estimator is not part of v1.",
+            "from_image needs keypoints. An estimator is not part of v1. "
+            "A mocap_anything image_pose job can write keypoints JSON.",
             "action.from_image.keypoints",
             {"hint": "pass keypoints: [{joint, image_px, conf?}]"},
         )
@@ -599,6 +617,73 @@ def _mirror_one(channels: dict[str, Any]) -> dict[str, Any]:
     if "scale" in channels:
         out["scale"] = [float(v) for v in channels["scale"]]
     return out
+
+
+def _keypoints_from_estimator_file() -> list[dict[str, Any]] | None:
+    """Load keypoints from BLINDER_POSE_ESTIMATOR. Does not run a model."""
+    raw = os.environ.get("BLINDER_POSE_ESTIMATOR", "").strip()
+    if not raw:
+        return None
+    path = Path(raw)
+    if not path.is_file():
+        return None
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    payload = document
+    if isinstance(document, dict) and "keypoints" in document:
+        payload = document["keypoints"]
+    converted = _coerce_keypoint_list(payload)
+    if converted is None or len(converted) < 2:
+        return None
+    return converted
+
+
+def _image_px_from_coords(coords: Any) -> list[Any] | None:
+    if not isinstance(coords, (list, tuple)) or len(coords) < 2:
+        return None
+    if len(coords) >= 3:
+        # Z-up pose JSON: front view uses X across and Z up.
+        return [coords[0], coords[2]]
+    return [coords[0], coords[1]]
+
+
+def _coerce_keypoint_list(payload: Any) -> list[dict[str, Any]] | None:
+    if isinstance(payload, list):
+        out = []
+        for item in payload:
+            if not isinstance(item, dict):
+                return None
+            joint = item.get("joint") or item.get("name")
+            px = item.get("image_px")
+            if px is None:
+                coords = item.get("xyz") or item.get("position")
+                px = _image_px_from_coords(coords)
+            if not isinstance(joint, str) or not joint:
+                return None
+            if not isinstance(px, (list, tuple)) or len(px) < 2:
+                return None
+            out.append({"joint": joint, "image_px": [px[0], px[1]]})
+        return out
+    if isinstance(payload, dict):
+        out = []
+        for name, coords in payload.items():
+            if not isinstance(name, str) or not name:
+                return None
+            if isinstance(coords, dict):
+                px = coords.get("image_px")
+                if px is None:
+                    px = _image_px_from_coords(coords.get("xyz") or coords.get("position"))
+            else:
+                px = _image_px_from_coords(coords)
+            if px is None:
+                return None
+            if not isinstance(px, (list, tuple)) or len(px) < 2:
+                return None
+            out.append({"joint": name, "image_px": [px[0], px[1]]})
+        return out
+    return None
 
 
 def _parse_keypoints(value: Any, path: str) -> list[tuple[str, tuple[float, float]]]:

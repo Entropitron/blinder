@@ -22,14 +22,15 @@ STEP, texture maps, movies, and runtime JSON**.
 
 Current production coverage includes CAD/B-Rep solid modeling on `nanocct`
 with STEP import and export, Weft v6.2 ONNX retopology, GNM Body v4
-characters, the ActionMeshV2 provider, native FFmpeg video editing and
+characters, ActionMeshV2, UniMate, Kimodo, SkinTokens, Audio2Face, EMAGE,
+and MoCapAnything providers, native FFmpeg video editing and
 audio muxing, Cycles lookdev with color management, bloom, and AOVs,
 MCP tool profiles and schema compaction, Streamable HTTP MCP transport,
 Scene IR v1.1 lookdev and CAD persistence, `blinder_diff_scene` and
 `blinder_visual_qa`, five opt-in delivery verification profiles, XPBD
 cloth, sampled sweeps, turntable and heatmap contact sheets, sculpt
 symmetry ops, and host image generation through `blinder_generate_image`.
-The live catalog is **244 MCP tools** (**182** production tools plus
+The live catalog is **246 MCP tools** (**184** production tools plus
 **62** core tools).
 
 Blinder is built from Blender 5.3.0 source, with its own API and build. There

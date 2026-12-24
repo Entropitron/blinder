@@ -267,3 +267,68 @@ CUDA and PyTorch versions, `diso`, `--low_vram` for 12 GB GPUs, and the
 environment variables are in [`ACTIONMESH_V2.md`](ACTIONMESH_V2.md).
 A completed job imports the animated mesh on the first `blinder_job_status`
 unless `import_mesh` is false.
+
+## UniMate
+
+[`unimate.py`](unimate.py) calls a user-installed UniMate CLI, clone, or
+HTTP endpoint and writes a BVH clip. UniMate code is MIT. The checkpoints
+are CC BY-NC 4.0, and the Truebones-trained models carry the provenance
+note on the model card. Blinder does not vendor that source or those
+weights, and the adapter never downloads them. Setup, stub mode, and the
+environment variables are in [`UNIMATE.md`](UNIMATE.md). CI sets
+`BLINDER_UNIMATE_STUB` and does not need a GPU. When `import_motion` is true
+and `target` names an armature, the first completed `blinder_job_status`
+retargets `generated.bvh` onto that rig.
+
+## Kimodo
+
+[`kimodo.py`](kimodo.py) calls a user-installed Kimodo CLI, clone, or HTTP
+endpoint and writes a BVH clip. Kimodo SOMA and G1 checkpoints are under
+the NVIDIA Open Model License. Blinder does not vendor that source or
+those weights, and the adapter never downloads them. Setup, stub mode,
+path constraints, and the environment variables are in
+[`KIMODO.md`](KIMODO.md). CI sets `BLINDER_KIMODO_STUB` and does not need
+a GPU. A completed job with `target` retargets the BVH on the first status.
+
+## SkinTokens
+
+[`skintokens.py`](skintokens.py) predicts a skeleton and skin weights from
+one mesh by calling a user-installed SkinTokens or UniRig tree, a custom
+CLI, or an HTTP endpoint. SkinTokens and UniRig stay outside Blinder.
+UniRig is MIT. SkinTokens code and weights follow their upstream license.
+The adapter never downloads those models. Setup, stub mode, and job I/O
+are in [`SKINTOKENS.md`](SKINTOKENS.md). CI sets `BLINDER_SKINTOKENS_STUB`.
+`--print-registry` works with no install. When `import_rig` is true and
+`mesh` names a scene mesh, the first completed status binds `rig.json`.
+
+## Audio2Face
+
+[`audio2face.py`](audio2face.py) turns one audio file into OpenXR-style
+`curves.json` by calling a user-installed Audio2Face CLI or HTTP endpoint.
+Audio2Face is under the NVIDIA Open Model License. Blinder does not vendor
+that source, its weights, or PyTorch, and the adapter never downloads them.
+Setup and the environment variables are in [`AUDIO2FACE.md`](AUDIO2FACE.md).
+CI sets `BLINDER_AUDIO2FACE_STUB=1` and does not need a GPU. In-process
+`lipsync(..., curves=...)` can bake the written frames. A completed job
+with `target` bakes those curves on the first status.
+
+## EMAGE
+
+[`emage.py`](emage.py) turns one audio file into co-speech `generated.bvh`
+by calling a user-installed EMAGE CLI or HTTP endpoint. EMAGE weights are
+research / noncommercial as published upstream. Blinder does not vendor
+that source or its weights. Setup is in [`EMAGE.md`](EMAGE.md). CI sets
+`BLINDER_EMAGE_STUB=1`. `video_motion.ingest` can load the BVH. A completed
+job with `target` retargets the BVH on the first status.
+
+## MoCapAnything
+
+[`mocap_anything.py`](mocap_anything.py) turns a video into BVH, or a still
+image into `pose.json` with joints and keypoints, by calling a host install
+of MoCapAnythingV2, GVHMR, or SAM-3D-Body. MoCapAnythingV2 is MIT. GVHMR is
+noncommercial. Blinder does not vendor any of those projects or their
+weights. Setup is in [`MOCAP_ANYTHING.md`](MOCAP_ANYTHING.md). CI sets
+`BLINDER_MOCAP_ANYTHING_STUB=1`. `video_motion.ingest` loads the BVH or
+JSON track. `blinder_pose` `from_image` can read keypoints from
+`BLINDER_POSE_ESTIMATOR` when that variable points at the pose JSON.
+A completed video job with `target` retargets the BVH on the first status.

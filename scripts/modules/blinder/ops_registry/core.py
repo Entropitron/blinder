@@ -57,6 +57,7 @@ class Operation:
                 report = _import_direct3d_meshes(report)
                 report = _import_gnm_predictions(report)
                 report = _import_actionmesh_meshes(report)
+                report = _import_animation_jobs(report)
             return report
         target = import_module("." + module, _BLINDER_PACKAGE)
         if (
@@ -272,6 +273,217 @@ def _import_actionmesh_meshes(report):
     temporary.write_text(json.dumps({"objects": names}), encoding="utf-8")
     temporary.replace(marker)
     report["imported_objects"] = names
+    return report
+
+
+_MOTION_ADAPTERS = frozenset({"unimate", "kimodo", "emage", "mocap_anything"})
+_RIG_ADAPTERS = frozenset({"skintokens"})
+_CURVE_ADAPTERS = frozenset({"audio2face"})
+
+
+def _completed_job(report):
+    """Return job directory, request, parameters, result, and metadata, or None."""
+    if not isinstance(report, dict) or report.get("state") != "completed":
+        return None
+    directory = report.get("directory")
+    if not isinstance(directory, str) or not directory:
+        return None
+    root = Path(directory)
+    request_path = root / "request.json"
+    if not request_path.is_file():
+        return None
+    try:
+        request = json.loads(request_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(request, dict):
+        return None
+    parameters = request.get("parameters") if isinstance(request.get("parameters"), dict) else {}
+    result = report.get("result") if isinstance(report.get("result"), dict) else {}
+    metadata = result.get("metadata") if isinstance(result.get("metadata"), dict) else {}
+    return root, request, parameters, result, metadata
+
+
+def _saved_import(root: Path):
+    marker = root / "scene_import.json"
+    if not marker.is_file():
+        return None
+    try:
+        saved = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if isinstance(saved, dict) and isinstance(saved.get("objects"), list):
+        return saved
+    return None
+
+
+def _write_import_marker(root: Path, payload: dict) -> None:
+    marker = root / "scene_import.json"
+    temporary = marker.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(payload), encoding="utf-8")
+    temporary.replace(marker)
+
+
+def _artifact_file(root: Path, result: dict, *, names=(), suffixes=()):
+    for item in result.get("artifacts") or []:
+        if not isinstance(item, dict):
+            continue
+        absolute = item.get("absolute_path")
+        relative = item.get("path")
+        if isinstance(absolute, str) and absolute:
+            path = Path(absolute)
+        elif isinstance(relative, str) and relative:
+            path = root / relative
+        else:
+            continue
+        if names and path.name not in names:
+            continue
+        if suffixes and path.suffix.lower() not in suffixes:
+            continue
+        if path.is_file():
+            return path
+    for name in names:
+        path = root / name
+        if path.is_file():
+            return path
+    return None
+
+
+def _import_animation_jobs(report):
+    """Import a finished motion, rig, or facial-curve job once.
+
+    The provider writes files only. The first completed status retargets a BVH
+    or pose track, binds a neural rig, or bakes facial curves when the request
+    names a scene target. A later status reads scene_import.json.
+    """
+    loaded = _completed_job(report)
+    if loaded is None:
+        return report
+    root, request, parameters, result, metadata = loaded
+    adapter = metadata.get("adapter") if isinstance(metadata.get("adapter"), str) else request.get("provider")
+    if adapter in _MOTION_ADAPTERS:
+        return _import_motion_job(report, root, request, parameters, result)
+    if adapter in _RIG_ADAPTERS:
+        return _import_rig_job(report, root, parameters, result)
+    if adapter in _CURVE_ADAPTERS:
+        return _import_curve_job(report, root, parameters, result)
+    return report
+
+
+def _import_motion_job(report, root, request, parameters, result):
+    if parameters.get("import_motion", True) is not True:
+        return report
+    target = parameters.get("target")
+    if not isinstance(target, str) or not target.strip():
+        return report
+    saved = _saved_import(root)
+    if saved is not None:
+        report["imported_objects"] = saved["objects"]
+        return report
+    fps = parameters.get("fps")
+    foot_lock = parameters.get("foot_lock", True)
+    if not isinstance(foot_lock, bool):
+        foot_lock = True
+    try:
+        clip = _artifact_file(root, result, names=("generated.bvh",), suffixes=(".bvh",))
+        if clip is not None:
+            from ..retarget import retarget
+
+            baked = retarget(
+                target.strip(),
+                filepath=str(clip),
+                foot_lock=foot_lock,
+                fps=float(fps) if isinstance(fps, (int, float)) and not isinstance(fps, bool) else None,
+            )
+            objects = [baked["target"]]
+        else:
+            track = _artifact_file(root, result, names=("pose.json",), suffixes=(".json", ".npz"))
+            if track is None:
+                return report
+            from ..video_motion import ingest
+
+            baked = ingest(
+                target.strip(),
+                str(track),
+                backend="json" if track.suffix.lower() == ".json" else "npz",
+                fps=float(fps) if isinstance(fps, (int, float)) and not isinstance(fps, bool) else None,
+                foot_lock=foot_lock,
+            )
+            objects = [baked["target"]]
+    except Exception as exc:
+        report["import_error"] = str(exc)
+        return report
+    _write_import_marker(root, {"objects": objects})
+    report["imported_objects"] = objects
+    return report
+
+
+def _import_rig_job(report, root, parameters, result):
+    if parameters.get("import_rig", True) is not True:
+        return report
+    mesh = parameters.get("mesh")
+    if not isinstance(mesh, str) or not mesh.strip():
+        return report
+    saved = _saved_import(root)
+    if saved is not None:
+        report["imported_objects"] = saved["objects"]
+        return report
+    prediction = _artifact_file(root, result, names=("rig.json",), suffixes=(".json",))
+    if prediction is None and (root / "rig.json").is_file():
+        prediction = root / "rig.json"
+    if prediction is None:
+        return report
+    name = parameters.get("name")
+    influences = parameters.get("max_influences", 4)
+    try:
+        from ..neural_rig import apply_prediction
+
+        applied = apply_prediction(
+            mesh.strip(),
+            str(prediction),
+            name=name.strip() if isinstance(name, str) and name.strip() else None,
+            max_influences=int(influences) if isinstance(influences, int) and not isinstance(influences, bool) else 4,
+        )
+    except Exception as exc:
+        report["import_error"] = str(exc)
+        return report
+    objects = [applied["armature"], applied["mesh"]]
+    _write_import_marker(root, {"objects": objects})
+    report["imported_objects"] = objects
+    return report
+
+
+def _import_curve_job(report, root, parameters, result):
+    if parameters.get("import_curves", True) is not True:
+        return report
+    target = parameters.get("target")
+    if not isinstance(target, str) or not target.strip():
+        return report
+    saved = _saved_import(root)
+    if saved is not None:
+        report["imported_objects"] = saved["objects"]
+        return report
+    curves = _artifact_file(root, result, names=("curves.json",), suffixes=(".json",))
+    if curves is None:
+        return report
+    fps = parameters.get("fps", 30.0)
+    try:
+        from ..gnm.lipsync import lipsync
+
+        baked = lipsync(
+            target.strip(),
+            curves=str(curves),
+            fps=float(fps) if isinstance(fps, (int, float)) and not isinstance(fps, bool) else 30.0,
+            blink=parameters.get("blink", True) is not False,
+            saccades=parameters.get("saccades", True) is not False,
+            nods=parameters.get("nods", True) is not False,
+        )
+    except Exception as exc:
+        report["import_error"] = str(exc)
+        return report
+    objects = [baked["name"]]
+    _write_import_marker(root, {"objects": objects})
+    report["imported_objects"] = objects
     return report
 
 

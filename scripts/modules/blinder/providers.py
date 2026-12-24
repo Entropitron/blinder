@@ -599,7 +599,19 @@ class MotionProvider:
 
     name = "motion"
 
-    def generate(self, prompt: str, *, frames: int = 24, fps: float = 24.0, seed: int = 0, endpoint: str | None = None) -> dict:
+    def generate(
+        self,
+        prompt: str,
+        *,
+        frames: int = 24,
+        fps: float = 24.0,
+        seed: int = 0,
+        endpoint: str | None = None,
+        skeleton=None,
+        constraints=None,
+        path=None,
+        keyframes=None,
+    ) -> dict:
         raise NotImplementedError
 
 
@@ -630,10 +642,23 @@ class MockMotionProvider(MotionProvider):
 
     name = "mock"
 
-    def generate(self, prompt: str, *, frames: int = 24, fps: float = 24.0, seed: int = 0, endpoint: str | None = None) -> dict:
+    def generate(
+        self,
+        prompt: str,
+        *,
+        frames: int = 24,
+        fps: float = 24.0,
+        seed: int = 0,
+        endpoint: str | None = None,
+        skeleton=None,
+        constraints=None,
+        path=None,
+        keyframes=None,
+    ) -> dict:
         import hashlib
         import math
 
+        _ = (endpoint, skeleton, constraints, path, keyframes)
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("prompt must be a nonempty string")
         digest = hashlib.sha256(f"{prompt}:{seed}".encode()).digest()
@@ -709,12 +734,33 @@ class HttpMotionProvider(MotionProvider):
 
     name = "http"
 
-    def generate(self, prompt: str, *, frames: int = 24, fps: float = 24.0, seed: int = 0, endpoint: str | None = None) -> dict:
+    def generate(
+        self,
+        prompt: str,
+        *,
+        frames: int = 24,
+        fps: float = 24.0,
+        seed: int = 0,
+        endpoint: str | None = None,
+        skeleton=None,
+        constraints=None,
+        path=None,
+        keyframes=None,
+    ) -> dict:
         import urllib.request
 
         if not isinstance(endpoint, str) or not endpoint.startswith(("http://", "https://")):
             raise ValueError("http motion provider needs an http or https endpoint")
-        payload = json.dumps({"prompt": prompt, "frames": frames, "fps": fps, "seed": seed}).encode()
+        body = {"prompt": prompt, "frames": frames, "fps": fps, "seed": seed}
+        if skeleton is not None:
+            body["skeleton"] = skeleton
+        if constraints is not None:
+            body["constraints"] = constraints
+        if path is not None:
+            body["path"] = path
+        if keyframes is not None:
+            body["keyframes"] = keyframes
+        payload = json.dumps(body).encode()
         request = urllib.request.Request(endpoint, data=payload, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=60) as response:
             body = response.read()
