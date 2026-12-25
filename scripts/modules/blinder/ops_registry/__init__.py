@@ -218,6 +218,7 @@ TOOL_ORDER = (
     "blinder_track_anchors",
     "blinder_transfer_anchors",
     "blinder_calibrate_camera",
+    "blinder_match_plate_lighting",
     "blinder_undistort_reference",
     "blinder_detect_board",
     "blinder_pose_board",
