@@ -791,12 +791,12 @@ def _concat_chunks(parts: list[dict]) -> dict:
 
 
 def run_real(request: dict, params: dict, settings: dict) -> None:
-    import numpy as np
-
     started = time.monotonic()
     progress(0.02, "init")
     _prepare_runtime(settings, params["device"])
     _require_gnm()
+    import numpy as np
+
     task = request["task"]
     inputs = request["inputs"]
     if task == "predict_landmarks":
