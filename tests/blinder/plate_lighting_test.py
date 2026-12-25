@@ -5,6 +5,10 @@
 
 """Synthetic-plate checks for blinder_match_plate_lighting.
 
+System Python can run these checks when numpy is installed. The Linux suite
+uses ``/usr/bin/python3``, which has no numpy, and passes the Blinder binary
+as the last argument. In that case the test re-enters Blinder's Python.
+
 Usage:
     python3 tests/blinder/plate_lighting_test.py
     python3 tests/blinder/plate_lighting_test.py /path/to/blinder
@@ -23,10 +27,9 @@ import tempfile
 import zlib
 from pathlib import Path
 
-import numpy as np
-
 
 ROOT = Path(__file__).resolve().parents[2]
+np = None
 MODULE_PATH = ROOT / "scripts" / "modules" / "blinder" / "plate_lighting.py"
 
 
@@ -122,9 +125,70 @@ print("PLATE_LIGHTING_APPLY:" + json.dumps({{
     raise AssertionError(f"apply marker missing:\n{proc.stdout}\n{proc.stderr}")
 
 
+def _numpy_available() -> bool:
+    try:
+        import numpy  # noqa: F401
+    except ModuleNotFoundError:
+        return False
+    return True
+
+
+def _inside_blinder() -> bool:
+    try:
+        import blinder
+    except ModuleNotFoundError:
+        return False
+    return hasattr(blinder, "data")
+
+
+def _binary_arg() -> str:
+    if len(sys.argv) > 1 and os.path.isfile(sys.argv[1]):
+        return sys.argv[1]
+    env = os.environ.get("BLINDER_BIN", "")
+    if env and os.path.isfile(env):
+        return env
+    return ""
+
+
+def _run_under_blinder(binary: str) -> int:
+    env = os.environ.copy()
+    env["BLINDER_BIN"] = binary
+    proc = subprocess.run(
+        [binary, "--background", "--python", str(Path(__file__).resolve())],
+        capture_output=True,
+        text=True,
+        timeout=180,
+        env=env,
+    )
+    if proc.stdout:
+        print(proc.stdout, end="" if proc.stdout.endswith("\n") else "\n")
+    if proc.returncode != 0 or "[PASS] plate lighting estimate:" not in proc.stdout:
+        if proc.stderr:
+            print(proc.stderr, file=sys.stderr, end="" if proc.stderr.endswith("\n") else "\n")
+        raise AssertionError(
+            f"Blinder re-entry failed ({proc.returncode}):\n"
+            f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        )
+    return 0
+
+
 def main() -> int:
+    global np
+    if not _inside_blinder():
+        binary = _binary_arg()
+        if not _numpy_available():
+            if binary:
+                return _run_under_blinder(binary)
+            print(
+                "plate_lighting_test needs numpy or a Blinder binary",
+                file=sys.stderr,
+            )
+            return 1
+    import numpy as numpy_module
+
+    np = numpy_module
     module = _load_module()
-    binary = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("BLINDER_BIN")
+    binary = _binary_arg()
 
     with tempfile.TemporaryDirectory(prefix="blinder_plate_lighting_") as tmp:
         root = Path(tmp)
