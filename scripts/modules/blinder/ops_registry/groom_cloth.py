@@ -91,11 +91,19 @@ TOOLS = {
     "blinder_groom_sim": Operation(
         "groom_sim.bake",
         "Simulate groom guides with wind, gravity, inertia, stiffness, damping, and capsule "
-        "collision, then bake animated hair-card morphs to glTF and USD.",
+        "collision, then bake animated hair-card morphs to glTF and USD plus BasisCurves. "
+        "Optional deform_surface pins roots to an animated mesh so inertia follows that motion. "
+        "Optional collision_mesh pushes penetrating strand points out of the body. "
+        "frames is capped at 120.",
         {
             "name": {**_STRING, "description": "Hair curves object to simulate."},
             "output_dir": {**_STRING, "description": "Directory for the animated export."},
-            "frames": {"type": "integer", "minimum": 2, "maximum": 48},
+            "frames": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 120,
+                "description": "Simulation frames. Cap is 120.",
+            },
             "fps": {"type": "number", "exclusiveMinimum": 0},
             "wind": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},
             "wind_strength": {"type": "number", "minimum": 0},
@@ -103,10 +111,28 @@ TOOLS = {
             "stiffness": {"type": "number", "exclusiveMinimum": 0},
             "damping": {"type": "number", "minimum": 0},
             "inertia": {"type": "number", "minimum": 0},
-            "motion": {"type": "number", "minimum": 0},
+            "motion": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Sine root offset used when deform_surface is omitted.",
+            },
             "capsule_radius": {"type": "number", "exclusiveMinimum": 0},
             "capsule_center": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},
             "capsule_height": {"type": "number", "exclusiveMinimum": 0},
+            "deform_surface": {
+                **_STRING,
+                "description": (
+                    "Optional mesh whose evaluated armature or shape-key pose moves strand roots. "
+                    "Omit to keep the sine motion offset."
+                ),
+            },
+            "collision_mesh": {
+                **_STRING,
+                "description": (
+                    "Optional body mesh. Strand points that penetrate it are pushed out along "
+                    "the surface normal. Capsule collision still runs."
+                ),
+            },
         },
         ("name", "output_dir"),
     ),
