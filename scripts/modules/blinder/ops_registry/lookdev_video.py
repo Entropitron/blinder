@@ -295,6 +295,21 @@ TOOLS = {
          "pixels": {"type": "array", "items": _vector(2), "minItems": 6}},
         ("world", "pixels"), read_only=True,
     ),
+    "blinder_match_plate_lighting": Operation(
+        "plate_lighting.match_plate_lighting",
+        "Estimate world lighting from a plate image and apply it through the existing HDRI world path. "
+        "Finds the brightest region, treats image up as +Z unless a camera projection or landmark "
+        "calibration supplies a basis, and maps that region's azimuth to HDRI yaw. Returns rotation, "
+        "color, and strength. This is a practical brightest-region solve, not inverse rendering. "
+        "If hdri_path is omitted, writes a small lat-long HDR the existing loader can read.",
+        {"plate_path": _STRING, "output_dir": _STRING, "hdri_path": _STRING,
+         "world": {"type": "array", "items": _vector(3), "minItems": 6},
+         "pixels": {"type": "array", "items": _vector(2), "minItems": 6},
+         "projection": {"type": "array", "items": _vector(4), "minItems": 3, "maxItems": 3},
+         "camera": {},
+         "apply": {**_BOOL, "default": True}},
+        ("plate_path", "output_dir"),
+    ),
     "blinder_undistort_reference": Operation(
         "lens.undistort_reference",
         "Remove supplied Brown-Conrady distortion (k1, k2, p1, p2, k3) from one reference image. "

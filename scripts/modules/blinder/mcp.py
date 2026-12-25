@@ -89,6 +89,8 @@ SERVER_INSTRUCTIONS = (
     "Orbit a subject in place with `blinder_render_preview_arc` (`isolate: true` hides every other renderable object, then restores `hide_render`). "
     "Light a subject with `blinder_setup_lighting` (studio three-point, product softbox, Blender 5.3 Nishita sky, "
     "dramatic rim, gallery spot, or an HDRI) and read presets from `blinder://lighting/presets`. "
+    "Match a plate with `blinder_match_plate_lighting`, which estimates HDRI yaw, key color, and strength "
+    "from the brightest region and applies them through the same HDRI world path. "
     "Visually verify assets with `blinder_render_view` / `blinder_render_multiview` (returns base64 PNGs directly; "
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, object_id, matcap, normal, or attribute). "
     "An existing Blinder lighting rig is respected by renders instead of being replaced by the fallback studio light. "
