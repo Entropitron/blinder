@@ -1661,6 +1661,42 @@ jobs:
       - name: Install independent glTF and OpenUSD consumers
         run: |
           set -euo pipefail
+          # Hosted images already ship node and npm. The self-hosted mini has
+          # Homebrew on PATH, but node is not installed. Later consumer tests
+          # also invoke `node`, so keep Homebrew's bin dir on PATH for the job.
+          if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+            if ! command -v brew >/dev/null 2>&1; then
+              echo "node and npm are required for consumer tests" >&2
+              exit 1
+            fi
+            node_formula=""
+            if brew list node >/dev/null 2>&1; then
+              node_formula="node"
+            else
+              # node@* formulae are keg-only and stay off PATH until linked.
+              while IFS= read -r formula; do
+                case "$formula" in
+                  node@*)
+                    node_formula="$formula"
+                    break
+                    ;;
+                esac
+              done < <(brew list --formula)
+            fi
+            if [ -z "$node_formula" ]; then
+              brew install node
+              node_formula="node"
+            fi
+            node_prefix="$(brew --prefix "$node_formula")"
+            if [ ! -x "$node_prefix/bin/node" ] || [ ! -x "$node_prefix/bin/npm" ]; then
+              echo "Homebrew $node_formula did not provide node and npm in $node_prefix/bin" >&2
+              exit 1
+            fi
+            echo "$node_prefix/bin" >> "$GITHUB_PATH"
+            export PATH="$node_prefix/bin:$PATH"
+          fi
+          node --version
+          npm --version
           npm ci --prefix tests/blinder/consumers --ignore-scripts
           "${{ steps.py.outputs.bin }}" -m venv "$RUNNER_TEMP/usd-reader"
           "$RUNNER_TEMP/usd-reader/bin/python" -m pip install --only-binary=:all: usd-core==26.11
