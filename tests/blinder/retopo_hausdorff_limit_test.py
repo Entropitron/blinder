@@ -5,11 +5,15 @@
 
 """Retopo Hausdorff limit calculation and override parsing.
 
-This test does not remesh. It loads meshtools.retopo without Blinder's
-``_bpy`` package so it can run under system Python.
+This test does not remesh. System Python can run the limit checks when
+numpy is installed. The Linux suite uses ``/usr/bin/python3``, which has no
+numpy, and passes the Blinder binary as the last argument. In that case the
+test re-enters Blinder's Python, which ships numpy, and also runs the live
+dry-run override checks.
 
 Usage:
     python3 tests/blinder/retopo_hausdorff_limit_test.py
+    python3 tests/blinder/retopo_hausdorff_limit_test.py /path/to/blinder
     /path/to/blinder --python tests/blinder/retopo_hausdorff_limit_test.py
 """
 
@@ -18,6 +22,8 @@ from __future__ import annotations
 import importlib.util
 import inspect
 import math
+import os
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -199,7 +205,59 @@ def test_live_overrides(retopo) -> None:
     assert abs(both["plan"]["hausdorff_limit_m"] - expected) < 1e-12, both["plan"]
 
 
+def _inside_blinder() -> bool:
+    try:
+        import _bpy  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+def _binary_arg() -> str:
+    for arg in sys.argv[1:]:
+        if arg and not arg.startswith("-") and Path(arg).is_file() and os.access(arg, os.X_OK):
+            return arg
+    return os.environ.get("BLINDER_BIN", "")
+
+
+def _numpy_available() -> bool:
+    try:
+        import numpy  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+def _run_under_blinder(binary: str) -> int:
+    proc = subprocess.run(
+        [binary, "--background", "--python", str(Path(__file__).resolve())],
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    if proc.stdout:
+        print(proc.stdout, end="" if proc.stdout.endswith("\n") else "\n")
+    if proc.returncode != 0 or "[PASS] retopo Hausdorff" not in proc.stdout:
+        if proc.stderr:
+            print(proc.stderr, file=sys.stderr, end="" if proc.stderr.endswith("\n") else "\n")
+        raise AssertionError(
+            f"Blinder re-entry failed ({proc.returncode}):\n"
+            f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        )
+    return 0
+
+
 def main() -> int:
+    if not _inside_blinder():
+        binary = _binary_arg()
+        if binary and not _numpy_available():
+            return _run_under_blinder(binary)
+        if not _numpy_available():
+            print(
+                "retopo_hausdorff_limit_test needs numpy or a Blinder binary",
+                file=sys.stderr,
+            )
+            return 1
     live = _runtime_retopo()
     retopo = load_retopo()
     test_limit_calculation(retopo)
