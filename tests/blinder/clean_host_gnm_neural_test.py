@@ -8,6 +8,9 @@
 The relocated install is the only product tree. GNM weight variables stay
 unset. Neural adapters run from the agent kit beside the binary with stub
 mode off and backend variables unset. This test does not download weights.
+A development ``install_agent`` binary has no adjacent ``agent-kit``, so the
+full suite skips this check. ``verify_install.py`` runs it against the
+relocated package.
 
     python3 tests/blinder/clean_host_gnm_neural_test.py /path/to/blinder
 """
@@ -214,8 +217,10 @@ _PROVIDERS = (
 )
 
 
-def installed_kit(binary: Path) -> Path:
+def installed_kit(binary: Path) -> Path | None:
     kit = binary.resolve().parent / "agent-kit"
+    if not kit.is_dir():
+        return None
     providers = kit / "providers"
     if not providers.is_dir():
         raise AssertionError(f"Missing installed agent kit providers: {providers}")
@@ -344,6 +349,12 @@ def main() -> int:
         print(f"Blinder binary is missing: {binary}", file=sys.stderr)
         return 1
     providers = installed_kit(binary)
+    if providers is None:
+        print(
+            "clean_host_gnm_neural_test: skipped "
+            "(binary is not a relocated install with agent-kit)"
+        )
+        return 0
     home = Path(os.environ.get("HOME") or tempfile.mkdtemp(prefix="blinder_clean_host_home_"))
     home.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="blinder_clean_host_gnm_neural_") as tmp:
