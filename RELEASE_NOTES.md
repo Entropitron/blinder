@@ -1,5 +1,50 @@
 # Blinder
 
+## v2.1.0
+
+Relocatable headless builds for Linux x64 and macOS arm64. This is a minor
+release after `2.0.0`. The v2.0.0 tag and its archives stay where they are.
+
+### Packaging, GNM, and neural providers
+
+- Skip a missing numba `libomp` and parse universal2 `otool` slices so macOS packaging can finish (#441).
+- Load official GNM v3 and v4 archives and match the google-gnm 3.0 prediction APIs (#442).
+- Add UniMate, Kimodo, SkinTokens, Audio2Face, EMAGE, and MoCapAnything provider adapters, plus motion loop and layer tools. CI uses stub mode and does not download weights. Real GPU backends and weights were not verified for this release (#443).
+- Report CPU hardware for stub neural providers so stub jobs do not take the shared GPU lease. Real backends still publish `cuda` (#446).
+- Fail provider status when scene import fails (#447).
+- Keep retargeted oral vertices on their jaw-seam side (#454).
+
+### Retopo, groom, and lookdev
+
+- Describe the retopo Hausdorff gate as 0.5% of the object-space radius (#445).
+- Accept optional `max_hausdorff_m` and `max_hausdorff_rel` on `blinder_retopo`. Omitting both keeps the default gate. If both are set, the stricter meter limit is used (#452).
+- Follow animated groom surfaces and export simulated USD curves (#455).
+- Match plate lighting through the HDRI world path with `blinder_match_plate_lighting` (#456).
+
+### Packaging, CI, and clean-host checks
+
+- Keep packaged studiolights world, matcap, and studio files (#444).
+- Require studiolights in packaging and clean-host checks, and run the material ball on a relocated install (#449).
+- Prove missing GNM weights and neural backends fail closed on a clean host. The check does not download weights (#450).
+- Run main macOS agent tests on the self-hosted mini (#448).
+- Advertise 247 MCP tools: 62 core tools and 185 production tools (#443, #456).
+
+### Quickstart
+
+```bash
+# Unpack the Linux tarball. The macOS archive uses the same layout when it is attached.
+tar -xzf blinder-2.1.0-linux-x64.tar.gz
+cd blinder-2.1.0-linux-x64
+./blinder --version
+
+# Print ready-to-paste MCP configs for Cursor, Claude Code, Claude Desktop, and Codex CLI
+./print-mcp-config.sh
+```
+
+### Checksums
+
+Verify downloads against `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt` or `shasum -a 256 -c SHA256SUMS.txt`).
+
 ## v2.0.0
 
 Relocatable headless builds for Linux x64 and macOS arm64. This is a major
