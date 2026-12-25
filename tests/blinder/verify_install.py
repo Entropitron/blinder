@@ -13,6 +13,45 @@ import sys
 import tarfile
 import tempfile
 
+_WORLD_HDRIS = (
+    "city",
+    "courtyard",
+    "forest",
+    "interior",
+    "night",
+    "studio",
+    "sunrise",
+    "sunset",
+)
+_STUDIO_LIGHTS = ("basic", "outdoor", "paint", "rim", "studio")
+_OPENEXR_MAGIC = b"\x76\x2f\x31\x01"
+
+
+def assert_relocated_studiolights(bundle: Path) -> None:
+    """Require the packaged lookdev HDRIs, matcaps, and studio lights."""
+    lights = bundle / "resources" / "datafiles" / "studiolights"
+    if not lights.is_dir():
+        raise ValueError(f"Missing relocated studiolights: {lights}")
+    required = [
+        lights / "world" / "license.txt",
+        lights / "matcap" / "license.txt",
+        *(lights / "world" / f"{name}.exr" for name in _WORLD_HDRIS),
+        *(lights / "studio" / f"{name}.sl" for name in _STUDIO_LIGHTS),
+    ]
+    missing = [path for path in required if not path.is_file()]
+    matcap_dir = lights / "matcap"
+    matcaps = sorted(matcap_dir.glob("*.exr")) if matcap_dir.is_dir() else []
+    if not matcaps:
+        missing.append(matcap_dir / "*.exr")
+    if missing:
+        raise ValueError(
+            "Missing relocated studiolights: " + ", ".join(str(path) for path in missing)
+        )
+    for path in sorted(lights.rglob("*.exr")):
+        header = path.read_bytes()[:4]
+        if header != _OPENEXR_MAGIC:
+            raise ValueError(f"Relocated studiolight EXR is not OpenEXR: {path}")
+
 
 def verify(archive):
     archive = archive.resolve(strict=True)
@@ -33,6 +72,7 @@ def verify(archive):
         binary = install / archive.name.removesuffix(".tar.gz") / "blinder"
         if not binary.is_file() or not (binary.parent / "agent-kit").is_dir():
             raise ValueError("Missing installed executable or agent kit")
+        assert_relocated_studiolights(binary.parent)
         checks = (
             "usd_stack_test.py:--require-full", "stage_validation_test.py:--require-registry",
             "providers_test.py:--installed", "ssl_cert_provider_test.py",
@@ -64,7 +104,7 @@ def verify(archive):
             "mcp_profiles_test.py", "mcp_http_test.py",
             "delivery_profiles_test.py", "realitykit_usdz_profile_test.py",
             "scene_ir_v1_1_test.py", "scene_diff_visual_qa_test.py",
-            "cloth_xpbd_test.py", "lookdev_aov_test.py",
+            "cloth_xpbd_test.py", "lookdev_aov_test.py", "material_ball_test.py",
         )
         clean_env = {"PATH": "/usr/bin:/bin", "HOME": str(home)}
         if os.environ.get("BLINDER_DISABLE_GPU"):

@@ -323,12 +323,20 @@ def _teapot():
 
 
 def _teapot_path() -> Path:
-    candidates = [
-        Path.cwd() / "tests/scenes/teapot/geo/UtahTeapot.usd",
-        Path(__file__).resolve().parents[3] / "tests/scenes/teapot/geo/UtahTeapot.usd",
-        Path("/agent/repos/blinder/tests/scenes/teapot/geo/UtahTeapot.usd"),
-    ]
+    relative = Path("tests/scenes/teapot/geo/UtahTeapot.usd")
+    candidates: list[Path] = []
+    override = os.environ.get("BLINDER_TEAPOT", "").strip()
+    if override:
+        candidates.append(Path(override))
+    candidates.append(Path.cwd() / relative)
+    for parent in Path(__file__).resolve().parents:
+        candidates.append(parent / relative)
+    seen: set[Path] = set()
     for path in candidates:
+        key = path if path.is_absolute() else path.resolve()
+        if key in seen:
+            continue
+        seen.add(key)
         if path.is_file():
             return path
     raise ValueError("teapot mesh was not found")
