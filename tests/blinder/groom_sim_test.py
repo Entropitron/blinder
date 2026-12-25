@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Groom wind deflection, capsule clearance, and animated export.
+"""Groom wind deflection, capsule clearance, surface roots, mesh collision, and USD curves.
 
     python3 tests/blinder/groom_sim_test.py /path/to/blinder
 """
@@ -17,6 +17,27 @@ import sys
 import tempfile
 import textwrap
 from pathlib import Path
+
+
+def _world_strands(groom):
+    world = groom.matrix_world
+    strands = []
+    for curve in groom.data.curves:
+        points = []
+        for point in curve.points:
+            co = world @ point.position
+            points.append((float(co.x), float(co.y), float(co.z)))
+        if len(points) >= 2:
+            strands.append(points)
+    return strands
+
+
+def _assert_curves_usd(report) -> None:
+    curves = Path(report["files"]["curves"])
+    assert curves.is_file(), report["files"]
+    assert curves.name == "groom_sim_curves.usda"
+    text = curves.read_text(encoding="utf-8", errors="replace")
+    assert "BasisCurves" in text or "GroomSimCurves" in text, text[:400]
 
 
 def test_groom_sim() -> None:
@@ -59,6 +80,110 @@ def test_groom_sim() -> None:
         assert Path(report["files"]["glb"]).stat().st_size > 64
         usd = Path(report["files"]["usd"]).read_text(encoding="utf-8", errors="replace")
         assert "GroomSimCards" in usd or "ScalpGroom" in usd
+        _assert_curves_usd(report)
+
+
+def test_deform_surface_roots() -> None:
+    import blinder
+    from blinder.groom import groom_on_surface
+    from blinder.groom_sim import bake
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    scalp = blinder.create_cube("Scalp", size=1.0, location=(0.0, 0.0, 0.5), calc_uvs=True)
+    groom_info = groom_on_surface("Scalp", count=6, length=0.16, seed=3, points=5, groom_name="ScalpGroom")
+    frames = 8
+    shift = 0.22
+    scalp.location = (0.0, 0.0, 0.5)
+    scalp.keyframe_insert("location", frame=1)
+    scalp.location = (shift, 0.0, 0.5)
+    scalp.keyframe_insert("location", frame=frames)
+    action = scalp.animation_data.action if scalp.animation_data else None
+    if action is not None and hasattr(action, "fcurves"):
+        for curve in action.fcurves:
+            for point in curve.keyframe_points:
+                point.interpolation = "LINEAR"
+    blinder.context.scene.frame_set(1)
+    blinder.context.view_layer.update()
+    groom = blinder.data.objects[groom_info["groom"]]
+    roots0 = [strand[0] for strand in _world_strands(groom)]
+    with tempfile.TemporaryDirectory(prefix="blinder_groom_sim_deform_") as tmp:
+        report = bake(
+            groom_info["groom"],
+            tmp,
+            frames=frames,
+            motion=0.0,
+            deform_surface="Scalp",
+            capsule_radius=0.01,
+            capsule_center=[10.0, 10.0, 10.0],
+            capsule_height=0.05,
+        )
+        assert report["ok"] is True, report
+        assert report["deform_surface"] == "Scalp"
+        blinder.context.scene.frame_set(frames)
+        blinder.context.view_layer.update()
+        roots1 = [strand[0] for strand in _world_strands(groom)]
+        assert len(roots1) == len(roots0)
+        for start, end in zip(roots0, roots1):
+            dx = end[0] - start[0]
+            dy = end[1] - start[1]
+            dz = end[2] - start[2]
+            assert abs(dx - shift) < 0.03, (start, end, shift)
+            assert abs(dy) < 0.03, (start, end)
+            assert abs(dz) < 0.03, (start, end)
+        _assert_curves_usd(report)
+
+
+def test_collision_mesh() -> None:
+    import blinder
+    from blinder.groom import groom_on_surface
+    from blinder.groom_sim import bake
+    from mathutils import Vector
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.create_cube("Scalp", size=1.0, location=(0.0, 0.0, 0.5), calc_uvs=True)
+    groom_info = groom_on_surface("Scalp", count=6, length=0.16, seed=3, points=5, groom_name="ScalpGroom")
+    # After a view-layer update the scalp sits at z=0.5, so this seed's +X
+    # tips land near (0.66, -0.19, 0.90). The body cube covers that tip.
+    body = blinder.create_cube("Body", size=0.28, location=(0.62, -0.19, 0.90), calc_uvs=True)
+    blinder.context.view_layer.update()
+    groom = blinder.data.objects[groom_info["groom"]]
+    rest = _world_strands(groom)
+    penetrated = False
+    inverse = body.matrix_world.inverted()
+    half = 0.14
+    for strand in rest:
+        for point in strand[1:]:
+            local = inverse @ Vector(point)
+            if abs(local.x) < half and abs(local.y) < half and abs(local.z) < half:
+                penetrated = True
+                break
+        if penetrated:
+            break
+    assert penetrated, "collision mesh should start inside the rest hair"
+    with tempfile.TemporaryDirectory(prefix="blinder_groom_sim_mesh_") as tmp:
+        report = bake(
+            groom_info["groom"],
+            tmp,
+            frames=8,
+            wind=[1.0, 0.0, 0.0],
+            wind_strength=1.0,
+            motion=0.02,
+            collision_mesh="Body",
+            capsule_radius=0.01,
+            capsule_center=[10.0, 10.0, 10.0],
+            capsule_height=0.05,
+        )
+        assert report["ok"] is True, report
+        assert report["collision_mesh"] == "Body"
+        blinder.context.scene.frame_set(report["frames"])
+        blinder.context.view_layer.update()
+        inverse = body.matrix_world.inverted()
+        for strand in _world_strands(groom):
+            for point in strand[1:]:
+                local = inverse @ Vector(point)
+                inside = abs(local.x) < half - 1e-4 and abs(local.y) < half - 1e-4 and abs(local.z) < half - 1e-4
+                assert not inside, (point, tuple(local))
+        _assert_curves_usd(report)
 
 
 def _run_under_blinder(binary: str) -> None:
@@ -99,10 +224,12 @@ def main() -> int:
             print("groom_sim_test needs a Blinder binary", file=sys.stderr)
             return 1
         _run_under_blinder(binary)
-        print("groom_sim_test: deflection, capsule clearance, and export passed")
+        print("groom_sim_test: deflection, capsule clearance, surface roots, mesh collision, and export passed")
         return 0
     test_groom_sim()
-    print("groom_sim_test: deflection, capsule clearance, and export passed")
+    test_deform_surface_roots()
+    test_collision_mesh()
+    print("groom_sim_test: deflection, capsule clearance, surface roots, mesh collision, and export passed")
     return 0
 
 
