@@ -121,6 +121,10 @@ jobs:
           # the same basic header as actions/checkout.
           basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::${basic_auth}"
+          # Unset on EXIT so a cancelled `git lfs pull` cannot leave this
+          # unscoped header in .git/config. actions/checkout only clears
+          # http.https://github.com/.extraheader.
+          trap 'git config --local --unset-all http.extraheader || true' EXIT
           git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
           git lfs install
           git lfs pull
@@ -645,6 +649,10 @@ jobs:
           fi
           basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::${basic_auth}"
+          # Unset on EXIT so a cancelled `git lfs pull` cannot leave this
+          # unscoped header in .git/config. actions/checkout only clears
+          # http.https://github.com/.extraheader.
+          trap 'git config --local --unset-all http.extraheader || true' EXIT
           git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
           git lfs install
           git lfs pull --include="tests/scenes/**"
@@ -1105,6 +1113,19 @@ jobs:
       - name: Remove leftover library clones
         run: rm -rf lib/macos_arm64
 
+      # actions/checkout clears only http.https://github.com/.extraheader.
+      # A cancelled LFS pull can leave unscoped http.extraheader in the reused
+      # self-hosted checkout, and the next fetch then fails with
+      # Duplicate header: "Authorization".
+      - name: Clear leftover extraheader
+        if: runner.environment == 'self-hosted'
+        run: |
+          set -euo pipefail
+          if [ -d "$GITHUB_WORKSPACE/.git" ]; then
+            git -C "$GITHUB_WORKSPACE" config --local --unset-all http.extraheader || true
+            git -C "$GITHUB_WORKSPACE" config --local --unset-all http.https://github.com/.extraheader || true
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -1196,6 +1217,10 @@ jobs:
           set -euo pipefail
           basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
           echo "::add-mask::${basic_auth}"
+          # Unset on EXIT so a cancelled `git lfs pull` cannot leave this
+          # unscoped header in .git/config. actions/checkout only clears
+          # http.https://github.com/.extraheader.
+          trap 'git config --local --unset-all http.extraheader || true' EXIT
           git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
           git lfs install
           git lfs pull
@@ -1606,6 +1631,10 @@ jobs:
           fi
           basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
           echo "::add-mask::${basic_auth}"
+          # Unset on EXIT so a cancelled `git lfs pull` cannot leave this
+          # unscoped header in .git/config. actions/checkout only clears
+          # http.https://github.com/.extraheader.
+          trap 'git config --local --unset-all http.extraheader || true' EXIT
           git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
           git lfs install
           git lfs pull --include="tests/scenes/**"

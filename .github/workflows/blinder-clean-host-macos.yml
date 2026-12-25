@@ -201,6 +201,19 @@ jobs:
           printf 'reset: %s\n' "${reason}"
           RESET_PARTIAL_CHECKOUT
 
+      # actions/checkout clears only http.https://github.com/.extraheader.
+      # A cancelled LFS pull can leave unscoped http.extraheader in the reused
+      # self-hosted checkout, and the next fetch then fails with
+      # Duplicate header: "Authorization".
+      - name: Clear leftover extraheader
+        if: runner.environment == 'self-hosted'
+        run: |
+          set -euo pipefail
+          if [ -d "$GITHUB_WORKSPACE/.git" ]; then
+            git -C "$GITHUB_WORKSPACE" config --local --unset-all http.extraheader || true
+            git -C "$GITHUB_WORKSPACE" config --local --unset-all http.https://github.com/.extraheader || true
+          fi
+
       - name: Check out test drivers and fixtures only
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
