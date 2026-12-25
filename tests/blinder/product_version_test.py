@@ -34,11 +34,11 @@ def _load():
 def main() -> int:
     module = _load()
     version = module.read_version()
-    assert version == "2.0.0", version
+    assert version == "2.1.0", version
     text = HEADER.read_text(encoding="utf-8")
     for name, number in (
         ("BLINDER_VERSION_MAJOR", "2"),
-        ("BLINDER_VERSION_MINOR", "0"),
+        ("BLINDER_VERSION_MINOR", "1"),
         ("BLINDER_VERSION_PATCH", "0"),
     ):
         assert f"#define {name} {number}\n" in text
