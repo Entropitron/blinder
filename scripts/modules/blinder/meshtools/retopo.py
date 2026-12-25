@@ -34,7 +34,10 @@ measurement, each result vertex is projected onto the source along its
 normal. A ray that misses falls back to the nearest surface point. Faces
 and edges stay as QuadriFlow left them. Moving along the normal keeps the
 tangential spacing, so a density field is not stretched back toward uniform
-edges. The limit stays 0.5% of the object-space radius. Hausdorff is the
+edges. The default limit is 0.5% of the object-space radius.
+``max_hausdorff_m`` replaces that limit with an absolute meter value.
+``max_hausdorff_rel`` replaces it with a fraction of the object-space radius.
+When both are set, the stricter (smaller) meter limit is used. Hausdorff is the
 worse of the two directions, so a snap that moves faces off a source vertex
 can miss a remesh that was already inside the limit. The snap is kept when
 it meets the gate or is strictly closer. Otherwise the remesh positions are
@@ -140,6 +143,10 @@ DESCRIPTION = (
     "The gate is quad ratio >= 0.95, poles_per_1k < 20, "
     "a closed manifold, and Hausdorff under 0.5% of the object-space radius "
     "(half the longest bounding-box side) via blinder_mesh_compare. "
+    "max_hausdorff_m is an optional absolute meter limit that replaces that default. "
+    "max_hausdorff_rel is an optional fraction of the object-space radius; 0.005 is the default. "
+    "If both are set, the stricter (smaller) meter limit is used. "
+    "The success report and QUALITY_GATE details include the limit that was applied. "
     "A snap that cannot run is SNAP_FAILED and the gate still applies to the remesh. "
     "A miss retries once at 1.5x faces, then QUALITY_GATE with the numbers. "
     "project is not accepted. "
@@ -202,6 +209,8 @@ _TOP_KEYS = (
     "dino_tier",
     "weft_checkpoint",
     "dino_cache_dir",
+    "max_hausdorff_m",
+    "max_hausdorff_rel",
 )
 _BACKENDS = ("weft", "quadriflow")
 _SYMMETRY_MODES = ("off", "auto", "force", "exact")
@@ -365,6 +374,34 @@ def _number(value, path: str, *, low: float | None = None, high: float | None = 
     if high is not None and number > high:
         _fail("INVALID_PARAM", f"{path} must be <= {high}.", path, {})
     return number
+
+
+def _positive_hausdorff(value, path: str):
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+        _fail("INVALID_PARAM", f"{path} must be a finite number.", path, {})
+    number = float(value)
+    if number <= 0.0:
+        _fail("INVALID_PARAM", f"{path} must be > 0.", path, {})
+    return number
+
+
+def _hausdorff_limit(radius: float, max_hausdorff_m=None, max_hausdorff_rel=None) -> float:
+    """Meter limit for the retopo Hausdorff gate.
+
+    Omitted overrides keep 0.5% of the object-space radius. An absolute meter
+    limit or a relative fraction replaces that default. When both overrides
+    are set, the stricter (smaller) meter limit is used.
+    """
+    limits = []
+    if max_hausdorff_m is not None:
+        limits.append(float(max_hausdorff_m))
+    if max_hausdorff_rel is not None:
+        limits.append(float(max_hausdorff_rel) * float(radius))
+    if not limits:
+        return float(_HAUSDORFF_OF_RADIUS) * float(radius)
+    return float(min(limits))
 
 
 def _positive_int(value, path: str) -> int:
@@ -1027,7 +1064,7 @@ def _error_block(distance: dict, hausdorff_m: float | None) -> dict:
     }
 
 
-def _measure(source_name: str, result_name: str, radius: float) -> dict:
+def _measure(source_name: str, result_name: str, radius: float, limit: float | None = None) -> dict:
     from .compare import compare
 
     topo = _topology_by_name(result_name)
@@ -1052,7 +1089,8 @@ def _measure(source_name: str, result_name: str, radius: float) -> dict:
             hausdorff_rel_diagonal = float(distance.get("hausdorff_rel") or 0.0)
         if volume:
             volume_delta_pct = float(volume.get("delta_pct") or 0.0)
-    limit = _HAUSDORFF_OF_RADIUS * radius
+    if limit is None:
+        limit = _hausdorff_limit(radius)
     if hausdorff_m is None or hausdorff_m >= limit:
         if "hausdorff" not in misses:
             misses.append("hausdorff")
@@ -1510,7 +1548,7 @@ def _focus_region(attempt, source_obj, spec: dict | None, radius: float) -> tupl
     return worst_face_indices(attempt, source_obj, radius=radius), "worst"
 
 
-def _apply_focus(attempt, source_obj, measured: dict, spec: dict | None, radius: float, warnings: list) -> tuple[dict, dict]:
+def _apply_focus(attempt, source_obj, measured: dict, spec: dict | None, radius: float, warnings: list, limit: float | None = None) -> tuple[dict, dict]:
     """Refine, then keep the result only when it is closer or it clears a miss."""
     import blinder
     from .focus_refine import FocusRefineError, refine_mesh
@@ -1547,7 +1585,7 @@ def _apply_focus(attempt, source_obj, measured: dict, spec: dict | None, radius:
             "path": "focus",
         })
         return measured, {"applied": False, "reason": str(exc), "kind": kind}
-    updated = _measure(source_obj.name, attempt.name, radius)
+    updated = _measure(source_obj.name, attempt.name, radius, limit)
     updated["snapped"] = measured.get("snapped")
     updated["snap_hausdorff_m"] = measured.get("snap_hausdorff_m")
     updated["raw_hausdorff_m"] = measured.get("raw_hausdorff_m")
@@ -2056,6 +2094,8 @@ def retopo(
     dino_tier: str | None = None,
     weft_checkpoint: str | None = None,
     dino_cache_dir: str | None = None,
+    max_hausdorff_m=None,
+    max_hausdorff_rel=None,
     **extra,
 ):
     """Build a new quad object from ``source``. Returns the envelope, or ``{ok: false, error}``."""
@@ -2094,13 +2134,15 @@ def retopo(
             dino_tier=dino_tier,
             weft_checkpoint=weft_checkpoint,
             dino_cache_dir=dino_cache_dir,
+            max_hausdorff_m=max_hausdorff_m,
+            max_hausdorff_rel=max_hausdorff_rel,
             extra=extra,
         )
     except RetopoError as exc:
         return exc.as_dict(rid)
 
 
-def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, dino_tier, weft_checkpoint, dino_cache_dir, extra):
+def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, dino_tier, weft_checkpoint, dino_cache_dir, max_hausdorff_m, max_hausdorff_rel, extra):
     from ..api import duplicate
     from ..remesh import remesh_quadriflow
     from ..weft.pipeline import WeftError
@@ -2118,6 +2160,8 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     if isinstance(seed, bool) or not isinstance(seed, int):
         _fail("INVALID_PARAM", "seed must be an integer.", "seed", {})
     dry_run = _bool(dry_run, "dry_run")
+    max_hausdorff_m = _positive_hausdorff(max_hausdorff_m, "max_hausdorff_m")
+    max_hausdorff_rel = _positive_hausdorff(max_hausdorff_rel, "max_hausdorff_rel")
     focus_spec = _parse_focus(focus)
     copy_normals = _parse_transfer_normals(transfer_normals)
     uv_spec = _parse_uv(uv)
@@ -2337,6 +2381,9 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         if blinder.data.collections.get(collection) is None:
             _fail("INVALID_PARAM", f"No collection named {collection!r}.", "output.collection", {})
 
+    radius = _radius(obj)
+    hausdorff_limit = _hausdorff_limit(radius, max_hausdorff_m, max_hausdorff_rel)
+
     if dry_run:
         if _fingerprint(obj) != before:
             _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
@@ -2379,6 +2426,8 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                     }
                     for level, spec in enumerate(lod_specs)
                 ],
+                "hausdorff_limit_m": float(hausdorff_limit),
+                "radius_m": radius,
             },
             "warnings": warnings,
             "source_unchanged": True,
@@ -2414,7 +2463,6 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 },
             )
         density_values = _region_density(prep_obj, regions) if regions else None
-        radius = _radius(obj)
         attempts = []
         faces_now = target_faces
         retried = False
@@ -2488,14 +2536,14 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 })
                 _write_positions(attempt, raw_positions)
             if snap_positions is None:
-                measured = _measure(source_name, attempt.name, radius)
+                measured = _measure(source_name, attempt.name, radius, hausdorff_limit)
                 measured["snapped"] = False
                 measured["snap_hausdorff_m"] = None
                 measured["raw_hausdorff_m"] = measured["hausdorff_m"]
             else:
-                snapped = _measure(source_name, attempt.name, radius)
+                snapped = _measure(source_name, attempt.name, radius, hausdorff_limit)
                 _write_positions(attempt, raw_positions)
-                raw = _measure(source_name, attempt.name, radius)
+                raw = _measure(source_name, attempt.name, radius, hausdorff_limit)
                 snap_h = snapped["hausdorff_m"]
                 raw_h = raw["hausdorff_m"]
                 closer = _closer(snap_h, raw_h)
@@ -2509,7 +2557,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                 measured["snapped"] = closer
                 measured["snap_hausdorff_m"] = snap_h
                 measured["raw_hausdorff_m"] = raw_h
-            measured, focus_report = _apply_focus(attempt, obj, measured, focus_spec, radius, warnings)
+            measured, focus_report = _apply_focus(attempt, obj, measured, focus_spec, radius, warnings, hausdorff_limit)
             attempts.append(_attempt_record(faces_now, measured))
             if not measured["misses"]:
                 if attempt.name != result_name and blinder.data.objects.get(result_name) is None:
@@ -2525,7 +2573,13 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                     "QUALITY_GATE",
                     _gate_message(attempts),
                     "quality",
-                    {"retried": True, "attempts": attempts, "radius_m": radius, "warnings": warnings},
+                    {
+                        "retried": True,
+                        "attempts": attempts,
+                        "radius_m": radius,
+                        "hausdorff_limit_m": float(hausdorff_limit),
+                        "warnings": warnings,
+                    },
                 )
             retried = True
             faces_now = max(faces_now + 1, int(round(target_faces * _RETRY_FACTOR)))
