@@ -13,11 +13,8 @@ if "blinder" in locals():
 _modules = [
     "add_mesh_torus",
     "anim",
-    "assets",
     "bone_selection_sets",
-    "clip",
     "connect_to_output",
-    "console",
     "constraint",
     "copy_global_transform",
     "file",
@@ -33,23 +30,13 @@ _modules = [
     "presets",
     "render",
     "rigidbody",
-    "screen_play_rendered_anim",
-    "sequencer",
-    "spreadsheet",
-    "userpref",
     "uvcalc_follow_active",
     "uvcalc_lightmap",
     "uvcalc_transform",
     "vertexpaint_dirt",
-    "view3d",
     "world",
     "wm",
 ]
-
-import blinder
-
-if blinder.app.build_options.freestyle:
-    _modules.append("freestyle")
 
 __import__(name=__name__, fromlist=_modules)
 _namespace = globals()

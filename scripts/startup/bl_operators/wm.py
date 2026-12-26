@@ -30,28 +30,7 @@ from blinder.app.translations import (
 
 
 def _rna_path_prop_search_for_context_impl(context, edit_text, unique_attrs):
-    # Use the same logic as auto-completing in the Python console to expand the data-path.
-    from _bl_console_utils.autocomplete import intellisense
-    context_prefix = "context."
-    line = context_prefix + edit_text
-    cursor = len(line)
-    namespace = {"context": context}
-    comp_prefix, _, comp_options = intellisense.expand(line=line, cursor=cursor, namespace=namespace, private=False)
-    prefix = comp_prefix[len(context_prefix):]  # Strip "context."
-    for attr in comp_options.split("\n"):
-        if attr.endswith((
-                # Exclude function calls because they are generally not part of data-paths.
-                "(", ")",
-                # RNA properties for introspection, not useful to expand.
-                ".bl_rna", ".rna_type",
-        )):
-            continue
-        # If we type/paste in complete attributes, intellisense expands with a ".", remove that again (see #134092)
-        attr_full = (prefix + attr.lstrip()).removesuffix(".")
-        if attr_full in unique_attrs:
-            continue
-        unique_attrs.add(attr_full)
-        yield attr_full
+    return iter(())
 
 
 def rna_path_prop_search_for_context(self, context, edit_text):
@@ -1360,8 +1339,7 @@ class WM_OT_doc_view_manual(Operator):
             self.report(
                 {'WARNING'},
                 rpt_("No reference available {!r}, "
-                     "update info in '_rna_manual_reference.py' "
-                     "or callback to blinder.utils.manual_map()").format(self.doc_id)
+                     "register a callback with blinder.utils.manual_map()").format(self.doc_id)
             )
             return {'CANCELLED'}
         else:
@@ -2593,19 +2571,7 @@ class WM_OT_toolbar(Operator):
 
     @staticmethod
     def keymap_from_toolbar(context, space_type, *, use_fallback_keys=True, use_reset=True):
-        from bl_ui.space_toolsystem_common import ToolSelectPanelHelper
-        from bl_keymap_utils import keymap_from_toolbar
-
-        cls = ToolSelectPanelHelper._tool_class_from_space_type(space_type)
-        if cls is None:
-            return None, None
-
-        return cls, keymap_from_toolbar.generate(
-            context,
-            space_type,
-            use_fallback_keys=use_fallback_keys,
-            use_reset=use_reset,
-        )
+        return None, None
 
     def execute(self, context):
         space_type = context.space_data.type

@@ -825,87 +825,15 @@ def _stale_file_directory_iter():
 
 
 def _stale_pending_check_and_remove_once():
-    # This runs on every startup, early exit if no stale data removal is staged.
-    import os
-    stale_pending_filepath = _stale_pending_filepath()
-    if not os.path.exists(stale_pending_filepath):
-        return
-
-    # Some stale data needs to be removed, this is an exceptional case.
-    # Allow for slower logic than is typically accepted on startup.
-    from _bpy_internal.extensions.stale_file_manager import StaleFiles
-    debug = _bpy.app.debug_python
-
-    # Remove the pending file if all are removed.
-    is_empty = True
-
-    for dirpath in _stale_file_directory_iter():
-        if not os.path.exists(os.path.join(dirpath, _stale_filename)):
-            continue
-
-        try:
-            stale_handle = StaleFiles(
-                base_directory=dirpath,
-                stale_filename=_stale_filename,
-                debug=debug,
-            )
-            stale_handle.state_load(check_exists=True)
-            if not stale_handle.is_empty():
-                stale_handle.state_remove_all()
-                if not stale_handle.is_empty():
-                    is_empty = False
-            if stale_handle.is_modified():
-                stale_handle.state_store(check_exists=False)
-        except Exception as ex:
-            print("Unexpected error clearing stale data, this is a bug!", str(ex))
-
-    if is_empty:
-        try:
-            os.remove(stale_pending_filepath)
-        except Exception as ex:
-            if debug:
-                print("Failed to remove stale-pending file:", str(ex))
+    return None
 
 
 def stale_pending_stage_paths(path_base, paths):
-    # - `path_base` must a directory iterated over by `_stale_file_directory_iter`.
-    #   Otherwise the stale files will never be removed.
-    # - `paths` must be absolute paths which could not be removed.
-    #   They must be located within `base_path` otherwise they cannot be removed.
-    from _bpy_internal.extensions.stale_file_manager import StaleFiles
-
-    debug = _bpy.app.debug_python
-
-    stale_handle = StaleFiles(
-        base_directory=path_base,
-        stale_filename=_stale_filename,
-        debug=debug,
-    )
-    # Already checked.
-    if stale_handle.state_load_add_and_store(paths=paths):
-        # Force clearing stale files on next restart.
-        _stale_pending_stage(debug)
+    return None
 
 
 def stale_pending_remove_paths(path_base, paths):
-    # The reverse of: `stale_pending_stage_paths`.
-    from _bpy_internal.extensions.stale_file_manager import StaleFiles
-
-    debug = _bpy.app.debug_python
-
-    stale_handle = StaleFiles(
-        base_directory=path_base,
-        stale_filename=_stale_filename,
-        debug=debug,
-    )
-    # Already checked.
-    if stale_handle.state_load_remove_and_store(paths=paths):
-        # Don't attempt to reverse the `_stale_pending_stage` call.
-        # This is not trivial since other repositories may need to be cleared.
-        # There will be a minor performance hit on restart but this is enough
-        # of a corner case that it's not worth attempting to calculate if
-        # removal of pending files is needed or not.
-        pass
+    return None
 
 
 # -----------------------------------------------------------------------------
@@ -1393,37 +1321,7 @@ def _extension_sync_wheels(
         debug,           # `bool`
         error_fn,  # `Callable[[Exception], None]`
 ):  # `-> None`
-    import os
-    import sys
-    from _bpy_internal.extensions.wheel_manager import apply_action
-
-    local_dir_site_packages = os.path.join(
-        local_dir,
-        "lib",
-        "python{:d}.{:d}".format(*sys.version_info[0:2]),
-        "site-packages",
-    )
-
-    paths_stale = []
-
-    def remove_error_fn(filepath: str, _ex: Exception) -> None:
-        paths_stale.append(filepath)
-
-    apply_action(
-        local_dir=local_dir,
-        local_dir_site_packages=local_dir_site_packages,
-        wheel_list=wheel_list,
-        error_fn=error_fn,
-        remove_error_fn=remove_error_fn,
-        debug=debug,
-    )
-
-    if paths_stale:
-        stale_pending_stage_paths(local_dir, paths_stale)
-
-    if os.path.exists(local_dir_site_packages):
-        if local_dir_site_packages not in sys.path:
-            sys.path.append(local_dir_site_packages)
+    return None
 
 
 # -----------------------------------------------------------------------------
@@ -1499,6 +1397,8 @@ def _extension_dirpath_from_preferences():
 
 def _extension_dirpath_from_handle():
     repos_info = {}
+    if _ext_global.module_handle is None:
+        return repos_info
     for module_id, module in _ext_global.module_handle.submodule_items():
         # Account for it being unset although this should never happen unless script authors
         # meddle with the modules.
@@ -1664,6 +1564,8 @@ def _initialize_extension_repos_pre(*_):
 
 @_bpy.app.handlers.persistent
 def _initialize_extension_repos_post(*_, is_first=False):
+    if _ext_global.module_handle is None:
+        return
 
     do_addons = not is_first
 
@@ -1835,34 +1737,7 @@ def _initialize_extensions_site_packages(*, extensions_directory, create=False):
 
 
 def _initialize_extensions_repos_once():
-    from _bpy_internal.extensions.junction_module import JunctionModuleHandle
-    module_handle = JunctionModuleHandle(_ext_base_pkg_idname)
-    module_handle.register_module()
-    _ext_global.module_handle = module_handle
-
-    extensions_directory = _bpy.utils.user_resource('EXTENSIONS')
-
-    # Ensure extensions wheels can be loaded (when found).
-    _initialize_extensions_site_packages(extensions_directory=extensions_directory)
-
-    # Ensure extension compatibility data has been loaded and matches the manifests.
-    _initialize_extensions_compat_data(
-        extensions_directory,
-        ensure_wheels=True,
-        addon_modules_pending=None,
-        use_startup_fastpath=True,
-        # Runs on startup, fall back to printing.
-        error_fn=None,
-    )
-
-    # Setup repositories for the first time.
-    # Intentionally don't call `_initialize_extension_repos_pre` as this is the first time,
-    # the previous state is not useful to read.
-    _initialize_extension_repos_post(is_first=True)
-
-    # Internal handlers intended for Blinder's own handling of repositories.
-    _bpy.app.handlers._extension_repos_update_pre.append(_initialize_extension_repos_pre)
-    _bpy.app.handlers._extension_repos_update_post.append(_initialize_extension_repos_post)
+    return None
 
 
 # -----------------------------------------------------------------------------

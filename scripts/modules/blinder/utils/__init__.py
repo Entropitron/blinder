@@ -378,18 +378,12 @@ def _on_exit():
 
 def load_scripts_extensions(*, reload_scripts=False):
     """
-    Load extensions scripts (add-ons and app-templates)
+    Load extensions scripts (add-ons)
 
     :param reload_scripts: Causes all scripts to have their unregister method
        called before loading.
     :type reload_scripts: bool
     """
-    # load template (if set)
-    if any(_bpy.utils.app_template_paths()):
-        import bl_app_template_utils
-        bl_app_template_utils.reset(reload_scripts=reload_scripts)
-        del bl_app_template_utils
-
     # Deal with add-ons separately.
     _initialize_once = getattr(_addon_utils, "_initialize_once", None)
     if _initialize_once is not None:
@@ -522,30 +516,14 @@ def refresh_script_paths():
 
 def app_template_paths(*, path=None):
     """
-    Returns valid application template paths.
+    Returns valid application template paths (empty in headless Blinder).
 
     :param path: Optional subdir.
     :type path: str | None
     :return: App template paths.
     :rtype: Iterator[str]
     """
-    subdir_args = (path,) if path is not None else ()
-    # Note: keep in sync with: Blinder's 'BLK_appdir_app_template_any'.
-    # Uses BLENDER_USER_SCRIPTS
-    path_test = _user_resource('SCRIPTS', path=_os.path.join("startup", "bl_app_templates_user", *subdir_args))
-    if path_test and _os.path.isdir(path_test):
-        yield path_test
-
-    # Uses BLENDER_SYSTTEM_SCRIPTS
-    for path in script_paths_system_environment():
-        path_test = _os.path.join(path, "startup", "bl_app_templates_system", *subdir_args)
-        if _os.path.isdir(path_test):
-            yield path_test
-
-    # Uses default local or system location.
-    path_test = system_resource('SCRIPTS', path=_os.path.join("startup", "bl_app_templates_system", *subdir_args))
-    if path_test and _os.path.isdir(path_test):
-        yield path_test
+    return iter(())
 
 
 def preset_paths(subdir):
@@ -851,68 +829,21 @@ def preset_find(name, preset_path, *, display_name=False, ext=".py"):
 
 def keyconfig_init():
     """
-    Initialize and refresh key configurations, called from the Blinder
-    window manager on startup and refresh.
+    Initialize and refresh key configurations (no-op in headless Blinder).
     """
-    default_config = "Blinder"
-    active_config = _preferences.keymap.active_keyconfig
-
-    # Load the default key configuration.
-    filepath = preset_find(default_config, "keyconfig")
-    keyconfig_set(filepath)
-
-    # Set the active key configuration if different.
-    if default_config != active_config:
-        filepath = preset_find(active_config, "keyconfig")
-        if filepath:
-            keyconfig_set(filepath)
+    return None
 
 
 def keyconfig_set(filepath, *, report=None):
     """
-    Load and activate a key configuration from a file.
+    Load and activate a key configuration from a file (no-op in headless Blinder).
 
     :param filepath: The file path to the key configuration preset.
     :type filepath: str
     :param report: An optional callable for reporting errors.
     :type report: Callable[[set[str], str], None] | None
     """
-    from os.path import basename, splitext
-
-    if _bpy.app.debug_python:
-        print("loading preset:", filepath)
-
-    keyconfigs = _bpy.context.window_manager.keyconfigs
-    name = splitext(basename(filepath))[0]
-
-    # Store the old key-configuration case of error, to know if it should be removed or not on failure.
-    kc_old = keyconfigs.get(name)
-
-    try:
-        error_msg = ""
-        execfile(filepath)
-    except Exception:
-        import traceback
-        error_msg = traceback.format_exc()
-
-    kc_new = keyconfigs.get(name)
-
-    if error_msg:
-        if report is not None:
-            report({'ERROR'}, error_msg)
-        print(error_msg)
-        if (kc_new is not None) and (kc_new != kc_old):
-            keyconfigs.remove(kc_new)
-        return False
-
-    # Get name, exception for default keymap to keep backwards compatibility.
-    if kc_new is None:
-        if report is not None:
-            report({'ERROR'}, "Failed to load keymap {!r}".format(filepath))
-        return False
-    else:
-        keyconfigs.active = kc_new
-        return True
+    return False
 
 
 def user_resource(resource_type, *, path="", create=False):
@@ -1279,17 +1210,8 @@ def unregister_tool(tool_cls):
 # Manual lookups, each function has to return a basepath and a sequence
 # of...
 
-# we start with the built-in default mapping
-def _blender_default_map():
-    # NOTE(@ideasman42): Avoid importing this as there is no need to keep the lookup table in memory.
-    # As this runs when the user accesses the "Online Manual", the overhead loading the file is acceptable.
-    # In my tests it's under 1/100th of a second loading from a `pyc`.
-    ref_mod = execfile(_os.path.join(_script_base_dir, "modules", "_rna_manual_reference.py"))
-    return (ref_mod.url_manual_prefix, ref_mod.url_manual_mapping)
-
-
 # hooks for doc lookups
-_manual_map = [_blender_default_map]
+_manual_map = []
 
 
 def register_manual_map(manual_hook):
