@@ -12,7 +12,6 @@ from blinder.props import (
     CollectionProperty,
     StringProperty,
 )
-from blinder.app.translations import pgettext_rpt as rpt_
 
 # ########## Datablock previews... ##########
 
@@ -92,46 +91,9 @@ class WM_OT_previews_batch_generate(Operator):
         context.window_manager.fileselect_add(self)
         return {'RUNNING_MODAL'}
 
-    def execute(self, context):
-        import os
-        import subprocess
-        from _bl_previews_utils import bl_previews_render as preview_render
-
-        context.window_manager.progress_begin(0, len(self.files))
-        context.window_manager.progress_update(0)
-        for i, fn in enumerate(self.files):
-            blen_path = os.path.join(self.directory, fn.name)
-            cmd = [
-                blinder.app.binary_path,
-                "--background",
-                "--factory-startup",
-            ]
-            if self.use_trusted:
-                cmd.append("--enable-autoexec")
-            cmd.extend([
-                blen_path,
-                "--python",
-                os.path.join(os.path.dirname(preview_render.__file__), "bl_previews_render.py"),
-                "--",
-            ])
-            if not self.use_scenes:
-                cmd.append("--no_scenes")
-            if not self.use_collections:
-                cmd.append("--no_collections")
-            if not self.use_objects:
-                cmd.append("--no_objects")
-            if not self.use_intern_data:
-                cmd.append("--no_data_intern")
-            if not self.use_backups:
-                cmd.append("--no_backups")
-            if subprocess.call(cmd):
-                self.report({'ERROR'}, rpt_("Previews generation process failed for file '{:s}'!").format(blen_path))
-                context.window_manager.progress_end()
-                return {'CANCELLED'}
-            context.window_manager.progress_update(i + 1)
-        context.window_manager.progress_end()
-
-        return {'FINISHED'}
+    def execute(self, _context):
+        self.report({'ERROR'}, "Batch preview rendering is unavailable in headless Blinder")
+        return {'CANCELLED'}
 
 
 class WM_OT_previews_batch_clear(Operator):
@@ -201,47 +163,9 @@ class WM_OT_previews_batch_clear(Operator):
         context.window_manager.fileselect_add(self)
         return {'RUNNING_MODAL'}
 
-    def execute(self, context):
-        import os
-        import subprocess
-        from _bl_previews_utils import bl_previews_render as preview_render
-
-        context.window_manager.progress_begin(0, len(self.files))
-        context.window_manager.progress_update(0)
-        for i, fn in enumerate(self.files):
-            blen_path = os.path.join(self.directory, fn.name)
-            cmd = [
-                blinder.app.binary_path,
-                "--background",
-                "--factory-startup",
-            ]
-            if self.use_trusted:
-                cmd.append("--enable-autoexec")
-            cmd.extend([
-                blen_path,
-                "--python",
-                os.path.join(os.path.dirname(preview_render.__file__), "bl_previews_render.py"),
-                "--",
-                "--clear",
-            ])
-            if not self.use_scenes:
-                cmd.append("--no_scenes")
-            if not self.use_collections:
-                cmd.append("--no_collections")
-            if not self.use_objects:
-                cmd.append("--no_objects")
-            if not self.use_intern_data:
-                cmd.append("--no_data_intern")
-            if not self.use_backups:
-                cmd.append("--no_backups")
-            if subprocess.call(cmd):
-                self.report({'ERROR'}, rpt_("Previews clear process failed for file '{:s}'!").format(blen_path))
-                context.window_manager.progress_end()
-                return {'CANCELLED'}
-            context.window_manager.progress_update(i + 1)
-        context.window_manager.progress_end()
-
-        return {'FINISHED'}
+    def execute(self, _context):
+        self.report({'ERROR'}, "Batch preview clearing is unavailable in headless Blinder")
+        return {'CANCELLED'}
 
 
 class WM_OT_blend_strings_utf8_validate(Operator):

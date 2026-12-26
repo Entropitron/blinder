@@ -748,8 +748,13 @@ static void wm_file_read_post(bContext *C,
       if (use_userdef || reset_app_template) {
         /* Only run when we have a template path found. */
         if (BLK_appdir_app_template_any()) {
-          const char *imports[] = {"bl_app_template_utils", nullptr};
-          BPY_run_string_eval(C, imports, "bl_app_template_utils.reset()");
+          const char *imports[] = {"importlib.util", nullptr};
+          BPY_run_string_exec(
+              C,
+              imports,
+              "if importlib.util.find_spec('bl_app_template_utils') is not None:\n"
+              "    import bl_app_template_utils\n"
+              "    bl_app_template_utils.reset()\n");
           reset_all = true;
         }
       }
