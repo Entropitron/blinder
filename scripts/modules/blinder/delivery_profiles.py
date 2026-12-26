@@ -994,19 +994,20 @@ def _pbr_bound(doc: dict[str, Any], primitive: dict[str, Any]) -> bool:
 def _check_unreal_gltf(path: Path, limits: dict[str, Any], errors: list, warnings: list) -> dict[str, Any]:
     doc, buffers, _directory = load_gltf(path)
     triangles = 0
+    triangles_known = True
     missing_uv = 0
     primitives = 0
+    compressed = _has_draco(doc) or any(
+        name in (doc.get("extensionsUsed") or []) or name in (doc.get("extensionsRequired") or [])
+        for name in ("EXT_meshopt_compression", "KHR_meshopt_compression")
+    )
+    decoded = _decoded_triangle_count(path) if compressed else None
     for mesh_index, mesh in enumerate(doc.get("meshes") or []):
         for prim_index, primitive in enumerate(mesh.get("primitives") or []):
             primitives += 1
             counted = _primitive_triangles(doc, primitive)
             if counted is None:
-                decoded = _decoded_triangle_count(path)
-                if decoded is None:
-                    _issue(warnings, "triangles", f"{path.name} triangle count is unavailable until compressed geometry decodes",
-                           "Install the Draco or meshopt bridge, or deliver an uncompressed fallback.", path.name)
-                else:
-                    triangles = decoded
+                triangles_known = False
             else:
                 triangles += counted
             attrs = primitive.get("attributes") or {}
@@ -1038,11 +1039,18 @@ def _check_unreal_gltf(path: Path, limits: dict[str, Any], errors: list, warning
         _issue(errors, "bounds",
                f"{path.name} meter extent {longest:g} is outside {limits['min_extent_m']}–{limits['max_extent_m']}",
                "Author glTF in meters with a reasonable scene extent.", path.name)
-    if triangles > limits["max_triangles"]:
+    if decoded is not None:
+        triangles = decoded
+        triangles_known = True
+    elif compressed and not triangles_known:
+        triangles = None
+        _issue(warnings, "triangles", f"{path.name} triangle count is unavailable until compressed geometry decodes",
+               "Install the Draco or meshopt bridge, or deliver an uncompressed fallback.", path.name)
+    if triangles is not None and triangles > limits["max_triangles"]:
         _issue(errors, "triangles", f"{path.name} has {triangles} triangles, above {int(limits['max_triangles'])}",
                "Reduce triangle count or author LODs before Unreal import.", path.name)
-    lod_ready = triangles <= limits["lod_triangle_threshold"] or len(doc.get("meshes") or []) > 1
-    if not lod_ready:
+    lod_ready = triangles is None or triangles <= limits["lod_triangle_threshold"] or len(doc.get("meshes") or []) > 1
+    if triangles is not None and not lod_ready:
         _issue(warnings, "lod", f"{path.name} has {triangles} triangles and no extra LOD meshes",
                "Author LOD meshes or keep Nanite-ready density intentional.", path.name)
     return {
