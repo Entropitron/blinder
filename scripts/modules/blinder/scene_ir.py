@@ -57,7 +57,9 @@ _DEFAULT_CAMERA_OPTICS = {
 _DEFAULT_MOTION_BLUR = {"use_motion_blur": False, "shutter": 0.5}
 _SOLID_PRIMITIVE_KINDS = frozenset({"box", "cylinder", "cone", "sphere", "torus", "prism", "primitive"})
 _SOLID_GEAR_KINDS = frozenset({"involute", "cycloidal", "escape_wheel", "pallet_fork", "gear"})
-_SOLID_FASTENER_KINDS = frozenset({"slotted_screw", "jewel_bearing", "chaton", "fastener"})
+_SOLID_FASTENER_KINDS = frozenset({
+    "slotted_screw", "jewel_bearing", "chaton", "hex_bolt", "hex_nut", "washer", "fastener",
+})
 _SOLID_FEATURE_KINDS = frozenset({"extrude", "revolve", "pocket", "loft", "sweep", "shell", "sketch"})
 _SOLID_BOOLEAN_KINDS = frozenset({"union", "cut", "intersect", "boolean"})
 _SOLID_FINISH_KINDS = frozenset({"fillet", "chamfer", "finish"})
@@ -3693,6 +3695,8 @@ def _extract_solids() -> dict[str, Any] | None:
             "recipe": _jsonable(record.recipe),
             "face_tags": {str(index): tag for index, tag in record.face_tags.items()},
             "datums": _jsonable(record.datums),
+            "color": None if record.color is None else list(record.color),
+            "layer": record.layer,
         })
     mates = [_jsonable(item) for item in solid_store.mates()]
     if not sketches and not bodies and not mates:
@@ -3953,6 +3957,13 @@ def _replay_body(solid_mod: Any, solid_store: Any, body: dict[str, Any], *, base
             oil_sink_depth_mm=recipe.get("oil_sink_depth_mm"),
             flange_radius_mm=recipe.get("flange_radius_mm"),
             flange_height_mm=recipe.get("flange_height_mm"),
+            size=recipe.get("size"),
+            length_mm=recipe.get("length_mm"),
+            across_flats_mm=recipe.get("across_flats_mm"),
+            diameter_mm=recipe.get("diameter_mm"),
+            thickness_mm=recipe.get("thickness_mm"),
+            inner_diameter_mm=recipe.get("inner_diameter_mm"),
+            outer_diameter_mm=recipe.get("outer_diameter_mm"),
             origin_mm=recipe.get("origin_mm"),
             rotation_deg=recipe.get("rotation_deg"),
         )
@@ -4079,6 +4090,12 @@ def _restore_body_attrs(solid_store: Any, body: dict[str, Any]) -> None:
         for datum_name, datum in datums.items():
             if isinstance(datum_name, str) and isinstance(datum, dict):
                 solid_store.set_datum(name, datum_name, datum)
+    color = body.get("color")
+    if isinstance(color, (list, tuple)) and len(color) == 3:
+        solid_store.set_color(name, list(color))
+    layer = body.get("layer")
+    if isinstance(layer, str) and layer:
+        solid_store.set_layer(name, layer)
 
 
 def _replay_mate(solid_mod: Any, mate: dict[str, Any]) -> None:

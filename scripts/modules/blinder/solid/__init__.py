@@ -26,6 +26,9 @@ from .fasteners import fastener
 from .patterns import pattern
 from .assembly import mate, assembly_check
 from .step_io import import_step, export_step
+from .cad_io import import_iges, export_iges, import_brep, export_brep
+from .drawings import drawing, bom, explode
+from .constraints import solve as solve_constraints
 
 __all__ = [
     "kernel_info",
@@ -43,6 +46,14 @@ __all__ = [
     "assembly_check",
     "import_step",
     "export_step",
+    "import_iges",
+    "export_iges",
+    "import_brep",
+    "export_brep",
+    "drawing",
+    "bom",
+    "explode",
+    "solve_constraints",
     "clear",
     "snapshot",
     "restore",

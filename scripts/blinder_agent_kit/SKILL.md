@@ -12,7 +12,7 @@ description: >-
 
 # Blinder 3D Agent
 
-Blinder is a headless 3D production engine with its own API. One MCP process holds one live scene. Persist the editable source as plain-text Scene IR (`.blinder.json`). Deliver glTF, GLB, USD, USDA, USDC, USDZ, STEP, texture maps, and runtime JSON. Paths in tool arguments are on the server filesystem. There is no GUI and no `.blend` workflow. The live catalog is 247 MCP tools, including 185 production tools from `ops_registry/` and shared writers in `material_common.py`.
+Blinder is a headless 3D production engine with its own API. One MCP process holds one live scene. Persist the editable source as plain-text Scene IR (`.blinder.json`). Deliver glTF, GLB, USD, USDA, USDC, USDZ, STEP, texture maps, and runtime JSON. Paths in tool arguments are on the server filesystem. There is no GUI and no `.blend` workflow. The live catalog is 254 MCP tools, including 192 production tools from `ops_registry/` and shared writers in `material_common.py`.
 
 Do not treat a frozen tool catalog as complete. In compact mode, discover an operation and read its `inputSchema` before calling it.
 
@@ -109,7 +109,7 @@ After Godot imports the project, use `apply(model, "res://courier", true)` to ch
 
 Discover geometry, UV, rig, glTF, and USD operations by keyword (`optimize`, `uv`, `rig`, `gltf`, `stage`, `finish`). `blinder_derive_gltf` writes a sibling and checks source hashes; keeping unknown extension bytes is not the same as evaluating them. Use `variants: [{"name":"Patina","bindings":[{"mesh":0,"primitive":1,"material":3}]}]` for selectable finishes on existing slots. In a separate derivation use `variant: "Patina"` to replace mapped defaults.
 
-CAD solids are millimeter B-Rep bodies on `nanocct`. Discover `blinder_solid_sketch`, `blinder_solid_feature`, `blinder_solid_boolean`, `blinder_solid_finish`, `blinder_solid_mate`, `blinder_assembly_check`, `blinder_solid_export_step`, and `blinder_solid_import_step`. Tessellate a stored solid before mesh QA. Scene IR v1.1 can persist those sketches, bodies, datums, face tags, and mates in `solids`.
+CAD solids are millimeter B-Rep bodies on `nanocct`. Discover `blinder_solid_sketch` (`constrain` solves named 2D points), `blinder_solid_feature`, `blinder_solid_boolean`, `blinder_solid_finish`, `blinder_solid_fastener`, `blinder_solid_mate`, `blinder_assembly_check`, `blinder_solid_export_step`, `blinder_solid_import_step`, `blinder_solid_export_iges`, `blinder_solid_import_iges`, `blinder_solid_export_brep`, `blinder_solid_import_brep`, `blinder_solid_drawing`, `blinder_solid_bom`, and `blinder_solid_explode`. Tessellate a stored solid before mesh QA. Scene IR v1.1 can persist those sketches, bodies, datums, face tags, and mates in `solids`.
 
 `blinder_cloth_sim` runs a vectorized XPBD cloth solver with pins, wind, and capsule collision, then writes a USD point cache, glTF morphs, and a VAT. `blinder_sweep` expands `grid`, `random`, `lhs`, or `sobol` designs through the provider pool. `blinder_contact_sheet` accepts `turntable` views and `heatmap` shading (`displacement`, `curvature`, or `attribute`). `blinder_sculpt` symmetry accepts `radial`, `tiled`, and `combo`; `mirror_copy` copies one side of a mirror plane, and `break_symmetry` applies a seeded offset.
 

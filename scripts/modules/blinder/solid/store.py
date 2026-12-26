@@ -28,6 +28,8 @@ class SolidRecord:
     recipe: dict[str, Any]
     face_tags: dict[int, str] = field(default_factory=dict)
     datums: dict[str, dict[str, Any]] = field(default_factory=dict)
+    color: list[float] | None = None
+    layer: str | None = None
 
 
 @dataclass
@@ -53,22 +55,24 @@ def clear() -> None:
 
 
 def _copy_shape(shape: Any) -> Any:
-    """Return an independent OCCT handle when the kernel can copy one.
+    """Return an independent OCCT handle. Fail closed if the copy cannot be made.
 
-    ``TopoDS_Shape`` is a value-like handle. Mate and finish replace
-    ``record.shape`` rather than mutating the TShape in place, so retaining
-    the handle is already enough for Python-side restore. Copying isolates
-    the snapshot from later tessellation meshes attached to the live shape.
+    ``TopoDS_Shape`` is a value-like handle. Returning the original on copy
+    failure would alias the live TShape into a snapshot, so a later edit
+    would leak into restore. ``BRepBuilderAPI_Copy`` must succeed.
     """
     if shape is None:
         return None
-    try:
-        from nanocct.BRepBuilderAPI import BRepBuilderAPI_Copy
+    from nanocct.BRepBuilderAPI import BRepBuilderAPI_Copy
 
-        copied = BRepBuilderAPI_Copy(shape, True).Shape()
-    except Exception:
-        return shape
-    return shape if copied is None else copied
+    try:
+        copier = BRepBuilderAPI_Copy(shape, True)
+        copied = copier.Shape()
+    except Exception as exc:
+        raise ValueError("BRepBuilderAPI_Copy failed to produce an independent shape") from exc
+    if copied is None or copied.IsNull():
+        raise ValueError("BRepBuilderAPI_Copy failed to produce an independent shape")
+    return copied
 
 
 def _copy_solid(record: SolidRecord) -> SolidRecord:
@@ -79,6 +83,8 @@ def _copy_solid(record: SolidRecord) -> SolidRecord:
         recipe=copy.deepcopy(record.recipe),
         face_tags=dict(record.face_tags),
         datums={key: copy.deepcopy(value) for key, value in record.datums.items()},
+        color=None if record.color is None else list(record.color),
+        layer=record.layer,
     )
 
 
@@ -139,6 +145,10 @@ def add_mate(record: dict[str, Any]) -> None:
     _MATES.append(dict(record))
 
 
+def replace_mates(records: list[dict[str, Any]]) -> None:
+    _MATES[:] = [dict(item) for item in records]
+
+
 def set_datum(name: str, datum_name: str, datum: dict[str, Any]) -> dict[str, Any]:
     record = get(name)
     if not isinstance(datum_name, str) or not datum_name:
@@ -191,6 +201,30 @@ def delete_sketch(name: str) -> None:
     del _SKETCHES[name]
 
 
+def set_color(name: str, color: list[float] | tuple[float, float, float]) -> list[float]:
+    record = get(name)
+    if not isinstance(color, (list, tuple)) or len(color) != 3:
+        raise ValueError("color must be [r, g, b] in 0..1")
+    rgb = []
+    for index, item in enumerate(color):
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            raise ValueError(f"color[{index}] must be a number")
+        value = float(item)
+        if value < 0.0 or value > 1.0:
+            raise ValueError("color channels must be in 0..1")
+        rgb.append(value)
+    record.color = rgb
+    return list(rgb)
+
+
+def set_layer(name: str, layer: str) -> str:
+    record = get(name)
+    if not isinstance(layer, str) or not layer:
+        raise ValueError("layer must be a non-empty string")
+    record.layer = layer
+    return layer
+
+
 def set_face_tag(name: str, face_index: int, tag: str) -> None:
     record = get(name)
     faces = indexed_shapes(record.shape, "face")
@@ -217,12 +251,13 @@ def indexed_shapes(shape: Any, kind: str) -> list[Any]:
     from nanocct.TopAbs import (
         TopAbs_EDGE,
         TopAbs_FACE,
+        TopAbs_SHELL,
         TopAbs_SOLID,
         TopAbs_VERTEX,
         TopAbs_WIRE,
     )
     from nanocct.TopExp import TopExp
-    from nanocct.TopoDS import Edge, Face, Solid, Vertex, Wire
+    from nanocct.TopoDS import Edge, Face, Shell, Solid, Vertex, Wire
 
     kinds = {
         "face": (TopAbs_FACE, Face),
@@ -230,6 +265,7 @@ def indexed_shapes(shape: Any, kind: str) -> list[Any]:
         "wire": (TopAbs_WIRE, Wire),
         "vertex": (TopAbs_VERTEX, Vertex),
         "solid": (TopAbs_SOLID, Solid),
+        "shell": (TopAbs_SHELL, Shell),
     }
     enum, caster = kinds[kind]
     Map, _ = _maps()
@@ -488,4 +524,6 @@ def inspect_record(record: SolidRecord) -> dict[str, Any]:
         ],
         "edges": edge_rows,
         "datums": {key: dict(value) for key, value in record.datums.items()},
+        "color": None if record.color is None else list(record.color),
+        "layer": record.layer,
     }

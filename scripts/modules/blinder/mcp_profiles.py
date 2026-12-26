@@ -76,6 +76,13 @@ _CAD_EXTRA = frozenset(
         "blinder_assembly_check",
         "blinder_solid_export_step",
         "blinder_solid_import_step",
+        "blinder_solid_export_iges",
+        "blinder_solid_import_iges",
+        "blinder_solid_export_brep",
+        "blinder_solid_import_brep",
+        "blinder_solid_drawing",
+        "blinder_solid_bom",
+        "blinder_solid_explode",
         "blinder_sculpt_measure",
         "blinder_sweep",
     }

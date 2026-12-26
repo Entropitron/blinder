@@ -2,7 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Watch screws, jewel bearings, and chatons, in millimeters."""
+"""Watch screws, jewel bearings, chatons, and ISO metric hex fasteners, in millimeters.
+
+Hex bolts, nuts, and washers are simple B-Rep solids. Cosmetic threads are
+omitted; a helix sweep already exists as a solid feature if a thread is needed.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +15,18 @@ from typing import Any
 
 from . import build
 
-_KINDS = ("slotted_screw", "jewel_bearing", "chaton")
+_KINDS = ("slotted_screw", "jewel_bearing", "chaton", "hex_bolt", "hex_nut", "washer")
+
+# ISO 4014 / 4032 / 7089 nominal sizes. Across-flats s, head height k, nut
+# thickness m, washer inner/outer/thickness. Threads are not modeled.
+_ISO_METRIC = {
+    "M3": {"d": 3.0, "s": 5.5, "k": 2.0, "nut_m": 2.4, "washer_id": 3.2, "washer_od": 7.0, "washer_h": 0.5},
+    "M4": {"d": 4.0, "s": 7.0, "k": 2.8, "nut_m": 3.2, "washer_id": 4.3, "washer_od": 9.0, "washer_h": 0.8},
+    "M5": {"d": 5.0, "s": 8.0, "k": 3.5, "nut_m": 4.7, "washer_id": 5.3, "washer_od": 10.0, "washer_h": 1.0},
+    "M6": {"d": 6.0, "s": 10.0, "k": 4.0, "nut_m": 5.2, "washer_id": 6.4, "washer_od": 12.0, "washer_h": 1.6},
+    "M8": {"d": 8.0, "s": 13.0, "k": 5.3, "nut_m": 6.8, "washer_id": 8.4, "washer_od": 16.0, "washer_h": 1.6},
+    "M10": {"d": 10.0, "s": 16.0, "k": 6.4, "nut_m": 8.4, "washer_id": 10.5, "washer_od": 20.0, "washer_h": 2.0},
+}
 
 
 def fastener(
@@ -35,12 +50,19 @@ def fastener(
     oil_sink_depth_mm: float | None = None,
     flange_radius_mm: float | None = None,
     flange_height_mm: float | None = None,
+    size: str | None = None,
+    length_mm: float | None = None,
+    across_flats_mm: float | None = None,
+    diameter_mm: float | None = None,
+    thickness_mm: float | None = None,
+    inner_diameter_mm: float | None = None,
+    outer_diameter_mm: float | None = None,
     origin_mm: list[float] | None = None,
     rotation_deg: list[float] | None = None,
     auto_tessellate: bool = False,
 ) -> dict[str, Any]:
     if kind not in _KINDS:
-        raise ValueError("kind must be slotted_screw, jewel_bearing, or chaton")
+        raise ValueError("kind must be slotted_screw, jewel_bearing, chaton, hex_bolt, hex_nut, or washer")
     build.flag(auto_tessellate, "auto_tessellate")
     result_name = build.name(name)
     origin = build.xyz(origin_mm, "origin_mm", (0.0, 0.0, 0.0))
@@ -65,13 +87,35 @@ def fastener(
             oil_sink_radius_mm=oil_sink_radius_mm,
             oil_sink_depth_mm=oil_sink_depth_mm,
         )
-    else:
+    elif kind == "chaton":
         shape, meta = _chaton(
             outer_radius_mm=outer_radius_mm,
             inner_radius_mm=inner_radius_mm,
             height_mm=height_mm,
             flange_radius_mm=flange_radius_mm,
             flange_height_mm=flange_height_mm,
+        )
+    elif kind == "hex_bolt":
+        shape, meta = _hex_bolt(
+            size=size,
+            length_mm=length_mm,
+            diameter_mm=diameter_mm,
+            across_flats_mm=across_flats_mm,
+            head_height_mm=head_height_mm,
+        )
+    elif kind == "hex_nut":
+        shape, meta = _hex_nut(
+            size=size,
+            diameter_mm=diameter_mm,
+            across_flats_mm=across_flats_mm,
+            thickness_mm=thickness_mm if thickness_mm is not None else height_mm,
+        )
+    else:
+        shape, meta = _washer(
+            size=size,
+            inner_diameter_mm=inner_diameter_mm,
+            outer_diameter_mm=outer_diameter_mm,
+            thickness_mm=thickness_mm if thickness_mm is not None else height_mm,
         )
     shape = build.place(shape, origin, rotation)
     shape = build.require_solid(shape, kind)
@@ -222,5 +266,86 @@ def _chaton(*, outer_radius_mm, inner_radius_mm, height_mm, flange_radius_mm, fl
         "height_mm": height,
         "flange_radius_mm": flange_r,
         "flange_height_mm": flange_h,
+    }
+    return shape, meta
+
+
+def _iso(size: str | None) -> dict[str, float] | None:
+    if size is None:
+        return None
+    if not isinstance(size, str) or size.upper() not in _ISO_METRIC:
+        known = ", ".join(_ISO_METRIC)
+        raise ValueError(f"size must be one of {known}")
+    return dict(_ISO_METRIC[size.upper()])
+
+
+def _hex_prism(across_flats: float, height: float, z0: float = 0.0) -> Any:
+    radius = across_flats / math.sqrt(3.0)
+    points = [build.polar(radius, 30.0 + 60.0 * index) for index in range(6)]
+    wire = build.polygon_wire(points, 0.0)
+    face = build.face_with_holes(wire)
+    shape = build.extrude(face, height)
+    if abs(z0) > 1e-12:
+        shape = build.translate(shape, (0.0, 0.0, z0))
+    return shape
+
+
+def _hex_bolt(*, size, length_mm, diameter_mm, across_flats_mm, head_height_mm):
+    spec = _iso(size)
+    diameter = spec["d"] if diameter_mm is None and spec else build.positive(diameter_mm, "diameter_mm")
+    across = spec["s"] if across_flats_mm is None and spec else build.positive(across_flats_mm, "across_flats_mm")
+    head_h = spec["k"] if head_height_mm is None and spec else build.positive(head_height_mm, "head_height_mm")
+    length = build.positive(length_mm, "length_mm")
+    if diameter >= across:
+        raise ValueError("diameter_mm must be smaller than across_flats_mm")
+    shank = build.cylinder(0.5 * diameter, length)
+    head = _hex_prism(across, head_h, length)
+    shape = build.fuse(shank, head)
+    meta = {
+        "size": None if size is None else size.upper(),
+        "diameter_mm": diameter,
+        "across_flats_mm": across,
+        "head_height_mm": head_h,
+        "length_mm": length,
+        "threaded": False,
+    }
+    return shape, meta
+
+
+def _hex_nut(*, size, diameter_mm, across_flats_mm, thickness_mm):
+    spec = _iso(size)
+    diameter = spec["d"] if diameter_mm is None and spec else build.positive(diameter_mm, "diameter_mm")
+    across = spec["s"] if across_flats_mm is None and spec else build.positive(across_flats_mm, "across_flats_mm")
+    thickness = spec["nut_m"] if thickness_mm is None and spec else build.positive(thickness_mm, "thickness_mm")
+    if diameter >= across:
+        raise ValueError("diameter_mm must be smaller than across_flats_mm")
+    body = _hex_prism(across, thickness)
+    hole = build.cylinder(0.5 * diameter, thickness + 0.2, (0.0, 0.0, -0.1))
+    shape = build.cut(body, hole)
+    meta = {
+        "size": None if size is None else size.upper(),
+        "diameter_mm": diameter,
+        "across_flats_mm": across,
+        "thickness_mm": thickness,
+        "threaded": False,
+    }
+    return shape, meta
+
+
+def _washer(*, size, inner_diameter_mm, outer_diameter_mm, thickness_mm):
+    spec = _iso(size)
+    inner = spec["washer_id"] if inner_diameter_mm is None and spec else build.positive(inner_diameter_mm, "inner_diameter_mm")
+    outer = spec["washer_od"] if outer_diameter_mm is None and spec else build.positive(outer_diameter_mm, "outer_diameter_mm")
+    thickness = spec["washer_h"] if thickness_mm is None and spec else build.positive(thickness_mm, "thickness_mm")
+    if inner >= outer:
+        raise ValueError("inner_diameter_mm must be smaller than outer_diameter_mm")
+    body = build.cylinder(0.5 * outer, thickness)
+    hole = build.cylinder(0.5 * inner, thickness + 0.2, (0.0, 0.0, -0.1))
+    shape = build.cut(body, hole)
+    meta = {
+        "size": None if size is None else size.upper(),
+        "inner_diameter_mm": inner,
+        "outer_diameter_mm": outer,
+        "thickness_mm": thickness,
     }
     return shape, meta
