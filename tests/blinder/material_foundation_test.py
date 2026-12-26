@@ -19,10 +19,9 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-import numpy as np
-
 
 def _test_periodic_signals() -> None:
+    import numpy as np
     from blinder.material_common import (
         height_ao,
         periodic_domain_warp,
