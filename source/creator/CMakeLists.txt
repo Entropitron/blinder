@@ -139,10 +139,6 @@ if(WITH_FREESTYLE)
   add_definitions(-DWITH_FREESTYLE)
 endif()
 
-if(WITH_XR_OPENXR)
-  add_definitions(-DWITH_XR_OPENXR)
-endif()
-
 if(WITH_GMP)
   list(APPEND INC ${GMP_INCLUDE_DIRS})
   add_definitions(-DWITH_GMP)

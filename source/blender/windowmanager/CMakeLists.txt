@@ -195,27 +195,6 @@ if(WITH_INPUT_IME)
   add_definitions(-DWITH_INPUT_IME)
 endif()
 
-if(WITH_XR_OPENXR)
-  add_definitions(-DWITH_XR_OPENXR)
-
-  list(APPEND INC
-    xr
-  )
-
-  list(APPEND SRC
-    xr/intern/wm_xr.cc
-    xr/intern/wm_xr_action.cc
-    xr/intern/wm_xr_actionmap.cc
-    xr/intern/wm_xr_draw.cc
-    xr/intern/wm_xr_location_scouting.cc
-    xr/intern/wm_xr_operators.cc
-    xr/intern/wm_xr_session.cc
-
-    xr/wm_xr.hh
-    xr/intern/wm_xr_intern.hh
-  )
-endif()
-
 blender_add_lib_nolist(bf_windowmanager "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::windowmanager ALIAS bf_windowmanager)
 

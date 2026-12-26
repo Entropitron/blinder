@@ -329,10 +329,6 @@ if(WITH_USD)
   )
 endif()
 
-if(WITH_XR_OPENXR)
-  add_definitions(-DWITH_XR_OPENXR)
-endif()
-
 if(WITH_POTRACE)
   add_definitions(-DWITH_POTRACE)
 endif()

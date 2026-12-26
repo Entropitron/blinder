@@ -311,11 +311,8 @@ static PyObject *make_builtopts_info()
   SetObjIncref(Py_False);
 #endif
 
-#ifdef WITH_XR_OPENXR
-  SetObjIncref(Py_True);
-#else
+  /* xr_openxr (removed) */
   SetObjIncref(Py_False);
-#endif
 
 #ifdef WITH_OPENTIMELINEIO
   SetObjIncref(Py_True);

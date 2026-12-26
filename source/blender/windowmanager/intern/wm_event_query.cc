@@ -593,19 +593,6 @@ bool WM_event_ndof_translation_has_zoom(const wmNDOFMotionData &ndof)
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Event XR Input Access
- * \{ */
-
-#ifdef WITH_XR_OPENXR
-bool WM_event_is_xr(const wmEvent *event)
-{
-  return (event->type == EVT_XR_ACTION && event->custom == EVT_DATA_XR);
-}
-#endif
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Event Tablet Input Access
  * \{ */
 

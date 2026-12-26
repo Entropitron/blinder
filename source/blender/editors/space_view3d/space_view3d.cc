@@ -865,10 +865,6 @@ static void view3d_main_region_listener(const wmRegionListenerParams *params)
           rv3d->rflag |= RV3D_GPULIGHT_UPDATE;
         }
         else if (wmn->subtype == NS_VIEW3D_SHADING) {
-#ifdef WITH_XR_OPENXR
-          ED_view3d_xr_shading_update(G_MAIN->wm.first(), v3d, scene);
-#endif
-
           ViewLayer *view_layer = WM_window_get_active_view_layer(window);
           Depsgraph *depsgraph = BLK_scene_get_depsgraph(scene, view_layer);
           if (depsgraph) {

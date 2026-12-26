@@ -312,41 +312,6 @@ static void view3d_stereo3d_setup(
   }
 }
 
-#ifdef WITH_XR_OPENXR
-static void view3d_xr_mirror_setup(const wmWindowManager *wm,
-                                   Depsgraph *depsgraph,
-                                   Scene *scene,
-                                   View3D *v3d,
-                                   ARegion *region,
-                                   const rcti *rect)
-{
-  RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-  float viewmat[4][4];
-  const float lens_old = v3d->lens;
-
-  if (!WM_xr_session_state_viewer_pose_matrix_info_get(&wm->xr, viewmat, &v3d->lens)) {
-    /* Can't get info from XR session, use fallback values. */
-    copy_m4_m4(viewmat, rv3d->viewmat);
-    v3d->lens = lens_old;
-  }
-  view3d_main_region_setup_view(depsgraph, scene, v3d, region, viewmat, nullptr, rect);
-
-  /* Set draw flags. */
-  SET_FLAG_FROM_TEST(v3d->flag2,
-                     (wm->xr.session_settings.draw_flags & V3D_OFSDRAW_XR_SHOW_CONTROLLERS) != 0,
-                     V3D_XR_SHOW_CONTROLLERS);
-  SET_FLAG_FROM_TEST(v3d->flag2,
-                     (wm->xr.session_settings.draw_flags & V3D_OFSDRAW_XR_SHOW_CUSTOM_OVERLAYS) !=
-                         0,
-                     V3D_XR_SHOW_CUSTOM_OVERLAYS);
-  /* Hide navigation gizmo since it gets distorted if the view matrix has a scale factor. */
-  v3d->gizmo_flag |= V3D_GIZMO_HIDE_NAVIGATE;
-
-  /* Reset overridden View3D data. */
-  v3d->lens = lens_old;
-}
-#endif /* WITH_XR_OPENXR */
-
 void ED_view3d_draw_setup_view(const wmWindowManager *wm,
                                wmWindow *win,
                                Depsgraph *depsgraph,
@@ -359,24 +324,14 @@ void ED_view3d_draw_setup_view(const wmWindowManager *wm,
 {
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
 
-#ifdef WITH_XR_OPENXR
-  /* Setup the view matrix. */
-  if (ED_view3d_is_region_xr_mirror_active(wm, v3d, region)) {
-    view3d_xr_mirror_setup(wm, depsgraph, scene, v3d, region, rect);
-  }
-  else
-#endif
-      if (view3d_stereo3d_active(win, scene, v3d, rv3d))
-  {
+  if (view3d_stereo3d_active(win, scene, v3d, rv3d)) {
     view3d_stereo3d_setup(depsgraph, scene, v3d, region, rect);
   }
   else {
     view3d_main_region_setup_view(depsgraph, scene, v3d, region, viewmat, winmat, rect);
   }
 
-#ifndef WITH_XR_OPENXR
   UNUSED_VARS(wm);
-#endif
 }
 
 /** \} */

@@ -49,9 +49,6 @@
 #include "wm_draw.hh"
 #include "wm_event_system.hh"
 #include "wm_window.hh"
-#ifdef WITH_XR_OPENXR
-#  include "wm_xr.hh"
-#endif
 
 #include "BLK_undo_system.hh"
 #include "ED_screen.hh"
@@ -598,10 +595,6 @@ void wm_close_and_free(bContext *C, wmWindowManager *wm)
     wm_autosave_timer_end(wm);
   }
 
-#ifdef WITH_XR_OPENXR
-  /* May send notifier, so do before freeing notifier queue. */
-  wm_xr_exit(wm);
-#endif
   wm_xr_data_free(wm);
 
   while (wmWindow *win = static_cast<wmWindow *>(BLD_pophead(&wm->windows))) {

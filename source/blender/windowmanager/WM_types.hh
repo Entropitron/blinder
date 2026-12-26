@@ -952,59 +952,6 @@ struct wmNDOFMotionData {
 };
 #endif /* WITH_INPUT_NDOF */
 
-#ifdef WITH_XR_OPENXR
-/** Similar to #GHOST_XrPose. */
-struct wmXrPose {
-  float position[3];
-  /** Blinder convention (w, x, y, z). */
-  float orientation_quat[4];
-};
-
-struct wmXrActionState {
-  union {
-    bool state_boolean;
-    float state_float;
-    float state_vector2f[2];
-    wmXrPose state_pose;
-  };
-  int type; /* #eXrActionType. */
-};
-
-struct wmXrActionData {
-  /** Action set name. */
-  char action_set[64];
-  /** Action name. */
-  char action[64];
-  /** User path. E.g. "/user/hand/left". */
-  char user_path[64];
-  /** Other user path, for bimanual actions. E.g. "/user/hand/right". */
-  char user_path_other[64];
-  /** Type. */
-  eXrActionType type;
-  /** State. Set appropriately based on type. */
-  float state[2];
-  /** State of the other sub-action path for bimanual actions. */
-  float state_other[2];
-
-  /** Input threshold for float/vector2f actions. */
-  float float_threshold;
-
-  /** Controller aim pose corresponding to the action's sub-action path. */
-  float controller_loc[3];
-  float controller_rot[4];
-  /** Controller aim pose of the other sub-action path for bimanual actions. */
-  float controller_loc_other[3];
-  float controller_rot_other[4];
-
-  /** Operator. */
-  wmOperatorType *ot;
-  IDProperty *op_properties;
-
-  /** Whether bimanual interaction is occurring. */
-  bool bimanual;
-};
-#endif
-
 /** Timer flags. */
 enum wmTimerFlags {
   /** Do not attempt to free custom-data pointer even if non-NULL. */

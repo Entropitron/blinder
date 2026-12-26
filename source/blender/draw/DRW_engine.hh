@@ -156,14 +156,6 @@ bool DRW_gpu_context_try_enable();
 bool DRW_gpu_context_is_enabled();
 void DRW_gpu_context_disable();
 
-#ifdef WITH_XR_OPENXR
-/* XXX: see comment on #DRW_system_gpu_context_get() */
-GHOST_IContext *DRW_system_gpu_context_get();
-void *DRW_xr_blender_gpu_context_get();
-void DRW_xr_drawing_begin();
-void DRW_xr_drawing_end();
-#endif
-
 /** For garbage collection. */
 void DRW_cache_free_old_batches(Main *bmain);
 

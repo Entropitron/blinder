@@ -1466,12 +1466,4 @@ bool ED_localview_exit_if_empty(const Depsgraph *depsgraph,
 bool ED_view3d_local_collections_set(const Main *bmain, View3D *v3d);
 void ED_view3d_local_collections_reset(const bContext *C, bool reset_all);
 
-#ifdef WITH_XR_OPENXR
-void ED_view3d_xr_mirror_update(const ScrArea *area, const View3D *v3d, bool enable);
-void ED_view3d_xr_shading_update(wmWindowManager *wm, const View3D *v3d, const Scene *scene);
-bool ED_view3d_is_region_xr_mirror_active(const wmWindowManager *wm,
-                                          const View3D *v3d,
-                                          const ARegion *region);
-#endif
-
 }  // namespace blinder

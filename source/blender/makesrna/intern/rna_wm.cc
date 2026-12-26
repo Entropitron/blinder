@@ -879,19 +879,6 @@ static PointerRNA rna_Event_ndof_motion_get(PointerRNA *ptr)
   return {};
 }
 
-static PointerRNA rna_Event_xr_get(PointerRNA *ptr)
-{
-#  ifdef WITH_XR_OPENXR
-  wmEvent *event = static_cast<wmEvent *>(ptr->data);
-  wmXrActionData *actiondata = static_cast<wmXrActionData *>(
-      WM_event_is_xr(event) ? event->customdata : nullptr);
-  return BLR_pointer_create_with_parent(*ptr, BLR_XrEventData, actiondata);
-#  else
-  UNUSED_VARS(ptr);
-  return {};
-#  endif
-}
-
 static PointerRNA rna_PopupMenu_layout_get(PointerRNA *ptr)
 {
   ui::PopupMenu *pup = static_cast<ui::PopupMenu *>(ptr->data);
@@ -1564,20 +1551,6 @@ static bool rna_WindowManager_is_event_handling_break_get(PointerRNA *ptr)
 {
   wmWindowManager *wm = static_cast<wmWindowManager *>(ptr->data);
   return wm->runtime->break_events_handling;
-}
-
-static PointerRNA rna_WindowManager_xr_session_state_get(PointerRNA *ptr)
-{
-  wmWindowManager *wm = static_cast<wmWindowManager *>(ptr->data);
-  struct wmXrSessionState *state =
-#  ifdef WITH_XR_OPENXR
-      WM_xr_session_state_handle_get(&wm->xr);
-#  else
-      nullptr;
-  UNUSED_VARS(wm);
-#  endif
-
-  return BLR_pointer_create_with_parent(*ptr, BLR_XrSessionState, state);
 }
 
 static PointerRNA rna_WindowManager_undo_stack_get(PointerRNA *ptr)
@@ -2639,13 +2612,6 @@ static void rna_def_event(BlenderRNA *brna)
   BLR_def_property_pointer_funcs(prop, "rna_Event_ndof_motion_get", nullptr, nullptr, nullptr);
   BLR_def_property_ui_text(prop, "NDOF motion", "NDOF motion event data");
 
-  /* xr */
-  prop = BLR_def_property(srna, "xr", PROP_POINTER, PROP_NONE);
-  BLR_def_property_struct_type(prop, "XrEventData");
-  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
-  BLR_def_property_pointer_funcs(prop, "rna_Event_xr_get", nullptr, nullptr, nullptr);
-  BLR_def_property_ui_text(prop, "XR", "XR event data");
-
   /* modifiers */
   prop = BLR_def_property(srna, "shift", PROP_BOOLEAN, PROP_NONE);
   BLR_def_property_boolean_sdna(prop, nullptr, "modifier", KM_SHIFT);
@@ -3037,19 +3003,6 @@ static void rna_def_windowmanager(BlenderRNA *brna)
   BLR_def_property_ui_text(prop, "Undo Stack", "Read-only access to the undo stack");
   BLR_def_property_pointer_funcs(
       prop, "rna_WindowManager_undo_stack_get", nullptr, nullptr, nullptr);
-
-  prop = BLR_def_property(srna, "xr_session_settings", PROP_POINTER, PROP_NONE);
-  BLR_def_property_pointer_sdna(prop, nullptr, "xr.session_settings");
-  BLR_def_property_flag(prop, PROP_NEVER_NULL);
-  BLR_def_property_ui_text(prop, "XR Session Settings", "");
-
-  prop = BLR_def_property(srna, "xr_session_state", PROP_POINTER, PROP_NONE);
-  BLR_def_property_struct_type(prop, "XrSessionState");
-  BLR_def_property_pointer_funcs(
-      prop, "rna_WindowManager_xr_session_state_get", nullptr, nullptr, nullptr);
-  BLR_def_property_clear_flag(prop, PROP_EDITABLE);
-  BLR_def_property_ui_text(
-      prop, "XR Session State", "Runtime state information about the VR session");
 
   prop = BLR_def_property(srna, "extensions_updates", PROP_INT, PROP_NONE);
   BLR_def_property_ui_text(

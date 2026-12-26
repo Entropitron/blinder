@@ -1936,25 +1936,6 @@ static const EnumPropertyItem *rna_SpaceView3D_stereo3d_camera_itemf(bContext *C
   }
 }
 
-static void rna_SpaceView3D_mirror_xr_session_update(Main *main,
-                                                     Scene * /*scene*/,
-                                                     PointerRNA *ptr)
-{
-#  ifdef WITH_XR_OPENXR
-  const wmWindowManager *wm = main->wm.first();
-
-  /* Handle mirror toggling while there is a session already. */
-  if (WM_xr_session_exists(&wm->xr)) {
-    const View3D *v3d = static_cast<const View3D *>(ptr->data);
-    const ScrArea *area = rna_area_from_space(ptr);
-    ED_view3d_xr_mirror_update(area, v3d, v3d->flag & V3D_XR_SESSION_MIRROR);
-  }
-
-#  else
-  UNUSED_VARS(main, ptr);
-#  endif
-}
-
 static int rna_SpaceView3D_icon_from_show_object_viewport_get(PointerRNA *ptr)
 {
   const View3D *v3d = static_cast<View3D *>(ptr->data);
@@ -6223,8 +6204,7 @@ static void rna_def_space_view3d(BlenderRNA *brna)
       prop,
       "Mirror VR Session",
       "Synchronize the viewer perspective of virtual reality sessions with this 3D viewport");
-  BLR_def_property_update(
-      prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_SpaceView3D_mirror_xr_session_update");
+  BLR_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
 
   rna_def_object_type_visibility_flags_common(srna,
                                               NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING,
