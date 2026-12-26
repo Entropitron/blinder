@@ -429,9 +429,23 @@ def run(binary, root, *, installed=False):
         client.close()
 
 
-def test_motion_alias_endpoints():
+def _modules_dir(binary: str) -> Path:
+    """Prefer the kit that shipped with the binary. Clean-host checks out tests only."""
+    binary_dir = Path(binary).resolve().parent
+    candidates = (
+        binary_dir / "resources" / "scripts" / "modules",
+        binary_dir.parent / "resources" / "scripts" / "modules",
+        HERE.parents[1] / "scripts" / "modules",
+    )
+    for candidate in candidates:
+        if (candidate / "blinder" / "providers.py").is_file():
+            return candidate
+    raise AssertionError(f"blinder.providers not found beside {binary}")
+
+
+def test_motion_alias_endpoints(binary: str):
     """Per-alias env vars override the shared HTTP motion endpoint."""
-    modules = HERE.parents[1] / "scripts" / "modules"
+    modules = _modules_dir(binary)
     code = r"""
 import os, sys, types, hashlib
 from pathlib import Path
@@ -473,6 +487,6 @@ if __name__ == "__main__":
     parser.add_argument("binary")
     parser.add_argument("--installed", action="store_true", help="Only use providers shipped in the relocated kit")
     args = parser.parse_args()
-    test_motion_alias_endpoints()
+    test_motion_alias_endpoints(args.binary)
     with tempfile.TemporaryDirectory() as tmp:
         run(args.binary, Path(tmp), installed=args.installed)
