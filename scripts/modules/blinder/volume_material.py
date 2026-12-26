@@ -14,15 +14,15 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-# color, density, scale, anisotropy, emission_strength, blackbody_intensity, temperature
+# color, density, scale, anisotropy, emission_strength, blackbody_intensity, temperature, ramp_low, ramp_high
 _PRESETS = {
-    "cloud": ((0.92, 0.94, 0.97), 1.4, 2.8, 0.15, 0.0, 0.0, 0.0),
-    "smoke": ((0.18, 0.18, 0.19), 2.6, 3.4, 0.35, 0.0, 0.0, 0.0),
-    "fog": ((0.55, 0.62, 0.70), 0.85, 1.6, 0.05, 0.0, 0.0, 0.0),
-    "mist": ((0.78, 0.82, 0.86), 0.35, 1.2, 0.0, 0.0, 0.0, 0.0),
-    "fire": ((1.0, 0.38, 0.06), 3.2, 4.5, 0.2, 8.0, 1.0, 1800.0),
-    "plasma": ((0.35, 0.55, 1.0), 2.4, 5.2, -0.15, 12.0, 0.85, 6500.0),
-    "nebula": ((0.42, 0.18, 0.72), 1.1, 2.2, 0.45, 3.5, 0.4, 4200.0),
+    "cloud": ((0.92, 0.94, 0.97), 1.4, 2.8, 0.15, 0.0, 0.0, 0.0, 0.42, 0.78),
+    "smoke": ((0.18, 0.18, 0.19), 2.6, 3.4, 0.35, 0.0, 0.0, 0.0, 0.38, 0.76),
+    "fog": ((0.55, 0.62, 0.70), 0.85, 1.6, 0.05, 0.0, 0.0, 0.0, 0.28, 0.75),
+    "mist": ((0.78, 0.82, 0.86), 0.35, 1.2, 0.0, 0.0, 0.0, 0.0, 0.32, 0.74),
+    "fire": ((1.0, 0.38, 0.06), 3.2, 4.5, 0.2, 8.0, 1.0, 1800.0, 0.36, 0.72),
+    "plasma": ((0.35, 0.55, 1.0), 2.4, 5.2, -0.15, 12.0, 0.85, 6500.0, 0.35, 0.74),
+    "nebula": ((0.42, 0.18, 0.72), 1.1, 2.2, 0.45, 3.5, 0.4, 4200.0, 0.38, 0.78),
 }
 
 
@@ -37,11 +37,15 @@ def create(
     overwrite: bool = True,
     density: float | None = None,
     scale: float | None = None,
+    noise_scale: float | None = None,
+    density_min: float = 0.0,
+    density_max: float | None = None,
+    edge_softness: float = 0.25,
     anisotropy: float | None = None,
     color: list | None = None,
     temperature: float | None = None,
 ) -> dict:
-    """Create a volume-only ``preset`` material and optionally export the domain."""
+    """Create a heterogeneous volume-only ``preset`` material and optionally export."""
     import blinder
 
     if not isinstance(output_dir, str) or not output_dir:
@@ -53,9 +57,27 @@ def create(
     from blinder.material_publish import check_flags
     check_flags(export=export, create_object=create_object, overwrite=overwrite)
 
-    base_color, base_density, base_scale, base_aniso, emission, blackbody, base_temp = _PRESETS[preset]
+    (
+        base_color,
+        base_density,
+        base_scale,
+        base_aniso,
+        emission,
+        blackbody,
+        base_temp,
+        ramp_low,
+        ramp_high,
+    ) = _PRESETS[preset]
     density_value = base_density if density is None else _finite(density, "density", minimum=0.0)
     scale_value = base_scale if scale is None else _finite(scale, "scale", minimum=0.0, exclusive=True)
+    noise_scale_value = (
+        1.0 if noise_scale is None else _finite(noise_scale, "noise_scale", minimum=0.0, exclusive=True)
+    )
+    d_min = _finite(density_min, "density_min", minimum=0.0)
+    d_max = density_value if density_max is None else _finite(density_max, "density_max", minimum=0.0)
+    if d_max < d_min:
+        raise ValueError("density_max must be >= density_min")
+    softness = _finite(edge_softness, "edge_softness", minimum=0.0, maximum=1.0)
     aniso_value = base_aniso if anisotropy is None else _finite(anisotropy, "anisotropy", minimum=-1.0, maximum=1.0)
     temp_value = base_temp if temperature is None else _finite(temperature, "temperature", minimum=0.0)
     tint = base_color if color is None else _color(color)
@@ -65,7 +87,22 @@ def create(
 
     from blinder.material_publish import assign, resolve_target
     target = resolve_target(name, create_object, lambda: _target(None, preset))
-    material = _material(preset, seed, tint, density_value, scale_value, aniso_value, emission, blackbody, temp_value)
+    material = _material(
+        preset,
+        seed,
+        tint,
+        scale_value,
+        noise_scale_value,
+        d_min,
+        d_max,
+        softness,
+        ramp_low,
+        ramp_high,
+        aniso_value,
+        emission,
+        blackbody,
+        temp_value,
+    )
     assign(target, material)
 
     from blinder.material_publish import publish
@@ -81,16 +118,33 @@ def create(
         "nodes": sorted({node.bl_idname for node in tree.nodes}),
         "surface_linked": bool(output.inputs["Surface"].links),
         "volume_linked": bool(output.inputs["Volume"].links),
-        "density": float(volume.inputs["Density"].links[0].from_node.inputs[1].default_value)
-        if volume.inputs["Density"].links
-        else float(volume.inputs["Density"].default_value),
+        "density": float(d_max),
+        "density_min": float(d_min),
+        "density_max": float(d_max),
+        "noise_scale": float(noise_scale_value),
+        "edge_softness": float(softness),
         "anisotropy": float(volume.inputs["Anisotropy"].default_value),
         "temperature": float(volume.inputs["Temperature"].default_value),
         "files": exported,
     }
 
 
-def _material(preset, seed, color, density, scale, anisotropy, emission, blackbody, temperature):
+def _material(
+    preset,
+    seed,
+    color,
+    scale,
+    noise_scale,
+    density_min,
+    density_max,
+    edge_softness,
+    ramp_low,
+    ramp_high,
+    anisotropy,
+    emission,
+    blackbody,
+    temperature,
+):
     import blinder
 
     material = blinder.data.materials.new(f"Volume_{preset}")
@@ -119,26 +173,62 @@ def _material(preset, seed, color, density, scale, anisotropy, emission, blackbo
 
     noise = tree.nodes.new("ShaderNodeTexNoise")
     noise.noise_dimensions = "3D"
-    noise.inputs["Scale"].default_value = 1.0
+    noise.inputs["Scale"].default_value = float(noise_scale)
     noise.inputs["Detail"].default_value = 8.0
-    noise.inputs["Roughness"].default_value = 0.55
+    noise.inputs["Roughness"].default_value = 0.58
     tree.links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
 
     voronoi = tree.nodes.new("ShaderNodeTexVoronoi")
-    voronoi.inputs["Scale"].default_value = 1.35
+    voronoi.inputs["Scale"].default_value = float(noise_scale) * 1.35
     tree.links.new(mapping.outputs["Vector"], voronoi.inputs["Vector"])
 
     mix = tree.nodes.new("ShaderNodeMix")
     mix.data_type = "FLOAT"
-    _in(mix, "Factor_Float").default_value = 0.45 if preset in {"cloud", "nebula"} else 0.55
+    _in(mix, "Factor_Float").default_value = 0.32 if preset in {"cloud", "nebula", "mist"} else 0.45
     tree.links.new(noise.outputs["Factor"], _in(mix, "A_Float"))
     tree.links.new(voronoi.outputs["Distance"], _in(mix, "B_Float"))
 
-    density_mul = tree.nodes.new("ShaderNodeMath")
-    density_mul.operation = "MULTIPLY"
-    density_mul.inputs[1].default_value = float(density)
-    tree.links.new(_out(mix, "Result_Float"), density_mul.inputs[0])
-    tree.links.new(density_mul.outputs["Value"], volume.inputs["Density"])
+    # ColorRamp carves clear gaps and billowing peaks so volumes read as heterogeneous out of the box.
+    ramp = tree.nodes.new("ShaderNodeValToRGB")
+    cr = ramp.color_ramp
+    cr.interpolation = "EASE"
+    cr.elements[0].position = float(ramp_low)
+    cr.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+    cr.elements[1].position = float(ramp_high)
+    cr.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+    tree.links.new(_out(mix, "Result_Float"), ramp.inputs["Fac"])
+
+    density_range = tree.nodes.new("ShaderNodeMapRange")
+    density_range.clamp = True
+    density_range.inputs["From Min"].default_value = 0.0
+    density_range.inputs["From Max"].default_value = 1.0
+    density_range.inputs["To Min"].default_value = float(density_min)
+    density_range.inputs["To Max"].default_value = float(density_max)
+    tree.links.new(ramp.outputs["Color"], density_range.inputs["Value"])
+    density_socket = density_range.outputs["Result"]
+
+    if edge_softness > 0.0:
+        radial = tree.nodes.new("ShaderNodeVectorMath")
+        radial.operation = "LENGTH"
+        tree.links.new(coord.outputs["Object"], radial.inputs[0])
+
+        falloff = tree.nodes.new("ShaderNodeMapRange")
+        falloff.interpolation_type = "SMOOTHSTEP"
+        falloff.clamp = True
+        inner = max(0.02, 0.55 - float(edge_softness) * 0.45)
+        falloff.inputs["From Min"].default_value = inner
+        falloff.inputs["From Max"].default_value = 0.62
+        falloff.inputs["To Min"].default_value = 1.0
+        falloff.inputs["To Max"].default_value = 0.0
+        tree.links.new(radial.outputs["Value"], falloff.inputs["Value"])
+
+        edge_mul = tree.nodes.new("ShaderNodeMath")
+        edge_mul.operation = "MULTIPLY"
+        tree.links.new(density_socket, edge_mul.inputs[0])
+        tree.links.new(falloff.outputs["Result"], edge_mul.inputs[1])
+        density_socket = edge_mul.outputs["Value"]
+
+    tree.links.new(density_socket, volume.inputs["Density"])
 
     if temperature > 0.0 and blackbody > 0.0:
         blackbody_node = tree.nodes.new("ShaderNodeBlackbody")

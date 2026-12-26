@@ -60,6 +60,8 @@ def test_volume_material() -> None:
             assert volume.inputs["Density"].is_linked, preset
             coord = next(node for node in tree.nodes if node.bl_idname == "ShaderNodeTexCoord")
             assert coord.outputs["Object"].is_linked, preset
+            assert "ShaderNodeValToRGB" in report["nodes"], (preset, report["nodes"])
+            assert "ShaderNodeMapRange" in report["nodes"], (preset, report["nodes"])
             if preset in _EMISSIVE:
                 assert "ShaderNodeBlackbody" in report["nodes"], report
                 assert volume.inputs["Blackbody Intensity"].default_value > 0.0, preset
@@ -94,6 +96,32 @@ def test_volume_material() -> None:
         volume = next(node for node in fog.node_tree.nodes if node.bl_idname == "ShaderNodeVolumePrincipled")
         assert abs(volume.inputs["Color"].default_value[1] - 0.7) < 1e-5
         assert abs(volume.inputs["Anisotropy"].default_value - 0.1) < 1e-5
+
+        # Explicit heterogeneous density modulation controls for billowing volumes.
+        billow = create(
+            str(Path(tmp) / "billow"),
+            preset="cloud",
+            noise_scale=2.5,
+            density_min=0.05,
+            density_max=2.2,
+            edge_softness=0.4,
+        )
+        assert billow["noise_scale"] == 2.5
+        assert billow["density_min"] == 0.05
+        assert billow["density_max"] == 2.2
+        assert billow["edge_softness"] == 0.4
+        cloud_mat = blinder.data.materials[billow["material"]]
+        cloud_noise = next(n for n in cloud_mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexNoise")
+        assert abs(float(cloud_noise.inputs["Scale"].default_value) - 2.5) < 1e-5
+        assert any(n.bl_idname == "ShaderNodeValToRGB" for n in cloud_mat.node_tree.nodes)
+        assert any(n.bl_idname == "ShaderNodeVectorMath" and n.operation == "LENGTH" for n in cloud_mat.node_tree.nodes)
+
+        try:
+            create(str(Path(tmp) / "bad_range"), preset="cloud", density_min=2.0, density_max=1.0)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("density_max < density_min must fail")
 
         try:
             create(str(Path(tmp) / "bad"), preset="lava")
