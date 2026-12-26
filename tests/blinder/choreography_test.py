@@ -149,6 +149,26 @@ def test_choreography() -> None:
         )
         assert moved, mesh_name
 
+        look = next(beat for beat in report["beats"] if beat["action"] == "look_at")
+        assert look["end"] > look["start"], look
+        assert "head" in arm.pose.bones, mesh_name
+        blinder.context.scene.frame_set(look["start"])
+        blinder.context.view_layer.update()
+        look_start = arm.pose.bones["head"].rotation_quaternion.copy()
+        neck_start = (
+            arm.pose.bones["neck"].rotation_quaternion.copy()
+            if "neck" in arm.pose.bones else None
+        )
+        blinder.context.scene.frame_set(look["end"])
+        blinder.context.view_layer.update()
+        look_end = arm.pose.bones["head"].rotation_quaternion.copy()
+        head_turned = abs(float(look_start.dot(look_end))) < 0.999
+        neck_turned = False
+        if neck_start is not None:
+            neck_end = arm.pose.bones["neck"].rotation_quaternion
+            neck_turned = abs(float(neck_start.dot(neck_end))) < 0.999
+        assert head_turned or neck_turned, (mesh_name, tuple(look_start), tuple(look_end))
+
     with tempfile.TemporaryDirectory(prefix="blinder_choreography_") as tmp:
         glb = str(Path(tmp) / "beats.glb")
         usd = str(Path(tmp) / "beats.usda")

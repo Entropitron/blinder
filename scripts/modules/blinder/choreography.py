@@ -395,9 +395,6 @@ def _plant_feet(arm, limbs, rest_feet, com, rest_com, pose, ground: float) -> No
 
 
 def _aim_head(arm, beat, pose) -> None:
-    if beat["action"] not in ("look_at", "reach", "approach", "turn") and "target" not in beat:
-        if beat["action"] != "look_at":
-            return
     if "head" not in arm.pose.bones:
         return
     if beat["action"] != "look_at" and "target" not in beat:

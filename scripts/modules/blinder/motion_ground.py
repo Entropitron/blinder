@@ -6,8 +6,8 @@
 
 The pass repairs quaternion sign flips, clamps velocity and acceleration
 spikes, enforces joint rotation limits, and snaps feet or paws onto a floor,
-terrain mesh, or stairs with two-bone IK. ``motion_qa.inspect_motion`` scores
-the result so an agent can iterate.
+terrain mesh, or stairs with IK on the distal limb chain present on the
+armature. ``motion_qa.inspect_motion`` scores the result so an agent can iterate.
 """
 
 from __future__ import annotations
@@ -17,9 +17,15 @@ import math
 import numpy as np
 
 _FEET = ("foot_l", "foot_r", "paw_l", "paw_r", "hind_paw_l", "hind_paw_r", "toe_l", "toe_r")
+# Longer chains win when both a 3-bone paw chain and a carpus/hock chain exist.
+# Snap IK then uses the distal three bones (elbow-carpus-paw, stifle-hock-hind_paw).
 _LEGS = (
     ("thigh_l", "shin_l", "foot_l"),
     ("thigh_r", "shin_r", "foot_r"),
+    ("shoulder_l", "elbow_l", "carpus_l", "paw_l"),
+    ("shoulder_r", "elbow_r", "carpus_r", "paw_r"),
+    ("hip_l", "stifle_l", "hock_l", "hind_paw_l"),
+    ("hip_r", "stifle_r", "hock_r", "hind_paw_r"),
     ("shoulder_l", "elbow_l", "paw_l"),
     ("shoulder_r", "elbow_r", "paw_r"),
     ("hip_l", "stifle_l", "hind_paw_l"),
@@ -75,7 +81,7 @@ def polish(
 
     snap_errors = []
     feet = [name for name in _FEET if name in arm.pose.bones]
-    legs = [chain for chain in _LEGS if all(name in arm.pose.bones for name in chain)]
+    legs = _leg_chains(arm)
     clearance = _rest_clearance(arm, feet, ground)
     muted = _mute_limits(arm)
     try:
@@ -83,7 +89,8 @@ def polish(
             frame = start + offset
             _apply(arm, pose)
             blinder.context.view_layer.update()
-            for upper, lower, foot in legs:
+            for chain in legs:
+                foot = chain[-1]
                 head = arm.matrix_world @ arm.pose.bones[foot].head
                 height = _contact_height(terrain, head, ground) + clearance.get(foot, 0.0)
                 gap = float(head.z) - height
@@ -91,7 +98,7 @@ def polish(
                     continue
                 target = head.copy()
                 target.z = height
-                _solve_leg(arm, upper, lower, foot, target)
+                _solve_leg(arm, chain, target)
                 blinder.context.view_layer.update()
                 planted = arm.matrix_world @ arm.pose.bones[foot].head
                 snap_errors.append(abs(float(planted.z) - height))
@@ -345,10 +352,28 @@ def _unmute_limits(muted) -> None:
         constraint.mute = False
 
 
-def _solve_leg(arm, upper: str, lower: str, foot: str, target) -> None:
+def _leg_chains(arm) -> list[tuple[str, ...]]:
+    chosen: dict[str, tuple[str, ...]] = {}
+    for chain in _LEGS:
+        if not all(name in arm.pose.bones for name in chain):
+            continue
+        foot = chain[-1]
+        previous = chosen.get(foot)
+        if previous is None or len(chain) > len(previous):
+            chosen[foot] = chain
+    return list(chosen.values())
+
+
+def _solve_leg(arm, chain, target) -> None:
     import blinder
     from mathutils import Vector
 
+    bones = tuple(chain)
+    if len(bones) < 3:
+        raise ValueError("leg chain must contain at least three bones")
+    # Distal 3-bone IK: carpus/hock chains snap elbow-carpus-paw or stifle-hock-hind_paw.
+    distal = bones[-3:]
+    upper, lower, foot = distal
     goal = Vector(target)
     for _ in range(24):
         blinder.context.view_layer.update()

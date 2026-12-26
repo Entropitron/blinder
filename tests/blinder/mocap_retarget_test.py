@@ -288,6 +288,42 @@ def test_parse_bvh_channel_order() -> None:
         assert retarget._LEGS[4] == ("hip_l", "stifle_l", "hock_l", "hind_paw_l")
 
 
+def test_npz_parents() -> None:
+    import numpy as np
+
+    retarget = _load_retarget()
+    names = ["Hips", "Spine", "Head"]
+    with tempfile.TemporaryDirectory(prefix="blinder_mocap_parents_") as tmp:
+        missing = Path(tmp) / "missing.npz"
+        np.savez(missing, names=np.array(names), positions=np.zeros((2, 3, 3)))
+        payload = np.load(missing, allow_pickle=False)
+        try:
+            retarget._npz_parents(payload, names)
+            raise AssertionError("missing npz parents should fail")
+        except ValueError as exc:
+            assert "missing parents" in str(exc), exc
+
+        numeric = Path(tmp) / "numeric.npz"
+        np.savez(numeric, parents=np.array([-1, 0, 1], dtype=np.int32))
+        payload = np.load(numeric, allow_pickle=False)
+        assert retarget._npz_parents(payload, names) == [-1, 0, 1]
+
+        named = Path(tmp) / "named.npz"
+        np.savez(named, parents=np.array(["", "Hips", "Spine"]))
+        payload = np.load(named, allow_pickle=False)
+        assert retarget._npz_parents(payload, names) == [-1, 0, 1]
+
+        unknown = Path(tmp) / "unknown.npz"
+        np.savez(unknown, parents=np.array(["", "Hips", "MissingJoint"]))
+        payload = np.load(unknown, allow_pickle=False)
+        try:
+            retarget._npz_parents(payload, names)
+            raise AssertionError("unknown npz parent names should fail")
+        except ValueError as exc:
+            assert "unknown joint" in str(exc), exc
+            assert "MissingJoint" in str(exc), exc
+
+
 def main() -> int:
     binary = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
@@ -306,9 +342,11 @@ def main() -> int:
             print("mocap_retarget_test: parse and bake skipped without numpy or a Blinder binary")
             return 0
         test_parse_bvh_channel_order()
+        test_npz_parents()
         print("mocap_retarget_test: parse_bvh channel order passed; bake skipped without a Blinder binary")
         return 0
     test_parse_bvh_channel_order()
+    test_npz_parents()
     test_retarget()
     print("mocap_retarget_test: mapping, root motion, foot lock, and export passed")
     return 0

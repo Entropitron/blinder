@@ -81,6 +81,79 @@ def test_groom_sim() -> None:
         usd = Path(report["files"]["usd"]).read_text(encoding="utf-8", errors="replace")
         assert "GroomSimCards" in usd or "ScalpGroom" in usd
         _assert_curves_usd(report)
+        blinder.context.scene.frame_set(report["frames"])
+        blinder.context.view_layer.update()
+        _assert_strand_frame_cards(cards, "ScalpGroom")
+
+
+def _assert_strand_frame_cards(cards, groom_name) -> None:
+    import blinder
+    import numpy as np
+
+    groom = blinder.data.objects[groom_name]
+    strands = _world_strands(groom)
+    assert strands, groom_name
+    mesh = cards.evaluated_get(blinder.context.evaluated_depsgraph_get()).data
+    vert = 0
+    checked = 0
+    yz_offsets = 0
+    for strand in strands:
+        points = [np.asarray(point, dtype=np.float64) for point in strand]
+        for index, _point in enumerate(points):
+            left = np.array(mesh.vertices[vert].co, dtype=np.float64)
+            right = np.array(mesh.vertices[vert + 1].co, dtype=np.float64)
+            offset = right - left
+            if index == 0:
+                tangent = points[1] - points[0]
+            elif index == len(points) - 1:
+                tangent = points[-1] - points[-2]
+            else:
+                tangent = points[index + 1] - points[index - 1]
+            tangent_len = float(np.linalg.norm(tangent))
+            offset_len = float(np.linalg.norm(offset))
+            assert offset_len > 1e-4, (left, right)
+            if tangent_len > 1e-8:
+                align = abs(float(np.dot(offset / offset_len, tangent / tangent_len)))
+                assert align < 0.35, (align, offset, tangent)
+            if abs(float(offset[1])) + abs(float(offset[2])) > 1e-4:
+                yz_offsets += 1
+            vert += 2
+            checked += 1
+    assert checked >= 6, checked
+    # Strand-frame ribbons are not locked to a constant world-X offset.
+    assert yz_offsets >= 1, yz_offsets
+
+
+def test_frame_cap() -> None:
+    import blinder
+    from blinder.groom import groom_on_surface
+    from blinder.groom_sim import bake
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.create_cube("Scalp", size=1.0, location=(0.0, 0.0, 0.5), calc_uvs=True)
+    groom = groom_on_surface("Scalp", count=4, length=0.12, seed=3, points=4, groom_name="CapGroom")
+    with tempfile.TemporaryDirectory(prefix="blinder_groom_sim_cap_") as tmp:
+        try:
+            bake(groom["groom"], tmp, frames=4, frame_cap=3)
+            raise AssertionError("frames above frame_cap should fail")
+        except ValueError as exc:
+            assert "frames" in str(exc), exc
+        try:
+            bake(groom["groom"], tmp, frames=121)
+            raise AssertionError("default frame cap should stay 120")
+        except ValueError as exc:
+            assert "120" in str(exc), exc
+        report = bake(
+            groom["groom"],
+            tmp,
+            frames=4,
+            frame_cap=4,
+            capsule_radius=0.01,
+            capsule_center=[10.0, 10.0, 10.0],
+            capsule_height=0.05,
+        )
+        assert report["ok"] is True, report
+        assert report["frames"] == 4
 
 
 def test_deform_surface_roots() -> None:
@@ -227,6 +300,7 @@ def main() -> int:
         print("groom_sim_test: deflection, capsule clearance, surface roots, mesh collision, and export passed")
         return 0
     test_groom_sim()
+    test_frame_cap()
     test_deform_surface_roots()
     test_collision_mesh()
     print("groom_sim_test: deflection, capsule clearance, surface roots, mesh collision, and export passed")

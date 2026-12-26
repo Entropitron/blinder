@@ -288,6 +288,7 @@ def _load_json(path: Path) -> dict:
 def _load_npz(path: Path) -> dict:
     payload = np.load(path, allow_pickle=False)
     joints = {}
+    names = []
     fps = 24.0
     for name in payload.files:
         if name == "fps":
@@ -295,14 +296,50 @@ def _load_npz(path: Path) -> dict:
             continue
         if name == "parents":
             continue
-        joints[_canonical(name)] = _samples(payload[name], name)
-    parents = _default_parents(joints)
-    if "parents" in payload.files:
-        raw = payload["parents"]
-        # parents stored as parallel name arrays is optional; ignore if not usable.
-        if getattr(raw, "dtype", None) is not None and raw.dtype.kind in "US":
-            pass
+        canonical = _canonical(name)
+        joints[canonical] = _samples(payload[name], name)
+        names.append(canonical)
+    parents = _npz_parents(payload, names)
     return {"joints": joints, "parents": parents, "fps": fps}
+
+
+def _npz_parents(payload, names: list[str]) -> dict:
+    count = len(names)
+    if "parents" not in payload.files:
+        raise ValueError("npz clip is missing parents")
+    raw = payload["parents"]
+    array = np.asarray(raw)
+    if array.dtype.kind in "iu" and array.size == count:
+        values = [int(item) for item in array.reshape(-1)]
+        parents = {}
+        for index, parent in enumerate(values):
+            if parent < -1 or parent >= count:
+                raise ValueError("npz parents contain an out-of-range index")
+            parents[names[index]] = None if parent < 0 else names[parent]
+        return parents
+    if array.dtype.kind in "USO":
+        decoded = []
+        for item in array.reshape(-1):
+            if item in ("", None, "None"):
+                decoded.append("")
+            elif isinstance(item, bytes):
+                decoded.append(item.decode("utf-8"))
+            else:
+                decoded.append(str(item))
+        if len(decoded) != count:
+            raise ValueError("npz parents length must match joint count")
+        known = set(names)
+        parents = {}
+        for index, parent in enumerate(decoded):
+            if not parent:
+                parents[names[index]] = None
+                continue
+            canonical = _canonical(parent)
+            if canonical not in known:
+                raise ValueError(f"npz parents contain unknown joint {parent!r}")
+            parents[names[index]] = canonical
+        return parents
+    raise ValueError("npz parents must be joint indices or parent names")
 
 
 def _canonical(name: str) -> str:

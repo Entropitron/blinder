@@ -132,6 +132,53 @@ def test_video() -> None:
         assert "VideoRig" in text or "thigh_l" in text
 
 
+def test_npz_parents() -> None:
+    import numpy as np
+    from blinder.video_motion import _load_npz
+
+    frames = 4
+    joints = {
+        "Hips": np.tile(np.array([[0.0, 0.0, 0.95]]), (frames, 1)),
+        "LeftUpLeg": np.tile(np.array([[0.1, 0.0, 0.85]]), (frames, 1)),
+        "LeftLeg": np.tile(np.array([[0.1, 0.0, 0.45]]), (frames, 1)),
+    }
+    with tempfile.TemporaryDirectory(prefix="blinder_video_parents_") as tmp:
+        missing = Path(tmp) / "missing.npz"
+        np.savez(missing, fps=np.array(24.0), **joints)
+        try:
+            _load_npz(missing)
+            raise AssertionError("missing npz parents should fail")
+        except ValueError as exc:
+            assert "missing parents" in str(exc), exc
+
+        numeric = Path(tmp) / "numeric.npz"
+        np.savez(numeric, fps=np.array(24.0), parents=np.array([-1, 0, 1], dtype=np.int32), **joints)
+        order = [name for name in np.load(numeric, allow_pickle=False).files if name not in ("fps", "parents")]
+        loaded = _load_npz(numeric)
+        assert loaded["parents"][order[0]] is None
+        assert loaded["parents"][order[1]] == order[0]
+        assert loaded["parents"][order[2]] == order[1]
+
+        named = Path(tmp) / "named.npz"
+        np.savez(named, fps=np.array(24.0), **joints)
+        named_order = [name for name in np.load(named, allow_pickle=False).files if name not in ("fps", "parents")]
+        np.savez(named, fps=np.array(24.0), parents=np.array(["", named_order[0], named_order[1]]), **joints)
+        named_order = [name for name in np.load(named, allow_pickle=False).files if name not in ("fps", "parents")]
+        loaded = _load_npz(named)
+        assert loaded["parents"][named_order[0]] is None
+        assert loaded["parents"][named_order[1]] == named_order[0]
+        assert loaded["parents"][named_order[2]] == named_order[1]
+
+        unknown = Path(tmp) / "unknown.npz"
+        np.savez(unknown, fps=np.array(24.0), parents=np.array(["", "Hips", "MissingJoint"]), **joints)
+        try:
+            _load_npz(unknown)
+            raise AssertionError("unknown npz parent names should fail")
+        except ValueError as exc:
+            assert "unknown joint" in str(exc), exc
+            assert "MissingJoint" in str(exc), exc
+
+
 def _run_under_blinder(binary: str) -> None:
     tmp = tempfile.mkdtemp(prefix="blinder_video_motion_host_")
     script_path = os.path.join(tmp, "script.py")
@@ -172,6 +219,7 @@ def main() -> int:
         _run_under_blinder(binary)
         print("video_motion_test: denoise, ground lock, retarget, and export passed")
         return 0
+    test_npz_parents()
     test_video()
     print("video_motion_test: denoise, ground lock, retarget, and export passed")
     return 0
