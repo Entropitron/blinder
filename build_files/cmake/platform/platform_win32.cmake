@@ -154,13 +154,6 @@ remove_c_and_cxx_flag("/GR")
 # Make the Windows 8.1 API available for use.
 add_definitions(-D_WIN32_WINNT=0x603)
 
-# First generate the manifest for tests since it will not need the dependency on the CRT.
-configure_file(
-  ${CMAKE_SOURCE_DIR}/release/windows/manifest/blender.exe.manifest.in
-  ${CMAKE_CURRENT_BINARY_DIR}/tests.exe.manifest
-  @ONLY
-)
-
 # Always detect CRT paths, but only manually install with WITH_WINDOWS_BUNDLE_CRT.
 set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
 set(CMAKE_INSTALL_UCRT_LIBRARIES TRUE)
@@ -178,24 +171,7 @@ if(WITH_WINDOWS_BUNDLE_CRT)
   endforeach()
   # Install the CRT to the blender.crt Sub folder.
   install(FILES ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION blender.crt COMPONENT Libraries)
-
-  windows_generate_manifest(
-    FILES "${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}"
-    OUTPUT "${CMAKE_BINARY_DIR}/blender.crt.manifest"
-    NAME "blender.crt"
-  )
-
-  install(FILES ${CMAKE_BINARY_DIR}/blender.crt.manifest DESTINATION blender.crt)
-  set(BUNDLECRT "<dependency><dependentAssembly><assemblyIdentity type=\"win32\" name=\"blender.crt\" version=\"1.0.0.0\" /></dependentAssembly></dependency>")
 endif()
-if(NOT WITH_PYTHON_MODULE)
-  set(BUNDLECRT "${BUNDLECRT}<dependency><dependentAssembly><assemblyIdentity type=\"win32\" name=\"blender.shared\" version=\"1.0.0.0\" /></dependentAssembly></dependency>")
-endif()
-configure_file(
-  ${CMAKE_SOURCE_DIR}/release/windows/manifest/blender.exe.manifest.in
-  ${CMAKE_CURRENT_BINARY_DIR}/blender.exe.manifest
-  @ONLY
-)
 
 remove_c_and_cxx_flag(
   "/MDd"
@@ -407,12 +383,6 @@ find_package(fmt REQUIRED CONFIG)
 
 set(Eigen3_DIR ${LIBDIR}/eigen)
 find_package(Eigen3 REQUIRED CONFIG)
-
-if(WITH_LIBMV)
-  set(absl_DIR ${LIBDIR}/abseil)
-  set(Ceres_DIR ${LIBDIR}/ceres)
-  find_package(Ceres REQUIRED CONFIG)
-endif()
 
 if(WITH_DRACO)
   find_package(draco REQUIRED CONFIG)
@@ -1192,10 +1162,6 @@ if(WITH_EMBREE AND EMBREE_SYCL_SUPPORT)
     optimized ${SYCL_LIBRARY}
     debug ${SYCL_LIBRARY_DEBUG}
   )
-endif()
-
-if(WITH_TRACY)
-  find_package(Tracy REQUIRED CONFIG)
 endif()
 
 if(WITH_JOLT)

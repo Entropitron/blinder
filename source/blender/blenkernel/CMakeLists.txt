@@ -13,7 +13,6 @@ set(INC
   ../../../intern/eigen
   ../../../intern/ghost
   ../../../intern/iksolver/extern
-  ../../../intern/libmv
   ../../../intern/memutil
   ../../../intern/mikktspace
   ../../../intern/opensubdiv
@@ -602,7 +601,6 @@ set(LIB
   bf_intern_ghost
   PRIVATE bf::intern::guardedalloc
   PUBLIC bf::intern::optional::openvdb  # Contains intern-openvdb items in public headers
-  bf_intern_libmv  # Uses stub when disabled.
   bf_intern_mikktspace
   bf_intern_opensubdiv  # Uses stub when disabled.
   bf_modifiers
@@ -719,10 +717,6 @@ endif()
 
 if(WITH_JACK)
   add_definitions(-DWITH_JACK)
-endif()
-
-if(WITH_LIBMV)
-  add_definitions(-DWITH_LIBMV)
 endif()
 
 if(WITH_FREESTYLE)

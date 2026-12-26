@@ -188,24 +188,10 @@ endif()
 option(WITH_BLINDER "Build the application (disable to build only the Cycles stand-alone)." ON)
 mark_as_advanced(WITH_BLINDER)
 
-if(WIN32)
-  option(WITH_BLENDER_THUMBNAILER "\
-Build \"BlendThumb.dll\" helper for Windows explorer integration to support extracting \
-thumbnails from `.blend` files."
-    ON
-  )
-elseif(UNIX AND NOT APPLE)
-  option(WITH_BLENDER_THUMBNAILER "\
-Build stand-alone \"blender-thumbnailer\" command-line thumbnail extraction utility, \
-intended for use by file-managers to extract PNG images from `.blend` files."
-    ON
-  )
-elseif(APPLE)
-  option(WITH_BLENDER_THUMBNAILER "\
-Build \"blender-thumbnailer.appex\" extension for Finder/QuickLook thumbnail \
-support for blend files."
-    ON
-  )
+option(WITH_BLENDER_THUMBNAILER "Blend file thumbnailer (removed)" OFF)
+mark_as_advanced(WITH_BLENDER_THUMBNAILER)
+if(WITH_BLENDER_THUMBNAILER)
+  message(FATAL_ERROR "Blendthumb was removed from Blinder. Configure with -DWITH_BLENDER_THUMBNAILER=OFF.")
 endif()
 
 option(WITH_INTERNATIONAL "Enable I18N (UI translation)" ON)
@@ -534,7 +520,11 @@ option(WITH_MESHOPTIMIZER "Enable meshoptimizer compression library (used by the
 option(WITH_KTX "Enable KTX texture support (used by the glTF add-on)" ON)
 
 # Camera/motion tracking
-option(WITH_LIBMV "Enable Libmv structure from motion library" OFF)
+option(WITH_LIBMV "Libmv structure from motion library (removed)" OFF)
+mark_as_advanced(WITH_LIBMV)
+if(WITH_LIBMV)
+  message(FATAL_ERROR "Libmv was removed from Blinder. Configure with -DWITH_LIBMV=OFF.")
+endif()
 
 # Logging/unit test libraries.
 option(WITH_SYSTEM_GFLAGS "Use system-wide Gflags instead of a bundled one" OFF)
@@ -955,7 +945,11 @@ endif()
 
 
 # GPU Module
-option(WITH_RENDERDOC "Use RenderDoc API to capture frames" OFF)
+option(WITH_RENDERDOC "RenderDoc API frame capture (removed)" OFF)
+mark_as_advanced(WITH_RENDERDOC)
+if(WITH_RENDERDOC)
+  message(FATAL_ERROR "RenderDoc integration was removed from Blinder. Configure with -DWITH_RENDERDOC=OFF.")
+endif()
 
 option(WITH_GPU_SHADER_ASSERT "\
 Globally enable in-shader asserts.
@@ -964,7 +958,6 @@ Globally enable in-shader asserts.
 )
 
 mark_as_advanced(
-  WITH_RENDERDOC
   WITH_GPU_SHADER_ASSERT
 )
 
@@ -977,13 +970,11 @@ mark_as_advanced(WITH_GPU_SHADER_CPP_COMPILATION)
 
 
 # Profiling
-option(WITH_TRACY "\
-Enable profiling via the Tracy Frame Profiler. \
-This option adds a `tracy_profiler` target for building the profiler GUI front-end. \
-Requires internet access."
-  OFF
-)
+option(WITH_TRACY "Tracy Frame Profiler (removed)" OFF)
 mark_as_advanced(WITH_TRACY)
+if(WITH_TRACY)
+  message(FATAL_ERROR "Tracy profiling was removed from Blinder. Configure with -DWITH_TRACY=OFF.")
+endif()
 
 
 # OpenGL
@@ -1702,7 +1693,7 @@ set_and_warn_incompatible(WITH_PYTHON_MODULE WITH_GTESTS OFF)
 # -----------------------------------------------------------------------------
 # Configure `GLog/GFlags`
 
-if(WITH_LIBMV OR WITH_GTESTS)
+if(WITH_GTESTS)
   if(WITH_SYSTEM_GFLAGS)
     find_package(Gflags)
     if(NOT GFLAGS_FOUND)
@@ -2624,9 +2615,6 @@ if(FIRST_RUN)
       info_cfg_option(WITH_GHOST_DBUS_DYNLOAD)
     endif()
   endif()
-
-  info_cfg_text("Profiling Options:")
-  info_cfg_option(WITH_TRACY)
 
   info_cfg_text("Image Formats:")
   info_cfg_option(WITH_IMAGE_CINEON)

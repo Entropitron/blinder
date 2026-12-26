@@ -537,9 +537,6 @@ function(setup_heavy_lib_pool)
     if(WITH_CYCLES)
       list(APPEND _HEAVY_LIBS "cycles_device" "cycles_kernel" "cycles_hydra")
     endif()
-    if(WITH_LIBMV)
-      list(APPEND _HEAVY_LIBS "extern_ceres" "bf_intern_libmv")
-    endif()
     if(WITH_OPENVDB)
       list(APPEND _HEAVY_LIBS "bf_intern_openvdb")
     endif()
@@ -1709,56 +1706,6 @@ function(windows_install_shared_manifest)
       FILES ${WINDOWS_INSTALL_FILES}
       DESTINATION "blinder"
       CONFIGURATIONS ${WINDOWS_CONFIGURATIONS}
-    )
-  endif()
-endfunction()
-
-function(windows_generate_manifest)
-  set(options "")
-  set(oneValueArgs OUTPUT NAME)
-  set(multiValueArgs FILES)
-  cmake_parse_arguments(
-    WINDOWS_MANIFEST
-    "${options}"
-    "${oneValueArgs}"
-    "${multiValueArgs}"
-    ${ARGN}
-  )
-  set(MANIFEST_LIBS "")
-  foreach(lib ${WINDOWS_MANIFEST_FILES})
-    get_filename_component(filename ${lib} NAME)
-    set(MANIFEST_LIBS "${MANIFEST_LIBS}    <file name=\"${filename}\"/>\n")
-  endforeach()
-  configure_file(
-    ${CMAKE_SOURCE_DIR}/release/windows/manifest/blender.manifest.in
-    ${WINDOWS_MANIFEST_OUTPUT}
-    @ONLY
-  )
-endfunction()
-
-function(windows_generate_shared_manifest)
-  if(WINDOWS_SHARED_MANIFEST_DEBUG)
-    windows_generate_manifest(
-      FILES "${WINDOWS_SHARED_MANIFEST_DEBUG}"
-      OUTPUT "${CMAKE_BINARY_DIR}/Debug/blender.shared.manifest"
-      NAME "blender.shared"
-    )
-    install(
-      FILES ${CMAKE_BINARY_DIR}/Debug/blender.shared.manifest
-      DESTINATION "blender.shared"
-      CONFIGURATIONS Debug
-    )
-  endif()
-  if(WINDOWS_SHARED_MANIFEST_RELEASE)
-    windows_generate_manifest(
-      FILES "${WINDOWS_SHARED_MANIFEST_RELEASE}"
-      OUTPUT "${CMAKE_BINARY_DIR}/Release/blender.shared.manifest"
-      NAME "blender.shared"
-    )
-    install(
-      FILES ${CMAKE_BINARY_DIR}/Release/blender.shared.manifest
-      DESTINATION "blender.shared"
-      CONFIGURATIONS Release;RelWithDebInfo;MinSizeRel
     )
   endif()
 endfunction()

@@ -15,7 +15,6 @@ set(SRC
 )
 
 set(LIB
-  INTERFACE bf::dependencies::optional::tracy_client
 )
 
 blender_add_lib(bf_intern_profile "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

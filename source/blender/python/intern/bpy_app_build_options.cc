@@ -224,11 +224,8 @@ static PyObject *make_builtopts_info()
   SetObjIncref(Py_False);
 #endif
 
-#ifdef WITH_LIBMV
-  SetObjIncref(Py_True);
-#else
+  /* Libmv was removed from Blinder. */
   SetObjIncref(Py_False);
-#endif
 
 #ifdef WITH_OCEANSIM
   SetObjIncref(Py_True);

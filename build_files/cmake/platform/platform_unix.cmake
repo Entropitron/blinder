@@ -584,11 +584,6 @@ if(WITH_CYCLES AND WITH_CYCLES_PATH_GUIDING)
   endif()
 endif()
 
-if(WITH_TRACY)
-  find_package_wrapper(Tracy REQUIRED)
-  mark_as_advanced(Tracy_DIR)
-endif()
-
 if(WITH_JOLT)
   if(WITH_LIBS_PRECOMPILED OR WITH_STRICT_BUILD_OPTIONS)
     find_package_wrapper(Jolt REQUIRED)
@@ -687,14 +682,6 @@ endif()
 
 find_package_wrapper(Eigen3 REQUIRED)
 mark_as_advanced(Eigen3_DIR)
-
-if(WITH_LIBMV)
-  find_package_wrapper(Ceres REQUIRED)
-  mark_as_advanced(Ceres_DIR)
-  # Dep of Ceres
-  mark_as_advanced(absl_DIR)
-  add_bundled_libraries(ceres/lib)
-endif()
 
 if(WITH_DRACO)
   if(WITH_LIBS_PRECOMPILED OR WITH_STRICT_BUILD_OPTIONS)

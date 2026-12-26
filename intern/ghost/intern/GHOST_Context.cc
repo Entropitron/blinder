@@ -80,16 +80,6 @@ bool win32_chk(bool result, const char *file, int line, const char *text)
              "different drivers or possibly on different graphics adapters.\n");
         break;
 
-#  ifdef WITH_GLEW_ES
-      case ERROR_INCOMPATIBLE_AFFINITY_MASKS_NV:
-        msg = "The device context(s) and rendering context have non-matching affinity masks.\n";
-        break;
-
-      case ERROR_MISSING_AFFINITY_MASK_NV:
-        msg = "The rendering context does not have an affinity mask set.\n";
-        break;
-#  endif
-
       case ERROR_PROFILE_DOES_NOT_MATCH_DEVICE:
         msg =
             ("The specified profile is intended for a device of a "

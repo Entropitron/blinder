@@ -55,11 +55,6 @@ if(WIN32)
   list(APPEND INC ../../intern/utfconv)
 endif()
 
-if(WITH_LIBMV)
-  list(APPEND INC ../../intern/libmv)
-  add_definitions(-DWITH_LIBMV)
-endif()
-
 if(WITH_CYCLES)
   add_definitions(-DWITH_CYCLES)
   list(APPEND INC ../../intern/cycles/blender)
@@ -71,10 +66,6 @@ endif()
 
 if(WITH_VULKAN_BACKEND)
   add_definitions(-DWITH_VULKAN_BACKEND)
-endif()
-
-if(WITH_RENDERDOC)
-  add_definitions(-DWITH_RENDERDOC)
 endif()
 
 if(WITH_CODEC_FFMPEG)
@@ -170,16 +161,6 @@ if(WIN32 AND NOT UNIX)
     -DBLEN_VER_RC_3=${BLENDER_VERSION_PATCH}
     -DBLEN_VER_RC_4=0
   )
-
-  list(APPEND SRC
-    ${CMAKE_SOURCE_DIR}/release/windows/icons/winblender.rc
-  )
-
-  if(NOT WITH_WINDOWS_EXTERNAL_MANIFEST)
-    list(APPEND SRC
-      ${CMAKE_BINARY_DIR}/blender.exe.manifest
-    )
-  endif()
 endif()
 
 if(WITH_BUILDINFO)
@@ -327,9 +308,6 @@ if(WITH_PYTHON_MODULE)
 
   if(APPLE)
     set_target_properties(blinder PROPERTIES MACOSX_BUNDLE TRUE)
-    if(WITH_BLENDER_THUMBNAILER)
-      set_target_properties(blender-thumbnailer PROPERTIES MACOSX_BUNDLE TRUE)
-    endif()
   endif()
 
   if(WIN32)
@@ -352,13 +330,7 @@ else()
   if(WIN32)
     add_executable(blinder-launcher WIN32
       blender_launcher_win32.c
-      ${CMAKE_SOURCE_DIR}/release/windows/icons/winblender.rc
     )
-    if(NOT WITH_WINDOWS_EXTERNAL_MANIFEST)
-      target_sources(blinder-launcher PRIVATE
-        ${CMAKE_BINARY_DIR}/blender.exe.manifest
-      )
-    endif()
     target_compile_definitions(blinder-launcher PRIVATE -D_UNICODE -DUNICODE)
     target_link_libraries(blinder-launcher Pathcch.lib)
   endif()
@@ -457,9 +429,6 @@ elseif(APPLE)
   set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}/site-packages")
   # Skip re-linking on CPACK / install.
   set_target_properties(blinder PROPERTIES BUILD_WITH_INSTALL_RPATH true)
-  if(WITH_BLENDER_THUMBNAILER)
-    set_target_properties(blender-thumbnailer PROPERTIES BUILD_WITH_INSTALL_RPATH true)
-  endif()
 endif()
 
 # In most cases this matches `TARGETDIR_VER`, set here unless explicitly defined.
@@ -911,13 +880,6 @@ if(UNIX AND NOT APPLE)
       )
     endif()
 
-    if(WITH_BLENDER_THUMBNAILER)
-      install(
-        TARGETS blender-thumbnailer
-        DESTINATION "."
-      )
-    endif()
-
     # NOTE: there is a bug in CMake 3.25.1 where `LIBDIR` is reported as undefined.
     if(NOT DEFINED LIBDIR)
       # Pass.
@@ -935,12 +897,6 @@ if(UNIX AND NOT APPLE)
       TARGETS blinder
       DESTINATION "./bin"
     )
-    if(WITH_BLENDER_THUMBNAILER)
-      install(
-        TARGETS blender-thumbnailer
-        DESTINATION "./bin"
-      )
-    endif()
   endif()
 
   if(WITH_PYTHON AND WITH_PYTHON_INSTALL)
@@ -1146,17 +1102,6 @@ if(UNIX AND NOT APPLE)
   endif()
 
 elseif(WIN32)
-  if(WITH_WINDOWS_EXTERNAL_MANIFEST)
-    install(
-      FILES ${CMAKE_BINARY_DIR}/blender.exe.manifest
-      DESTINATION "."
-    )
-    install(
-      FILES ${CMAKE_BINARY_DIR}/blender.exe.manifest
-      DESTINATION "."
-      RENAME blinder-launcher.exe.manifest
-    )
-  endif()
   windows_install_shared_manifest(
     FILES ${LIBDIR}/epoxy/bin/epoxy-0.dll
     ALL
@@ -1795,59 +1740,6 @@ elseif(WIN32)
     )
   endif()
 
-
-  if(NOT WITH_PYTHON_MODULE)
-    cmake_path(GET PYTHON_EXECUTABLE FILENAME PYTHON_EXECUTABLE_NAME_ONLY)
-    # Configure then generate file. Note that this copies the literal generator
-    # for the Python executable name. So the file needs to be generated afterwards
-    # to get the correct name.
-    configure_file(
-      ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_system_info.cmd.in
-      ${CMAKE_BINARY_DIR}/release/windows/batch/blender_system_info.with_vars.cmd.in
-      @ONLY
-    )
-    unset(PYTHON_EXECUTABLE_NAME_ONLY)
-    # Replace Python executable generator with actual executable name.
-    file(GENERATE
-      OUTPUT ${CMAKE_BINARY_DIR}/release/windows/batch/blender_system_info_$<CONFIG>.cmd
-      INPUT ${CMAKE_BINARY_DIR}/release/windows/batch/blender_system_info.with_vars.cmd.in
-    )
-    install(
-      FILES
-      ${CMAKE_BINARY_DIR}/release/windows/batch/blender_system_info_$<CONFIG>.cmd
-      DESTINATION ${TARGETDIR_EXE}
-      RENAME blender_system_info.cmd
-    )
-    if(WITH_CYCLES)
-      install(
-        FILES
-          ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_debug_cycles.cmd
-        DESTINATION ${TARGETDIR_EXE}
-      )
-    endif()
-    install(
-      FILES
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_debug_gpu.cmd
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_debug_gpu_glitchworkaround.cmd
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_debug_log.cmd
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_factory_startup.cmd
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_factory_startup_opengl.cmd
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_factory_startup_vulkan.cmd
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_startup_opengl.cmd
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_startup_vulkan.cmd
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/blender_oculus.cmd
-        ${CMAKE_SOURCE_DIR}/release/windows/batch/oculus.json
-      DESTINATION ${TARGETDIR_EXE}
-    )
-  endif()
-
-  if(WITH_BLENDER_THUMBNAILER)
-    install(
-      TARGETS BlendThumb
-      DESTINATION "."
-    )
-  endif()
-
   if(WITH_PYTHON_MODULE AND TARGETDIR_BPY)
     install(
       TARGETS blinder
@@ -1893,16 +1785,6 @@ elseif(APPLE)
       XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
     )
 
-    if(WITH_BLENDER_THUMBNAILER)
-      set(OSX_THUMBNAILER_SOURCEDIR ${OSX_APP_SOURCEDIR}/Contents/PlugIns/blender-thumbnailer.appex)
-      set_target_properties(blender-thumbnailer PROPERTIES
-        BUNDLE_EXTENSION appex
-        MACOSX_BUNDLE_INFO_PLIST ${OSX_THUMBNAILER_SOURCEDIR}/Contents/Info.plist
-        MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
-        MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
-      )
-    endif()
-
     # Gather the date in finder-style.
     execute_process(
       COMMAND date "+%m/%d/%Y/%H:%M"
@@ -1935,13 +1817,6 @@ elseif(APPLE)
       ${OSX_APP_SOURCEDIR}/Contents/Resources
       "Blinder.app/Contents"
     )
-
-    if(WITH_BLENDER_THUMBNAILER)
-      install(
-        TARGETS blender-thumbnailer
-        DESTINATION "./Blinder.app/Contents/PlugIns"
-      )
-    endif()
   endif()
 
   if(PLATFORM_BUNDLED_LIBRARIES AND TARGETDIR_LIB)
@@ -2244,12 +2119,6 @@ if(WIN32 AND NOT WITH_PYTHON_MODULE)
     PROPERTIES
       VS_USER_PROPS "blender.Cpp.user.props"
   )
-endif()
-
-# -----------------------------------------------------------------------------
-# Windows shared library manifest
-if(WIN32)
-  windows_generate_shared_manifest()
 endif()
 
 # -----------------------------------------------------------------------------

@@ -69,13 +69,8 @@ function(blender_src_gtest_ex)
       ${CMAKE_SOURCE_DIR}/extern/gmock/include
     )
     unset(_current_include_directories)
-    if(WIN32 AND NOT WITH_WINDOWS_EXTERNAL_MANIFEST)
-      set(MANIFEST "${CMAKE_BINARY_DIR}/tests.exe.manifest")
-    else()
-      set(MANIFEST "")
-    endif()
 
-    add_executable(${TARGET_NAME} ${ARG_SRC} ${MANIFEST})
+    add_executable(${TARGET_NAME} ${ARG_SRC})
     setup_platform_linker_flags(${TARGET_NAME})
     target_include_directories(${TARGET_NAME} PUBLIC "${TEST_INC}")
     target_include_directories(${TARGET_NAME} SYSTEM PUBLIC "${TEST_INC_SYS}")
@@ -113,12 +108,6 @@ function(blender_src_gtest_ex)
                           RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${TESTS_OUTPUT_DIR}")
     if(WIN32)
       set_target_properties(${TARGET_NAME} PROPERTIES VS_GLOBAL_VcpkgEnabled "false")
-
-      if(WITH_WINDOWS_EXTERNAL_MANIFEST)
-        add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
-          COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_BINARY_DIR}/tests.exe.manifest ${TESTS_OUTPUT_DIR}/${TARGET_NAME}.exe.manifest
-        )
-      endif()
     endif()
   endif()
 endfunction()

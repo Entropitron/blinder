@@ -46,7 +46,7 @@ class GPUOpenGLTest : public GPUTest {
   {
     GPUTest::SetUpTestSuite(GHOST_kDrawingContextTypeOpenGL,
                             GPU_BACKEND_OPENGL,
-                            G_DEBUG_GPU | G_DEBUG_GPU_COMPILE_SHADERS | G_DEBUG_GPU_RENDERDOC);
+                            G_DEBUG_GPU | G_DEBUG_GPU_COMPILE_SHADERS);
   }
   static void TearDownTestSuite()
   {
@@ -60,7 +60,7 @@ class GPUOpenGLWorkaroundsTest : public GPUTest {
   {
     GPUTest::SetUpTestSuite(GHOST_kDrawingContextTypeOpenGL,
                             GPU_BACKEND_OPENGL,
-                            G_DEBUG_GPU | G_DEBUG_GPU_COMPILE_SHADERS | G_DEBUG_GPU_RENDERDOC |
+                            G_DEBUG_GPU | G_DEBUG_GPU_COMPILE_SHADERS |
                                 G_DEBUG_GPU_FORCE_WORKAROUNDS);
   }
   static void TearDownTestSuite()
@@ -127,7 +127,7 @@ class GPUVulkanTest : public GPUTest {
   {
     GPUTest::SetUpTestSuite(GHOST_kDrawingContextTypeVulkan,
                             GPU_BACKEND_VULKAN,
-                            G_DEBUG_GPU | G_DEBUG_GPU_SHADER_DEBUG_INFO | G_DEBUG_GPU_RENDERDOC);
+                            G_DEBUG_GPU | G_DEBUG_GPU_SHADER_DEBUG_INFO);
   }
   static void TearDownTestSuite()
   {
@@ -141,7 +141,7 @@ class GPUVulkanWorkaroundsTest : public GPUTest {
   {
     GPUTest::SetUpTestSuite(GHOST_kDrawingContextTypeVulkan,
                             GPU_BACKEND_VULKAN,
-                            G_DEBUG_GPU | G_DEBUG_GPU_SHADER_DEBUG_INFO | G_DEBUG_GPU_RENDERDOC |
+                            G_DEBUG_GPU | G_DEBUG_GPU_SHADER_DEBUG_INFO |
                                 G_DEBUG_GPU_FORCE_WORKAROUNDS);
   }
   static void TearDownTestSuite()

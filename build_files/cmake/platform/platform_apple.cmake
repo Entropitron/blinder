@@ -380,11 +380,6 @@ endif()
 
 find_package(Eigen3 REQUIRED CONFIG)
 
-if(WITH_LIBMV)
-  find_package(Ceres REQUIRED CONFIG)
-endif()
-add_bundled_libraries(ceres/lib)
-
 set(ZSTD_ROOT_DIR ${LIBDIR}/zstd)
 find_package(Zstd REQUIRED)
 
@@ -402,10 +397,6 @@ if(WITH_KTX)
   find_package(Ktx REQUIRED CONFIG)
 endif()
 add_bundled_libraries(ktx/lib)
-
-if(WITH_TRACY)
-  find_package(Tracy REQUIRED CONFIG)
-endif()
 
 if(WITH_JOLT)
   find_package(Jolt REQUIRED CONFIG)

@@ -358,7 +358,7 @@ target_link_libraries(bf_deps_epoxy INTERFACE ${EPOXY_LIBRARIES})
 add_library(bf_deps_gflags INTERFACE)
 add_library(bf::dependencies::gflags ALIAS bf_deps_gflags)
 
-if(WITH_LIBMV OR WITH_GTESTS)
+if(WITH_GTESTS)
   target_compile_definitions(bf_deps_gflags INTERFACE ${GFLAGS_DEFINES})
   target_include_directories(bf_deps_gflags SYSTEM INTERFACE ${GFLAGS_INCLUDE_DIRS})
   target_link_libraries(bf_deps_gflags INTERFACE ${GFLAGS_LIBRARIES})
@@ -370,7 +370,7 @@ endif()
 add_library(bf_deps_glog INTERFACE)
 add_library(bf::dependencies::glog ALIAS bf_deps_glog)
 
-if(WITH_LIBMV OR WITH_GTESTS)
+if(WITH_GTESTS)
   target_compile_definitions(bf_deps_glog INTERFACE ${GLOG_DEFINES})
   target_include_directories(bf_deps_glog SYSTEM INTERFACE ${GLOG_INCLUDE_DIRS})
   target_link_libraries(bf_deps_glog INTERFACE ${GLOG_LIBRARIES})
@@ -495,17 +495,6 @@ add_library(bf::dependencies::optional::ktx ALIAS bf_deps_optional_ktx)
 if(TARGET KTX::ktx)
   target_compile_definitions(bf_deps_optional_ktx INTERFACE WITH_KTX)
   target_link_libraries(bf_deps_optional_ktx INTERFACE KTX::ktx)
-endif()
-
-# -----------------------------------------------------------------------------
-# Configure TracyClient
-
-add_library(bf_deps_optional_tracy_client INTERFACE)
-add_library(bf::dependencies::optional::tracy_client ALIAS bf_deps_optional_tracy_client)
-
-if(TARGET Tracy::TracyClient)
-  target_compile_definitions(bf_deps_optional_tracy_client INTERFACE WITH_TRACY)
-  target_link_libraries(bf_deps_optional_tracy_client INTERFACE Tracy::TracyClient)
 endif()
 
 # -----------------------------------------------------------------------------

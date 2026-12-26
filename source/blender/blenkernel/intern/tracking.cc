@@ -52,13 +52,11 @@
 
 #include "BLR_prototypes.hh"
 
-#include "libmv-capi.h"
 #include "tracking_private.hh"
 
 namespace blinder {
 
 struct MovieDistortion {
-  libmv_CameraIntrinsics *intrinsics;
   /* Parameters needed for coordinates normalization. */
   float principal_px[2];
   float pixel_aspect;
@@ -2269,14 +2267,7 @@ MovieDistortion *BLK_tracking_distortion_new(MovieTracking *tracking,
                                              int calibration_width,
                                              int calibration_height)
 {
-  MovieDistortion *distortion;
-  libmv_CameraIntrinsicsOptions camera_intrinsics_options;
-
-  tracking_cameraIntrinscisOptionsFromTracking(
-      tracking, calibration_width, calibration_height, &camera_intrinsics_options);
-
-  distortion = MEM_new_zeroed<MovieDistortion>("BLK_tracking_distortion_create");
-  distortion->intrinsics = libmv_cameraIntrinsicsNew(&camera_intrinsics_options);
+  MovieDistortion *distortion = MEM_new_zeroed<MovieDistortion>("BLK_tracking_distortion_create");
 
   const MovieTrackingCamera *camera = &tracking->camera;
   tracking_principal_point_normalized_to_pixel(tracking->camera.principal_point,
@@ -2294,11 +2285,6 @@ void BLK_tracking_distortion_update(MovieDistortion *distortion,
                                     int calibration_width,
                                     int calibration_height)
 {
-  libmv_CameraIntrinsicsOptions camera_intrinsics_options;
-
-  tracking_cameraIntrinscisOptionsFromTracking(
-      tracking, calibration_width, calibration_height, &camera_intrinsics_options);
-
   const MovieTrackingCamera *camera = &tracking->camera;
   tracking_principal_point_normalized_to_pixel(tracking->camera.principal_point,
                                                calibration_width,
@@ -2306,17 +2292,13 @@ void BLK_tracking_distortion_update(MovieDistortion *distortion,
                                                distortion->principal_px);
   distortion->pixel_aspect = camera->pixel_aspect;
   distortion->focal = camera->focal;
-
-  libmv_cameraIntrinsicsUpdate(&camera_intrinsics_options, distortion->intrinsics);
 }
 
 MovieDistortion *BLK_tracking_distortion_copy(MovieDistortion *distortion)
 {
-  MovieDistortion *new_distortion;
-
-  new_distortion = MEM_new_zeroed<MovieDistortion>("BLK_tracking_distortion_create");
+  MovieDistortion *new_distortion = MEM_new_zeroed<MovieDistortion>(
+      "BLK_tracking_distortion_create");
   *new_distortion = *distortion;
-  new_distortion->intrinsics = libmv_cameraIntrinsicsCopy(distortion->intrinsics);
 
   return new_distortion;
 }
@@ -2326,146 +2308,66 @@ ImBuf *BLK_tracking_distortion_exec(MovieDistortion *distortion,
                                     ImBuf *ibuf,
                                     int calibration_width,
                                     int calibration_height,
-                                    float overscan,
-                                    bool undistort)
+                                    float /*overscan*/,
+                                    bool /*undistort*/)
 {
-  ImBuf *resibuf;
-
   BLK_tracking_distortion_update(distortion, tracking, calibration_width, calibration_height);
 
-  resibuf = IMB_dupImBuf(ibuf);
+  ImBuf *resibuf = IMB_dupImBuf(ibuf);
 
   if (ibuf->float_data()) {
-    if (undistort) {
-      libmv_cameraIntrinsicsUndistortFloat(distortion->intrinsics,
-                                           ibuf->float_data(),
-                                           ibuf->x,
-                                           ibuf->y,
-                                           overscan,
-                                           ibuf->channels,
-                                           resibuf->float_data_for_write());
-    }
-    else {
-      libmv_cameraIntrinsicsDistortFloat(distortion->intrinsics,
-                                         ibuf->float_data_for_write(),
-                                         ibuf->x,
-                                         ibuf->y,
-                                         overscan,
-                                         ibuf->channels,
-                                         resibuf->float_data_for_write());
-    }
-
     IMB_free_byte_pixels(ibuf);
-  }
-  else {
-    if (undistort) {
-      libmv_cameraIntrinsicsUndistortByte(distortion->intrinsics,
-                                          ibuf->byte_data(),
-                                          ibuf->x,
-                                          ibuf->y,
-                                          overscan,
-                                          ibuf->channels,
-                                          resibuf->byte_data_for_write());
-    }
-    else {
-      libmv_cameraIntrinsicsDistortByte(distortion->intrinsics,
-                                        ibuf->byte_data(),
-                                        ibuf->x,
-                                        ibuf->y,
-                                        overscan,
-                                        ibuf->channels,
-                                        resibuf->byte_data_for_write());
-    }
   }
 
   return resibuf;
 }
 
-void BLK_tracking_distortion_distort_v2(MovieDistortion *distortion,
-                                        const float co[2],
+void BLK_tracking_distortion_distort_v2(MovieDistortion * /*distortion*/,
+                                        const float /*co*/[2],
                                         float r_co[2])
 {
-  const float aspy = 1.0f / distortion->pixel_aspect;
-
-  /* Normalize coords. */
-  float inv_focal = 1.0f / distortion->focal;
-  double x = (co[0] - distortion->principal_px[0]) * inv_focal,
-         y = (co[1] - distortion->principal_px[1] * aspy) * inv_focal;
-
-  libmv_cameraIntrinsicsApply(distortion->intrinsics, x, y, &x, &y);
-
-  /* Result is in image coords already. */
-  r_co[0] = x;
-  r_co[1] = y;
+  r_co[0] = 0.0f;
+  r_co[1] = 0.0f;
 }
 
 void BLK_tracking_distortion_undistort_v2(MovieDistortion *distortion,
-                                          const float co[2],
+                                          const float /*co*/[2],
                                           float r_co[2])
 {
-  double x = co[0], y = co[1];
-  libmv_cameraIntrinsicsInvert(distortion->intrinsics, x, y, &x, &y);
-
   const float aspy = 1.0f / distortion->pixel_aspect;
-  r_co[0] = float(x) * distortion->focal + distortion->principal_px[0];
-  r_co[1] = float(y) * distortion->focal + distortion->principal_px[1] * aspy;
+  r_co[0] = distortion->principal_px[0];
+  r_co[1] = distortion->principal_px[1] * aspy;
 }
 
 void BLK_tracking_distortion_free(MovieDistortion *distortion)
 {
-  libmv_cameraIntrinsicsDestroy(distortion->intrinsics);
-
   MEM_delete(distortion);
 }
 
-void BLK_tracking_distort_v2(
-    MovieTracking *tracking, int image_width, int image_height, const float co[2], float r_co[2])
+void BLK_tracking_distort_v2(MovieTracking * /*tracking*/,
+                             int /*image_width*/,
+                             int /*image_height*/,
+                             const float /*co*/[2],
+                             float r_co[2])
 {
-  const MovieTrackingCamera *camera = &tracking->camera;
-  const float aspy = 1.0f / tracking->camera.pixel_aspect;
-
-  libmv_CameraIntrinsicsOptions camera_intrinsics_options;
-  tracking_cameraIntrinscisOptionsFromTracking(
-      tracking, image_width, image_height, &camera_intrinsics_options);
-  libmv_CameraIntrinsics *intrinsics = libmv_cameraIntrinsicsNew(&camera_intrinsics_options);
-
-  float principal_px[2];
-  tracking_principal_point_normalized_to_pixel(
-      tracking->camera.principal_point, image_width, image_height, principal_px);
-
-  /* Normalize coordinates. */
-  double x = (co[0] - principal_px[0]) / camera->focal,
-         y = (co[1] - principal_px[1] * aspy) / camera->focal;
-
-  libmv_cameraIntrinsicsApply(intrinsics, x, y, &x, &y);
-  libmv_cameraIntrinsicsDestroy(intrinsics);
-
-  /* Result is in image coords already. */
-  r_co[0] = x;
-  r_co[1] = y;
+  r_co[0] = 0.0f;
+  r_co[1] = 0.0f;
 }
 
-void BLK_tracking_undistort_v2(
-    MovieTracking *tracking, int image_width, int image_height, const float co[2], float r_co[2])
+void BLK_tracking_undistort_v2(MovieTracking *tracking,
+                               int image_width,
+                               int image_height,
+                               const float /*co*/[2],
+                               float r_co[2])
 {
-  const MovieTrackingCamera *camera = &tracking->camera;
   const float aspy = 1.0f / tracking->camera.pixel_aspect;
-
-  libmv_CameraIntrinsicsOptions camera_intrinsics_options;
-  tracking_cameraIntrinscisOptionsFromTracking(
-      tracking, image_width, image_height, &camera_intrinsics_options);
-  libmv_CameraIntrinsics *intrinsics = libmv_cameraIntrinsicsNew(&camera_intrinsics_options);
-
-  double x = co[0], y = co[1];
-  libmv_cameraIntrinsicsInvert(intrinsics, x, y, &x, &y);
-  libmv_cameraIntrinsicsDestroy(intrinsics);
 
   float principal_px[2];
   tracking_principal_point_normalized_to_pixel(
       tracking->camera.principal_point, image_width, image_height, principal_px);
 
-  r_co[0] = float(x) * camera->focal + principal_px[0];
-  r_co[1] = float(y) * camera->focal + principal_px[1] * aspy;
+  r_co[0] = principal_px[0];
+  r_co[1] = principal_px[1] * aspy;
 }
 
 ImBuf *BLK_tracking_undistort_frame(MovieTracking *tracking,
@@ -2527,98 +2429,29 @@ static void disable_imbuf_channels(ImBuf *ibuf,
                                 grayscale);
 }
 
-ImBuf *BLK_tracking_sample_pattern(const int frame_width,
-                                   const int frame_height,
+ImBuf *BLK_tracking_sample_pattern(const int /*frame_width*/,
+                                   const int /*frame_height*/,
                                    const ImBuf *search_ibuf,
-                                   const MovieTrackingTrack *track,
-                                   const MovieTrackingMarker *marker,
-                                   const bool from_anchor,
-                                   const bool use_mask,
+                                   const MovieTrackingTrack * /*track*/,
+                                   const MovieTrackingMarker * /*marker*/,
+                                   const bool /*from_anchor*/,
+                                   const bool /*use_mask*/,
                                    const int num_samples_x,
                                    const int num_samples_y,
                                    float pos[2])
 {
-  ImBuf *pattern_ibuf;
-  double src_pixel_x[5], src_pixel_y[5];
-  double warped_position_x, warped_position_y;
-  float *mask = nullptr;
-
   if (num_samples_x <= 0 || num_samples_y <= 0) {
     return nullptr;
   }
 
-  pattern_ibuf = IMB_allocImBuf(num_samples_x,
-                                num_samples_y,
-                                search_ibuf->float_data() ? ImBufFlags::FloatData :
-                                                            ImBufFlags::ByteData);
-
-  tracking_get_marker_coords_for_tracking(
-      frame_width, frame_height, marker, src_pixel_x, src_pixel_y);
-
-  /* from_anchor means search buffer was obtained for an anchored position,
-   * which means applying track offset rounded to pixel space (we could not
-   * store search buffer with sub-pixel precision)
-   *
-   * in this case we need to alter coordinates a bit, to compensate rounded
-   * fractional part of offset
-   */
-  if (from_anchor) {
-    for (int a = 0; a < 5; a++) {
-      src_pixel_x[a] += double((track->offset[0] * frame_width) -
-                               int(track->offset[0] * frame_width));
-      src_pixel_y[a] += double((track->offset[1] * frame_height) -
-                               int(track->offset[1] * frame_height));
-
-      /* when offset is negative, rounding happens in opposite direction */
-      if (track->offset[0] < 0.0f) {
-        src_pixel_x[a] += 1.0;
-      }
-      if (track->offset[1] < 0.0f) {
-        src_pixel_y[a] += 1.0;
-      }
-    }
-  }
-
-  if (use_mask) {
-    mask = BLK_tracking_track_get_mask(frame_width, frame_height, track, marker);
-  }
-
-  if (search_ibuf->float_data()) {
-    libmv_samplePlanarPatchFloat(search_ibuf->float_data(),
-                                 search_ibuf->x,
-                                 search_ibuf->y,
-                                 4,
-                                 src_pixel_x,
-                                 src_pixel_y,
-                                 num_samples_x,
-                                 num_samples_y,
-                                 mask,
-                                 pattern_ibuf->float_data_for_write(),
-                                 &warped_position_x,
-                                 &warped_position_y);
-  }
-  else {
-    libmv_samplePlanarPatchByte(search_ibuf->byte_data(),
-                                search_ibuf->x,
-                                search_ibuf->y,
-                                4,
-                                src_pixel_x,
-                                src_pixel_y,
-                                num_samples_x,
-                                num_samples_y,
-                                mask,
-                                pattern_ibuf->byte_data_for_write(),
-                                &warped_position_x,
-                                &warped_position_y);
-  }
+  ImBuf *pattern_ibuf = IMB_allocImBuf(num_samples_x,
+                                       num_samples_y,
+                                       search_ibuf->float_data() ? ImBufFlags::FloatData :
+                                                                   ImBufFlags::ByteData);
 
   if (pos) {
-    pos[0] = warped_position_x;
-    pos[1] = warped_position_y;
-  }
-
-  if (mask) {
-    MEM_delete(mask);
+    pos[0] = 0.0f;
+    pos[1] = 0.0f;
   }
 
   return pattern_ibuf;
@@ -2767,49 +2600,6 @@ ImBuf *BLK_tracking_get_plane_imbuf(const ImBuf *frame_ibuf,
                                      num_samples_y,
                                      frame_ibuf->float_data() ? ImBufFlags::FloatData :
                                                                 ImBufFlags::ByteData);
-
-  /* Calculate corner coordinates in pixel space, as separate X/Y arrays. */
-  const double src_pixel_x[4] = {corners[0][0] * frame_width,
-                                 corners[1][0] * frame_width,
-                                 corners[2][0] * frame_width,
-                                 corners[3][0] * frame_width};
-  const double src_pixel_y[4] = {corners[0][1] * frame_height,
-                                 corners[1][1] * frame_height,
-                                 corners[2][1] * frame_height,
-                                 corners[3][1] * frame_height};
-
-  /* Warped Position is unused but is expected to be provided by the API. */
-  double warped_position_x, warped_position_y;
-
-  /* Actual sampling. */
-  if (frame_ibuf->float_data() != nullptr) {
-    libmv_samplePlanarPatchFloat(frame_ibuf->float_data(),
-                                 frame_ibuf->x,
-                                 frame_ibuf->y,
-                                 4,
-                                 src_pixel_x,
-                                 src_pixel_y,
-                                 num_samples_x,
-                                 num_samples_y,
-                                 nullptr,
-                                 plane_ibuf->float_data_for_write(),
-                                 &warped_position_x,
-                                 &warped_position_y);
-  }
-  else {
-    libmv_samplePlanarPatchByte(frame_ibuf->byte_data(),
-                                frame_ibuf->x,
-                                frame_ibuf->y,
-                                4,
-                                src_pixel_x,
-                                src_pixel_y,
-                                num_samples_x,
-                                num_samples_y,
-                                nullptr,
-                                plane_ibuf->byte_data_for_write(),
-                                &warped_position_x,
-                                &warped_position_y);
-  }
 
   plane_ibuf->byte_buffer.colorspace = frame_ibuf->byte_buffer.colorspace;
   plane_ibuf->float_buffer.colorspace = frame_ibuf->float_buffer.colorspace;

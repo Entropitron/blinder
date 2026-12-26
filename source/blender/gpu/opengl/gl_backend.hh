@@ -19,10 +19,6 @@
 
 #include "gpu_capabilities_private.hh"
 
-#ifdef WITH_RENDERDOC
-#  include "renderdoc_api.hh"
-#endif
-
 #include "gl_batch.hh"
 #include "gl_compilation_subprocess.hh"
 #include "gl_compute.hh"
@@ -43,9 +39,6 @@ namespace blinder::gpu {
 class GLBackend : public GPUBackend {
  private:
   GLSharedOrphanLists shared_orphan_list_;
-#ifdef WITH_RENDERDOC
-  renderdoc::api::Renderdoc renderdoc_;
-#endif
 
   Set<int> valid_contexts_;
   std::mutex valid_contexts_mutex_;
