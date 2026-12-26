@@ -32,6 +32,10 @@ _PRESETS = (
     "impasto_oil",
     "noir_chiaroscuro",
     "cel_anime",
+    "cel_band",
+    "comic_halftone",
+    "risograph",
+    "blueprint",
     "copperplate_crosshatch",
     "sumi_e",
 )
@@ -40,12 +44,50 @@ _WINDOW_PRESETS = {
     "halftone",
     "dither",
     "ben_day_comic",
+    "comic_halftone",
+    "risograph",
     "copperplate_crosshatch",
 }
 _BAYER = np.array(
     [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]],
     dtype=np.float64,
 ) / 16.0
+
+
+def _normalize_light_dir(light_dir) -> tuple[float, float, float]:
+    raw = _LIGHT if light_dir is None else light_dir
+    if not isinstance(raw, (list, tuple)) or len(raw) != 3:
+        raise ValueError("light_dir must be a 3-sequence (x, y, z)")
+    vec = []
+    for channel in raw:
+        if isinstance(channel, bool) or not isinstance(channel, (int, float)):
+            raise ValueError("light_dir components must be numbers")
+        v = float(channel)
+        if not np.isfinite(v):
+            raise ValueError("light_dir components must be finite")
+        vec.append(v)
+    norm = float(np.linalg.norm(vec))
+    if norm < 1e-8:
+        raise ValueError("light_dir must be a non-zero vector")
+    return (vec[0] / norm, vec[1] / norm, vec[2] / norm)
+
+
+def _resolve_coordinates(coordinates: str | None, target, preset: str) -> str:
+    if coordinates is not None:
+        if not isinstance(coordinates, str):
+            raise ValueError("coordinates must be 'UV' or 'OBJECT'")
+        mode = coordinates.strip().upper()
+        if mode not in {"UV", "OBJECT"}:
+            raise ValueError("coordinates must be 'UV' or 'OBJECT'")
+        return mode
+    if preset == "blueprint":
+        has_uv = (
+            target is not None
+            and getattr(target, "type", None) == "MESH"
+            and bool(getattr(target.data, "uv_layers", None))
+        )
+        return "UV" if has_uv else "OBJECT"
+    return "OBJECT"
 
 
 def create(
@@ -55,6 +97,8 @@ def create(
     resolution: int = 64,
     seed: int = 0,
     color: list | None = None,
+    light_dir: list | tuple | None = None,
+    coordinates: str | None = None,
     name: str | None = None,
     export: bool = False,
     create_object: bool = False,
@@ -70,6 +114,7 @@ def create(
         bake=bake, check_displacement=False,
     )
     tint = np.asarray(_color(color) if color is not None else (0.85, 0.28, 0.22), dtype=np.float64)
+    light_vec = _normalize_light_dir(light_dir)
 
     albedo, bands, binary = _albedo(preset, tint, resolution, seed)
     out = Path(output_dir)
@@ -82,7 +127,8 @@ def create(
         paths["albedo"] = str(albedo_path)
     from blinder.material_publish import assign, resolve_target
     target = resolve_target(name, create_object, lambda: _target(None, preset))
-    material = _material(preset, tint, seed)
+    coord_mode = _resolve_coordinates(coordinates, target, preset)
+    material = _material(preset, tint, seed, light_vec=light_vec, coordinates=coord_mode)
     assign(target, material)
     outline = outline_hull(target) if preset == "ink_outline" and target is not None else None
 
@@ -103,12 +149,16 @@ def create(
     )
     if baked is not None:
         assign(target, material)
+    outline_name = None if outline is None else outline.name
     return {
         "ok": True,
         "preset": preset,
         "object": None if target is None else target.name,
-        "outline": None if outline is None else outline.name,
+        "outline": outline_name,
+        "outline_object": outline_name,
         "material": material.name,
+        "light_dir": [float(light_vec[0]), float(light_vec[1]), float(light_vec[2])],
+        "coordinates": coord_mode,
         "bands": bands,
         "binary": binary,
         "albedo_span": float(albedo[..., :3].max() - albedo[..., :3].min()),
@@ -118,7 +168,7 @@ def create(
 
 
 def outline_hull(source, *, scale: float = 1.12):
-    """Attach an inverted-hull outline that is transparent on front faces."""
+    """Attach a Cycles-compatible inverted-hull outline transparent on front faces."""
     import blinder
 
     if source is None or getattr(source, "type", None) != "MESH":
@@ -131,7 +181,16 @@ def outline_hull(source, *, scale: float = 1.12):
     mesh.flip_normals()
     mesh.materials.clear()
     obj = blinder.data.objects.new(f"{source.name}_Outline", mesh)
+    obj.matrix_world = source.matrix_world.copy()
     blinder.context.scene.collection.objects.link(obj)
+    # Prevent the expanded hull from casting shadows or darkening reflections in Cycles.
+    obj.visible_camera = True
+    obj.visible_shadow = False
+    obj.visible_diffuse = False
+    obj.visible_glossy = False
+    obj.visible_transmission = False
+    obj.visible_volume_scatter = False
+
     material = blinder.data.materials.new(f"{source.name}_Ink")
     from blinder.material_publish import node_tree
     tree = node_tree(material)
@@ -148,12 +207,21 @@ def outline_hull(source, *, scale: float = 1.12):
     tree.links.new(ink.outputs["Emission"], mix.inputs[2])
     tree.links.new(mix.outputs["Shader"], output.inputs["Surface"])
     mesh.materials.append(material)
+    if hasattr(material, "use_backface_culling"):
+        material.use_backface_culling = True
     if hasattr(material, "blend_method"):
         material.blend_method = "CLIP"
     return obj
 
 
-def _material(preset: str, tint, seed: int):
+def _material(
+    preset: str,
+    tint,
+    seed: int,
+    *,
+    light_vec: tuple[float, float, float] = _LIGHT,
+    coordinates: str = "OBJECT",
+):
     import blinder
 
     material = blinder.data.materials.new(f"Stylized_{preset}")
@@ -175,30 +243,45 @@ def _material(preset: str, tint, seed: int):
     tree.links.new(geometry.outputs["Normal"], layer.inputs["Normal"])
 
     light = tree.nodes.new("ShaderNodeCombineXYZ")
-    light.inputs["X"].default_value = _LIGHT[0]
-    light.inputs["Y"].default_value = _LIGHT[1]
-    light.inputs["Z"].default_value = _LIGHT[2]
+    light.inputs["X"].default_value = float(light_vec[0])
+    light.inputs["Y"].default_value = float(light_vec[1])
+    light.inputs["Z"].default_value = float(light_vec[2])
     ndotl = tree.nodes.new("ShaderNodeVectorMath")
     ndotl.operation = "DOT_PRODUCT"
     tree.links.new(geometry.outputs["Normal"], ndotl.inputs[0])
     tree.links.new(light.outputs["Vector"], ndotl.inputs[1])
     lit = tree.nodes.new("ShaderNodeMapRange")
+    lit.clamp = True
     lit.inputs["From Min"].default_value = -0.15
     lit.inputs["From Max"].default_value = 0.95
     tree.links.new(ndotl.outputs["Value"], lit.inputs["Value"])
 
     shade = lit.outputs["Result"]
-    if preset in {"toon_ramp", "cel_anime", "noir_chiaroscuro", "ukiyo_e", "ligne_claire"}:
+    if preset in {
+        "toon_ramp",
+        "cel_anime",
+        "cel_band",
+        "noir_chiaroscuro",
+        "ukiyo_e",
+        "ligne_claire",
+        "comic_halftone",
+        "risograph",
+        "blueprint",
+    }:
         ramp = tree.nodes.new("ShaderNodeValToRGB")
         ramp.color_ramp.interpolation = "CONSTANT"
         stops = {
-            "toon_ramp": (0.0, 0.28, 0.55, 0.82),
-            "cel_anime": (0.0, 0.42, 0.78),
-            "noir_chiaroscuro": (0.0, 0.62),
-            "ukiyo_e": (0.0, 0.38, 0.72),
-            "ligne_claire": (0.0, 0.55),
+            "toon_ramp": ((0.0, 0.06), (0.28, 0.32), (0.55, 0.68), (0.82, 0.96)),
+            "cel_anime": ((0.0, 0.08), (0.42, 0.55), (0.78, 0.96)),
+            "cel_band": ((0.0, 0.06), (0.35, 0.48), (0.72, 0.98)),
+            "noir_chiaroscuro": ((0.0, 0.015), (0.55, 0.96)),
+            "ukiyo_e": ((0.0, 0.10), (0.38, 0.58), (0.72, 0.95)),
+            "ligne_claire": ((0.0, 0.25), (0.55, 0.95)),
+            "comic_halftone": ((0.0, 0.12), (0.45, 0.62), (0.78, 0.98)),
+            "risograph": ((0.0, 0.14), (0.52, 0.92)),
+            "blueprint": ((0.0, 0.35), (0.50, 0.78), (0.82, 1.0)),
         }[preset]
-        _set_ramp(ramp, stops)
+        _set_ramp_levels(ramp, stops)
         tree.links.new(lit.outputs["Result"], ramp.inputs["Fac"])
         shade = ramp.outputs["Color"]
 
@@ -207,9 +290,13 @@ def _material(preset: str, tint, seed: int):
     if preset == "sumi_e":
         paint = np.array((0.12, 0.12, 0.13), dtype=np.float64)
     elif preset == "noir_chiaroscuro":
-        paint = np.clip(tint * 0.35 + np.array((0.08, 0.08, 0.09)), 0.0, 1.0)
+        paint = np.array((0.92, 0.92, 0.94), dtype=np.float64)
     elif preset == "ukiyo_e":
         paint = np.clip(tint * np.array((0.95, 0.82, 0.55)), 0.0, 1.0)
+    elif preset == "blueprint":
+        paint = np.array((0.05, 0.20, 0.52), dtype=np.float64)
+    elif preset == "risograph":
+        paint = np.clip(tint * 0.95 + np.array((0.05, 0.02, 0.04)), 0.0, 1.0)
     color.outputs["Color"].default_value = (float(paint[0]), float(paint[1]), float(paint[2]), 1.0)
 
     tinted = tree.nodes.new("ShaderNodeMix")
@@ -229,23 +316,30 @@ def _material(preset: str, tint, seed: int):
     patterned = _out(tinted, "Result_Color")
     if preset in _WINDOW_PRESETS:
         patterned = _window_pattern(tree, preset, patterned, lit.outputs["Result"], seed)
+    elif preset == "blueprint":
+        patterned = _blueprint_grid(tree, patterned, seed, coordinates=coordinates)
     elif preset in {"gouache", "impasto_oil", "sumi_e"}:
         patterned = _paint_breakup(tree, preset, patterned, seed)
 
     ao_mix = tree.nodes.new("ShaderNodeMix")
     ao_mix.data_type = "RGBA"
     ao_mix.blend_type = "MULTIPLY"
-    _in(ao_mix, "Factor_Float").default_value = 0.55 if preset != "ligne_claire" else 0.25
+    _in(ao_mix, "Factor_Float").default_value = 0.55 if preset not in {"ligne_claire", "blueprint"} else 0.25
     tree.links.new(patterned, _in(ao_mix, "A_Color"))
     tree.links.new(ao.outputs["Color"], _in(ao_mix, "B_Color"))
 
     rim = tree.nodes.new("ShaderNodeMix")
     rim.data_type = "RGBA"
-    rim_color = (0.95, 0.95, 0.92, 1.0) if preset != "noir_chiaroscuro" else (0.75, 0.75, 0.78, 1.0)
+    if preset == "blueprint":
+        rim_color = (0.78, 0.94, 1.0, 1.0)
+    elif preset == "noir_chiaroscuro":
+        rim_color = (0.85, 0.85, 0.88, 1.0)
+    else:
+        rim_color = (0.95, 0.95, 0.92, 1.0)
     _in(rim, "B_Color").default_value = rim_color
     facing = tree.nodes.new("ShaderNodeMath")
     facing.operation = "MULTIPLY"
-    facing.inputs[1].default_value = 0.55 if preset == "cel_anime" else 0.22
+    facing.inputs[1].default_value = 0.55 if preset in {"cel_anime", "cel_band", "blueprint"} else 0.22
     tree.links.new(layer.outputs["Facing"], facing.inputs[0])
     tree.links.new(facing.outputs["Value"], _in(rim, "Factor_Float"))
     tree.links.new(_out(ao_mix, "Result_Color"), _in(rim, "A_Color"))
@@ -261,6 +355,53 @@ def _material(preset: str, tint, seed: int):
     return material
 
 
+def _blueprint_grid(tree, color_socket, seed: int, *, coordinates: str = "OBJECT"):
+    coord = tree.nodes.new("ShaderNodeTexCoord")
+    mapping = tree.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Location"].default_value = (float(seed) * 0.05, float(seed) * 0.03, 0.0)
+    coord_socket = coord.outputs["UV"] if coordinates == "UV" else coord.outputs["Object"]
+    tree.links.new(coord_socket, mapping.inputs["Vector"])
+
+    wave_u = tree.nodes.new("ShaderNodeTexWave")
+    wave_u.wave_type = "BANDS"
+    wave_u.bands_direction = "X"
+    wave_u.wave_profile = "SAW"
+    wave_u.inputs["Scale"].default_value = 12.0 if coordinates == "UV" else 6.0
+    wave_u.inputs["Distortion"].default_value = 0.0
+    tree.links.new(mapping.outputs["Vector"], wave_u.inputs["Vector"])
+
+    # In UV space, 3D-only Z bands collapse because UV.z == 0; convert Z -> Y automatically.
+    wave_v = tree.nodes.new("ShaderNodeTexWave")
+    wave_v.wave_type = "BANDS"
+    wave_v.bands_direction = "Y" if coordinates == "UV" else "Z"
+    wave_v.wave_profile = "SAW"
+    wave_v.inputs["Scale"].default_value = 12.0 if coordinates == "UV" else 6.0
+    wave_v.inputs["Distortion"].default_value = 0.0
+    tree.links.new(mapping.outputs["Vector"], wave_v.inputs["Vector"])
+
+    line_u = tree.nodes.new("ShaderNodeMath")
+    line_u.operation = "GREATER_THAN"
+    line_u.inputs[1].default_value = 0.90
+    tree.links.new(wave_u.outputs["Factor"], line_u.inputs[0])
+
+    line_v = tree.nodes.new("ShaderNodeMath")
+    line_v.operation = "GREATER_THAN"
+    line_v.inputs[1].default_value = 0.90
+    tree.links.new(wave_v.outputs["Factor"], line_v.inputs[0])
+
+    grid = tree.nodes.new("ShaderNodeMath")
+    grid.operation = "MAXIMUM"
+    tree.links.new(line_u.outputs["Value"], grid.inputs[0])
+    tree.links.new(line_v.outputs["Value"], grid.inputs[1])
+
+    mix = tree.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    _in(mix, "B_Color").default_value = (0.82, 0.95, 1.0, 1.0)
+    tree.links.new(grid.outputs["Value"], _in(mix, "Factor_Float"))
+    tree.links.new(color_socket, _in(mix, "A_Color"))
+    return _out(mix, "Result_Color")
+
+
 def _window_pattern(tree, preset, color_socket, lit_socket, seed):
     coord = tree.nodes.new("ShaderNodeTexCoord")
     mapping = tree.nodes.new("ShaderNodeMapping")
@@ -273,6 +414,8 @@ def _window_pattern(tree, preset, color_socket, lit_socket, seed):
         "halftone": 48.0,
         "dither": 96.0,
         "ben_day_comic": 28.0,
+        "comic_halftone": 34.0,
+        "risograph": 42.0,
         "copperplate_crosshatch": 64.0,
     }[preset]
     pattern = tree.nodes.new("ShaderNodeMath")
@@ -322,12 +465,14 @@ def _window_pattern(tree, preset, color_socket, lit_socket, seed):
             dy.inputs[1].default_value = 0.5
             tree.links.new(fx.outputs["Value"], dx.inputs[0])
             tree.links.new(fy.outputs["Value"], dy.inputs[0])
-            dist = tree.nodes.new("ShaderNodeMath")
-            dist.operation = "MULTIPLY_ADD"
             # radius from lighting: darker -> larger dots
             radius = tree.nodes.new("ShaderNodeMath")
             radius.operation = "SUBTRACT"
-            radius.inputs[0].default_value = 0.48 if preset == "ben_day_comic" else 0.38
+            radius.inputs[0].default_value = {
+                "ben_day_comic": 0.48,
+                "comic_halftone": 0.46,
+                "risograph": 0.42,
+            }.get(preset, 0.38)
             tree.links.new(lit_socket, radius.inputs[1])
             sqx = tree.nodes.new("ShaderNodeMath")
             sqx.operation = "MULTIPLY"
@@ -347,15 +492,17 @@ def _window_pattern(tree, preset, color_socket, lit_socket, seed):
 
     mix = tree.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
-    _in(mix, "B_Color").default_value = (0.04, 0.04, 0.045, 1.0)
-    tree.links.new(pattern.outputs["Value"], _in(mix, "Factor_Float"))
+    ink_color = (0.08, 0.14, 0.42, 1.0) if preset == "risograph" else (0.03, 0.03, 0.035, 1.0)
+    _in(mix, "B_Color").default_value = ink_color
     tree.links.new(color_socket, _in(mix, "A_Color"))
-    # Invert so lit paper stays light and shadows pick up the mark.
-    invert = tree.nodes.new("ShaderNodeMath")
-    invert.operation = "SUBTRACT"
-    invert.inputs[0].default_value = 1.0
-    tree.links.new(pattern.outputs["Value"], invert.inputs[1])
-    tree.links.new(invert.outputs["Value"], _in(mix, "Factor_Float"))
+    if preset in {"dither", "copperplate_crosshatch"}:
+        invert = tree.nodes.new("ShaderNodeMath")
+        invert.operation = "SUBTRACT"
+        invert.inputs[0].default_value = 1.0
+        tree.links.new(pattern.outputs["Value"], invert.inputs[1])
+        tree.links.new(invert.outputs["Value"], _in(mix, "Factor_Float"))
+    else:
+        tree.links.new(pattern.outputs["Value"], _in(mix, "Factor_Float"))
     return _out(mix, "Result_Color")
 
 
@@ -377,15 +524,16 @@ def _paint_breakup(tree, preset, color_socket, seed):
     return _out(mix, "Result_Color")
 
 
-def _set_ramp(node, stops) -> None:
+def _set_ramp_levels(node, stops) -> None:
     ramp = node.color_ramp
     while len(ramp.elements) > 1:
         ramp.elements.remove(ramp.elements[-1])
-    ramp.elements[0].position = float(stops[0])
-    ramp.elements[0].color = (float(stops[0]), float(stops[0]), float(stops[0]), 1.0)
-    for stop in stops[1:]:
-        element = ramp.elements.new(float(stop))
-        element.color = (float(stop), float(stop), float(stop), 1.0)
+    pos0, val0 = stops[0]
+    ramp.elements[0].position = float(pos0)
+    ramp.elements[0].color = (float(val0), float(val0), float(val0), 1.0)
+    for pos, val in stops[1:]:
+        element = ramp.elements.new(float(pos))
+        element.color = (float(val), float(val), float(val), 1.0)
 
 
 def _albedo(preset, tint, resolution, seed):
@@ -397,8 +545,15 @@ def _albedo(preset, tint, resolution, seed):
     bands = 0
     binary = False
     light = np.clip(0.15 + 0.85 * v, 0.0, 1.0)
-    if preset in {"toon_ramp", "cel_anime", "ligne_claire", "ukiyo_e", "noir_chiaroscuro"}:
-        steps_n = {"toon_ramp": 4, "cel_anime": 3, "ligne_claire": 2, "ukiyo_e": 3, "noir_chiaroscuro": 2}[preset]
+    if preset in {"toon_ramp", "cel_anime", "cel_band", "ligne_claire", "ukiyo_e", "noir_chiaroscuro"}:
+        steps_n = {
+            "toon_ramp": 4,
+            "cel_anime": 3,
+            "cel_band": 3,
+            "ligne_claire": 2,
+            "ukiyo_e": 3,
+            "noir_chiaroscuro": 2,
+        }[preset]
         steps = np.floor(light * steps_n) / max(steps_n - 1, 1)
         image[..., :3] = tint * steps[..., None]
         bands = int(len(np.unique(np.round(steps, 3))))
@@ -408,11 +563,17 @@ def _albedo(preset, tint, resolution, seed):
         if preset == "sumi_e":
             image[..., :3] = image[..., :3].mean(axis=2, keepdims=True)
         bands = 8
-    elif preset in {"halftone", "ben_day_comic"}:
-        freq = 14.0 if preset == "halftone" else 9.0
+    elif preset in {"halftone", "ben_day_comic", "comic_halftone", "risograph"}:
+        freq = {"halftone": 14.0, "ben_day_comic": 9.0, "comic_halftone": 11.0, "risograph": 12.0}[preset]
         dots = ((np.sin(u * np.pi * freq) > 0.2) & (np.sin(v * np.pi * freq) > 0.2)).astype(np.float64)
         tone = np.where(v < 0.65, dots, 1.0)
         image[..., :3] = tint * tone[..., None]
+        bands = 2
+    elif preset == "blueprint":
+        grid = ((np.sin(u * np.pi * 12.0) > 0.85) | (np.sin(v * np.pi * 12.0) > 0.85)).astype(np.float64)
+        base = np.array((0.05, 0.20, 0.52), dtype=np.float64)
+        line = np.array((0.82, 0.95, 1.0), dtype=np.float64)
+        image[..., :3] = base * (1.0 - grid[..., None]) + line * grid[..., None]
         bands = 2
     elif preset == "ink_outline":
         image[..., :3] = tint

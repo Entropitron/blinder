@@ -30,10 +30,21 @@ _PRESETS = (
     "impasto_oil",
     "noir_chiaroscuro",
     "cel_anime",
+    "cel_band",
+    "comic_halftone",
+    "risograph",
+    "blueprint",
     "copperplate_crosshatch",
     "sumi_e",
 )
-_WINDOW = {"halftone", "dither", "ben_day_comic", "copperplate_crosshatch"}
+_WINDOW = {
+    "halftone",
+    "dither",
+    "ben_day_comic",
+    "comic_halftone",
+    "risograph",
+    "copperplate_crosshatch",
+}
 
 
 def test_stylized_material() -> None:
@@ -76,8 +87,15 @@ def test_stylized_material() -> None:
             if preset == "ink_outline":
                 source = blinder.data.objects[report["object"]]
                 outline = blinder.data.objects[report["outline"]]
+                assert report["outline_object"] == report["outline"]
                 assert outline.dimensions.x > source.dimensions.x
                 assert outline.dimensions.y > source.dimensions.y
+                # Cycles ray visibility: hull must not cast shadows or pollute indirect bounces.
+                assert outline.visible_camera is True
+                assert outline.visible_shadow is False
+                assert outline.visible_diffuse is False
+                assert outline.visible_glossy is False
+                assert outline.visible_transmission is False
                 ink = outline.data.materials[0]
                 ink_nodes = {node.bl_idname for node in ink.node_tree.nodes}
                 assert "ShaderNodeNewGeometry" in ink_nodes, sorted(ink_nodes)
@@ -90,11 +108,52 @@ def test_stylized_material() -> None:
                 transparent = next(node for node in ink.node_tree.nodes if node.bl_idname == "ShaderNodeBsdfTransparent")
                 assert transparent.outputs["BSDF"].is_linked
                 helper = outline_hull(source, scale=1.08)
+                assert helper.visible_shadow is False and helper.visible_diffuse is False
                 helper_nodes = {node.bl_idname for node in helper.data.materials[0].node_tree.nodes}
                 assert "ShaderNodeBsdfTransparent" in helper_nodes
                 assert helper.dimensions.x > source.dimensions.x
+            if preset == "blueprint":
+                assert report["coordinates"] == "UV", report
+                coord = next(node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeTexCoord")
+                assert coord.outputs["UV"].is_linked, "blueprint should default to UV when mesh has UVs"
+                waves = [node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeTexWave"]
+                assert len(waves) == 2
+                assert {w.bands_direction for w in waves} == {"X", "Y"}, [w.bands_direction for w in waves]
             for key in ("albedo", "glb", "usd", "usdz"):
                 assert Path(report["files"][key]).stat().st_size > 32, (preset, key)
+
+        # Verify custom analytic light_dir vector flows into ShaderNodeCombineXYZ -> DOT_PRODUCT.
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        ld_rep = create(
+            str(Path(tmp) / "custom_light"),
+            preset="cel_band",
+            light_dir=(0.0, -3.0, 4.0),
+            create_object=True,
+        )
+        assert abs(ld_rep["light_dir"][0] - 0.0) < 1e-5
+        assert abs(ld_rep["light_dir"][1] - (-0.6)) < 1e-5
+        assert abs(ld_rep["light_dir"][2] - 0.8) < 1e-5
+        ld_mat = blinder.data.materials[ld_rep["material"]]
+        comb = next(n for n in ld_mat.node_tree.nodes if n.bl_idname == "ShaderNodeCombineXYZ")
+        assert abs(comb.inputs["Y"].default_value - (-0.6)) < 1e-5
+        assert abs(comb.inputs["Z"].default_value - 0.8) < 1e-5
+
+        # Verify blueprint falls back to OBJECT coordinates when mesh lacks UVs or coordinates="OBJECT".
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        mesh_no_uv = blinder.data.meshes.new("NoUVBox")
+        mesh_no_uv.from_pydata(
+            [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)],
+            [],
+            [(0, 1, 2, 3)],
+        )
+        no_uv_obj = blinder.data.objects.new("NoUVBox", mesh_no_uv)
+        blinder.context.scene.collection.objects.link(no_uv_obj)
+        bp_obj = create(str(Path(tmp) / "bp_nouv"), preset="blueprint", name="NoUVBox")
+        assert bp_obj["coordinates"] == "OBJECT", bp_obj
+        bp_mat = blinder.data.materials[bp_obj["material"]]
+        bp_waves = [n for n in bp_mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexWave"]
+        assert {w.bands_direction for w in bp_waves} == {"X", "Z"}
+
         try:
             create(str(Path(tmp) / "bad"), preset="watercolor")
         except ValueError:
