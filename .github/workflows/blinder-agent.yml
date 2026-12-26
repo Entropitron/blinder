@@ -25,6 +25,7 @@ permissions:
 jobs:
   linux-x64-agent:
     name: Linux x64 (blinder_agent_full)
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
