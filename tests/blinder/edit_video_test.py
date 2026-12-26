@@ -239,9 +239,19 @@ hw = edit(
     os.path.join(root, "hw.mp4"),
     encoder="nvenc",
 )
-assert hw["encoder"]["used"] in {"software", "nvenc"}
-if not encoders["nvenc"]["available"]:
-    assert hw["encoder"]["used"] == "software", hw["encoder"]
+assert hw["encoder"]["requested"] == "nvenc", hw["encoder"]
+assert hw["encoder"]["used"] == "software", hw["encoder"]
+assert hw["encoder"]["codec"] == "h264", hw["encoder"]
+assert hw["encoder"]["used"] not in {"nvenc", "videotoolbox"}, hw["encoder"]
+vt = edit(
+    [{"path": red, "duration": 0.25}],
+    os.path.join(root, "vt.mp4"),
+    encoder="videotoolbox",
+)
+assert vt["encoder"]["requested"] == "videotoolbox", vt["encoder"]
+assert vt["encoder"]["used"] == "software", vt["encoder"]
+assert vt["encoder"]["codec"] == "h264", vt["encoder"]
+assert vt["encoder"]["used"] not in {"nvenc", "videotoolbox"}, vt["encoder"]
 
 expect_error("empty", lambda: edit([], os.path.join(root, "empty.mp4")))
 expect_error("missing", lambda: edit([{"path": os.path.join(root, "nope.mp4")}], os.path.join(root, "missing.mp4")))

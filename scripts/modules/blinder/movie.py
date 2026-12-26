@@ -429,11 +429,10 @@ def _choose_encoder(encoder) -> dict:
         return {"requested": "software", "used": "software", "codec": "h264", "available": True}
     key = aliases[requested]
     available = bool(report[key]["available"])
-    if available:
-        # Hardware encode is used only when the caller asked and the device exists.
-        # The linked writer still falls back to software if the encoder cannot open.
-        return {"requested": key, "used": key, "codec": report[key]["name"], "available": True}
-    return {"requested": key, "used": "software", "codec": "h264", "available": False}
+    # Probe reports whether a hardware encoder exists. MovieWriter and
+    # _blinder_movie.edit still write software libx264, so used stays software
+    # unless a later writer actually encodes with that hardware codec.
+    return {"requested": key, "used": "software", "codec": "h264", "available": available}
 
 
 _FONT_5X7 = {

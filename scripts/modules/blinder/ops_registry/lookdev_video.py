@@ -616,8 +616,8 @@ TOOLS = {
         "fade_black), mute_audio, and audio_volume. Still images need a duration. "
         "Optional width, height, fps, format, crf, and a master audio track list are mixed "
         "to 48 kHz stereo. overlay, pip, and slate composite onto the edit. subtitles burn in or mux "
-        "when the bundled FFmpeg supports it. encoder nvenc or videotoolbox is used only when requested "
-        "and available; otherwise software encode stays the default. "
+        "when the bundled FFmpeg supports it. encoder nvenc or videotoolbox is probed when requested; "
+        "the current writer still encodes software libx264 and reports used=software. "
         "Returns output path, duration, frames, size, clip count, and audio probe fields.",
         {
             "clips": {"type": "array", "minItems": 1},

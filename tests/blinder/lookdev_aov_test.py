@@ -305,10 +305,18 @@ def test_lookdev_aovs(blinder_bin: str) -> None:
             for name in ("cryptomatte", "cryptomatte_material", "motion", "emission"):
                 path = extra_files.get(name)
                 extra_ok[name] = bool(path and os.path.isfile(path) and os.path.getsize(path) >= 16)
-            if extra_ok.get("emission"):
-                emit = load_exr(extra_files["emission"])
-                if float(np.max(emit[..., :3])) <= 0.01:
-                    raise AssertionError("emission pass is empty")
+            missing = [name for name, ok in extra_ok.items() if not ok]
+            if missing:
+                raise AssertionError("extended AOV files were not written: " + ", ".join(missing))
+            emit = load_exr(extra_files["emission"])
+            if float(np.max(emit[..., :3])) <= 0.01:
+                raise AssertionError("emission pass is empty")
+            crypto = load_exr(extra_files["cryptomatte"])
+            if float(np.max(np.abs(crypto[..., :3]))) <= 0.0:
+                raise AssertionError("cryptomatte pass is empty")
+            motion = load_exr(extra_files["motion"])
+            if motion.size < 16 or not np.isfinite(motion).all():
+                raise AssertionError("motion pass is invalid")
             post_path = os.path.join(out, "post.png")
             posted = blinder.render_view(
                 post_path,
@@ -374,8 +382,9 @@ def test_lookdev_aovs(blinder_bin: str) -> None:
         assert data["hdr_peak"] > 1.0, data
         assert len(data["object_ids"]) >= 2, data
         extra = data.get("extra_aovs") or {}
-        if extra and not extra.get("cryptomatte") and not extra.get("emission"):
-            raise AssertionError(f"extended AOVs were not written: {extra}")
+        for name in ("cryptomatte", "cryptomatte_material", "motion", "emission"):
+            if not extra.get(name):
+                raise AssertionError(f"extended AOV {name} was not written: {extra}")
         for key in ("view_transform", "look", "format", "aov"):
             assert key in data["errors"], data
     finally:
