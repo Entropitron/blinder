@@ -305,6 +305,31 @@ def main() -> int:
             archive_report = verify(client, broken)
             assert not archive_report["ok"] and any(item.startswith("archive:") for item in archive_report["errors"])
 
+            audio = root / "audio"
+            audio.mkdir()
+            write_stage(audio / "scene.usda", """
+    def SpatialAudio "Tone"
+    {
+        asset filePath = @tone.wav@
+    }
+    def Cube "Body" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsRigidBodyAPI"]
+    )
+    {
+        double size = 1
+    }
+""")
+            (audio / "tone.wav").write_bytes(b"RIFF")
+            client.tool("blinder_package_usdz", {
+                "filepath": str(audio / "scene.usda"), "output_dir": str(root / "audio-pack"),
+            })
+            audio_ok = verify(client, root / "audio-pack")
+            assert audio_ok["ok"], audio_ok
+            assert audio_ok["realitykit"]["counts"]["spatial_audio"] == 1, audio_ok
+            assert audio_ok["realitykit"]["counts"]["physics_bodies"] >= 1, audio_ok
+            audio_budget = verify(client, root / "audio-pack", limits={"max_spatial_audio": 0})
+            assert not audio_budget["ok"] and any("spatial_audio:" in item for item in audio_budget["errors"]), audio_budget
+
             py = python_call(
                 args.blinder_bin,
                 "import json\n"

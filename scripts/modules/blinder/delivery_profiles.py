@@ -68,12 +68,16 @@ PRINT3D_LIMITS = {
     "min_dimension_mm": 1.0,
     "max_build_mm": 300.0,
     "overhang_degrees": 45.0,
+    # Cube bottoms sit near 1/6 of the surface. Warn above half the area.
+    "max_overhang_ratio": 0.5,
+    # Documented FDM default: thinner walls than 1 mm fail the print check.
+    "min_wall_mm": 1.0,
 }
 
 WEBGL_MIME = {"image/png", "image/jpeg", "image/webp", "image/ktx2"}
 GLTF_SUFFIXES = {".glb", ".gltf"}
 USD_SUFFIXES = {".usd", ".usda", ".usdc", ".usdz"}
-PRINT_SUFFIXES = GLTF_SUFFIXES | USD_SUFFIXES | {".stl", ".obj"}
+PRINT_SUFFIXES = GLTF_SUFFIXES | USD_SUFFIXES | {".stl", ".obj", ".3mf"}
 PROFILE_SUFFIXES = {
     PROFILE_WEBGL: GLTF_SUFFIXES,
     PROFILE_UNREAL: GLTF_SUFFIXES | USD_SUFFIXES,
@@ -208,6 +212,31 @@ def _webp_size(data: bytes) -> tuple[int, int] | None:
             bits = struct.unpack_from("<I", chunk, 1)[0]
             return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
         offset = payload + size + (size & 1)
+    return None
+
+
+def _decode_ktx2_size(data: bytes) -> tuple[int, int] | None:
+    """Ask the native KTX bridge for dimensions when the header is incomplete."""
+    if data[:12] != _KTX2_ID:
+        return None
+    try:
+        from io_scene_gltf2.io.imp.gltf2_io_ktx import KtxDecoder
+    except Exception:
+        return None
+    import tempfile
+
+    handle = tempfile.NamedTemporaryFile(suffix=".ktx2", delete=False)
+    try:
+        handle.write(data)
+        handle.close()
+        dummy = type("Gltf", (), {})()
+        width, height, _pixels = KtxDecoder.decode_file(dummy, handle.name)
+        if width > 0 and height > 0:
+            return int(width), int(height)
+    except Exception:
+        return None
+    finally:
+        Path(handle.name).unlink(missing_ok=True)
     return None
 
 
@@ -365,20 +394,52 @@ def _image_payload(doc: dict[str, Any], buffers: list[bytes | None], directory: 
     return buffers[buffer_index][start:start + length], mime
 
 
-def _primitive_triangles(doc: dict[str, Any], primitive: dict[str, Any]) -> int:
+def _primitive_triangles(doc: dict[str, Any], primitive: dict[str, Any]) -> int | None:
     mode = int(primitive.get("mode", 4))
-    if "indices" in primitive:
-        accessor = (doc.get("accessors") or [])[primitive["indices"]]
-        count = int(accessor.get("count") or 0)
-    else:
-        position = (primitive.get("attributes") or {}).get("POSITION")
-        accessor = (doc.get("accessors") or [])[position]
-        count = int(accessor.get("count") or 0)
+    try:
+        if "indices" in primitive:
+            accessor = (doc.get("accessors") or [])[primitive["indices"]]
+            count = int(accessor.get("count") or 0)
+        else:
+            position = (primitive.get("attributes") or {}).get("POSITION")
+            accessor = (doc.get("accessors") or [])[position]
+            count = int(accessor.get("count") or 0)
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
     if mode == 4:
         return count // 3
     if mode in {5, 6}:
         return max(count - 2, 0)
     return 0
+
+
+def _decoded_triangle_count(path: Path) -> int | None:
+    """Decode Draco/meshopt through the native bridges when they are installed."""
+    try:
+        from .gltf_data import open_asset
+    except Exception:
+        return None
+    try:
+        triangles = 0
+        with open_asset(str(path)) as asset:
+            doc = asset.doc
+            for mesh in doc.get("meshes") or []:
+                for primitive in mesh.get("primitives") or []:
+                    if int(primitive.get("mode", 4)) != 4:
+                        counted = _primitive_triangles(doc, primitive)
+                        if counted is None:
+                            return None
+                        triangles += counted
+                        continue
+                    if "indices" in primitive:
+                        count = asset.accessor(primitive["indices"], primitive).count
+                    else:
+                        position = (primitive.get("attributes") or {}).get("POSITION")
+                        count = asset.accessor(position, primitive).count
+                    triangles += count // 3
+        return triangles
+    except Exception:
+        return None
 
 
 def _has_draco(doc: dict[str, Any]) -> bool:
@@ -560,6 +621,65 @@ def load_stl(path: Path) -> tuple[Any, Any]:
     return np.asarray(positions, dtype=np.float64).reshape(-1, 3), np.asarray(triangles, dtype=np.int64).reshape(-1, 3)
 
 
+def load_3mf(path: Path) -> tuple[Any, Any, str]:
+    """Read the first mesh from a 3MF package with the stdlib zip and XML parsers.
+
+    3MF is a ZIP of OPC parts. This reader extracts ``3D/*.model`` vertices and
+    triangles only. It does not tessellate beams, slices, or production
+    extensions. Coordinates stay in the model unit, defaulting to millimetres.
+    """
+    import xml.etree.ElementTree as ET
+    import zipfile
+
+    import numpy as np
+
+    try:
+        archive = zipfile.ZipFile(path)
+    except zipfile.BadZipFile as exc:
+        raise ValueError(f"{path.name} is not a readable 3MF zip") from exc
+    with archive:
+        names = [name for name in archive.namelist() if name.lower().endswith(".model")]
+        if not names:
+            raise ValueError(f"{path.name} has no 3MF model part")
+        preferred = next((name for name in names if name.replace("\\", "/").lower().endswith("3d/3dmodel.model")), names[0])
+        raw = archive.read(preferred)
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        raise ValueError(f"{path.name} model XML is not readable") from exc
+    unit = (root.attrib.get("unit") or "millimeter").strip().lower()
+    positions = []
+    triangles = []
+    for mesh in root.iter():
+        if not mesh.tag.endswith("mesh"):
+            continue
+        local = []
+        for child in mesh:
+            if child.tag.endswith("vertices"):
+                for vertex in child:
+                    if vertex.tag.endswith("vertex"):
+                        local.append((
+                            float(vertex.attrib.get("x", "0")),
+                            float(vertex.attrib.get("y", "0")),
+                            float(vertex.attrib.get("z", "0")),
+                        ))
+            elif child.tag.endswith("triangles"):
+                base = len(positions)
+                for triangle in child:
+                    if triangle.tag.endswith("triangle"):
+                        triangles.append((
+                            base + int(triangle.attrib["v1"]),
+                            base + int(triangle.attrib["v2"]),
+                            base + int(triangle.attrib["v3"]),
+                        ))
+        positions.extend(local)
+        if triangles:
+            break
+    if not positions or not triangles:
+        raise ValueError(f"{path.name} has no triangle mesh")
+    return np.asarray(positions, dtype=np.float64).reshape(-1, 3), np.asarray(triangles, dtype=np.int64).reshape(-1, 3), unit
+
+
 def load_obj(path: Path) -> tuple[Any, Any]:
     import numpy as np
 
@@ -688,6 +808,58 @@ def mesh_topology(positions, triangles) -> dict[str, Any]:
     }
 
 
+def _ray_triangle(origin, direction, a, b, c) -> float | None:
+    import numpy as np
+
+    edge1 = b - a
+    edge2 = c - a
+    pvec = np.cross(direction, edge2)
+    det = float(np.dot(edge1, pvec))
+    if abs(det) < 1e-18:
+        return None
+    inv = 1.0 / det
+    tvec = origin - a
+    u = float(np.dot(tvec, pvec)) * inv
+    if u < 0.0 or u > 1.0:
+        return None
+    qvec = np.cross(tvec, edge1)
+    v = float(np.dot(direction, qvec)) * inv
+    if v < 0.0 or u + v > 1.0:
+        return None
+    distance = float(np.dot(edge2, qvec)) * inv
+    return distance if distance > 1e-9 else None
+
+
+def _min_wall_mm(topology: dict[str, Any], scale_to_mm: float) -> float | None:
+    """Inward ray from each triangle centroid. Returns the shortest opposite hit in millimetres."""
+    import numpy as np
+
+    positions = np.asarray(topology["positions"], dtype=np.float64) * float(scale_to_mm)
+    triangles = topology["triangles"]
+    if len(triangles) == 0:
+        return None
+    shortest = None
+    for index, tri in enumerate(triangles):
+        normal = np.asarray(topology["normals"][index], dtype=np.float64)
+        if float(np.linalg.norm(normal)) <= 0:
+            continue
+        origin = positions[tri].mean(axis=0) - normal * 1e-6
+        direction = -normal
+        hit = None
+        for other, face in enumerate(triangles):
+            if other == index:
+                continue
+            distance = _ray_triangle(origin, direction, positions[face[0]], positions[face[1]], positions[face[2]])
+            if distance is None:
+                continue
+            if hit is None or distance < hit:
+                hit = distance
+        if hit is None:
+            continue
+        shortest = hit if shortest is None else min(shortest, hit)
+    return shortest
+
+
 def _overhang_ratio(topology: dict[str, Any], threshold_degrees: float) -> float:
     total = topology["surface_area"]
     if total <= 0:
@@ -730,11 +902,26 @@ def _check_webgl_asset(path: Path, limits: dict[str, Any], errors: list, warning
     size = _file_size(path)
     draws = 0
     triangles = 0
+    triangles_known = True
     textures = []
+    compressed = _has_draco(doc) or any(
+        name in (doc.get("extensionsUsed") or []) or name in (doc.get("extensionsRequired") or [])
+        for name in ("EXT_meshopt_compression", "KHR_meshopt_compression")
+    )
+    decoded = _decoded_triangle_count(path) if compressed else None
     for mesh in doc.get("meshes") or []:
         for primitive in mesh.get("primitives") or []:
             draws += 1
-            triangles += _primitive_triangles(doc, primitive)
+            counted = _primitive_triangles(doc, primitive)
+            if counted is None:
+                triangles_known = False
+            else:
+                triangles += counted
+    if decoded is not None:
+        triangles = decoded
+        triangles_known = True
+    elif compressed and not triangles_known:
+        triangles = None
     if size > limits["max_file_bytes"]:
         _issue(errors, "file_size", f"{path.name} is {size} bytes, above {int(limits['max_file_bytes'])}",
                "Reduce textures, geometry, or packing so the delivered file fits the WebGL budget.", path.name)
@@ -744,7 +931,10 @@ def _check_webgl_asset(path: Path, limits: dict[str, Any], errors: list, warning
     if draws > limits["max_draws"]:
         _issue(errors, "draw_calls", f"{path.name} has {draws} primitives, above {int(limits['max_draws'])}",
                "Merge primitives or materials so draw calls fit the WebGL budget.", path.name)
-    if triangles > limits["max_triangles"]:
+    if triangles is None:
+        _issue(warnings, "triangles", f"{path.name} triangle count is unavailable until compressed geometry decodes",
+               "Install the Draco or meshopt bridge, or deliver an uncompressed fallback.", path.name)
+    elif triangles > limits["max_triangles"]:
         _issue(errors, "triangles", f"{path.name} has {triangles} triangles, above {int(limits['max_triangles'])}",
                "Decimate the mesh so the triangle count fits the WebGL budget.", path.name)
     for index, image in enumerate(doc.get("images") or []):
@@ -761,9 +951,13 @@ def _check_webgl_asset(path: Path, limits: dict[str, Any], errors: list, warning
             _issue(errors, "texture_format", f"{label} uses unsupported MIME {declared or 'unknown'}",
                    "Encode WebGL textures as PNG, JPEG, WebP, or KTX2.", path.name)
         if info["width"] is None or info["height"] is None:
-            _issue(errors, "texture_format", f"Could not read dimensions for {label}",
-                   "Replace the texture with a readable PNG, JPEG, WebP, or KTX2 image.", path.name)
-            continue
+            decoded_size = _decode_ktx2_size(payload or b"")
+            if decoded_size is not None:
+                info["width"], info["height"] = decoded_size
+            else:
+                _issue(errors, "texture_format", f"Could not read dimensions for {label}",
+                       "Replace the texture with a readable PNG, JPEG, WebP, or KTX2 image.", path.name)
+                continue
         longest = max(info["width"], info["height"])
         if longest > limits["max_texture_resolution"]:
             _issue(errors, "texture_resolution",
@@ -774,12 +968,12 @@ def _check_webgl_asset(path: Path, limits: dict[str, Any], errors: list, warning
             _issue(warnings, "texture_pot", f"{label} is {info['width']}x{info['height']}, not power-of-two",
                    "Prefer power-of-two texture dimensions for mipmapping on older WebGL devices.", path.name)
     draco = _has_draco(doc)
-    if triangles > limits["draco_triangle_threshold"] and not draco:
+    if triangles is not None and triangles > limits["draco_triangle_threshold"] and not draco:
         _issue(warnings, "draco", f"{path.name} has {triangles} triangles without Draco compression",
                "Consider KHR_draco_mesh_compression when a mesh exceeds 20k triangles.", path.name)
     return {
         "file": path.name, "bytes": size, "draws": draws, "triangles": triangles,
-        "textures": textures, "draco": draco,
+        "textures": textures, "draco": draco, "decoded": decoded is not None or not compressed,
     }
 
 
@@ -800,12 +994,22 @@ def _pbr_bound(doc: dict[str, Any], primitive: dict[str, Any]) -> bool:
 def _check_unreal_gltf(path: Path, limits: dict[str, Any], errors: list, warnings: list) -> dict[str, Any]:
     doc, buffers, _directory = load_gltf(path)
     triangles = 0
+    triangles_known = True
     missing_uv = 0
     primitives = 0
+    compressed = _has_draco(doc) or any(
+        name in (doc.get("extensionsUsed") or []) or name in (doc.get("extensionsRequired") or [])
+        for name in ("EXT_meshopt_compression", "KHR_meshopt_compression")
+    )
+    decoded = _decoded_triangle_count(path) if compressed else None
     for mesh_index, mesh in enumerate(doc.get("meshes") or []):
         for prim_index, primitive in enumerate(mesh.get("primitives") or []):
             primitives += 1
-            triangles += _primitive_triangles(doc, primitive)
+            counted = _primitive_triangles(doc, primitive)
+            if counted is None:
+                triangles_known = False
+            else:
+                triangles += counted
             attrs = primitive.get("attributes") or {}
             if "TEXCOORD_0" not in attrs:
                 missing_uv += 1
@@ -835,11 +1039,18 @@ def _check_unreal_gltf(path: Path, limits: dict[str, Any], errors: list, warning
         _issue(errors, "bounds",
                f"{path.name} meter extent {longest:g} is outside {limits['min_extent_m']}–{limits['max_extent_m']}",
                "Author glTF in meters with a reasonable scene extent.", path.name)
-    if triangles > limits["max_triangles"]:
+    if decoded is not None:
+        triangles = decoded
+        triangles_known = True
+    elif compressed and not triangles_known:
+        triangles = None
+        _issue(warnings, "triangles", f"{path.name} triangle count is unavailable until compressed geometry decodes",
+               "Install the Draco or meshopt bridge, or deliver an uncompressed fallback.", path.name)
+    if triangles is not None and triangles > limits["max_triangles"]:
         _issue(errors, "triangles", f"{path.name} has {triangles} triangles, above {int(limits['max_triangles'])}",
                "Reduce triangle count or author LODs before Unreal import.", path.name)
-    lod_ready = triangles <= limits["lod_triangle_threshold"] or len(doc.get("meshes") or []) > 1
-    if not lod_ready:
+    lod_ready = triangles is None or triangles <= limits["lod_triangle_threshold"] or len(doc.get("meshes") or []) > 1
+    if triangles is not None and not lod_ready:
         _issue(warnings, "lod", f"{path.name} has {triangles} triangles and no extra LOD meshes",
                "Author LOD meshes or keep Nanite-ready density intentional.", path.name)
     return {
@@ -1054,6 +1265,13 @@ def _millimeters(path: Path, extent: list[float], meters_per_unit: float | None)
         longest = max(extent) if extent else 0.0
         scale = 1.0 if longest > 2.0 else 1000.0
         return [value * scale for value in extent]
+    if suffix == ".3mf":
+        unit = (meters_per_unit if isinstance(meters_per_unit, str) else None) or "millimeter"
+        scale = {
+            "micron": 0.001, "millimeter": 1.0, "centimeter": 10.0,
+            "inch": 25.4, "foot": 304.8, "meter": 1000.0,
+        }.get(str(unit).lower(), 1.0)
+        return [value * scale for value in extent]
     if suffix in USD_SUFFIXES:
         scale = (meters_per_unit or 1.0) * 1000.0
         return [value * scale for value in extent]
@@ -1069,6 +1287,8 @@ def _load_print_mesh(path: Path):
         positions, triangles = load_stl(path)
     elif suffix == ".obj":
         positions, triangles = load_obj(path)
+    elif suffix == ".3mf":
+        positions, triangles, meters = load_3mf(path)
     elif suffix in USD_SUFFIXES:
         positions, triangles, meta = load_usd_triangles(path)
         meters = meta["metersPerUnit"]
@@ -1112,6 +1332,21 @@ def _check_print_asset(path: Path, limits: dict[str, Any], errors: list, warning
                f"{path.name} maximum dimension is {max(extent_mm):g} mm, above the {limits['max_build_mm']} mm build plate",
                "Scale or split the model to fit the build volume.", path.name)
     overhang = _overhang_ratio(topology, float(limits["overhang_degrees"]))
+    if overhang > float(limits["max_overhang_ratio"]):
+        _issue(warnings, "overhang_ratio",
+               f"{path.name} overhang ratio is {overhang:.3f}, above {limits['max_overhang_ratio']}",
+               "Reorient the part, add supports, or reduce faces steeper than the overhang angle.", path.name)
+    longest = max(extent_mm) if extent_mm else 0.0
+    source_longest = max(topology["extent"]) if topology["extent"] else 0.0
+    scale_to_mm = (longest / source_longest) if source_longest > 0 else 1.0
+    wall = _min_wall_mm(topology, scale_to_mm)
+    if wall is None:
+        _issue(warnings, "wall_thickness", f"{path.name} wall thickness could not be measured",
+               "Use a closed manifold so inward rays can hit the opposite wall.", path.name)
+    elif wall < float(limits["min_wall_mm"]):
+        _issue(errors, "wall_thickness",
+               f"{path.name} minimum wall is {wall:g} mm, below {limits['min_wall_mm']} mm",
+               f"Thicken walls to at least {limits['min_wall_mm']} mm.", path.name)
     return {
         "file": path.name,
         "boundary_edges": topology["boundary_edges"],
@@ -1121,6 +1356,7 @@ def _check_print_asset(path: Path, limits: dict[str, Any], errors: list, warning
         "extent_mm": extent_mm,
         "overhang_ratio": overhang,
         "overhang_degrees": float(limits["overhang_degrees"]),
+        "min_wall_mm": wall,
         "triangles": int(len(topology["triangles"])),
         "watertight": topology["boundary_edges"] == 0 and topology["non_manifold_edges"] == 0,
     }
@@ -1170,6 +1406,8 @@ def validate_profile_directory(directory: str | Path, profile: str, limits: dict
     report["counts"] = {"assets": len(assets), "files": files}
     if canonical == PROFILE_PRINT3D and files:
         report["counts"]["overhang_ratio"] = max(item.get("overhang_ratio", 0.0) for item in files)
+        walls = [item.get("min_wall_mm") for item in files if item.get("min_wall_mm") is not None]
+        report["counts"]["min_wall_mm"] = min(walls) if walls else None
         report["counts"]["boundary_edges"] = sum(item.get("boundary_edges", 0) for item in files)
         report["counts"]["non_manifold_edges"] = sum(item.get("non_manifold_edges", 0) for item in files)
     return _finish_report(report)
