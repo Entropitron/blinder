@@ -9,7 +9,6 @@
 
 #  include "device/cuda/device_impl.h"
 #  include "device/optix/util.h"  // IWYU pragma: keep
-#  include "kernel/osl/globals.h"
 
 #  include "util/task.h"
 
@@ -105,17 +104,6 @@ class OptiXDevice : public CUDADevice {
   OptixProgramGroup groups[NUM_PROGRAM_GROUPS] = {};
   OptixPipelineCompileOptions pipeline_options = {};
 
-#  ifdef WITH_OSL
-  OSLGlobals osl_globals;
-  vector<OptixModule> osl_modules;
-  vector<OptixProgramGroup> osl_groups;
-  OptixModule osl_camera_module = nullptr;
-  OptixModule osl_shadow_module = nullptr;
-  OptixModule osl_shadow_curve_module = nullptr;
-  OptixModule osl_volume_module = nullptr;
-  device_vector<uint8_t> osl_colorsystem;
-#  endif
-
   device_vector<SbtRecord> sbt_data;
   device_only_memory<KernelParamsOptiX> launch_params;
 
@@ -140,8 +128,6 @@ class OptiXDevice : public CUDADevice {
 
   bool load_kernels(uint64_t kernel_features) override;
 
-  bool load_osl_kernels() override;
-
   bool build_optix_bvh(BVHOptiX *bvh,
                        OptixBuildOperation operation,
                        const OptixBuildInput &build_input,
@@ -157,8 +143,6 @@ class OptiXDevice : public CUDADevice {
   void update_launch_params(const size_t offset, void *data, const size_t data_size);
 
   unique_ptr<DeviceQueue> gpu_queue_create() override;
-
-  OSLGlobals *get_cpu_osl_memory() override;
 };
 
 CCL_NAMESPACE_END

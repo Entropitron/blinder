@@ -18,7 +18,6 @@ Blinder Convenience Targets
    * release:       Complete build with all options enabled including CUDA and Optix, matching the releases on blender.org
    * headless:      Build without an interface (renderfarm or server automation).
    * agent:         Build headless Blinder CLI tuned for AI-agent 3D workflows.
-   * cycles:        Build Cycles standalone only, without Blinder.
    * bpy:           Build as a python module which can be loaded from python directly.
    * developer:     Enable faster builds, error checking and tests, recommended for developers.
    * ninja:         Use ninja build tool for faster builds.
@@ -304,10 +303,6 @@ ifneq "$(filter release, $(MAKECMDGOALS))" ""
 	BUILD_DIR:=$(BUILD_DIR)_release
 	CMAKE_CONFIG_ARGS:=-C"$(BLENDER_DIR)/build_files/cmake/config/blender_release.cmake" $(CMAKE_CONFIG_ARGS)
 endif
-ifneq "$(filter cycles, $(MAKECMDGOALS))" ""
-	BUILD_DIR:=$(BUILD_DIR)_cycles
-	CMAKE_CONFIG_ARGS:=-C"$(BLENDER_DIR)/build_files/cmake/config/cycles_standalone.cmake" $(CMAKE_CONFIG_ARGS)
-endif
 ifneq "$(filter headless, $(MAKECMDGOALS))" ""
 	BUILD_DIR:=$(BUILD_DIR)_headless
 	CMAKE_CONFIG_ARGS:=-C"$(BLENDER_DIR)/build_files/cmake/config/blender_headless.cmake" $(CMAKE_CONFIG_ARGS)
@@ -442,7 +437,6 @@ debug: all
 full: all
 lite: all
 release: all
-cycles: all
 headless: all
 agent: all
 bpy: all

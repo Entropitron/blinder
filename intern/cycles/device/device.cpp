@@ -14,10 +14,8 @@
 #include "device/cpu/kernel.h"
 #include "device/cuda/device.h"
 #include "device/dummy/device.h"
-#include "device/hip/device.h"
 #include "device/metal/device.h"
 #include "device/multi/device.h"
-#include "device/oneapi/device.h"
 #include "device/optix/device.h"
 
 #include "util/log.h"
@@ -54,19 +52,7 @@ vector<DeviceInfo> &Device::cpu_devices()
   return devices_;
 }
 
-vector<DeviceInfo> &Device::hip_devices()
-{
-  static vector<DeviceInfo> devices_;
-  return devices_;
-}
-
 vector<DeviceInfo> &Device::metal_devices()
-{
-  static vector<DeviceInfo> devices_;
-  return devices_;
-}
-
-vector<DeviceInfo> &Device::oneapi_devices()
 {
   static vector<DeviceInfo> devices_;
   return devices_;
@@ -131,25 +117,11 @@ unique_ptr<Device> Device::create(const DeviceInfo &info,
       break;
 #endif
 
-#ifdef WITH_HIP
-    case DEVICE_HIP:
-      if (device_hip_init()) {
-        device = device_hip_create(info, stats, profiler, headless);
-      }
-      break;
-#endif
-
 #ifdef WITH_METAL
     case DEVICE_METAL:
       if (device_metal_init()) {
         device = device_metal_create(info, stats, profiler, headless);
       }
-      break;
-#endif
-
-#ifdef WITH_ONEAPI
-    case DEVICE_ONEAPI:
-      device = device_oneapi_create(info, stats, profiler, headless);
       break;
 #endif
 
@@ -234,17 +206,8 @@ vector<DeviceType> Device::available_types()
 #ifdef WITH_OPTIX
   types.push_back(DEVICE_OPTIX);
 #endif
-#ifdef WITH_HIP
-  types.push_back(DEVICE_HIP);
-#endif
 #ifdef WITH_METAL
   types.push_back(DEVICE_METAL);
-#endif
-#ifdef WITH_ONEAPI
-  types.push_back(DEVICE_ONEAPI);
-#endif
-#ifdef WITH_HIPRT
-  types.push_back(DEVICE_HIPRT);
 #endif
   return types;
 }
@@ -291,55 +254,6 @@ vector<DeviceInfo> Device::available_devices(const uint mask)
       devices_initialized_mask |= DEVICE_MASK_OPTIX;
     }
     for (DeviceInfo &info : optix_devices()) {
-      devices.push_back(info);
-    }
-  }
-#endif
-
-#ifdef WITH_HIP
-  if (mask & DEVICE_MASK_HIP) {
-    if (!(devices_initialized_mask & DEVICE_MASK_HIP)) {
-      bool meets_amd_driver_requirement = true;
-      if (device_hip_init(&meets_amd_driver_requirement)) {
-        device_hip_info(hip_devices());
-        for (DeviceInfo &info : hip_devices()) {
-          info.meets_driver_requirement = meets_amd_driver_requirement;
-        }
-      }
-      else if (meets_amd_driver_requirement == false) {
-        /* If we are here, then hipewInit has failed with HIPEW_ERROR_OLD_DRIVER. */
-        /* It is unclear if proper device info can be collected at this point, so we create
-         * a placeholder device to communicate the need to upgrade the driver, as presumably
-         * the hardware is available. */
-        DeviceInfo info = DeviceInfo();
-        info.type = DEVICE_HIP;
-        info.description = "Unknown AMD device";
-        info.id = "unknown_amd_device_with_outdated_driver";
-        info.num = 0;
-        info.meets_driver_requirement = false;
-        hip_devices().push_back(info);
-      }
-      else {
-        /* `device_hip_init` has failed but not because of the driver being too old.
-         * Nothing to do in this case. */
-      }
-      devices_initialized_mask |= DEVICE_MASK_HIP;
-    }
-    for (DeviceInfo &info : hip_devices()) {
-      devices.push_back(info);
-    }
-  }
-#endif
-
-#ifdef WITH_ONEAPI
-  if (mask & DEVICE_MASK_ONEAPI) {
-    if (!(devices_initialized_mask & DEVICE_MASK_ONEAPI)) {
-      if (device_oneapi_init()) {
-        device_oneapi_info(oneapi_devices());
-      }
-      devices_initialized_mask |= DEVICE_MASK_ONEAPI;
-    }
-    for (DeviceInfo &info : oneapi_devices()) {
       devices.push_back(info);
     }
   }
@@ -396,30 +310,6 @@ string Device::device_capabilities(const uint mask)
       const string device_capabilities = device_cuda_capabilities();
       if (!device_capabilities.empty()) {
         capabilities += "\nCUDA device capabilities:\n";
-        capabilities += device_capabilities;
-      }
-    }
-  }
-#endif
-
-#ifdef WITH_HIP
-  if (mask & DEVICE_MASK_HIP) {
-    if (device_hip_init()) {
-      const string device_capabilities = device_hip_capabilities();
-      if (!device_capabilities.empty()) {
-        capabilities += "\nHIP device capabilities:\n";
-        capabilities += device_capabilities;
-      }
-    }
-  }
-#endif
-
-#ifdef WITH_ONEAPI
-  if (mask & DEVICE_MASK_ONEAPI) {
-    if (device_oneapi_init()) {
-      const string device_capabilities = device_oneapi_capabilities();
-      if (!device_capabilities.empty()) {
-        capabilities += "\noneAPI device capabilities:\n";
         capabilities += device_capabilities;
       }
     }
@@ -530,8 +420,6 @@ void Device::free_memory()
   devices_initialized_mask = 0;
   cuda_devices().free_memory();
   optix_devices().free_memory();
-  hip_devices().free_memory();
-  oneapi_devices().free_memory();
   cpu_devices().free_memory();
   metal_devices().free_memory();
 }

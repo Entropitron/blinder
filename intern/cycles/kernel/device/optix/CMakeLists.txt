@@ -16,23 +16,6 @@ set(SRC_KERNEL_DEVICE_OPTIX
   kernel_shader_raytrace.cu
 )
 
-if(WITH_CYCLES_OSL)
-  math(EXPR OSL_LIBRARY_VERSION_CODE "${OSL_VERSION_MAJOR} * 10000 + ${OSL_VERSION_MINOR} * 100 + ${OSL_VERSION_PATCH}")
-  math(EXPR OIIO_VERSION "${OpenImageIO_VERSION_MAJOR} * 10000 + ${OpenImageIO_VERSION_MINOR} * 100 + ${OpenImageIO_VERSION_PATCH}")
-
-  set(SRC_KERNEL_DEVICE_OPTIX
-    ${SRC_KERNEL_DEVICE_OPTIX}
-    ../../osl/services_optix.cu
-    kernel_osl.cu
-    kernel_osl_camera.cu
-    kernel_osl_mnee.cu
-    kernel_osl_shader_raytrace.cu
-    kernel_osl_shadow.cu
-    kernel_osl_shadow_curve.cu
-    kernel_osl_volume.cu
-  )
-endif()
-
 set(SRC_KERNEL_DEVICE_OPTIX_HEADERS
   bvh.h
   compat.h
@@ -66,12 +49,6 @@ if(WITH_CYCLES_CUDA_BINARIES AND WITH_CYCLES_DEVICE_OPTIX)
       -I "${OPTIX_INCLUDE_DIR}"
       -I "${CMAKE_CURRENT_SOURCE_DIR}/../../.."
       -o ${output})
-
-    if(WITH_CYCLES_OSL)
-      set(cuda_flags ${cuda_flags}
-        -D OSL_LIBRARY_VERSION_CODE=${OSL_LIBRARY_VERSION_CODE}
-        -D OIIO_VERSION=${OIIO_VERSION})
-    endif()
 
     cuda_add_common_flags(${cuda_version} ${arch} "${cuda_flags}" cuda_flags)
 
@@ -118,48 +95,6 @@ if(WITH_CYCLES_CUDA_BINARIES AND WITH_CYCLES_DEVICE_OPTIX)
     "${cuda_nvcc_executable}" "${cuda_version}"
     "kernel_shader_raytrace.cu"
     "--keep-device-functions")
-  if(WITH_CYCLES_OSL)
-    cycles_optix_kernel_add(
-      kernel_optix_osl
-      "${cuda_nvcc_executable}" "${cuda_version}"
-      "kernel_osl.cu"
-      "--relocatable-device-code=true")
-    cycles_optix_kernel_add(
-      kernel_optix_osl_shader_raytrace
-      "${cuda_nvcc_executable}" "${cuda_version}"
-      "kernel_osl_shader_raytrace.cu"
-      "--relocatable-device-code=true")
-    cycles_optix_kernel_add(
-      kernel_optix_osl_mnee
-      "${cuda_nvcc_executable}" "${cuda_version}"
-      "kernel_osl_mnee.cu"
-      "--relocatable-device-code=true")
-    cycles_optix_kernel_add(
-      kernel_optix_osl_shadow
-      "${cuda_nvcc_executable}" "${cuda_version}"
-      "kernel_osl_shadow.cu"
-      "--relocatable-device-code=true")
-    cycles_optix_kernel_add(
-      kernel_optix_osl_shadow_curve
-      "${cuda_nvcc_executable}" "${cuda_version}"
-      "kernel_osl_shadow_curve.cu"
-      "--relocatable-device-code=true")
-    cycles_optix_kernel_add(
-      kernel_optix_osl_volume
-      "${cuda_nvcc_executable}" "${cuda_version}"
-      "kernel_osl_volume.cu"
-      "--relocatable-device-code=true")
-    cycles_optix_kernel_add(
-      kernel_optix_osl_camera
-      "${cuda_nvcc_executable}" "${cuda_version}"
-      "kernel_osl_camera.cu"
-      "--relocatable-device-code=true")
-    cycles_optix_kernel_add(
-      kernel_optix_osl_services
-      "${cuda_nvcc_executable}" "${cuda_version}"
-      "../../osl/services_optix.cu"
-      "--relocatable-device-code=true")
-  endif()
 
   add_custom_target(cycles_kernel_optix
     ALL

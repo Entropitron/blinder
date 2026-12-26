@@ -4,16 +4,6 @@
 
 #pragma once
 
-/* So ImathMath is included before our kernel_cpu_compat. */
-#ifdef WITH_OSL
-#  include <cstdint> /* Needed before `sdlexec.h` for `int32_t` with GCC 15.1. */
-/* So no context pollution happens from indirectly included windows.h */
-#  ifdef _WIN32
-#    include "util/windows.h"
-#  endif
-#  include <OSL/oslexec.h>
-#endif
-
 #ifdef WITH_EMBREE
 #  include <embree4/rtcore.h>
 #endif
@@ -25,8 +15,6 @@
 // clang-format off
 #include "kernel/device/cpu/kernel.h"
 #include "kernel/globals.h"
-
-#include "kernel/osl/globals.h"
 // clang-format on
 
 #include "util/guiding.h"  // IWYU pragma: keep
@@ -43,9 +31,6 @@ class CPUDevice : public Device {
   unique_ptr<device_vector<KernelImageInfo>> image_info;
   list<unique_ptr<device_vector<KernelImageInfo>>> old_image_infos;
 
-#ifdef WITH_OSL
-  OSLGlobals osl_globals;
-#endif
 #ifdef WITH_EMBREE
 #  if RTC_VERSION >= 40400
   RTCTraversable embree_traversable = nullptr;

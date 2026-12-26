@@ -9,10 +9,6 @@
 #include "kernel/types.h"
 #include "kernel/util/profiler.h"
 
-#ifdef __OSL__
-#  include "kernel/osl/globals.h"
-#endif
-
 #include "util/guiding.h"      // IWYU pragma: keep
 #include "util/types_image.h"  // IWYU pragma: keep
 #include "util/unique_ptr.h"
@@ -77,10 +73,6 @@ struct ThreadKernelGlobalsCPU : public KernelGlobalsCPU {
 
   void start_profiling();
   void stop_profiling();
-
-#ifdef __OSL__
-  OSLThreadData osl;
-#endif
 
 #if defined(__PATH_GUIDING__)
   /* Pointers to shared global data structures. */

@@ -14,9 +14,6 @@
 #ifdef __SVM__
 #  include "kernel/svm/svm.h"
 #endif
-#ifdef __OSL__
-#  include "kernel/osl/osl.h"
-#endif
 
 #include "kernel/film/light_passes.h"
 
@@ -479,18 +476,10 @@ ccl_device_inline bool volume_shader_eval_entry(KernelGlobals kg,
   }
 
   /* Evaluate shader. */
-#  ifdef __OSL__
-  if (kernel_data.kernel_features & KERNEL_FEATURE_OSL_SHADING) {
-    osl_eval_nodes<SHADER_TYPE_VOLUME>(kg, state, sd, path_visibility, path_flag);
-  }
-  else
-#  endif
-  {
 #  ifdef __SVM__
-    svm_eval_nodes<node_feature_mask, SHADER_TYPE_VOLUME>(
-        kg, state, sd, nullptr, path_visibility, path_flag);
+  svm_eval_nodes<node_feature_mask, SHADER_TYPE_VOLUME>(
+      kg, state, sd, nullptr, path_visibility, path_flag);
 #  endif
-  }
 
   return true;
 }

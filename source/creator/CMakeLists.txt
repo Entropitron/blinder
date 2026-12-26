@@ -2252,20 +2252,6 @@ if((DEFINED LIBDIR) AND TARGETDIR_LIB AND WITH_MATERIALX)
   )
 endif()
 
-if(WIN32)
-  if(WITH_CYCLES_DEVICE_HIPRT)
-    # Cycles does `find_package(HIPRT)` for its compilation purposes, and the variables defined by
-    # the FindHIPRT.cmake are only available in Cycles. In order to access HIPRT_VERSION need to
-    # find the package from here as well.
-    # For the strict compilation rely on Cycles to take care of set_and_warn_library_found().
-    find_package(HIPRT)
-    windows_install_shared_manifest(
-      FILES ${LIBDIR}/hiprt/bin/hiprt${HIPRT_VERSION}64.dll
-      ALL
-    )
-  endif()
-endif()
-
 # `vcpkg` substitutes our libraries with theirs, which will cause issues when you run
 # these builds on other systems due to missing DLL's. So we opt out the use of `vcpkg`.
 if(WIN32)

@@ -7,7 +7,6 @@
 #  include "integrator/denoiser_oidn_gpu.h"
 
 #  include "device/device.h"
-#  include "device/oneapi/device_impl.h"
 #  include "device/queue.h"
 
 #  include "session/buffers.h"
@@ -212,13 +211,6 @@ bool OIDNDenoiserGPU::denoise_create_if_needed(DenoiseContext &context)
   base_.release_all_resources();
 
   switch (denoiser_device_->info.type) {
-#  if defined(OIDN_DEVICE_SYCL) && defined(WITH_ONEAPI)
-    case DEVICE_ONEAPI:
-      base_.oidn_device_ = oidnNewSYCLDevice(
-          (const sycl::queue *)reinterpret_cast<OneapiDevice *>(denoiser_device_)->sycl_queue(),
-          1);
-      break;
-#  endif
 #  if defined(OIDN_DEVICE_METAL) && defined(WITH_METAL)
     case DEVICE_METAL: {
       denoiser_queue_->init_execution();
@@ -232,13 +224,6 @@ bool OIDNDenoiserGPU::denoise_create_if_needed(DenoiseContext &context)
       /* Directly using the stream from the DeviceQueue returns "invalid resource handle". */
       cudaStream_t stream = nullptr;
       base_.oidn_device_ = oidnNewCUDADevice(&denoiser_device_->info.num, &stream, 1);
-      break;
-    }
-#  endif
-#  if defined(OIDN_DEVICE_HIP) && defined(WITH_HIP)
-    case DEVICE_HIP: {
-      hipStream_t stream = nullptr;
-      base_.oidn_device_ = oidnNewHIPDevice(&denoiser_device_->info.num, &stream, 1);
       break;
     }
 #  endif

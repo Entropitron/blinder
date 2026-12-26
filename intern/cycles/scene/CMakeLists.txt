@@ -113,12 +113,6 @@ else()
   list(APPEND LIB PRIVATE bf_intern_sky)
 endif()
 
-if(WITH_CYCLES_OSL)
-  list(APPEND LIB
-    PRIVATE cycles_kernel_osl
-  )
-endif()
-
 include_directories(${INC})
 include_directories(SYSTEM ${INC_SYS})
 

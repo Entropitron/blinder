@@ -8,15 +8,6 @@
 #include <cstdlib>
 #include <cstring>
 
-/* So ImathMath is included before our kernel_cpu_compat. */
-#ifdef WITH_OSL
-/* So no context pollution happens from indirectly included windows.h */
-#  ifdef _WIN32
-#    include "util/windows.h"
-#  endif
-#  include <OSL/oslexec.h>
-#endif
-
 #ifdef WITH_EMBREE
 #  include <embree4/rtcore.h>
 #endif
@@ -347,11 +338,7 @@ void CPUDevice::release_cpu_kernel_thread_globals()
 
 OSLGlobals *CPUDevice::get_cpu_osl_memory()
 {
-#ifdef WITH_OSL
-  return &osl_globals;
-#else
   return nullptr;
-#endif
 }
 
 void CPUDevice::set_image_cache_func(KernelImageLoadRequestedCPU image_load_requested_cpu,

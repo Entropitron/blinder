@@ -10,13 +10,8 @@
 #include <embree4/rtcore_ray.h>
 #include <embree4/rtcore_scene.h>
 
-#ifdef __KERNEL_ONEAPI__
-#  include "kernel/device/oneapi/compat.h"
-#  include "kernel/device/oneapi/globals.h"
-#else
-#  include "kernel/device/cpu/compat.h"
-#  include "kernel/device/cpu/globals.h"
-#endif
+#include "kernel/device/cpu/compat.h"
+#include "kernel/device/cpu/globals.h"
 
 #include "kernel/bvh/intersect_filter.h"
 #include "kernel/bvh/types.h"

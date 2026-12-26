@@ -882,10 +882,8 @@ Provided by SIL’s Non-Roman Script Initiative. Contact us at nrsi@sil.org.
 | [Audaspace](https://audaspace.github.io/) | 1.6.0 (cb49 | `Copyright © 2009-2025 Jörg Müller. All rights reserved.` |
 | [Cuda Wrangler](https://github.com/CudaWrangler/cuew) | cbf465b | `Copyright 2011-2014 Blender Foundation` |
 | [Cython](https://cython.org/) | 3.0.11 | `Copyright Contributors to the Cython Project` |
-| [DPC++](https://github.com/intel/llvm#oneapi-dpc-compiler) | v7.1.0 | `Copyright (C) 2021-2026 Intel Corporation` |
 | [Draco](https://google.github.io/draco/) | 1.5.7 | `Copyright 2022 The Draco Authors.` |
 | [Embree](https://github.com/RenderKit/embree) | 4.4.1 | `Copyright 2009-2024 Intel Corporation` |
-| [HIP Extension Wrangler Library (HIPEW)](https://projects.blender.org/blender/blender.git) | N/A | `Copyright 2011-2023 Blender Foundation` |
 | [Icdloader](https://github.com/KhronosGroup/OpenCL-ICD-Loader) | v2025.07.22 | ` Copyright (c) 2020 The Khronos Group Inc.` |
 | [Igc Llvm](https://github.com/llvm/llvm-project/)¹ | llvmorg-16. | `Copyright (c) 2003-2019 University of Illinois at Urbana-Champaign. All rights reserved.` |
 | [Igc Opencl Clang](https://github.com/intel/opencl-clang/)¹ | v16.0.10 | `Copyright (c) Intel Corporation (2009-2017).` |
@@ -1187,7 +1185,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | [NanoBind](https://github.com/wjakob/nanobind) | v2.1.0 | `2023, Wenzel Jakob` |
 | [Numpy](https://numpy.org/) | 2.3.4 | `Copyright (c) 2005-2022, NumPy Developers. All rights reserved.` |
 | [Ogg](https://xiph.org/ogg/) | 1.3.5 | `COPYRIGHT (C) 1994-2019 by the Xiph.Org Foundation https://www.xiph.org/` |
-| [Open Shading Language](https://github.com/AcademySoftwareFoundation/OpenShadingLanguage/) | 1.15.6.0 | `Copyright (c) 2009-present Contributors to the Open Shading Language project.` |
 | [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO) | 2.5.0 | `Copyright Contributors to the OpenColorIO Project.` |
 | [Openexr](https://github.com/AcademySoftwareFoundation/openexr) | 3.4.10 | `Copyright Contributors to the OpenEXR Project. All rights reserved.` |
 | [OpenGL Extension Wrangler Library](http://glew.sourceforge.net/) | 2.0.0 | `Copyright (C) 2008-2015, Nigel Stewart <nigels[]users sourceforge net>; Copyright (C) 2002-2008, Milan Ikits <milan ikits[]ieee org>; Copyright (C) 2002-2008, Marcelo E. Magallon <mmagallo[]debian org>; Copyright (C) 2002, Lev Povalahev; All rights reserved.` |
@@ -2575,7 +2572,6 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 | [fast_float](https://github.com/fastfloat/fast_float) | 5.0.0 (f5a3 | `Copyright 2023 The Wuffs Authors; Copyright (c) 2021 The fast_float authors` |
 | [ffnvcodec](https://github.com/FFmpeg/nv-codec-headers) | n12.1.14.0 | `Copyright (c) 2010-2026 NVIDIA Corporation` |
 | [Fmt](https://github.com/fmtlib/fmt) | 12.1.0 | `Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors` |
-| [Hiprt](https://github.com/GPUOpen-LibrariesAndSDKs/HIPRT) | 606b4886efa | `Copyright (C) 2024 Advanced Micro Devices, Inc. All Rights Reserved. ` |
 | [IGC](https://github.com/intel/intel-graphics-compiler) | 2.30.1 | `Copyright (C) 2019-2026 Intel Corporation` |
 | [Intel(R) Graphics Memory Management Library](https://github.com/intel/gmmlib) | intel-gmmli | `Copyright (c) 2017 Intel Corporation. Copyright (c) 2016 Gabi Melman. Copyright 2008, Google Inc. All rights reserved.` |
 | [Jolt](https://github.com/jrouwe/JoltPhysics) | 5.6.0 | `Copyright 2021 Jorrit Rouwe` |
@@ -2584,8 +2580,6 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 | [libxml2](https://gitlab.gnome.org/GNOME/libxml2) | 2.14.6 | `Copyright (C) 1998-2012 Daniel Veillard. All Rights Reserved.` |
 | [MD4C](https://github.com/mity/md4c) | 0.5.3 (472c | `Copyright (c) 2016-2024 Martin Mitáš` |
 | [Meshoptimizer](https://meshoptimizer.org) | 1.1 | `Copyright (c) 2016-2026 Arseny Kapoulkine` |
-| [Ocloc](https://github.com/intel/compute-runtime) | 25.31.34666 | `Copyright (C) 2018-2023 Intel Corporation` |
-| [oneAPI Level Zero](https://github.com/oneapi-src/level-zero) | v1.29.0 | `Copyright (C) 2019-2024 Intel Corporation` |
 | [Pugixml](https://pugixml.org/) | 1.10 | `Copyright (c) 2006-2020 Arseny Kapoulkine` |
 | [QuadriFlow](https://github.com/hjwdzh/QuadriFlow) | 27a6867 | `Copyright (c) 2018 Jingwei Huang, Yichao Zhou, Matthias Niessner, Jonathan Shewchuk and Leonidas Guibas. All rights reserved.` |
 | [Rapidjson](http://rapidjson.org) | 24b5e7a8b27 | `Copyright (C) 2015 THL A29 Limited, a Tencent company, and Milo Yip. All rights reserved.` |

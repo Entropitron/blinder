@@ -686,13 +686,13 @@ option(WITH_EMBREE "Build Cycles with Embree support, and use Embree BVH in Blin
 
 # Cycles
 option(WITH_CYCLES "Enable Cycles Render Engine" ON)
-option(WITH_CYCLES_OSL "Build Cycles with OpenShadingLanguage support" ON)
+option(WITH_CYCLES_OSL "Removed: Cycles OpenShadingLanguage support" OFF)
 option(WITH_CYCLES_PATH_GUIDING "Build Cycles with path guiding support" ON)
 option(WITH_CYCLES_DEBUG "Build Cycles with options useful for debugging (e.g., MIS)" OFF)
 
-option(WITH_CYCLES_STANDALONE "Build Cycles standalone application" OFF)
-option(WITH_CYCLES_STANDALONE_GUI "Build Cycles standalone with GUI" OFF)
-option(WITH_CYCLES_PRECOMPUTE "Build Cycles data precomputation tool" OFF)
+option(WITH_CYCLES_STANDALONE "Removed: Cycles standalone application" OFF)
+option(WITH_CYCLES_STANDALONE_GUI "Removed: Cycles standalone with GUI" OFF)
+option(WITH_CYCLES_PRECOMPUTE "Removed: Cycles data precomputation tool" OFF)
 
 option(WITH_CYCLES_HYDRA_RENDER_DELEGATE "Build Cycles Hydra render delegate" OFF)
 
@@ -714,18 +714,16 @@ Build Cycles kernels with address sanitizer when WITH_COMPILER_ASAN is on, even 
 )
 set(CYCLES_TEST_DEVICES CPU CACHE STRING "\
 Run regression tests on the specified device types \
-(CPU CUDA OPTIX HIP HIP-RT METAL METAL-RT ONEAPI ONEAPI-RT)"
-)
-option(WITH_CYCLES_TEST_OSL "\
-Run additional Cycles tests with OSL enabled"
-  OFF
+(CPU CUDA OPTIX METAL METAL-RT)"
 )
 mark_as_advanced(WITH_CYCLES_KERNEL_ASAN)
 mark_as_advanced(WITH_CYCLES_DEBUG_NAN)
 mark_as_advanced(WITH_CYCLES_NATIVE_ONLY)
+mark_as_advanced(WITH_CYCLES_OSL)
+mark_as_advanced(WITH_CYCLES_STANDALONE)
+mark_as_advanced(WITH_CYCLES_STANDALONE_GUI)
 mark_as_advanced(WITH_CYCLES_PRECOMPUTE)
 mark_as_advanced(CYCLES_TEST_DEVICES)
-mark_as_advanced(WITH_CYCLES_TEST_OSL)
 
 # NVIDIA CUDA & OptiX
 if(NOT APPLE)
@@ -762,59 +760,23 @@ When set, this path will be used at runtime to compile OptiX kernels."
   mark_as_advanced(CYCLES_RUNTIME_OPTIX_ROOT_DIR)
 endif()
 
-# AMD HIP
-if(NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
-  option(WITH_CYCLES_DEVICE_HIP "Enable Cycles AMD HIP support" ON)
-  option(WITH_CYCLES_HIP_BINARIES "Build Cycles AMD HIP binaries" OFF)
-  # We only support RDNA1 (gfx101X) and newer.
-  # Vega and older generations have rendering artifacts and crashing issues.
-  set(CYCLES_HIP_BINARIES_ARCH
-    gfx1010 gfx1011 gfx1012
-    gfx1030 gfx1031 gfx1032 gfx1034 gfx1035 gfx1036
-    gfx1100 gfx1101 gfx1102 gfx1103
-    gfx1150 gfx1151 gfx1152 gfx1153
-    gfx1200 gfx1201
-    CACHE STRING "AMD HIP architectures to build binaries for"
-  )
-  mark_as_advanced(WITH_CYCLES_DEVICE_HIP)
-  mark_as_advanced(CYCLES_HIP_BINARIES_ARCH)
-
-  option(WITH_CYCLES_DEVICE_HIPRT "Enable Cycles AMD HIPRT support" OFF)
-  mark_as_advanced(WITH_CYCLES_DEVICE_HIPRT)
-endif()
+# Removed Cycles GPU backends (kept as OFF options for preset compatibility).
+option(WITH_CYCLES_DEVICE_HIP "Removed: Cycles AMD HIP support" OFF)
+option(WITH_CYCLES_HIP_BINARIES "Removed: Cycles AMD HIP binaries" OFF)
+option(WITH_CYCLES_DEVICE_HIPRT "Removed: Cycles AMD HIPRT support" OFF)
+option(WITH_CYCLES_DEVICE_ONEAPI "Removed: Cycles oneAPI compute support" OFF)
+option(WITH_CYCLES_ONEAPI_BINARIES "Removed: Cycles oneAPI binaries" OFF)
+mark_as_advanced(
+  WITH_CYCLES_DEVICE_HIP
+  WITH_CYCLES_HIP_BINARIES
+  WITH_CYCLES_DEVICE_HIPRT
+  WITH_CYCLES_DEVICE_ONEAPI
+  WITH_CYCLES_ONEAPI_BINARIES
+)
 
 # Apple Metal
 if(APPLE)
   option(WITH_CYCLES_DEVICE_METAL "Enable Cycles Apple Metal compute support" ON)
-endif()
-
-# oneAPI
-if(NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
-  option(WITH_CYCLES_DEVICE_ONEAPI "Enable Cycles oneAPI compute support" OFF)
-  option(WITH_CYCLES_ONEAPI_BINARIES "\
-Enable Ahead-Of-Time compilation for Cycles oneAPI device"
-    OFF
-  )
-  option(WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING "\
-Use software texture lookup and interpolation instead of GPU hardware samplers"
-    OFF
-  )
-
-  # https://www.intel.com/content/www/us/en/develop/documentation/oneapi-dpcpp-cpp-compiler-dev-guide-and-reference/top/compilation/ahead-of-time-compilation.html
-  # The supported devices can be retrieved from `ocloc` output when running
-  # `ocloc compile --help`.
-  # If you have completed optimization work and now want to enable AoT for new Intel devices,
-  # update the optimization status in OneapiDevice::architecture_information.
-  set(CYCLES_ONEAPI_INTEL_BINARIES_ARCH dg2 mtl arl-h bmg lnl ptl CACHE STRING "\
-oneAPI Intel GPU architectures to build binaries for"
-  )
-  set(CYCLES_ONEAPI_SYCL_TARGETS spir64 spir64_gen CACHE STRING "\
-oneAPI targets to build AOT binaries for"
-  )
-
-  mark_as_advanced(WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING)
-  mark_as_advanced(CYCLES_ONEAPI_INTEL_BINARIES_ARCH)
-  mark_as_advanced(CYCLES_ONEAPI_SYCL_TARGETS)
 endif()
 
 # Draw Manager
@@ -1376,12 +1338,36 @@ When requirements for a build option are not met, error instead of disabling the
   OFF
 )
 
-if(NOT WITH_BLINDER AND NOT WITH_CYCLES_STANDALONE AND NOT WITH_CYCLES_HYDRA_RENDER_DELEGATE)
+if(WITH_CYCLES_OSL)
   message(FATAL_ERROR
-    "At least one of WITH_BLINDER or WITH_CYCLES_STANDALONE "
-    "or WITH_CYCLES_HYDRA_RENDER_DELEGATE "
-    "must be enabled, nothing to do!"
+    "Cycles OpenShadingLanguage (OSL) support was removed from Blinder. "
+    "Configure with -DWITH_CYCLES_OSL=OFF."
   )
+endif()
+
+if(WITH_CYCLES_STANDALONE OR WITH_CYCLES_STANDALONE_GUI OR WITH_CYCLES_PRECOMPUTE)
+  message(FATAL_ERROR
+    "The Cycles standalone application was removed from Blinder. "
+    "Configure with -DWITH_CYCLES_STANDALONE=OFF -DWITH_CYCLES_STANDALONE_GUI=OFF -DWITH_CYCLES_PRECOMPUTE=OFF."
+  )
+endif()
+
+if(WITH_CYCLES_DEVICE_HIP OR WITH_CYCLES_HIP_BINARIES OR WITH_CYCLES_DEVICE_HIPRT)
+  message(FATAL_ERROR
+    "Cycles AMD HIP/HIP-RT support was removed from Blinder. "
+    "Configure with -DWITH_CYCLES_DEVICE_HIP=OFF -DWITH_CYCLES_HIP_BINARIES=OFF -DWITH_CYCLES_DEVICE_HIPRT=OFF."
+  )
+endif()
+
+if(WITH_CYCLES_DEVICE_ONEAPI OR WITH_CYCLES_ONEAPI_BINARIES)
+  message(FATAL_ERROR
+    "Cycles Intel oneAPI support was removed from Blinder. "
+    "Configure with -DWITH_CYCLES_DEVICE_ONEAPI=OFF -DWITH_CYCLES_ONEAPI_BINARIES=OFF."
+  )
+endif()
+
+if(NOT WITH_BLINDER)
+  message(FATAL_ERROR "WITH_BLINDER must be enabled, nothing to do!")
 endif()
 
 # Doesn't make too much sense to check if the CPU supports our default SIMD options if they are
@@ -1406,12 +1392,6 @@ set_and_warn_dependency(WITH_PYTHON WITH_MESHOPTIMIZER OFF)
 set_and_warn_dependency(WITH_PYTHON WITH_KTX           OFF)
 set_and_warn_dependency(WITH_PYTHON WITH_MOD_FLUID     OFF)
 
-if(WITH_CYCLES)
-  set_and_warn_dependency(WITH_PUGIXML WITH_CYCLES_OSL          OFF)
-  set_and_warn_dependency(WITH_PUGIXML WITH_CYCLES_STANDALONE   OFF)
-  set_and_warn_dependency(WITH_CYCLES_OSL WITH_CYCLES_TEST_OSL  OFF)
-endif()
-
 set_and_warn_dependency(WITH_TBB WITH_CYCLES            OFF)
 set_and_warn_dependency(WITH_TBB WITH_USD               OFF)
 set_and_warn_dependency(WITH_TBB WITH_OPENVDB           OFF)
@@ -1426,10 +1406,6 @@ set_and_warn_dependency(WITH_USD WITH_HYDRA OFF)
 # Ocean modifier and Rubberband require FFTW3.
 set_and_warn_dependency(WITH_FFTW3 WITH_MOD_OCEANSIM OFF)
 set_and_warn_dependency(WITH_FFTW3 WITH_RUBBERBAND OFF)
-
-if(NOT WITH_CYCLES)
-  set(WITH_CYCLES_OSL OFF)
-endif()
 
 # don't store paths to libs for portable distribution
 if(WITH_INSTALL_PORTABLE)
@@ -1492,11 +1468,6 @@ if(WITH_CYCLES AND WITH_CYCLES_DEVICE_CUDA AND NOT WITH_CUDA_DYNLOAD)
   endif()
 endif()
 
-if(WITH_CYCLES_DEVICE_HIP)
-  # Currently HIP must be dynamically loaded, this may change in future toolkits
-  set(WITH_HIP_DYNLOAD ON)
-endif()
-
 
 # -----------------------------------------------------------------------------
 # Check if Sub-modules are Cloned
@@ -1529,10 +1500,9 @@ set(WITH_BINRELOC OFF)
 # MACOSX only, set to avoid uninitialized
 set(EXETYPE "")
 
-# WITH_SDL is uncached, depends on either WITH_SDL_AUDIO, WITH_GHOST_SDL
-# or WITH_CYCLES_STANDALONE_GUI being set.
+# WITH_SDL is uncached, depends on either WITH_SDL_AUDIO or WITH_GHOST_SDL being set.
 set(WITH_SDL OFF)
-if(WITH_SDL_AUDIO OR WITH_GHOST_SDL OR WITH_CYCLES_STANDALONE_GUI)
+if(WITH_SDL_AUDIO OR WITH_GHOST_SDL)
   set(WITH_SDL ON)
 endif()
 
@@ -2476,16 +2446,6 @@ endif()
 set(CMAKE_C_FLAGS "${C_WARNINGS} ${CMAKE_C_FLAGS} ${PLATFORM_CFLAGS}")
 set(CMAKE_CXX_FLAGS "${CXX_WARNINGS} ${CMAKE_CXX_FLAGS} ${PLATFORM_CFLAGS}")
 
-# defined above, platform specific but shared names
-mark_as_advanced(
-  CYCLES_OSL
-  OSL_LIB_EXEC
-  OSL_COMPILER
-  OSL_LIB_COMP
-  OSL_LIB_QUERY
-  OSL_INCLUDE_DIR
-)
-
 mark_as_advanced(
   LLVM_CONFIG
   LLVM_ROOT_DIR
@@ -2533,19 +2493,6 @@ if(WITH_BLINDER)
   # source after intern and extern to gather all
   # internal and external library information first, for test linking
   add_subdirectory(source)
-elseif(WITH_CYCLES_STANDALONE OR WITH_CYCLES_HYDRA_RENDER_DELEGATE)
-  add_subdirectory(intern/atomic)
-  add_subdirectory(intern/guardedalloc)
-  add_subdirectory(intern/libc_compat)
-  add_subdirectory(intern/sky)
-
-  add_subdirectory(intern/cycles)
-  if(WITH_CUDA_DYNLOAD)
-    add_subdirectory(extern/cuew)
-  endif()
-  if(WITH_HIP_DYNLOAD)
-    add_subdirectory(extern/hipew)
-  endif()
 endif()
 
 
@@ -2724,25 +2671,18 @@ if(FIRST_RUN)
 
   if(WITH_CYCLES)
     info_cfg_text("Rendering (Cycles):")
-    info_cfg_option(WITH_CYCLES_OSL)
     info_cfg_option(WITH_EMBREE)
     info_cfg_option(WITH_CYCLES_PATH_GUIDING)
     if(NOT APPLE)
       info_cfg_option(WITH_CYCLES_DEVICE_OPTIX)
       info_cfg_option(WITH_CYCLES_DEVICE_CUDA)
       info_cfg_option(WITH_CYCLES_CUDA_BINARIES)
-      info_cfg_option(WITH_CYCLES_DEVICE_ONEAPI)
-      info_cfg_option(WITH_CYCLES_ONEAPI_BINARIES)
-      info_cfg_option(WITH_CYCLES_DEVICE_HIP)
-      info_cfg_option(WITH_CYCLES_HIP_BINARIES)
-      info_cfg_option(WITH_CYCLES_DEVICE_HIPRT)
     endif()
   endif()
 
   info_cfg_text("Tests:")
   info_cfg_option(WITH_GTESTS)
   info_cfg_option(CYCLES_TEST_DEVICES)
-  info_cfg_option(WITH_CYCLES_TEST_OSL)
   info_cfg_option(WITH_GPU_RENDER_TESTS)
   info_cfg_option(WITH_GPU_BACKEND_TESTS)
   info_cfg_option(WITH_GPU_DRAW_TESTS)

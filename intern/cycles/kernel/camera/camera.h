@@ -11,10 +11,6 @@
 #include "kernel/util/differential.h"
 #include "kernel/util/lookup_table.h"
 
-#ifdef WITH_OSL
-#  include "kernel/osl/camera.h"
-#endif
-
 CCL_NAMESPACE_BEGIN
 
 /* Perspective Camera */
@@ -311,52 +307,6 @@ ccl_device_inline Spectrum camera_sample_custom(KernelGlobals kg,
                                                 ccl_private Ray *ray,
                                                 ccl_private int &r_cache_miss)
 {
-#ifdef WITH_OSL
-  /* Transform raster position to camera space. */
-  const ProjectionTransform rastertocamera = cam->rastertocamera;
-  float3 sensor = transform_perspective(&rastertocamera, make_float3(raster.x, raster.y, 0.0f));
-  float3 dSdx = transform_perspective_direction(&rastertocamera, make_float3(1.0f, 0.0f, 0.0f));
-  float3 dSdy = transform_perspective_direction(&rastertocamera, make_float3(0.0f, 1.0f, 0.0f));
-
-  ShaderDataTinyStorage sd_storage = {};
-  ccl_private ShaderData *sd = AS_SHADER_DATA(&sd_storage);
-  sd->object = OBJECT_NONE;
-  sd->prim = PRIM_NONE;
-  sd->shader = SHADER_NONE;
-  sd->type = PRIMITIVE_NONE;
-  sd->runtime_flag = 0;
-  sd->shader_flag = 0;
-
-  /* Execute OSL shader to sample position, direction and transmission. */
-  packed_float3 P, dPdx, dPdy, D, dDdx, dDdy, throughput;
-  r_cache_miss = false;
-  throughput = osl_eval_camera(
-      kg, sd, sensor, dSdx, dSdy, rand_lens, P, dPdx, dPdy, D, dDdx, dDdy);
-  if (sd->runtime_flag & SR_CACHE_MISS) {
-    r_cache_miss = true;
-    return zero_spectrum();
-  }
-  /* Zero throughput indicates failed sampling. */
-  if (is_zero(throughput)) {
-    return zero_spectrum();
-  }
-
-  camera_sample_to_ray(cam,
-                       cam_motion,
-                       P,
-                       D,
-#  ifdef __RAY_DIFFERENTIALS__
-                       P,
-                       D,
-                       P + dPdx,
-                       D + dDdx,
-                       P + dPdy,
-                       D + dDdy,
-#  endif
-                       ray);
-
-  return throughput;
-#else
   (void)kg;
   (void)cam;
   (void)cam_motion;
@@ -365,7 +315,6 @@ ccl_device_inline Spectrum camera_sample_custom(KernelGlobals kg,
   (void)ray;
   (void)r_cache_miss;
   return zero_spectrum();
-#endif
 }
 
 /* Panorama Camera */

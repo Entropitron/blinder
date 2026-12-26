@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0 */
 
 #include "kernel/device/cpu/globals.h"
-#include "kernel/osl/globals.h"
 
 #include "util/guiding.h"  // IWYU pragma: keep
 #include "util/profiling.h"
@@ -14,16 +13,10 @@ ThreadKernelGlobalsCPU::ThreadKernelGlobalsCPU(const KernelGlobalsCPU &kernel_gl
                                                OSLGlobals *osl_globals,
                                                Profiler &cpu_profiler,
                                                const int thread_index)
-    : KernelGlobalsCPU(kernel_globals),
-#ifdef WITH_OSL
-      osl(osl_globals, thread_index),
-#endif
-      cpu_profiler_(cpu_profiler)
+    : KernelGlobalsCPU(kernel_globals), cpu_profiler_(cpu_profiler)
 {
-#ifndef WITH_OSL
   (void)thread_index;
   (void)osl_globals;
-#endif
 
 #if defined(WITH_PATH_GUIDING)
   opgl_path_segment_storage = make_unique<openpgl::cpp::PathSegmentStorage>();

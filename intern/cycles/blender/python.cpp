@@ -504,31 +504,6 @@ static PyObject *available_devices_func(PyObject * /*self*/, PyObject *args)
   return ret;
 }
 
-#ifdef WITH_OSL
-
-static PyObject *osl_compile_func(PyObject * /*self*/, PyObject *args)
-{
-  const char *inputfile = nullptr;
-  const char *outputfile = nullptr;
-
-  if (!PyArg_ParseTuple(args,
-                        "s" /* `inputfile` */
-                        "s" /* `outputfile` */,
-                        &inputfile,
-                        &outputfile))
-  {
-    return nullptr;
-  }
-
-  /* return */
-  if (!OSLManager::osl_compile(inputfile, outputfile)) {
-    Py_RETURN_FALSE;
-  }
-
-  Py_RETURN_TRUE;
-}
-#endif
-
 static PyObject *system_info_func(PyObject * /*self*/, PyObject * /*value*/)
 {
   const string system_info = Device::device_capabilities();
@@ -906,9 +881,6 @@ static PyMethodDef methods[] = {
     {"view_pause", view_pause_func, METH_VARARGS, ""},
     {"sync", sync_func, METH_VARARGS, ""},
     {"reset", reset_func, METH_VARARGS, ""},
-#ifdef WITH_OSL
-    {"osl_compile", osl_compile_func, METH_VARARGS, ""},
-#endif
     {"available_devices", available_devices_func, METH_VARARGS, ""},
     {"system_info", system_info_func, METH_NOARGS, ""},
 
@@ -959,28 +931,9 @@ void *blinder::CCL_python_module_init()
 {
   PyObject *mod = PyModule_Create(&ccl::module);
 
-#ifdef WITH_OSL
-  /* TODO(sergey): This gives us library we've been linking against.
-   *               In theory with dynamic OSL library it might not be
-   *               accurate, but there's nothing in OSL API which we
-   *               might use to get version in runtime.
-   */
-  const int curversion = OSL_LIBRARY_VERSION_CODE;
-  PyModule_AddObjectRef(mod, "with_osl", Py_True);
-  PyModule_AddObject(
-      mod,
-      "osl_version",
-      Py_BuildValue("(iii)", curversion / 10000, (curversion / 100) % 100, curversion % 100));
-  PyModule_AddObject(
-      mod,
-      "osl_version_string",
-      PyUnicode_FromFormat(
-          "%2d, %2d, %2d", curversion / 10000, (curversion / 100) % 100, curversion % 100));
-#else
   PyModule_AddObjectRef(mod, "with_osl", Py_False);
   PyModule_AddStringConstant(mod, "osl_version", "unknown");
   PyModule_AddStringConstant(mod, "osl_version_string", "unknown");
-#endif
 
   if (ccl::guiding_supported()) {
     PyModule_AddObjectRef(mod, "with_path_guiding", Py_True);

@@ -30,7 +30,7 @@ void device_cpu_info(vector<DeviceInfo> &devices)
   info.description = system_cpu_brand_string();
   info.id = "CPU";
   info.num = 0;
-  info.has_osl = true;
+  info.has_osl = false;
   info.has_nanovdb = true;
   info.has_profiling = true;
   if (guiding_supported()) {

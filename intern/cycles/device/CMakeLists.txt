@@ -51,39 +51,6 @@ set(SRC_CUDA
   cuda/util.h
 )
 
-set(SRC_HIP
-  hip/device.cpp
-  hip/device.h
-  hip/device_impl.cpp
-  hip/device_impl.h
-  hip/graphics_interop.cpp
-  hip/graphics_interop.h
-  hip/kernel.cpp
-  hip/kernel.h
-  hip/queue.cpp
-  hip/queue.h
-  hip/util.cpp
-  hip/util.h
-)
-
-set(SRC_HIPRT
-  hiprt/device_impl.cpp
-  hiprt/device_impl.h
-  hiprt/queue.cpp
-  hiprt/queue.h
-)
-
-set(SRC_ONEAPI
-  oneapi/device_impl.cpp
-  oneapi/device_impl.h
-  oneapi/device.cpp
-  oneapi/device.h
-  oneapi/graphics_interop.cpp
-  oneapi/graphics_interop.h
-  oneapi/queue.cpp
-  oneapi/queue.h
-)
-
 set(SRC_DUMMY
   dummy/device.cpp
   dummy/device.h
@@ -134,8 +101,6 @@ set(SRC
   ${SRC_BASE}
   ${SRC_CPU}
   ${SRC_CUDA}
-  ${SRC_HIP}
-  ${SRC_HIPRT}
   ${SRC_DUMMY}
   ${SRC_MULTI}
   ${SRC_OPTIX}
@@ -146,7 +111,6 @@ set(LIB
   PUBLIC cycles_kernel
   PUBLIC cycles_util
   PRIVATE bf::dependencies::optional::openimagedenoise
-  PRIVATE bf::dependencies::optional::osl
 )
 
 if(WITH_CYCLES_DEVICE_OPTIX OR WITH_CYCLES_DEVICE_CUDA)
@@ -161,16 +125,6 @@ if(WITH_CYCLES_DEVICE_OPTIX OR WITH_CYCLES_DEVICE_CUDA)
   endif()
 endif()
 
-if(WITH_CYCLES_DEVICE_HIP AND WITH_HIP_DYNLOAD)
-  list(APPEND LIB
-    PRIVATE extern_hipew
-  )
-endif()
-
-if(WITH_CYCLES_DEVICE_HIPRT)
-  list(APPEND LIB ${HIPRT_LIBRARIES})
-endif()
-
 if(WITH_CYCLES_DEVICE_METAL)
   list(APPEND LIB
     PRIVATE ${METAL_LIBRARY}
@@ -180,74 +134,15 @@ if(WITH_CYCLES_DEVICE_METAL)
   )
 endif()
 
-if(WITH_CYCLES_DEVICE_ONEAPI)
-  if(WITH_CYCLES_ONEAPI_BINARIES)
-    set(cycles_kernel_oneapi_lib_suffix "_aot")
-  else()
-    set(cycles_kernel_oneapi_lib_suffix "_jit")
-  endif()
-  if(WIN32)
-    set(cycles_kernel_oneapi_lib ${CMAKE_CURRENT_BINARY_DIR}/../kernel/device/oneapi/cycles_kernel_oneapi${cycles_kernel_oneapi_lib_suffix}.lib)
-  else()
-    set(cycles_kernel_oneapi_lib ${CMAKE_CURRENT_BINARY_DIR}/../kernel/device/oneapi/libcycles_kernel_oneapi${cycles_kernel_oneapi_lib_suffix}.so)
-  endif()
-  list(APPEND LIB
-    PRIVATE ${cycles_kernel_oneapi_lib}
-    ${SYCL_LIBRARIES}
-  )
-  list(APPEND SRC
-    ${SRC_ONEAPI}
-  )
-  list(APPEND INC_SYS
-    ${SYCL_INCLUDE_DIR}
-  )
-
-  # Test for the presence of sycl::ext::oneapi::experimental::unmap_external_linear_memory (necessary for interop).
-  # https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_bindless_images.asciidoc
-  include(CheckCXXSourceCompiles)
-  set(CMAKE_REQUIRED_INCLUDES "${SYCL_INCLUDE_DIR}")
-  set(CMAKE_REQUIRED_LIBRARIES "${SYCL_LIBRARIES}")
-  check_cxx_source_compiles("
-      #include <sycl/ext/oneapi/bindless_images.hpp>
-      int main()
-      {
-          sycl::queue sycl_queue{sycl::gpu_selector_v};
-          sycl::ext::oneapi::experimental::unmap_external_linear_memory(nullptr, sycl_queue);
-      }
-  " SYCL_UNMAP_EXTERNAL_LINEAR_MEMORY_SUPPORTED)
-  if(SYCL_UNMAP_EXTERNAL_LINEAR_MEMORY_SUPPORTED)
-    foreach(FILE ${SRC_ONEAPI})
-      set_source_files_properties(
-          ${FILE} PROPERTIES COMPILE_DEFINITIONS "SYCL_LINEAR_MEMORY_INTEROP_AVAILABLE"
-      )
-    endforeach()
-  else()
-    message(WARNING
-      "The installed SYCL version does not support unmap_external_linear_memory. "
-      "Upgrade to oneAPI >= 2025.3 or DPC++ >= 6.2 to support Vulkan-oneAPI interoperability.")
-  endif()
-  unset(CMAKE_REQUIRED_INCLUDES)
-  unset(CMAKE_REQUIRED_LIBRARIES)
-endif()
-
 include_directories(${INC})
 include_directories(SYSTEM ${INC_SYS})
 
 cycles_add_library(cycles_device "${LIB}" ${SRC})
 
-if(WITH_CYCLES_DEVICE_ONEAPI)
-  # Need to have proper rebuilding in case of changes
-  # in cycles_kernel_oneapi due external project behavior.
-  add_dependencies(cycles_device cycles_kernel_oneapi)
-endif()
-
 source_group("cpu" FILES ${SRC_CPU})
 source_group("cuda" FILES ${SRC_CUDA})
 source_group("dummy" FILES ${SRC_DUMMY})
-source_group("hip" FILES ${SRC_HIP})
-source_group("hiprt" FILES ${SRC_HIPRT})
 source_group("multi" FILES ${SRC_MULTI})
 source_group("metal" FILES ${SRC_METAL})
 source_group("optix" FILES ${SRC_OPTIX})
-source_group("oneapi" FILES ${SRC_ONEAPI})
 source_group("common" FILES ${SRC_BASE} ${SRC_HEADERS})

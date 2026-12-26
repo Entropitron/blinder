@@ -382,9 +382,7 @@ class Device {
   static vector<DeviceInfo> &cuda_devices();
   static vector<DeviceInfo> &optix_devices();
   static vector<DeviceInfo> &cpu_devices();
-  static vector<DeviceInfo> &hip_devices();
   static vector<DeviceInfo> &metal_devices();
-  static vector<DeviceInfo> &oneapi_devices();
   static uint devices_initialized_mask;
 };
 

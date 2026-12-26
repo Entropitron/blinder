@@ -78,7 +78,6 @@ set(LIB
   PRIVATE bf::dependencies::optional::python
   PRIVATE bf::dependencies::optional::openimagedenoise
   PRIVATE bf::dependencies::optional::openvdb
-  PRIVATE bf::dependencies::optional::osl
 )
 
 set(ADDON_FILES
@@ -93,10 +92,6 @@ set(ADDON_FILES
   addon/ui.py
   addon/version_update.py
 )
-
-if(WITH_CYCLES_DEVICE_HIP)
-  add_definitions(-DWITH_HIP)
-endif()
 
 if(WITH_CYCLES_DEVICE_METAL)
   add_definitions(-DWITH_METAL)
