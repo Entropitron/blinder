@@ -392,7 +392,7 @@ def _native_or_fallback() -> None:
     )
     assert report["solver_requested"] == "xpbd", report
     if available():
-        assert report["solver"] in ("xpbd", "numpy"), report
+        assert report["solver"] == "xpbd", report
     else:
         assert report["solver"] == "numpy", report
     assert report["mean_travel"] >= 0.0, report

@@ -605,25 +605,22 @@ def _try_native_drape(
 
     if not xpbd_native.available():
         return None
-    try:
-        samples = xpbd_native.simulate_mesh(
-            cloth,
-            frames=frames,
-            pin_mask=pins,
-            collider=collider,
-            gravity=(float(gravity[0]), float(gravity[1]), float(gravity[2])),
-            wind=(float(wind[0]), float(wind[1]), float(wind[2])),
-            mass=mass,
-            stretch_compliance=stretch_compliance,
-            substeps=substeps,
-            constraint_iters=constraint_iters,
-            offset=offset,
-            friction=friction,
-        )
-    except (RuntimeError, ValueError, TypeError, AttributeError):
-        return None
+    samples = xpbd_native.simulate_mesh(
+        cloth,
+        frames=frames,
+        pin_mask=pins,
+        collider=collider,
+        gravity=(float(gravity[0]), float(gravity[1]), float(gravity[2])),
+        wind=(float(wind[0]), float(wind[1]), float(wind[2])),
+        mass=mass,
+        stretch_compliance=stretch_compliance,
+        substeps=substeps,
+        constraint_iters=constraint_iters,
+        offset=offset,
+        friction=friction,
+    )
     if len(samples) != frames:
-        return None
+        raise RuntimeError("native XPBD returned the wrong frame count")
     return samples
 
 

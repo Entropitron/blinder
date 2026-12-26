@@ -154,10 +154,8 @@ def _try_native(cloth, frames, preset):
                 _capsule(stacked[frame], velocity, capsule)
             stacked[frame][cloth["pins"]] = cloth["rest"][cloth["pins"]]
         if not np.isfinite(stacked).all():
-            return None
+            raise RuntimeError("native XPBD produced non-finite cloth samples")
         return stacked
-    except (RuntimeError, ValueError, TypeError, AttributeError):
-        return None
     finally:
         if obj.name in blinder.data.objects:
             blinder.data.objects.remove(obj, do_unlink=True)
