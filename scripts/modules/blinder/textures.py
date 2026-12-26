@@ -157,7 +157,6 @@ def _build_portable_material(
 ) -> blinder.types.Material:
     existing = blinder.data.materials.get(mat_name)
     mat = existing if existing is not None else blinder.data.materials.new(name=mat_name)
-    mat.use_nodes = True
     nt = mat.node_tree
     if nt is None:
         raise RuntimeError(f"Material {mat.name!r} has no node tree")
@@ -356,7 +355,7 @@ def _audit_material(mat: blinder.types.Material) -> dict[str, Any]:
     procedural = 0
     textures: list[dict[str, Any]] = []
     has_principled = False
-    if mat.use_nodes and mat.node_tree is not None:
+    if mat.node_tree is not None:
         for node in _iter_nodes(mat.node_tree):
             if node.type in _PROCEDURAL_NODE_TYPES:
                 procedural += 1

@@ -78,6 +78,47 @@ def test_hair_shader() -> None:
                 assert Path(report["files"][key]).stat().st_size > 32, key
         assert melanin["jet_black"] > melanin["chestnut"] > melanin["blonde"] > melanin["platinum"]
 
+        # Exotic / sci-fi fiber shader driven by ShaderNodeHairInfo.Intercept on a live groom.
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        from blinder.groom import groom_on_surface
+
+        blinder.create_cube("FiberHead", size=0.6, calc_uvs=True)
+        groom_res = groom_on_surface("FiberHead", count=16, length=0.15, points=4, seed=3)
+        exotic = apply(
+            str(Path(tmp) / "exotic"),
+            preset="platinum",
+            resolution=32,
+            seed=5,
+            name=groom_res["groom_name"],
+            root_color=[0.05, 0.08, 0.22],
+            tip_color=[0.1, 0.95, 0.85],
+            emission_tip_strength=2.5,
+            iridescence=0.6,
+        )
+        assert exotic["ok"] is True, exotic
+        assert exotic["groom_name"] == groom_res["groom_name"]
+        assert exotic["material_name"] == exotic["hair_material"]
+        assert exotic["root_color"] == [0.05, 0.08, 0.22]
+        assert exotic["tip_color"] == [0.1, 0.95, 0.85]
+        assert exotic["emission_tip_strength"] == 2.5
+        assert exotic["iridescence"] == 0.6
+        for required_node in (
+            "ShaderNodeHairInfo",
+            "ShaderNodeValToRGB",
+            "ShaderNodeBsdfHairPrincipled",
+            "ShaderNodeEmission",
+            "ShaderNodeAddShader",
+            "ShaderNodeLayerWeight",
+        ):
+            assert required_node in exotic["hair_nodes"], (required_node, exotic["hair_nodes"])
+        groom_obj = blinder.data.objects[groom_res["groom_name"]]
+        assert groom_obj.data.materials[0].name == exotic["hair_material"]
+        assert groom_obj.material_slots[0].material.name == exotic["hair_material"]
+        hair_tree = groom_obj.data.materials[0].node_tree
+        hair_bsdf = next(n for n in hair_tree.nodes if n.bl_idname == "ShaderNodeBsdfHairPrincipled")
+        assert hair_bsdf.parametrization == "COLOR"
+        assert hair_bsdf.inputs["Color"].is_linked
+
 
 def _glb_json(path: str) -> dict:
     data = Path(path).read_bytes()

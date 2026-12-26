@@ -221,7 +221,6 @@ def _displacement_material(attribute: str):
     import blinder
 
     mat = blinder.data.materials.new("__sculpt_disp_mat")
-    mat.use_nodes = True
     tree = mat.node_tree
     tree.nodes.clear()
     tree.nodes.new("ShaderNodeOutputMaterial")
@@ -239,7 +238,6 @@ def _curvature_material(attribute: str):
     import blinder
 
     mat = blinder.data.materials.new("__sculpt_curv_mat")
-    mat.use_nodes = True
     tree = mat.node_tree
     tree.nodes.clear()
     out = tree.nodes.new("ShaderNodeOutputMaterial")

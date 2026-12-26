@@ -224,6 +224,10 @@ def tessellate(
     angular_deflection_deg: float = 20.0,
     mesh_name: str | None = None,
     crease_angle_deg: float = 30.0,
+    pivot: str = "store_origin",
+    pivot_datum: str | None = None,
+    share_mesh: bool = False,
+    instance: bool = False,
 ) -> dict[str, Any]:
     from .meshing import tessellate_record
 
@@ -234,6 +238,10 @@ def tessellate(
         linear_deflection_mm=linear_deflection_mm,
         angular_deflection_deg=angular_deflection_deg,
         crease_angle_deg=crease_angle_deg,
+        pivot=pivot,
+        pivot_datum=pivot_datum,
+        share_mesh=share_mesh,
+        instance=instance,
     )
 
 

@@ -192,9 +192,6 @@ def _shade(obj, files, maps):
 
     material = blinder.data.materials.new("ClothFX")
     tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")

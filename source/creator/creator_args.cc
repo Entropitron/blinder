@@ -663,7 +663,7 @@ static void print_help(bArgs *ba, bool all)
 
   if (defs.with_cycles) {
     PRINT("Cycles Render Options:\n");
-    PRINT("\tCycles add-on options must be specified following a double dash.\n");
+    PRINT("\tCycles options may be specified directly or following a double dash (--).\n");
     PRINT("\n");
     PRINT("--cycles-device <device>\n");
     PRINT("\tSet the device used for rendering.\n");
@@ -672,7 +672,8 @@ static void print_help(bArgs *ba, bool all)
     PRINT("\tAppend +CPU to a GPU device to render on both CPU and GPU.\n");
     PRINT("\n");
     PRINT("\tExample:\n");
-    PRINT("\t# blender -b file.blend -f 20 -- --cycles-device OPTIX\n");
+    PRINT("\t# blinder -b file.blend -f 20 --cycles-device OPTIX\n");
+    PRINT("\t# blinder -b file.blend -f 20 -- --cycles-device OPTIX\n");
     PRINT("--cycles-print-stats\n");
     PRINT("\tLog statistics about render memory and time usage.\n");
   }
@@ -1458,6 +1459,27 @@ static int arg_handle_debug_mode_cycles(int /*argc*/, const char ** /*argv*/, vo
 {
   const char *cycles_filter = "cycles.*";
   CLG_type_filter_include(cycles_filter, strlen(cycles_filter));
+  return 0;
+}
+
+static const char arg_handle_cycles_device_doc[] =
+    "<device>\n\t"
+    "Set the device to use for Cycles (e.g. CPU, CUDA, OPTIX, HIP, ONEAPI, METAL, or <GPU>+CPU).\n\t"
+    "Applied by the Cycles addon during startup.";
+static int arg_handle_cycles_device(int argc, const char ** /*argv*/, void * /*data*/)
+{
+  if (argc > 1) {
+    return 1;
+  }
+  fprintf(stderr, "\nError: --cycles-device requires a device name.\n");
+  return 0;
+}
+
+static const char arg_handle_cycles_print_stats_doc[] =
+    "\n\t"
+    "Log statistics about Cycles render memory and time usage.";
+static int arg_handle_cycles_print_stats(int /*argc*/, const char ** /*argv*/, void * /*data*/)
+{
   return 0;
 }
 
@@ -3196,6 +3218,8 @@ void main_args_setup(bContext *C, bArgs *ba, bool all)
 
   if (defs.with_cycles) {
     BLD_args_add(ba, nullptr, "--debug-cycles", CB(arg_handle_debug_mode_cycles), nullptr);
+    BLD_args_add(ba, nullptr, "--cycles-device", CB(arg_handle_cycles_device), nullptr);
+    BLD_args_add(ba, nullptr, "--cycles-print-stats", CB(arg_handle_cycles_print_stats), nullptr);
   }
   BLD_args_add(ba, nullptr, "--debug-memory", CB(arg_handle_debug_mode_memory_set), nullptr);
 

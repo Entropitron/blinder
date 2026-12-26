@@ -394,7 +394,6 @@ def _studio(members, resolution, samples, scale):
         sun.rotation_euler = Vector(SUN_TRAVEL).to_track_quat("-Z", "Y").to_euler()
         scene.collection.objects.link(sun)
         scene.world = create(data.worlds)
-        scene.world.use_nodes = True
         background = next(node for node in scene.world.node_tree.nodes if node.type == "BACKGROUND")
         background.inputs["Color"].default_value = WORLD_COLOR
         background.inputs["Strength"].default_value = WORLD_STRENGTH

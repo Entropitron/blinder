@@ -745,7 +745,7 @@ def _downscale_png(path: str, size: int) -> str:
 def _file_backed_image(obj: blinder.types.Object) -> str | None:
     materials = getattr(obj.data, "materials", None) or []
     for mat in materials:
-        if mat is None or not mat.use_nodes or mat.node_tree is None:
+        if mat is None or mat.node_tree is None:
             continue
         for node in mat.node_tree.nodes:
             image = getattr(node, "image", None)

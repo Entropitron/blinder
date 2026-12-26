@@ -54,6 +54,7 @@ def create(
     overwrite: bool = True,
     bake: bool = False,
     displacement_scale: float | None = None,
+    displacement_mode: str | None = None,
 ) -> dict:
     """Generate ``preset`` maps, assign the liquid shader, and export glTF plus USDZ."""
     import blinder
@@ -83,7 +84,7 @@ def create(
     from blinder.material_graph import promote_procedural
     promote_procedural(material, seed, wear=False, preset=preset, family="liquid", maps=maps)
     from blinder.material_graph import apply_displacement
-    apply_displacement(material, "liquid_material", displacement_scale)
+    apply_displacement(material, "liquid_material", displacement_scale, displacement_mode=displacement_mode)
 
     baked = None
     if export and paths:

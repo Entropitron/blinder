@@ -30,6 +30,22 @@ _PRESETS = {
 _UNDERCOAT = {"melanin": 0.70, "redness": 0.30, "roughness": 0.72, "radial": 0.80, "coat": 0.04}
 
 
+def _validate_rgb(value: list[float] | tuple[float, ...] | None, label: str) -> tuple[float, float, float] | None:
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)) or len(value) not in (3, 4):
+        raise ValueError(f"{label} must be an RGB 3-sequence (or RGBA 4-sequence)")
+    rgb = []
+    for channel in value[:3]:
+        if isinstance(channel, bool) or not isinstance(channel, (int, float)):
+            raise ValueError(f"{label} channels must be numbers")
+        v = float(channel)
+        if not math.isfinite(v) or not 0.0 <= v <= 1.0:
+            raise ValueError(f"{label} channels must be in [0.0, 1.0]")
+        rgb.append(v)
+    return (rgb[0], rgb[1], rgb[2])
+
+
 def apply(
     output_dir: str,
     *,
@@ -37,9 +53,19 @@ def apply(
     resolution: int = 64,
     seed: int = 0,
     name: str | None = None,
+    root_color: list[float] | tuple[float, ...] | None = None,
+    tip_color: list[float] | tuple[float, ...] | None = None,
+    emission_tip_strength: float = 0.0,
+    iridescence: float = 0.0,
 ) -> dict:
-    """Apply ``preset`` to guide curves and a hair card, then export glTF and USD."""
+    """Apply ``preset`` to guide curves and a hair card, then export glTF and USD.
+
+    Optional ``root_color``, ``tip_color``, ``emission_tip_strength``, and
+    ``iridescence`` drive ``ShaderNodeHairInfo`` (``Intercept``) so exotic,
+    animal-fur, and sci-fi fiber grooms can be authored in one call.
+    """
     import blinder
+    from .groom import sync_groom_material
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
@@ -49,11 +75,32 @@ def apply(
         raise ValueError("resolution must be an integer from 16 to 256")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
+    root_rgb = _validate_rgb(root_color, "root_color")
+    tip_rgb = _validate_rgb(tip_color, "tip_color")
+    if isinstance(emission_tip_strength, bool) or not isinstance(emission_tip_strength, (int, float)):
+        raise ValueError("emission_tip_strength must be a number >= 0")
+    emission_strength = float(emission_tip_strength)
+    if not math.isfinite(emission_strength) or emission_strength < 0.0:
+        raise ValueError("emission_tip_strength must be a finite number >= 0")
+    if isinstance(iridescence, bool) or not isinstance(iridescence, (int, float)):
+        raise ValueError("iridescence must be a number in [0.0, 1.0]")
+    iridescence_val = float(iridescence)
+    if not math.isfinite(iridescence_val) or not 0.0 <= iridescence_val <= 1.0:
+        raise ValueError("iridescence must be a finite number in [0.0, 1.0]")
 
     spec = _PRESETS[preset]
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    albedo, roughness, melanin_map = _maps(preset, spec, resolution, seed)
+    albedo, roughness, melanin_map = _maps(
+        preset,
+        spec,
+        resolution,
+        seed,
+        root_color=root_rgb,
+        tip_color=tip_rgb,
+        emission_tip_strength=emission_strength,
+        iridescence=iridescence_val,
+    )
     albedo_path = out / f"{preset}_albedo.png"
     rough_path = out / f"{preset}_roughness.png"
     melanin_path = out / f"{preset}_melanin.png"
@@ -62,14 +109,27 @@ def apply(
     _write_png(melanin_path, melanin_map)
 
     guides = _guides(name)
-    hair = _hair_material(preset, spec, str(melanin_path))
-    if guides.data.materials:
-        guides.data.materials[0] = hair
-    else:
-        guides.data.materials.append(hair)
+    hair = _hair_material(
+        preset,
+        spec,
+        str(melanin_path),
+        root_color=root_rgb,
+        tip_color=tip_rgb,
+        emission_tip_strength=emission_strength,
+        iridescence=iridescence_val,
+    )
+    sync_groom_material(guides, hair)
 
     card = _card(preset)
-    realtime = _card_material(preset, spec, str(albedo_path), str(rough_path))
+    realtime = _card_material(
+        preset,
+        spec,
+        str(albedo_path),
+        str(rough_path),
+        root_color=root_rgb,
+        tip_color=tip_rgb,
+        emission_tip_strength=emission_strength,
+    )
     card.data.materials.append(realtime)
 
     glb = out / f"{preset}.glb"
@@ -81,13 +141,19 @@ def apply(
         "ok": True,
         "preset": preset,
         "guides": guides.name,
+        "groom_name": guides.name,
         "card": card.name,
         "hair_material": hair.name,
+        "material_name": hair.name,
         "card_material": realtime.name,
         "melanin": float(spec["melanin"]),
         "redness": float(spec["redness"]),
         "roughness": float(spec["roughness"]),
         "coat": float(spec["coat"]),
+        "root_color": list(root_rgb) if root_rgb is not None else None,
+        "tip_color": list(tip_rgb) if tip_rgb is not None else None,
+        "emission_tip_strength": emission_strength,
+        "iridescence": iridescence_val,
         "lobes": lobes,
         "albedo_span": float(albedo[..., :3].max() - albedo[..., :3].min()),
         "hair_nodes": sorted({node.bl_idname for node in hair.node_tree.nodes}),
@@ -101,7 +167,17 @@ def apply(
     }
 
 
-def _maps(preset: str, spec: dict, resolution: int, seed: int):
+def _maps(
+    preset: str,
+    spec: dict,
+    resolution: int,
+    seed: int,
+    *,
+    root_color: tuple[float, float, float] | None = None,
+    tip_color: tuple[float, float, float] | None = None,
+    emission_tip_strength: float = 0.0,
+    iridescence: float = 0.0,
+):
     yy, xx = np.mgrid[0:resolution, 0:resolution]
     u = (xx + 0.5) / resolution
     v = (yy + 0.5) / resolution
@@ -110,10 +186,30 @@ def _maps(preset: str, spec: dict, resolution: int, seed: int):
         melanin = spec["melanin"] * (1.0 - v) + 0.06 * v
     else:
         melanin = np.full((resolution, resolution), spec["melanin"], dtype=np.float64)
-    color = _melanin_rgb(melanin, spec["redness"])
-    if preset == "silver_gray":
-        gray = color.mean(axis=-1, keepdims=True)
-        color = color * 0.25 + gray * 0.75
+    if root_color is not None or tip_color is not None:
+        base_rgb = _melanin_rgb(np.array(spec["melanin"]), spec["redness"])
+        r_col = np.array(root_color if root_color is not None else base_rgb, dtype=np.float64)
+        t_col = np.array(tip_color if tip_color is not None else r_col, dtype=np.float64)
+        color = r_col[None, None, :] * (1.0 - v[..., None]) + t_col[None, None, :] * v[..., None]
+    else:
+        color = _melanin_rgb(melanin, spec["redness"])
+        if preset == "silver_gray":
+            gray = color.mean(axis=-1, keepdims=True)
+            color = color * 0.25 + gray * 0.75
+    if iridescence > 0.0:
+        phase = (v * 1.4 + u * 0.6) * math.tau
+        irid_rgb = np.stack(
+            [
+                0.5 + 0.5 * np.sin(phase),
+                0.5 + 0.5 * np.sin(phase + 2.094),
+                0.5 + 0.5 * np.sin(phase + 4.188),
+            ],
+            axis=-1,
+        )
+        color = color * (1.0 - 0.55 * iridescence) + irid_rgb * (0.55 * iridescence)
+    if emission_tip_strength > 0.0:
+        tip_mask = np.clip((v - 0.55) / 0.45, 0.0, 1.0)[..., None]
+        color = color + tip_mask * min(emission_tip_strength, 2.0) * 0.25
     color = np.clip(color * (0.92 + 0.08 * fiber[..., None]), 0.0, 1.0)
     albedo = np.zeros((resolution, resolution, 4), dtype=np.float64)
     albedo[..., :3] = color
@@ -135,7 +231,16 @@ def _melanin_rgb(melanin: np.ndarray, redness: float) -> np.ndarray:
     return np.exp(-sigma * 3.5)
 
 
-def _hair_material(preset: str, spec: dict, melanin_path: str):
+def _hair_material(
+    preset: str,
+    spec: dict,
+    melanin_path: str,
+    *,
+    root_color: tuple[float, float, float] | None = None,
+    tip_color: tuple[float, float, float] | None = None,
+    emission_tip_strength: float = 0.0,
+    iridescence: float = 0.0,
+):
     import blinder
 
     material = blinder.data.materials.new(f"Hair_{preset}")
@@ -145,40 +250,163 @@ def _hair_material(preset: str, spec: dict, melanin_path: str):
         tree = material.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
+
+    use_hair_info = (
+        root_color is not None
+        or tip_color is not None
+        or emission_tip_strength > 0.0
+        or iridescence > 0.0
+    )
+    hair_info = tree.nodes.new("ShaderNodeHairInfo") if use_hair_info else None
+
     if preset == "double_coat_animal":
-        under = _hair_bsdf(tree, _UNDERCOAT, None)
-        guard = _hair_bsdf(tree, spec, None)
+        under = _hair_bsdf(
+            tree,
+            _UNDERCOAT,
+            None,
+            hair_info=hair_info,
+            root_color=root_color,
+            tip_color=tip_color,
+            iridescence=iridescence * 0.4,
+        )
+        guard = _hair_bsdf(
+            tree,
+            spec,
+            None,
+            hair_info=hair_info,
+            root_color=root_color,
+            tip_color=tip_color,
+            iridescence=iridescence,
+        )
         mix = tree.nodes.new("ShaderNodeMixShader")
         mix.inputs[0].default_value = 0.45
         tree.links.new(under.outputs["BSDF"], mix.inputs[1])
         tree.links.new(guard.outputs["BSDF"], mix.inputs[2])
-        tree.links.new(mix.outputs["Shader"], output.inputs["Surface"])
+        surface_socket = mix.outputs["Shader"]
     else:
-        path = melanin_path if preset == "dyed_ombre" else None
-        bsdf = _hair_bsdf(tree, spec, path)
-        tree.links.new(bsdf.outputs["BSDF"], output.inputs["Surface"])
+        path = melanin_path if preset == "dyed_ombre" and root_color is None and tip_color is None else None
+        bsdf = _hair_bsdf(
+            tree,
+            spec,
+            path,
+            hair_info=hair_info,
+            root_color=root_color,
+            tip_color=tip_color,
+            iridescence=iridescence,
+        )
+        surface_socket = bsdf.outputs["BSDF"]
+
+    if emission_tip_strength > 0.0 and hair_info is not None:
+        tip_range = tree.nodes.new("ShaderNodeMapRange")
+        tip_range.clamp = True
+        tip_range.inputs["From Min"].default_value = 0.55
+        tip_range.inputs["From Max"].default_value = 1.0
+        tip_range.inputs["To Min"].default_value = 0.0
+        tip_range.inputs["To Max"].default_value = float(emission_tip_strength)
+        tree.links.new(hair_info.outputs["Intercept"], tip_range.inputs["Value"])
+
+        emission = tree.nodes.new("ShaderNodeEmission")
+        if tip_color is not None:
+            em_rgb = tip_color
+        elif root_color is not None:
+            em_rgb = root_color
+        else:
+            em_rgb = tuple(float(c) for c in _melanin_rgb(np.array(spec["melanin"]), spec["redness"]))
+        emission.inputs["Color"].default_value = (em_rgb[0], em_rgb[1], em_rgb[2], 1.0)
+        tree.links.new(tip_range.outputs["Result"], emission.inputs["Strength"])
+
+        add_shader = tree.nodes.new("ShaderNodeAddShader")
+        tree.links.new(surface_socket, add_shader.inputs[0])
+        tree.links.new(emission.outputs["Emission"], add_shader.inputs[1])
+        surface_socket = add_shader.outputs["Shader"]
+
+    tree.links.new(surface_socket, output.inputs["Surface"])
     return material
 
 
-def _hair_bsdf(tree, spec: dict, melanin_path: str | None):
+def _hair_bsdf(
+    tree,
+    spec: dict,
+    melanin_path: str | None,
+    *,
+    hair_info=None,
+    root_color: tuple[float, float, float] | None = None,
+    tip_color: tuple[float, float, float] | None = None,
+    iridescence: float = 0.0,
+):
     import blinder
 
     bsdf = tree.nodes.new("ShaderNodeBsdfHairPrincipled")
     bsdf.model = "CHIANG"
-    bsdf.parametrization = "MELANIN"
-    bsdf.inputs["Melanin"].default_value = float(spec["melanin"])
-    bsdf.inputs["Melanin Redness"].default_value = float(spec["redness"])
+    use_color_mode = root_color is not None or tip_color is not None or iridescence > 0.0
+    bsdf.parametrization = "COLOR" if use_color_mode else "MELANIN"
+    if not use_color_mode:
+        if "Melanin" in bsdf.inputs:
+            bsdf.inputs["Melanin"].default_value = float(spec["melanin"])
+        if "Melanin Redness" in bsdf.inputs:
+            bsdf.inputs["Melanin Redness"].default_value = float(spec["redness"])
     bsdf.inputs["Roughness"].default_value = float(spec["roughness"])
     bsdf.inputs["Radial Roughness"].default_value = float(spec["radial"])
-    bsdf.inputs["Coat"].default_value = float(spec["coat"])
-    if melanin_path:
+    bsdf.inputs["Coat"].default_value = min(1.0, float(spec["coat"]) + 0.35 * iridescence)
+
+    if use_color_mode and hair_info is not None:
+        base_rgb = tuple(float(c) for c in _melanin_rgb(np.array(spec["melanin"]), spec["redness"]))
+        r_rgb = root_color if root_color is not None else base_rgb
+        t_rgb = tip_color if tip_color is not None else (r_rgb if root_color is not None else base_rgb)
+        ramp = tree.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position = 0.0
+        ramp.color_ramp.elements[0].color = (r_rgb[0], r_rgb[1], r_rgb[2], 1.0)
+        ramp.color_ramp.elements[1].position = 1.0
+        ramp.color_ramp.elements[1].color = (t_rgb[0], t_rgb[1], t_rgb[2], 1.0)
+        tree.links.new(hair_info.outputs["Intercept"], ramp.inputs["Fac"])
+        color_socket = ramp.outputs["Color"]
+
+        if iridescence > 0.0:
+            lw = tree.nodes.new("ShaderNodeLayerWeight")
+            lw.inputs["Blend"].default_value = 0.45
+            shift = tree.nodes.new("ShaderNodeMath")
+            shift.operation = "ADD"
+            tree.links.new(lw.outputs["Facing"], shift.inputs[0])
+            tree.links.new(hair_info.outputs["Intercept"], shift.inputs[1])
+            wrap = tree.nodes.new("ShaderNodeMath")
+            wrap.operation = "FRACT"
+            tree.links.new(shift.outputs["Value"], wrap.inputs[0])
+
+            irid_ramp = tree.nodes.new("ShaderNodeValToRGB")
+            cr = irid_ramp.color_ramp
+            cr.elements[0].position = 0.0
+            cr.elements[0].color = (0.15, 0.85, 0.95, 1.0)
+            mid = cr.elements.new(0.5)
+            mid.color = (0.78, 0.25, 0.95, 1.0)
+            cr.elements[2].position = 1.0
+            cr.elements[2].color = (0.25, 0.95, 0.55, 1.0)
+            tree.links.new(wrap.outputs["Value"], irid_ramp.inputs["Fac"])
+
+            mix = tree.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.inputs["Factor"].default_value = float(iridescence)
+            tree.links.new(color_socket, mix.inputs["A"])
+            tree.links.new(irid_ramp.outputs["Color"], mix.inputs["B"])
+            color_socket = mix.outputs["Result"]
+
+        tree.links.new(color_socket, bsdf.inputs["Color"])
+    elif melanin_path:
         image = tree.nodes.new("ShaderNodeTexImage")
         image.image = blinder.data.images.load(melanin_path)
         tree.links.new(image.outputs["Color"], bsdf.inputs["Melanin"])
     return bsdf
 
 
-def _card_material(preset: str, spec: dict, albedo_path: str, rough_path: str):
+def _card_material(
+    preset: str,
+    spec: dict,
+    albedo_path: str,
+    rough_path: str,
+    *,
+    root_color: tuple[float, float, float] | None = None,
+    tip_color: tuple[float, float, float] | None = None,
+    emission_tip_strength: float = 0.0,
+):
     import blinder
 
     material = blinder.data.materials.new(f"HairCard_{preset}")
@@ -196,9 +424,14 @@ def _card_material(preset: str, spec: dict, albedo_path: str, rough_path: str):
     tree.links.new(albedo.outputs["Color"], shader.inputs["Base Color"])
     tree.links.new(rough.outputs["Color"], shader.inputs["Roughness"])
     tree.links.new(shader.outputs["BSDF"], output.inputs["Surface"])
-    color = _melanin_rgb(np.array(spec["melanin"]), spec["redness"])
-    if preset == "silver_gray":
-        color = color * 0.25 + float(color.mean()) * 0.75
+    if tip_color is not None:
+        color = np.array(tip_color, dtype=np.float64)
+    elif root_color is not None:
+        color = np.array(root_color, dtype=np.float64)
+    else:
+        color = _melanin_rgb(np.array(spec["melanin"]), spec["redness"])
+        if preset == "silver_gray":
+            color = color * 0.25 + float(color.mean()) * 0.75
     sheen = 0.55 if preset == "double_coat_animal" else 0.18 + (1.0 - spec["coat"]) * 0.25
     _set(shader, "Anisotropic", float(spec["anisotropy"]))
     _set(shader, "Anisotropic Rotation", 0.12)
@@ -207,6 +440,9 @@ def _card_material(preset: str, spec: dict, albedo_path: str, rough_path: str):
     _set(shader, "Sheen Tint", (float(color[0]), float(color[1]), float(color[2]), 1.0))
     _set(shader, "Specular IOR Level", 0.35)
     _set(shader, "Specular Tint", (float(color[0]), float(color[1]), float(color[2]), 1.0))
+    if emission_tip_strength > 0.0:
+        _set(shader, "Emission Color", (float(color[0]), float(color[1]), float(color[2]), 1.0))
+        _set(shader, "Emission Strength", float(emission_tip_strength) * 0.35)
     return material
 
 

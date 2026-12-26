@@ -38,7 +38,10 @@ _PRESETS = (
     "caramel",
     "marbled_raw",
     "seared",
+    "wood_charred",
 )
+_DISPLACEMENT_MODES = ("BUMP", "BOTH", "DISPLACEMENT")
+_DEFAULT_DISPLACEMENT_SCALE = 0.005
 
 
 def create(
@@ -53,6 +56,7 @@ def create(
     overwrite: bool = True,
     bake: bool = False,
     displacement_scale: float | None = None,
+    displacement_mode: str = "BUMP",
 ) -> dict:
     """Generate ``preset`` maps, assign the organic shader, and export glTF plus USDZ."""
     import blinder
@@ -64,6 +68,9 @@ def create(
         export=export, create_object=create_object, overwrite=overwrite,
         bake=bake, displacement_scale=displacement_scale,
     )
+    if not isinstance(displacement_mode, str) or displacement_mode.upper() not in _DISPLACEMENT_MODES:
+        raise ValueError(f"displacement_mode must be one of {list(_DISPLACEMENT_MODES)}")
+    disp_mode = displacement_mode.upper()
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -77,12 +84,27 @@ def create(
 
     from blinder.material_publish import assign, resolve_target
     target = resolve_target(name, create_object, lambda: _target(None, preset))
-    material = _material(preset, paths)
+    if preset == "wood_charred":
+        material = _wood_charred_material(seed)
+    else:
+        material = _material(preset, paths)
     assign(target, material)
-    from blinder.material_graph import promote_procedural
-    promote_procedural(material, seed, wear=False, preset=preset, family="organic_props", maps=maps)
+    if preset != "wood_charred":
+        from blinder.material_graph import promote_procedural
+        promote_procedural(material, seed, wear=False, preset=preset, family="organic_props", maps=maps)
+
     from blinder.material_graph import apply_displacement
-    apply_displacement(material, 'organic_props_material', displacement_scale)
+    if disp_mode == "BUMP" and (displacement_scale is None or displacement_scale == 0.0):
+        apply_displacement(material, "organic_props_material", 0.0)
+        resolved_disp_mode = "BUMP"
+    else:
+        eff_scale = _DEFAULT_DISPLACEMENT_SCALE if displacement_scale is None else float(displacement_scale)
+        apply_displacement(material, "organic_props_material", eff_scale)
+        resolved_disp_mode = disp_mode if disp_mode != "BUMP" else "BOTH"
+        if eff_scale > 0.0:
+            material.displacement_method = resolved_disp_mode
+        else:
+            resolved_disp_mode = "BUMP"
 
     baked = None
     if export and paths:
@@ -98,6 +120,7 @@ def create(
         "preset": preset,
         "object": None if target is None else target.name,
         "material": material.name,
+        "displacement_mode": resolved_disp_mode,
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
         "inputs": _wired_inputs(material),
         "albedo_span": float(maps["albedo"][..., :3].max() - maps["albedo"][..., :3].min()),
@@ -212,6 +235,18 @@ def _maps(preset: str, resolution: int, seed: int) -> dict:
         rough = np.clip(0.28 + 0.16 * fat + 0.04 * noise, 0.0, 1.0)
         height = 0.52 + 0.10 * fat
         ao = 1.0 - 0.08 * (1.0 - fat)
+    elif preset == "wood_charred":
+        f1, f2, cid = _voronoi(u, v * 2.2, 12.0, seed + 17)
+        crack = np.clip(1.0 - (f2 - f1) / 0.14, 0.0, 1.0)
+        grain = 0.5 + 0.5 * np.sin((u * 26.0 + 0.35 * np.sin(v * 9.0 + seed)) * math.tau)
+        ember = np.clip((1.0 - crack) * (0.35 * grain + 0.65 * cid), 0.0, 1.0)
+        # Alligator-charred obsidian charcoal ~(0.015, 0.014, 0.016) to warm burnt sienna (0.11, 0.05, 0.02).
+        albedo[..., 0] = np.clip(0.015 + 0.095 * ember * (1.0 - 0.65 * crack), 0.0, 1.0)
+        albedo[..., 1] = np.clip(0.014 + 0.036 * ember * (1.0 - 0.65 * crack), 0.0, 1.0)
+        albedo[..., 2] = np.clip(0.016 + 0.004 * ember * (1.0 - 0.65 * crack), 0.0, 1.0)
+        rough = np.clip(0.56 + 0.34 * crack + 0.06 * noise, 0.0, 1.0)
+        height = np.clip(0.68 - 0.52 * crack + 0.12 * grain, 0.0, 1.0)
+        ao = np.clip(1.0 - 0.55 * crack, 0.0, 1.0)
     else:
         grill = (np.mod(u * 7.0 + v * 7.0, 1.0) < 0.18).astype(np.float64)
         crust = np.clip(0.45 + 0.35 * noise, 0.0, 1.0)
@@ -230,6 +265,95 @@ def _maps(preset: str, resolution: int, seed: int) -> dict:
         "ao": _gray(np.clip(ao, 0.0, 1.0)),
         "normal": _normal(np.clip(height, 0.0, 1.0)),
     }
+
+
+def _wood_charred_material(seed: int):
+    """Bump-first alligator-charred wood with dark charcoal-to-burnt-sienna ramp."""
+    import blinder
+
+    material = blinder.data.materials.new("Organic_wood_charred")
+    tree = material.node_tree
+    nodes = tree.nodes
+    links = tree.links
+    nodes.clear()
+
+    output = nodes.new("ShaderNodeOutputMaterial")
+    shader = nodes.new("ShaderNodeBsdfPrincipled")
+    links.new(shader.outputs["BSDF"], output.inputs["Surface"])
+
+    coord = nodes.new("ShaderNodeTexCoord")
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Location"].default_value = (float(seed) * 0.19, float(seed) * 0.11, float(seed) * 0.07)
+    mapping.inputs["Scale"].default_value = (1.0, 2.6, 1.0)
+    links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+
+    # Primary alligator-char plate crackle via Voronoi Distance to Edge.
+    voronoi = nodes.new("ShaderNodeTexVoronoi")
+    voronoi.feature = "DISTANCE_TO_EDGE"
+    voronoi.inputs["Scale"].default_value = 14.0
+    voronoi.inputs["Randomness"].default_value = 0.85
+    links.new(mapping.outputs["Vector"], voronoi.inputs["Vector"])
+
+    # Secondary wood-grain waves + fine charcoal soot noise.
+    wave = nodes.new("ShaderNodeTexWave")
+    wave.wave_type = "BANDS"
+    wave.bands_direction = "X"
+    wave.inputs["Scale"].default_value = 16.0
+    wave.inputs["Distortion"].default_value = 4.2
+    wave.inputs["Detail"].default_value = 5.0
+    links.new(mapping.outputs["Vector"], wave.inputs["Vector"])
+
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 26.0
+    noise.inputs["Detail"].default_value = 8.0
+    noise.inputs["Roughness"].default_value = 0.65
+    links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+
+    # Dark charcoal/obsidian ~(0.015, 0.014, 0.016) to warm burnt sienna (0.11, 0.05, 0.02).
+    color_mix = nodes.new("ShaderNodeMath")
+    color_mix.operation = "MULTIPLY"
+    links.new(voronoi.outputs["Distance"], color_mix.inputs[0])
+    links.new(noise.outputs["Factor"], color_mix.inputs[1])
+
+    color_ramp = nodes.new("ShaderNodeValToRGB")
+    cr = color_ramp.color_ramp
+    cr.elements[0].position = 0.06
+    cr.elements[0].color = (0.015, 0.014, 0.016, 1.0)
+    mid = cr.elements.new(0.45)
+    mid.color = (0.036, 0.024, 0.018, 1.0)
+    cr.elements[2].position = 0.88
+    cr.elements[2].color = (0.11, 0.05, 0.02, 1.0)
+    links.new(color_mix.outputs["Value"], color_ramp.inputs["Fac"])
+    links.new(color_ramp.outputs["Color"], shader.inputs["Base Color"])
+
+    # Roughness: deep matte soot in cracks, subtle satin char sheen on raised plates.
+    rough_ramp = nodes.new("ShaderNodeValToRGB")
+    rr = rough_ramp.color_ramp
+    rr.elements[0].position = 0.04
+    rr.elements[0].color = (0.94, 0.94, 0.94, 1.0)
+    rr.elements[1].position = 0.35
+    rr.elements[1].color = (0.58, 0.58, 0.58, 1.0)
+    links.new(voronoi.outputs["Distance"], rough_ramp.inputs["Fac"])
+    links.new(rough_ramp.outputs["Color"], shader.inputs["Roughness"])
+
+    # Bump-first height combining Voronoi alligator fissures and wood-grain micro-relief.
+    grain_scale = nodes.new("ShaderNodeMath")
+    grain_scale.operation = "MULTIPLY_ADD"
+    grain_scale.inputs[1].default_value = 0.22
+    links.new(wave.outputs["Factor"], grain_scale.inputs[0])
+    links.new(voronoi.outputs["Distance"], grain_scale.inputs[2])
+
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.75
+    bump.inputs["Distance"].default_value = 0.008
+    links.new(grain_scale.outputs["Value"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+    _set(shader, "Coat Weight", 0.14)
+    _set(shader, "Coat Roughness", 0.38)
+    _set(shader, "Specular IOR Level", 0.25)
+    material.displacement_method = "BUMP"
+    return material
 
 
 def _material(preset: str, paths: dict):

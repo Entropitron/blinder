@@ -195,9 +195,6 @@ def _hair_material(coat: float, roughness: float):
 
     material = blinder.data.materials.new("HairVariation")
     tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     bsdf = tree.nodes.new("ShaderNodeBsdfHairPrincipled")
@@ -217,9 +214,6 @@ def _card_material(albedo_path: str, rough_path: str, anisotropy: float, coat: f
 
     material = blinder.data.materials.new("HairVariationCard")
     tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")

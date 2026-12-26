@@ -16,6 +16,7 @@ from typing import Any
 from . import build
 
 _KINDS = ("slotted_screw", "jewel_bearing", "chaton", "hex_bolt", "hex_nut", "washer")
+_ORIGINS = ("seat", "tip")
 
 # ISO 4014 / 4032 / 7089 nominal sizes. Across-flats s, head height k, nut
 # thickness m, washer inner/outer/thickness. Threads are not modeled.
@@ -57,15 +58,18 @@ def fastener(
     thickness_mm: float | None = None,
     inner_diameter_mm: float | None = None,
     outer_diameter_mm: float | None = None,
+    origin: str = "seat",
     origin_mm: list[float] | None = None,
     rotation_deg: list[float] | None = None,
     auto_tessellate: bool = False,
 ) -> dict[str, Any]:
     if kind not in _KINDS:
         raise ValueError("kind must be slotted_screw, jewel_bearing, chaton, hex_bolt, hex_nut, or washer")
+    if not isinstance(origin, str) or origin not in _ORIGINS:
+        raise ValueError("origin must be 'seat' or 'tip'")
     build.flag(auto_tessellate, "auto_tessellate")
     result_name = build.name(name)
-    origin = build.xyz(origin_mm, "origin_mm", (0.0, 0.0, 0.0))
+    placement_origin = build.xyz(origin_mm, "origin_mm", (0.0, 0.0, 0.0))
     rotation = build.xyz(rotation_deg, "rotation_deg", (0.0, 0.0, 0.0))
     if kind == "slotted_screw":
         shape, meta = _screw(
@@ -78,6 +82,7 @@ def fastener(
             head_chamfer_mm=head_chamfer_mm,
             head_style=head_style,
             tip_chamfer_mm=tip_chamfer_mm,
+            origin=origin,
         )
     elif kind == "jewel_bearing":
         shape, meta = _jewel(
@@ -102,6 +107,7 @@ def fastener(
             diameter_mm=diameter_mm,
             across_flats_mm=across_flats_mm,
             head_height_mm=head_height_mm,
+            origin=origin,
         )
     elif kind == "hex_nut":
         shape, meta = _hex_nut(
@@ -117,9 +123,9 @@ def fastener(
             outer_diameter_mm=outer_diameter_mm,
             thickness_mm=thickness_mm if thickness_mm is not None else height_mm,
         )
-    shape = build.place(shape, origin, rotation)
+    shape = build.place(shape, placement_origin, rotation)
     shape = build.require_solid(shape, kind)
-    recipe = {"kind": kind, **meta, "origin_mm": list(origin), "rotation_deg": list(rotation)}
+    recipe = {"kind": kind, **meta, "origin_mm": list(placement_origin), "rotation_deg": list(rotation)}
     result = build.store_result(
         name=result_name,
         shape=shape,
@@ -128,12 +134,46 @@ def fastener(
         auto_tessellate=auto_tessellate,
         extra={"kind": kind, **meta},
     )
-    from .assembly import attach_default_datums
+    from .assembly import attach_default_datums, _place_datum, _persist_assembly
     from . import store
 
-    attach_default_datums(store.get(result_name))
-    result["datums"] = {key: dict(value) for key, value in store.get(result_name).datums.items()}
+    record = store.get(result_name)
+    attach_default_datums(record)
+    _sync_headed_datums(record, kind, meta, placement_origin, rotation, _place_datum, _persist_assembly)
+    result["datums"] = {key: dict(value) for key, value in record.datums.items()}
     return result
+
+
+def _sync_headed_datums(record, kind: str, meta: dict[str, Any], origin_mm, rotation_deg, place_datum, persist) -> None:
+    if kind == "hex_bolt":
+        length = float(meta["length_mm"])
+        head_h = float(meta["head_height_mm"])
+        radius = 0.5 * float(meta["across_flats_mm"])
+        origin_mode = meta.get("origin", "seat")
+        if origin_mode == "seat":
+            seat_z, top_z, bottom_z = 0.0, head_h, -length
+        else:
+            seat_z, top_z, bottom_z = length, length + head_h, 0.0
+    elif kind == "slotted_screw":
+        shank = float(meta["shank_length_mm"])
+        head_h = float(meta["head_height_mm"])
+        radius = float(meta["head_radius_mm"])
+        origin_mode = meta.get("origin", "seat")
+        if origin_mode == "seat":
+            seat_z, top_z, bottom_z = 0.0, head_h, -shank
+        else:
+            seat_z, top_z, bottom_z = shank, shank + head_h, 0.0
+    else:
+        return
+    local = {
+        "axis": {"kind": "axis", "origin_mm": [0.0, 0.0, 0.0], "direction": [0.0, 0.0, 1.0]},
+        "seat_plane": {"kind": "plane", "origin_mm": [0.0, 0.0, seat_z], "normal": [0.0, 0.0, -1.0]},
+        "top_plane": {"kind": "plane", "origin_mm": [0.0, 0.0, top_z], "normal": [0.0, 0.0, 1.0]},
+        "bottom_plane": {"kind": "plane", "origin_mm": [0.0, 0.0, bottom_z], "normal": [0.0, 0.0, -1.0]},
+        "shoulder": {"kind": "shoulder", "origin_mm": [0.0, 0.0, seat_z], "normal": [0.0, 0.0, -1.0], "radius_mm": radius},
+    }
+    record.datums.update({key: place_datum(val, origin_mm, rotation_deg) for key, val in local.items()})
+    persist()
 
 
 def _screw(
@@ -147,6 +187,7 @@ def _screw(
     head_chamfer_mm,
     head_style,
     tip_chamfer_mm,
+    origin: str = "seat",
 ):
     head_r = build.positive(head_radius_mm, "head_radius_mm")
     head_h = build.positive(head_height_mm, "head_height_mm")
@@ -196,6 +237,8 @@ def _screw(
         (-head_r - 0.1, -0.5 * slot_w, shank_l + head_h - slot_d),
     )
     shape = build.cut(shape, slot)
+    if origin == "seat":
+        shape = build.translate(shape, (0.0, 0.0, -shank_l))
     meta = {
         "head_radius_mm": head_r,
         "head_height_mm": head_h,
@@ -204,6 +247,7 @@ def _screw(
         "slot_width_mm": slot_w,
         "slot_depth_mm": slot_d,
         "head_style": style,
+        "origin": origin,
     }
     return shape, meta
 
@@ -290,7 +334,7 @@ def _hex_prism(across_flats: float, height: float, z0: float = 0.0) -> Any:
     return shape
 
 
-def _hex_bolt(*, size, length_mm, diameter_mm, across_flats_mm, head_height_mm):
+def _hex_bolt(*, size, length_mm, diameter_mm, across_flats_mm, head_height_mm, origin: str = "seat"):
     spec = _iso(size)
     diameter = spec["d"] if diameter_mm is None and spec else build.positive(diameter_mm, "diameter_mm")
     across = spec["s"] if across_flats_mm is None and spec else build.positive(across_flats_mm, "across_flats_mm")
@@ -298,8 +342,12 @@ def _hex_bolt(*, size, length_mm, diameter_mm, across_flats_mm, head_height_mm):
     length = build.positive(length_mm, "length_mm")
     if diameter >= across:
         raise ValueError("diameter_mm must be smaller than across_flats_mm")
-    shank = build.cylinder(0.5 * diameter, length)
-    head = _hex_prism(across, head_h, length)
+    if origin == "seat":
+        shank = build.cylinder(0.5 * diameter, length, (0.0, 0.0, -length))
+        head = _hex_prism(across, head_h, 0.0)
+    else:
+        shank = build.cylinder(0.5 * diameter, length)
+        head = _hex_prism(across, head_h, length)
     shape = build.fuse(shank, head)
     meta = {
         "size": None if size is None else size.upper(),
@@ -308,6 +356,7 @@ def _hex_bolt(*, size, length_mm, diameter_mm, across_flats_mm, head_height_mm):
         "head_height_mm": head_h,
         "length_mm": length,
         "threaded": False,
+        "origin": origin,
     }
     return shape, meta
 

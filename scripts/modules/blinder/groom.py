@@ -67,6 +67,7 @@ CREATE_PARAM_KEYS = frozenset(
         "density_attribute",
         "length_attribute",
         "direction_attribute",
+        "material",
     }
 )
 UPDATE_PARAM_KEYS = CREATE_PARAM_KEYS - {"groom_name"}
@@ -202,8 +203,14 @@ def groom_on_surface(
     groom = blinder.data.objects.new(curves_id.name, curves_id)
     _link_matching_surface(groom, surface)
     _set_surface_attachment(curves_id, deform_obj or surface, state)
+    explicit_material = material is not None
     material_name = _assign_hair_material(groom, material)
-    _rebuild_modifier(groom, state, touch_attachment=False)
+    _rebuild_modifier(
+        groom,
+        state,
+        touch_attachment=False,
+        explicit_material_name=material_name if explicit_material else None,
+    )
     _remember(groom, state, material_name)
     return _public_result(groom, state, material_name)
 
@@ -220,18 +227,28 @@ def groom_update(name: str, changes: dict[str, Any] | None = None, **kwargs: Any
     groom = _require_groom(name)
     incoming = dict(changes or {})
     incoming.update(kwargs)
+    has_material_change = "material" in incoming
+    requested_material = incoming.pop("material", None) if has_material_change else None
     overlay = _styling_kwargs(incoming)
     before = _identity_snapshot(groom)
     state = groom_state(groom)
     state.update(overlay)
     state = _canonical_style(state)
     touch = "deform_surface" in overlay
-    _rebuild_modifier(groom, state, touch_attachment=touch)
+    if has_material_change:
+        material_name = _assign_hair_material(groom, requested_material)
+        explicit_mat: str | None = material_name if requested_material is not None else None
+    else:
+        explicit_mat = _modifier_material_name(groom)
+    _rebuild_modifier(groom, state, touch_attachment=touch, explicit_material_name=explicit_mat)
     _assert_same_identity(before, _identity_snapshot(groom))
     material_name = _material_name(groom)
     _remember(groom, state, material_name)
     result = _public_result(groom, state, material_name)
-    result["updated"] = sorted(overlay)
+    updated_keys = sorted(overlay)
+    if has_material_change:
+        updated_keys = sorted(set(updated_keys) | {"material"})
+    result["updated"] = updated_keys
     return result
 
 
@@ -243,7 +260,12 @@ def groom_guides(name: str, guides: Any) -> dict[str, Any]:
     state = groom_state(groom)
     state["guides"] = guide_names
     state = _canonical_style(state)
-    _rebuild_modifier(groom, state, touch_attachment=False)
+    _rebuild_modifier(
+        groom,
+        state,
+        touch_attachment=False,
+        explicit_material_name=_modifier_material_name(groom),
+    )
     _assert_same_identity(before, _identity_snapshot(groom))
     material_name = _material_name(groom)
     _remember(groom, state, material_name)
@@ -263,6 +285,8 @@ def groom_from_rpc(params: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(groom_name, str) or not groom_name.strip():
             raise ValueError("'groom_name' must be a non-empty string")
         kwargs["groom_name"] = groom_name.strip()
+    if "material" in params:
+        kwargs["material"] = params["material"]
     return groom_on_surface(name, **kwargs)
 
 
@@ -271,7 +295,10 @@ def groom_update_from_rpc(params: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(name, str) or not name.strip():
         raise ValueError("'name' must be a non-empty groom object name")
     name = name.strip()
-    return groom_update(name, _styling_kwargs(params))
+    changes = _styling_kwargs(params)
+    if "material" in params:
+        changes["material"] = params["material"]
+    return groom_update(name, changes)
 
 
 def groom_guides_from_rpc(params: dict[str, Any]) -> dict[str, Any]:
@@ -706,11 +733,98 @@ def _remember(groom: blinder.types.Object, state: dict[str, Any], material_name:
     groom[GROOM_PROP] = json.dumps(payload)
 
 
+_DATA_MAT_PROP = "_blinder_groom_data_mat"
+
+
+def _modifier_material_name(groom: blinder.types.Object) -> str | None:
+    modifier = _groom_modifier(groom)
+    if modifier is None or modifier.node_group is None:
+        return None
+    from .nodes import _read_modifier_inputs
+
+    inputs = _read_modifier_inputs(modifier)
+    mat_name = inputs.get("Material")
+    if isinstance(mat_name, str) and mat_name:
+        return mat_name
+    return None
+
+
 def _material_name(groom: blinder.types.Object) -> str | None:
+    mod_mat = _modifier_material_name(groom)
+    if mod_mat:
+        return mod_mat
+    slots = getattr(groom, "material_slots", None)
+    if slots and slots[0].material is not None:
+        return slots[0].material.name
     materials = getattr(groom.data, "materials", None)
     if not materials or materials[0] is None:
         return None
     return materials[0].name
+
+
+def sync_groom_material(
+    groom: blinder.types.Object,
+    mat: blinder.types.Material,
+    *,
+    set_modifier_input: bool | None = None,
+) -> None:
+    """Bind ``mat`` across data slot, object slot, and optional GN Material input."""
+    if groom.data is None:
+        return
+    if groom.data.materials:
+        groom.data.materials[0] = mat
+    else:
+        groom.data.materials.append(mat)
+    if groom.material_slots:
+        groom.material_slots[0].link = "OBJECT"
+        groom.material_slots[0].material = mat
+    groom[_DATA_MAT_PROP] = mat.name
+    modifier = _groom_modifier(groom)
+    if modifier is not None and modifier.node_group is not None:
+        should_set = set_modifier_input
+        if should_set is None:
+            should_set = _modifier_material_name(groom) is not None
+        if should_set:
+            from .nodes import _apply_modifier_inputs
+
+            _apply_modifier_inputs(modifier, {"Material": mat.name})
+
+
+def _sync_groom_materials_handler(*_args: Any) -> None:
+    """Mirror direct ``obj.data.materials[0] = mat`` writes onto the OBJECT slot."""
+    objects = getattr(getattr(blinder, "data", None), "objects", None)
+    if objects is None:
+        return
+    for obj in objects:
+        if obj.type != "CURVES" or GROOM_PROP not in obj or obj.data is None:
+            continue
+        if _modifier_material_name(obj) is not None:
+            continue
+        if not obj.data.materials or not obj.material_slots:
+            continue
+        data_mat = obj.data.materials[0]
+        if data_mat is None:
+            continue
+        last_name = obj.get(_DATA_MAT_PROP)
+        if obj.material_slots[0].link == "OBJECT":
+            if last_name != data_mat.name:
+                obj.material_slots[0].material = data_mat
+                obj[_DATA_MAT_PROP] = data_mat.name
+
+
+def _ensure_material_sync_handlers() -> None:
+    handlers = getattr(getattr(blinder, "app", None), "handlers", None)
+    if handlers is None:
+        return
+    persistent = getattr(handlers, "persistent", None)
+    fn = _sync_groom_materials_handler
+    if callable(persistent) and not getattr(fn, "_blinder_persistent", False):
+        persistent(fn)
+        setattr(fn, "_blinder_persistent", True)
+    for attr in ("depsgraph_update_post", "render_pre"):
+        bucket = getattr(handlers, attr, None)
+        if bucket is not None and fn not in bucket:
+            bucket.append(fn)
 
 
 def _assign_hair_material(groom: blinder.types.Object, material: str | None) -> str:
@@ -723,6 +837,11 @@ def _assign_hair_material(groom: blinder.types.Object, material: str | None) -> 
     else:
         mat = _principled_hair_material(f"{groom.name}_hair")
     api.assign_material(groom, mat)
+    if groom.material_slots:
+        groom.material_slots[0].link = "OBJECT"
+        groom.material_slots[0].material = mat
+    groom[_DATA_MAT_PROP] = mat.name
+    _ensure_material_sync_handlers()
     return mat.name
 
 
@@ -921,7 +1040,13 @@ def _resolve_guide_names(groom: blinder.types.Object, guides: Any) -> list[str]:
     return names
 
 
-def _rebuild_modifier(groom: blinder.types.Object, state: dict[str, Any], *, touch_attachment: bool) -> None:
+def _rebuild_modifier(
+    groom: blinder.types.Object,
+    state: dict[str, Any],
+    *,
+    touch_attachment: bool,
+    explicit_material_name: str | None = None,
+) -> None:
     surface = _require_mesh(state["surface"], "surface")
     if touch_attachment:
         deform = _prepare_attachment(surface, state.get("deform_surface"))
@@ -929,7 +1054,7 @@ def _rebuild_modifier(groom: blinder.types.Object, state: dict[str, Any], *, tou
     elif groom.data.surface is None:
         _set_surface_attachment(groom.data, surface, state)
     grow_uv = _active_uv_name(surface.data)
-    spec = _modifier_spec(surface.name, grow_uv, state, _material_name(groom))
+    spec = _modifier_spec(surface.name, grow_uv, state)
     from .nodes import build_geometry_nodes
 
     built = build_geometry_nodes(
@@ -937,6 +1062,7 @@ def _rebuild_modifier(groom: blinder.types.Object, state: dict[str, Any], *, tou
         spec,
         target=groom,
         modifier_name=MODIFIER_NAME,
+        modifier_inputs={"Material": explicit_material_name},
         replace=True,
     )
     skipped = [warning for warning in built.get("warnings") or [] if "Skipped" in warning]
@@ -948,9 +1074,9 @@ def _modifier_spec(
     surface_name: str,
     uv_name: str,
     state: dict[str, Any],
-    material_name: str | None,
 ) -> dict[str, Any]:
     nodes: list[dict[str, Any]] = [
+        {"id": "input", "type": "NodeGroupInput"},
         {
             "id": "surface",
             "type": "GeometryNodeObjectInfo",
@@ -1166,25 +1292,25 @@ def _modifier_spec(
         nodes.append({"id": "deform", "type": "GeometryNodeDeformCurvesOnSurface"})
         links.append(["part.Curves", "deform.Curves"])
         current = "deform"
-    # Hair Generate replaces the curves. The material on the original datablock
-    # does not reach that output, so strands render default white without this.
-    if material_name:
-        nodes.append(
-            {
-                "id": "set_material",
-                "type": "GeometryNodeSetMaterial",
-                "inputs": {"Material": material_name},
-            }
-        )
-        links.append([f"{current}.Curves", "set_material.Geometry"])
-        current = "set_material"
-        out_socket = "Geometry"
-    else:
-        out_socket = "Curves"
+    # Hair Generate replaces the curves. Route Set Material through a top-level
+    # modifier Material socket so leaving it unset falls through to the object's
+    # active material slot (no hardcoded override), while explicit material
+    # bindings can still be driven from the modifier interface.
+    nodes.append(
+        {
+            "id": "set_material",
+            "type": "GeometryNodeSetMaterial",
+        }
+    )
+    links.append([f"{current}.Curves", "set_material.Geometry"])
+    links.append(["input.Material", "set_material.Material"])
     nodes.append({"id": "output", "type": "NodeGroupOutput"})
-    links.append([f"{current}.{out_socket}", "output.Geometry"])
+    links.append(["set_material.Geometry", "output.Geometry"])
     return {
-        "interface": {"inputs": [], "outputs": [{"name": "Geometry", "type": "GEOMETRY"}]},
+        "interface": {
+            "inputs": [{"name": "Material", "type": "MATERIAL"}],
+            "outputs": [{"name": "Geometry", "type": "GEOMETRY"}],
+        },
         "nodes": nodes,
         "links": links,
     }
@@ -1195,15 +1321,18 @@ def _public_result(groom: blinder.types.Object, state: dict[str, Any], material_
     node_types = []
     if modifier is not None and modifier.node_group is not None:
         node_types = [node.bl_idname for node in modifier.node_group.nodes]
+    resolved_material = material_name or ""
     result = {
         "surface": state["surface"],
         "groom": groom.name,
+        "groom_name": groom.name,
         "curves": state["count"],
         "points_per_curve": state["points"],
         "length": state["length"],
         "seed": state["seed"],
         "curve_type": "POLY",
         "material": material_name,
+        "material_name": resolved_material,
         "modifier": modifier.name if modifier is not None else None,
         "node_group": modifier.node_group.name if modifier is not None and modifier.node_group else None,
         "density": state["density"],

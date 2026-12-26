@@ -2771,8 +2771,6 @@ def create_pbr_material(
     mat = blinder.data.materials.get(name) if replace else None
     if mat is None:
         mat = blinder.data.materials.new(name=name)
-    if not mat.use_nodes:
-        mat.use_nodes = True
     nt = mat.node_tree
     textured = any(path is not None for path in image_args.values())
     bsdf = None if textured or uv_transform or uv_transforms or mode == "MASK" else next(

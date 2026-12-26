@@ -2318,7 +2318,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
         if mat.name in stored_mats and not include_node_graphs:
             materials_out[mat.name] = copy.deepcopy(stored_mats[mat.name])
             continue
-        if mat.use_nodes and mat.node_tree is not None:
+        if mat.node_tree is not None:
             if mat.name in stored_mats and ("preset" in stored_mats[mat.name] or "pbr" in stored_mats[mat.name]):
                 # Keep concise preset/pbr spec when present, or emit full inspected graph if custom.
                 materials_out[mat.name] = copy.deepcopy(stored_mats[mat.name])
@@ -3429,8 +3429,6 @@ def _apply_world_lookdev(world_spec: dict[str, Any], *, base_dir: str | None) ->
     if world is None:
         world = blinder.data.worlds.new("World")
         scene.world = world
-    if hasattr(world, "use_nodes") and not world.use_nodes:
-        world.use_nodes = True
     color = world_spec.get("color")
     strength = world_spec.get("strength")
     hdri = world_spec.get("hdri")
@@ -3642,7 +3640,7 @@ def _extract_world_lookdev() -> dict[str, Any] | None:
         return None
     world = scene.world
     out: dict[str, Any] = {}
-    if world.use_nodes and world.node_tree is not None:
+    if world.node_tree is not None:
         background = next((node for node in world.node_tree.nodes if node.type == "BACKGROUND"), None)
         env = next((node for node in world.node_tree.nodes if node.type == "TEX_ENVIRONMENT"), None)
         if background is not None:

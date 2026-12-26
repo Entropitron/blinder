@@ -265,7 +265,6 @@ def _wire_material(obj, maps: dict) -> str:
 
     name = f"{obj.name}_Hero"
     material = blinder.data.materials.get(name) or blinder.data.materials.new(name)
-    material.use_nodes = True
     tree = material.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")

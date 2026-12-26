@@ -50,6 +50,19 @@ def catalog() -> list[dict[str, Any]]:
     ]
 
 
+def _resolve_coordinates(coordinates: str | None, target) -> str:
+    if coordinates is not None:
+        if not isinstance(coordinates, str) or coordinates.strip().upper() not in {"UV", "OBJECT"}:
+            raise ValueError("coordinates must be 'UV' or 'OBJECT'")
+        return coordinates.strip().upper()
+    has_uv = (
+        target is not None
+        and getattr(target, "type", None) == "MESH"
+        and bool(getattr(target.data, "uv_layers", None))
+    )
+    return "UV" if has_uv else "OBJECT"
+
+
 def create(
     output_dir: str,
     *,
@@ -66,6 +79,7 @@ def create(
     overwrite: bool = True,
     bake: bool = False,
     displacement_scale: float | None = None,
+    coordinates: str | None = None,
 ) -> dict[str, Any]:
     """Generate a yarn-level procedural textile weave material and optional PBR/USDZ export."""
     check_preset_create(
@@ -102,7 +116,21 @@ def create(
 
     from blinder.material_publish import assign, resolve_target
     target = resolve_target(name, create_object, lambda: make_swatch_target(None, "Textile", preset))
-    material = _build_live_material(preset, w_col, f_col, rough, sheen, sheen_r, weave, density, twist, seed, displacement_scale)
+    coord_mode = _resolve_coordinates(coordinates, target)
+    material = _build_live_material(
+        preset,
+        w_col,
+        f_col,
+        rough,
+        sheen,
+        sheen_r,
+        weave,
+        density,
+        twist,
+        seed,
+        displacement_scale,
+        coordinates=coord_mode,
+    )
     assign(target, material)
 
     baked_mat = None
@@ -121,6 +149,7 @@ def create(
         "weave": weave,
         "thread_density": density,
         "yarn_twist": twist,
+        "coordinates": coord_mode,
         "object": None if target is None else target.name,
         "material": material.name,
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
@@ -224,6 +253,8 @@ def _build_live_material(
     twist: float,
     seed: int,
     displacement_scale: float | None,
+    *,
+    coordinates: str = "OBJECT",
 ):
     import blinder
     from blinder.material_graph import (
@@ -248,8 +279,9 @@ def _build_live_material(
     coord = _node(tree, "ShaderNodeTexCoord", -1240, 0)
     mapping = _node(tree, "ShaderNodeMapping", -1040, 0)
     off = float(seed % 97) * 0.137
-    mapping.inputs["Location"].default_value = (off, off * 0.71, off * 0.43)
-    tree.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+    mapping.inputs["Location"].default_value = (off, off * 0.71, off * 0.43 if coordinates != "UV" else 0.0)
+    coord_socket = coord.outputs["UV"] if coordinates == "UV" else coord.outputs["Object"]
+    tree.links.new(coord_socket, mapping.inputs["Vector"])
 
     scale = float(density)
     warp_w = _node(tree, "ShaderNodeTexWave", -780, 260)
