@@ -19,7 +19,7 @@ def boolean(
     *,
     name: str | None = None,
     tool: str | None = None,
-    tools: list[str] | None = None,
+    tools: str | list[str] | tuple[str, ...] | None = None,
     output_name: str | None = None,
     fuzzy_mm: float | None = None,
     simplify: bool = True,
@@ -35,8 +35,9 @@ def boolean(
     if not isinstance(auto_tessellate, bool):
         raise ValueError("auto_tessellate must be a boolean")
     base = store.get(_name(name))
-    tool_names = _tool_names(tool, tools)
-    if base.name in tool_names:
+    raw_tool_names = _tool_names(tool, tools)
+    tool_names, group_parents = _expand_pattern_groups(raw_tool_names)
+    if base.name in tool_names or base.name in group_parents:
         raise ValueError("a boolean tool cannot be the base solid")
     fuzzy = 0.0 if fuzzy_mm is None else _finite(fuzzy_mm, "fuzzy_mm")
     if fuzzy < 0.0:
@@ -63,8 +64,11 @@ def boolean(
     store.put(record)
     if not keep_tools:
         for tool_name in tool_names:
-            if tool_name != result_name:
+            if tool_name != result_name and tool_name in store.names():
                 store.delete(tool_name)
+        for group_name in group_parents:
+            if group_name != result_name and group_name in store.names():
+                store.delete(group_name)
     result = store.inspect_record(record)
     result["operation"] = operation
     result["tools"] = tool_names
@@ -75,17 +79,46 @@ def boolean(
     return result
 
 
-def _tool_names(tool: str | None, tools: list[str] | None) -> list[str]:
+def _tool_names(tool: str | None, tools: str | list[str] | tuple[str, ...] | None) -> list[str]:
     if (tool is None) == (tools is None):
         raise ValueError("boolean requires exactly one of tool or tools")
     if tool is not None:
         return [_name(tool)]
-    if not isinstance(tools, list) or not tools:
-        raise ValueError("tools must be a non-empty list of solid names")
+    if isinstance(tools, str):
+        return [_name(tools)]
+    if not isinstance(tools, (list, tuple)) or not tools:
+        raise ValueError("tools must be a non-empty list of solid names or a pattern group name")
     names = [_name(item) for item in tools]
     if len(set(names)) != len(names):
         raise ValueError("tools must not repeat a solid name")
     return names
+
+
+def _expand_pattern_groups(names: list[str]) -> tuple[list[str], list[str]]:
+    expanded: list[str] = []
+    group_parents: list[str] = []
+    seen: set[str] = set()
+    available = set(store.names())
+    for item in names:
+        record = store.get(item)
+        group_members = record.recipe.get("names") if isinstance(record.recipe, dict) else None
+        if (
+            record.kind in ("polar", "linear")
+            and isinstance(group_members, list)
+            and group_members
+            and group_members != [item]
+            and all(isinstance(member, str) and member in available for member in group_members)
+        ):
+            group_parents.append(item)
+            for member in group_members:
+                if member not in seen:
+                    seen.add(member)
+                    expanded.append(member)
+        else:
+            if item not in seen:
+                seen.add(item)
+                expanded.append(item)
+    return expanded, group_parents
 
 
 def _apply(operation: str, base: Any, tool: Any, fuzzy: float) -> Any:
