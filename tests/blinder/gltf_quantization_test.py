@@ -20,6 +20,7 @@ import math
 import struct
 import subprocess
 import tempfile
+import zlib
 from pathlib import Path
 
 from agent_e2e_test import McpClient
@@ -281,6 +282,39 @@ def check_import(client, path):
         assert position < TOLERANCE_M and normal < CORNER_FAN
 
 
+def _png_bytes() -> bytes:
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    raw = b"\x00" + bytes((40, 120, 200))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
+
+
+def _unpack_glb(data: bytes):
+    size, = struct.unpack_from("<I", data, 12)
+    document = json.loads(data[20:20 + size])
+    binary = data[20 + size:]
+    if binary:
+        blob_size, tag = struct.unpack_from("<I4s", binary, 0)
+        assert tag == b"BIN\0", tag
+        binary = binary[8:8 + blob_size]
+    return document, binary
+
+
+def _quantize(client, source: Path, output: Path):
+    written = client.tool("blinder_run_python", {"code":
+        "from blinder.gltf_quantize import quantize_mesh\n"
+        f"result = quantize_mesh({str(source)!r}, {str(output)!r})\n"
+    })[0]
+    assert output.is_file(), written
+    return written
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
@@ -296,6 +330,110 @@ def main():
             check_accessors(client, path, indices)
             check_sample(client, path)
             check_import(client, path)
+            source = Path(tmp) / "plain.glb"
+            from gltf_core_test import glb as pack
+            positions = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+            indices_bytes = struct.pack("<3H", 0, 1, 2)
+            blob = positions + b"\x00\x00" + indices_bytes
+            source.write_bytes(pack({
+                "asset": {"version": "2.0"},
+                "buffers": [{"byteLength": len(blob)}],
+                "bufferViews": [
+                    {"buffer": 0, "byteOffset": 0, "byteLength": 36},
+                    {"buffer": 0, "byteOffset": 38, "byteLength": 6},
+                ],
+                "accessors": [
+                    {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"},
+                    {"bufferView": 1, "componentType": 5123, "count": 3, "type": "SCALAR"},
+                ],
+                "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
+                "nodes": [{"mesh": 0}],
+                "scenes": [{"nodes": [0]}],
+                "scene": 0,
+            }, blob))
+            quantized = Path(tmp) / "written.glb"
+            _quantize(client, source, quantized)
+            inspected = client.tool("blinder_inspect_gltf", {"filepath": str(quantized)})[0]
+            assert "KHR_mesh_quantization" in inspected["extensions_required"], inspected
+            sampled = client.tool("blinder_sample_gltf_vertices", {
+                "filepath": str(quantized), "node": 0, "vertices": [0, 1, 2], "seconds": [0.0],
+            })[0]
+            decoded_gap = peak(sampled["positions"][0], [(0, 0, 0), (1, 0, 0), (0, 1, 0)])
+            assert decoded_gap < 1e-4, (decoded_gap, sampled)
+
+            png = _png_bytes()
+            textured = Path(tmp) / "textured.glb"
+            positions = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 1)
+            times = struct.pack("<2f", 0.0, 1.0)
+            translations = struct.pack("<6f", 0, 0, 0, 0, 0.25, 0)
+            inverse_bind = struct.pack("<16f", 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+            joints = struct.pack("<12H", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+            weights = struct.pack("<12f", 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+            morph = struct.pack("<9f", 0, 0, 0.2, 0, 0, 0.2, 0, 0, 0.2)
+            chunks = [
+                positions, indices_bytes, png, times, translations, inverse_bind, joints, weights, morph,
+            ]
+            views = []
+            payload = b""
+            for chunk in chunks:
+                payload += b"\x00" * ((4 - (len(payload) % 4)) % 4)
+                views.append({"buffer": 0, "byteOffset": len(payload), "byteLength": len(chunk)})
+                payload += chunk
+            textured.write_bytes(pack({
+                "asset": {"version": "2.0"},
+                "buffers": [{"byteLength": len(payload)}],
+                "bufferViews": views,
+                "accessors": [
+                    {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"},
+                    {"bufferView": 1, "componentType": 5123, "count": 3, "type": "SCALAR"},
+                    {"bufferView": 3, "componentType": 5126, "count": 2, "type": "SCALAR"},
+                    {"bufferView": 4, "componentType": 5126, "count": 2, "type": "VEC3"},
+                    {"bufferView": 5, "componentType": 5126, "count": 1, "type": "MAT4"},
+                    {"bufferView": 6, "componentType": 5123, "count": 3, "type": "VEC4"},
+                    {"bufferView": 7, "componentType": 5126, "count": 3, "type": "VEC4"},
+                    {"bufferView": 8, "componentType": 5126, "count": 3, "type": "VEC3"},
+                ],
+                "images": [{"bufferView": 2, "mimeType": "image/png"}],
+                "textures": [{"source": 0}],
+                "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+                "meshes": [{"primitives": [{
+                    "attributes": {"POSITION": 0, "JOINTS_0": 5, "WEIGHTS_0": 6},
+                    "indices": 1,
+                    "material": 0,
+                    "targets": [{"POSITION": 7}],
+                }], "weights": [0.0]}],
+                "skins": [{"joints": [1], "inverseBindMatrices": 4}],
+                "animations": [{
+                    "samplers": [{"input": 2, "output": 3}],
+                    "channels": [{"sampler": 0, "target": {"node": 0, "path": "translation"}}],
+                }],
+                "nodes": [{"mesh": 0, "skin": 0}, {"name": "Bone"}],
+                "scenes": [{"nodes": [0, 1]}],
+                "scene": 0,
+            }, payload))
+            textured_out = Path(tmp) / "textured-quantized.glb"
+            _quantize(client, textured, textured_out)
+            document, binary = _unpack_glb(textured_out.read_bytes())
+            image = document["images"][0]
+            view = document["bufferViews"][image["bufferView"]]
+            start = int(view.get("byteOffset") or 0)
+            payload_bytes = binary[start:start + int(view["byteLength"])]
+            assert payload_bytes == png, payload_bytes[:16]
+            assert document["textures"][0]["source"] == 0
+            assert document["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] == {"index": 0}
+            times_read = client.tool("blinder_read_gltf_accessor", {
+                "filepath": str(textured_out), "index": 2,
+            })[0]["values"]
+            assert times_read == [[0.0], [1.0]], times_read
+            ibm = client.tool("blinder_read_gltf_accessor", {
+                "filepath": str(textured_out), "index": 4, "raw": True,
+            })[0]["values"]
+            assert ibm[0][0] == 1 and ibm[0][15] == 1, ibm
+            morph_values = client.tool("blinder_read_gltf_accessor", {
+                "filepath": str(textured_out), "index": 7,
+            })[0]["values"]
+            # Half-extent on Z is 0.5, so a 0.2 m delta becomes 0.4 in local space.
+            assert abs(morph_values[0][2] - 0.4) < 1e-6, morph_values
         finally:
             client.close()
         if args.consumers:

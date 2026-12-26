@@ -451,6 +451,62 @@ def test_sse_progress_streaming(blinder_bin: str) -> None:
         server.force_close()
 
 
+def test_options_cors_preflight(blinder_bin: str) -> None:
+    start = time.monotonic()
+    server = HttpMcpProcess(blinder_bin)
+    try:
+        status, headers, _body = server.request(
+            "OPTIONS",
+            server.mcp_url,
+            headers={
+                "Origin": "http://127.0.0.1:3000",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization, content-type, mcp-session-id",
+            },
+        )
+        assert status == 204, status
+        assert headers.get("access-control-allow-origin") == "http://127.0.0.1:3000", headers
+        allow_methods = headers.get("access-control-allow-methods", "")
+        assert "POST" in allow_methods and "DELETE" in allow_methods, headers
+        assert "authorization" in headers.get("access-control-allow-headers", "").lower(), headers
+
+        status, _headers, _body = server.request(
+            "OPTIONS",
+            server.mcp_url,
+            headers={
+                "Origin": "https://evil.example",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        assert status == 403, status
+
+        status, _headers, _body = server.request(
+            "POST",
+            server.mcp_url,
+            body=json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {
+                        "protocolVersion": "2025-06-18",
+                        "capabilities": {},
+                        "clientInfo": {"name": "cors", "version": "1"},
+                    },
+                }
+            ).encode("utf-8"),
+            headers={
+                "Origin": "http://127.0.0.1:3000",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+        )
+        assert status == 401, status
+        print(f"[PASS] test_options_cors_preflight ({time.monotonic() - start:.3f}s)")
+    finally:
+        server.force_close()
+
+
 def test_non_loopback_requires_auth(blinder_bin: str) -> None:
     start = time.monotonic()
     env = os.environ.copy()
@@ -490,6 +546,7 @@ def main() -> int:
         test_auth_and_origin_guards,
         test_http_lifecycle_tools_and_session,
         test_sse_progress_streaming,
+        test_options_cors_preflight,
         test_non_loopback_requires_auth,
         test_sigterm_clean_shutdown,
     ]

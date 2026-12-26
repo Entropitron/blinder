@@ -29,6 +29,7 @@ from .protocol import (
     ERR_CHECKPOINT,
     ERR_EXECUTION,
     ERR_INVALID_PARAMS,
+    ERR_INVALID_REQUEST,
     ERR_METHOD_NOT_FOUND,
     ERR_OPERATOR,
     ERR_TIMEOUT,
@@ -191,6 +192,9 @@ class BlinderWorker:
         self.shutdown_requested = False
         self._internal_tx_counter = 0
         self._checkpoint_side_states: list[dict[str, Any]] = []
+        self.cancel_check = None
+        self.note_provider_job = None
+        self.reports_truncated = False
 
         # Configure undo stack capacity and establish clean baseline checkpoint.
         if config.undo_steps > 0:
@@ -213,23 +217,57 @@ class BlinderWorker:
             fn(bool(enabled))
 
     @staticmethod
-    def _drain_reports() -> list[dict[str, Any]]:
+    def _reports_were_truncated(reports: list[dict[str, Any]]) -> bool:
+        for report in reports:
+            if not isinstance(report, dict):
+                continue
+            if report.get("source") == "blinder.report_capture" and "limit reached" in str(
+                report.get("message", "")
+            ):
+                return True
+        return False
+
+    def _drain_reports(self) -> list[dict[str, Any]]:
         fn = getattr(_bpy, "_blinder_report_capture_drain", None)
         if fn is not None:
-            return list(fn())
-        # Fallback if C++ hook is absent (e.g. non-patched build): read WM reports only.
-        wm = blinder.context.window_manager
-        if wm is None:
-            return []
-        return [
-            {
-                "type": str(r.type),
-                "message": str(r.message),
-                "source": "wm",
-                "session_uid": int(r.session_uid),
-            }
-            for r in wm.reports
-        ]
+            reports = list(fn())
+        else:
+            # Fallback if C++ hook is absent (e.g. non-patched build): read WM reports only.
+            wm = blinder.context.window_manager
+            if wm is None:
+                reports = []
+            else:
+                reports = [
+                    {
+                        "type": str(r.type),
+                        "message": str(r.message),
+                        "source": "wm",
+                        "session_uid": int(r.session_uid),
+                    }
+                    for r in wm.reports
+                ]
+        # C++ capture truncates at 4096 reports and appends a warning. Surface that
+        # as truncated: true without requiring a native rebuild.
+        if self._reports_were_truncated(reports):
+            self.reports_truncated = True
+        return reports
+
+    def request_cancelled(self) -> bool:
+        check = self.cancel_check
+        return bool(check()) if callable(check) else False
+
+    def _raise_if_cancelled(self) -> None:
+        if self.request_cancelled():
+            raise RpcError(ERR_INVALID_REQUEST, "Request was cancelled", {"cancelled": True})
+
+    def _attach_truncated_flag(self, payload: Any) -> Any:
+        if not self.reports_truncated:
+            return payload
+        if isinstance(payload, dict):
+            attached = dict(payload)
+            attached["truncated"] = True
+            return attached
+        return payload
 
     def _ensure_baseline_checkpoint(self) -> None:
         import blinder
@@ -428,6 +466,26 @@ class BlinderWorker:
             "total_steps": len(updated["steps"]),
         }
 
+    def _rebaseline_checkpoint_side_state(self, *, clear_references: bool = False) -> None:
+        """Rebuild solids/reference snapshots after a scene-clearing load or reset.
+
+        ``clear_scene`` drops CAD solids, but render references and the
+        checkpoint side-state list otherwise keep the pre-load maps. A later
+        ``checkpoint.restore`` would then put those stale solids and references
+        back onto the loaded scene.
+        """
+        import blinder
+        from . import render as blinder_render
+
+        if clear_references:
+            blinder_render.clear_references()
+        if self.config.undo_steps > 0:
+            blinder.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
+        self._ensure_object_mode_for_checkpoint()
+        self._checkpoint_side_states = []
+        blinder.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
+        self._record_checkpoint_side_state()
+
     def _reset_scene(self) -> dict[str, Any]:
         # Full factory reset to a clean empty scene and fresh baseline checkpoint.
         import blinder
@@ -437,12 +495,7 @@ class BlinderWorker:
 
         clear_solids()
         blinder_render.clear_references()
-        if self.config.undo_steps > 0:
-            blinder.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
-        # Re-establish step 0 as clean baseline.
-        self._checkpoint_side_states = []
-        blinder.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
-        self._record_checkpoint_side_state()
+        self._rebaseline_checkpoint_side_state()
         return {
             "reset": True,
             "scene": self._scene_summary(),
@@ -878,12 +931,15 @@ class BlinderWorker:
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
+                clear = bool(params.get("clear", True))
                 result = blinder_ir.compile_scene_ir(
                     spec,
-                    clear=bool(params.get("clear", True)),
+                    clear=clear,
                     base_dir=params.get("base_dir"),
                     run_exports=bool(params.get("run_exports", False)),
                 )
+            if clear:
+                self._rebaseline_checkpoint_side_state(clear_references=True)
             self._check_budgets("post_scene_ir_compile")
             result["reports"] = self._drain_reports()
             return result
@@ -899,10 +955,13 @@ class BlinderWorker:
     def _handle_scene_ir_extract(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import scene_ir as blinder_ir
 
-        unknown = set(params.keys()) - {"include_node_graphs"}
+        unknown = set(params.keys()) - {"include_node_graphs", "freeze_uvs"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene_ir.extract params: {sorted(unknown)}")
-        return blinder_ir.extract_scene_ir(include_node_graphs=bool(params.get("include_node_graphs", True)))
+        return blinder_ir.extract_scene_ir(
+            include_node_graphs=bool(params.get("include_node_graphs", True)),
+            freeze_uvs=bool(params.get("freeze_uvs", False)),
+        )
 
     def _handle_scene_ir_save(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import scene_ir as blinder_ir
@@ -939,11 +998,14 @@ class BlinderWorker:
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
+                clear = bool(params.get("clear", True))
                 result = blinder_ir.load_scene_ir(
                     filepath,
-                    clear=bool(params.get("clear", True)),
+                    clear=clear,
                     run_exports=bool(params.get("run_exports", False)),
                 )
+            if clear:
+                self._rebaseline_checkpoint_side_state(clear_references=True)
             self._check_budgets("post_scene_ir_load")
             result["reports"] = self._drain_reports()
             return result
@@ -972,13 +1034,17 @@ class BlinderWorker:
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
+                recompile = bool(params.get("recompile", True))
+                clear = bool(params.get("clear", True))
                 result = blinder_ir.patch_scene_ir(
                     target,
                     patch,
                     save=bool(params.get("save", True)),
-                    recompile=bool(params.get("recompile", True)),
-                    clear=bool(params.get("clear", True)),
+                    recompile=recompile,
+                    clear=clear,
                 )
+            if recompile and clear:
+                self._rebaseline_checkpoint_side_state(clear_references=True)
             self._check_budgets("post_scene_ir_patch")
             result["reports"] = self._drain_reports()
             return result
@@ -3733,12 +3799,16 @@ class BlinderWorker:
 
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
+        self._raise_if_cancelled()
         try:
             with self._timeout_guard(timeout_s):
                 kwargs = {key: value for key, value in params.items() if key != "timeout_s"}
                 result = operation.invoke(kwargs, self)
+                self._raise_if_cancelled()
             result["reports"] = self._drain_reports()
             return result
+        except RpcError:
+            raise
         except AssetValidationError as exc:
             raise RpcError(ERR_VALIDATION, str(exc), {"qa": exc.report}) from exc
         except RequestTimeoutError as exc:
@@ -3750,8 +3820,12 @@ class BlinderWorker:
 
     def dispatch(self, method: str, params: dict[str, Any]) -> Any:
         self.request_count += 1
+        self.reports_truncated = False
+        self._raise_if_cancelled()
         if method in production.METHODS:
-            return self._run_production(production.METHODS[method], params)
+            result = self._run_production(production.METHODS[method], params)
+            self._raise_if_cancelled()
+            return self._attach_truncated_flag(result)
         handlers = {
             "ping": self._handle_ping,
             "info": self._handle_info,
@@ -3855,4 +3929,13 @@ class BlinderWorker:
         handler = handlers.get(method)
         if handler is None:
             raise RpcError(ERR_METHOD_NOT_FOUND, f"Unknown method: {method!r}")
-        return handler(params)
+        try:
+            result = handler(params)
+        except RpcError as exc:
+            if self.reports_truncated and isinstance(exc.data, dict):
+                data = dict(exc.data)
+                data["truncated"] = True
+                raise RpcError(exc.code, exc.message, data) from exc
+            raise
+        self._raise_if_cancelled()
+        return self._attach_truncated_flag(result)

@@ -926,6 +926,186 @@ def analyze_normal_map_coverage(
     }
 
 
+def _udim_axis_tile(value: float, eps: float = 1e-6) -> int:
+    """Tile index for one UV axis. The closed far edge (1, 2, ...) stays on that tile."""
+    nearest = round(float(value))
+    snapped = float(value)
+    if nearest >= 1 and abs(float(value) - nearest) <= eps:
+        snapped = nearest - eps
+    return int(math.floor(snapped))
+
+
+def write_bake_heatmap(
+    target: api.ObjectRef,
+    source_objects: Iterable[api.ObjectRef] | None = None,
+    output_dir: str = "",
+    prefix: str = "bake",
+    *,
+    uv_layer: str | None = None,
+    cage_object: api.ObjectRef | None = None,
+    cage_extrusion: float = 0.05,
+    max_ray_distance: float = 0.0,
+    width: int = 256,
+    height: int = 256,
+) -> dict[str, Any]:
+    """Write a UV heatmap of bake ray hits, misses, and backfaces.
+
+    Green is a front hit, red is a miss, yellow is a backface hit, and black is
+    unused UV. Existing cage coverage numbers stay in ``analyze_bake_coverage``.
+    """
+    import os
+
+    target_obj = api.get_object(target)
+    mesh = api._require_mesh(target_obj)
+    layer_name = uv_layer if uv_layer is not None else (mesh.uv_layers.active.name if mesh.uv_layers.active else None)
+    if layer_name is None or layer_name not in mesh.uv_layers:
+        raise ValueError(f"Target mesh {target_obj.name!r} has no UV layer for a bake heatmap")
+    w = max(8, int(width))
+    h = max(8, int(height))
+    pixels = np.zeros((h, w, 3), dtype=np.uint8)
+    hits = 0
+    misses = 0
+    backfaces = 0
+
+    sources = []
+    if source_objects:
+        sources = [api.get_object(item) for item in source_objects]
+    api.sync()
+    depsgraph = blinder.context.evaluated_depsgraph_get()
+    t_verts, t_normals, t_tris, _slots, t_tri_normals = _extract_world_triangles(
+        target_obj, evaluated=True, depsgraph=depsgraph
+    )
+    mesh.calc_loop_triangles()
+    uv = mesh.uv_layers[layer_name]
+    cage_obj = api.get_object(cage_object) if cage_object is not None else None
+    c_verts = c_tris = None
+    if cage_obj is not None:
+        c_verts, _cn, c_tris, _cs, _ctn = _extract_world_triangles(cage_obj, evaluated=True, depsgraph=depsgraph)
+
+    source_bvhs = []
+    for src in sources:
+        sv, _sn, st, _ss, stn = _extract_world_triangles(src, evaluated=True, depsgraph=depsgraph)
+        source_bvhs.append((BVHTree.FromPolygons(sv, st), stn))
+
+    ext_val = float(cage_extrusion)
+    ray_limit = float(max_ray_distance) if float(max_ray_distance) > 0.0 else 1e30
+
+    for ti_idx, tri in enumerate(mesh.loop_triangles):
+        if ti_idx >= len(t_tris):
+            break
+        loops = (int(tri.loops[0]), int(tri.loops[1]), int(tri.loops[2]))
+        uvs = []
+        for loop_index in loops:
+            u = float(uv.data[loop_index].uv[0])
+            v = float(uv.data[loop_index].uv[1])
+            uvs.append((u - _udim_axis_tile(u), v - _udim_axis_tile(v)))
+        (u0, v0), (u1, v1), (u2, v2) = uvs
+        x0, y0 = u0 * w, v0 * h
+        x1, y1 = u1 * w, v1 * h
+        x2, y2 = u2 * w, v2 * h
+        min_x = max(0, int(math.floor(min(x0, x1, x2))))
+        max_x = min(w - 1, int(math.ceil(max(x0, x1, x2))))
+        min_y = max(0, int(math.floor(min(y0, y1, y2))))
+        max_y = min(h - 1, int(math.ceil(max(y0, y1, y2))))
+        if min_x > max_x or min_y > max_y:
+            continue
+        denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        if abs(denom) <= 1e-12:
+            continue
+        ta, tb, tc = t_tris[ti_idx]
+        p0, p1, p2 = t_verts[ta], t_verts[tb], t_verts[tc]
+        n0, n1, n2 = t_normals[ta], t_normals[tb], t_normals[tc]
+        f_norm = t_tri_normals[ti_idx]
+        if c_verts is not None and c_tris is not None and ti_idx < len(c_tris):
+            ca, cb, cc = c_tris[ti_idx]
+            cp0, cp1, cp2 = c_verts[ca], c_verts[cb], c_verts[cc]
+        else:
+            cp0 = cp1 = cp2 = None
+        for py in range(min_y, max_y + 1):
+            gy = py + 0.5
+            for px in range(min_x, max_x + 1):
+                gx = px + 0.5
+                w0 = ((y1 - y2) * (gx - x2) + (x2 - x1) * (gy - y2)) / denom
+                w1 = ((y2 - y0) * (gx - x2) + (x0 - x2) * (gy - y2)) / denom
+                w2 = 1.0 - w0 - w1
+                if w0 < -1e-5 or w1 < -1e-5 or w2 < -1e-5:
+                    continue
+                color = (40, 180, 70)
+                if source_bvhs:
+                    pt = p0 * w0 + p1 * w1 + p2 * w2
+                    interp_n = n0 * w0 + n1 * w1 + n2 * w2
+                    if interp_n.length > 1e-12:
+                        interp_n.normalize()
+                    elif f_norm.length > 1e-12:
+                        interp_n = f_norm
+                    else:
+                        interp_n = Vector((0.0, 0.0, 1.0))
+                    if cp0 is not None:
+                        pc = cp0 * w0 + cp1 * w1 + cp2 * w2
+                        delta = pt - pc
+                        if delta.length > 1e-8:
+                            ray_origin = pc
+                            ray_dir = delta.normalized()
+                        else:
+                            ray_origin = pt + interp_n * 1e-5
+                            ray_dir = -interp_n
+                    else:
+                        ray_origin = pt + interp_n * ext_val
+                        ray_dir = -interp_n
+                    best_dist = None
+                    best_normal = None
+                    for bvh, stn in source_bvhs:
+                        _loc, _nor, hit_idx, hit_dist = bvh.ray_cast(ray_origin, ray_dir, ray_limit)
+                        if hit_idx is not None and hit_dist is not None:
+                            d_val = float(hit_dist)
+                            if best_dist is None or d_val < best_dist:
+                                best_dist = d_val
+                                best_normal = stn[hit_idx]
+                    if best_dist is None:
+                        color = (200, 40, 40)
+                        misses += 1
+                    elif best_normal is not None and ray_dir.dot(best_normal) > 0.0:
+                        color = (220, 190, 40)
+                        backfaces += 1
+                        hits += 1
+                    else:
+                        hits += 1
+                else:
+                    hits += 1
+                pixels[py, px] = color
+
+    os.makedirs(output_dir or ".", exist_ok=True)
+    path = os.path.abspath(os.path.join(output_dir or ".", f"{prefix}_coverage.png"))
+    img = blinder.data.images.new("__blinder_bake_heatmap", width=w, height=h, alpha=False, float_buffer=False)
+    try:
+        img.colorspace_settings.name = "Non-Color"
+        rgba = np.ones((h, w, 4), dtype=np.float32)
+        rgba[:, :, :3] = pixels.astype(np.float32) / 255.0
+        img.pixels.foreach_set(rgba.ravel())
+        img.filepath_raw = path
+        img.file_format = "PNG"
+        img.save()
+    finally:
+        blinder.data.images.remove(img)
+    report_path = os.path.abspath(os.path.join(output_dir or ".", f"{prefix}_coverage.json"))
+    payload = {
+        "filepath": path,
+        "report": report_path,
+        "width": w,
+        "height": h,
+        "hit_count": int(hits),
+        "miss_count": int(misses),
+        "backface_hit_count": int(backfaces),
+        "legend": {"hit": "green", "miss": "red", "backface": "yellow", "unused": "black"},
+    }
+    with open(report_path, "w", encoding="utf-8") as handle:
+        import json
+
+        json.dump(payload, handle)
+    payload["bytes"] = os.path.getsize(path)
+    return payload
+
+
 def run_bake_cage(
     target: str,
     *,
@@ -978,4 +1158,5 @@ __all__ = [
     "resolve_material_slots",
     "resolve_slot_mapping",
     "run_bake_cage",
+    "write_bake_heatmap",
 ]

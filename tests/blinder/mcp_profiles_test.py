@@ -111,7 +111,7 @@ def test_default_lists_full_catalog(blinder_bin: str) -> None:
         tools = _list_tools(client)
         names = [tool["name"] for tool in tools]
         assert len(names) == len(set(names)), "Duplicate MCP tool names"
-        assert len(tools) == 248, f"Expected 248 MCP tools, got {len(tools)}"
+        assert len(tools) == 255, f"Expected 255 MCP tools, got {len(tools)}"
         assert "blinder_discover_tools" in names
         inspect = next(tool for tool in tools if tool["name"] == "blinder_inspect_mesh")
         description = inspect["inputSchema"]["properties"]["name"]["description"]
@@ -290,6 +290,10 @@ def test_compact_profile_filters_blinder_discover(blinder_bin: str) -> None:
 
         found = json.loads(client.call_tool("blinder_discover", {"query": "gnm lipsync"})["content"][0]["text"])
         assert "blinder_gnm_lipsync" not in found, found
+        ranked = json.loads(client.call_tool("blinder_discover", {"query": "solid create"})["content"][0]["text"])
+        ranked_names = list(ranked)
+        assert "blinder_solid_create" in ranked_names, ranked
+        assert ranked_names[0] == "blinder_solid_create" or "blinder_solid_create" in ranked_names[:5], ranked_names
 
         exact_out = json.loads(
             client.call_tool("blinder_discover", {"query": "blinder_gnm_lipsync"})["content"][0]["text"]

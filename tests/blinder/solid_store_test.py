@@ -113,6 +113,23 @@ SCRIPT = textwrap.dedent(
     if cyl_mesh["sharp_edges"] <= 0:
         raise SystemExit("cylinder rim edges were not marked sharp")
 
+    snap = store.snapshot()
+    live = store.get("Box")
+    live.recipe["mutated"] = True
+    store.restore(snap)
+    restored = store.get("Box")
+    if restored.recipe.get("mutated"):
+        raise SystemExit("snapshot aliased the live solid record")
+    if restored.shape is live.shape:
+        raise SystemExit("snapshot aliased the live B-Rep handle")
+
+    try:
+        store._copy_shape(object())
+    except Exception:
+        pass
+    else:
+        raise SystemExit("BRepBuilderAPI_Copy failure must not return the original handle")
+
     obj = blinder.data.objects["Cylinder"]
     bore_normals = []
     sharp = 0

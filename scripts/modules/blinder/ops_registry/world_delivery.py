@@ -300,7 +300,8 @@ TOOLS = {
         "set a KHR_materials_variants default, append variants for existing primitives, append a "
         "KHR_xmp_json_ld packet, or derive a flat unlit "
         "fallback from style_path on untextured "
-        "materials. Material extensions also merge KHR_materials_retroreflection "
+        "materials. Sheen, iridescence, anisotropy, clearcoat, and volume also accept "
+        "existing textureInfo slots. Material extensions also merge KHR_materials_retroreflection "
         "(retroreflectionFactor, retroreflectionRoughnessFactor, retroreflectionTexture) and archived "
         "KHR_materials_pbrSpecularGlossiness factors and texture infos. extension_edits merges vendor "
         "payloads at a documented attachment point and can mark one extension required. splats writes "
@@ -488,7 +489,7 @@ TOOLS = {
         "to recheck equal or stricter glTF limits with the recorded Basis target. Pass profile "
         "realitykit to also check Apple USDZ shader, texture, skinning, blendshape, and archive rules. "
         "Pass webgl, unreal, unity, or print3d to run those opt-in delivery checks on glTF, USD, STL, "
-        "or OBJ assets. A package directory without delivery.json can be checked when a profile is set. "
+        "OBJ, or 3MF assets. A package directory without delivery.json can be checked when a profile is set. "
         "Read-only. Does not sign the package. Use trusted inputs; USD resolution is not isolated.",
         {
             "output_dir": _STRING,
@@ -526,6 +527,11 @@ TOOLS = {
                     "min_dimension_mm": {"type": "number", "minimum": 0},
                     "max_build_mm": {"type": "number", "minimum": 0},
                     "overhang_degrees": {"type": "number", "minimum": 0},
+                    "max_overhang_ratio": {"type": "number", "minimum": 0},
+                    "min_wall_mm": {"type": "number", "minimum": 0},
+                    "max_spatial_audio": {"type": "integer", "minimum": 0},
+                    "max_physics_bodies": {"type": "integer", "minimum": 0},
+                    "max_colliders": {"type": "integer", "minimum": 0},
                 },
             },
         },

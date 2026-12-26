@@ -23,6 +23,45 @@
 namespace blinder {
 
 static double g_tooltip_time_closed;
+
+#ifdef WITH_BLINDER_AGENT
+
+double WM_tooltip_time_closed()
+{
+  return g_tooltip_time_closed;
+}
+
+void WM_tooltip_immediate_init(
+    bContext * /*C*/, wmWindow * /*win*/, ScrArea * /*area*/, ARegion * /*region*/, wmTooltipInitFn /*init*/)
+{
+}
+
+void WM_tooltip_timer_init_ex(bContext * /*C*/,
+                              wmWindow * /*win*/,
+                              ScrArea * /*area*/,
+                              ARegion * /*region*/,
+                              wmTooltipInitFn /*init*/,
+                              double /*delay*/)
+{
+}
+
+void WM_tooltip_timer_init(
+    bContext * /*C*/, wmWindow * /*win*/, ScrArea * /*area*/, ARegion * /*region*/, wmTooltipInitFn /*init*/)
+{
+}
+
+void WM_tooltip_timer_clear(bContext * /*C*/, wmWindow * /*win*/) {}
+
+void WM_tooltip_clear(bContext * /*C*/, wmWindow * /*win*/) {}
+
+void WM_tooltip_init(bContext * /*C*/, wmWindow * /*win*/) {}
+
+void WM_tooltip_refresh(bContext * /*C*/, wmWindow * /*win*/) {}
+
+}  // namespace blinder
+
+#else
+
 double WM_tooltip_time_closed()
 {
   return g_tooltip_time_closed;
@@ -146,3 +185,5 @@ void WM_tooltip_refresh(bContext *C, wmWindow *win)
 }
 
 }  // namespace blinder
+
+#endif /* !WITH_BLINDER_AGENT */

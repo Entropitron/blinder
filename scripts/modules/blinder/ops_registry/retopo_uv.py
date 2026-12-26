@@ -295,6 +295,14 @@ TOOLS = {
                     },
                 ],
             },
+            "lod_mode": {
+                "type": "string",
+                "enum": ["collapse", "quad"],
+                "description": (
+                    "collapse (default) uses collapse decimate. "
+                    "quad keeps quads with limited dissolve and join_triangles, then collapse if the count does not drop."
+                ),
+            },
             "lods": {
                 "type": "array",
                 "minItems": 1,
@@ -430,7 +438,8 @@ TOOLS = {
                     "uv_pack_islands. margin_px defaults to 4 and, with padding_px, is divided by the texture resolution. "
                     "rotate defaults to false. 90 enables rotation and is not locked to 90 degree steps. "
                     "to_bounds defaults to true. method is reported and not applied. "
-                    "tiles and mirror_overlap true return INVALID_PARAM."
+                    "tiles is a count or {udim: [1001, ...]} and packs across those UDIM tiles. "
+                    "mirror_overlap true returns INVALID_PARAM."
                 ),
             },
             "layer": {

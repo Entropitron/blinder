@@ -223,9 +223,30 @@ _SCRIPT = """
     assert proof["verify"]["stretch_ok"] is True and proof["verify"]["density_ok"] is True, proof
     warning_codes = [item["code"] for item in proof["warnings"]]
     assert "TEXEL_DENSITY_UNREACHABLE" not in warning_codes, proof["warnings"]
+    assert uv.get("udim_tiles") == [1001], uv
     analytic = chart_area(cube)
     assert analytic > 0.0, analytic
     assert abs(uv["coverage"] - analytic) / analytic <= 0.02, (uv["coverage"], analytic)
+
+    bad_tiles = uv_pipeline(object="Cube", preset="box", pack={"tiles": 0})
+    assert bad_tiles["ok"] is False and bad_tiles["error"]["code"] == "INVALID_PARAM", bad_tiles
+    assert bad_tiles["error"]["path"] == "pack.tiles", bad_tiles
+
+    udim_cube = create_cube("UdimCube", size=2.0)
+    udim_report = uv_pipeline(
+        object="UdimCube",
+        preset="box",
+        pack={"margin_px": 4, "rotate": False, "to_bounds": True, "tiles": {"udim": [1001, 1002]}},
+    )
+    assert udim_report["ok"] is True, udim_report
+    assert "pack_udim" in udim_report["actions"], udim_report["actions"]
+    udim_tiles = list(udim_report["uv"].get("udim_tiles") or [])
+    assert udim_tiles, udim_report["uv"]
+    assert set(udim_tiles) <= {1001, 1002}, udim_tiles
+    assert 1002 in udim_tiles, udim_tiles
+    udim_layer = udim_cube.data.uv_layers.active
+    udim_us = [float(udim_layer.data[i].uv.x) for i in range(len(udim_cube.data.loops))]
+    assert min(udim_us) >= -1e-4 and max(udim_us) <= 2.0 + 1e-4, (min(udim_us), max(udim_us))
 
     weight = create_cube("WeightCube", size=2.0)
     weight_report = uv_pipeline(object="WeightCube", preset="box", scale=WEIGHT, pack=PACK)
@@ -281,6 +302,8 @@ _SCRIPT = """
         "usdz_uv_name": usdz_uv_name,
         "retopo_registered": "blinder_retopo" in TOOLS,
         "uv_registered": "blinder_uv_pipeline" in TOOLS,
+        "udim_tiles": udim_tiles,
+        "single_tile": uv.get("udim_tiles"),
     }))
 """
 
@@ -343,6 +366,8 @@ def test_uv_pipeline(blinder_bin: str) -> None:
     assert abs(result["measured_weight_ratio"] - 2.0) / 2.0 <= 0.05, result
     assert result["glb_uv_delta"] < 1e-5, result
     assert result["usdz_uv_delta"] < 1e-5, result
+    assert result["single_tile"] == [1001], result
+    assert 1002 in result["udim_tiles"], result
     elapsed = time.monotonic() - start
     print(
         f"[PASS] test_uv_pipeline ({elapsed:.3f}s): "

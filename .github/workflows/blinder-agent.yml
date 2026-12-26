@@ -695,6 +695,12 @@ jobs:
           chmod +x "$RUNNER_TEMP/godot-playback"
           "$RUNNER_TEMP/godot-playback" --headless --version | grep -q '^4.8.stable.official.6b1d9928d'
 
+      - name: Run Blinder fast tier
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 tests/blinder/run_suite.py --jobs 4 --tier fast \
+            --blinder "$PWD/install_agent/blinder"
+
       - name: Run Blinder test suites in parallel
         run: |
           python3 tests/blinder/run_suite.py --jobs 4 --include-all \
@@ -950,6 +956,169 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
+
+  linux-x64-fast:
+    name: Linux x64 (fast)
+    # Fast PR feedback. The required check stays Linux x64 (blinder_agent_full).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          lfs: false
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Compute prebuilt install cache key
+        id: bin-key
+        run: |
+          set -euo pipefail
+          echo "key=blinder-install-linux-x64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_embree_without_sycl.sh', 'build_files/blinder/install_solid_python_deps.py') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore prebuilt Blinder install
+        id: cache-bin
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: install_agent
+          key: ${{ steps.bin-key.outputs.key }}
+
+      - name: Skip fast tests when the install cache missed
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          echo "Install cache missed. Linux x64 (blinder_agent_full) builds this revision and runs the fast tier first."
+
+      - name: Sync PR scripts into the cached install
+        if: steps.cache-bin.outputs.cache-hit == 'true'
+        run: |
+          python3 - <<'PY'
+          import os
+          import shutil
+          import sys
+          from pathlib import Path
+
+          root = Path("install_agent")
+          versions = sorted(
+              p for p in root.iterdir()
+              if p.is_dir() and p.name == "resources" and (p / "scripts").is_dir()
+          )
+          if len(versions) != 1:
+              sys.exit(f"expected one resources/ scripts directory under install_agent, found {versions}")
+          src = Path("scripts")
+          dst = versions[0] / "scripts"
+          if not (root / "blinder").is_file() or not (root / "lib").is_dir():
+              sys.exit("cached install_agent is missing blinder or lib/")
+
+          exclude_dir_names = {".git", ".gitea", ".github", "__pycache__", "site"}
+          exclude_rels = {
+              Path("addons_core/bl_pkg/tests"),
+              Path("addons_core/bl_pkg/example_extension"),
+          }
+          exclude_files = {
+              Path(".gitignore"),
+              Path(".arcconfig"),
+              Path("addons_core/bl_pkg/Makefile"),
+          }
+          protect_roots = (
+              Path("addons_core/cycles"),
+              Path("addons_core/hydra_cycles"),
+              Path("modules/lcqremesh"),
+          )
+
+          def ignored(rel: Path) -> bool:
+              if not rel.parts:
+                  return False
+              if any(part in exclude_dir_names for part in rel.parts):
+                  return True
+              if rel.suffix == ".pyc" or rel.name.endswith(".pyc"):
+                  return True
+              if rel in exclude_files:
+                  return True
+              return any(rel == ex or ex in rel.parents for ex in exclude_rels)
+
+          def protected(rel: Path) -> bool:
+              return any(rel == root or root in rel.parents for root in protect_roots)
+
+          copied_files: set[Path] = set()
+          copied_dirs: set[Path] = {Path()}
+          for dirpath, dirnames, filenames in os.walk(src):
+              rel_dir = Path(dirpath).relative_to(src)
+              if rel_dir == Path("."):
+                  rel_dir = Path()
+              dirnames[:] = [name for name in dirnames if not ignored(rel_dir / name)]
+              if ignored(rel_dir):
+                  dirnames.clear()
+                  continue
+              target_dir = dst / rel_dir
+              target_dir.mkdir(parents=True, exist_ok=True)
+              copied_dirs.add(rel_dir)
+              for name in filenames:
+                  rel = rel_dir / name
+                  if ignored(rel):
+                      continue
+                  shutil.copy2(src / rel, target_dir / name)
+                  copied_files.add(rel)
+
+          for dirpath, dirnames, filenames in os.walk(dst, topdown=False):
+              rel_dir = Path(dirpath).relative_to(dst)
+              if rel_dir == Path("."):
+                  rel_dir = Path()
+              for name in filenames:
+                  rel = rel_dir / name
+                  if rel in copied_files or protected(rel):
+                      continue
+                  (dst / rel).unlink()
+              if rel_dir.parts and rel_dir not in copied_dirs and not protected(rel_dir):
+                  try:
+                      Path(dirpath).rmdir()
+                  except OSError:
+                      pass
+          print(f"synced {len(copied_files)} scripts into {dst}")
+          PY
+
+      - name: Install headless runtime libraries
+        if: steps.cache-bin.outputs.cache-hit == 'true'
+        run: |
+          set -euo pipefail
+          missing=()
+          dpkg -s libegl1 >/dev/null 2>&1 || missing+=(libegl1)
+          dpkg -s libgl1 >/dev/null 2>&1 || missing+=(libgl1)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            if ! sudo apt-get update; then
+              sudo rm -f /etc/apt/sources.list.d/*microsoft*
+              sudo apt-get update
+            fi
+            sudo apt-get install -y -o Acquire::Retries=5 --fix-missing "${missing[@]}"
+          fi
+
+      - name: Fetch vendored CC0 scene files
+        if: steps.cache-bin.outputs.cache-hit == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! command -v git-lfs >/dev/null 2>&1; then
+            if ! sudo apt-get update; then
+              sudo rm -f /etc/apt/sources.list.d/*microsoft*
+              sudo apt-get update
+            fi
+            sudo apt-get install -y -o Acquire::Retries=5 --fix-missing git-lfs
+          fi
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::${basic_auth}"
+          trap 'git config --local --unset-all http.extraheader || true' EXIT
+          git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
+          git lfs install
+          git lfs pull --include="tests/scenes/**"
+          git config --local --unset-all http.extraheader
+
+      - name: Run Blinder fast tier
+        if: steps.cache-bin.outputs.cache-hit == 'true'
+        run: |
+          python3 tests/blinder/run_suite.py --jobs 4 --tier fast \
+            --blinder "$PWD/install_agent/blinder"
 
   clean-host:
     needs: linux-x64-agent

@@ -1,0 +1,5 @@
+# Image builds copy only the staged relocatable tree and the entrypoint.
+**
+!docker/stage/
+!docker/stage/**
+!docker/entrypoint.sh

@@ -60,7 +60,9 @@ DESCRIPTION = (
     "That fraction is Blender's SCALED margin, not an ADD pixel gutter. "
     "rotate defaults to false. 90 enables rotation; the packer is not locked to 90 degree steps. "
     "to_bounds defaults to true (scale islands into the unit square). "
-    "shape method and UDIM tiles are not arguments of uv_pack_islands. "
+    "shape method is not an argument of uv_pack_islands. "
+    "pack.tiles is a tile count or {udim: [1001, ...]} and packs islands across those UDIM tiles. "
+    "Omitted tiles keep the single-tile unit-square pack. "
     "mirror_overlap is not an existing action and returns INVALID_PARAM. "
     "After packing, uv_seams_from_islands marks island boundaries. "
     "If the packed mean texel density is below the target, the result warns TEXEL_DENSITY_UNREACHABLE and reports the shortfall. "
@@ -596,13 +598,9 @@ def _parse_pack(pack, limits: list) -> dict:
             ),
             "path": "pack.method",
         })
+    tiles = None
     if "tiles" in block:
-        _fail(
-            "INVALID_PARAM",
-            "pack.tiles is not an existing blinder_uv action and is not this unit.",
-            "pack.tiles",
-            {},
-        )
+        tiles = _parse_tiles(block["tiles"])
     if "mirror_overlap" in block:
         mirror = _bool(block["mirror_overlap"], "pack.mirror_overlap")
         if mirror:
@@ -620,7 +618,60 @@ def _parse_pack(pack, limits: list) -> dict:
         "padding_px": padding_px,
         "rotate": rotate,
         "to_bounds": to_bounds,
+        "tiles": tiles,
     }
+
+
+def _udim_origin(tile: int) -> tuple[int, int]:
+    offset = int(tile) - 1001
+    return offset % 10, offset // 10
+
+
+def _udim_axis_tile(value: float) -> int:
+    """Tile index for one UV axis. The closed far edge (1, 2, ...) stays on that tile."""
+    nearest = round(float(value))
+    snapped = float(value)
+    if nearest >= 1 and abs(float(value) - nearest) <= _OUTSIDE_EPS:
+        snapped = nearest - _OUTSIDE_EPS
+    return int(math.floor(snapped))
+
+
+def _parse_tiles(value) -> list[int]:
+    """``pack.tiles`` is a count or ``{udim: [1001, ...]}``."""
+    if isinstance(value, bool):
+        _fail("INVALID_PARAM", "pack.tiles must be a tile count or {udim: [...]}.", "pack.tiles", {})
+    if isinstance(value, int):
+        if value < 1 or value > 100:
+            _fail("INVALID_PARAM", "pack.tiles count must be from 1 to 100.", "pack.tiles", {})
+        return [1001 + (index % 10) + 10 * (index // 10) for index in range(int(value))]
+    if isinstance(value, dict):
+        unknown = sorted(set(value) - {"udim"})
+        if unknown:
+            _fail(
+                "INVALID_PARAM",
+                f"Unknown key {unknown[0]!r}. Valid keys: ['udim'].",
+                f"pack.tiles.{unknown[0]}",
+                {"valid_keys": ["udim"]},
+            )
+        raw = value.get("udim")
+        if isinstance(raw, (str, bytes)) or not isinstance(raw, list) or not raw:
+            _fail("INVALID_PARAM", "pack.tiles.udim must be a non-empty list of UDIM numbers.", "pack.tiles.udim", {})
+        tiles = []
+        seen = set()
+        for index, item in enumerate(raw):
+            if isinstance(item, bool) or not isinstance(item, int) or item < 1001 or item > 1100:
+                _fail(
+                    "INVALID_PARAM",
+                    f"pack.tiles.udim[{index}] must be an integer from 1001 to 1100.",
+                    f"pack.tiles.udim[{index}]",
+                    {},
+                )
+            if item in seen:
+                continue
+            seen.add(item)
+            tiles.append(int(item))
+        return tiles
+    _fail("INVALID_PARAM", "pack.tiles must be a tile count or {udim: [...]}.", "pack.tiles", {})
 
 
 def _parse_verify(verify) -> dict | None:
@@ -950,6 +1001,179 @@ def _apply_scale(obj, scale: dict, layer_arg, actions: list, limits: list) -> di
     return {"mode": scale["mode"], "target": float(target), "texture_size": texture_size, "applied": applied}
 
 
+def _island_boxes(obj, layer_name: str) -> list[dict]:
+    import bmesh
+
+    from ..uv_islands import uv_islands
+
+    mesh = obj.data
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        bm.faces.ensure_lookup_table()
+        layer = bm.loops.layers.uv.get(layer_name) if layer_name else bm.loops.layers.uv.active
+        if layer is None:
+            _fail("UV_UNWRAP_FAILED", "The mesh has no UV map to pack.", "pack", {})
+        boxes = []
+        for island in uv_islands(bm, layer):
+            loops = [loop for face in island for loop in face.loops]
+            us = [float(loop[layer].uv.x) for loop in loops]
+            vs = [float(loop[layer].uv.y) for loop in loops]
+            boxes.append({
+                "faces": [int(face.index) for face in island],
+                "min_u": min(us),
+                "min_v": min(vs),
+                "max_u": max(us),
+                "max_v": max(vs),
+            })
+        return boxes
+    finally:
+        bm.free()
+
+
+def _shift_island(obj, layer_name: str, faces: list[int], du: float, dv: float, scale: float = 1.0, origin=None) -> None:
+    import bmesh
+
+    mesh = obj.data
+    wanted = set(int(index) for index in faces)
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        bm.faces.ensure_lookup_table()
+        layer = bm.loops.layers.uv.get(layer_name) if layer_name else bm.loops.layers.uv.active
+        if layer is None:
+            return
+        ou, ov = (0.0, 0.0) if origin is None else (float(origin[0]), float(origin[1]))
+        for face in bm.faces:
+            if int(face.index) not in wanted:
+                continue
+            for loop in face.loops:
+                u = float(loop[layer].uv.x)
+                v = float(loop[layer].uv.y)
+                loop[layer].uv = (ou + (u - ou) * scale + du, ov + (v - ov) * scale + dv)
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+
+
+def _pack_udim(obj, pack: dict, margin: float, layer_arg) -> dict:
+    """Place already-unwrapped islands onto the requested UDIM tiles.
+
+    Each island keeps its packed size when it fits. An island larger than one
+    tile is scaled down to that tile. ``to_bounds`` then scales the occupied
+    layout so it fills the requested tile grid.
+    """
+    tiles = list(pack["tiles"])
+    layer_name = layer_arg
+    if layer_name is None:
+        active = obj.data.uv_layers.active
+        layer_name = active.name if active is not None else None
+    boxes = _island_boxes(obj, layer_name)
+    if not boxes:
+        return {"tiles": tiles, "placed": [], "scale": 1.0}
+    gap = max(float(margin), _PACK_WELD_GAP)
+    ordered = sorted(boxes, key=lambda item: -((item["max_u"] - item["min_u"]) * (item["max_v"] - item["min_v"])))
+    shelves = {tile: {"x": gap, "y": gap, "row_h": 0.0} for tile in tiles}
+    placed = []
+    tile_index = 0
+    for box in ordered:
+        width = max(box["max_u"] - box["min_u"], 1e-8)
+        height = max(box["max_v"] - box["min_v"], 1e-8)
+        fit = 1.0
+        if width + 2.0 * gap > 1.0 or height + 2.0 * gap > 1.0:
+            fit = min((1.0 - 2.0 * gap) / width, (1.0 - 2.0 * gap) / height)
+            width *= fit
+            height *= fit
+        chosen = None
+        for _attempt in range(len(tiles)):
+            tile = tiles[tile_index % len(tiles)]
+            shelf = shelves[tile]
+            if shelf["x"] + width + gap > 1.0:
+                shelf["x"] = gap
+                shelf["y"] += shelf["row_h"] + gap
+                shelf["row_h"] = 0.0
+            if shelf["y"] + height + gap <= 1.0 + 1e-9:
+                chosen = tile
+                break
+            tile_index += 1
+        if chosen is None:
+            chosen = tiles[tile_index % len(tiles)]
+            shelf = shelves[chosen]
+            shelf["x"] = gap
+            shelf["y"] = gap
+            shelf["row_h"] = 0.0
+            fit *= min((1.0 - 2.0 * gap) / max(width, 1e-8), (1.0 - 2.0 * gap) / max(height, 1e-8), 1.0)
+            width = (box["max_u"] - box["min_u"]) * fit
+            height = (box["max_v"] - box["min_v"]) * fit
+        shelf = shelves[chosen]
+        u0, v0 = _udim_origin(chosen)
+        du = (u0 + shelf["x"]) - box["min_u"]
+        dv = (v0 + shelf["y"]) - box["min_v"]
+        _shift_island(
+            obj,
+            layer_name,
+            box["faces"],
+            du,
+            dv,
+            scale=fit,
+            origin=(box["min_u"], box["min_v"]),
+        )
+        shelf["x"] += width + gap
+        shelf["row_h"] = max(shelf["row_h"], height)
+        placed.append({"tile": int(chosen), "faces": list(box["faces"]), "scale": float(fit)})
+        tile_index += 1
+    layout_scale = 1.0
+    if pack["to_bounds"] and placed:
+        layout_scale = _scale_udim_to_bounds(obj, layer_name, tiles, gap)
+    used = sorted({item["tile"] for item in placed})
+    return {"tiles": used, "requested": tiles, "placed": len(placed), "scale": float(layout_scale)}
+
+
+def _scale_udim_to_bounds(obj, layer_name: str, tiles: list[int], margin: float) -> float:
+    boxes = _island_boxes(obj, layer_name)
+    if not boxes:
+        return 1.0
+    origins = [_udim_origin(tile) for tile in tiles]
+    min_u = min(origin[0] for origin in origins)
+    min_v = min(origin[1] for origin in origins)
+    max_u = max(origin[0] for origin in origins) + 1.0
+    max_v = max(origin[1] for origin in origins) + 1.0
+    used_min_u = min(box["min_u"] for box in boxes)
+    used_min_v = min(box["min_v"] for box in boxes)
+    used_max_u = max(box["max_u"] for box in boxes)
+    used_max_v = max(box["max_v"] for box in boxes)
+    span_u = max(used_max_u - used_min_u, 1e-8)
+    span_v = max(used_max_v - used_min_v, 1e-8)
+    target_u = max((max_u - min_u) - 2.0 * margin, 1e-8)
+    target_v = max((max_v - min_v) - 2.0 * margin, 1e-8)
+    scale = min(target_u / span_u, target_v / span_v)
+    if abs(scale - 1.0) <= 1e-6 and abs(used_min_u - (min_u + margin)) <= 1e-6:
+        return 1.0
+    import bmesh
+
+    mesh = obj.data
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        layer = bm.loops.layers.uv.get(layer_name) if layer_name else bm.loops.layers.uv.active
+        if layer is None:
+            return 1.0
+        for face in bm.faces:
+            for loop in face.loops:
+                u = float(loop[layer].uv.x)
+                v = float(loop[layer].uv.y)
+                loop[layer].uv = (
+                    min_u + margin + (u - used_min_u) * scale,
+                    min_v + margin + (v - used_min_v) * scale,
+                )
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    return float(scale)
+
+
 def _apply_pack(obj, pack: dict, texture_size: float, layer_arg, actions: list) -> dict:
     from .. import api as blinder_api
 
@@ -965,18 +1189,27 @@ def _apply_pack(obj, pack: dict, texture_size: float, layer_arg, actions: list) 
             "pack.margin_px",
             {"margin": margin, "resolution": texture_size},
         )
+    tiles = pack.get("tiles")
+    multi = bool(tiles) and not (len(tiles) == 1 and int(tiles[0]) == 1001)
     _call(
         "pack",
         lambda: blinder_api.uv_pack_islands(
             obj,
             margin=float(margin),
             rotate=bool(pack["rotate"]),
-            scale=bool(pack["to_bounds"]),
+            scale=bool(pack["to_bounds"]) and not multi,
             uv_layer=layer_arg,
         ),
     )
     actions.append("pack")
-    return {"margin": float(margin), "rotate": bool(pack["rotate"]), "scale": bool(pack["to_bounds"])}
+    report = {"margin": float(margin), "rotate": bool(pack["rotate"]), "scale": bool(pack["to_bounds"])}
+    if tiles:
+        report["tiles"] = list(tiles)
+    if multi:
+        udim = _pack_udim(obj, pack, margin, layer_arg)
+        report["udim"] = udim
+        actions.append("pack_udim")
+    return report
 
 
 def _finish_layer(mesh, requested, original_active: str | None) -> str:
@@ -1046,11 +1279,20 @@ def _measure(obj, active_name: str, texture_size: float) -> dict:
         per_face = [0.0] * len(bm.faces)
         areas = []
         outside = 0
+        tiles_seen = set()
         for face in bm.faces:
             coords = [(float(loop[layer].uv.x), float(loop[layer].uv.y)) for loop in face.loops]
             for u, v in coords:
-                if u < -_OUTSIDE_EPS or v < -_OUTSIDE_EPS or u > 1.0 + _OUTSIDE_EPS or v > 1.0 + _OUTSIDE_EPS:
+                tile_u = _udim_axis_tile(u)
+                tile_v = _udim_axis_tile(v)
+                local_u = u - tile_u
+                local_v = v - tile_v
+                if tile_u < 0 or tile_v < 0 or tile_u > 9 or tile_v > 9:
                     outside += 1
+                elif local_u < -_OUTSIDE_EPS or local_v < -_OUTSIDE_EPS or local_u > 1.0 + _OUTSIDE_EPS or local_v > 1.0 + _OUTSIDE_EPS:
+                    outside += 1
+                else:
+                    tiles_seen.add(1001 + int(tile_u) + 10 * int(tile_v))
             uv_area = _polygon_area(coords)
             world = float(face.calc_area())
             areas.append(uv_area)
@@ -1089,6 +1331,7 @@ def _measure(obj, active_name: str, texture_size: float) -> dict:
         "overlap_area_frac": overlap_frac,
         "overlapping_uv_faces": int(quality["overlapping_uv_faces"]),
         "out_of_range": int(outside),
+        "udim_tiles": sorted(tiles_seen),
         "out_of_unit_square": bool(quality["out_of_unit_square"]),
         "stretch": {
             "mean": float(mean_stretch),
@@ -1388,6 +1631,7 @@ def _execute(obj, *, preset, seams, unwrap, scale, pack, layer, verify, dry_run,
         "seam_length_m": float(seams_out["seam_length_m"]),
         "seam_edges": int(seams_out["seam_edges"]),
         "out_of_range": int(measured["out_of_range"]),
+        "udim_tiles": list(measured.get("udim_tiles") or []),
     }
     report = {
         "ok": True,

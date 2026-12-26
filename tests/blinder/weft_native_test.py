@@ -165,12 +165,45 @@ SCRIPT = textwrap.dedent(
         if segments.shape != (2, 2, 3):
             raise SystemExit(f"sharp_edges returned {segments.shape}")
 
-    from blinder.weft.pipeline import _canonical_triangles
+    from blinder.weft.pipeline import (
+        _canonical_triangles,
+        extract_sharp_pairs,
+        onnx_thread_count,
+        raster_thread_count,
+        _sharp_file,
+    )
     shuffled = faces[::-1][:, [1, 2, 0]]
     _canon_v, canon_a = _canonical_triangles(verts, faces)
     _canon_v, canon_b = _canonical_triangles(verts, shuffled)
     if canon_a.tolist() != canon_b.tolist():
         raise SystemExit("canonical triangle order depends on input face order")
+
+    cube_v = np.array([
+        [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 1.0], [0.0, 1.0, 1.0],
+    ], dtype=np.float64)
+    cube_t = np.array([
+        [0, 2, 1], [0, 3, 2],
+        [4, 5, 6], [4, 6, 7],
+        [0, 1, 5], [0, 5, 4],
+        [1, 2, 6], [1, 6, 5],
+        [2, 3, 7], [2, 7, 6],
+        [3, 0, 4], [3, 4, 7],
+    ], dtype=np.int32)
+    sharp_pairs = extract_sharp_pairs(cube_v, cube_t, 30.0)
+    if len(sharp_pairs) < 12:
+        raise SystemExit(f"cube crease extract wrote too few sharp edges: {sharp_pairs}")
+    with tempfile.TemporaryDirectory() as sharp_tmp:
+        written = _sharp_file(Path(sharp_tmp) / "auto_sharp.txt", cube_v, sharp_pairs)
+        if not written or not Path(written).is_file():
+            raise SystemExit("sharp_edges=True did not write a sharp-edge file")
+        loaded = sharp_edges.load_sharp_edges(written, str(Path(sharp_tmp) / "mesh.txt"))
+        if loaded.shape[0] != len(sharp_pairs):
+            raise SystemExit(f"written sharp file loaded {loaded.shape}")
+    if onnx_thread_count() < 1 or raster_thread_count() < 1:
+        raise SystemExit("Weft thread helpers returned a non-positive count")
+    if onnx_predict._onnx_threads() < 1:
+        raise SystemExit("ONNX thread helper returned a non-positive count")
 
     print("BLINDER_WEFT_NATIVE_JSON:" + json.dumps({
         "raster_pixels": int((fid >= 0).sum()),
@@ -185,6 +218,9 @@ SCRIPT = textwrap.dedent(
         "torch_available": bool(status["torch_available"]),
         "default_dino_tier": status["default_dino_tier"],
         "onnx_available": bool(status["onnx_available"]),
+        "sharp_pairs": int(len(sharp_pairs)),
+        "onnx_threads": int(onnx_thread_count()),
+        "raster_threads": int(raster_thread_count()),
     }))
     '''
 )

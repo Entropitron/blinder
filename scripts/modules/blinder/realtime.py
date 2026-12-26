@@ -1835,6 +1835,11 @@ def _analyze_images(
                 if not sniffed.get("basis_codec"):
                     issues.error("basis_layout", pointer, "Expected a supported 2D ETC1S or UASTC KTX2 layout")
                     sniffed.pop("block", None)
+            if sniffed.get("container") == "ktx2" and sniffed.get("vk_format") == 0:
+                decoded = _decode_ktx2(payload)
+                if decoded is not None:
+                    sniffed["width"], sniffed["height"] = decoded
+                    sniffed["decoded"] = True
             container = sniffed.get("container")
             if mime == "image/png" and container not in (None, "png"):
                 issues.error("mime_magic_mismatch", pointer, "mimeType image/png does not match the payload")
@@ -1894,6 +1899,7 @@ def _analyze_images(
             "roles": roles,
             "textures": selected.get(index, []),
             "ktx2": ktx2,
+            "decoded": bool(sniffed.get("decoded")),
         }
         if index in selected and mip_bytes is None:
             if sniffed.get("indexed"):
@@ -2125,6 +2131,34 @@ def _measure_primitive(
     }
 
 
+def _decode_ktx2(payload: bytes) -> tuple[int, int] | None:
+    """Decode Basis KTX2 through the native bridge when it is installed."""
+    if not __package__ or not payload:
+        return None
+    try:
+        from io_scene_gltf2.io.imp.gltf2_io_ktx import KtxDecoder
+    except Exception:
+        return None
+    import tempfile
+
+    handle = tempfile.NamedTemporaryFile(suffix=".ktx2", delete=False)
+    try:
+        handle.write(payload)
+        handle.close()
+        dummy = type("Gltf", (), {})()
+        width, height, _pixels = KtxDecoder.decode_file(dummy, handle.name)
+        if width > 0 and height > 0:
+            return int(width), int(height)
+    except Exception:
+        return None
+    finally:
+        try:
+            os.unlink(handle.name)
+        except OSError:
+            pass
+    return None
+
+
 def _decode_meshopt(doc, buffers, report, issues):
     """Use the installed bridge when present; standalone reports keep unavailable counts null."""
     if not __package__ or not isinstance(doc.get("bufferViews"), list):
@@ -2217,7 +2251,12 @@ def _analyze_measured(
     meshes = _list_of(doc, "meshes", issues)
     draco_counts = {}
     required = doc.get("extensionsRequired", [])
-    if __package__ and isinstance(required, list) and "KHR_draco_mesh_compression" in required:
+    used = doc.get("extensionsUsed", [])
+    declared_draco = (
+        (isinstance(required, list) and "KHR_draco_mesh_compression" in required)
+        or (isinstance(used, list) and "KHR_draco_mesh_compression" in used)
+    )
+    if __package__ and declared_draco:
         mesh_ids = {nodes[i].get("mesh") for i in order if 0 <= i < len(nodes)
                     and isinstance(nodes[i], dict) and _is_int(nodes[i].get("mesh"))
                     and 0 <= nodes[i]["mesh"] < len(meshes)}
@@ -2483,6 +2522,11 @@ def _analyze_textures(
     records = _analyze_images(doc, buffers, base_dir, cache, selected, fallback, basis_images,
                               report["textures"]["basis_target"], generate_mips, issues)
     report["textures"]["images"] = records
+    basis_vk0 = [record for record in records if (record.get("ktx2") or {}).get("vk_format") == 0]
+    if basis_vk0 and all(record.get("decoded") for record in basis_vk0):
+        marker = "KHR_texture_basisu transcode (vkFormat 0)"
+        if marker in report["limits"]["undecoded"]:
+            report["limits"]["undecoded"].remove(marker)
     report["textures"]["used"] = len(texture_ids)
     report["textures"]["images_used"] = len(selected)
     encoded, encoded_known, _encoded_estimate = _sum_role(records, "selected", "encoded_bytes")

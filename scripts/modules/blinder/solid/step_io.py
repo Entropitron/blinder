@@ -2,7 +2,14 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""STEP import and export for stored B-Rep solids, in millimeters."""
+"""STEP import and export for stored B-Rep solids, in millimeters.
+
+CAF (XCAF) is required. Export writes part names and, when present on the
+store record, surface color and layer. Import keeps those attributes when
+the file provides them. If CAF transfer fails, the writer or reader retries
+CAF once and then raises the CAF error. Control-reader fallback is not used,
+because it drops names.
+"""
 
 from __future__ import annotations
 
@@ -29,11 +36,11 @@ def export_step(
     schema: str | None = None,
 ) -> dict[str, Any]:
     path = _step_path(filepath, must_exist=False)
-    selected = _export_names(name, names)
+    selected = export_names(name, names)
     schema_name, schema_token = _schema(schema)
     _prepare_writer(schema_token)
     records = [store.get(item) for item in selected]
-    _write_shapes(path, [(record.name, record.shape) for record in records])
+    _write_shapes(path, records)
     if not os.path.isfile(path) or os.path.getsize(path) <= 0:
         raise ValueError(f"STEP export wrote no file at {path}")
     return {
@@ -43,6 +50,9 @@ def export_step(
         "file_size_bytes": os.path.getsize(path),
         "schema": schema_name,
         "units": "MM",
+        "reader": "caf",
+        "colors": any(record.color is not None for record in records),
+        "layers": any(record.layer for record in records),
     }
 
 
@@ -62,19 +72,72 @@ def import_step(
         raise ValueError("auto_tessellate must be a boolean")
     linear = 0.1 if linear_deflection_mm is None else build.positive(linear_deflection_mm, "linear_deflection_mm")
     angular = 20.0 if angular_deflection_deg is None else build.positive(angular_deflection_deg, "angular_deflection_deg")
-    prefix = _prefix(name, path)
+    prefix = prefix_name(name, path)
     parts, units = _read_parts(path)
     if not parts:
         raise ValueError(f"STEP file {path} contains no transferable shape")
+    return ingest_parts(
+        path,
+        parts,
+        units,
+        prefix=prefix,
+        split_solids=split_solids,
+        auto_tessellate=auto_tessellate,
+        linear=linear,
+        angular=angular,
+        kind="step",
+    )
 
-    imported: list[tuple[str, Any]] = []
+
+def export_names(name: str | None, names: list[str] | None) -> list[str]:
+    if name is not None and names is not None:
+        raise ValueError("export accepts name or names, not both")
+    if name is not None:
+        return [build.name(name)]
+    if names is not None:
+        if not isinstance(names, list) or not names:
+            raise ValueError("names must be a non-empty list of solid names")
+        selected = [build.name(item) for item in names]
+        if len(selected) != len(set(selected)):
+            raise ValueError("names must not repeat a solid")
+        return selected
+    selected = store.names()
+    if not selected:
+        raise ValueError("no solids are stored to export")
+    return selected
+
+
+def prefix_name(name: str | None, path: str) -> str:
+    if name is not None:
+        return build.name(name)
+    stem = os.path.splitext(os.path.basename(path))[0]
+    if not stem:
+        raise ValueError("name must be a non-empty string")
+    return stem
+
+
+def ingest_parts(
+    path: str,
+    parts: list[dict[str, Any]],
+    units: dict[str, Any],
+    *,
+    prefix: str,
+    split_solids: bool,
+    auto_tessellate: bool,
+    linear: float,
+    angular: float,
+    kind: str,
+) -> dict[str, Any]:
+    imported: list[dict[str, Any]] = []
     if split_solids:
         used: set[str] = set()
         unnamed = 0
-        for part_name, shape in parts:
+        for part in parts:
+            part_name = part.get("name")
+            shape = part["shape"]
             solids = store.indexed_shapes(shape, "solid")
             if not solids:
-                raise ValueError(f"STEP part {part_name or prefix!r} contains no solid")
+                raise ValueError(f"{kind.upper()} part {part_name or prefix!r} contains no solid")
             for index, solid in enumerate(solids, start=1):
                 if part_name and len(solids) == 1:
                     candidate = part_name
@@ -83,31 +146,44 @@ def import_step(
                 else:
                     unnamed += 1
                     candidate = f"{prefix}_{unnamed}"
-                imported.append((_unique(candidate, used), solid))
+                imported.append({
+                    "name": _unique(candidate, used),
+                    "shape": solid,
+                    "color": part.get("color"),
+                    "layer": part.get("layer"),
+                })
     else:
-        compound = parts[0][1] if len(parts) == 1 else build.compound([shape for _, shape in parts])
-        imported.append((prefix, compound))
+        compound = parts[0]["shape"] if len(parts) == 1 else build.compound([part["shape"] for part in parts])
+        imported.append({
+            "name": prefix,
+            "shape": compound,
+            "color": parts[0].get("color") if len(parts) == 1 else None,
+            "layer": parts[0].get("layer") if len(parts) == 1 else None,
+        })
 
     warnings: list[str] = []
     records = []
     total_volume = 0.0
     bbox = None
     meshes = []
-    for solid_name, shape in imported:
-        fixed, warning = _validated(shape, solid_name)
+    for item in imported:
+        solid_name = item["name"]
+        fixed, warning = validated(item["shape"], solid_name)
         if warning:
             warnings.append(warning)
         record = store.SolidRecord(
             name=solid_name,
             shape=fixed,
-            kind="step",
+            kind=kind,
             recipe={"filepath": path, "source_units": units, "split_solids": split_solids},
+            color=item.get("color"),
+            layer=item.get("layer"),
         )
         store.put(record)
         records.append(record)
         info = store.inspect_record(record)
         total_volume += float(info["volume_mm3"])
-        bbox = _union_bbox(bbox, info["bbox_mm"])
+        bbox = union_bbox(bbox, info["bbox_mm"])
         if auto_tessellate:
             from .meshing import tessellate_record
 
@@ -127,28 +203,12 @@ def import_step(
         "units": units,
         "filepath": path,
         "split_solids": split_solids,
+        "colors": [record.color for record in records],
+        "layers": [record.layer for record in records],
     }
     if meshes:
         result["meshes"] = meshes
     return result
-
-
-def _export_names(name: str | None, names: list[str] | None) -> list[str]:
-    if name is not None and names is not None:
-        raise ValueError("export accepts name or names, not both")
-    if name is not None:
-        return [build.name(name)]
-    if names is not None:
-        if not isinstance(names, list) or not names:
-            raise ValueError("names must be a non-empty list of solid names")
-        selected = [build.name(item) for item in names]
-        if len(selected) != len(set(selected)):
-            raise ValueError("names must not repeat a solid")
-        return selected
-    selected = store.names()
-    if not selected:
-        raise ValueError("no solids are stored to export")
-    return selected
 
 
 def _schema(schema: str | None) -> tuple[str, str]:
@@ -172,67 +232,78 @@ def _prepare_writer(schema_token: str) -> None:
         raise ValueError("STEP millimeter units could not be set")
 
 
-def _write_shapes(path: str, parts: list[tuple[str, Any]]) -> None:
+def _write_shapes(path: str, records: list[store.SolidRecord]) -> None:
     parent = os.path.dirname(path)
     if parent:
         os.makedirs(parent, exist_ok=True)
-    try:
-        _write_caf(path, parts)
-        return
-    except Exception:
-        _write_control(path, [shape for _, shape in parts])
+    caf_once(lambda: _write_caf(path, records), "STEP CAF export")
 
 
-def _write_caf(path: str, parts: list[tuple[str, Any]]) -> None:
+def caf_once(action, label: str):
+    """Run a CAF action, retry once, then raise the CAF error."""
+    first_error: Exception | None = None
+    for attempt in (1, 2):
+        try:
+            return action()
+        except Exception as exc:
+            first_error = exc
+            if attempt == 2:
+                raise ValueError(f"{label} failed: {exc}") from exc
+    raise ValueError(f"{label} failed: {first_error}")
+
+
+def _write_caf(path: str, records: list[store.SolidRecord]) -> None:
     from nanocct.IFSelect import IFSelect_RetDone
+    from nanocct.Quantity import Quantity_Color, Quantity_TOC_RGB
     from nanocct.STEPCAFControl import STEPCAFControl_Writer
     from nanocct.STEPControl import STEPControl_AsIs
     from nanocct.TCollection import TCollection_ExtendedString
     from nanocct.TDataStd import TDataStd_Name
     from nanocct.XCAFApp import XCAFApp_Application
-    from nanocct.XCAFDoc import XCAFDoc_DocumentTool
+    from nanocct.XCAFDoc import XCAFDoc_ColorType, XCAFDoc_DocumentTool
 
     app = XCAFApp_Application.GetApplication_s()
     doc = app.NewDocument(TCollection_ExtendedString("BinXCAF"))
     # XCAF length units are meters. 0.001 keeps the stored millimeter coordinates.
     XCAFDoc_DocumentTool.SetLengthUnit_s(doc, _MM_PER_UNIT)
     shape_tool = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
-    for name, shape in parts:
-        label = shape_tool.AddShape(shape, False)
+    color_tool = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
+    layer_tool = XCAFDoc_DocumentTool.LayerTool_s(doc.Main())
+    for record in records:
+        label = shape_tool.AddShape(record.shape, False)
         if label.IsNull():
-            raise ValueError(f"STEP export could not add solid {name!r}")
-        TDataStd_Name.Set_s(label, TCollection_ExtendedString(name))
+            raise ValueError(f"STEP export could not add solid {record.name!r}")
+        TDataStd_Name.Set_s(label, TCollection_ExtendedString(record.name))
+        if record.color is not None:
+            rgb = record.color
+            color_tool.SetColor(
+                label,
+                Quantity_Color(float(rgb[0]), float(rgb[1]), float(rgb[2]), Quantity_TOC_RGB),
+                XCAFDoc_ColorType.XCAFDoc_ColorSurf,
+            )
+        if record.layer:
+            layer_tool.SetLayer(label, TCollection_ExtendedString(record.layer))
     writer = STEPCAFControl_Writer()
     writer.SetNameMode(True)
+    writer.SetColorMode(True)
+    writer.SetLayerMode(True)
     if not writer.Transfer(doc, STEPControl_AsIs):
         raise ValueError("STEP CAF transfer failed")
     if writer.Write(path) != IFSelect_RetDone:
         raise ValueError(f"STEP CAF write failed for {path}")
 
 
-def _write_control(path: str, shapes: list[Any]) -> None:
-    from nanocct.IFSelect import IFSelect_RetDone
-    from nanocct.STEPControl import STEPControl_AsIs, STEPControl_Writer
-
-    writer = STEPControl_Writer()
-    for shape in shapes:
-        if writer.Transfer(shape, STEPControl_AsIs) != IFSelect_RetDone:
-            raise ValueError("STEP transfer failed")
-    if writer.Write(path) != IFSelect_RetDone:
-        raise ValueError(f"STEP write failed for {path}")
-
-
-def _read_parts(path: str) -> tuple[list[tuple[str | None, Any]], dict[str, Any]]:
-    try:
+def _read_parts(path: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    def _once():
         parts, units = _read_caf(path)
-        if parts:
-            return parts, units
-    except Exception:
-        pass
-    return _read_control(path)
+        if not parts:
+            raise ValueError(f"STEP file {path} contains no transferable shape")
+        return parts, units
+
+    return caf_once(_once, f"STEP CAF import of {path}")
 
 
-def _read_caf(path: str) -> tuple[list[tuple[str | None, Any]], dict[str, Any]]:
+def _read_caf(path: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     from nanocct.IFSelect import IFSelect_RetDone
     from nanocct.NCollection import NCollection_Sequence__TDF_Label
     from nanocct.STEPCAFControl import STEPCAFControl_Reader
@@ -240,12 +311,14 @@ def _read_caf(path: str) -> tuple[list[tuple[str | None, Any]], dict[str, Any]]:
     from nanocct.TCollection import TCollection_ExtendedString
     from nanocct.TDataStd import TDataStd_Name
     from nanocct.XCAFApp import XCAFApp_Application
-    from nanocct.XCAFDoc import XCAFDoc_DocumentTool, XCAFDoc_ShapeTool
+    from nanocct.XCAFDoc import XCAFDoc_ColorType, XCAFDoc_DocumentTool, XCAFDoc_ShapeTool
 
     if not STEPControl_Controller.Init_s():
         raise ValueError("STEP controller failed to initialize")
     reader = STEPCAFControl_Reader()
     reader.SetNameMode(True)
+    reader.SetColorMode(True)
+    reader.SetLayerMode(True)
     if reader.ReadFile(path) != IFSelect_RetDone:
         raise ValueError(f"STEP file {path} could not be read")
     app = XCAFApp_Application.GetApplication_s()
@@ -254,9 +327,11 @@ def _read_caf(path: str) -> tuple[list[tuple[str | None, Any]], dict[str, Any]]:
     if not reader.Transfer(doc):
         raise ValueError(f"STEP file {path} could not be transferred")
     shape_tool = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
+    color_tool = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
+    layer_tool = XCAFDoc_DocumentTool.LayerTool_s(doc.Main())
     labels = NCollection_Sequence__TDF_Label()
     shape_tool.GetFreeShapes(labels)
-    parts: list[tuple[str | None, Any]] = []
+    parts: list[dict[str, Any]] = []
     for index in range(1, labels.Length() + 1):
         label = labels.Value(index)
         shape = XCAFDoc_ShapeTool.GetShape_s(label)
@@ -268,39 +343,37 @@ def _read_caf(path: str) -> tuple[list[tuple[str | None, Any]], dict[str, Any]]:
             text = str(TDataStd_Name(attr).Get().ToExtString()).strip()
             if text:
                 part_name = text
-        parts.append((part_name, shape))
+        color = _label_color(color_tool, shape)
+        layer = _label_layer(layer_tool, label)
+        parts.append({"name": part_name, "shape": shape, "color": color, "layer": layer})
     units = _units_from_control(path)
     units["reader"] = "caf"
     return parts, units
 
 
-def _read_control(path: str) -> tuple[list[tuple[str | None, Any]], dict[str, Any]]:
-    from nanocct.IFSelect import IFSelect_RetDone
-    from nanocct.STEPControl import STEPControl_Controller, STEPControl_Reader
+def _label_color(color_tool: Any, shape: Any) -> list[float] | None:
+    from nanocct.Quantity import Quantity_Color
+    from nanocct.XCAFDoc import XCAFDoc_ColorType
 
-    if not STEPControl_Controller.Init_s():
-        raise ValueError("STEP controller failed to initialize")
-    reader = STEPControl_Reader()
-    reader.SetSystemLengthUnit(1.0)
-    status = reader.ReadFile(path)
-    if status != IFSelect_RetDone:
-        raise ValueError(f"STEP file {path} could not be read")
-    transferred = reader.TransferRoots()
-    if transferred <= 0 or reader.NbShapes() <= 0:
-        raise ValueError(f"STEP file {path} contains no transferable shape")
-    parts = []
-    for index in range(1, reader.NbShapes() + 1):
-        shape = reader.Shape(index)
-        if shape is not None and not shape.IsNull():
-            parts.append((None, shape))
-    if not parts:
-        shape = reader.OneShape()
-        if shape is None or shape.IsNull():
-            raise ValueError(f"STEP file {path} contains no transferable shape")
-        parts.append((None, shape))
-    units = _file_units(reader)
-    units["reader"] = "control"
-    return parts, units
+    color = Quantity_Color()
+    for kind in (XCAFDoc_ColorType.XCAFDoc_ColorSurf, XCAFDoc_ColorType.XCAFDoc_ColorGen):
+        if color_tool.GetColor(shape, kind, color):
+            return [float(color.Red()), float(color.Green()), float(color.Blue())]
+    return None
+
+
+def _label_layer(layer_tool: Any, label: Any) -> str | None:
+    try:
+        layers = layer_tool.GetLayers(label)
+    except Exception:
+        return None
+    if layers is None:
+        return None
+    length = int(layers.Length()) if hasattr(layers, "Length") else 0
+    if length <= 0:
+        return None
+    text = str(layers.Value(1).ToExtString()).strip()
+    return text or None
 
 
 def _units_from_control(path: str) -> dict[str, Any]:
@@ -311,10 +384,10 @@ def _units_from_control(path: str) -> dict[str, Any]:
     reader.SetSystemLengthUnit(1.0)
     if reader.ReadFile(path) != IFSelect_RetDone:
         return {"length": [], "system_mm": 1.0, "converted_to": "mm"}
-    return _file_units(reader)
+    return file_units(reader)
 
 
-def _file_units(reader: Any) -> dict[str, Any]:
+def file_units(reader: Any) -> dict[str, Any]:
     from nanocct.NCollection import NCollection_Sequence__TCollection_AsciiString
 
     lengths = NCollection_Sequence__TCollection_AsciiString()
@@ -329,7 +402,7 @@ def _file_units(reader: Any) -> dict[str, Any]:
     }
 
 
-def _validated(shape: Any, name: str) -> tuple[Any, str | None]:
+def validated(shape: Any, name: str) -> tuple[Any, str | None]:
     from nanocct.BRepCheck import BRepCheck_Analyzer
     from nanocct.ShapeFix import ShapeFix_Shape
 
@@ -364,15 +437,6 @@ def _step_path(filepath: Any, *, must_exist: bool) -> str:
     return path
 
 
-def _prefix(name: str | None, path: str) -> str:
-    if name is not None:
-        return build.name(name)
-    stem = os.path.splitext(os.path.basename(path))[0]
-    if not stem:
-        raise ValueError("name must be a non-empty string")
-    return stem
-
-
 def _unique(name: str, used: set[str]) -> str:
     candidate = name
     suffix = 2
@@ -383,7 +447,7 @@ def _unique(name: str, used: set[str]) -> str:
     return candidate
 
 
-def _union_bbox(current: list[float] | None, bbox: list[float]) -> list[float]:
+def union_bbox(current: list[float] | None, bbox: list[float]) -> list[float]:
     if current is None:
         return list(bbox)
     return [

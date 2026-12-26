@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Optional CUDA/OptiX runtime image. Still consumes a relocatable package;
+# it does not compile Blinder or bake NVIDIA drivers into the image.
+# Host needs the NVIDIA container toolkit to expose a GPU at runtime.
+#
+#   docker/stage_package.sh --tarball dist/blinder-<version>-linux-x64.tar.gz
+#   docker build -t blinder:cuda -f docker/Dockerfile.cuda .
+#
+# Cycles GPU still depends on the packaged binary having CUDA/OptiX enabled
+# and on a visible device. CPU fallback remains available.
+
+FROM nvidia/cuda:12.8.1-runtime-ubuntu24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    BLINDER_BIN=/opt/blinder/blinder \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        libegl1 \
+        libgl1 \
+        libopengl0 \
+        libx11-6 \
+        libxt6t64 \
+        python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY docker/stage/ /opt/blinder/
+COPY docker/entrypoint.sh /usr/local/bin/blinder-entrypoint
+
+RUN chmod 755 /usr/local/bin/blinder-entrypoint \
+    && test -x /opt/blinder/blinder
+
+WORKDIR /work
+ENTRYPOINT ["/usr/local/bin/blinder-entrypoint"]

@@ -16,6 +16,7 @@ import json
 import struct
 import subprocess
 import tempfile
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -203,6 +204,24 @@ def write_mesh_glb(
     path.write_bytes(pack_glb(document, blob))
 
 
+def write_cube_3mf(path: Path, size: float = 50.0) -> None:
+    vertices = "".join(
+        f'<vertex x="{x * size}" y="{y * size}" z="{z * size}"/>' for x, y, z in CUBE_POSITIONS
+    )
+    triangles = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in CUBE_FACES)
+    model = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<model unit="millimeter" xml:lang="en-US" '
+        'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+        "<resources><object id=\"1\" type=\"model\"><mesh>"
+        f"<vertices>{vertices}</vertices><triangles>{triangles}</triangles>"
+        "</mesh></object></resources><build><item objectid=\"1\"/></build></model>"
+    )
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("[Content_Types].xml", "<Types></Types>")
+        archive.writestr("3D/3dmodel.model", model)
+
+
 def refuse(client: McpClient, arguments: dict, reason: str) -> str:
     result = client.call("tools/call", {"name": "blinder_verify_delivery", "arguments": arguments})["result"]
     text = result["content"][0]["text"]
@@ -249,7 +268,7 @@ def main() -> int:
             tools = {item["name"]: item for item in client.call("tools/list")["result"]["tools"]}
             assert "profile" in tools["blinder_verify_delivery"]["inputSchema"]["properties"]
             assert tools["blinder_verify_delivery"]["inputSchema"]["required"] == ["output_dir"]
-            assert len(tools) == 248
+            assert len(tools) == 255
 
             png = write_png(root / "albedo.png", 8, 8)
             clean = root / "webgl-clean"
@@ -310,8 +329,28 @@ def main() -> int:
             printed_ok, _ = client.tool("blinder_verify_delivery", {"output_dir": str(printed), "profile": "print3d"})
             assert printed_ok["ok"] and printed_ok["print3d"]["ok"], printed_ok
             assert printed_ok["print3d"]["counts"]["overhang_ratio"] > 0, printed_ok
+            assert printed_ok["print3d"]["counts"]["min_wall_mm"] > 1, printed_ok
             stl_alias, _ = client.tool("blinder_verify_delivery", {"output_dir": str(printed), "profile": "stl"})
             assert stl_alias["ok"], stl_alias
+
+            packed = root / "print-3mf"
+            packed.mkdir()
+            write_cube_3mf(packed / "asset.3mf")
+            printed_3mf, _ = client.tool("blinder_verify_delivery", {"output_dir": str(packed), "profile": "print3d"})
+            assert printed_3mf["ok"] and printed_3mf["print3d"]["ok"], printed_3mf
+
+            overhang = root / "print-overhang"
+            overhang.mkdir()
+            write_mesh_glb(overhang / "asset.glb", size=0.05, uv=False, material=False)
+            overhang_report, _ = client.tool("blinder_verify_delivery", {
+                "output_dir": str(overhang), "profile": "print3d", "limits": {"max_overhang_ratio": 0.1},
+            })
+            assert any(item["id"] == "overhang_ratio" for item in overhang_report["print3d"]["warnings"]), overhang_report
+
+            thin, _ = client.tool("blinder_verify_delivery", {
+                "output_dir": str(printed), "profile": "print3d", "limits": {"min_wall_mm": 100},
+            })
+            assert not thin["ok"] and "wall_thickness" in issue_ids(thin), thin
 
             opened = root / "print-open"
             opened.mkdir()

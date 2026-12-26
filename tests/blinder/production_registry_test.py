@@ -178,7 +178,7 @@ names = list(production.TOOLS)
 assert names, "production.TOOLS is empty"
 assert len(names) == len(set(names)), "Duplicate tool names in production.TOOLS"
 assert names == list(TOOL_ORDER), "production.TOOLS order drifted from TOOL_ORDER"
-assert len(production.TOOLS) == 186, f"Expected 186 production tools, got {len(production.TOOLS)}"
+assert len(production.TOOLS) == 193, f"Expected 193 production tools, got {len(production.TOOLS)}"
 
 for name, operation in production.TOOLS.items():
     assert isinstance(name, str) and name, name
@@ -280,7 +280,7 @@ def test_registry_contracts(blinder_bin: str) -> None:
     start = time.monotonic()
     report = launch_script(blinder_bin, _REGISTRY_SCRIPT)
     assert report["ok"] is True
-    assert report["tools"] == 186
+    assert report["tools"] == 193
     print(
         f"[PASS] test_registry_contracts ({time.monotonic() - start:.3f}s): "
         f"{report['tools']} tools, domains={report['domains']}"
@@ -303,7 +303,7 @@ def test_mcp_spot_checks(blinder_bin: str) -> None:
         client.notify("notifications/initialized")
         tools = client.call("tools/list")["result"]["tools"]
         names = [tool["name"] for tool in tools]
-        assert len(tools) == 248, f"Expected 248 MCP tools, got {len(tools)}"
+        assert len(tools) == 255, f"Expected 255 MCP tools, got {len(tools)}"
         assert len(names) == len(set(names)), "Duplicate MCP tool names"
 
         providers = _tool_json(client.call_tool("blinder_providers"))
