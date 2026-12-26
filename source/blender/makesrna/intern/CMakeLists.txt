@@ -98,7 +98,6 @@ set(DEFSRC
   rna_wm_undo.cc
   rna_workspace.cc
   rna_world.cc
-  rna_xr.cc
 )
 
 if(WITH_USD)
@@ -384,10 +383,6 @@ endif()
 
 if(WITH_INPUT_NDOF)
   add_definitions(-DWITH_INPUT_NDOF)
-endif()
-
-if(WITH_XR_OPENXR)
-  add_definitions(-DWITH_XR_OPENXR)
 endif()
 
 if(WITH_OPENGL_BACKEND)

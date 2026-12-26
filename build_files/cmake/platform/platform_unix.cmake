@@ -523,12 +523,6 @@ if(WITH_TBB OR WITH_TBB_MALLOC_PROXY)
 endif()
 add_bundled_libraries(tbb/lib)
 
-if(WITH_XR_OPENXR)
-  find_package(XR_OpenXR_SDK)
-  set_and_warn_library_found("OpenXR-SDK" XR_OPENXR_SDK_FOUND WITH_XR_OPENXR)
-  add_bundled_libraries(xr_openxr_sdk/lib)
-endif()
-
 if(WITH_GMP)
   find_package_wrapper(GMP)
   set_and_warn_library_found("GMP" GMP_FOUND WITH_GMP)

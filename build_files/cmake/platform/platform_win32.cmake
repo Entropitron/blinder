@@ -1029,26 +1029,6 @@ if(WINDOWS_PYTHON_DEBUG)
   endif()
 endif()
 
-if(WITH_XR_OPENXR)
-  set(XR_OPENXR_SDK ${LIBDIR}/xr_openxr_sdk)
-  set(XR_OPENXR_SDK_LIBPATH ${LIBDIR}/xr_openxr_sdk/lib)
-  set(XR_OPENXR_SDK_INCLUDE_DIR ${XR_OPENXR_SDK}/include)
-  # This is the old name of this library, it is checked to
-  # support the transition between the old and new lib versions
-  # this can be removed after the next lib update.
-  if(EXISTS ${XR_OPENXR_SDK_LIBPATH}/openxr_loader_d.lib)
-    set(XR_OPENXR_SDK_LIBRARIES
-      optimized ${XR_OPENXR_SDK_LIBPATH}/openxr_loader.lib
-      debug ${XR_OPENXR_SDK_LIBPATH}/openxr_loader_d.lib
-    )
-  else()
-    set(XR_OPENXR_SDK_LIBRARIES
-      optimized ${XR_OPENXR_SDK_LIBPATH}/openxr_loader.lib
-      debug ${XR_OPENXR_SDK_LIBPATH}/openxr_loaderd.lib
-    )
-  endif()
-endif()
-
 if(WITH_GMP)
   set(GMP_INCLUDE_DIRS ${LIBDIR}/gmp/include)
   if(EXISTS ${LIBDIR}/gmp/lib/gmp.dll.lib)

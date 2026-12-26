@@ -4169,7 +4169,6 @@ static RNAProcessItem PROCESS_ITEMS[] = {
     {"rna_movieclip.cc", nullptr, BLR_def_movieclip},
     {"rna_tracking.cc", nullptr, BLR_def_tracking},
     {"rna_mask.cc", nullptr, BLR_def_mask},
-    {"rna_xr.cc", nullptr, BLR_def_xr},
     {nullptr, nullptr},
 };
 

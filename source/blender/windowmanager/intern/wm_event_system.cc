@@ -2254,17 +2254,6 @@ static void wm_handler_op_context_get_if_valid(bContext *C,
       }
     }
 
-#ifdef WITH_XR_OPENXR
-    /* Special case for XR operators, which are executed in an XR-specific offscreen area. */
-    bContext *xr_context = WM_xr_session_context_get(&CTX_wm_manager(C)->xr);
-    if (xr_context != nullptr) {
-      ScrArea *xr_offscreen_area = CTX_wm_area(xr_context);
-      if (handler->context.area == xr_offscreen_area) {
-        area = xr_offscreen_area;
-      }
-    }
-#endif
-
     if (area == nullptr) {
       /* When changing screen layouts with running modal handlers (like render display), this
        * is not an error to print. */
@@ -4064,123 +4053,6 @@ static void wm_event_free_and_remove_from_queue_if_valid(wmEvent *event)
  * Handle events for all windows, run from the #WM_main event loop.
  * \{ */
 
-#ifdef WITH_XR_OPENXR
-/**
- * Special handling for XR events.
- *
- * Although XR events are added to regular window queues, they are handled in an "off-screen area"
- * context that is owned entirely by XR runtime data and not tied to a window.
- */
-
-static bool wm_event_xr_handler_matches_actiondata(const wmEventHandler_Op *op_handler,
-                                                   const wmXrActionData *actiondata)
-{
-  if (op_handler->op == nullptr) {
-    return false;
-  }
-
-  const bool handler_op_type_match = (op_handler->op->type == actiondata->ot);
-  const bool handler_op_properties_match = IDP_EqualsProperties(op_handler->op->properties,
-                                                                actiondata->op_properties);
-
-  return (handler_op_type_match && handler_op_properties_match);
-}
-
-static void wm_event_handle_xrevent(wmWindowManager *wm,
-                                    wmWindow *win,
-                                    wmEvent *event,
-                                    bContext *main_context)
-{
-  bContext *xr_context = WM_xr_session_context_ensure(&wm->xr, wm);
-
-  ScrArea *xr_area = CTX_wm_area(xr_context);
-  ARegion *xr_region = CTX_wm_region(xr_context);
-
-  BLD_assert(xr_area && xr_area->spacetype == SPACE_VIEW3D && xr_area->spacedata.first_);
-
-  /* For operators using GPU-based selection. */
-  BLD_assert(WM_region_use_viewport(xr_area, xr_region));
-
-  ListBaseT<wmEventHandler> *modalhandlers = &win->runtime->modalhandlers;
-
-  BLD_assert(event->custom == EVT_DATA_XR);
-  BLD_assert(event->customdata);
-  wmXrActionData *actiondata = static_cast<wmXrActionData *>(event->customdata);
-
-  /* Check if the XR context scene matches the main Blinder context scene to counter-act possible
-   * re-allocation on undo operator execution. */
-  const uint xr_ctx_scene_uid = CTX_data_scene(xr_context)->id.session_uid;
-  const uint main_ctx_scene_uid = CTX_data_scene(main_context)->id.session_uid;
-  const bool ctx_xr_main_scene_match = (xr_ctx_scene_uid == main_ctx_scene_uid);
-
-  /* Only process XR operator handlers to prevent interferences with main window handlers.
-   * NOTE: This is a stripped-down XR-specific version of #wm_handlers_do_intern. Changes made
-   *       in that function might also need to be reproduced here. */
-  eHandlerActionFlag action = WM_HANDLER_CONTINUE;
-  for (wmEventHandler &handler_base : *modalhandlers) {
-    if (handler_base.type == WM_HANDLER_TYPE_OP) {
-      BLD_assert((handler_base.flag & WM_HANDLER_DO_FREE) == 0);
-
-      if (handler_base.poll != nullptr && !handler_base.poll(win, xr_area, xr_region, event)) {
-        continue;
-      }
-
-      wmEventHandler_Op *op_handler = (wmEventHandler_Op *)&handler_base;
-      /* Only execute operator handler matching the XR action data carried by the event. */
-      if (wm_event_xr_handler_matches_actiondata(op_handler, actiondata)) {
-        action = wm_handler_operator_call(
-            xr_context, modalhandlers, &handler_base, event, nullptr, nullptr);
-      }
-
-      if (action & WM_HANDLER_BREAK) {
-        break;
-      }
-    }
-  }
-
-  wm_event_handler_return_value_check(xr_context, event, action);
-
-  if ((action & WM_HANDLER_BREAK) == 0) {
-    if (actiondata->ot->modal && event->val == KM_RELEASE) {
-      /* Don't execute modal operators on release. */
-    }
-    else {
-      PointerRNA properties{};
-      properties.type = actiondata->ot->srna;
-      properties.data = actiondata->op_properties;
-      if (actiondata->ot->invoke) {
-        /* Invoke operator, either executing operator or transferring responsibility to window
-         * modal handlers. */
-        wm_operator_invoke(xr_context,
-                           actiondata->ot,
-                           event,
-                           actiondata->op_properties ? &properties : nullptr,
-                           nullptr,
-                           false,
-                           false);
-      }
-      else {
-        /* Execute operator. */
-        wmOperator *op = wm_operator_create(
-            wm, actiondata->ot, actiondata->op_properties ? &properties : nullptr, nullptr);
-        if ((WM_operator_call(xr_context, op) & OPERATOR_HANDLED) == 0) {
-          WM_operator_free(op);
-        }
-      }
-    }
-  }
-
-  /* The undo operator may have re-allocated the XR context Scene and Main data pointers.
-   * Prevent dangling pointers in the main Blinder context by re-assigning them as needed.
-   *
-   * This is the inverse of the re-anchoring in #WM_xr_session_context_ensure(). */
-  CTX_data_main_set(main_context, CTX_data_main(xr_context));
-  if (ctx_xr_main_scene_match) {
-    CTX_data_scene_set(main_context, CTX_data_scene(xr_context));
-  }
-}
-#endif /* WITH_XR_OPENXR */
-
 static eHandlerActionFlag wm_event_do_region_handlers(bContext *C, wmEvent *event, ARegion *region)
 {
   if (region->runtime->type->do_lock) {
@@ -4339,16 +4211,6 @@ void wm_event_do_handlers(bContext *C)
       }
 
       CTX_wm_window_set(C, &win);
-
-#ifdef WITH_XR_OPENXR
-      if (event->type == EVT_XR_ACTION) {
-        wm_event_handle_xrevent(wm, &win, event, C);
-        BLD_remlink(&win.runtime->event_queue, event);
-        wm_event_free_last_handled(&win, event);
-        /* Skip mouse event handling below, which is unnecessary for XR events. */
-        continue;
-      }
-#endif
 
       /* Clear tool-tip on mouse move. */
       if (screen->tool_tip && screen->tool_tip->exit_on_event) {
@@ -6602,23 +6464,6 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
   WM_event_print(&event);
 #endif
 }
-
-#ifdef WITH_XR_OPENXR
-void wm_event_add_xrevent(wmWindow *win, wmXrActionData *actiondata, short val)
-{
-  BLD_assert(ELEM(val, KM_PRESS, KM_RELEASE));
-
-  wmEvent event{};
-  event.type = EVT_XR_ACTION;
-  event.val = val;
-  event.flag = (eWM_EventFlag)0;
-  event.custom = EVT_DATA_XR;
-  event.customdata = actiondata;
-  event.customdata_free = true;
-
-  WM_event_add(win, &event);
-}
-#endif /* WITH_XR_OPENXR */
 
 /** \} */
 

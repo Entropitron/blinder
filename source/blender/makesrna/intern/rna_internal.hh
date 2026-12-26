@@ -230,7 +230,6 @@ void BLR_def_world(BlenderRNA *brna);
 void BLR_def_movieclip(BlenderRNA *brna);
 void BLR_def_tracking(BlenderRNA *brna);
 void BLR_def_mask(BlenderRNA *brna);
-void BLR_def_xr(BlenderRNA *brna);
 
 /* Common Define functions */
 

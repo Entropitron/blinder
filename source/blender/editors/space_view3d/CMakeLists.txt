@@ -63,7 +63,6 @@ set(SRC
   view3d_snap.cc
   view3d_utils.cc
   view3d_view.cc
-  view3d_vr_location_scouting.cc
 
   view3d_intern.hh
   view3d_navigate.hh
@@ -101,14 +100,6 @@ if(WITH_FREESTYLE)
   add_definitions(-DWITH_FREESTYLE)
 endif()
 
-if(WITH_XR_OPENXR)
-  add_definitions(-DWITH_XR_OPENXR)
-
-  list(APPEND INC
-    ../../windowmanager/xr/
-  )
-endif()
-
 if(WITH_INPUT_IME)
   add_definitions(-DWITH_INPUT_IME)
 endif()
@@ -116,7 +107,7 @@ endif()
 if(WITH_BLINDER_AGENT)
   add_definitions(-DWITH_BLINDER_AGENT)
   # Headless agent builds keep view, snap, select, navigate, and offscreen
-  # draw. Interactive sidebar, gizmos, dropboxes, and XR scouting stay out.
+  # draw. Interactive sidebar, gizmos, and dropboxes stay out.
   list(REMOVE_ITEM SRC
     view3d_buttons.cc
     view3d_dropboxes.cc
@@ -133,7 +124,6 @@ if(WITH_BLINDER_AGENT)
     view3d_gizmo_ruler.cc
     view3d_gizmo_tool_generic.cc
     view3d_header.cc
-    view3d_vr_location_scouting.cc
   )
   list(APPEND SRC
     view3d_agent_stubs.cc

@@ -560,21 +560,6 @@ static void wm_region_test_render_do_draw(const Scene *scene,
   }
 }
 
-#ifdef WITH_XR_OPENXR
-static void wm_region_test_xr_do_draw(const wmWindowManager *wm,
-                                      const ScrArea *area,
-                                      ARegion *region)
-{
-  if ((area->spacetype == SPACE_VIEW3D) && (region->regiontype == RGN_TYPE_WINDOW)) {
-    if (ED_view3d_is_region_xr_mirror_active(
-            wm, static_cast<const View3D *>(area->spacedata.first_), region))
-    {
-      ED_region_tag_redraw_no_rebuild(region);
-    }
-  }
-}
-#endif
-
 static bool wm_region_use_viewport_by_type(short space_type, short region_type)
 {
   return (ELEM(space_type, SPACE_VIEW3D, SPACE_IMAGE, SPACE_NODE) &&
@@ -1625,9 +1610,6 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
     for (ARegion &region : area->regionbase) {
       wm_region_test_gizmo_do_draw(C, area, &region, true);
       wm_region_test_render_do_draw(scene, depsgraph, area, &region);
-#ifdef WITH_XR_OPENXR
-      wm_region_test_xr_do_draw(wm, area, &region);
-#endif
 
       if (region.runtime->visible && region.runtime->do_draw) {
         do_draw = true;
@@ -1671,9 +1653,7 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
     }
   }
 
-#ifndef WITH_XR_OPENXR
   UNUSED_VARS(wm);
-#endif
 
   return false;
 }

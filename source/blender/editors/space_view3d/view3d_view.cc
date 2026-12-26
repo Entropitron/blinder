@@ -17,9 +17,6 @@
 
 #include "BLK_action.hh"
 #include "BLK_context.hh"
-#ifdef WITH_XR_OPENXR
-#  include "BLK_idprop.hh"
-#endif
 #include "BLK_global.hh"
 #include "BLK_layer.hh"
 #include "BLK_lib_id.hh"
@@ -1402,95 +1399,6 @@ void ED_view3d_local_collections_reset(const bContext *C, const bool reset_all)
     DEG_id_tag_update(&CTX_data_scene(C)->id, ID_RECALC_BASE_FLAGS);
   }
 }
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name XR Functionality
- * \{ */
-
-#ifdef WITH_XR_OPENXR
-
-static void view3d_xr_mirror_begin(RegionView3D *rv3d)
-{
-  /* If there is no session yet, changes below should not be applied! */
-  BLD_assert(WM_xr_session_exists(&((wmWindowManager *)G_MAIN->wm.first_)->xr));
-
-  rv3d->runtime_viewlock |= RV3D_LOCK_ANY_TRANSFORM;
-  /* Force perspective view. This isn't reset but that's not really an issue. */
-  rv3d->persp = RV3D_PERSP;
-}
-
-static void view3d_xr_mirror_end(RegionView3D *rv3d)
-{
-  rv3d->runtime_viewlock &= ~RV3D_LOCK_ANY_TRANSFORM;
-}
-
-void ED_view3d_xr_mirror_update(const ScrArea *area, const View3D *v3d, const bool enable)
-{
-  ARegion *region_rv3d;
-
-  BLD_assert(v3d->spacetype == SPACE_VIEW3D);
-
-  if (ED_view3d_area_user_region(area, v3d, &region_rv3d)) {
-    if (enable) {
-      view3d_xr_mirror_begin(static_cast<RegionView3D *>(region_rv3d->regiondata));
-    }
-    else {
-      view3d_xr_mirror_end(static_cast<RegionView3D *>(region_rv3d->regiondata));
-    }
-  }
-}
-
-void ED_view3d_xr_shading_update(wmWindowManager *wm, const View3D *v3d, const Scene *scene)
-{
-  if (v3d->runtime.flag & V3D_RUNTIME_XR_SESSION_ROOT) {
-    View3DShading *xr_shading = &wm->xr.session_settings.shading;
-    /* Flags that shouldn't be overridden by the 3D View shading. */
-    eView3DShading_Flag flag_copy = eView3DShading_Flag{};
-    if (v3d->shading.type != OB_SOLID) {
-      /* Don't set V3D_SHADING_WORLD_ORIENTATION for solid shading since it results in distorted
-       * lighting when the view matrix has a scale factor. */
-      flag_copy |= V3D_SHADING_WORLD_ORIENTATION;
-    }
-
-    BLD_assert(WM_xr_session_exists(&wm->xr));
-
-    if (v3d->shading.type == OB_RENDER) {
-      if (!(BLK_scene_uses_blender_workbench(scene) || BLK_scene_uses_blender_eevee(scene))) {
-        /* Keep old shading while using Cycles or another engine, they are typically not usable in
-         * VR. */
-        return;
-      }
-    }
-
-    if (xr_shading->prop) {
-      IDP_FreeProperty(xr_shading->prop);
-      xr_shading->prop = nullptr;
-    }
-
-    /* Copy shading from View3D to VR view. */
-    const eView3DShading_Flag old_xr_shading_flag = xr_shading->flag;
-    *xr_shading = v3d->shading;
-    xr_shading->flag = (xr_shading->flag & ~flag_copy) | (old_xr_shading_flag & flag_copy);
-    if (v3d->shading.prop) {
-      xr_shading->prop = IDP_CopyProperty(xr_shading->prop);
-    }
-  }
-}
-
-bool ED_view3d_is_region_xr_mirror_active(const wmWindowManager *wm,
-                                          const View3D *v3d,
-                                          const ARegion *region)
-{
-  return (v3d->flag & V3D_XR_SESSION_MIRROR) &&
-         /* The free region (e.g. the camera region in quad-view) is always
-          * the last in the list base. We don't want any other to be affected. */
-         !region->next &&  //
-         WM_xr_session_is_ready(&wm->xr);
-}
-
-#endif
 
 /** \} */
 

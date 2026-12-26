@@ -355,53 +355,6 @@ void DRW_render_context_disable(Render *render)
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name XR
- * \{ */
-
-#ifdef WITH_XR_OPENXR
-
-GHOST_IContext *DRW_system_gpu_context_get()
-{
-  /* XXX: There should really be no such getter, but for VR we currently can't easily avoid it.
-   * OpenXR needs some low level info for the GPU context that will be used for submitting the
-   * final frame-buffer. VR could in theory create its own context, but that would mean we have to
-   * switch to it just to submit the final frame, which has notable performance impact.
-   *
-   * We could "inject" a context through DRW_system_gpu_render_context_enable(), but that would
-   * have to work from the main thread, which is tricky to get working too. The preferable solution
-   * would be using a separate thread for VR drawing where a single context can stay active. */
-
-  return viewport_context->system_gpu_context_;
-}
-
-void *DRW_xr_blender_gpu_context_get()
-{
-  /* XXX: See comment on #DRW_system_gpu_context_get(). */
-
-  return viewport_context->blender_gpu_context_;
-}
-
-void DRW_xr_drawing_begin()
-{
-  /* XXX: See comment on #DRW_system_gpu_context_get(). */
-
-  DRW_lock_start();
-  BLD_ticket_mutex_lock(viewport_context->mutex_);
-}
-
-void DRW_xr_drawing_end()
-{
-  /* XXX: See comment on #DRW_system_gpu_context_get(). */
-
-  BLD_ticket_mutex_unlock(viewport_context->mutex_);
-  DRW_lock_end();
-}
-
-#endif
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Draw manager context release/activation
  *
  * These functions are used in cases when an GPU context creation is needed during the draw.

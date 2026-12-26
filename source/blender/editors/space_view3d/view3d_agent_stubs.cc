@@ -55,14 +55,6 @@ void VIEW3D_OT_ruler_remove(wmOperatorType *ot)
   view3d_agent_unused_op(ot, "Ruler Remove", "VIEW3D_OT_ruler_remove");
 }
 
-void VIEW3D_OT_vr_location_scouting_capture_review(wmOperatorType *ot)
-{
-  view3d_agent_unused_op(
-      ot, "VR Location Scouting", "VIEW3D_OT_vr_location_scouting_capture_review");
-}
-
-void vr_location_scouting_capture_review_modal_keymap(wmKeyConfig * /*keyconf*/) {}
-
 void view3d_dropboxes() {}
 
 void view3d_buttons_register(ARegionType * /*art*/) {}

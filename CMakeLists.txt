@@ -308,7 +308,12 @@ Use the system's Bullet library (currently unsupported due to missing features i
 )
 mark_as_advanced(WITH_SYSTEM_BULLET)
 
-option(WITH_XR_OPENXR "Enable VR features through the OpenXR specification" ON)
+# OpenXR / VR support was removed.
+option(WITH_XR_OPENXR "OpenXR / VR support (removed)" OFF)
+mark_as_advanced(WITH_XR_OPENXR)
+if(WITH_XR_OPENXR)
+  message(FATAL_ERROR "OpenXR / VR support was removed. Configure with -DWITH_XR_OPENXR=OFF.")
+endif()
 
 option(WITH_GMP "Enable features depending on GMP (Exact Boolean)" ON)
 option(WITH_MANIFOLD "Enable features depending on Manifold (Fast Robust Boolean)" ON)
@@ -1430,9 +1435,6 @@ if(WITH_INPUT_IME)
   set_and_warn_incompatible(WITH_HEADLESS WITH_INPUT_IME OFF)
   set_and_warn_incompatible(WITH_GHOST_SDL WITH_INPUT_IME OFF)
 endif()
-
-set_and_warn_incompatible(WITH_HEADLESS WITH_XR_OPENXR OFF)
-set_and_warn_incompatible(WITH_GHOST_SDL WITH_XR_OPENXR OFF)
 
 if(WITH_UI_TESTS_HEADLESS)
   set_and_warn_dependency(WITH_GHOST_WAYLAND WITH_UI_TESTS_HEADLESS OFF)
@@ -2594,7 +2596,6 @@ if(FIRST_RUN)
   info_cfg_option(WITH_SOLID)
   info_cfg_option(WITH_TBB)
   info_cfg_option(WITH_USD)
-  info_cfg_option(WITH_XR_OPENXR)
 
   info_cfg_text("Compiler Options:")
   info_cfg_option(WITH_BUILDINFO)

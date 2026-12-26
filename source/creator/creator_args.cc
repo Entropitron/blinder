@@ -104,7 +104,6 @@ struct BuildDefs {
   bool with_renderdoc;
   bool with_input_ndof;
   bool with_vulkan_backend;
-  bool with_xr_openxr;
 };
 
 static void build_defs_init(BuildDefs *build_defs, bool force_all)
@@ -148,9 +147,6 @@ static void build_defs_init(BuildDefs *build_defs, bool force_all)
 #  endif
 #  ifdef WITH_VULKAN_BACKEND
   build_defs->with_vulkan_backend = true;
-#  endif
-#  ifdef WITH_XR_OPENXR
-  build_defs->with_xr_openxr = true;
 #  endif
 }
 
@@ -786,10 +782,6 @@ static void print_help(bArgs *ba, bool all)
   }
   BLD_args_print_arg_doc(ba, "--debug-gpu-no-hw-raytracing");
   BLD_args_print_arg_doc(ba, "--debug-wm");
-  if (defs.with_xr_openxr) {
-    BLD_args_print_arg_doc(ba, "--debug-xr");
-    BLD_args_print_arg_doc(ba, "--debug-xr-time");
-  }
   BLD_args_print_arg_doc(ba, "--debug-all");
   BLD_args_print_arg_doc(ba, "--debug-io");
 
@@ -1409,14 +1401,6 @@ static const char arg_handle_debug_mode_generic_set_doc_ghost[] =
 static const char arg_handle_debug_mode_generic_set_doc_wintab[] =
     "\n\t"
     "Enable debug messages for Wintab.";
-static const char arg_handle_debug_mode_generic_set_doc_xr[] =
-    "\n\t"
-    "Enable debug messages for virtual reality contexts.\n"
-    "\tEnables the OpenXR API validation layer, (OpenXR) debug messages and general information "
-    "prints.";
-static const char arg_handle_debug_mode_generic_set_doc_xr_time[] =
-    "\n\t"
-    "Enable debug messages for virtual reality frame rendering times.";
 static const char arg_handle_debug_mode_generic_set_doc_jobs[] =
     "\n\t"
     "Enable time profiling for background jobs.";
@@ -3245,18 +3229,6 @@ void main_args_setup(bContext *C, bArgs *ba, bool all)
                "--debug-wm",
                CB_EX(arg_handle_debug_mode_generic_set, wm),
                reinterpret_cast<void *>(G_DEBUG_WM));
-  if (defs.with_xr_openxr) {
-    BLD_args_add(ba,
-                 nullptr,
-                 "--debug-xr",
-                 CB_EX(arg_handle_debug_mode_generic_set, xr),
-                 reinterpret_cast<void *>(G_DEBUG_XR));
-    BLD_args_add(ba,
-                 nullptr,
-                 "--debug-xr-time",
-                 CB_EX(arg_handle_debug_mode_generic_set, xr_time),
-                 reinterpret_cast<void *>(G_DEBUG_XR_TIME));
-  }
   BLD_args_add(ba,
                nullptr,
                "--debug-ghost",

@@ -74,9 +74,6 @@
 #include "wm_files.hh"
 #include "wm_window.hh"
 #include "wm_window_private.hh"
-#ifdef WITH_XR_OPENXR
-#  include "wm_xr.hh"
-#endif
 
 #include "ED_anim_api.hh"
 #include "ED_fileselect.hh"
@@ -2257,11 +2254,6 @@ void wm_window_events_process(const bContext *C)
   const int sleep_us_default = 5000;
   int sleep_us = has_event ? 0 : sleep_us_default;
   has_event |= wm_window_timers_process(C, &sleep_us);
-#ifdef WITH_XR_OPENXR
-  /* XR events don't use the regular window queues. So here we don't only trigger
-   * processing/dispatching but also handling. */
-  has_event |= wm_xr_events_handle(CTX_wm_manager(C));
-#endif
   GPU_render_end();
 
   /* Skip sleeping when simulating events so tests don't idle unnecessarily as simulated

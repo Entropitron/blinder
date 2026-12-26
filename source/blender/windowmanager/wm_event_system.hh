@@ -24,10 +24,6 @@ namespace wm {
 enum class OpCallContext : int8_t;
 }
 
-#ifdef WITH_XR_OPENXR
-struct wmXrActionData;
-#endif
-
 /* #wmKeyMap is in `BLD_windowmanager.h`, it's saveable. */
 
 /** Custom types for handlers, for signaling, freeing. */
@@ -164,9 +160,6 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
                              int type,
                              const void *customdata,
                              const uint64_t event_time_ms);
-#ifdef WITH_XR_OPENXR
-void wm_event_add_xrevent(wmWindow *win, wmXrActionData *actiondata, short val);
-#endif
 
 void wm_event_do_depsgraph(bContext *C, bool is_after_open_file);
 /**

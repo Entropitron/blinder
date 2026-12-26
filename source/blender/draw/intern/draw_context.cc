@@ -1562,30 +1562,6 @@ static bool gpencil_any_exists(Depsgraph *depsgraph)
 /** \name Callbacks
  * \{ */
 
-#ifdef WITH_XR_OPENXR
-static void drw_callbacks_xr(DRWContext &draw_ctx, const int cb_type)
-{
-  /* XR-specific callbacks (controllers and custom draw functions). */
-  const View3D *v3d = draw_ctx.v3d;
-
-  if ((v3d->flag2 & V3D_XR_SHOW_CONTROLLERS) != 0) {
-    ARegionType *art = WM_xr_surface_controller_region_type_get();
-    if (art) {
-      ED_region_surface_draw_cb_draw(draw_ctx.evil_C, art, cb_type);
-    }
-  }
-  if ((v3d->flag2 & V3D_XR_SHOW_CUSTOM_OVERLAYS) != 0) {
-    SpaceType *st = BLK_spacetype_from_id(SPACE_VIEW3D);
-    if (st) {
-      ARegionType *art = BLK_regiontype_from_id(st, RGN_TYPE_XR);
-      if (art) {
-        ED_region_surface_draw_cb_draw(draw_ctx.evil_C, art, cb_type);
-      }
-    }
-  }
-}
-#endif
-
 static void drw_callbacks_pre_scene(DRWContext &draw_ctx)
 {
   if (draw_ctx.evil_C == nullptr) {
@@ -1603,20 +1579,7 @@ static void drw_callbacks_pre_scene(DRWContext &draw_ctx)
   if (draw_ctx.mode != DRWContext::VIEWPORT_XR) {
     /* Regular View3D region pre-view callbacks. */
     ED_region_draw_cb_draw(draw_ctx.evil_C, draw_ctx.region, REGION_DRAW_PRE_VIEW);
-
-    /* View3D XR session mirror pre-view callbacks. */
-#ifdef WITH_XR_OPENXR
-    if ((draw_ctx.v3d->flag & V3D_XR_SESSION_MIRROR) != 0) {
-      drw_callbacks_xr(draw_ctx, REGION_DRAW_PRE_VIEW);
-    }
-#endif
   }
-#ifdef WITH_XR_OPENXR
-  else {
-    /* XR surface pre-view callbacks. */
-    drw_callbacks_xr(draw_ctx, REGION_DRAW_PRE_VIEW);
-  }
-#endif
 
   DRW_submission_end();
 
@@ -1659,13 +1622,6 @@ static void drw_callbacks_post_scene_view3d(DRWContext &draw_ctx)
 
     ED_region_draw_cb_draw(draw_ctx.evil_C, draw_ctx.region, REGION_DRAW_POST_VIEW);
 
-    /* View3D XR mirror view. */
-#ifdef WITH_XR_OPENXR
-    if ((v3d->flag & V3D_XR_SESSION_MIRROR) != 0) {
-      drw_callbacks_xr(draw_ctx, REGION_DRAW_POST_VIEW);
-    }
-#endif
-
     /* Callback can be nasty and do whatever they want with the state.
      * Don't trust them! */
     draw::command::StateSet::set();
@@ -1702,49 +1658,6 @@ static void drw_callbacks_post_scene_view3d(DRWContext &draw_ctx)
   }
 }
 
-#ifdef WITH_XR_OPENXR
-static void drw_callbacks_post_scene_xr_surface(DRWContext &draw_ctx)
-{
-  Depsgraph *depsgraph = draw_ctx.depsgraph;
-  ARegion *region = draw_ctx.region;
-  RegionView3D *rv3d = draw_ctx.rv3d;
-  View3D *v3d = draw_ctx.v3d;
-
-  if (v3d && ((v3d->flag2 & V3D_SHOW_ANNOTATION) != 0)) {
-    GPU_depth_test(GPU_DEPTH_NONE);
-    /* XXX: as `scene->gpd` is not copied for copy-on-eval yet */
-#ifdef WITH_GREASE_PENCIL_EDITOR
-    ED_annotation_draw_view3d(DEG_get_input_scene(depsgraph), depsgraph, v3d, region, true);
-#else
-    ((void)depsgraph, (void)region);
-#endif
-    GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
-  }
-
-  DefaultFramebufferList *dfbl = DRW_context_get()->viewport_framebuffer_list_get();
-
-  draw::command::StateSet::set();
-
-  GPU_framebuffer_bind(dfbl->overlay_fb);
-
-  GPU_matrix_projection_set(rv3d->winmat);
-  GPU_matrix_set(rv3d->viewmat);
-
-  if (((v3d->flag2 & V3D_XR_SHOW_CONTROLLERS) != 0) ||
-      ((v3d->flag2 & V3D_XR_SHOW_CUSTOM_OVERLAYS) != 0))
-  {
-    GPU_depth_test(GPU_DEPTH_NONE);
-    GPU_apply_state();
-
-    drw_callbacks_xr(draw_ctx, REGION_DRAW_POST_VIEW);
-
-    draw::command::StateSet::set();
-  }
-
-  GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
-}
-#endif
-
 static void drw_callbacks_post_scene(DRWContext &draw_ctx)
 {
 
@@ -1755,12 +1668,6 @@ static void drw_callbacks_post_scene(DRWContext &draw_ctx)
     /* Regular View3D post-view callbacks. */
     drw_callbacks_post_scene_view3d(draw_ctx);
   }
-#ifdef WITH_XR_OPENXR
-  else {
-    /* XR surface post-view callbacks. */
-    drw_callbacks_post_scene_xr_surface(draw_ctx);
-  }
-#endif
 
   DRW_submission_end();
 
