@@ -81,6 +81,12 @@ def test(client, root):
     client.tool("blinder_derive_gltf", {**patch, "materials": [change]})
     layer["clearcoatFactor"] = .15
     assert unpack(dst.read_bytes()) == (doc, binary)
+    textured, sheen_out = root / "sheen.glb", root / "sheen-tex.glb"
+    textured.write_bytes(dst.read_bytes())
+    sheen = {"index": 0, "extensions": {"KHR_materials_sheen": {"sheenColorTexture": {"index": 0}}}}
+    client.tool("blinder_derive_gltf", {**args(textured, sheen_out), "materials": [sheen]})
+    written = unpack(sheen_out.read_bytes())[0]
+    assert written["materials"][0]["extensions"]["KHR_materials_sheen"]["sheenColorTexture"] == {"index": 0}
     path = f"/materials/0/extensions/{coat}/clearcoatFactor"
     doc["extensionsUsed"].append("KHR_animation_pointer")
     doc["animations"] = [{"channels": [{"sampler": 0, "target": {"path": "pointer", "extensions": {

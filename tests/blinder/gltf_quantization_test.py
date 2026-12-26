@@ -296,6 +296,35 @@ def main():
             check_accessors(client, path, indices)
             check_sample(client, path)
             check_import(client, path)
+            source = Path(tmp) / "plain.glb"
+            from gltf_core_test import glb as pack
+            positions = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+            indices_bytes = struct.pack("<3H", 0, 1, 2)
+            blob = positions + b"\x00\x00" + indices_bytes
+            source.write_bytes(pack({
+                "asset": {"version": "2.0"},
+                "buffers": [{"byteLength": len(blob)}],
+                "bufferViews": [
+                    {"buffer": 0, "byteOffset": 0, "byteLength": 36},
+                    {"buffer": 0, "byteOffset": 38, "byteLength": 6},
+                ],
+                "accessors": [
+                    {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"},
+                    {"bufferView": 1, "componentType": 5123, "count": 3, "type": "SCALAR"},
+                ],
+                "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
+                "nodes": [{"mesh": 0}],
+                "scenes": [{"nodes": [0]}],
+                "scene": 0,
+            }, blob))
+            quantized = Path(tmp) / "written.glb"
+            written = client.tool("blinder_run_python", {"code":
+                "from blinder.gltf_quantize import quantize_mesh\n"
+                f"result = quantize_mesh({str(source)!r}, {str(quantized)!r})\n"
+            })[0]
+            assert quantized.is_file(), written
+            inspected = client.tool("blinder_inspect_gltf", {"filepath": str(quantized)})[0]
+            assert "KHR_mesh_quantization" in inspected["extensions_required"], inspected
         finally:
             client.close()
         if args.consumers:

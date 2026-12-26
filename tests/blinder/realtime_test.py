@@ -649,6 +649,7 @@ def test_blender_export(blinder_bin: str, tmp: str) -> None:
     script = os.path.join(tmp, "analyze.py")
     source = f"""
         import json
+        import os
         import blinder
         from blinder import realtime
         from blinder.export import export_asset
@@ -658,6 +659,9 @@ def test_blender_export(blinder_bin: str, tmp: str) -> None:
         export_asset({out!r}, profile="gltf_glb", targets=[obj], qa_enabled=False)
         cube = realtime.analyze({out!r})
         fixture = realtime.analyze({fixture_path!r}, budgets={{"max_triangles": 1}})
+        draco_path = os.path.join({tmp!r}, "cube_draco.glb")
+        export_asset(draco_path, profile="gltf_draco", targets=[obj], qa_enabled=False)
+        draco = realtime.analyze(draco_path)
         print({MARKER!r} + json.dumps({{
             "schema": cube["schema"],
             "triangles": cube["geometry"]["triangles"],
@@ -668,6 +672,8 @@ def test_blender_export(blinder_bin: str, tmp: str) -> None:
             "fixture_triangles": fixture["geometry"]["triangles"],
             "fixture_ok": fixture["ok"],
             "resident_note": cube["measurement"]["resident_bytes"],
+            "draco_visible": draco["geometry"]["visible_triangles"],
+            "draco_undecoded": "KHR_draco_mesh_compression" in draco["limits"]["undecoded"],
         }}))
     """
     with open(script, "w", encoding="utf-8") as handle:
@@ -689,6 +695,8 @@ def test_blender_export(blinder_bin: str, tmp: str) -> None:
     assert found["mesh_nodes"] == 1, found
     assert found["fixture_triangles"] == 1 and found["fixture_ok"] is True
     assert found["resident_note"] == "tight_texel_estimate_or_unavailable"
+    assert found["draco_visible"] == 12, found
+    assert found["draco_undecoded"] is False, found
 
 
 def main() -> None:

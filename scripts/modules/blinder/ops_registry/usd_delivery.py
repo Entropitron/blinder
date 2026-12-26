@@ -218,6 +218,9 @@ TOOLS = {
                     "max_joints": {"type": "integer", "minimum": 0},
                     "max_influences": {"type": "integer", "minimum": 0},
                     "max_blendshapes": {"type": "integer", "minimum": 0},
+                    "max_spatial_audio": {"type": "integer", "minimum": 0},
+                    "max_physics_bodies": {"type": "integer", "minimum": 0},
+                    "max_colliders": {"type": "integer", "minimum": 0},
                 },
             },
             "strict": {
