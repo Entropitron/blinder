@@ -66,6 +66,7 @@ def create(
     volume_bounces: int = 2,
     volume_step_rate: float = 1.0,
     volume_max_steps: int = 1024,
+    displacement_scale: float | None = None,
 ) -> dict:
     """Assign a material to a lookdev mesh, render stills, and export."""
     import blinder
@@ -101,6 +102,9 @@ def create(
     volume_step_rate = _positive(volume_step_rate, "volume_step_rate")
     if isinstance(volume_max_steps, bool) or not isinstance(volume_max_steps, int) or volume_max_steps < 0:
         raise ValueError("volume_max_steps must be an integer >= 0")
+    if displacement_scale is not None:
+        from blinder.material_graph import check_displacement_scale
+        check_displacement_scale(displacement_scale)
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -118,7 +122,14 @@ def create(
     with _isolated_scene() as scene:
         generated = None
         if material is None:
-            generated = _generate(module, chosen_preset, out / "maps", resolution, seed)
+            generated = _generate(
+                module,
+                chosen_preset,
+                out / "maps",
+                resolution,
+                seed,
+                displacement_scale=displacement_scale,
+            )
             material_name = generated["material"]
             generated_object = generated.get("object")
             if generated_object and generated_object in blinder.data.objects:
@@ -201,7 +212,14 @@ def create(
     return report
 
 
-def _generate(module: str, preset: str, maps: Path, resolution: int, seed: int) -> dict:
+def _generate(
+    module: str,
+    preset: str,
+    maps: Path,
+    resolution: int,
+    seed: int,
+    displacement_scale: float | None = None,
+) -> dict:
     factory = import_module(f"blinder.{module}").create
     accepted = inspect.signature(factory).parameters
     kwargs = {
@@ -214,6 +232,8 @@ def _generate(module: str, preset: str, maps: Path, resolution: int, seed: int) 
         kwargs["resolution"] = resolution
     if "bake" in accepted:
         kwargs["bake"] = True
+    if displacement_scale is not None and "displacement_scale" in accepted:
+        kwargs["displacement_scale"] = displacement_scale
     return factory(str(maps), **kwargs)
 
 
@@ -481,11 +501,12 @@ def _render(path: str, lighting: str, samples: int, size: int, lookdev: dict) ->
         _world((0.38, 0.55, 0.82), 0.55)
         scene.view_settings.exposure = -0.2
 
-    resolved = _apply_device(lookdev["device"])
+    resolved, probe = _apply_device(lookdev["device"])
     scene.render.engine = "CYCLES"
     scene.cycles.device = resolved
     scene.cycles.samples = samples
-    scene.cycles.use_denoising = bool(lookdev["denoise"])
+    oidn_available = bool(probe.get("capabilities", {}).get("openimagedenoise"))
+    scene.cycles.use_denoising = bool(lookdev["denoise"]) and oidn_available
     scene.cycles.dicing_rate = float(lookdev["dicing_rate"])
     scene.cycles.volume_bounces = int(lookdev["volume_bounces"])
     scene.cycles.volume_step_rate = float(lookdev["volume_step_rate"])
@@ -499,37 +520,16 @@ def _render(path: str, lighting: str, samples: int, size: int, lookdev: dict) ->
     return resolved
 
 
-def _apply_device(device: str) -> str:
-    import blinder
+def _apply_device(device: str) -> tuple[str, dict]:
+    from blinder.render import _gpu_disabled_by_env, probe_render_devices
 
-    disable_gpu = os.environ.get("BLINDER_DISABLE_GPU", "").strip() not in {"", "0", "false", "False"}
-    if device == "CPU" or disable_gpu:
-        return "CPU"
-    gpu_ready = _enable_gpu()
-    if device == "GPU":
-        if not gpu_ready:
-            raise ValueError("GPU device was requested but no Cycles GPU is available")
-        return "GPU"
-    return "GPU" if gpu_ready else "CPU"
-
-
-def _enable_gpu() -> bool:
-    import blinder
-
-    addon = blinder.context.preferences.addons.get("cycles")
-    if addon is None:
-        return False
-    prefs = addon.preferences
-    if hasattr(prefs, "get_devices"):
-        prefs.get_devices()
-    found = False
-    for item in getattr(prefs, "devices", []):
-        if item.type != "CPU":
-            item.use = True
-            found = True
-        else:
-            item.use = True
-    return found
+    disable_gpu = _gpu_disabled_by_env()
+    prefer_gpu = device != "CPU" and not disable_gpu
+    probe = probe_render_devices(prefer_gpu=prefer_gpu, apply=True)
+    resolved = "CPU" if (device == "CPU" or disable_gpu) else str(probe["selected_device"])
+    if device == "GPU" and not disable_gpu and resolved != "GPU":
+        raise ValueError("GPU device was requested but no Cycles GPU is available")
+    return resolved, probe
 
 
 def _area(name: str, location, energy: float, color) -> None:

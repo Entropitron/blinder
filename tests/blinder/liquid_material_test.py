@@ -47,18 +47,30 @@ def test_liquid_material() -> None:
             assert report["roughness_span"] > 0.01, report
             assert "ShaderNodeBsdfPrincipled" in report["nodes"]
             assert "ShaderNodeTexNoise" in report["nodes"]
+            assert "ShaderNodeDisplacement" in report["nodes"], report
             assert socket in report["inputs"], report
             for key in ("albedo", "roughness", "metallic", "height", "ao", "normal", "glb", "usd", "usdz"):
                 assert Path(report["files"][key]).is_file(), (preset, key)
                 assert Path(report["files"][key]).stat().st_size > 32, (preset, key)
             usd = Path(report["files"]["usd"]).read_text(encoding="utf-8", errors="replace")
             assert "Liquid_" in usd or preset in usd
+            material = blinder.data.materials[report["material"]]
+            assert material.displacement_method == "BOTH", material.displacement_method
+        disabled = create(str(Path(tmp) / "honey_off"), preset="honey", resolution=16, seed=1, displacement_scale=0.0)
+        off = blinder.data.materials[disabled["material"]]
+        assert off.displacement_method == "BUMP", off.displacement_method
         try:
             create(str(Path(tmp) / "bad"), preset="steam")
         except ValueError:
             pass
         else:
             raise AssertionError("unknown liquid preset must fail")
+        try:
+            create(str(Path(tmp) / "neg"), preset="honey", displacement_scale=-0.1)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("negative displacement_scale must fail")
 
 
 def _run_under_blinder(binary: str) -> None:

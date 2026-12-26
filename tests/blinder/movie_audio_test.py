@@ -156,6 +156,16 @@ for path, fmt in ((mp4, "mp4"), (mov, "mov")):
     assert abs(info["audio_duration"] - info["duration"]) < 0.15, info
     assert info["color_primaries"] == "bt709", info
 
+source_tone = os.path.join(root, "source_22k_mono.wav")
+write_tone(source_tone, 330.0, 0.2, rate=22050)
+source_wav = os.path.join(root, "source_22k_mono_extract.wav")
+source_extract = extract_audio(source_tone, source_wav)
+assert source_extract["sample_rate"] == 22050, source_extract
+assert source_extract["channels"] == 1, source_extract
+with wave.open(source_wav, "rb") as handle:
+    assert handle.getframerate() == 48000, handle.getframerate()
+    assert handle.getnchannels() == 2, handle.getnchannels()
+
 mixed = os.path.join(root, "mixed.mp4")
 bed = os.path.join(root, "bed.wav")
 sfx = os.path.join(root, "sfx.wav")
@@ -174,7 +184,9 @@ render_video(mixed, frames=24, fps=24.0, resolution=(64, 64), samples=1, device=
     },
 ])
 extracted = os.path.join(root, "mixed.wav")
-extract_audio(mixed, extracted)
+mixed_extract = extract_audio(mixed, extracted)
+assert mixed_extract["sample_rate"] == 48000, mixed_extract
+assert mixed_extract["channels"] == 2, mixed_extract
 samples, rate = read_mono(extracted)
 assert rate == 48000
 early = rms(samples, rate, 0.0, 0.03)

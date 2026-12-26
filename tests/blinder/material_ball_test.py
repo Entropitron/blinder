@@ -76,6 +76,20 @@ def test_material_ball() -> None:
         )
         assert liquid["ok"] is True, liquid
         assert Path(liquid["files"]["studio"]).is_file()
+        assert "ShaderNodeDisplacement" in liquid["nodes"], liquid
+
+        liquid_flat = create(
+            str(Path(tmp) / "liquid_flat"),
+            module="liquid_material",
+            preset="honey",
+            resolution=16,
+            samples=4,
+            size=64,
+            seed=1,
+            displacement_scale=0.0,
+        )
+        assert liquid_flat["ok"] is True, liquid_flat
+        assert "ShaderNodeDisplacement" not in liquid_flat["nodes"], liquid_flat
 
         displaced = create(
             str(Path(tmp) / "displaced"),
@@ -110,6 +124,53 @@ def test_material_ball() -> None:
         assert abs(volume["volume_step_rate"] - 0.5) < 1e-6
         assert volume["volume_max_steps"] == 256
         assert Path(volume["files"]["studio"]).stat().st_size > 32
+
+        from blinder.render import configure_render, probe_render_devices
+
+        probe = probe_render_devices(prefer_gpu=True, apply=False)
+        gpu_backends = [device["backend"] for device in probe["devices"] if device["type"] != "CPU"]
+        assert probe["compiled_backends"] == list(dict.fromkeys(gpu_backends)), probe
+        previous_adaptive = blinder.context.scene.cycles.use_adaptive_sampling
+        configure_render(device="CPU", samples=2, resolution=(32, 32), use_denoising=False)
+        assert blinder.context.scene.cycles.use_adaptive_sampling is False
+        configure_render(
+            device="CPU",
+            samples=2,
+            resolution=(32, 32),
+            use_denoising=False,
+            use_adaptive_sampling=True,
+            adaptive_threshold=0.05,
+        )
+        assert blinder.context.scene.cycles.use_adaptive_sampling is True
+        assert abs(float(blinder.context.scene.cycles.adaptive_threshold) - 0.05) < 1e-6
+        blinder.context.scene.cycles.use_adaptive_sampling = previous_adaptive
+
+        from blinder.material_ball import _apply_device
+        from blinder.render import _gpu_disabled_by_env
+
+        previous_disable = os.environ.get("BLINDER_DISABLE_GPU")
+        try:
+            for value, disabled_expected in (
+                ("FALSE", False),
+                ("false", False),
+                ("False", False),
+                ("TRUE", True),
+                ("1", True),
+                ("", False),
+            ):
+                os.environ["BLINDER_DISABLE_GPU"] = value
+                assert _gpu_disabled_by_env() is disabled_expected, value
+            os.environ["BLINDER_DISABLE_GPU"] = "FALSE"
+            resolved, lookdev_probe = _apply_device("AUTO")
+            assert resolved in {"CPU", "GPU"}, resolved
+            os.environ["BLINDER_DISABLE_GPU"] = "TRUE"
+            resolved_off, _probe_off = _apply_device("AUTO")
+            assert resolved_off == "CPU", resolved_off
+        finally:
+            if previous_disable is None:
+                os.environ.pop("BLINDER_DISABLE_GPU", None)
+            else:
+                os.environ["BLINDER_DISABLE_GPU"] = previous_disable
 
         teapot_fixture = _checkout_teapot()
         if teapot_fixture is None:
