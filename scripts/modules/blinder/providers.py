@@ -536,6 +536,7 @@ class ProviderPool:
         self._live_tmp = set()
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="blinder-provider")
         self._root = _default_cache_dir()
+        self._explicit = set()
         for name, spec in discover_provider_adapters().items():
             self._providers[name] = spec
         config = os.environ.get("BLINDER_PROVIDERS")
@@ -548,6 +549,7 @@ class ProviderPool:
         for name, spec in registry["providers"].items():
             _validate_provider_spec(name, spec)
             self._providers[name] = spec
+            self._explicit.add(name)
 
     def catalog(self):
         return {"providers": {
@@ -556,6 +558,30 @@ class ProviderPool:
                    if key in spec}
             for name, spec in self._providers.items()
         }}
+
+    def provider_ready(self, name):
+        """True when a listed provider can run. Discovery alone is not enough.
+
+        ``BLINDER_PROVIDERS`` entries are explicit, including test stubs.
+        Auto-discovered adapters stay in the catalog for doctor, and count as
+        ready only when their install check passes.
+        """
+        spec = self._providers.get(name)
+        if not isinstance(spec, dict):
+            return False
+        if name in self._explicit:
+            return True
+        adapter = _adapter_path_for(name, spec)
+        if not adapter:
+            return True
+        try:
+            module = _load_adapter_module(Path(adapter))
+        except Exception:
+            return False
+        if module is None:
+            return False
+        settings = _adapter_settings(module)
+        return _adapter_install_error(module, settings) is None
 
     def doctor(self, smoke=False, provider=None, gc=False):
         """Report adapter health. Default smoke is stub/health only and never downloads weights."""
