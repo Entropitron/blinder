@@ -53,9 +53,24 @@ def test_material_procedural() -> None:
         assert not list(quiet.glob("*.png"))
         material = blinder.data.materials[live["material"]]
         nodes = {node.bl_idname for node in material.node_tree.nodes}
-        for name in _PROCEDURAL:
-            assert name in nodes, (name, sorted(nodes))
+        assert "ShaderNodeTexNoise" in nodes, sorted(nodes)
+        assert "ShaderNodeTexVoronoi" in nodes, sorted(nodes)
+        assert "ShaderNodeAmbientOcclusion" in nodes, sorted(nodes)
+        assert "ShaderNodeTexBrick" not in nodes, f"terracotta should not inject brick nodes: {sorted(nodes)}"
         assert "ShaderNodeTexImage" not in nodes, sorted(nodes)
+
+        from blinder.material_library import create as library
+        from blinder.machined_material import create as machined
+        brick_live = library(str(Path(tmp) / "brick"), preset="weathered_brick", resolution=32, seed=2)
+        brick_nodes = {node.bl_idname for node in blinder.data.materials[brick_live["material"]].node_tree.nodes}
+        assert "ShaderNodeTexBrick" in brick_nodes, sorted(brick_nodes)
+        assert "ShaderNodeTexImage" not in brick_nodes, sorted(brick_nodes)
+
+        lathe_live = machined(str(Path(tmp) / "lathe"), preset="lathe_turned", resolution=32, seed=2)
+        lathe_nodes = {node.bl_idname for node in blinder.data.materials[lathe_live["material"]].node_tree.nodes}
+        assert "ShaderNodeRadialTiling" in lathe_nodes, sorted(lathe_nodes)
+        assert "ShaderNodeTexGabor" in lathe_nodes, sorted(lathe_nodes)
+        assert "ShaderNodeTexImage" not in lathe_nodes, sorted(lathe_nodes)
 
         baked = ceramic(str(Path(tmp) / "baked"), preset="terracotta", resolution=512, seed=2, bake=True)
         assert baked["ok"] is True, baked

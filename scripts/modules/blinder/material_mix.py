@@ -103,7 +103,7 @@ def create(
     material = _material(preset, finish_name, paths)
     assign(target, material)
     from blinder.material_graph import promote_procedural
-    promote_procedural(material, seed, wear=preset in {"rust_over_paint", "dirt_in_cavities", "worn_edges"})
+    promote_procedural(material, seed, wear=preset in {"rust_over_paint", "dirt_in_cavities", "worn_edges"}, preset=preset, family="mix", maps=maps)
     from blinder.material_graph import apply_displacement
     apply_displacement(material, 'material_mix', displacement_scale)
 

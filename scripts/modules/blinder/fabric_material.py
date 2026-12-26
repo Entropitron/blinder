@@ -76,7 +76,7 @@ def create(
     material = _material(preset, paths, sheen, sheen_rough, np.asarray(color), cutout)
     assign(target, material)
     from blinder.material_graph import promote_procedural
-    promote_procedural(material, seed, wear=False)
+    promote_procedural(material, seed, wear=False, preset=preset, family="fabric", maps=maps)
     from blinder.material_graph import apply_displacement
     apply_displacement(material, 'fabric_material', displacement_scale)
 
@@ -166,8 +166,10 @@ def _material(preset, paths, sheen, sheen_rough, color, cutout):
         albedo.image = blinder.data.images.load(paths["albedo"])
         rough = tree.nodes.new("ShaderNodeTexImage")
         rough.image = blinder.data.images.load(paths["roughness"])
+        rough.image.colorspace_settings.name = "Non-Color"
         normal = tree.nodes.new("ShaderNodeTexImage")
         normal.image = blinder.data.images.load(paths["normal"])
+        normal.image.colorspace_settings.name = "Non-Color"
         normal_map = tree.nodes.new("ShaderNodeNormalMap")
         tree.links.new(albedo.outputs["Color"], shader.inputs["Base Color"])
         tree.links.new(rough.outputs["Color"], shader.inputs["Roughness"])

@@ -180,6 +180,13 @@
         "sheen_roughness": {"type": "number"},
         "sheen_tint": {"type": "array"},
         "transmission": {"type": "number"},
+        "ior": {"type": "number"},
+        "anisotropic": {"type": "number"},
+        "anisotropic_rotation": {"type": "number"},
+        "subsurface": {"type": "number"},
+        "subsurface_scale": {"type": "number"},
+        "thin_film_thickness": {"type": "number"},
+        "thin_film_ior": {"type": "number"},
         "normal_convention": {"enum": ["OPENGL", "DIRECTX", "opengl", "directx"]},
         "uv_transform": {"type": "object"},
         "uv_transforms": {

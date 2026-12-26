@@ -260,3 +260,107 @@ def bake_library(
             }
         )
     return {"output_dir": str(out), "count": len(baked), "baked": baked}
+
+
+def resolve_preset(
+    spec: str,
+    *,
+    name: str,
+    params: dict[str, Any] | None = None,
+    replace: bool = True,
+):
+    """Instantiate any specialized material preset by ``family:preset`` or unique preset name.
+
+    Returns the created ``blinder.types.Material`` renamed to ``name``.
+    """
+    import importlib
+    import inspect
+    import tempfile
+    import blinder
+
+    if not isinstance(spec, str) or not spec.strip():
+        raise ValueError("preset spec must be a nonempty string")
+    raw = spec.strip()
+    family_hint = None
+    preset_name = raw
+    if ":" in raw:
+        family_hint, preset_name = [part.strip() for part in raw.split(":", 1)]
+
+    rows = index()
+    if family_hint is not None:
+        matches = [
+            row for row in rows
+            if row["preset"] == preset_name and (row["family"] == family_hint or row["module"] == family_hint)
+        ]
+    else:
+        matches = [row for row in rows if row["preset"] == preset_name]
+
+    if not matches:
+        raise ValueError(f"Unknown specialized material preset {spec!r}")
+    if len(matches) > 1:
+        choices = [f"{row['family']}:{row['preset']}" for row in matches]
+        raise ValueError(f"Ambiguous preset {spec!r}; specify one of {choices}")
+
+    entry = matches[0]
+    module_name = entry["module"]
+    if module_name == "smart_material":
+        raise ValueError(f"Preset {spec!r} requires a target mesh via smart_material.create()")
+    module = importlib.import_module(f"blinder.{module_name}")
+    sig = inspect.signature(module.create)
+    overrides = dict(params or {})
+    kwargs: dict[str, Any] = {}
+    if "preset" in sig.parameters:
+        kwargs["preset"] = preset_name
+    for flag, default in (("create_object", False), ("export", False), ("bake", False), ("resolution", 32)):
+        if flag in sig.parameters:
+            kwargs[flag] = overrides.pop(flag, default)
+    for key in list(overrides):
+        if key in sig.parameters:
+            kwargs[key] = overrides.pop(key)
+
+    if replace and name in blinder.data.materials:
+        blinder.data.materials.remove(blinder.data.materials[name])
+
+    with tempfile.TemporaryDirectory(prefix="blinder_preset_resolve_") as tmp:
+        if "output_dir" in sig.parameters:
+            report = module.create(tmp, **kwargs)
+        else:
+            report = module.create(**kwargs)
+
+    created_name = report.get("material")
+    if not created_name or created_name not in blinder.data.materials:
+        raise RuntimeError(f"Preset {spec!r} did not create a material")
+    mat = blinder.data.materials[created_name]
+    mat.name = name
+
+    # Apply any remaining Principled scalar overrides cleanly.
+    shader = (
+        next((n for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"), None)
+        if mat.node_tree is not None
+        else None
+    )
+    if shader is not None and overrides:
+        socket_map = {
+            "roughness": "Roughness",
+            "metallic": "Metallic",
+            "ior": "IOR",
+            "coat": "Coat Weight",
+            "coat_roughness": "Coat Roughness",
+            "sheen": "Sheen Weight",
+            "sheen_roughness": "Sheen Roughness",
+            "subsurface": "Subsurface Weight",
+            "transmission": "Transmission Weight",
+            "anisotropic": "Anisotropic",
+            "thin_film_thickness": "Thin Film Thickness",
+            "thin_film_ior": "Thin Film IOR",
+            "emission_strength": "Emission Strength",
+        }
+        for key, value in overrides.items():
+            sock_name = socket_map.get(key, key)
+            if sock_name in shader.inputs and not shader.inputs[sock_name].is_linked:
+                try:
+                    shader.inputs[sock_name].default_value = value
+                except Exception:
+                    pass
+    return mat
+

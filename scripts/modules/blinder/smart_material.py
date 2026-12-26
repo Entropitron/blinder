@@ -71,7 +71,7 @@ def apply(
         paths[key] = str(path)
     material = _material(name, paths)
     from blinder.material_graph import promote_procedural
-    promote_procedural(material, seed, wear=True)
+    promote_procedural(material, seed, wear=True, preset=layer, family="smart", maps=baked)
     if obj.data.materials:
         obj.data.materials[0] = material
     else:
@@ -321,8 +321,10 @@ def _material(name, paths):
     albedo.image = blinder.data.images.load(paths["albedo"])
     rough = nodes.new("ShaderNodeTexImage")
     rough.image = blinder.data.images.load(paths["roughness"])
+    rough.image.colorspace_settings.name = "Non-Color"
     normal = nodes.new("ShaderNodeTexImage")
     normal.image = blinder.data.images.load(paths["normal"])
+    normal.image.colorspace_settings.name = "Non-Color"
     normal_map = nodes.new("ShaderNodeNormalMap")
     links.new(albedo.outputs["Color"], shader.inputs["Base Color"])
     links.new(rough.outputs["Color"], shader.inputs["Roughness"])

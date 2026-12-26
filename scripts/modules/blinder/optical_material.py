@@ -77,7 +77,7 @@ def create(
     material = _material(preset, spec, None if albedo_path is None else str(albedo_path))
     assign(target, material)
     from blinder.material_graph import promote_procedural
-    promote_procedural(material, seed, wear=False, tint=spec[8])
+    promote_procedural(material, seed, wear=False, tint=spec[8], preset=preset, family="optical", maps={"albedo": albedo})
 
     baked = None
     if export and paths:

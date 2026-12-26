@@ -82,7 +82,7 @@ def create(
     material = _material(preset, paths)
     assign(target, material)
     from blinder.material_graph import promote_procedural
-    promote_procedural(material, seed, wear=preset == "verdigris")
+    promote_procedural(material, seed, wear=preset == "verdigris", preset=preset, family="finish", maps=maps)
     from blinder.material_graph import apply_displacement
     apply_displacement(material, 'finish_material', displacement_scale)
 
