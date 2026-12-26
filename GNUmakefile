@@ -74,7 +74,6 @@ Static Source Code Checking
                             Append with 'SHOW_HEADERS=1' to show all unique headers
                             which can be useful for spotting license irregularities.
    * check_cmake:           Runs our own cmake file checker which detects errors in the cmake file list definitions.
-   * check_pep8:            Checks all Python script are pep8 which are tagged to use the stricter formatting.
    * check_mypy:            Checks all Python scripts using mypy,
                             see: tools/check_source/check_mypy_config.py scripts which are included.
 
@@ -513,9 +512,6 @@ package_archive: .FORCE
 test: .FORCE
 	@$(PYTHON) ./build_files/utils/make_test.py "$(BUILD_DIR)"
 
-benchmark: .FORCE
-	@$(PYTHON) ./build_files/utils/make_benchmark.py "$(BUILD_DIR)"
-
 
 # -----------------------------------------------------------------------------
 # Project Files
@@ -621,10 +617,6 @@ check_licenses: .FORCE
 	    "$(BLENDER_DIR)/tools/check_source/check_licenses.py" \
 	    "--show-headers=$(SHOW_HEADERS)"
 
-check_pep8: .FORCE
-	@PYTHONIOENCODING=utf_8 $(PYTHON) \
-	    tests/python/pep8.py
-
 check_cmake: .FORCE
 	@PYTHONIOENCODING=utf_8 $(PYTHON) \
 	    tools/check_source/check_cmake_consistency.py
@@ -643,8 +635,6 @@ source_archive_complete: .FORCE
 	    -DCMAKE_BUILD_TYPE_INIT:STRING=$(BUILD_TYPE) -DPACKAGE_USE_UPSTREAM_SOURCES=OFF -DPACKAGE_DOWNLOAD_ONLY=ON
 # This assumes the CMake build_environment `PACKAGE_DIR` variable wasn't modified:
 	@$(PYTHON) ./build_files/utils/make_source_archive.py --include-packages "$(BUILD_DIR)/source_archive/packages"
-# We assume that the tests will not change for minor releases so only package them for major versions
-	@$(PYTHON) ./build_files/utils/make_source_archive.py --package-test-data
 
 icons_geom: .FORCE
 	@BLENDER_BIN=$(BLENDER_BIN) \

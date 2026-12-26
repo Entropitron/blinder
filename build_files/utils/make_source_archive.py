@@ -66,12 +66,6 @@ def main() -> None:
         metavar="PACKAGE_PATH",
         help="Include all source files from the given package directory as well.",
     )
-    group.add_argument(
-        "-t",
-        "--package-test-data",
-        action='store_true',
-        help="Package all test data into its own archive",
-    )
 
     cli_args = cli_parser.parse_args()
 
@@ -92,12 +86,7 @@ def main() -> None:
     manifest = manifest_path(tarball)
     packages_dir = packages_path(curdir, cli_args)
 
-    if cli_args.package_test_data:
-        print("Creating an archive of all test data.")
-        create_manifest(version, manifest, blender_srcdir / "tests/files", packages_dir)
-    else:
-        SKIP_PATHS.append(blender_srcdir / "tests/files")
-        create_manifest(version, manifest, blender_srcdir, packages_dir)
+    create_manifest(version, manifest, blender_srcdir, packages_dir)
 
     create_tarball(version, tarball, manifest, blender_srcdir, packages_dir)
     create_checksum_file(tarball)
@@ -109,8 +98,6 @@ def tarball_path(output_dir: Path, version: make_utils.BlenderVersion, cli_args:
     extra = ""
     if cli_args.include_packages:
         extra = "-with-libraries"
-    elif cli_args.package_test_data:
-        extra = "-test-data"
 
     return output_dir / f"blender{extra}-{version}.tar.xz"
 
