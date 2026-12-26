@@ -576,6 +576,13 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             parsed = json.loads(contents[0]["text"])
             assert isinstance(parsed, dict) and len(parsed) > 0
 
+        templates = client.call("resources/templates/list")["result"]["resourceTemplates"]
+        assert {item["uriTemplate"] for item in templates} == {
+            "blinder://jobs/{id}",
+            "blinder://checkpoints/{name}",
+            "blinder://objects/{name}",
+        }
+
         # 5. prompts/list & prompts/get.
         prompts = client.call("prompts/list")["result"]["prompts"]
         assert {p["name"] for p in prompts} == {
@@ -1025,7 +1032,12 @@ def test_compact_mode(blinder_bin: str) -> None:
         assert "blinder_run_python" not in names
         assert "blinder_plan_delivery" in names
         found = client.call_tool("blinder_discover", {"query": "calibrate camera"})
-        assert "blinder_calibrate_camera" in json.loads(found["content"][0]["text"])
+        found_payload = json.loads(found["content"][0]["text"])
+        assert "blinder_calibrate_camera" in found_payload
+        ranked = list(found_payload)
+        assert "blinder_calibrate_camera" in ranked[:5], ranked
+        partial = json.loads(client.call_tool("blinder_discover", {"query": "calibrate"})["content"][0]["text"])
+        assert "blinder_calibrate_camera" in partial, partial
         schema = client.call_tool("blinder_discover", {"query": "blinder_visual_hull"})
         assert "views" in json.loads(schema["content"][0]["text"])["inputSchema"]["required"]
         result = client.call_tool("blinder_invoke", {"operation": "blinder_scene_summary"})
@@ -1178,6 +1190,144 @@ def test_notifications_cancelled_and_progress(blinder_bin: str) -> None:
         client.force_close()
 
 
+def test_handshake_required_before_tools(blinder_bin: str) -> None:
+    start = time.monotonic()
+    client = StdioJsonRpcClient(blinder_bin, "mcp")
+    try:
+        ping = client.call("ping")
+        assert ping["result"] == {}, ping
+        blocked = client.call("tools/list")
+        assert blocked["error"]["code"] == -32600, blocked
+        blocked_call = client.call("tools/call", {"name": "blinder_scene_summary", "arguments": {}})
+        assert blocked_call["error"]["code"] == -32600, blocked_call
+        blocked_res = client.call("resources/list")
+        assert blocked_res["error"]["code"] == -32600, blocked_res
+        blocked_prompt = client.call("prompts/list")
+        assert blocked_prompt["error"]["code"] == -32600, blocked_prompt
+        client.notify("notifications/cancelled", {"requestId": "early"})
+        client.call("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "hs", "version": "1"}})
+        tools = client.call("tools/list")
+        assert "result" in tools, tools
+        print(f"[PASS] test_handshake_required_before_tools ({time.monotonic() - start:.3f}s)")
+    finally:
+        client.force_close()
+
+
+def test_required_and_type_validation(blinder_bin: str) -> None:
+    start = time.monotonic()
+    client = StdioJsonRpcClient(blinder_bin, "mcp")
+    compact = StdioJsonRpcClient(blinder_bin, "mcp", ["--compact", "--no-python"])
+    try:
+        client.call("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "schema", "version": "1"}})
+        client.notify("notifications/initialized")
+        missing = client.call_tool("blinder_run_python", {})
+        assert missing.get("isError") is True, missing
+        missing_payload = json.loads(missing["content"][0]["text"])
+        assert "code" in missing_payload["error"].casefold() or "missing" in missing_payload["error"].casefold(), missing_payload
+        typed = client.call_tool("blinder_render_view", {"samples": "fast", "inline_image": False})
+        assert typed.get("isError") is True, typed
+        unknown = client.call_tool("blinder_scene_summary", {"not_a_real_arg": True})
+        assert unknown.get("isError") is True, unknown
+        unknown_payload = json.loads(unknown["content"][0]["text"])
+        assert "Unknown arguments" in unknown_payload["error"], unknown_payload
+
+        compact.call("initialize", {"protocolVersion": "2025-11-25"})
+        invoked = compact.call_tool("blinder_invoke", {"operation": "blinder_compile_scene", "arguments": {}})
+        assert invoked.get("isError") is True, invoked
+        print(f"[PASS] test_required_and_type_validation ({time.monotonic() - start:.3f}s)")
+    finally:
+        client.force_close()
+        compact.force_close()
+
+
+def test_resource_templates_jobs_checkpoints_objects(blinder_bin: str) -> None:
+    start = time.monotonic()
+    client = StdioJsonRpcClient(blinder_bin, "mcp")
+    try:
+        client.call("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "res", "version": "1"}})
+        client.notify("notifications/initialized")
+        compiled = client.call_tool(
+            "blinder_compile_scene",
+            {
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "ResourceScene",
+                    "units": "meters",
+                    "objects": [{"name": "HeroCube", "kind": "cube", "params": {"size": 1.0}}],
+                },
+            },
+        )
+        assert compiled.get("isError") is False, compiled
+        created = client.call_tool("blinder_checkpoint_create", {"name": "wave1"})
+        assert created.get("isError") is False, created
+
+        obj = client.call("resources/read", {"uri": "blinder://objects/HeroCube"})
+        obj_payload = json.loads(obj["result"]["contents"][0]["text"])
+        assert obj_payload["object"]["name"] == "HeroCube", obj_payload
+
+        ckpt = client.call("resources/read", {"uri": "blinder://checkpoints/wave1"})
+        ckpt_payload = json.loads(ckpt["result"]["contents"][0]["text"])
+        assert ckpt_payload["name"] == "wave1", ckpt_payload
+        assert ckpt_payload["checkpoint"]["name"] == "wave1", ckpt_payload
+
+        missing_job = client.call("resources/read", {"uri": "blinder://jobs/not-a-real-job"})
+        assert missing_job["error"]["code"] == ERR_INVALID_PARAMS, missing_job
+        print(f"[PASS] test_resource_templates_jobs_checkpoints_objects ({time.monotonic() - start:.3f}s)")
+    finally:
+        client.force_close()
+
+
+def test_error_data_immutability_and_cancel_prune(blinder_bin: str) -> None:
+    start = time.monotonic()
+    code = r"""
+import json
+from blinder.protocol import RpcError, ERR_INVALID_REQUEST, rpc_error_id_and_data
+from blinder.mcp import BlinderMcpServer, _process_mcp_line
+from blinder.server import _process_one_line
+from blinder.worker import BlinderWorker, WorkerConfig
+
+exc = RpcError(ERR_INVALID_REQUEST, "bad", {"id": "keep-me", "detail": 1})
+err_id, data = rpc_error_id_and_data(exc, None)
+assert err_id == "keep-me"
+assert data == {"detail": 1}
+assert exc.data == {"id": "keep-me", "detail": 1}
+
+worker = BlinderWorker(WorkerConfig(transport="mcp-stdio"))
+server = BlinderMcpServer(worker)
+try:
+    line = json.dumps({"jsonrpc": "2.0", "id": 7, "method": "ping", "params": {}})
+    # Force a parse error that stores id in RpcError.data.
+    bad = json.dumps({"jsonrpc": "1.0", "id": "abc", "method": "ping"})
+    response = json.loads(_process_mcp_line(server, bad))
+    assert response["id"] == "abc", response
+    serve_bad = json.loads(_process_one_line(worker, bad))
+    assert serve_bad["id"] == "abc", serve_bad
+
+    server.dispatch("initialize", {"protocolVersion": "2025-03-26"})
+    for i in range(300):
+        server.dispatch("notifications/cancelled", {"requestId": f"c{i}"}, is_notification=True)
+    assert len(server._cancelled_request_ids) <= 256, len(server._cancelled_request_ids)
+    server.dispatch("notifications/cancelled", {"requestId": "pre"}, is_notification=True)
+    cancelled = server.dispatch("tools/call", {"name": "blinder_info", "arguments": {}}, request_id="pre")
+    assert cancelled["isError"] is True
+    assert "pre" not in server._cancelled_request_ids
+    print("IMMUTABLE_AND_PRUNE_OK")
+finally:
+    server.close()
+    worker.close()
+"""
+    proc = subprocess.run(
+        [blinder_bin, "--background", "--python-exit-code", "1", "--python-expr", code],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert proc.returncode == 0, (proc.returncode, proc.stdout, proc.stderr)
+    assert "IMMUTABLE_AND_PRUNE_OK" in proc.stdout, (proc.stdout, proc.stderr)
+    print(f"[PASS] test_error_data_immutability_and_cancel_prune ({time.monotonic() - start:.3f}s)")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run Blinder MCP server & live introspection tests.")
     parser.add_argument("blinder_bin", help="Path to installed Blinder executable")
@@ -1197,6 +1347,10 @@ def main() -> int:
         test_serve_introspect_rpcs,
         test_structured_content_on_direct_tools,
         test_notifications_cancelled_and_progress,
+        test_handshake_required_before_tools,
+        test_required_and_type_validation,
+        test_resource_templates_jobs_checkpoints_objects,
+        test_error_data_immutability_and_cancel_prune,
     ]
     for fn in tests:
         fn(args.blinder_bin)

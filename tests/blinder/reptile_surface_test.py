@@ -459,6 +459,7 @@ def test_mcp_roundtrip(binary: str, root: Path) -> None:
 
     client = McpClient(binary)
     try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
         surf, _ = client.tool(
             "blinder_generate_surface",
             {

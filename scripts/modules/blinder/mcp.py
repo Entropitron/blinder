@@ -21,7 +21,9 @@ import signal
 import sys
 import tempfile
 import traceback
+from collections import OrderedDict
 from typing import Any, TextIO
+from urllib.parse import unquote
 
 import blinder
 
@@ -32,6 +34,7 @@ from .mcp_profiles import (
     discover_registered_tools,
     env_flag_enabled,
     parse_profile_spec,
+    rank_discover_names,
     resolve_profile_tools,
     resolve_runtime_profile,
 )
@@ -45,8 +48,10 @@ from .protocol import (
     format_error,
     format_result,
     parse_request_line,
+    rpc_error_id_and_data,
     to_jsonable,
 )
+from .scene_ir_schema import SceneIRSchemaError, validate_instance
 from .server import (
     DEFAULT_MAX_LINE_BYTES,
     _ShutdownSignal,
@@ -64,6 +69,8 @@ SUPPORTED_MCP_VERSIONS = (
 )
 DEFAULT_MCP_VERSION = "2025-03-26"
 DEFAULT_MAX_INLINE_IMAGE_BYTES = 8 * 1024 * 1024  # 8 MiB
+_MAX_CANCELLED_REQUEST_IDS = 256
+_PRE_INIT_METHODS = frozenset({"initialize", "ping"})
 
 SERVER_INSTRUCTIONS = (
     "Blinder is a headless-first, USD/glTF-native Blender 5.3 runtime built for AI agents. "
@@ -2310,6 +2317,27 @@ MCP_RESOURCES: list[dict[str, Any]] = [
     },
 ]
 
+MCP_RESOURCE_TEMPLATES: list[dict[str, Any]] = [
+    {
+        "uriTemplate": "blinder://jobs/{id}",
+        "name": "Provider Job Status",
+        "description": "Live status for a provider job ID returned by blinder_submit_job.",
+        "mimeType": "application/json",
+    },
+    {
+        "uriTemplate": "blinder://checkpoints/{name}",
+        "name": "Named Scene Checkpoint",
+        "description": "Undo-stack checkpoint metadata for a named checkpoint created by blinder_checkpoint_create.",
+        "mimeType": "application/json",
+    },
+    {
+        "uriTemplate": "blinder://objects/{name}",
+        "name": "Scene Object Inspect",
+        "description": "Live inspect payload for one named object in the active scene.",
+        "mimeType": "application/json",
+    },
+]
+
 MCP_PROMPTS: list[dict[str, Any]] = [
     {
         "name": "create_and_export_asset",
@@ -2421,9 +2449,12 @@ class BlinderMcpServer:
         self.protocol_version = DEFAULT_MCP_VERSION
         self._render_counter = 0
         self._protocol_writer: TextIO | None = None
-        self._cancelled_request_ids: set[Any] = set()
+        self._cancelled_request_ids: OrderedDict[Any, None] = OrderedDict()
         self._active_request_id: Any = None
         self._active_request_cancelled = False
+        self._request_provider_jobs: list[str] = []
+        self.worker.cancel_check = self.request_cancelled
+        self.worker.note_provider_job = self._note_provider_job
 
         if work_dir:
             os.makedirs(work_dir, exist_ok=True)
@@ -2478,9 +2509,32 @@ class BlinderMcpServer:
         request_id = params.get("requestId")
         if isinstance(request_id, bool) or not isinstance(request_id, (str, int)):
             return
-        self._cancelled_request_ids.add(request_id)
+        if request_id in self._cancelled_request_ids:
+            self._cancelled_request_ids.move_to_end(request_id)
+        else:
+            self._cancelled_request_ids[request_id] = None
+            while len(self._cancelled_request_ids) > _MAX_CANCELLED_REQUEST_IDS:
+                self._cancelled_request_ids.popitem(last=False)
         if self._active_request_id == request_id:
             self._active_request_cancelled = True
+            self._cancel_request_provider_jobs()
+
+    def _forget_cancellation(self, request_id: Any) -> None:
+        if request_id is None:
+            return
+        self._cancelled_request_ids.pop(request_id, None)
+
+    def _note_provider_job(self, job_id: Any) -> None:
+        if isinstance(job_id, str) and job_id and job_id not in self._request_provider_jobs:
+            self._request_provider_jobs.append(job_id)
+
+    def _cancel_request_provider_jobs(self) -> None:
+        jobs = list(self._request_provider_jobs)
+        for job_id in jobs:
+            try:
+                self.worker.providers.cancel(job_id)
+            except Exception:
+                continue
 
     def request_cancelled(self, request_id: Any = None) -> bool:
         tracked = self._active_request_id if request_id is None else request_id
@@ -2545,7 +2599,7 @@ class BlinderMcpServer:
             "protocolVersion": negotiated,
             "capabilities": {
                 "tools": {"listChanged": False},
-                "resources": {"subscribe": False, "listChanged": False},
+                "resources": {"subscribe": False, "listChanged": False, "templates": True},
                 "prompts": {"listChanged": False},
             },
             "serverInfo": {
@@ -2583,6 +2637,46 @@ class BlinderMcpServer:
     def _handle_resources_list(self, _params: dict[str, Any]) -> dict[str, Any]:
         return {"resources": MCP_RESOURCES}
 
+    def _handle_resource_templates_list(self, _params: dict[str, Any]) -> dict[str, Any]:
+        return {"resourceTemplates": MCP_RESOURCE_TEMPLATES}
+
+    def _resource_template_payload(self, uri: str) -> Any | None:
+        prefixes = (
+            ("blinder://jobs/", "jobs"),
+            ("blinder://checkpoints/", "checkpoints"),
+            ("blinder://objects/", "objects"),
+        )
+        for prefix, kind in prefixes:
+            if not uri.startswith(prefix):
+                continue
+            raw = uri[len(prefix) :]
+            if not raw or "/" in raw:
+                raise RpcError(ERR_INVALID_PARAMS, f"Invalid resource URI: {uri!r}")
+            name = unquote(raw)
+            if not name:
+                raise RpcError(ERR_INVALID_PARAMS, f"Invalid resource URI: {uri!r}")
+            if kind == "jobs":
+                try:
+                    return self.worker.providers.status(name)
+                except (KeyError, ValueError) as exc:
+                    raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+            if kind == "checkpoints":
+                info = self.worker.dispatch("checkpoint.list", {})
+                steps = info.get("steps") if isinstance(info, dict) else None
+                if not isinstance(steps, list):
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown checkpoint: {name!r}")
+                matched = [step for step in steps if isinstance(step, dict) and step.get("name") == name]
+                if not matched:
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown checkpoint: {name!r}")
+                return {
+                    "name": name,
+                    "active_index": info.get("active_index"),
+                    "matches": matched,
+                    "checkpoint": matched[-1],
+                }
+            return self.worker.dispatch("scene.inspect", {"name": name})
+        return None
+
     def _handle_resources_read(self, params: dict[str, Any]) -> dict[str, Any]:
         uri = params.get("uri")
         if not isinstance(uri, str) or not uri:
@@ -2606,7 +2700,9 @@ class BlinderMcpServer:
         elif uri == "blinder://lighting/presets":
             payload = self.worker.dispatch("lighting.presets", {})
         else:
-            raise RpcError(ERR_INVALID_PARAMS, f"Unknown resource URI: {uri!r}")
+            payload = self._resource_template_payload(uri)
+            if payload is None:
+                raise RpcError(ERR_INVALID_PARAMS, f"Unknown resource URI: {uri!r}")
 
         return {
             "contents": [
@@ -2855,12 +2951,8 @@ class BlinderMcpServer:
         except ProfileError as exc:
             raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
         allowed = set(allowed_names)
-        words = query.casefold().split()
-        matches = [
-            _TOOL_INDEX[name]
-            for name in allowed_names
-            if all(word in (name + " " + _TOOL_INDEX[name]["description"]).casefold() for word in words)
-        ]
+        ranked_names = rank_discover_names(allowed_names, _TOOL_INDEX, query)
+        matches = [_TOOL_INDEX[name] for name in ranked_names]
         if query in _TOOL_INDEX and query != "blinder_run_python":
             outside_profile = self.profile_tools is not None and query not in self.profile_tools
             if query in allowed:
@@ -2874,22 +2966,56 @@ class BlinderMcpServer:
                 }
                 if self.strict_profile and outside_profile:
                     payload["strict_profile"] = True
-        elif words:
+        elif query.strip():
             payload = {tool["name"]: tool["description"][:140] for tool in matches}
         else:
             payload = {"operations": [tool["name"] for tool in matches]}
         return {"content": [_json_text_block(payload)], "isError": False}
 
+    def _schema_error_result(self, tool_name: str, message: str) -> dict[str, Any]:
+        return {
+            "content": [
+                _json_text_block(
+                    {
+                        "error": message,
+                        "code": ERR_INVALID_PARAMS,
+                    }
+                )
+            ],
+            "isError": True,
+        }
+
+    def _validate_tool_arguments(self, tool_name: str, args: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any] | None:
+        try:
+            validate_instance(args, schema)
+        except SceneIRSchemaError as exc:
+            return self._schema_error_result(tool_name, f"Invalid arguments for {tool_name}: {exc}")
+        return None
+
+    def _maybe_cancelled_result(self) -> dict[str, Any] | None:
+        if not self.request_cancelled():
+            return None
+        self._cancel_request_provider_jobs()
+        return self._cancelled_tool_result(self._active_request_id)
+
     def _handle_tools_call(self, params: dict[str, Any]) -> dict[str, Any]:
-        if self.request_cancelled():
-            return self._cancelled_tool_result(self._active_request_id)
+        cancelled = self._maybe_cancelled_result()
+        if cancelled is not None:
+            return cancelled
+        self._request_provider_jobs = []
         tool_name = params.get("name")
         if self.compact and tool_name in ("blinder_discover", "blinder_invoke"):
             args = params.get("arguments", {})
             if not isinstance(args, dict):
                 raise RpcError(ERR_INVALID_PARAMS, "Expected an arguments object")
             if tool_name == "blinder_discover":
+                schema_error = self._validate_tool_arguments("blinder_discover", args, _DISCOVER["inputSchema"])
+                if schema_error is not None:
+                    return schema_error
                 return self._handle_compact_discover(args)
+            schema_error = self._validate_tool_arguments("blinder_invoke", args, _INVOKE["inputSchema"])
+            if schema_error is not None:
+                return schema_error
             tool_name = args.get("operation")
             if tool_name == "blinder_run_python" or set(args) - {"operation", "arguments"}:
                 raise RpcError(ERR_INVALID_PARAMS, "Expected a discovered operation and arguments")
@@ -2947,8 +3073,14 @@ class BlinderMcpServer:
             }
 
         args = dict(raw_args)
+        schema_error = self._validate_tool_arguments(tool_name, args, _TOOL_INDEX[tool_name]["inputSchema"])
+        if schema_error is not None:
+            return schema_error
 
         try:
+            cancelled = self._maybe_cancelled_result()
+            if cancelled is not None:
+                return cancelled
             if tool_name == "blinder_discover_tools":
                 query = args.get("query", "")
                 profile = args.get("profile")
@@ -3595,6 +3727,9 @@ class BlinderMcpServer:
             }
             rpc_method = direct_map[tool_name]
             result = self.worker.dispatch(rpc_method, args)
+            cancelled = self._maybe_cancelled_result()
+            if cancelled is not None:
+                return cancelled
             return {"content": [_json_text_block(result)], "isError": False}
 
         except RpcError as exc:
@@ -3641,6 +3776,7 @@ class BlinderMcpServer:
             "tools/list": self._handle_tools_list,
             "tools/call": self._handle_tools_call,
             "resources/list": self._handle_resources_list,
+            "resources/templates/list": self._handle_resource_templates_list,
             "resources/read": self._handle_resources_read,
             "prompts/list": self._handle_prompts_list,
             "prompts/get": self._handle_prompts_get,
@@ -3648,26 +3784,50 @@ class BlinderMcpServer:
         handler = handlers.get(method)
         if handler is None:
             raise RpcError(ERR_METHOD_NOT_FOUND, f"Unknown MCP method: {method!r}")
+        if not self.initialized and method not in _PRE_INIT_METHODS:
+            raise RpcError(
+                ERR_INVALID_REQUEST,
+                "MCP session is not initialized; send initialize before other requests",
+            )
 
         previous_id = self._active_request_id
         previous_cancelled = self._active_request_cancelled
+        previous_jobs = list(self._request_provider_jobs)
         self._active_request_id = request_id
         self._active_request_cancelled = self.request_cancelled(request_id)
+        self._request_provider_jobs = []
         progress_token = self._progress_token(params) if method == "tools/call" else None
         try:
             if method == "tools/call" and self.request_cancelled(request_id):
+                self._cancel_request_provider_jobs()
                 return self._cancelled_tool_result(request_id)
             if progress_token is not None:
                 self.emit_progress(progress_token, 0, total=1, message="started")
-            result = handler(params)
+            try:
+                result = handler(params)
+            except RpcError:
+                if method == "tools/call" and self.request_cancelled(request_id):
+                    # Cycles and other native kernels have no cancel hook; cooperative
+                    # cancellation stops at worker dispatch boundaries and provider jobs.
+                    self._cancel_request_provider_jobs()
+                    result = self._cancelled_tool_result(request_id)
+                else:
+                    raise
             if method == "tools/call":
+                if self.request_cancelled(request_id):
+                    # Cycles and other native kernels have no cancel hook; cooperative
+                    # cancellation stops at worker dispatch boundaries and provider jobs.
+                    self._cancel_request_provider_jobs()
+                    result = self._cancelled_tool_result(request_id)
                 result = self._finalize_tool_result(result)
             if progress_token is not None:
                 self.emit_progress(progress_token, 1, total=1, message="completed")
             return result
         finally:
+            self._forget_cancellation(request_id)
             self._active_request_id = previous_id
             self._active_request_cancelled = previous_cancelled
+            self._request_provider_jobs = previous_jobs
 
 
 def _process_mcp_line(server: BlinderMcpServer, raw_line: str) -> str | None:
@@ -3684,8 +3844,8 @@ def _process_mcp_line(server: BlinderMcpServer, raw_line: str) -> str | None:
     except RpcError as exc:
         if is_notification:
             return None
-        err_id = exc.data.pop("id", req_id) if isinstance(exc.data, dict) else req_id
-        return format_error(err_id, exc.code, exc.message, exc.data)
+        err_id, data = rpc_error_id_and_data(exc, req_id)
+        return format_error(err_id, exc.code, exc.message, data)
     except Exception as exc:
         if is_notification:
             return None
@@ -3952,6 +4112,7 @@ __all__ = [
     "DEFAULT_MCP_VERSION",
     "MCP_PROMPTS",
     "MCP_RESOURCES",
+    "MCP_RESOURCE_TEMPLATES",
     "MCP_TOOLS",
     "SUPPORTED_MCP_VERSIONS",
     "mcp_main",
