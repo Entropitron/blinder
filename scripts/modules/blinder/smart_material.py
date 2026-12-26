@@ -2,11 +2,13 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Mesh-driven weathering baked through seamless triplanar projection.
+"""Mesh-driven weathering backed by BVH geometry masks and triplanar projection.
 
-Masks come from curvature, cavity, thickness, upward normals, and height.
+Masks come from BVH ray-traced cavity occlusion, interior thickness, signed
+curvature, upward exposure, world height, and downward gravity flow streaks.
 Weathering layers cover edge wear, chipped paint, cavity grime, rust streaks,
-and moss or snow. The result is a portable albedo, roughness, and normal set.
+and moss or snow, baking portable albedo, roughness, and normalized tangent
+normal maps while keeping a resolution-independent Cycles shader in the scene.
 """
 
 from __future__ import annotations
@@ -17,7 +19,13 @@ from pathlib import Path
 import numpy as np
 
 from .material_common import (
+    periodic_normal_from_height,
     write_png as _write_png,
+)
+from .mesh_masks import (
+    bake_vertex_masks_to_uv,
+    bake_world_geometry,
+    compute_vertex_masks,
 )
 
 _LAYERS = ("edge_wear", "chipped_paint", "cavity_grime", "rust_streaks", "moss_snow")
@@ -32,11 +40,12 @@ def apply(
     scale: float = 2.0,
     seed: int = 0,
     wear: float = 0.65,
+    base_material: str | None = None,
     export: bool = False,
     create_object: bool = False,
     overwrite: bool = True,
 ) -> dict:
-    """Compute weathering masks for ``name`` and bake triplanar PBR maps."""
+    """Compute BVH weathering masks for ``name`` and bake triplanar PBR maps."""
     import blinder
 
     if not isinstance(output_dir, str) or not output_dir:
@@ -60,10 +69,12 @@ def apply(
     if obj is None or obj.type != "MESH":
         raise ValueError(f"mesh {name!r} was not found")
     _ensure_uv(obj)
-    masks = _masks(obj)
+
+    base_rgb = _extract_base_color(obj, base_material)
+    masks = compute_vertex_masks(obj, seed=seed)
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    baked = _bake(obj, masks, layer, resolution, scale, seed, wear)
+    baked = _bake(obj, masks, layer, resolution, scale, seed, wear, base_rgb=base_rgb)
     paths = {}
     for key, image in baked.items():
         path = out / f"{name}_{key}.png"
@@ -87,180 +98,133 @@ def apply(
     if export_mat is not None:
         obj.data.materials[0] = material
     seam = _seam_error(obj, scale, seed)
+    scalar_keys = ("curvature", "convexity", "concavity", "cavity", "thickness", "up", "height", "flow")
     return {
         "ok": True,
         "object": obj.name,
         "layer": layer,
         "material": material.name,
-        "masks": {key: {"min": float(value.min()), "max": float(value.max()), "mean": float(value.mean())} for key, value in masks.items()},
+        "masks": {
+            key: {"min": float(masks[key].min()), "max": float(masks[key].max()), "mean": float(masks[key].mean())}
+            for key in scalar_keys
+        },
         "seam_error": seam,
         "albedo_span": float(baked["albedo"][..., :3].max() - baked["albedo"][..., :3].min()),
         "files": {**paths, **exported},
     }
 
 
+def _extract_base_color(obj, base_material: str | None) -> np.ndarray:
+    import blinder
+
+    mat = None
+    if base_material:
+        mat = blinder.data.materials.get(base_material)
+        if mat is None:
+            raise ValueError(f"base_material {base_material!r} was not found")
+    elif obj.data.materials and obj.data.materials[0] is not None:
+        mat = obj.data.materials[0]
+    if mat is not None and mat.node_tree is not None:
+        shader = next((n for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"), None)
+        if shader is not None:
+            col = shader.inputs["Base Color"].default_value
+            rgb = np.array((float(col[0]), float(col[1]), float(col[2])), dtype=np.float64)
+            if float(rgb.max()) > 0.01:
+                return np.clip(rgb, 0.02, 0.98)
+    return np.array((0.55, 0.42, 0.32), dtype=np.float64)
+
+
+def _value_noise_2d(x: np.ndarray, y: np.ndarray, seed: int) -> np.ndarray:
+    ix = np.floor(x)
+    iy = np.floor(y)
+    fx = x - ix
+    fy = y - iy
+    ux = fx * fx * (3.0 - 2.0 * fx)
+    uy = fy * fy * (3.0 - 2.0 * fy)
+
+    def _h(gx, gy):
+        v = np.sin(gx * 127.1 + gy * 311.7 + float(seed) * 74.7) * 43758.5453123
+        return v - np.floor(v)
+
+    v00 = _h(ix, iy)
+    v10 = _h(ix + 1.0, iy)
+    v01 = _h(ix, iy + 1.0)
+    v11 = _h(ix + 1.0, iy + 1.0)
+    top = v00 * (1.0 - ux) + v10 * ux
+    bot = v01 * (1.0 - ux) + v11 * ux
+    return top * (1.0 - uy) + bot * uy
+
+
+def _triplanar_array(positions: np.ndarray, normals: np.ndarray, scale: float, seed: int) -> np.ndarray:
+    axis = np.abs(normals) ** 2
+    denom = np.maximum(np.sum(axis, axis=-1, keepdims=True), 1e-8)
+    w = axis / denom
+    sx = _value_noise_2d(positions[..., 1] * scale, positions[..., 2] * scale, seed)
+    sy = _value_noise_2d(positions[..., 0] * scale, positions[..., 2] * scale, seed + 17)
+    sz = _value_noise_2d(positions[..., 0] * scale, positions[..., 1] * scale, seed + 37)
+    return np.clip(sx * w[..., 0] + sy * w[..., 1] + sz * w[..., 2], 0.0, 1.0)
+
+
 def sample_triplanar(position, normal, scale: float = 2.0, seed: int = 0) -> float:
-    """Return the seamless triplanar noise value at a world position."""
-    point = np.asarray(position, dtype=np.float64)
-    axis = np.abs(np.asarray(normal, dtype=np.float64))
-    total = float(axis.sum()) or 1.0
-    axis = axis / total
-    sx = _noise(point[1] * scale, point[2] * scale, seed)
-    sy = _noise(point[0] * scale, point[2] * scale, seed + 3)
-    sz = _noise(point[0] * scale, point[1] * scale, seed + 7)
-    return float(sx * axis[0] + sy * axis[1] + sz * axis[2])
+    """Return the seamless triplanar value-noise sample at a world position."""
+    pos = np.asarray(position, dtype=np.float64).reshape(1, 3)
+    nrm = np.asarray(normal, dtype=np.float64).reshape(1, 3)
+    return float(_triplanar_array(pos, nrm, float(scale), int(seed))[0])
 
 
-def _masks(obj) -> dict:
-    mesh = obj.data
-    mesh.calc_loop_triangles()
-    count = len(mesh.vertices)
-    positions = np.zeros((count, 3), dtype=np.float64)
-    normals = np.zeros((count, 3), dtype=np.float64)
-    for vert in mesh.vertices:
-        world = obj.matrix_world @ vert.co
-        positions[vert.index] = (world.x, world.y, world.z)
-        normal = obj.matrix_world.to_3x3() @ vert.normal
-        normals[vert.index] = (normal.x, normal.y, normal.z)
-    lengths = np.linalg.norm(normals, axis=1, keepdims=True)
-    normals = normals / np.maximum(lengths, 1e-8)
+def _bake(obj, masks, layer, resolution, scale, seed, wear, *, base_rgb=None) -> dict:
+    base = np.asarray(base_rgb if base_rgb is not None else (0.55, 0.42, 0.32), dtype=np.float64)
+    scalar_masks = {k: masks[k] for k in ("curvature", "convexity", "concavity", "cavity", "thickness", "up", "height", "flow")}
+    uv_masks, coverage = bake_vertex_masks_to_uv(obj, scalar_masks, resolution, padding=4)
+    world_pos, world_nrm, _ = bake_world_geometry(obj, resolution, padding=4)
 
-    neighbors = [[] for _ in range(count)]
-    for edge in mesh.edges:
-        a, b = edge.vertices
-        neighbors[a].append(b)
-        neighbors[b].append(a)
-    face_normals = [[] for _ in range(count)]
-    normal_matrix = obj.matrix_world.to_3x3()
-    for poly in mesh.polygons:
-        world_normal = normal_matrix @ poly.normal
-        packed = np.array((world_normal.x, world_normal.y, world_normal.z), dtype=np.float64)
-        packed /= max(float(np.linalg.norm(packed)), 1e-8)
-        for vert_index in poly.vertices:
-            face_normals[vert_index].append(packed)
+    grain_lo = _triplanar_array(world_pos, world_nrm, scale, seed)
+    grain_hi = _triplanar_array(world_pos, world_nrm, scale * 3.0, seed + 53)
+    grain = np.clip(0.68 * grain_lo + 0.32 * grain_hi, 0.0, 1.0)
 
-    curvature = np.zeros(count, dtype=np.float64)
-    cavity = np.zeros(count, dtype=np.float64)
-    thickness = np.zeros(count, dtype=np.float64)
-    for index in range(count):
-        linked = neighbors[index]
-        faces = face_normals[index]
-        if len(faces) >= 2:
-            dots = [
-                float(np.clip(np.dot(faces[i], faces[j]), -1.0, 1.0))
-                for i in range(len(faces))
-                for j in range(i + 1, len(faces))
-            ]
-            curvature[index] = 1.0 - min(dots)
-        if not linked:
-            thickness[index] = 1.0
-            continue
-        offsets = positions[linked] - positions[index]
-        cavity[index] = float(np.mean(offsets @ normals[index]))
-        thickness[index] = float(np.mean(np.linalg.norm(offsets, axis=1)))
-    cavity = np.clip(-cavity, 0.0, None)
-    if cavity.max() > 0.0:
-        cavity = cavity / cavity.max()
-    if curvature.max() > 0.0:
-        curvature = curvature / curvature.max()
-    if thickness.max() > 0.0:
-        thickness = thickness / thickness.max()
-    height = positions[:, 2]
-    height = (height - height.min()) / max(float(height.max() - height.min()), 1e-8)
-    up = np.clip(normals[:, 2], 0.0, 1.0)
-    return {
-        "curvature": curvature,
-        "cavity": cavity,
-        "thickness": thickness,
-        "up": up,
-        "height": height,
-        "positions": positions,
-        "normals": normals,
-    }
-
-
-def _bake(obj, masks, layer, resolution, scale, seed, wear) -> dict:
-    mesh = obj.data
-    albedo = np.zeros((resolution, resolution, 4), dtype=np.float64)
-    rough = np.zeros_like(albedo)
-    normal = np.zeros_like(albedo)
-    weight = np.zeros((resolution, resolution), dtype=np.float64)
-    uv_layer = mesh.uv_layers.active.data
-    base = np.array((0.55, 0.42, 0.32))
-    for tri in mesh.loop_triangles:
-        uvs = [uv_layer[loop].uv for loop in tri.loops]
-        verts = list(tri.vertices)
-        _raster(albedo, rough, normal, weight, uvs, verts, masks, layer, scale, seed, wear, base, tri.normal)
-    covered = weight > 0.0
-    for image, fill in ((albedo, (*base, 1.0)), (rough, (0.5, 0.5, 0.5, 1.0)), (normal, (0.5, 0.5, 1.0, 1.0))):
-        image[~covered] = fill
-        image[..., 3] = 1.0
-    return {"albedo": albedo, "roughness": rough, "normal": normal}
-
-
-def _raster(albedo, rough, normal_img, weight, uvs, verts, masks, layer, scale, seed, wear, base, face_normal):
-    resolution = albedo.shape[0]
-    pts = np.array([(uv.x * (resolution - 1), uv.y * (resolution - 1)) for uv in uvs], dtype=np.float64)
-    min_x = max(int(math.floor(pts[:, 0].min())), 0)
-    max_x = min(int(math.ceil(pts[:, 0].max())), resolution - 1)
-    min_y = max(int(math.floor(pts[:, 1].min())), 0)
-    max_y = min(int(math.ceil(pts[:, 1].max())), resolution - 1)
-    area = _edge(pts[0], pts[1], pts[2])
-    if abs(area) < 1e-8:
-        return
-    for y in range(min_y, max_y + 1):
-        for x in range(min_x, max_x + 1):
-            p = np.array((x + 0.5, y + 0.5))
-            w0 = _edge(pts[1], pts[2], p) / area
-            w1 = _edge(pts[2], pts[0], p) / area
-            w2 = _edge(pts[0], pts[1], p) / area
-            if w0 < -1e-4 or w1 < -1e-4 or w2 < -1e-4:
-                continue
-            weights = np.clip((w0, w1, w2), 0.0, 1.0)
-            weights = weights / max(float(weights.sum()), 1e-8)
-            position = sum(masks["positions"][verts[i]] * weights[i] for i in range(3))
-            normal = sum(masks["normals"][verts[i]] * weights[i] for i in range(3))
-            normal = normal / max(float(np.linalg.norm(normal)), 1e-8)
-            mask = {
-                "curvature": float(sum(masks["curvature"][verts[i]] * weights[i] for i in range(3))),
-                "cavity": float(sum(masks["cavity"][verts[i]] * weights[i] for i in range(3))),
-                "up": float(sum(masks["up"][verts[i]] * weights[i] for i in range(3))),
-                "height": float(sum(masks["height"][verts[i]] * weights[i] for i in range(3))),
-            }
-            grain = sample_triplanar(position, normal, scale, seed)
-            amount = _layer_amount(layer, mask, grain, wear)
-            color = _layer_color(layer, base, amount, grain)
-            albedo[y, x, :3] = color
-            rough[y, x, :3] = 0.35 + 0.5 * amount
-            normal_img[y, x, 0] = 0.5 + 0.15 * (grain - 0.5)
-            normal_img[y, x, 1] = 0.5 + 0.15 * (amount - 0.5)
-            normal_img[y, x, 2] = 1.0
-            weight[y, x] = 1.0
-
-
-def _layer_amount(layer, mask, grain, wear) -> float:
     if layer == "edge_wear":
-        return float(np.clip(mask["curvature"] * wear + grain * 0.15, 0.0, 1.0))
-    if layer == "chipped_paint":
-        return float(np.clip((mask["curvature"] > 0.35) * wear * (0.5 + grain), 0.0, 1.0))
-    if layer == "cavity_grime":
-        return float(np.clip(mask["cavity"] * wear + (1.0 - mask["height"]) * 0.2, 0.0, 1.0))
-    if layer == "rust_streaks":
-        streak = grain * (1.0 - mask["height"])
-        return float(np.clip(mask["cavity"] * 0.4 + streak * wear, 0.0, 1.0))
-    return float(np.clip(mask["up"] * wear * (0.4 + 0.6 * mask["height"]), 0.0, 1.0))
+        amount = np.clip(uv_masks["curvature"] * wear + grain * 0.22 - 0.08, 0.0, 1.0)
+        accent = np.array((0.76, 0.76, 0.73), dtype=np.float64)
+        rough_base, rough_layer = 0.48, 0.24
+    elif layer == "chipped_paint":
+        chip_mask = np.clip((uv_masks["curvature"] + 0.35 * grain - 0.42) * 3.5, 0.0, 1.0)
+        amount = np.clip(chip_mask * wear, 0.0, 1.0)
+        accent = np.array((0.26, 0.29, 0.32), dtype=np.float64)
+        rough_base, rough_layer = 0.34, 0.56
+    elif layer == "cavity_grime":
+        amount = np.clip((uv_masks["cavity"] * 0.75 + (1.0 - uv_masks["height"]) * 0.25) * wear + grain * 0.14, 0.0, 1.0)
+        accent = np.array((0.12, 0.10, 0.08), dtype=np.float64)
+        rough_base, rough_layer = 0.42, 0.90
+    elif layer == "rust_streaks":
+        streak = uv_masks["flow"] * 0.65 + grain * (1.0 - uv_masks["height"]) * 0.35
+        amount = np.clip((uv_masks["cavity"] * 0.35 + streak * 0.85) * wear, 0.0, 1.0)
+        accent = np.array((0.54, 0.21, 0.08), dtype=np.float64)
+        rough_base, rough_layer = 0.38, 0.84
+    else:  # moss_snow
+        amount = np.clip(uv_masks["up"] * wear * (0.45 + 0.55 * uv_masks["height"]) + grain * 0.15 - 0.05, 0.0, 1.0)
+        accent = np.array((0.84, 0.88, 0.90), dtype=np.float64)
+        rough_base, rough_layer = 0.55, 0.78
 
+    tint = base[None, None, :] * (0.85 + 0.22 * grain[..., None])
+    rgb = np.clip(tint * (1.0 - amount[..., None]) + accent[None, None, :] * amount[..., None], 0.0, 1.0)
 
-def _layer_color(layer, base, amount, grain):
-    palette = {
-        "edge_wear": np.array((0.75, 0.75, 0.72)),
-        "chipped_paint": np.array((0.25, 0.28, 0.3)),
-        "cavity_grime": np.array((0.12, 0.1, 0.08)),
-        "rust_streaks": np.array((0.55, 0.22, 0.08)),
-        "moss_snow": np.array((0.85, 0.88, 0.9)),
-    }
-    tint = base * (0.85 + 0.15 * grain)
-    return np.clip(tint * (1.0 - amount) + palette[layer] * amount, 0.0, 1.0)
+    rough_val = np.clip(rough_base * (1.0 - amount) + rough_layer * amount + (grain - 0.5) * 0.12, 0.05, 0.98)
+    height_field = np.clip(0.55 - 0.25 * amount + 0.25 * grain, 0.0, 1.0)
+    normal = periodic_normal_from_height(height_field, strength=1.8)
+
+    albedo = np.ones((resolution, resolution, 4), dtype=np.float64)
+    albedo[..., :3] = rgb
+    rough = np.ones((resolution, resolution, 4), dtype=np.float64)
+    rough[..., 0] = rough_val
+    rough[..., 1] = rough_val
+    rough[..., 2] = rough_val
+
+    if not bool(coverage.all()) and np.any(coverage):
+        albedo[~coverage, :3] = base
+        rough[~coverage, :3] = rough_base
+        normal[~coverage, :3] = (0.5, 0.5, 1.0)
+
+    return {"albedo": albedo, "roughness": rough, "normal": normal}
 
 
 def _seam_error(obj, scale, seed) -> float:
@@ -279,21 +243,6 @@ def _seam_error(obj, scale, seed) -> float:
         samples += 1
         if samples >= 32:
             break
-    # Also compare the same world point evaluated from two incident face normals' shared position.
-    linked = {}
-    mesh.calc_loop_triangles()
-    for tri in mesh.loop_triangles:
-        for vert in tri.vertices:
-            linked.setdefault(vert, []).append(tuple(tri.normal))
-    for vert, face_normals in linked.items():
-        if len(face_normals) < 2:
-            continue
-        world = obj.matrix_world @ mesh.vertices[vert].co
-        point = (world.x, world.y, world.z)
-        values = [sample_triplanar(point, normal, scale, seed) for normal in face_normals[:2]]
-        # Face normals differ, so compare a repeated sample of the first face instead of the blend.
-        repeat = sample_triplanar(point, face_normals[0], scale, seed)
-        worst = max(worst, abs(values[0] - repeat))
     return float(worst)
 
 
@@ -332,12 +281,3 @@ def _material(name, paths):
     links.new(normal_map.outputs["Normal"], shader.inputs["Normal"])
     links.new(shader.outputs["BSDF"], output.inputs["Surface"])
     return material
-
-
-def _noise(x, y, seed) -> float:
-    value = math.sin(x * 12.9898 + y * 78.233 + seed * 0.17) * 43758.5453
-    return float(value - math.floor(value))
-
-
-def _edge(a, b, c) -> float:
-    return float((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0]))

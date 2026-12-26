@@ -177,6 +177,7 @@ TOOL_ORDER = (
     "blinder_machined_material",
     "blinder_material_from_image",
     "blinder_material_mix",
+    "blinder_material_stack",
     "blinder_material_pack",
     "blinder_softbody_rig",
     "blinder_softbody_bake",
