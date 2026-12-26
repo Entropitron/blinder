@@ -425,6 +425,38 @@ def read_frame(filepath, frame_index: int = 0) -> dict:
     return _blinder_movie.read_rgb(os.path.abspath(filepath), frame_index)
 
 
+def _wav_audio_format(path: str) -> tuple[int, int] | None:
+    """Read sample rate and channel count from a PCM WAV header."""
+    import wave
+
+    try:
+        with wave.open(path, "rb") as handle:
+            rate = int(handle.getframerate())
+            channels = int(handle.getnchannels())
+    except (wave.Error, EOFError, OSError):
+        return None
+    if rate <= 0 or channels <= 0:
+        return None
+    return rate, channels
+
+
+def _source_audio_format(path: str) -> tuple[int, int]:
+    """Return the source sample rate and channel count.
+
+    Movie probe reads container streams. PCM WAV files are not movies, so
+    those headers are read directly. Mix and mux still write 48 kHz stereo.
+    """
+    wav_format = _wav_audio_format(path)
+    if wav_format is not None:
+        return wav_format
+    info = probe(path)
+    rate = int(info.get("audio_sample_rate") or 0)
+    channels = int(info.get("audio_channels") or 0)
+    if rate > 0 and channels > 0:
+        return rate, channels
+    raise RuntimeError(f"could not read audio format from {path}")
+
+
 def extract_audio(source_path, wav_path) -> dict:
     """Decode audio from a video or audio file to 48 kHz stereo PCM 16-bit WAV."""
     if not isinstance(source_path, str) or not source_path.strip():
@@ -439,5 +471,11 @@ def extract_audio(source_path, wav_path) -> dict:
     parent = os.path.dirname(wav_path)
     if parent:
         os.makedirs(parent, exist_ok=True)
+    sample_rate, channels = _source_audio_format(source_path)
     _blinder_movie.extract_audio(source_path, wav_path)
-    return {"source_path": source_path, "wav_path": wav_path, "sample_rate": 48000, "channels": 2}
+    return {
+        "source_path": source_path,
+        "wav_path": wav_path,
+        "sample_rate": sample_rate,
+        "channels": channels,
+    }

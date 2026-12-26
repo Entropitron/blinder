@@ -205,14 +205,18 @@ def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dic
                 cprefs.compute_device_type = backend
             except TypeError:
                 continue
-            compiled_backends.append(backend)
-            if gpu_disabled:
-                continue
             try:
                 cprefs.get_devices()
             except Exception:
                 continue
             gpu_devices = [d for d in cprefs.devices if d.type == backend]
+            # Assignment succeeding only means the enum accepted the backend.
+            # List it when Cycles actually found a GPU for that backend.
+            if not gpu_devices:
+                continue
+            compiled_backends.append(backend)
+            if gpu_disabled:
+                continue
             driver_ok = _driver_requirement_by_identity(cprefs, backend)
             for d in gpu_devices:
                 discovered.append(
@@ -223,7 +227,7 @@ def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dic
                         "meets_driver_requirement": driver_ok.get((d.id, d.type), False),
                     }
                 )
-            if prefer_gpu and gpu_devices and chosen_backend == "NONE":
+            if prefer_gpu and chosen_backend == "NONE":
                 chosen_backend = backend
                 chosen_device = "GPU"
 
@@ -280,8 +284,18 @@ def configure_render(
     file_format: str = "PNG",
     color_mode: str = "RGBA",
     color_depth: str = "8",
+    use_adaptive_sampling: bool = False,
+    adaptive_threshold: float | None = None,
+    adaptive_min_samples: int | None = None,
+    denoiser: str | None = None,
+    denoising_input_passes: str | None = None,
+    denoising_prefilter: str | None = None,
 ) -> dict[str, Any]:
-    """Configure headless Cycles rendering with automatic GPU -> CPU fallback."""
+    """Configure headless Cycles rendering with automatic GPU -> CPU fallback.
+
+    Adaptive sampling stays off unless the caller opts in, so diagnostic
+    renders remain deterministic. Denoiser fields are applied only when set.
+    """
     scene = blinder.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
@@ -289,6 +303,8 @@ def configure_render(
     dev_mode = str(device).upper()
     if dev_mode not in ("AUTO", "GPU", "CPU"):
         raise ValueError(f"device must be 'AUTO', 'GPU', or 'CPU', got {device!r}")
+    if not isinstance(use_adaptive_sampling, bool):
+        raise ValueError("use_adaptive_sampling must be a boolean")
 
     probe = probe_render_devices(prefer_gpu=(dev_mode != "CPU"), apply=True)
     if not probe["cycles_available"]:
@@ -297,7 +313,16 @@ def configure_render(
     scene.render.engine = "CYCLES"
     scene.cycles.device = probe["selected_device"]
     scene.cycles.samples = max(int(samples), 1)
-    scene.cycles.use_adaptive_sampling = False
+    scene.cycles.use_adaptive_sampling = bool(use_adaptive_sampling)
+    if adaptive_threshold is not None:
+        threshold = float(adaptive_threshold)
+        if not math.isfinite(threshold) or threshold < 0.0:
+            raise ValueError("adaptive_threshold must be a finite number >= 0")
+        scene.cycles.adaptive_threshold = threshold
+    if adaptive_min_samples is not None:
+        if isinstance(adaptive_min_samples, bool) or not isinstance(adaptive_min_samples, int) or adaptive_min_samples < 0:
+            raise ValueError("adaptive_min_samples must be an integer >= 0")
+        scene.cycles.adaptive_min_samples = adaptive_min_samples
 
     oidn_available = probe["capabilities"]["openimagedenoise"]
     if use_denoising == "AUTO":
@@ -306,6 +331,12 @@ def configure_render(
         scene.cycles.use_denoising = bool(oidn_available)
     else:
         scene.cycles.use_denoising = False
+    if denoiser is not None:
+        scene.cycles.denoiser = str(denoiser)
+    if denoising_input_passes is not None:
+        scene.cycles.denoising_input_passes = str(denoising_input_passes)
+    if denoising_prefilter is not None:
+        scene.cycles.denoising_prefilter = str(denoising_prefilter)
 
     w, h = int(resolution[0]), int(resolution[1])
     if w < 4 or h < 4 or w > 65536 or h > 65536:

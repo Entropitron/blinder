@@ -60,6 +60,11 @@ def test_optical_material() -> None:
             usd = Path(report["files"]["usd"]).read_text(encoding="utf-8", errors="replace")
             assert "UsdPreviewSurface" in usd, preset
             assert Path(report["files"]["albedo"]).stat().st_size > 32
+        # Default map size matches the other material modules. Tests still pass
+        # an explicit resolution when they need a smaller bake.
+        defaulted = create(str(Path(tmp) / "default_res"), preset="clear_glass", seed=1, export=True, create_object=True)
+        albedo = blinder.data.images.load(defaulted["files"]["albedo"])
+        assert tuple(albedo.size) == (64, 64), tuple(albedo.size)
 
 
 def _glb_json(path: str) -> dict:

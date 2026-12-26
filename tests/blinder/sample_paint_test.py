@@ -48,6 +48,7 @@ def test_sample_paint(blinder_bin: str) -> None:
             import os
             import numpy as np
             import blinder
+            from blinder.paint import _load_rgba
             from blinder.textures import _write_png
 
             photo = os.path.join({tmp!r}, "candy.png")
@@ -58,6 +59,11 @@ def test_sample_paint(blinder_bin: str) -> None:
             flat = np.full((16, 16, 3), 0.42, dtype=np.float64)
             _write_png(photo, candy, depth=8)
             _write_png(flat_path, flat, depth=8)
+            loaded = _load_rgba(photo)
+            # _write_png stores numpy row 0 as the top of the PNG. After the
+            # bottom-first Blinder load is flipped, that gold stripe stays on top.
+            top_gold = loaded[0, :8, :3]
+            bottom_body = loaded[-1, :, :3]
 
             blinder.clear_scene()
             blinder.create_cube("Swatch", size=0.2)
@@ -76,6 +82,8 @@ def test_sample_paint(blinder_bin: str) -> None:
                 "flat_coat": plain["coat"],
                 "flat_base": plain["base_color"][:3],
                 "flat_flake": plain["flake_color"][:3],
+                "top_gold": [round(float(c), 5) for c in top_gold.mean(axis=0)],
+                "bottom_body": [round(float(c), 5) for c in bottom_body.mean(axis=0)],
             }}))
             """
         )
@@ -96,6 +104,8 @@ def test_sample_paint(blinder_bin: str) -> None:
         assert data["flat_coat"] == 0.0, data
         for channel in range(3):
             assert abs(data["flat_base"][channel] - data["flat_flake"][channel]) < 1e-5, data
+        assert data["top_gold"][1] > data["bottom_body"][1], data
+        assert data["bottom_body"][0] > data["bottom_body"][1] * 2, data
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

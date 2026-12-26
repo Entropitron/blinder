@@ -76,7 +76,12 @@ def sample_paint(
     }
 
 
-def _load_rgb(path: str):
+def _load_rgba(path: str):
+    """Load ``path`` as top-down HxWx4 floats.
+
+    Blinder stores the first pixel row at the bottom of the displayed image,
+    matching ``plate_lighting._load_plate_rgb_blinder``.
+    """
     import blinder
     import numpy as np
 
@@ -90,7 +95,15 @@ def _load_rgb(path: str):
         blinder.data.images.remove(image)
     if raw.size != width * height * 4:
         raise ValueError(f"Reference image {path!r} did not load as RGBA")
-    raw = raw.reshape((height * width, 4))
+    packed = raw.reshape((height, width, 4))
+    return np.ascontiguousarray(packed[::-1], dtype=np.float64)
+
+
+def _load_rgb(path: str):
+    import numpy as np
+
+    packed = _load_rgba(path)
+    raw = packed.reshape((packed.shape[0] * packed.shape[1], 4))
     rgb = raw[raw[:, 3] > 0.02, :3]
     if rgb.shape[0] == 0:
         raise ValueError(f"Reference image {path!r} has no opaque pixels")

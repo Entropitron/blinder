@@ -34,6 +34,7 @@ DISPLACEMENT_SCALE = {
     "env_aging_material": 0.03,
     "fabric_material": 0.015,
     "finish_material": 0.02,
+    "liquid_material": 0.02,
     "machined_material": 0.025,
     "material_from_image": 0.03,
     "material_library": 0.05,

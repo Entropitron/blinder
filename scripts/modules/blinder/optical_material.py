@@ -42,7 +42,7 @@ def create(
     output_dir: str,
     *,
     preset: str = "clear_glass",
-    resolution: int = 32,
+    resolution: int = 64,
     seed: int = 0,
     name: str | None = None,
     export: bool = False,

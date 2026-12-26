@@ -119,15 +119,20 @@ def test_cuda_optix_kernels(blinder_bin: str) -> None:
 
     is_darwin = sys.platform == "darwin"
     expected_backends = ["METAL"] if is_darwin else ["OPTIX", "CUDA"]
-    assert probe["compiled_backends"] == expected_backends, probe["compiled_backends"]
     assert probe["cycles_available"] is True, probe
     for device in probe["devices"]:
         assert isinstance(device.get("meets_driver_requirement"), bool), device
     gpu_devices = [device for device in probe["devices"] if device["type"] != "CPU"]
+    gpu_backends = list(dict.fromkeys(device["backend"] for device in gpu_devices))
+    # compiled_backends lists backends that currently expose a GPU, not merely
+    # backends whose compute_device_type enum accepted the name.
+    assert probe["compiled_backends"] == gpu_backends, (probe["compiled_backends"], gpu_backends)
     if gpu_devices:
         assert probe["selected_device"] == "GPU" and probe["cpu_fallback"] is False, probe
+        assert set(probe["compiled_backends"]) <= set(expected_backends), probe["compiled_backends"]
     else:
         assert probe["selected_device"] == "CPU" and probe["cpu_fallback"] is True, probe
+        assert probe["compiled_backends"] == [], probe["compiled_backends"]
 
     if is_darwin:
         kernel_location = _metal_kernel_source(blinder_bin)

@@ -422,6 +422,7 @@ TOOLS = {
             "create_object": {**_BOOL, "description": "Create a swatch mesh when name is omitted. Default false."},
             "overwrite": {**_BOOL, "description": "Replace an existing USDZ directory. Default true."},
             "bake": {**_BOOL, "description": "Write raster maps for glTF/USDZ. Default false; export implies bake."},
+            "displacement_scale": {"type": "number", "minimum": 0, "description": "Cycles geometric displacement scale. Default is the material calibrated scale; 0 disables displacement."},
         },
         ("output_dir",),
     ),

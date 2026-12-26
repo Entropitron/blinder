@@ -126,6 +126,7 @@ TOOLS = {
             "volume_bounces": {"type": "integer", "minimum": 0, "description": "Cycles volume bounce count. Default 2."},
             "volume_step_rate": {"type": "number", "exclusiveMinimum": 0, "description": "Cycles volume step rate. Default 1."},
             "volume_max_steps": {"type": "integer", "minimum": 0, "description": "Cycles volume max steps. Default 1024."},
+            "displacement_scale": {"type": "number", "minimum": 0, "description": "Cycles geometric displacement scale forwarded to the material module when it accepts one. Default is the material calibrated scale; 0 disables displacement."},
         },
         ("output_dir",),
     ),
