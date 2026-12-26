@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
-import xml.etree.ElementTree as ET
 
 
 _FAMILY_MODULES = (
@@ -154,44 +153,6 @@ def search(
     }
 
 
-def _write_preset_mtlx(path: Path, stem: str, maps: dict[str, str]) -> str | None:
-    """Write MaterialX from maps already produced by a preset library."""
-    albedo = maps.get("albedo") or maps.get("base_color") or maps.get("basecolor")
-    roughness = maps.get("roughness")
-    metallic = maps.get("metallic")
-    normal = maps.get("normal")
-    orm = maps.get("orm")
-    if albedo and orm:
-        from .material_pack import _write_mtlx as write_pack
-
-        write_pack(path, Path(albedo).name, Path(orm).name)
-        return str(path)
-    if albedo and roughness and metallic:
-        from .material_from_image import _write_mtlx as write_image
-
-        params = {"ior": 1.45}
-        # material_from_image expects stem_albedo.png beside the document.
-        write_image(path, stem, params)
-        return str(path)
-    if not albedo:
-        return None
-    root = ET.Element("materialx", version="1.38")
-    surface = ET.SubElement(root, "standard_surface", name=f"SR_{stem}", type="surfaceshader")
-    ET.SubElement(surface, "input", name="base_color", type="color3", nodename="albedo_tex")
-    material = ET.SubElement(root, "surfacematerial", name=f"MAT_{stem}", type="material")
-    ET.SubElement(material, "input", name="surfaceshader", type="surfaceshader", nodename=f"SR_{stem}")
-    node = ET.SubElement(root, "tiledimage", name="albedo_tex", type="color3")
-    ET.SubElement(node, "input", name="file", type="filename", value=Path(albedo).name, colorspace="srgb_texture")
-    if normal:
-        ntex = ET.SubElement(root, "tiledimage", name="normal_tex", type="color3")
-        ET.SubElement(ntex, "input", name="file", type="filename", value=Path(normal).name, colorspace="lin_rec709")
-        nmap = ET.SubElement(root, "normalmap", name="normal_map", type="vector3")
-        ET.SubElement(nmap, "input", name="in", type="vector3", nodename="normal_tex")
-        ET.SubElement(surface, "input", name="normal", type="vector3", nodename="normal_map")
-    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
-    return str(path)
-
-
 def bake_library(
     output_dir: str,
     *,
@@ -200,9 +161,13 @@ def bake_library(
     resolution: int = 32,
     seed: int = 0,
     limit: int = 4,
+    mtlx_schema: str = "standard_surface",
 ) -> dict[str, Any]:
     """Bake a small preset batch and write MaterialX beside the maps."""
     import importlib
+    from blinder.materialx_io import check_mtlx_schema, write_materialx
+
+    mtlx_schema = check_mtlx_schema(mtlx_schema)
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
@@ -257,7 +222,7 @@ def bake_library(
                 key = png.stem.split("_")[-1]
                 maps[key] = str(png)
         mtlx_path = dest / f"{preset}.mtlx"
-        written = _write_preset_mtlx(mtlx_path, preset, maps)
+        written = str(write_materialx(mtlx_path, preset, maps=maps, schema=mtlx_schema))
         baked.append(
             {
                 "preset": preset,
@@ -265,10 +230,11 @@ def bake_library(
                 "output_dir": str(dest),
                 "maps": maps,
                 "mtlx": written,
+                "mtlx_schema": mtlx_schema,
                 "ok": bool(report.get("ok", True)),
             }
         )
-    return {"output_dir": str(out), "count": len(baked), "baked": baked}
+    return {"output_dir": str(out), "mtlx_schema": mtlx_schema, "count": len(baked), "baked": baked}
 
 
 def resolve_preset(

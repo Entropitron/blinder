@@ -4,9 +4,12 @@
 
 """Reference-image to seamless tileable PBR material.
 
-De-lights a photo or swatch, estimates albedo, roughness, metallic, height,
-AO, and normal maps, synthesizes a seamless tile, and writes matched
-MaterialX and glTF parameters plus glTF, USD, and USDZ exports.
+De-lights a photo or swatch via multi-scale log-luminance Retinex filtering,
+synthesizes a seamless tile via Efros-Freeman minimum-error seam quilting (or
+cosine feathering), integrates periodic height via Frankot-Chellappa FFT
+projection, computes normalized periodic Scharr normals and multi-radius AO,
+optionally wraps samplers in 3-tap hex stochastic anti-tiling, and writes
+MaterialX 1.38 (Standard Surface) or 1.39 (OpenPBR Surface) plus glTF/USD/USDZ.
 """
 
 from __future__ import annotations
@@ -14,21 +17,23 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
-import xml.etree.ElementTree as ET
 
 import numpy as np
 
 from .material_common import (
     data_image as _data_image,
     gray_rgba as _gray,
+    height_ao as _height_ao,
     make_swatch_target,
-    normal_from_height as _normal,
+    periodic_normal_from_height as _periodic_normal,
     rgb_to_rgba as _rgba,
     set_shader_input as _set,
     write_png as _write_png,
 )
+from .materialx_io import check_mtlx_schema, write_materialx
 
 _PRESETS = ("swatch", "brick", "fabric", "metal", "wood")
+_TILING_METHODS = ("quilt", "feather")
 
 
 def create(
@@ -40,6 +45,9 @@ def create(
     seed: int = 0,
     name: str | None = None,
     seamless: bool = True,
+    tiling_method: str = "quilt",
+    stochastic_tiling: bool = False,
+    mtlx_schema: str = "standard_surface",
     export: bool = False,
     create_object: bool = False,
     overwrite: bool = True,
@@ -47,8 +55,6 @@ def create(
     displacement_scale: float | None = None,
 ) -> dict:
     """Extract a tileable PBR material from ``image`` or a synthetic ``preset`` swatch."""
-    import blinder
-
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
     if preset not in _PRESETS:
@@ -66,11 +72,16 @@ def create(
         check_displacement_scale(displacement_scale)
     if not isinstance(seamless, bool):
         raise ValueError("seamless must be a boolean")
+    if tiling_method not in _TILING_METHODS:
+        raise ValueError(f"tiling_method must be one of {list(_TILING_METHODS)}")
+    if not isinstance(stochastic_tiling, bool):
+        raise ValueError("stochastic_tiling must be a boolean")
+    mtlx_schema = check_mtlx_schema(mtlx_schema)
     if image is not None and (not isinstance(image, str) or not image):
         raise ValueError("image must be a nonempty path")
 
     source = _load_source(image, preset, resolution, seed)
-    maps, params = _extract(source, seamless)
+    maps, params = _extract(source, seamless, tiling_method)
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     stem = Path(image).stem if image else preset
@@ -82,7 +93,7 @@ def create(
 
     mtlx = out / f"{stem}.mtlx"
     gltf_params = out / f"{stem}_gltf.json"
-    _write_mtlx(mtlx, stem, params)
+    write_materialx(mtlx, stem, maps=paths, params=params, schema=mtlx_schema)
     gltf_params.write_text(json.dumps(params["gltf"], indent=2) + "\n", encoding="utf-8")
     paths["mtlx"] = str(mtlx)
     paths["gltf_params"] = str(gltf_params)
@@ -90,19 +101,42 @@ def create(
     from blinder.material_publish import assign, resolve_target
     target = resolve_target(name, create_object, lambda: _target(None, stem))
     material = _material(stem, paths, params)
-    assign(target, material)
     from blinder.material_graph import apply_displacement
     apply_displacement(material, "material_from_image", displacement_scale, height_path=paths.get("height"))
 
+    stochastic_info = None
+    if stochastic_tiling:
+        from blinder.stochastic_tiling import apply_stochastic_tiling
+        stochastic_info = apply_stochastic_tiling(material)
+
+    assign(target, material)
+
+    # When stochastic_tiling is active and exporting to glTF/USDZ, temporarily swap
+    # to the single-tap baked image material for clean cross-engine export.
+    baked_mat = None
+    if export and stochastic_tiling:
+        from blinder.material_graph import baked_material
+        baked_mat = baked_material(f"{material.name}_Export", paths)
+        assign(target, baked_mat)
+
     from blinder.material_publish import publish
     exported = publish(out, stem, target, export=export, overwrite=overwrite, usdz=True)
+    if baked_mat is not None:
+        assign(target, material)
+
     source_light = _lighting_span(source)
     delight_light = _lighting_span(maps["albedo"])
+    seam_err = _seam_error(maps["albedo"][..., :3])
     return {
         "ok": True,
         "preset": preset,
         "image": image,
         "seamless": seamless,
+        "tiling_method": tiling_method,
+        "stochastic_tiling": stochastic_tiling,
+        "stochastic_info": stochastic_info,
+        "mtlx_schema": mtlx_schema,
+        "seam_error": seam_err,
         "object": None if target is None else target.name,
         "material": material.name,
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
@@ -127,27 +161,29 @@ def _load_source(image: str | None, preset: str, resolution: int, seed: int) -> 
     return _resize(_load_rgba(str(path)), resolution)
 
 
-def _extract(source: np.ndarray, seamless: bool) -> tuple[dict, dict]:
+def _extract(source: np.ndarray, seamless: bool, tiling_method: str) -> tuple[dict, dict]:
     rgb = np.clip(source[..., :3], 0.0, 1.0)
     albedo = _delight(rgb)
     if seamless:
-        albedo = _seamless(albedo)
+        albedo = _quilt_seamless(albedo) if tiling_method == "quilt" else _feather_seamless(albedo)
     luma = _luma(albedo)
-    height = np.clip(0.35 + 0.65 * luma, 0.0, 1.0)
+    integrated = _frankot_chellappa_height(luma)
+    height = np.clip(0.30 + 0.45 * integrated + 0.25 * luma, 0.0, 1.0)
     if seamless:
-        height = _seamless(height)
+        height = _quilt_seamless(height) if tiling_method == "quilt" else _feather_seamless(height)
     contrast = _local_contrast(luma)
     roughness = np.clip(0.28 + 0.55 * (1.0 - contrast) + 0.12 * (1.0 - luma), 0.0, 1.0)
     saturation = _saturation(albedo)
     metallic = np.clip((luma - 0.42) * (1.0 - saturation) * 2.4, 0.0, 1.0)
-    ao = np.clip(0.55 + 0.45 * height - 0.25 * _local_contrast(height), 0.0, 1.0)
+    ao = _height_ao(height, strength=0.65)
+    normal = _periodic_normal(height, strength=3.0)
     maps = {
         "albedo": _rgba(albedo),
         "roughness": _gray(roughness),
         "metallic": _gray(metallic),
         "height": _gray(height),
         "ao": _gray(ao),
-        "normal": _normal(height),
+        "normal": normal,
     }
     metal_mean = float(metallic.mean())
     rough_mean = float(roughness.mean())
@@ -173,13 +209,116 @@ def _extract(source: np.ndarray, seamless: bool) -> tuple[dict, dict]:
 
 
 def _delight(rgb: np.ndarray) -> np.ndarray:
-    luma = _luma(rgb)
-    illumination = np.maximum(_blur(luma, 5), 0.08)
-    scale = float(illumination.mean()) / illumination
-    return np.clip(rgb * scale[..., None], 0.0, 1.0)
+    """Multi-scale log-luminance Retinex de-lighting preserving micro-detail."""
+    luma = np.maximum(_luma(rgb), 1.0e-3)
+    log_luma = np.log(luma)
+    h, w = luma.shape
+    r_coarse = max(3, min(h, w) // 5)
+    r_mid = max(2, min(h, w) // 10)
+    illum = 0.65 * _separable_box_blur(log_luma, r_coarse) + 0.35 * _separable_box_blur(log_luma, r_mid)
+    gain = np.exp(float(illum.mean()) - illum)
+    gain = np.clip(gain, 0.25, 4.0)
+    return np.clip(rgb * gain[..., None], 0.0, 1.0)
 
 
-def _seamless(image: np.ndarray) -> np.ndarray:
+def _separable_box_blur(values: np.ndarray, radius: int) -> np.ndarray:
+    """Two-pass separable 1D box blur (approximates Gaussian without SciPy)."""
+    out = values.astype(np.float64, copy=True)
+    r = max(1, int(radius))
+    k = 2 * r + 1
+    for _ in range(2):
+        # Horizontal pass
+        pad_x = np.pad(out, ((0, 0), (r, r)), mode="edge")
+        cs_x = np.cumsum(np.pad(pad_x, ((0, 0), (1, 0)), mode="constant"), axis=1)
+        out = (cs_x[:, k:] - cs_x[:, :-k]) / float(k)
+        # Vertical pass
+        pad_y = np.pad(out, ((r, r), (0, 0)), mode="edge")
+        cs_y = np.cumsum(np.pad(pad_y, ((1, 0), (0, 0)), mode="constant"), axis=0)
+        out = (cs_y[k:, :] - cs_y[:-k, :]) / float(k)
+    return out
+
+
+def _dp_vertical_cut(err: np.ndarray) -> np.ndarray:
+    """Find minimum-cost top-to-bottom path across an (H, B) overlap error strip."""
+    h, b = err.shape
+    cost = err.copy()
+    back = np.zeros((h, b), dtype=np.int32)
+    for y in range(1, h):
+        prev = cost[y - 1]
+        left = np.empty(b, dtype=np.float64)
+        right = np.empty(b, dtype=np.float64)
+        left[0] = np.inf
+        left[1:] = prev[:-1]
+        right[-1] = np.inf
+        right[:-1] = prev[1:]
+        stacked = np.stack([left, prev, right], axis=0)
+        choice = np.argmin(stacked, axis=0)
+        cost[y] += stacked[choice, np.arange(b)]
+        back[y] = np.arange(b) + (choice - 1)
+    path = np.empty(h, dtype=np.int32)
+    path[h - 1] = int(np.argmin(cost[h - 1]))
+    for y in range(h - 2, -1, -1):
+        path[y] = back[y + 1, path[y + 1]]
+    return path
+
+
+def _quilt_axis(values: np.ndarray) -> np.ndarray:
+    """Make ``values`` (H, W, C) seamless along axis 1 (horizontal) via Efros-Freeman quilting.
+
+    Uses ``rolled`` (continuous across the outer x=0/W-1 wrap) on the outer
+    quarters and ``values`` (continuous across x=W/2) in the center, stitched
+    along two minimum-error DP cut paths with a 2-pixel smooth feather.
+    """
+    h, w, _ = values.shape
+    if w < 12:
+        return _feather_axis(values)
+    # Pick the roll shift in [w//4, 3*w//4] where adjacent source columns have
+    # minimum gradient so the wrapped outer border avoids slicing sharp edges.
+    lo, hi = max(2, w // 4), min(w - 2, 3 * w // 4)
+    col_grad = np.mean(np.abs(values[:, lo:hi] - values[:, lo - 1 : hi - 1]), axis=(0, 2))
+    shift = lo + int(np.argmin(col_grad))
+    rolled = np.roll(values, -shift, axis=1)
+    diff = np.mean((values - rolled) ** 2, axis=-1)
+
+    band = max(3, min(w // 5, 16))
+    # Stitch rolled (continuous across x=0/W-1) on the outer regions to values
+    # (continuous across x=w-shift) in the interior along two DP cut paths.
+    seam_x = w - shift
+    l0 = max(1, seam_x // 2 - band // 2)
+    l1 = min(seam_x - 1, l0 + band)
+    r0 = max(seam_x + 1, seam_x + (w - seam_x) // 2 - band // 2)
+    r1 = min(w - 1, r0 + band)
+    if l1 <= l0 + 1 or r1 <= r0 + 1:
+        return _feather_axis(values)
+
+    cut_left = l0 + _dp_vertical_cut(diff[:, l0:l1])
+    cut_right = r0 + _dp_vertical_cut(diff[:, r0:r1])
+
+    xs = np.arange(w, dtype=np.float64)[None, :]
+    feather = 1.5
+    # mask == 1 inside [cut_left, cut_right] -> take `values`; 0 outside -> take `rolled`
+    m_left = np.clip((xs - cut_left[:, None] + feather) / (2.0 * feather), 0.0, 1.0)
+    m_right = np.clip((cut_right[:, None] - xs + feather) / (2.0 * feather), 0.0, 1.0)
+    mask = (m_left * m_right)[..., None]
+    return values * mask + rolled * (1.0 - mask)
+
+
+def _feather_axis(values: np.ndarray) -> np.ndarray:
+    _, w, _ = values.shape
+    rolled = np.roll(values, w // 2, axis=1)
+    xx = np.linspace(-1.0, 1.0, w)[None, :, None]
+    wx = 0.5 + 0.5 * np.cos(np.clip(np.abs(xx), 0.0, 1.0) * math.pi)
+    return values * wx + rolled * (1.0 - wx)
+
+
+def _quilt_seamless(image: np.ndarray) -> np.ndarray:
+    values = image if image.ndim == 3 else image[..., None]
+    h_done = _quilt_axis(values)
+    v_done = np.transpose(_quilt_axis(np.transpose(h_done, (1, 0, 2))), (1, 0, 2))
+    return v_done[..., 0] if image.ndim == 2 else v_done
+
+
+def _feather_seamless(image: np.ndarray) -> np.ndarray:
     values = image if image.ndim == 3 else image[..., None]
     height, width = values.shape[:2]
     rolled = np.roll(np.roll(values, height // 2, axis=0), width // 2, axis=1)
@@ -190,6 +329,37 @@ def _seamless(image: np.ndarray) -> np.ndarray:
     weight = (wy * wx)[..., None]
     blended = values * weight + rolled * (1.0 - weight)
     return blended[..., 0] if image.ndim == 2 else blended
+
+
+def _frankot_chellappa_height(luma: np.ndarray) -> np.ndarray:
+    """Integrate periodic surface gradients into a globally consistent height field via FFT."""
+    h, w = luma.shape
+    gx = 0.5 * (np.roll(luma, -1, axis=1) - np.roll(luma, 1, axis=1))
+    gy = 0.5 * (np.roll(luma, -1, axis=0) - np.roll(luma, 1, axis=0))
+
+    kx = 2.0 * math.pi * np.fft.fftfreq(w)[None, :]
+    ky = 2.0 * math.pi * np.fft.fftfreq(h)[:, None]
+    denom = kx * kx + ky * ky
+    denom[0, 0] = 1.0
+
+    gx_f = np.fft.fft2(gx)
+    gy_f = np.fft.fft2(gy)
+    z_f = (-1j * kx * gx_f - 1j * ky * gy_f) / denom
+    z_f[0, 0] = 0.0
+    z = np.real(np.fft.ifft2(z_f))
+
+    z_min = float(z.min())
+    z_max = float(z.max())
+    if z_max - z_min < 1.0e-8:
+        return np.full_like(luma, 0.5)
+    return (z - z_min) / (z_max - z_min)
+
+
+def _seam_error(rgb: np.ndarray) -> float:
+    """Mean absolute color difference across the periodic horizontal and vertical tile wraps."""
+    h_err = float(np.mean(np.abs(rgb[:, 0] - rgb[:, -1])))
+    v_err = float(np.mean(np.abs(rgb[0, :] - rgb[-1, :])))
+    return 0.5 * (h_err + v_err)
 
 
 def _synthetic(preset: str, resolution: int, seed: int) -> np.ndarray:
@@ -265,29 +435,6 @@ def _material(stem: str, paths: dict, params: dict):
     links.new(shader.outputs["BSDF"], output.inputs["Surface"])
     _set(shader, "IOR", params["ior"])
     return material
-
-
-def _write_mtlx(path: Path, stem: str, params: dict) -> None:
-    root = ET.Element("materialx", version="1.38")
-    surface = ET.SubElement(root, "standard_surface", name=f"SR_{stem}", type="surfaceshader")
-    ET.SubElement(surface, "input", name="base_color", type="color3", nodename="albedo_tex")
-    ET.SubElement(surface, "input", name="specular_roughness", type="float", nodename="rough_tex")
-    ET.SubElement(surface, "input", name="metalness", type="float", nodename="metal_tex")
-    ET.SubElement(surface, "input", name="specular_IOR", type="float", value=f"{params['ior']:.4f}")
-    material = ET.SubElement(root, "surfacematerial", name=f"MAT_{stem}", type="material")
-    ET.SubElement(material, "input", name="surfaceshader", type="surfaceshader", nodename=f"SR_{stem}")
-    for name, filename, colorspace in (
-        ("albedo_tex", f"{stem}_albedo.png", "srgb_texture"),
-        ("rough_tex", f"{stem}_roughness.png", "lin_rec709"),
-        ("metal_tex", f"{stem}_metallic.png", "lin_rec709"),
-        ("normal_tex", f"{stem}_normal.png", "lin_rec709"),
-    ):
-        node = ET.SubElement(root, "tiledimage", name=name, type="color3")
-        ET.SubElement(node, "input", name="file", type="filename", value=filename, colorspace=colorspace)
-    normalmap = ET.SubElement(root, "normalmap", name="normal_map", type="vector3")
-    ET.SubElement(normalmap, "input", name="in", type="vector3", nodename="normal_tex")
-    ET.SubElement(surface, "input", name="normal", type="vector3", nodename="normal_map")
-    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
 def _wired_inputs(material) -> list[str]:

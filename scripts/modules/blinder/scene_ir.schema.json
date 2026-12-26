@@ -187,6 +187,7 @@
         "subsurface_scale": {"type": "number"},
         "thin_film_thickness": {"type": "number"},
         "thin_film_ior": {"type": "number"},
+        "stochastic_tiling": {"type": "boolean"},
         "normal_convention": {"enum": ["OPENGL", "DIRECTX", "opengl", "directx"]},
         "uv_transform": {"type": "object"},
         "uv_transforms": {

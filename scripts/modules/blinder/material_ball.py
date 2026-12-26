@@ -73,6 +73,7 @@ def create(
     volume_step_rate: float = 1.0,
     volume_max_steps: int = 1024,
     displacement_scale: float | None = None,
+    parity_qa: bool = False,
 ) -> dict:
     """Assign a material to a lookdev mesh, render stills, and export."""
     import blinder
@@ -111,6 +112,8 @@ def create(
     if displacement_scale is not None:
         from blinder.material_graph import check_displacement_scale
         check_displacement_scale(displacement_scale)
+    if not isinstance(parity_qa, bool):
+        raise ValueError("parity_qa must be a boolean")
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -170,6 +173,20 @@ def create(
         resolved_device = _render(str(studio), "studio", samples, size, lookdev)
         _render(str(outdoor), "outdoor", samples, size, lookdev)
 
+        parity = None
+        if parity_qa:
+            parity = _run_parity_qa(
+                out,
+                target,
+                rim if mesh == "shader_ball" else None,
+                shader,
+                generated,
+                studio,
+                samples,
+                size,
+                lookdev,
+            )
+
         from blinder.material_publish import publish
         extras = tuple(
             obj for obj in (
@@ -193,6 +210,9 @@ def create(
             "outdoor": str(outdoor),
             **exported,
         }
+        if parity is not None:
+            files["baked_studio"] = parity["baked_still"]
+            files["parity_comparison"] = parity["comparison"]
         if generated is not None:
             files.update({key: value for key, value in generated["files"].items() if key not in files})
         report = {
@@ -215,6 +235,8 @@ def create(
             "outdoor_bytes": outdoor.stat().st_size,
             "files": files,
         }
+        if parity is not None:
+            report["parity"] = parity
     return report
 
 
@@ -607,3 +629,114 @@ def _positive(value, label: str) -> float:
     if not math.isfinite(number) or number <= 0.0:
         raise ValueError(f"{label} must be a finite number > 0")
     return number
+
+
+def _run_parity_qa(
+    out: Path,
+    target,
+    rim,
+    live_shader,
+    generated: dict | None,
+    live_studio: Path,
+    samples: int,
+    size: int,
+    lookdev: dict,
+) -> dict:
+    """Render a baked PBR twin under identical studio lighting and score L1/RMSE/SSIM parity."""
+    import blinder
+    from blinder.material_graph import baked_material
+    from blinder.material_common import write_png
+
+    map_files: dict[str, str] = {}
+    if generated is not None:
+        raw_files = generated.get("files") or {}
+        for key in ("albedo", "base_color", "roughness", "metallic", "normal", "ao", "emission", "alpha"):
+            val = raw_files.get(key)
+            if isinstance(val, str) and Path(val).is_file():
+                map_files[key] = val
+
+    if not map_files:
+        from blinder.textures import bake_material_to_pbr
+        bake_dir = out / "parity_bake"
+        bake_dir.mkdir(parents=True, exist_ok=True)
+        baked_rep = bake_material_to_pbr(
+            target,
+            str(bake_dir),
+            resolution=max(size, 64),
+            samples=max(samples, 4),
+            maps=("base_color", "roughness", "metallic", "ao", "normal"),
+            pack_orm=False,
+            assign=False,
+            auto_uv=False,
+        )
+        for key, path in (baked_rep.get("maps") or {}).items():
+            if isinstance(path, str) and Path(path).is_file():
+                map_files[key] = path
+
+    baked_mat = baked_material(f"{live_shader.name}_ParityBake", map_files, live_shader)
+    baked_still = out / "baked_studio.png"
+    try:
+        target.data.materials[0] = baked_mat
+        if rim is not None and rim.data.materials:
+            rim.data.materials[0] = baked_mat
+        _render(str(baked_still), "studio", samples, size, lookdev)
+    finally:
+        target.data.materials[0] = live_shader
+        if rim is not None and rim.data.materials:
+            rim.data.materials[0] = live_shader
+
+    live_rgba = _load_png_topdown(live_studio)
+    baked_rgba = _load_png_topdown(baked_still)
+    live_rgb = live_rgba[..., :3]
+    baked_rgb = baked_rgba[..., :3]
+    diff = live_rgb - baked_rgb
+    l1 = float(np.mean(np.abs(diff)))
+    rmse = float(np.sqrt(np.mean(diff * diff)))
+    ssim = _ssim_rgb(live_rgb, baked_rgb)
+
+    divider = np.full((live_rgba.shape[0], 2, 4), (0.35, 0.35, 0.38, 1.0), dtype=np.float64)
+    sheet = np.concatenate([live_rgba, divider, baked_rgba], axis=1)
+    comparison = out / "parity_comparison.png"
+    write_png(comparison, sheet)
+
+    return {
+        "l1": round(l1, 6),
+        "rmse": round(rmse, 6),
+        "ssim": round(ssim, 6),
+        "baked_material": baked_mat.name,
+        "live_still": str(live_studio),
+        "baked_still": str(baked_still),
+        "comparison": str(comparison),
+    }
+
+
+def _load_png_topdown(path: Path) -> np.ndarray:
+    import blinder
+
+    img = blinder.data.images.load(str(path), check_existing=False)
+    try:
+        w, h = int(img.size[0]), int(img.size[1])
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(buf)
+    finally:
+        blinder.data.images.remove(img)
+    return np.ascontiguousarray(buf.reshape((h, w, 4))[::-1], dtype=np.float64)
+
+
+def _ssim_rgb(a: np.ndarray, b: np.ndarray) -> float:
+    """Global luminance/contrast/structure SSIM across RGB channels in [-1, 1]."""
+    c1 = 0.01 ** 2
+    c2 = 0.03 ** 2
+    scores = []
+    for ch in range(3):
+        x = a[..., ch]
+        y = b[..., ch]
+        mx = float(x.mean())
+        my = float(y.mean())
+        vx = float(np.var(x))
+        vy = float(np.var(y))
+        cov = float(np.mean((x - mx) * (y - my)))
+        num = (2.0 * mx * my + c1) * (2.0 * cov + c2)
+        den = (mx * mx + my * my + c1) * (vx + vy + c2)
+        scores.append(num / max(den, 1.0e-12))
+    return float(np.mean(scores))

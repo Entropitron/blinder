@@ -2705,6 +2705,7 @@ def create_pbr_material(
     specular_image: str | dict[str, Any] | None = None,
     height_image: str | dict[str, Any] | None = None,
     height_scale: float | None = None,
+    stochastic_tiling: bool = False,
     replace: bool = False,
 ) -> blinder.types.Material:
     """Create (or update when `replace=True`) a Principled BSDF PBR material.
@@ -2891,6 +2892,9 @@ def create_pbr_material(
                 _socket(displace, "inputs", "Scale").default_value = scale_metres
             nt.links.new(_socket(displace, "outputs", "Displacement"), _socket(output, "inputs", "Displacement"))
     _link_alpha_mode(nt, bsdf, mode=mode, cutoff=cutoff, source=opacity_source, alpha=alpha_value)
+    if stochastic_tiling:
+        from blinder.stochastic_tiling import apply_stochastic_tiling
+        apply_stochastic_tiling(mat)
     mat.use_backface_culling = not double_sided
     if hasattr(mat, "surface_render_method"):
         mat.surface_render_method = "BLENDED" if mode == "BLEND" else "DITHERED"

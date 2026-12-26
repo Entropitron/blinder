@@ -13,9 +13,10 @@ and a USDZ package. Base color is tagged sRGB and ORM is tagged linear.
 from __future__ import annotations
 
 from pathlib import Path
-import xml.etree.ElementTree as ET
 
 import numpy as np
+
+from .materialx_io import check_mtlx_schema, extract_principled_params, write_materialx
 
 _BASE_SPACE = "sRGB"
 _DATA_SPACE = "Non-Color"
@@ -28,6 +29,7 @@ def pack(
     name: str,
     resolution: int = 512,
     padding: int = 8,
+    mtlx_schema: str = "standard_surface",
     export: bool = False,
     create_object: bool = False,
     overwrite: bool = True,
@@ -37,6 +39,7 @@ def pack(
     from blinder.material_publish import check_flags
 
     check_flags(export=export, create_object=create_object, overwrite=overwrite)
+    mtlx_schema = check_mtlx_schema(mtlx_schema)
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
@@ -81,7 +84,18 @@ def pack(
     base_space = _write_png(base_path, base, _BASE_SPACE)
     orm_space = _write_png(orm_path, orm, _DATA_SPACE)
     mtlx_path = out / "material.mtlx"
-    _write_mtlx(mtlx_path, base_path.name, orm_path.name, normal_name=None if normal_path is None else normal_path.name)
+    mtlx_maps = {"base_color": base_path.name}
+    if normal_path is not None:
+        mtlx_maps["normal"] = normal_path.name
+    mtlx_params = extract_principled_params(source)
+    write_materialx(
+        mtlx_path,
+        "pack",
+        maps=mtlx_maps,
+        params=mtlx_params,
+        schema=mtlx_schema,
+        orm_name=orm_path.name,
+    )
     packed = _assign(obj, base_path, orm_path, normal_path=normal_path)
 
     from blinder.material_publish import publish
@@ -103,6 +117,7 @@ def pack(
         "object": obj.name,
         "resolution": resolution,
         "padding": padding,
+        "mtlx_schema": mtlx_schema,
         "baked_procedural": baked_procedural,
         "orm_channels": ["occlusion", "roughness", "metallic"],
         "colorspace": {
@@ -424,29 +439,3 @@ def _write_png(path: Path, rgba: np.ndarray, colorspace: str) -> str:
         return image.colorspace_settings.name
     finally:
         blinder.data.images.remove(image)
-
-
-def _write_mtlx(path: Path, base_name: str, orm_name: str, *, normal_name: str | None = None) -> None:
-    root = ET.Element("materialx", version="1.38")
-    surface = ET.SubElement(root, "standard_surface", name="SR_pack", type="surfaceshader")
-    ET.SubElement(surface, "input", name="base_color", type="color3", nodename="basecolor_tex")
-    ET.SubElement(
-        surface, "input", name="specular_roughness", type="float", nodename="orm_split", nodeoutput="outg",
-    )
-    ET.SubElement(surface, "input", name="metalness", type="float", nodename="orm_split", nodeoutput="outb")
-    if normal_name:
-        ET.SubElement(surface, "input", name="normal", type="vector3", nodename="normal_map")
-    material = ET.SubElement(root, "surfacematerial", name="MAT_pack", type="material")
-    ET.SubElement(material, "input", name="surfaceshader", type="surfaceshader", nodename="SR_pack")
-    base = ET.SubElement(root, "tiledimage", name="basecolor_tex", type="color3")
-    ET.SubElement(base, "input", name="file", type="filename", value=base_name, colorspace="srgb_texture")
-    orm = ET.SubElement(root, "tiledimage", name="orm_tex", type="color3")
-    ET.SubElement(orm, "input", name="file", type="filename", value=orm_name, colorspace="lin_rec709")
-    split = ET.SubElement(root, "separate3", name="orm_split", type="color3")
-    ET.SubElement(split, "input", name="in", type="color3", nodename="orm_tex")
-    if normal_name:
-        ntex = ET.SubElement(root, "tiledimage", name="normal_tex", type="vector3")
-        ET.SubElement(ntex, "input", name="file", type="filename", value=normal_name, colorspace="lin_rec709")
-        nmap = ET.SubElement(root, "normalmap", name="normal_map", type="vector3")
-        ET.SubElement(nmap, "input", name="in", type="vector3", nodename="normal_tex")
-    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
