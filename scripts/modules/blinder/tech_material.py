@@ -32,6 +32,7 @@ _PRESETS = (
     "wire_glass",
     "smudged_glass",
     "pcb",
+    "pcb_circuit",
     "forged_carbon",
     "kevlar",
     "tire_rubber",
@@ -40,6 +41,34 @@ _PRESETS = (
     "holographic_foil",
     "retroreflective",
 )
+_UV_PATTERN_PRESETS = frozenset(
+    {
+        "pcb",
+        "pcb_circuit",
+        "forged_carbon",
+        "kevlar",
+        "wire_glass",
+        "fluted_glass",
+        "reeded_glass",
+        "holographic_foil",
+    }
+)
+
+
+def _validate_trace_color(trace_color) -> tuple[float, float, float]:
+    if trace_color is None:
+        return (0.85, 0.62, 0.22)
+    if not isinstance(trace_color, (list, tuple)) or len(trace_color) not in (3, 4):
+        raise ValueError("trace_color must be an RGB 3-sequence")
+    vals = []
+    for c in trace_color[:3]:
+        if isinstance(c, bool) or not isinstance(c, (int, float)):
+            raise ValueError("trace_color channels must be numbers")
+        f = float(c)
+        if not math.isfinite(f) or not 0.0 <= f <= 1.0:
+            raise ValueError("trace_color channels must be in [0.0, 1.0]")
+        vals.append(f)
+    return (vals[0], vals[1], vals[2])
 
 
 def create(
@@ -54,6 +83,9 @@ def create(
     overwrite: bool = True,
     bake: bool = False,
     displacement_scale: float | None = None,
+    coordinates: str | None = None,
+    trace_color: list | tuple | None = None,
+    emission_strength: float = 0.0,
 ) -> dict:
     """Generate ``preset`` maps, assign the tech shader, and export glTF plus USDZ."""
     import blinder
@@ -65,10 +97,16 @@ def create(
         export=export, create_object=create_object, overwrite=overwrite,
         bake=bake, displacement_scale=displacement_scale,
     )
+    t_color = _validate_trace_color(trace_color)
+    if isinstance(emission_strength, bool) or not isinstance(emission_strength, (int, float)):
+        raise ValueError("emission_strength must be a finite number >= 0")
+    em_strength = float(emission_strength)
+    if not math.isfinite(em_strength) or em_strength < 0.0:
+        raise ValueError("emission_strength must be a finite number >= 0")
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    maps = _maps(preset, resolution, seed)
+    maps = _maps(preset, resolution, seed, trace_color=t_color)
     paths = {}
     if bake or export:
         for key, image in maps.items():
@@ -78,12 +116,22 @@ def create(
 
     from blinder.material_publish import assign, resolve_target
     target = resolve_target(name, create_object, lambda: _target(None, preset))
-    material = _material(preset, paths)
+    if preset == "pcb_circuit":
+        material = _pcb_circuit_material(seed, trace_color=t_color, emission_strength=em_strength)
+    else:
+        material = _material(preset, paths)
     assign(target, material)
-    from blinder.material_graph import promote_procedural
-    promote_procedural(material, seed, wear=False, preset=preset, family="tech", maps=maps)
-    from blinder.material_graph import apply_displacement
-    apply_displacement(material, 'tech_material', displacement_scale)
+    if preset != "pcb_circuit":
+        from blinder.material_graph import promote_procedural
+        promote_procedural(material, seed, wear=False, preset=preset, family="tech", maps=maps)
+    from blinder.material_graph import apply_coordinate_mode, apply_displacement
+    coord_mode = apply_coordinate_mode(
+        material,
+        target,
+        coordinates,
+        default_uv=(preset in _UV_PATTERN_PRESETS),
+    )
+    apply_displacement(material, "tech_material", displacement_scale)
 
     baked = None
     if export and paths:
@@ -99,6 +147,7 @@ def create(
         "preset": preset,
         "object": None if target is None else target.name,
         "material": material.name,
+        "coordinates": coord_mode,
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
         "inputs": _wired_inputs(material),
         "albedo_span": float(maps["albedo"][..., :3].max() - maps["albedo"][..., :3].min()),
@@ -107,7 +156,13 @@ def create(
     }
 
 
-def _maps(preset: str, resolution: int, seed: int) -> dict:
+def _maps(
+    preset: str,
+    resolution: int,
+    seed: int,
+    *,
+    trace_color: tuple[float, float, float] = (0.85, 0.62, 0.22),
+) -> dict:
     yy, xx = np.mgrid[0:resolution, 0:resolution]
     u = (xx + 0.5) / resolution
     v = (yy + 0.5) / resolution
@@ -164,18 +219,20 @@ def _maps(preset: str, resolution: int, seed: int) -> dict:
         rough = np.clip(0.05 + 0.28 * print_ + 0.10 * smear + 0.03 * noise, 0.0, 1.0)
         height = 0.58 + 0.08 * print_
         ao = 1.0 - 0.12 * print_
-    elif preset == "pcb":
-        trace_u = (np.abs(np.mod(u * 8.0 + 0.15 * np.sin(v * 12.0), 1.0) - 0.5) < 0.06).astype(np.float64)
+    elif preset in {"pcb", "pcb_circuit"}:
+        trace_u = (np.abs(np.mod(u * 8.0 + (0.0 if preset == "pcb_circuit" else 0.15 * np.sin(v * 12.0)), 1.0) - 0.5) < 0.06).astype(np.float64)
         trace_v = (np.abs(np.mod(v * 10.0, 1.0) - 0.5) < 0.05).astype(np.float64)
-        pad = ((np.mod(u * 8.0, 1.0) - 0.5) ** 2 + (np.mod(v * 10.0, 1.0) - 0.5) ** 2) < 0.012
+        pad = ((np.mod(u * 8.0, 1.0) - 0.5) ** 2 + (np.mod(v * 10.0, 1.0) - 0.5) ** 2) < 0.015
         copper = np.clip(trace_u + trace_v + pad.astype(np.float64), 0.0, 1.0)
-        albedo[..., 0] = np.where(copper > 0.5, 0.72, 0.08)
-        albedo[..., 1] = np.where(copper > 0.5, 0.48, 0.32)
-        albedo[..., 2] = np.where(copper > 0.5, 0.18, 0.14)
+        tr_r, tr_g, tr_b = trace_color if preset == "pcb_circuit" else (0.72, 0.48, 0.18)
+        bg_r, bg_g, bg_b = (0.03, 0.18, 0.08) if preset == "pcb_circuit" else (0.08, 0.32, 0.14)
+        albedo[..., 0] = np.where(copper > 0.5, tr_r, bg_r)
+        albedo[..., 1] = np.where(copper > 0.5, tr_g, bg_g)
+        albedo[..., 2] = np.where(copper > 0.5, tr_b, bg_b)
         metallic = copper
-        rough = np.where(copper > 0.5, 0.22 + 0.06 * noise, 0.42 + 0.08 * noise)
-        height = 0.48 + 0.22 * copper
-        ao = 1.0 - 0.12 * copper
+        rough = np.where(copper > 0.5, 0.20 + 0.06 * noise, 0.40 + 0.08 * noise)
+        height = 0.48 + 0.24 * copper
+        ao = 1.0 - 0.14 * copper
     elif preset == "forged_carbon":
         f1, _f2, cid = _voronoi(u * 1.4, v * 0.7, 11.0, seed)
         flake = np.clip(1.0 - f1 * 1.6, 0.0, 1.0)
@@ -254,6 +311,134 @@ def _maps(preset: str, resolution: int, seed: int) -> dict:
         "ao": _gray(np.clip(ao, 0.0, 1.0)),
         "normal": _normal(np.clip(height, 0.0, 1.0)),
     }
+
+
+def _pcb_circuit_material(
+    seed: int,
+    *,
+    trace_color: tuple[float, float, float] = (0.85, 0.62, 0.22),
+    emission_strength: float = 0.0,
+):
+    """Dedicated PCB circuit board with orthogonal ShaderNodeTexBrick traces and via pads."""
+    import blinder
+
+    material = blinder.data.materials.new("Tech_pcb_circuit")
+    tree = material.node_tree
+    nodes = tree.nodes
+    links = tree.links
+    nodes.clear()
+
+    output = nodes.new("ShaderNodeOutputMaterial")
+    shader = nodes.new("ShaderNodeBsdfPrincipled")
+    links.new(shader.outputs["BSDF"], output.inputs["Surface"])
+
+    coord = nodes.new("ShaderNodeTexCoord")
+    mapping = nodes.new("ShaderNodeMapping")
+    off = float(seed % 97) * 0.11
+    mapping.inputs["Location"].default_value = (off, off * 0.7, 0.0)
+    links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+
+    # Primary orthogonal bus traces via ShaderNodeTexBrick (mortar channels = crisp orthogonal traces).
+    brick_a = nodes.new("ShaderNodeTexBrick")
+    brick_a.offset = 0.0
+    brick_a.inputs["Scale"].default_value = 8.0
+    brick_a.inputs["Mortar Size"].default_value = 0.045
+    brick_a.inputs["Mortar Smooth"].default_value = 0.05
+    brick_a.inputs["Brick Width"].default_value = 0.65
+    brick_a.inputs["Row Height"].default_value = 0.35
+    links.new(mapping.outputs["Vector"], brick_a.inputs["Vector"])
+
+    # Secondary fine orthogonal routing grid rotated 90 degrees.
+    rot_map = nodes.new("ShaderNodeMapping")
+    rot_map.inputs["Rotation"].default_value = (0.0, 0.0, math.pi * 0.5)
+    links.new(mapping.outputs["Vector"], rot_map.inputs["Vector"])
+
+    brick_b = nodes.new("ShaderNodeTexBrick")
+    brick_b.offset = 0.5
+    brick_b.inputs["Scale"].default_value = 16.0
+    brick_b.inputs["Mortar Size"].default_value = 0.035
+    brick_b.inputs["Mortar Smooth"].default_value = 0.05
+    brick_b.inputs["Brick Width"].default_value = 0.75
+    brick_b.inputs["Row Height"].default_value = 0.45
+    links.new(rot_map.outputs["Vector"], brick_b.inputs["Vector"])
+
+    traces = nodes.new("ShaderNodeMath")
+    traces.operation = "MAXIMUM"
+    links.new(brick_a.outputs["Fac"], traces.inputs[0])
+    links.new(brick_b.outputs["Fac"], traces.inputs[1])
+
+    # Circular via pads arranged on a clean lattice (Voronoi F1, zero randomness -> orthogonal via centers).
+    vias = nodes.new("ShaderNodeTexVoronoi")
+    vias.voronoi_dimensions = "2D"
+    vias.inputs["Scale"].default_value = 8.0
+    vias.inputs["Randomness"].default_value = 0.0
+    links.new(mapping.outputs["Vector"], vias.inputs["Vector"])
+
+    pad_outer = nodes.new("ShaderNodeMath")
+    pad_outer.operation = "LESS_THAN"
+    pad_outer.inputs[1].default_value = 0.16
+    links.new(vias.outputs["Distance"], pad_outer.inputs[0])
+
+    drill_hole = nodes.new("ShaderNodeMath")
+    drill_hole.operation = "GREATER_THAN"
+    drill_hole.inputs[1].default_value = 0.065
+    links.new(vias.outputs["Distance"], drill_hole.inputs[0])
+
+    via_ring = nodes.new("ShaderNodeMath")
+    via_ring.operation = "MULTIPLY"
+    links.new(pad_outer.outputs["Value"], via_ring.inputs[0])
+    links.new(drill_hole.outputs["Value"], via_ring.inputs[1])
+
+    copper_mask = nodes.new("ShaderNodeMath")
+    copper_mask.operation = "MAXIMUM"
+    links.new(traces.outputs["Value"], copper_mask.inputs[0])
+    links.new(via_ring.outputs["Value"], copper_mask.inputs[1])
+
+    # Subtle fiberglass weave micro-texture in the emerald solder mask.
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 48.0
+    noise.inputs["Detail"].default_value = 6.0
+    links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+
+    solder_mix = nodes.new("ShaderNodeMix")
+    solder_mix.data_type = "RGBA"
+    solder_mix.inputs["A"].default_value = (0.025, 0.16, 0.07, 1.0)
+    solder_mix.inputs["B"].default_value = (0.045, 0.24, 0.11, 1.0)
+    links.new(noise.outputs["Factor"], solder_mix.inputs["Factor"])
+
+    base_mix = nodes.new("ShaderNodeMix")
+    base_mix.data_type = "RGBA"
+    base_mix.inputs["B"].default_value = (trace_color[0], trace_color[1], trace_color[2], 1.0)
+    links.new(copper_mask.outputs["Value"], base_mix.inputs["Factor"])
+    links.new(solder_mix.outputs["Result"], base_mix.inputs["A"])
+    links.new(base_mix.outputs["Result"], shader.inputs["Base Color"])
+
+    links.new(copper_mask.outputs["Value"], shader.inputs["Metallic"])
+
+    rough_mr = nodes.new("ShaderNodeMapRange")
+    rough_mr.clamp = True
+    rough_mr.inputs["To Min"].default_value = 0.42
+    rough_mr.inputs["To Max"].default_value = 0.18
+    links.new(copper_mask.outputs["Value"], rough_mr.inputs["Value"])
+    links.new(rough_mr.outputs["Result"], shader.inputs["Roughness"])
+
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.35
+    bump.inputs["Distance"].default_value = 0.004
+    links.new(copper_mask.outputs["Value"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+    _set(shader, "Coat Weight", 0.30)
+    _set(shader, "Coat Roughness", 0.12)
+    if emission_strength > 0.0 and "Emission Color" in shader.inputs:
+        em_col = nodes.new("ShaderNodeMix")
+        em_col.data_type = "RGBA"
+        em_col.inputs["A"].default_value = (0.0, 0.0, 0.0, 1.0)
+        em_col.inputs["B"].default_value = (trace_color[0], trace_color[1], trace_color[2], 1.0)
+        links.new(copper_mask.outputs["Value"], em_col.inputs["Factor"])
+        links.new(em_col.outputs["Result"], shader.inputs["Emission Color"])
+        _set(shader, "Emission Strength", float(emission_strength))
+    return material
 
 
 def _material(preset: str, paths: dict):
