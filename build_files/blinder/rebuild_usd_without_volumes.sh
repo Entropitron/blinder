@@ -3,8 +3,8 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Build OpenUSD 26.08 the way build_files/build_environment/cmake/usd.cmake does,
-# with OpenVDB and Vulkan off, and replace the precompiled USD in LIBDIR.
+# Build OpenUSD 26.08 with OpenVDB and Vulkan off, and replace the precompiled
+# USD in LIBDIR.
 # Blinder does not use Hydra or Vulkan, and the CI lib snapshot has no
 # VulkanHeaders, ShaderC, or SPIRV-Reflect packages.
 # The precompiled libusd_ms needs OpenVDB, so this rebuilds USD without it.
@@ -162,7 +162,7 @@ rm -rf "${WORK}/src" "${WORK}/build"
 mkdir -p "${WORK}/src"
 tar -xzf "${WORK}/usd.tar.gz" -C "${WORK}/src" --strip-components=1
 
-patch_dir="${ROOT}/build_files/build_environment/patches"
+patch_dir="${ROOT}/build_files/blinder/patches"
 for patch in \
   usd.diff \
   usd_core_profile.diff \

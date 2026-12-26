@@ -3,9 +3,8 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Build Embree 4.4.1 the way build_files/build_environment/cmake/embree.cmake
-# does, without SYCL and without the DPC++ compilers, and replace the
-# precompiled Embree in LIBDIR.
+# Build Embree 4.4.1 without SYCL and without the DPC++ compilers, and replace
+# the precompiled Embree in LIBDIR.
 #
 # The precompiled libembree4.so is linked with a DPC++ compiler and DT_NEEDs
 # libsycl.so.9. The agent build leaves the oneAPI device off, so that
@@ -108,7 +107,7 @@ fi
 
 for need in \
   "${LIBDIR}/tbb/lib/cmake/TBB" \
-  "${ROOT}/build_files/build_environment/patches/embree.diff"
+  "${ROOT}/build_files/blinder/patches/embree.diff"
 do
   if [[ ! -e $need ]]; then
     echo "Missing dependency: $need" >&2
@@ -133,7 +132,7 @@ rm -rf "${WORK}/src"
 mv "${top}" "${WORK}/src"
 rmdir "${WORK}/unpack" 2>/dev/null || rm -rf "${WORK}/unpack"
 
-patch -p1 -d "${WORK}/src" < "${ROOT}/build_files/build_environment/patches/embree.diff"
+patch -p1 -d "${WORK}/src" < "${ROOT}/build_files/blinder/patches/embree.diff"
 
 tbb_lib=$(echo "${LIBDIR}/tbb/lib/"libtbb.so* | awk '{print $1}')
 if [[ ! -e ${tbb_lib} ]]; then
