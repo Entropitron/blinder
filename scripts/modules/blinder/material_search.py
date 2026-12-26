@@ -31,6 +31,7 @@ _FAMILY_MODULES = (
     ("finish", "finish_material", "finish"),
     ("scifi_retro", "scifi_retro_material", "scifi"),
     ("smart", "smart_material", "weathering"),
+    ("stack", "material_stack", "stack"),
     ("volume", "volume_material", "volume"),
 )
 
@@ -77,7 +78,7 @@ def index() -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for family_id, module_name, tag in _FAMILY_MODULES:
         module = importlib.import_module(f"blinder.{module_name}")
-        tool = f"blinder_{module_name}" if module_name != "material_library" else "blinder_material_library"
+        tool = f"blinder_{module_name}" if module_name not in {"material_library", "material_stack"} else f"blinder_{module_name}"
         if module_name == "smart_material":
             tool = "blinder_smart_material"
         for preset in _preset_names(module):

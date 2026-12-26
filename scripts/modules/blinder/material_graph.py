@@ -41,6 +41,7 @@ DISPLACEMENT_SCALE = {
     "material_from_image": 0.03,
     "material_library": 0.05,
     "material_mix": 0.03,
+    "material_stack": 0.03,
     "mineral_material": 0.06,
     "organic_props_material": 0.035,
     "paper_material": 0.02,

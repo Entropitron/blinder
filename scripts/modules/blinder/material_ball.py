@@ -29,6 +29,7 @@ _MODULES = {
     "tech_material": "fluted_glass",
     "organic_props_material": "citrus_peel",
     "material_mix": "rust_over_paint",
+    "material_stack": "weathered_painted_metal",
     "material_from_image": "swatch",
     "machined_material": "fly_cut",
     "mineral_material": "agate",

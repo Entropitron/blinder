@@ -173,6 +173,7 @@ _LOOKDEV_EXTRA = frozenset(
         "blinder_search_materials",
         "blinder_material_library",
         "blinder_material_mix",
+        "blinder_material_stack",
         "blinder_material_pack",
         "blinder_material_from_image",
         "blinder_smart_material",
