@@ -64,7 +64,7 @@ authorship or safe execution of untrusted content.
 The build and release workflows send each archive and checksum to a
 separate runner with just the test drivers and fixtures: Ubuntu 24.04 for
 Linux x64 and `macos-26` for macOS arm64. `verify_install.py` checks the
-digest, unpacks to a path with spaces and runs 58 suites outside the
+digest, unpacks to a path with spaces and runs 78 suites outside the
 checkout with fresh home and stripped environment (macOS also sets
 `BLINDER_DISABLE_GPU=1` so hosted paravirtual Metal is not used).
 Publication depends on both jobs. Run locally with Python 3.12 or newer:
@@ -1624,7 +1624,7 @@ ParticleField/3D Gaussian Splats, Render, Media including 26.11
 `AuthorshipAPI`, UI, LOD, Proc, Hydra including 26.11 `HydraPrimAPI`, Ri,
 Semantics, and Profiles `ClaimsAPI`), reaching 135/135 OpenUSD schemas and
 243/243 cataloged interchange subjects (zero unclaimed subjects; 1,393
-declared operations). All USDA, USDC, and sparse-override stages from both
+declared operations, of which some remain unclaimed). All USDA, USDC, and sparse-override stages from both
 suites passed all 28 and 30 registered `UsdValidation` checks with 0 issues
 under standalone OpenUSD 26.08 and 26.11 respectively. Schema authoring,
 preservation, and validation do not prove renderer support.

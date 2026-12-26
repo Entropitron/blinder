@@ -5,8 +5,9 @@
 
 """A partial, sparse, or leftover promisor checkout is removed before checkout.
 
-Does not launch Blinder. The self-hosted macOS jobs inline
-``build_files/blinder/reset_partial_checkout.sh`` because the step runs before
+Does not launch Blinder. The self-hosted macOS jobs run
+``build_files/blinder/reset_partial_checkout.sh`` through
+``.github/actions/mini-runner-hygiene`` because the step runs before
 ``actions/checkout`` has a tree to read.
 """
 
@@ -20,10 +21,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "build_files" / "blinder" / "reset_partial_checkout.sh"
+ACTION_SCRIPT = ROOT / ".github" / "actions" / "mini-runner-hygiene" / "reset_partial_checkout.sh"
 RELEASE = ROOT / ".github" / "workflows" / "blinder-release.yml"
 AGENT = ROOT / ".github" / "workflows" / "blinder-agent.yml"
 CLEAN_HOST = ROOT / ".github" / "workflows" / "blinder-clean-host-macos.yml"
-MARKER = "RESET_PARTIAL_CHECKOUT"
+USES = "$/.github/actions/mini-runner-hygiene"
 
 
 def _run(workspace: Path, *, home: str | None = None) -> str:
@@ -49,39 +51,11 @@ def _git(workspace: Path, *, head: str = "ref: refs/heads/main\n", config: str) 
     (git / "config").write_text(config, encoding="utf-8")
 
 
-def _extract(text: str) -> list[str]:
-    lines = text.splitlines()
-    found: list[str] = []
-    index = 0
-    while index < len(lines):
-        if f"<<'{MARKER}'" not in lines[index]:
-            index += 1
-            continue
-        index += 1
-        body: list[str] = []
-        while index < len(lines) and lines[index].strip() != MARKER:
-            body.append(lines[index])
-            index += 1
-        assert index < len(lines), "unclosed reset script"
-        indent = len(lines[index]) - len(lines[index].lstrip(" "))
-        stripped: list[str] = []
-        for line in body:
-            if line.strip() == "":
-                stripped.append("")
-                continue
-            assert line.startswith(" " * indent), line
-            stripped.append(line[indent:])
-        found.append("\n".join(stripped) + "\n")
-        index += 1
-    return found
-
-
 def _assert_step_before_checkout(text: str, checkout_name: str) -> None:
-    step = text.index("Drop a leftover partial or sparse checkout")
+    step = text.index("Mini runner hygiene")
     checkout = text.index(checkout_name, step)
     window = text[step:checkout]
-    assert "runner.environment == 'self-hosted'" in window
-    assert f"<<'{MARKER}'" in window
+    assert USES in window
 
 
 def main() -> int:
@@ -89,6 +63,7 @@ def main() -> int:
     assert script.startswith("#!/usr/bin/env bash\n")
     mode = SCRIPT.stat().st_mode
     assert mode & stat.S_IXUSR, mode
+    assert ACTION_SCRIPT.read_text(encoding="utf-8") == script
 
     normal = "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n"
     with tempfile.TemporaryDirectory() as tmp:
@@ -223,21 +198,21 @@ def main() -> int:
     release = RELEASE.read_text(encoding="utf-8")
     agent = AGENT.read_text(encoding="utf-8")
     clean = CLEAN_HOST.read_text(encoding="utf-8")
-    assert _extract(release) == [script]
-    assert _extract(agent) == [script]
-    assert _extract(clean) == [script]
     _assert_step_before_checkout(release, "Checkout repository")
-    drop = release.index("Drop a leftover partial or sparse checkout")
+    drop = release.index("Mini runner hygiene")
     macos_checkout = release.index("Checkout repository", drop)
-    assert drop < release.index("Remove leftover library clones", drop) < macos_checkout
+    assert drop < macos_checkout
+    assert 'remove-macos-libs: "true"' in release[drop:macos_checkout]
     macos_agent = agent[agent.index("  macos-arm64-agent:") :]
     _assert_step_before_checkout(macos_agent, "Checkout repository")
-    agent_drop = macos_agent.index("Drop a leftover partial or sparse checkout")
+    agent_drop = macos_agent.index("Mini runner hygiene")
     agent_checkout = macos_agent.index("Checkout repository", agent_drop)
-    assert agent_drop < macos_agent.index("Remove leftover library clones", agent_drop) < agent_checkout
+    assert agent_drop < agent_checkout
+    assert 'remove-macos-libs: "true"' in macos_agent[agent_drop:agent_checkout]
     hosted, _, runner = clean.partition("installed-on-runner:")
-    assert "Drop a leftover partial or sparse checkout" not in hosted
+    assert "Mini runner hygiene" not in hosted
     _assert_step_before_checkout(runner, "Check out test drivers and fixtures only")
+    assert "runner.environment == 'self-hosted'" in runner[runner.index("Mini runner hygiene") : runner.index("Check out test drivers and fixtures only")]
     print("reset_partial_checkout_test: ok")
     return 0
 

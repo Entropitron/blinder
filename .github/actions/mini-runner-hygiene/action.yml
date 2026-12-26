@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Mini runner hygiene
+description: >-
+  Reset a leftover partial or sparse self-hosted checkout, clear leftover
+  http.extraheader, and optionally remove a leftover lib/macos_arm64 clone.
+  Safe to run before actions/checkout when referenced as
+  $/.github/actions/mini-runner-hygiene.
+
+inputs:
+  workspace:
+    description: Runner workspace to clean. Defaults to GITHUB_WORKSPACE.
+    required: false
+    default: ${{ github.workspace }}
+  remove-macos-libs:
+    description: Remove leftover lib/macos_arm64 before checkout.
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Reset leftover mini runner state
+      shell: bash
+      env:
+        HYGIENE_WORKSPACE: ${{ inputs.workspace }}
+        REMOVE_MACOS_LIBS: ${{ inputs.remove-macos-libs }}
+      run: bash "${GITHUB_ACTION_PATH}/hygiene.sh" "${HYGIENE_WORKSPACE}" "${REMOVE_MACOS_LIBS}"

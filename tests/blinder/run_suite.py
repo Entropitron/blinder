@@ -63,6 +63,7 @@ _PURE_PYTHON_SCRIPTS = frozenset(
         "product_version_test.py",
         "quadriflow_error_test.py",
         "reset_partial_checkout_test.py",
+        "mini_runner_hygiene_test.py",
         "run_suite_test.py",
     }
 )

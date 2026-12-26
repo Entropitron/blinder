@@ -101,7 +101,7 @@ def verify(archive):
             "solid_kernel_test.py", "solid_step_io_test.py", "solid_drawings_test.py",
             "weft_native_test.py",
             "ffmpeg_encode_test.py", "edit_video_test.py", "movie_audio_test.py",
-            "mcp_profiles_test.py", "mcp_http_test.py", "pipeline_test.py",
+            "mcp_test.py", "mcp_profiles_test.py", "mcp_http_test.py", "pipeline_test.py",
             "delivery_profiles_test.py", "realitykit_usdz_profile_test.py",
             "scene_ir_v1_1_test.py", "scene_diff_visual_qa_test.py",
             "cloth_xpbd_test.py", "lookdev_aov_test.py", "material_ball_test.py",
