@@ -443,12 +443,19 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_assembly_check",
             "blinder_solid_export_step",
             "blinder_solid_import_step",
+            "blinder_solid_export_iges",
+            "blinder_solid_import_iges",
+            "blinder_solid_export_brep",
+            "blinder_solid_import_brep",
+            "blinder_solid_drawing",
+            "blinder_solid_bom",
+            "blinder_solid_explode",
             "blinder_discover_tools",
             "blinder_diff_scene",
             "blinder_visual_qa",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
-        assert len(tools) == 247, f"Expected 247 MCP tools, got {len(tools)}"
+        assert len(tools) == 254, f"Expected 254 MCP tools, got {len(tools)}"
         assert len(tools) == len(tool_names), "Duplicate MCP tool names"
         cards_tool = next(tool for tool in tools if tool["name"] == "blinder_hair_cards")
         assert "lod_levels" in cards_tool["inputSchema"]["properties"]
@@ -471,6 +478,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "from_svg",
             "inspect",
             "delete",
+            "constrain",
         ]
         assert sketch_schema["annotations"]["readOnlyHint"] is False
         feature_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_feature")
@@ -525,6 +533,9 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "slotted_screw",
             "jewel_bearing",
             "chaton",
+            "hex_bolt",
+            "hex_nut",
+            "washer",
         ]
         assert fastener_schema["annotations"]["readOnlyHint"] is False
         pattern_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_pattern")
@@ -552,6 +563,16 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         assert import_schema["inputSchema"]["required"] == ["filepath"]
         assert "split_solids" in import_schema["inputSchema"]["properties"]
         assert import_schema["annotations"]["readOnlyHint"] is False
+        iges_export = next(tool for tool in tools if tool["name"] == "blinder_solid_export_iges")
+        assert iges_export["inputSchema"]["required"] == ["filepath"]
+        brep_import = next(tool for tool in tools if tool["name"] == "blinder_solid_import_brep")
+        assert brep_import["inputSchema"]["required"] == ["filepath"]
+        drawing_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_drawing")
+        assert drawing_schema["inputSchema"]["required"] == ["filepath"]
+        bom_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_bom")
+        assert "format" in bom_schema["inputSchema"]["properties"]
+        explode_schema = next(tool for tool in tools if tool["name"] == "blinder_solid_explode")
+        assert "distance_mm" in explode_schema["inputSchema"]["properties"]
         for t in tools:
             assert t["inputSchema"]["type"] == "object"
             assert t["inputSchema"]["additionalProperties"] is False

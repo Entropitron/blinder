@@ -134,6 +134,29 @@ SCRIPT = textwrap.dedent(
     # The SVG circle is a 24-gon from the shared parser, so allow that chord error.
     close(imported["area_mm2"], 40.0 * 20.0 - math.pi * 16.0, 1.0, "svg area")
 
+    constrained = worker.dispatch("solid.sketch", {
+        "action": "constrain",
+        "points": {"a": [0.0, 0.0], "b": [3.0, 1.0], "c": [3.2, 4.0]},
+        "constraints": [
+            {"kind": "horizontal", "a": "a", "b": "b"},
+            {"kind": "vertical", "a": "b", "b": "c"},
+            {"kind": "distance", "a": "a", "b": "b", "distance_mm": 5.0},
+        ],
+    })
+    if not constrained.get("solved"):
+        raise SystemExit(constrained)
+    close(constrained["points"]["b"][1], constrained["points"]["a"][1], 1e-6, "horizontal")
+    close(constrained["points"]["c"][0], constrained["points"]["b"][0], 1e-6, "vertical")
+    close(
+        math.hypot(
+            constrained["points"]["b"][0] - constrained["points"]["a"][0],
+            constrained["points"]["b"][1] - constrained["points"]["a"][1],
+        ),
+        5.0,
+        1e-6,
+        "distance",
+    )
+
     listed = worker.dispatch("solid.sketch", {"action": "inspect"})
     if listed["count"] < 6:
         raise SystemExit(listed)

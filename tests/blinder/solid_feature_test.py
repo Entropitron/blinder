@@ -196,6 +196,50 @@ SCRIPT = textwrap.dedent(
     solid_ok(shell, "shell")
     close(shell["volume_mm3"], 20.0 * 12.0 * 8.0 - 18.0 * 10.0 * 7.0, 1e-3, "shell volume")
 
+    short_sketch = worker.dispatch("solid.sketch", {
+        "action": "create",
+        "name": "ShortCap",
+        "plane": "XY",
+        "segments": [
+            {"kind": "line", "from_mm": [0.0, 0.0], "to_mm": [6.0, 0.0]},
+            {"kind": "tangent_arc", "end_mm": [6.0, 4.0], "sweep": "short"},
+            {"kind": "line", "to_mm": [0.0, 4.0]},
+            {"kind": "line", "to_mm": [0.0, 0.0]},
+        ],
+    })
+    default_sketch = worker.dispatch("solid.sketch", {
+        "action": "create",
+        "name": "DefaultCap",
+        "plane": "XY",
+        "segments": [
+            {"kind": "line", "from_mm": [0.0, 0.0], "to_mm": [6.0, 0.0]},
+            {"kind": "tangent_arc", "end_mm": [6.0, 4.0]},
+            {"kind": "line", "to_mm": [0.0, 4.0]},
+            {"kind": "line", "to_mm": [0.0, 0.0]},
+        ],
+    })
+    close(default_sketch["area_mm2"], short_sketch["area_mm2"], 1e-6, "shortest sweep default")
+    try:
+        worker.dispatch("solid.sketch", {
+            "action": "create",
+            "name": "BadCap",
+            "plane": "XY",
+            "segments": [
+                {"kind": "line", "from_mm": [0.0, 0.0], "to_mm": [6.0, 0.0]},
+                {"kind": "tangent_arc", "end_mm": [6.0, 4.0], "clockwise": True},
+                {"kind": "line", "to_mm": [0.0, 4.0]},
+                {"kind": "line", "to_mm": [0.0, 0.0]},
+            ],
+        })
+    except Exception:
+        pass
+    else:
+        raise SystemExit("clockwise hint should reject the default tangent arc")
+    short_solid = worker.dispatch("solid.feature", {
+        "operation": "extrude", "name": "ShortSolid", "sketch": "ShortCap", "distance_mm": 2.0,
+    })
+    solid_ok(short_solid, "short tangent extrude")
+
     print("BLINDER_SOLID_FEATURE_JSON:" + json.dumps({
         "extrude_volume": pad["volume_mm3"],
         "pocket_volume": pocket["volume_mm3"],

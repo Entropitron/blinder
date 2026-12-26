@@ -192,6 +192,41 @@ SCRIPT = textwrap.dedent(
     if not hits or hits[0]["overlap_volume_mm3"] <= 0.0:
         raise SystemExit(f"collision volume missing: {collided}")
 
+    worker.dispatch("scene.reset", {})
+    worker.dispatch("solid.create", {"name": "Host", "kind": "cylinder", "radius_mm": 2.0, "height_mm": 4.0})
+    worker.dispatch("solid.create", {"name": "Pin", "kind": "cylinder", "radius_mm": 1.0, "height_mm": 6.0})
+    worker.dispatch("solid.mate", {
+        "kind": "define", "name": "Host", "datum": "axis", "datum_kind": "axis",
+        "origin_mm": [0.0, 0.0, 0.0], "direction": [0.0, 0.0, 1.0],
+    })
+    worker.dispatch("solid.mate", {
+        "kind": "define", "name": "Pin", "datum": "axis", "datum_kind": "axis",
+        "origin_mm": [0.0, 0.0, 0.0], "direction": [0.0, 0.0, 1.0],
+    })
+    worker.dispatch("solid.mate", {
+        "kind": "coaxial", "name": "Pin", "target": "Host",
+        "moving_datum": "axis", "target_datum": "axis", "axial_offset_mm": 0.0,
+    })
+    aligned = worker.dispatch("solid.assembly_check", {"names": ["Host", "Pin"]})
+    coaxial_rows = [item for item in aligned["mate_status"] if item["kind"] == "coaxial"]
+    if not coaxial_rows or not coaxial_rows[-1]["satisfied"]:
+        raise SystemExit(f"aligned coaxial should pass: {aligned}")
+    pin = store.get("Pin")
+    pin.shape = build.translate(pin.shape, (0.0, 0.0, 1.5))
+    shifted = {}
+    for key, datum in pin.datums.items():
+        item = dict(datum)
+        origin = list(item["origin_mm"])
+        origin[2] += 1.5
+        item["origin_mm"] = origin
+        shifted[key] = item
+    pin.datums = shifted
+    store.put(pin)
+    mismatched = worker.dispatch("solid.assembly_check", {"names": ["Host", "Pin"]})
+    coaxial_bad = [item for item in mismatched["mate_status"] if item["kind"] == "coaxial"]
+    if not coaxial_bad or coaxial_bad[-1]["satisfied"]:
+        raise SystemExit(f"axial offset mismatch must not satisfy coaxial: {mismatched}")
+
     print("BLINDER_SOLID_ASSEMBLY_JSON:" + json.dumps({
         "center_mm": center,
         "passed": check["passed"],
