@@ -29,6 +29,7 @@ from .protocol import (
     ERR_CHECKPOINT,
     ERR_EXECUTION,
     ERR_INVALID_PARAMS,
+    ERR_INVALID_REQUEST,
     ERR_METHOD_NOT_FOUND,
     ERR_OPERATOR,
     ERR_TIMEOUT,
@@ -191,6 +192,9 @@ class BlinderWorker:
         self.shutdown_requested = False
         self._internal_tx_counter = 0
         self._checkpoint_side_states: list[dict[str, Any]] = []
+        self.cancel_check = None
+        self.note_provider_job = None
+        self.reports_truncated = False
 
         # Configure undo stack capacity and establish clean baseline checkpoint.
         if config.undo_steps > 0:
@@ -213,23 +217,57 @@ class BlinderWorker:
             fn(bool(enabled))
 
     @staticmethod
-    def _drain_reports() -> list[dict[str, Any]]:
+    def _reports_were_truncated(reports: list[dict[str, Any]]) -> bool:
+        for report in reports:
+            if not isinstance(report, dict):
+                continue
+            if report.get("source") == "blinder.report_capture" and "limit reached" in str(
+                report.get("message", "")
+            ):
+                return True
+        return False
+
+    def _drain_reports(self) -> list[dict[str, Any]]:
         fn = getattr(_bpy, "_blinder_report_capture_drain", None)
         if fn is not None:
-            return list(fn())
-        # Fallback if C++ hook is absent (e.g. non-patched build): read WM reports only.
-        wm = blinder.context.window_manager
-        if wm is None:
-            return []
-        return [
-            {
-                "type": str(r.type),
-                "message": str(r.message),
-                "source": "wm",
-                "session_uid": int(r.session_uid),
-            }
-            for r in wm.reports
-        ]
+            reports = list(fn())
+        else:
+            # Fallback if C++ hook is absent (e.g. non-patched build): read WM reports only.
+            wm = blinder.context.window_manager
+            if wm is None:
+                reports = []
+            else:
+                reports = [
+                    {
+                        "type": str(r.type),
+                        "message": str(r.message),
+                        "source": "wm",
+                        "session_uid": int(r.session_uid),
+                    }
+                    for r in wm.reports
+                ]
+        # C++ capture truncates at 4096 reports and appends a warning. Surface that
+        # as truncated: true without requiring a native rebuild.
+        if self._reports_were_truncated(reports):
+            self.reports_truncated = True
+        return reports
+
+    def request_cancelled(self) -> bool:
+        check = self.cancel_check
+        return bool(check()) if callable(check) else False
+
+    def _raise_if_cancelled(self) -> None:
+        if self.request_cancelled():
+            raise RpcError(ERR_INVALID_REQUEST, "Request was cancelled", {"cancelled": True})
+
+    def _attach_truncated_flag(self, payload: Any) -> Any:
+        if not self.reports_truncated:
+            return payload
+        if isinstance(payload, dict):
+            attached = dict(payload)
+            attached["truncated"] = True
+            return attached
+        return payload
 
     def _ensure_baseline_checkpoint(self) -> None:
         import blinder
@@ -3733,12 +3771,16 @@ class BlinderWorker:
 
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
+        self._raise_if_cancelled()
         try:
             with self._timeout_guard(timeout_s):
                 kwargs = {key: value for key, value in params.items() if key != "timeout_s"}
                 result = operation.invoke(kwargs, self)
+                self._raise_if_cancelled()
             result["reports"] = self._drain_reports()
             return result
+        except RpcError:
+            raise
         except AssetValidationError as exc:
             raise RpcError(ERR_VALIDATION, str(exc), {"qa": exc.report}) from exc
         except RequestTimeoutError as exc:
@@ -3750,8 +3792,12 @@ class BlinderWorker:
 
     def dispatch(self, method: str, params: dict[str, Any]) -> Any:
         self.request_count += 1
+        self.reports_truncated = False
+        self._raise_if_cancelled()
         if method in production.METHODS:
-            return self._run_production(production.METHODS[method], params)
+            result = self._run_production(production.METHODS[method], params)
+            self._raise_if_cancelled()
+            return self._attach_truncated_flag(result)
         handlers = {
             "ping": self._handle_ping,
             "info": self._handle_info,
@@ -3855,4 +3901,13 @@ class BlinderWorker:
         handler = handlers.get(method)
         if handler is None:
             raise RpcError(ERR_METHOD_NOT_FOUND, f"Unknown method: {method!r}")
-        return handler(params)
+        try:
+            result = handler(params)
+        except RpcError as exc:
+            if self.reports_truncated and isinstance(exc.data, dict):
+                data = dict(exc.data)
+                data["truncated"] = True
+                raise RpcError(exc.code, exc.message, data) from exc
+            raise
+        self._raise_if_cancelled()
+        return self._attach_truncated_flag(result)

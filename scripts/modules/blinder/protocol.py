@@ -38,6 +38,15 @@ class RpcError(Exception):
         self.data = data if data is not None else {}
 
 
+def rpc_error_id_and_data(exc: RpcError, req_id: Any) -> tuple[Any, dict[str, Any] | None]:
+    """Return `(error_id, data)` without mutating the caller's `RpcError.data`."""
+    if not isinstance(exc.data, dict):
+        return req_id, None
+    data = dict(exc.data)
+    err_id = data.pop("id", req_id)
+    return err_id, data
+
+
 def to_jsonable(value: Any, _depth: int = 0) -> Any:
     """Convert Python / mathutils / Blinder values into JSON-safe structures."""
     if _depth > 16:

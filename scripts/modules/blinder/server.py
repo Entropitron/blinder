@@ -26,6 +26,7 @@ from .protocol import (
     format_error,
     format_result,
     parse_request_line,
+    rpc_error_id_and_data,
 )
 from .worker import BlinderWorker, WorkerConfig, python_exec_enabled
 
@@ -187,8 +188,8 @@ def _process_one_line(worker: BlinderWorker, raw_line: str) -> str | None:
     except RpcError as exc:
         if is_notification:
             return None
-        err_id = exc.data.pop("id", req_id) if isinstance(exc.data, dict) else req_id
-        return format_error(err_id, exc.code, exc.message, exc.data)
+        err_id, data = rpc_error_id_and_data(exc, req_id)
+        return format_error(err_id, exc.code, exc.message, data)
     except Exception as exc:
         if is_notification:
             return None

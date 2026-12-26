@@ -290,6 +290,10 @@ def test_compact_profile_filters_blinder_discover(blinder_bin: str) -> None:
 
         found = json.loads(client.call_tool("blinder_discover", {"query": "gnm lipsync"})["content"][0]["text"])
         assert "blinder_gnm_lipsync" not in found, found
+        ranked = json.loads(client.call_tool("blinder_discover", {"query": "solid create"})["content"][0]["text"])
+        ranked_names = list(ranked)
+        assert "blinder_solid_create" in ranked_names, ranked
+        assert ranked_names[0] == "blinder_solid_create" or "blinder_solid_create" in ranked_names[:5], ranked_names
 
         exact_out = json.loads(
             client.call_tool("blinder_discover", {"query": "blinder_gnm_lipsync"})["content"][0]["text"]
