@@ -524,6 +524,120 @@ def test_non_loopback_requires_auth(blinder_bin: str) -> None:
     print(f"[PASS] test_non_loopback_requires_auth ({time.monotonic() - start:.3f}s)")
 
 
+def test_queue_poll_while_job_runs(blinder_bin: str) -> None:
+    start = time.monotonic()
+    server = HttpMcpProcess(blinder_bin)
+    try:
+        status, _headers, init = server.rpc(
+            "initialize",
+            {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "queue-poll", "version": "1"},
+            },
+        )
+        assert status == 200 and init is not None and "result" in init, init
+        status, _headers, _note = server.rpc("notifications/initialized", notify=True)
+        assert status == 202, status
+
+        payload = {
+            "jsonrpc": "2.0",
+            "id": 99,
+            "method": "tools/call",
+            "params": {
+                "name": "blinder_run_python",
+                "arguments": {"code": "import time\ntime.sleep(2.0)\nresult = {'slept': True}"},
+            },
+        }
+        holder: dict[str, Any] = {}
+
+        def _slow_call() -> None:
+            holder["result"] = server.request(
+                "POST",
+                server.mcp_url,
+                body=json.dumps(payload).encode("utf-8"),
+                headers=server.auth_headers(),
+                timeout=RPC_TIMEOUT_S,
+            )
+
+        worker = threading.Thread(target=_slow_call, daemon=True)
+        worker.start()
+
+        saw_running = False
+        deadline = time.monotonic() + 8.0
+        while time.monotonic() < deadline:
+            status, _headers, body = server.request(
+                "GET",
+                f"{server.base}/jobs",
+                headers={"Authorization": f"Bearer {AUTH_TOKEN}"},
+            )
+            assert status == 200, (status, body)
+            snapshot = json.loads(body.decode("utf-8"))
+            current = snapshot.get("current") or {}
+            counts = snapshot.get("counts") or {}
+            if current.get("status") == "running" or counts.get("running", 0) >= 1:
+                saw_running = True
+                break
+            if not worker.is_alive():
+                break
+            time.sleep(0.05)
+        assert saw_running, f"did not observe a running job; last snapshot may have raced: {holder}"
+
+        status, _headers, health_body = server.request("GET", f"{server.base}/health")
+        assert status == 200, status
+        health = json.loads(health_body.decode("utf-8"))
+        assert health["ok"] is True, health
+
+        status, _headers, poll = server.rpc("tools/call", {"name": "blinder_session_jobs", "arguments": {}})
+        assert status == 200, (status, poll)
+        assert poll is not None and poll["result"]["isError"] is False, poll
+        poll_payload = poll["result"].get("structuredContent") or json.loads(poll["result"]["content"][0]["text"])
+        assert poll_payload.get("ok") is True, poll_payload
+
+        worker.join(timeout=RPC_TIMEOUT_S)
+        assert not worker.is_alive(), "slow tools/call did not finish"
+        call_status, _call_headers, call_body = holder["result"]
+        assert call_status == 200, (call_status, call_body)
+        finished = json.loads(call_body.decode("utf-8"))
+        assert finished["result"]["isError"] is False, finished
+
+        status, headers, async_body = server.request(
+            "POST",
+            server.mcp_url,
+            body=json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 100,
+                    "method": "tools/call",
+                    "params": {"name": "blinder_scene_summary", "arguments": {}},
+                }
+            ).encode("utf-8"),
+            headers=server.auth_headers({"Blinder-Async": "1"}),
+        )
+        assert status == 202, (status, async_body)
+        accepted = json.loads(async_body.decode("utf-8"))
+        job_id = accepted["job_id"]
+        assert headers.get("blinder-job-id") == job_id, headers
+        done = None
+        deadline = time.monotonic() + 30.0
+        while time.monotonic() < deadline:
+            status, _headers, body = server.request(
+                "GET",
+                f"{server.base}/jobs/{job_id}?include_result=1",
+                headers={"Authorization": f"Bearer {AUTH_TOKEN}"},
+            )
+            assert status == 200, (status, body)
+            done = json.loads(body.decode("utf-8"))
+            job = done.get("job") or {}
+            if job.get("status") in ("done", "failed"):
+                break
+            time.sleep(0.05)
+        assert done is not None and done["job"]["status"] == "done", done
+        print(f"[PASS] test_queue_poll_while_job_runs ({time.monotonic() - start:.3f}s)")
+    finally:
+        server.force_close()
+
+
 def test_sigterm_clean_shutdown(blinder_bin: str) -> None:
     start = time.monotonic()
     server = HttpMcpProcess(blinder_bin)
@@ -546,6 +660,7 @@ def main() -> int:
         test_auth_and_origin_guards,
         test_http_lifecycle_tools_and_session,
         test_sse_progress_streaming,
+        test_queue_poll_while_job_runs,
         test_options_cors_preflight,
         test_non_loopback_requires_auth,
         test_sigterm_clean_shutdown,

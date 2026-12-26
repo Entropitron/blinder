@@ -12,7 +12,7 @@ description: >-
 
 # Blinder 3D Agent
 
-Blinder is a headless 3D production engine with its own API. One MCP process holds one live scene. Persist the editable source as plain-text Scene IR (`.blinder.json`). Deliver glTF, GLB, USD, USDA, USDC, USDZ, STEP, texture maps, and runtime JSON. Paths in tool arguments are on the server filesystem. There is no GUI and no `.blend` workflow. The live catalog is 255 MCP tools, including 193 production tools from `ops_registry/` and shared writers in `material_common.py`.
+Blinder is a headless 3D production engine with its own API. One MCP process holds one live scene. Persist the editable source as plain-text Scene IR (`.blinder.json`). Deliver glTF, GLB, USD, USDA, USDC, USDZ, STEP, texture maps, and runtime JSON. Paths in tool arguments are on the server filesystem. There is no GUI and no `.blend` workflow. The live catalog is 257 MCP tools, including 195 production tools from `ops_registry/` and shared writers in `material_common.py`.
 
 Do not treat a frozen tool catalog as complete. In compact mode, discover an operation and read its `inputSchema` before calling it.
 
@@ -42,7 +42,7 @@ Read the JSON text in the tool result. Omit `--compact` to advertise every opera
 
 `--profile` accepts `full`, `core`, `cad`, `character`, `lookdev`, `game`, `video`, or a comma-separated union and limits `tools/list`. `tools/call` still accepts any registered tool unless `--strict-profile` is set. `--compact-schemas` shortens listed descriptions and schemas. Search the full catalog with `blinder_discover_tools` by keyword, profile, or prefix; pass `include_schema` to retrieve a matched tool's `inputSchema`. The same settings can come from `BLINDER_MCP_PROFILE`, `BLINDER_MCP_STRICT_PROFILE`, and `BLINDER_MCP_COMPACT_SCHEMAS`.
 
-Default transport is stdio. Streamable HTTP uses `blinder -c mcp --transport http --host 127.0.0.1 --port 8765 --auth-token ...`. POST JSON-RPC to `/mcp`. After `initialize`, send `Mcp-Session-Id`. When a token is set, send `Authorization: Bearer`. SSE progress notifications use `event: message` when the client accepts `text/event-stream` and the request includes a `progressToken`. Untrusted browser `Origin` values are rejected. A non-loopback `--host` needs `--auth-token` or `BLINDER_MCP_AUTH_TOKEN` unless `--allow-unauthenticated` is set. `--path` defaults to `/mcp`. `--port 0` asks the OS for an ephemeral port.
+Default transport is stdio. Streamable HTTP uses `blinder -c mcp --transport http --host 127.0.0.1 --port 8765 --auth-token ...`. POST JSON-RPC to `/mcp`. After `initialize`, send `Mcp-Session-Id`. When a token is set, send `Authorization: Bearer`. SSE progress notifications use `event: message` when the client accepts `text/event-stream` and the request includes a `progressToken`. Untrusted browser `Origin` values are rejected. A non-loopback `--host` needs `--auth-token` or `BLINDER_MCP_AUTH_TOKEN` unless `--allow-unauthenticated` is set. `--path` defaults to `/mcp`. `--port 0` asks the OS for an ephemeral port. Scene work stays on the main thread: poll `GET /jobs` or `blinder_session_jobs` while a heavy call runs, or send `Blinder-Async: 1` to receive a job id immediately. `blinder_run_pipeline` runs a step DAG with content-hashed caching and named checkpoint branching.
 
 Live resources: `blinder://scene/ir`, `blinder://scene/summary`, `blinder://info`, `blinder://api/reference`, `blinder://export/profiles`, `blinder://materials/presets`, `blinder://lighting/presets`.
 

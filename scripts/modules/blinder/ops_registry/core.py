@@ -70,6 +70,7 @@ class Operation:
             or (module == "meshtools" and function in ("repair", "retopo"))
             or (module == "sweep" and function == "run")
             or (module == "gnm" and function == "fit")
+            or (module == "pipeline" and function == "run")
         ):
             return getattr(target, function)(worker, **arguments)
         return getattr(target, function)(**arguments)
