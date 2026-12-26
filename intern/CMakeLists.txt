@@ -6,7 +6,6 @@ add_subdirectory(atomic)
 add_subdirectory(clog)
 add_subdirectory(ghost)
 add_subdirectory(guardedalloc)
-add_subdirectory(libmv)
 add_subdirectory(memutil)
 add_subdirectory(opensubdiv)
 add_subdirectory(profile)
@@ -59,10 +58,6 @@ endif()
 
 if(UNIX AND NOT APPLE)
   add_subdirectory(libc_compat)
-endif()
-
-if(WITH_RENDERDOC)
-  add_subdirectory(renderdoc_dynload)
 endif()
 
 if(UNIX AND NOT APPLE)

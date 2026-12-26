@@ -743,10 +743,6 @@ void GLBackend::capabilities_init()
 #else
   GCaps.use_subprocess_shader_compilations = false;
 #endif
-  if (G.debug & G_DEBUG_GPU_RENDERDOC) {
-    /* Avoid crashes on RenderDoc sessions. */
-    GCaps.use_subprocess_shader_compilations = false;
-  }
 
   int thread_count = U.gpu_shader_workers;
 

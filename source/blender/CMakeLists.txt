@@ -156,10 +156,6 @@ if(WITH_COMPOSITOR)
   add_subdirectory(compositor/shaders)
 endif()
 
-if(WITH_BLENDER_THUMBNAILER)
-  add_subdirectory(blendthumb)
-endif()
-
 if(WITH_IMAGE_CINEON)
   message(FATAL_ERROR "Cineon and DPX image support was removed from Blinder. Configure with -DWITH_IMAGE_CINEON=OFF.")
 endif()

@@ -15,9 +15,7 @@
 
 #include "BLD_map.hh"
 #include "BLD_threads.hh"
-struct libmv_CameraIntrinsicsOptions;
-struct libmv_TrackRegionOptions;
-struct libmv_FrameAccessor;
+
 namespace blinder {
 
 struct MovieTracking;
@@ -110,26 +108,6 @@ void tracking_marker_insert_disabled(MovieTrackingTrack *track,
                                      bool overwrite);
 
 /**
- * Fill in Libmv C-API camera intrinsics options from tracking structure.
- */
-void tracking_cameraIntrinscisOptionsFromTracking(
-    MovieTracking *tracking,
-    int calibration_width,
-    int calibration_height,
-    libmv_CameraIntrinsicsOptions *camera_intrinsics_options);
-
-void tracking_trackingCameraFromIntrinscisOptions(
-    MovieTracking *tracking, const libmv_CameraIntrinsicsOptions *camera_intrinsics_options);
-
-/**
- * Fill in libmv tracker options structure with settings need to be used to perform track.
- */
-void tracking_configure_tracker(const MovieTrackingTrack *track,
-                                float *mask,
-                                bool is_backwards,
-                                libmv_TrackRegionOptions *options);
-
-/**
  * Get previous keyframed marker.
  */
 MovieTrackingMarker *tracking_get_keyframed_marker(MovieTrackingTrack *track,
@@ -146,35 +124,5 @@ float *tracking_track_get_mask_for_region(const int frame_width,
                                           const float region_min[2],
                                           const float region_max[2],
                                           const MovieTrackingTrack *track);
-
-/*********************** Frame Accessor *************************/
-
-#define MAX_ACCESSOR_CLIP 64
-struct TrackingImageAccessor {
-  MovieClip *clips[MAX_ACCESSOR_CLIP];
-  int num_clips;
-
-  /* Array of tracks which are being tracked.
-   * Points to actual track from the `MovieClip` (or multiple of them).
-   * This accessor owns the array, but not the tracks themselves. */
-  MovieTrackingTrack **tracks;
-  int num_tracks;
-
-  libmv_FrameAccessor *libmv_accessor;
-  SpinLock cache_lock;
-};
-
-/**
- * Clips are used to access images of an actual footage.
- * Tracks are used to access masks associated with the tracks.
- *
- * \note Both clips and tracks arrays are copied into the image accessor. It means that the caller
- * is allowed to pass temporary arrays which are only valid during initialization.
- */
-TrackingImageAccessor *tracking_image_accessor_new(MovieClip *clips[MAX_ACCESSOR_CLIP],
-                                                   int num_clips,
-                                                   MovieTrackingTrack **tracks,
-                                                   int num_tracks);
-void tracking_image_accessor_destroy(TrackingImageAccessor *accessor);
 
 }  // namespace blinder

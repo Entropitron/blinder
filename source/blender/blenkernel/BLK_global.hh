@@ -377,8 +377,6 @@ enum : uint64_t {
   G_DEBUG_GPU_FORCE_VULKAN_LOCAL_READ = (1ull << 19),
   /** Compile all statically defined shaders. . */
   G_DEBUG_GPU_COMPILE_SHADERS = (1ull << 20),
-  /** Enable RenderDoc integration. */
-  G_DEBUG_GPU_RENDERDOC = (1ull << 21),
   /** Enable the generation of shader debug info. */
   G_DEBUG_GPU_SHADER_DEBUG_INFO = (1ull << 22),
   /** Disable memory aliasing in the texture pool. */

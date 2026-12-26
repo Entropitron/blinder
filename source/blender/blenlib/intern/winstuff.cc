@@ -259,19 +259,6 @@ bool BLD_windows_register_blend_extension(const bool all_users)
     return false;
   }
 
-#  ifdef WITH_BLENDER_THUMBNAILER
-  {
-    char reg_cmd[MAX_PATH * 2];
-    char install_dir[FILE_MAXDIR];
-    char system_dir[FILE_MAXDIR];
-    BLD_windows_get_executable_dir(install_dir);
-    GetSystemDirectory(system_dir, sizeof(system_dir));
-    const char *thumbnail_handler = "BlendThumb.dll";
-    SNPRINTF(reg_cmd, "%s\\regsvr32 /s \"%s\\%s\"", system_dir, install_dir, thumbnail_handler);
-    system(reg_cmd);
-  }
-#  endif
-
   RegCloseKey(root);
   char message[256];
   SNPRINTF(message,
@@ -310,19 +297,6 @@ bool BLD_windows_unregister_blend_extension(const bool all_users)
       RegSetValueEx(hkey, nullptr, 0, REG_SZ, 0, 0);
     }
   }
-
-#  ifdef WITH_BLENDER_THUMBNAILER
-  {
-    char reg_cmd[MAX_PATH * 2];
-    char install_dir[FILE_MAXDIR];
-    char system_dir[FILE_MAXDIR];
-    BLD_windows_get_executable_dir(install_dir);
-    GetSystemDirectory(system_dir, sizeof(system_dir));
-    const char *thumbnail_handler = "BlendThumb.dll";
-    SNPRINTF(reg_cmd, "%s\\regsvr32 /u /s \"%s\\%s\"", system_dir, install_dir, thumbnail_handler);
-    system(reg_cmd);
-  }
-#  endif
 
   lresult = RegOpenKeyEx(hkey, "OpenWithProgids", 0, KEY_ALL_ACCESS, &hkey);
   if (lresult == ERROR_SUCCESS) {

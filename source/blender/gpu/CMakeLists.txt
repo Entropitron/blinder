@@ -35,14 +35,6 @@ if(WITH_BUILDINFO)
   add_definitions(-DWITH_BUILDINFO)
 endif()
 
-if(WITH_RENDERDOC)
-  list(APPEND INC
-    ../../../extern/renderdoc/include
-    ../../../intern/renderdoc_dynload/include
-  )
-  add_definitions(-DWITH_RENDERDOC)
-endif()
-
 if(WITH_GPU_SHADER_ASSERT)
   add_definitions(-DWITH_GPU_SHADER_ASSERT)
 endif()
@@ -297,7 +289,6 @@ endif()
 
 if(WITH_VULKAN_BACKEND)
   list(APPEND INC
-    ../../../extern/volk
     ../../../extern/vulkan_memory_allocator
   )
   list(APPEND INC_SYS
@@ -313,7 +304,6 @@ if(WITH_VULKAN_BACKEND)
     PRIVATE bf::dependencies::optional::vulkan
     PRIVATE bf::dependencies::optional::shaderc
     ${SHADERC_LIBRARIES}
-    extern_volk
     extern_vulkan_memory_allocator
   )
 
@@ -684,10 +674,6 @@ endif()
 
 if(WITH_OPENSUBDIV)
   target_link_libraries(bf_gpu PUBLIC bf_osd_shaders)
-endif()
-
-if(WITH_RENDERDOC)
-  target_link_libraries(bf_gpu PUBLIC bf_intern_renderdoc_dynload)
 endif()
 
 

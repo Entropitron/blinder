@@ -105,10 +105,6 @@
 #  include "binreloc.h"
 #endif
 
-#ifdef WITH_LIBMV
-#  include "libmv-capi.h"
-#endif
-
 #ifdef WITH_CYCLES
 #  include "CCL_api.h"
 #endif
@@ -479,10 +475,6 @@ int main(int argc,
 
 #ifdef WITH_BINRELOC
   br_init(nullptr);
-#endif
-
-#ifdef WITH_LIBMV
-  libmv_initLogging(argv[0]);
 #endif
 
 #if defined(WITH_TBB_MALLOC) && defined(_MSC_VER) && defined(NDEBUG) && defined(WITH_GMP)

@@ -72,7 +72,7 @@ if(WITH_GHOST_X11 OR WITH_GHOST_XDND)
   message(FATAL_ERROR "X11 windowing was removed. Configure with -DWITH_GHOST_X11=OFF -DWITH_GHOST_XDND=OFF.")
 endif()
 
-if(WITH_LIBMV OR WITH_GTESTS)
+if(WITH_GTESTS)
   if(NOT WITH_SYSTEM_GFLAGS)
     add_subdirectory(gflags)
   endif()
@@ -107,9 +107,4 @@ endif()
 
 if(WITH_VULKAN_BACKEND)
   add_subdirectory(vulkan_memory_allocator)
-  add_subdirectory(volk)
-endif()
-
-if(WITH_TRACY)
-  add_subdirectory(tracy_profiler)
 endif()

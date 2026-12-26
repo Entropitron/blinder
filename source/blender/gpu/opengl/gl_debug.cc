@@ -484,15 +484,6 @@ bool GLContext::debug_capture_begin(const char *title)
 
 bool GLBackend::debug_capture_begin(const char *title)
 {
-#ifdef WITH_RENDERDOC
-  if (G.debug & G_DEBUG_GPU_RENDERDOC) {
-    bool result = renderdoc_.start_frame_capture(nullptr, nullptr);
-    if (result && title) {
-      renderdoc_.set_frame_capture_title(title);
-    }
-    return result;
-  }
-#endif
   UNUSED_VARS(title);
   return false;
 }
@@ -502,14 +493,7 @@ void GLContext::debug_capture_end()
   GLBackend::get()->debug_capture_end();
 }
 
-void GLBackend::debug_capture_end()
-{
-#ifdef WITH_RENDERDOC
-  if (G.debug & G_DEBUG_GPU_RENDERDOC) {
-    renderdoc_.end_frame_capture(nullptr, nullptr);
-  }
-#endif
-}
+void GLBackend::debug_capture_end() {}
 
 void *GLContext::debug_capture_scope_create(const char *name)
 {
@@ -518,28 +502,13 @@ void *GLContext::debug_capture_scope_create(const char *name)
 
 bool GLContext::debug_capture_scope_begin(void *scope)
 {
-#ifdef WITH_RENDERDOC
-  const char *title = (const char *)scope;
-  if (StringRefNull(title) != StringRefNull(G.gpu_debug_scope_name)) {
-    return false;
-  }
-  GLBackend::get()->debug_capture_begin(title);
-#else
   UNUSED_VARS(scope);
-#endif
   return false;
 }
 
 void GLContext::debug_capture_scope_end(void *scope)
 {
-#ifdef WITH_RENDERDOC
-  const char *title = (const char *)scope;
-  if (StringRefNull(title) == StringRefNull(G.gpu_debug_scope_name)) {
-    GLBackend::get()->debug_capture_end();
-  }
-#else
   UNUSED_VARS(scope);
-#endif
 }
 
 void GLContext::debug_unbind_all_ubo()

@@ -67,10 +67,6 @@
 
 #  include "WM_api.hh"
 
-#  ifdef WITH_LIBMV
-#    include "libmv-capi.h"
-#  endif
-
 #  include "DEG_depsgraph.hh"
 
 #  include "WM_types.hh"
@@ -99,9 +95,7 @@ struct BuildDefs {
   bool with_cycles;
   bool with_ffmpeg;
   bool with_freestyle;
-  bool with_libmv;
   bool with_opengl_backend;
-  bool with_renderdoc;
   bool with_input_ndof;
   bool with_vulkan_backend;
 };
@@ -133,14 +127,8 @@ static void build_defs_init(BuildDefs *build_defs, bool force_all)
 #  ifdef WITH_FREESTYLE
   build_defs->with_freestyle = true;
 #  endif
-#  ifdef WITH_LIBMV
-  build_defs->with_libmv = true;
-#  endif
 #  ifdef WITH_OPENGL_BACKEND
   build_defs->with_opengl_backend = true;
-#  endif
-#  ifdef WITH_RENDERDOC
-  build_defs->with_renderdoc = true;
 #  endif
 #  ifdef WITH_INPUT_NDOF
   build_defs->with_input_ndof = true;
@@ -748,9 +736,6 @@ static void print_help(bArgs *ba, bool all)
   PRINT("\n");
   BLD_args_print_arg_doc(ba, "--debug-events");
   BLD_args_print_arg_doc(ba, "--debug-handlers");
-  if (defs.with_libmv) {
-    BLD_args_print_arg_doc(ba, "--debug-libmv");
-  }
   BLD_args_print_arg_doc(ba, "--debug-memory");
   BLD_args_print_arg_doc(ba, "--debug-jobs");
   BLD_args_print_arg_doc(ba, "--debug-python");
@@ -774,9 +759,6 @@ static void print_help(bArgs *ba, bool all)
   BLD_args_print_arg_doc(ba, "--debug-gpu-shader-no-dce");
   BLD_args_print_arg_doc(ba, "--debug-gpu-no-texture-pool");
   BLD_args_print_arg_doc(ba, "--debug-gpu-backend-no-fallback");
-  if (defs.with_renderdoc) {
-    BLD_args_print_arg_doc(ba, "--debug-gpu-renderdoc");
-  }
   if (defs.with_vulkan_backend) {
     BLD_args_print_arg_doc(ba, "--debug-gpu-vulkan-local-read");
   }
@@ -1466,20 +1448,6 @@ static const char arg_handle_debug_mode_all_doc[] =
 static int arg_handle_debug_mode_all(int /*argc*/, const char ** /*argv*/, void * /*data*/)
 {
   G.debug |= G_DEBUG_ALL;
-#  ifdef WITH_LIBMV
-  libmv_startDebugLogging();
-#  endif
-  return 0;
-}
-
-static const char arg_handle_debug_mode_libmv_doc[] =
-    "\n\t"
-    "Enable debug messages from libmv library.";
-static int arg_handle_debug_mode_libmv(int /*argc*/, const char ** /*argv*/, void * /*data*/)
-{
-#  ifdef WITH_LIBMV
-  libmv_startDebugLogging();
-#  endif
   return 0;
 }
 
@@ -1616,21 +1584,6 @@ static int arg_handle_debug_gpu_no_texture_pool_set(int /* argc */,
                                                     void * /*data*/)
 {
   G.debug |= G_DEBUG_GPU_NO_TEXTURE_POOL;
-  return 0;
-}
-
-static const char arg_handle_debug_gpu_renderdoc_set_doc[] =
-    "\n"
-    "\tEnable RenderDoc integration for GPU frame grabbing and debugging.";
-static int arg_handle_debug_gpu_renderdoc_set(int /*argc*/,
-                                              const char ** /*argv*/,
-                                              void * /*data*/)
-{
-#  ifdef WITH_RENDERDOC
-  G.debug |= G_DEBUG_GPU_RENDERDOC | G_DEBUG_GPU | G_DEBUG_GPU_SHADER_DEBUG_INFO;
-#  else
-  BLD_assert_unreachable();
-#  endif
   return 0;
 }
 
@@ -2435,10 +2388,6 @@ static int arg_handle_verbosity_set(int argc, const char **argv, void * /*data*/
     if (!parse_int(argv[1], nullptr, &level, &err_msg)) {
       fprintf(stderr, "\nError: %s '%s %s'.\n", err_msg, arg_id, argv[1]);
     }
-
-#  ifdef WITH_LIBMV
-    libmv_setLoggingVerbosity(level);
-#  endif
 
     return 1;
   }
@@ -3245,9 +3194,6 @@ void main_args_setup(bContext *C, bArgs *ba, bool all)
 
   BLD_args_add(ba, nullptr, "--debug-fpe", CB(arg_handle_debug_fpe_set), nullptr);
 
-  if (defs.with_libmv) {
-    BLD_args_add(ba, nullptr, "--debug-libmv", CB(arg_handle_debug_mode_libmv), nullptr);
-  }
   if (defs.with_cycles) {
     BLD_args_add(ba, nullptr, "--debug-cycles", CB(arg_handle_debug_mode_cycles), nullptr);
   }
@@ -3284,10 +3230,6 @@ void main_args_setup(bContext *C, bArgs *ba, bool all)
                nullptr);
   BLD_args_add(
       ba, nullptr, "--debug-gpu-shader-no-dce", CB(arg_handle_debug_gpu_shader_no_dce), nullptr);
-  if (defs.with_renderdoc) {
-    BLD_args_add(
-        ba, nullptr, "--debug-gpu-renderdoc", CB(arg_handle_debug_gpu_renderdoc_set), nullptr);
-  }
   BLD_args_add(ba,
                nullptr,
                "--debug-gpu-shader-debug-info",

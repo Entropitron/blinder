@@ -638,7 +638,7 @@ void BLK_tracking_reconstruction_context_free(MovieReconstructContext *context);
  * job could not be stopped.
  *
  * do_update, progress and stat_message are set by reconstruction
- * callback in libmv side and passing to an interface.
+ * callback and passed to an interface.
  */
 void BLK_tracking_reconstruction_solve(MovieReconstructContext *context,
                                        bool *stop,
