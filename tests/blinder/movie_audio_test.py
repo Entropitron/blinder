@@ -248,11 +248,22 @@ expect_error("apng", lambda: render_video(os.path.join(root, "x.apng"), frames=2
 expect_error("negative", lambda: mux_audio(silent, os.path.join(root, "bad.mp4"), {"path": tone, "start_s": -0.1}))
 expect_error("duration", lambda: mux_audio(silent, os.path.join(root, "bad2.mp4"), {"path": tone, "duration_s": -1}))
 
+from blinder.movie import mux_subtitles, probe_encoders
+srt = os.path.join(root, "line.srt")
+with open(srt, "w", encoding="utf-8") as handle:
+    handle.write("1\n00:00:00,000 --> 00:00:00,400\nAUDIO CUE\n")
+subbed = mux_subtitles(silent, srt, os.path.join(root, "subbed.mp4"), burn=True)
+assert os.path.isfile(subbed["output_path"]), subbed
+encoders = probe_encoders()
+assert encoders["ffmpeg"] is True
+
 print("BLINDER_AUDIO_JSON:" + json.dumps({
     "mp4": probe(mp4),
     "mov": probe(mov),
     "errors": errors,
     "lipsync_frames": synced["frames"],
+    "subtitles": subbed.get("subtitles"),
+    "encoders": encoders,
 }))
 '''
 

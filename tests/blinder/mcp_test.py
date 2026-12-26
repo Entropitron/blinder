@@ -305,6 +305,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_hair_variation",
             "blinder_hair_card_maps",
             "blinder_groom_undercoat",
+            "blinder_search_materials",
             "blinder_material_library",
             "blinder_optical_material",
             "blinder_fabric_material",

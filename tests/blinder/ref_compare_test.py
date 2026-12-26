@@ -313,7 +313,17 @@ def test_ref_compare(blinder_bin: str) -> None:
         assert missing["ok"] is False
         assert missing["committed"] is False
         assert missing["error"]["code"] == "OBJECT_NOT_FOUND"
-        for bad in ("camera", "fit"):
+        camera_aligned = client.tool("blinder_ref_compare", {
+            "reference": {"image": render_path},
+            "candidate": shifted_path,
+            "align": "camera",
+        })
+        assert camera_aligned["ok"] is True, camera_aligned
+        assert camera_aligned["align"] == "camera"
+        assert camera_aligned["align_source"] == "bbox"
+        assert camera_aligned["silhouette_iou"] > moved["silhouette_iou"], camera_aligned
+
+        for bad in ("fit",):
             later = client.tool("blinder_ref_compare", {
                 "reference": {"image": render_path},
                 "candidate": render_path,

@@ -23,10 +23,12 @@ DESCRIPTION = (
     "reference grid; same-size images stay on their own pixels. align landmarks fits scale and translation from reference.landmarks "
     "([{reference: [x, y], candidate: [x, y]}], top-left pixels) and reports the fitted offset as "
     "offset_px (fit.translation). overlay is a directory for the overlay images. "
-    "Camera fitting, proportions, per-region error and onion output are later. The mesh is not edited."
+    "align camera fits uniform scale and translation from silhouette bounding boxes, or from "
+    "reference.landmarks when those are supplied. Proportions, per-region error and onion output are later. "
+    "The mesh is not edited."
 )
 
-_LATER_ALIGN = ("camera", "fit", "manual")
+_LATER_ALIGN = ("fit", "manual")
 _LATER_REFERENCE = ("mask", "crop", "flip_x", "name")
 
 
@@ -52,16 +54,16 @@ def _parse_align(align: Any) -> str:
     if align is None:
         return "none"
     mode = align.get("mode") if isinstance(align, dict) else align
-    if mode in ("none", "landmarks"):
-        return mode
+    if mode in ("none", "landmarks", "camera", "bbox"):
+        return "camera" if mode == "bbox" else mode
     if mode in _LATER_ALIGN:
         raise _RefError(
             "INVALID_PARAM",
-            f"align {mode!r} is later and is not part of blinder_ref_compare yet. Use none or landmarks.",
+            f"align {mode!r} is later and is not part of blinder_ref_compare yet. Use none, landmarks, or camera.",
             "align",
             {"later": [mode]},
         )
-    raise _RefError("INVALID_PARAM", "align must be 'none' or 'landmarks'.", "align")
+    raise _RefError("INVALID_PARAM", "align must be 'none', 'landmarks', or 'camera'.", "align")
 
 
 def _parse_reference(reference: Any) -> tuple[str, Any]:
@@ -82,6 +84,42 @@ def _parse_reference(reference: Any) -> tuple[str, Any]:
     if not isinstance(image, str) or not image:
         raise _RefError("INVALID_PARAM", "reference.image must be a path.", "reference.image")
     return image, reference.get("landmarks")
+
+
+def _silhouette_bbox(path: str) -> tuple[float, float, float, float]:
+    import numpy as np
+
+    from . import reference_fit
+
+    rgba = reference_fit._load_rgba(path)
+    alpha = rgba[:, :, 3]
+    if float(alpha.min()) < 0.99:
+        mask = alpha >= 0.5
+    else:
+        border = np.concatenate(
+            [rgba[0, :, :3], rgba[-1, :, :3], rgba[:, 0, :3], rgba[:, -1, :3]],
+            axis=0,
+        )
+        color = np.median(border, axis=0)
+        mask = np.linalg.norm(rgba[:, :, :3] - color, axis=-1) > 0.08
+        if int(mask.sum()) < 4:
+            luma = rgba[:, :, 0] * 0.2126 + rgba[:, :, 1] * 0.7152 + rgba[:, :, 2] * 0.0722
+            mask = luma > 0.08
+    ys, xs = np.nonzero(mask)
+    if xs.size < 1:
+        raise _RefError("INVALID_PARAM", f"No silhouette foreground in {path!r}.", "align")
+    return float(xs.min()), float(ys.min()), float(xs.max()), float(ys.max())
+
+
+def _bbox_landmarks(reference_path: str, candidate_path: str) -> list[dict[str, list[float]]]:
+    rx0, ry0, rx1, ry1 = _silhouette_bbox(reference_path)
+    cx0, cy0, cx1, cy1 = _silhouette_bbox(candidate_path)
+    return [
+        {"reference": [rx0, ry0], "candidate": [cx0, cy0]},
+        {"reference": [rx1, ry0], "candidate": [cx1, cy0]},
+        {"reference": [rx1, ry1], "candidate": [cx1, cy1]},
+        {"reference": [rx0, ry1], "candidate": [cx0, cy1]},
+    ]
 
 
 def _render_object(name: str, out_dir: str) -> str:
@@ -140,12 +178,16 @@ def run(
 
         from . import reference_fit
 
+        fit_enabled = mode in ("landmarks", "camera")
+        fit_landmarks = landmarks
+        if mode == "camera" and not fit_landmarks:
+            fit_landmarks = _bbox_landmarks(ref_path, candidate)
         try:
             report = reference_fit.compare_images(
                 ref_path,
                 candidate,
-                fit=(mode == "landmarks"),
-                landmarks=landmarks,
+                fit=fit_enabled,
+                landmarks=fit_landmarks,
                 overlay_dir=overlay,
             )
         except (ValueError, FileNotFoundError) as exc:
@@ -158,6 +200,9 @@ def run(
         "committed": False,
         "object": object,
         "align": mode,
+        "align_source": "landmarks" if mode == "landmarks" or (mode == "camera" and landmarks) else (
+            "bbox" if mode == "camera" else "none"
+        ),
         "rendered": rendered,
         "candidate_path": candidate,
         "silhouette_iou": report["metrics"]["silhouette_iou"],

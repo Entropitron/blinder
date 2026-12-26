@@ -248,6 +248,73 @@ def main() -> int:
         assert calibrated["used_calibration"] is True
         assert math.isfinite(calibrated["rotation_deg"])
 
+        if (not _inside_blinder()) and binary and os.path.isfile(binary):
+            cam_script = root / "camera_bind.py"
+            cam_script.write_text(
+                "import json, sys\n"
+                f"sys.path.insert(0, {str(ROOT / 'scripts' / 'modules')!r})\n"
+                "from blinder.plate_lighting import match_plate_lighting, mark_shadow_catcher\n"
+                "import blinder\n"
+                "cam_data = blinder.data.cameras.new('PlateCam')\n"
+                "cam = blinder.data.objects.new('PlateCam', cam_data)\n"
+                "blinder.context.scene.collection.objects.link(cam)\n"
+                "cam.location = (0.0, -4.0, 1.5)\n"
+                "cam.rotation_euler = (1.2, 0.0, 0.0)\n"
+                "blinder.context.scene.camera = cam\n"
+                f"bound = match_plate_lighting({str(left)!r}, {str(root / 'scene_cam')!r}, apply=False)\n"
+                "ground = blinder.data.meshes.new('Ground')\n"
+                "ground.from_pydata([(-2,-2,0),(2,-2,0),(2,2,0),(-2,2,0)], [], [(0,1,2,3)])\n"
+                "obj = blinder.data.objects.new('Ground', ground)\n"
+                "blinder.context.scene.collection.objects.link(obj)\n"
+                "catcher = mark_shadow_catcher('Ground')\n"
+                "print('PLATE_CAMERA:' + json.dumps({'bound': bound, 'catcher': catcher}))\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [binary, "--python", str(cam_script)],
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            if proc.returncode != 0 or "PLATE_CAMERA:" not in proc.stdout:
+                raise AssertionError(f"scene camera bind failed:\n{proc.stdout}\n{proc.stderr}")
+            payload = json.loads(proc.stdout.split("PLATE_CAMERA:", 1)[1].splitlines()[0])
+            assert payload["bound"]["used_calibration"] is True, payload
+            assert payload["bound"]["calibration_source"] == "scene_camera", payload
+            assert payload["catcher"]["is_shadow_catcher"] is True, payload
+            print("[PASS] scene camera bind and shadow catcher")
+        elif _inside_blinder():
+            import blinder
+
+            cam_data = blinder.data.cameras.new("PlateCam")
+            cam = blinder.data.objects.new("PlateCam", cam_data)
+            blinder.context.scene.collection.objects.link(cam)
+            cam.location = (0.0, -4.0, 1.5)
+            cam.rotation_euler = (1.2, 0.0, 0.0)
+            blinder.context.scene.camera = cam
+            bound = module.match_plate_lighting(str(left), str(root / "scene_cam"), apply=False)
+            assert bound["used_calibration"] is True, bound
+            assert bound["calibration_source"] == "scene_camera", bound
+            assert bound["scene_camera"] == "PlateCam", bound
+            ground = blinder.data.meshes.new("Ground")
+            ground.from_pydata(
+                [(-2.0, -2.0, 0.0), (2.0, -2.0, 0.0), (2.0, 2.0, 0.0), (-2.0, 2.0, 0.0)],
+                [],
+                [(0, 1, 2, 3)],
+            )
+            ground_obj = blinder.data.objects.new("Ground", ground)
+            blinder.context.scene.collection.objects.link(ground_obj)
+            catcher = module.mark_shadow_catcher("Ground")
+            assert catcher["is_shadow_catcher"] is True, catcher
+            plated = module.match_plate_lighting(
+                str(left),
+                str(root / "catcher"),
+                apply=False,
+                shadow_catcher="Ground",
+            )
+            assert plated["shadow_catcher"]["is_shadow_catcher"] is True, plated
+            print("[PASS] scene camera bind and shadow catcher")
+
         applied = False
         if binary and os.path.isfile(binary) and _current_blinder_can_apply(binary):
             apply_dir = root / "applied"

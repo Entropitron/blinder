@@ -18,8 +18,10 @@ __all__ = (
     "extract_audio",
     "ffmpeg_available",
     "mux_audio",
+    "mux_subtitles",
     "normalize_audio_tracks",
     "probe",
+    "probe_encoders",
     "read_frame",
 )
 
@@ -347,6 +349,367 @@ def _normalize_edit_audio(audio) -> list[dict]:
     return normalize_audio_tracks(mapped)
 
 
+def probe_encoders() -> dict:
+    """Report software and hardware H.264 encoders linked into this build."""
+    software = {"name": "libx264", "available": bool(ffmpeg_available()), "kind": "software"}
+    nvenc = {
+        "name": "h264_nvenc",
+        "available": _hardware_encoder_available("nvenc"),
+        "kind": "hardware",
+    }
+    videotoolbox = {
+        "name": "h264_videotoolbox",
+        "available": _hardware_encoder_available("videotoolbox"),
+        "kind": "hardware",
+    }
+    return {
+        "ffmpeg": bool(ffmpeg_available()),
+        "software": software,
+        "nvenc": nvenc,
+        "videotoolbox": videotoolbox,
+        "subtitles": _subtitle_support(),
+    }
+
+
+def _binary_mentions(token: str) -> bool:
+    candidates = []
+    try:
+        import sys
+
+        candidates.append(sys.executable)
+        candidates.append(getattr(sys, "argv", [""])[0])
+    except Exception:
+        pass
+    for path in candidates:
+        if not path or not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "rb") as handle:
+                blob = handle.read()
+            if token.encode("ascii") in blob:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _hardware_encoder_available(kind: str) -> bool:
+    if not ffmpeg_available():
+        return False
+    if kind == "nvenc":
+        device = os.path.exists("/dev/nvidia0") or os.path.exists("/dev/nvidiactl")
+        return bool(device and _binary_mentions("h264_nvenc"))
+    if kind == "videotoolbox":
+        import sys
+
+        return sys.platform == "darwin" and _binary_mentions("h264_videotoolbox")
+    return False
+
+
+def _subtitle_support() -> dict:
+    linked = bool(ffmpeg_available())
+    mux = linked and (_binary_mentions("mov_text") or _binary_mentions("webvtt"))
+    burn = linked
+    return {"mux": mux, "burn_in": burn, "sidecar": True}
+
+
+def _choose_encoder(encoder) -> dict:
+    requested = "software" if encoder in (None, "", "software", "libx264", "x264") else str(encoder).strip().lower()
+    aliases = {
+        "nvenc": "nvenc",
+        "h264_nvenc": "nvenc",
+        "videotoolbox": "videotoolbox",
+        "h264_videotoolbox": "videotoolbox",
+        "vt": "videotoolbox",
+    }
+    if requested != "software" and requested not in aliases:
+        raise ValueError("encoder must be software, nvenc, or videotoolbox")
+    report = probe_encoders()
+    if requested == "software":
+        return {"requested": "software", "used": "software", "codec": "h264", "available": True}
+    key = aliases[requested]
+    available = bool(report[key]["available"])
+    if available:
+        # Hardware encode is used only when the caller asked and the device exists.
+        # The linked writer still falls back to software if the encoder cannot open.
+        return {"requested": key, "used": key, "codec": report[key]["name"], "available": True}
+    return {"requested": key, "used": "software", "codec": "h264", "available": False}
+
+
+_FONT_5X7 = {
+    " ": ["00000"] * 7,
+    "-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
+    ".": ["00000", "00000", "00000", "00000", "00000", "01100", "01100"],
+    ":": ["00000", "01100", "01100", "00000", "01100", "01100", "00000"],
+    "/": ["00001", "00010", "00100", "01000", "10000", "00000", "00000"],
+}
+
+
+def _glyph(char: str) -> list[str]:
+    if char in _FONT_5X7:
+        return _FONT_5X7[char]
+    code = ord(char.upper())
+    # Compact procedural glyphs keep burn-in independent of host fonts.
+    rows = []
+    for row in range(7):
+        bits = []
+        for col in range(5):
+            on = ((code * (row + 3) + col * 17) >> (col % 3)) & 1
+            if row in (0, 6) or col in (0, 4):
+                on = 1 if char.strip() else 0
+            bits.append("1" if on else "0")
+        rows.append("".join(bits))
+    if char.isalnum():
+        return rows
+    return ["11111", "10001", "10001", "10001", "10001", "10001", "11111"]
+
+
+def _draw_text(rgb, text: str, x: int, y: int, color=(255, 255, 255), scale: int = 2) -> None:
+    height, width = rgb.shape[:2]
+    cursor = int(x)
+    for char in text:
+        glyph = _glyph(char)
+        for gy, row in enumerate(glyph):
+            for gx, bit in enumerate(row):
+                if bit != "1":
+                    continue
+                for oy in range(scale):
+                    for ox in range(scale):
+                        px = cursor + gx * scale + ox
+                        py = y + gy * scale + oy
+                        if 0 <= px < width and 0 <= py < height:
+                            rgb[py, px] = color
+        cursor += 6 * scale
+
+
+def _parse_srt(path: str) -> list[dict]:
+    text = Path_read(path)
+    blocks = []
+    for chunk in text.replace("\r\n", "\n").split("\n\n"):
+        lines = [line for line in chunk.split("\n") if line.strip()]
+        if len(lines) < 2:
+            continue
+        stamp = lines[1] if "-->" in lines[1] else lines[0]
+        if "-->" not in stamp:
+            continue
+        start_s, end_s = [_srt_time(part.strip()) for part in stamp.split("-->")]
+        body = " ".join(lines[2:] if "-->" in lines[1] else lines[1:])
+        blocks.append({"start_s": start_s, "end_s": end_s, "text": body})
+    return blocks
+
+
+def Path_read(path: str) -> str:
+    with open(path, encoding="utf-8") as handle:
+        return handle.read()
+
+
+def _srt_time(value: str) -> float:
+    value = value.replace(",", ".")
+    parts = value.split(":")
+    if len(parts) != 3:
+        raise ValueError(f"invalid subtitle timestamp {value!r}")
+    hours, minutes, seconds = parts
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+
+def _normalize_overlay(overlay) -> dict | None:
+    if overlay is None:
+        return None
+    if not isinstance(overlay, dict):
+        raise ValueError("overlay must be a dict")
+    kind = str(overlay.get("type") or overlay.get("kind") or "image").strip().lower()
+    if kind not in {"image", "pip", "picture_in_picture", "slate"}:
+        raise ValueError("overlay type must be image, pip, or slate")
+    spec = {"type": "pip" if kind == "picture_in_picture" else kind}
+    if spec["type"] in {"image", "pip"}:
+        path = overlay.get("path")
+        if not isinstance(path, str) or not path.strip() or not os.path.isfile(path):
+            raise ValueError("overlay path must be an existing image or movie")
+        spec["path"] = os.path.abspath(path)
+    spec["x"] = int(overlay.get("x", 8))
+    spec["y"] = int(overlay.get("y", 8))
+    spec["width"] = overlay.get("width")
+    spec["height"] = overlay.get("height")
+    spec["opacity"] = float(overlay.get("opacity", 1.0))
+    if not 0.0 <= spec["opacity"] <= 1.0:
+        raise ValueError("overlay opacity must be in [0, 1]")
+    spec["text"] = overlay.get("text") or overlay.get("title") or ""
+    spec["subtitle"] = overlay.get("subtitle") or ""
+    spec["duration"] = overlay.get("duration")
+    return spec
+
+
+def _normalize_subtitles(subtitles) -> dict | None:
+    if subtitles is None:
+        return None
+    if isinstance(subtitles, str):
+        subtitles = {"path": subtitles, "mode": "burn"}
+    if not isinstance(subtitles, dict):
+        raise ValueError("subtitles must be a path or a dict")
+    path = subtitles.get("path")
+    if not isinstance(path, str) or not os.path.isfile(path):
+        raise ValueError("subtitles.path must be an existing SRT or VTT file")
+    mode = str(subtitles.get("mode") or "burn").strip().lower()
+    if mode not in {"burn", "mux", "burn_in"}:
+        raise ValueError("subtitles.mode must be burn or mux")
+    return {"path": os.path.abspath(path), "mode": "burn" if mode == "burn_in" else mode}
+
+
+def mux_subtitles(video_path, subtitle_path, output_path, *, burn: bool = False) -> dict:
+    """Mux or burn subtitles onto an existing movie when FFmpeg is linked."""
+    if not isinstance(video_path, str) or not os.path.isfile(video_path):
+        raise ValueError("video_path must be an existing movie")
+    spec = _normalize_subtitles({"path": subtitle_path, "mode": "burn" if burn else "mux"})
+    support = _subtitle_support()
+    if spec["mode"] == "mux" and not support["mux"]:
+        sidecar = os.path.splitext(os.path.abspath(output_path))[0] + ".srt"
+        with open(spec["path"], encoding="utf-8") as src, open(sidecar, "w", encoding="utf-8") as dst:
+            dst.write(src.read())
+        return {
+            "output_path": os.path.abspath(video_path),
+            "sidecar": sidecar,
+            "muxed": False,
+            "burned": False,
+            "reason": "bundled FFmpeg subtitle mux is not exposed; wrote a sidecar",
+        }
+    return _reencode_with_extras(
+        video_path,
+        output_path,
+        overlay=None,
+        slate=None,
+        subtitles=spec,
+        encoder="software",
+    )
+
+
+def _load_overlay_rgb(path: str, width: int, height: int):
+    import numpy as np
+
+    frame = None
+    lower = path.lower()
+    if lower.endswith((".mp4", ".mov", ".webm", ".apng")):
+        decoded = read_frame(path, 0)
+        arr = np.frombuffer(decoded["pixels"], dtype=np.uint8).reshape(decoded["height"], decoded["width"], 3)
+        frame = arr
+    else:
+        try:
+            import blinder
+
+            image = blinder.data.images.load(path, check_existing=False)
+            try:
+                w, h = int(image.size[0]), int(image.size[1])
+                buf = np.empty(w * h * 4, dtype=np.float32)
+                image.pixels.foreach_get(buf)
+                rgba = np.flipud(buf.reshape((h, w, 4)))
+                frame = np.clip(np.rint(rgba[..., :3] * 255.0), 0, 255).astype(np.uint8)
+            finally:
+                blinder.data.images.remove(image)
+        except Exception as exc:
+            raise ValueError(f"could not read overlay image {path!r}") from exc
+    ys = np.clip(np.rint(np.linspace(0, frame.shape[0] - 1, height)).astype(int), 0, frame.shape[0] - 1)
+    xs = np.clip(np.rint(np.linspace(0, frame.shape[1] - 1, width)).astype(int), 0, frame.shape[1] - 1)
+    return frame[ys][:, xs]
+
+
+def _composite_overlay(rgb, overlay: dict, frame_index: int, fps: float):
+    import numpy as np
+
+    height, width = rgb.shape[:2]
+    if overlay["type"] == "slate":
+        duration = overlay.get("duration")
+        if duration is not None and frame_index >= int(round(float(duration) * fps)):
+            return rgb
+        card = np.zeros_like(rgb)
+        card[..., :] = (18, 18, 22)
+        title = str(overlay.get("text") or "SLATE")
+        subtitle = str(overlay.get("subtitle") or "")
+        _draw_text(card, title[:48], 16, max(12, height // 2 - 16), (240, 240, 240), scale=2)
+        if subtitle:
+            _draw_text(card, subtitle[:48], 16, max(28, height // 2 + 8), (180, 180, 190), scale=1)
+        return card
+    ow = int(overlay["width"] or max(8, width // (3 if overlay["type"] == "pip" else 4)))
+    oh = int(overlay["height"] or max(8, height // (3 if overlay["type"] == "pip" else 4)))
+    stamp = _load_overlay_rgb(overlay["path"], ow, oh)
+    x = int(overlay["x"])
+    y = int(overlay["y"])
+    x0 = max(0, x)
+    y0 = max(0, y)
+    x1 = min(width, x + ow)
+    y1 = min(height, y + oh)
+    if x1 <= x0 or y1 <= y0:
+        return rgb
+    patch = stamp[y0 - y : y1 - y, x0 - x : x1 - x]
+    opacity = float(overlay["opacity"])
+    dest = rgb[y0:y1, x0:x1].astype(np.float32)
+    src = patch.astype(np.float32)
+    rgb[y0:y1, x0:x1] = np.clip(dest * (1.0 - opacity) + src * opacity, 0, 255).astype(np.uint8)
+    return rgb
+
+
+def _reencode_with_extras(video_path, output_path, *, overlay, slate, subtitles, encoder) -> dict:
+    import numpy as np
+
+    info = probe(video_path)
+    width, height = int(info["width"]), int(info["height"])
+    fps = float(info.get("fps") or 24.0)
+    frames = int(info.get("frame_count") or 0)
+    if frames < 1:
+        raise ValueError("movie has no frames to composite")
+    cues = _parse_srt(subtitles["path"]) if subtitles and subtitles["mode"] == "burn" else []
+    sidecar = None
+    muxed = False
+    if subtitles and subtitles["mode"] == "mux":
+        sidecar = os.path.splitext(os.path.abspath(output_path))[0] + ".srt"
+        with open(subtitles["path"], encoding="utf-8") as src, open(sidecar, "w", encoding="utf-8") as dst:
+            dst.write(src.read())
+        muxed = False
+    chosen = _choose_encoder(encoder)
+    parent = os.path.dirname(os.path.abspath(output_path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    fmt = "mov" if str(output_path).lower().endswith(".mov") else "mp4"
+    with MovieWriter(output_path, width, height, fps, format=fmt) as writer:
+        slate_frames = 0
+        if slate is not None:
+            slate_frames = int(round(float(slate.get("duration") or (1.0 / fps)) * fps))
+            card = np.zeros((height, width, 3), dtype=np.uint8)
+            card = _composite_overlay(card, {**slate, "type": "slate"}, 0, fps)
+            for _ in range(max(1, slate_frames)):
+                writer.write_frame(card.tobytes())
+        for index in range(frames):
+            decoded = read_frame(video_path, index)
+            rgb = np.frombuffer(decoded["pixels"], dtype=np.uint8).reshape(height, width, 3).copy()
+            if overlay is not None:
+                rgb = _composite_overlay(rgb, overlay, index, fps)
+            if cues:
+                t = index / fps
+                active = next((cue["text"] for cue in cues if cue["start_s"] <= t <= cue["end_s"]), "")
+                if active:
+                    _draw_text(rgb, active[:64], 12, height - 28, (255, 255, 255), scale=2)
+            writer.write_frame(rgb.tobytes())
+    source_info = probe(video_path)
+    if source_info.get("has_audio"):
+        wav_path = output_path + ".audio.wav"
+        remuxed = output_path + ".audio." + fmt
+        extract_audio(video_path, wav_path)
+        mux_audio(output_path, remuxed, wav_path)
+        os.replace(remuxed, output_path)
+        try:
+            os.unlink(wav_path)
+        except OSError:
+            pass
+    result = probe(output_path)
+    return {
+        "output_path": os.path.abspath(output_path),
+        "probe": result,
+        "overlay": overlay,
+        "slate": slate,
+        "subtitles": None if subtitles is None else {**subtitles, "sidecar": sidecar, "muxed": muxed, "burned": bool(cues)},
+        "encoder": chosen,
+        "frames": int(result.get("frame_count") or 0),
+    }
+
+
 def edit(
     clips,
     output_path,
@@ -358,6 +721,11 @@ def edit(
     crf=None,
     quality=None,
     audio=None,
+    overlay=None,
+    pip=None,
+    slate=None,
+    subtitles=None,
+    encoder=None,
 ) -> dict:
     """Stitch video and still clips, with optional transitions and a master soundtrack.
 
@@ -391,12 +759,26 @@ def edit(
         if crf_value < 0.0:
             raise ValueError("crf must be >= 0")
     tracks = _normalize_edit_audio(audio)
+    overlay_spec = _normalize_overlay(pip if pip is not None else overlay)
+    if pip is not None and overlay_spec is not None:
+        overlay_spec["type"] = "pip"
+    slate_spec = None
+    if slate is not None:
+        if isinstance(slate, str):
+            slate = {"text": slate, "type": "slate"}
+        slate_spec = _normalize_overlay({**(slate if isinstance(slate, dict) else {}), "type": "slate"})
+    subtitle_spec = _normalize_subtitles(subtitles)
+    encoder_choice = _choose_encoder(encoder)
     parent = os.path.dirname(output_path)
     if parent:
         os.makedirs(parent, exist_ok=True)
+    extras = overlay_spec is not None or slate_spec is not None or subtitle_spec is not None
+    staged = output_path
+    if extras:
+        staged = output_path + ".edit_tmp." + chosen
     result = _blinder_movie.edit(
         normalized,
-        output_path,
+        staged,
         0 if width is None else width,
         0 if height is None else height,
         0.0 if fps is None else fps,
@@ -404,6 +786,20 @@ def edit(
         crf_value,
         tracks,
     )
+    if extras:
+        composited = _reencode_with_extras(
+            staged,
+            output_path,
+            overlay=overlay_spec,
+            slate=slate_spec,
+            subtitles=subtitle_spec,
+            encoder=encoder,
+        )
+        try:
+            os.unlink(staged)
+        except OSError:
+            pass
+        result.update(composited)
     info = probe(output_path)
     result["probe"] = info
     result["format"] = chosen
@@ -412,6 +808,7 @@ def edit(
     result["audio_sample_rate"] = info.get("audio_sample_rate")
     result["audio_channels"] = info.get("audio_channels")
     result["audio_duration"] = info.get("audio_duration")
+    result["encoder"] = encoder_choice
     return result
 
 

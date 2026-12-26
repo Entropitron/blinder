@@ -1381,6 +1381,11 @@ _AOV_FLAGS = {
     "object_id": "use_pass_object_index",
     "ao": "use_pass_ambient_occlusion",
     "albedo": "use_pass_diffuse_color",
+    "cryptomatte": "use_pass_cryptomatte_object",
+    "cryptomatte_object": "use_pass_cryptomatte_object",
+    "cryptomatte_material": "use_pass_cryptomatte_material",
+    "motion": "use_pass_vector",
+    "emission": "use_pass_emit",
 }
 _AOV_ALIASES = {
     "z": "depth",
@@ -1395,7 +1400,23 @@ _AOV_ALIASES = {
     "albedo": "albedo",
     "diffuse_color": "albedo",
     "diffcol": "albedo",
+    "cryptomatte": "cryptomatte",
+    "crypto": "cryptomatte",
+    "cryptomatte_object": "cryptomatte_object",
+    "crypto_object": "cryptomatte_object",
+    "cryptomatte_material": "cryptomatte_material",
+    "crypto_material": "cryptomatte_material",
+    "motion": "motion",
+    "motion_vectors": "motion",
+    "vector": "motion",
+    "speed": "motion",
+    "emission": "emission",
+    "emit": "emission",
 }
+_AOV_PASS_NAMES = (
+    "depth, normal, object_id, ao, albedo, cryptomatte, cryptomatte_object, "
+    "cryptomatte_material, motion, or emission"
+)
 _VIEW_TRANSFORM_ALIASES = {
     "agx": "AgX",
     "khronos pbr neutral": "Khronos PBR Neutral",
@@ -1626,9 +1647,7 @@ def normalize_aovs(aovs: Any, passes: Any = None) -> list[str]:
             raise ValueError("each AOV pass name must be a non-empty string")
         key = _AOV_ALIASES.get(item.strip().lower())
         if key is None:
-            raise ValueError(
-                "AOV pass must be depth, normal, object_id, ao, or albedo"
-            )
+            raise ValueError(f"AOV pass must be {_AOV_PASS_NAMES}")
         if key not in names:
             names.append(key)
     return names
@@ -1661,6 +1680,100 @@ def apply_bloom(linear_rgba: np.ndarray, spec: dict[str, Any]) -> np.ndarray:
     blurred = _box_blur(blurred, max(1, radius // 2))
     out = np.array(linear_rgba, dtype=np.float32, copy=True)
     out[..., :3] = rgb + blurred * float(spec["intensity"])
+    return out
+
+
+_POST_OPS = ("tonemap", "glare", "bloom", "color_balance", "vignette")
+
+
+def normalize_post(spec: Any) -> list[dict[str, Any]] | None:
+    """Validate a declarative post chain. ``None`` leaves the beauty pass unchanged."""
+    if spec is None or spec is False:
+        return None
+    if isinstance(spec, dict):
+        spec = [spec]
+    if not isinstance(spec, (list, tuple)) or not spec:
+        raise ValueError("post must be a non-empty list of ops")
+    chain: list[dict[str, Any]] = []
+    for index, item in enumerate(spec):
+        if not isinstance(item, dict):
+            raise ValueError("each post op must be a dict")
+        op = item.get("op") or item.get("type")
+        if not isinstance(op, str) or op.strip().lower() not in _POST_OPS:
+            raise ValueError("post op must be tonemap, glare, bloom, color_balance, or vignette")
+        op = op.strip().lower()
+        unknown = sorted(set(item) - {"op", "type", "method", "exposure", "threshold", "intensity", "radius",
+                                      "lift", "gamma", "gain", "slope", "offset", "power", "amount", "softness"})
+        if unknown:
+            raise ValueError(f"unknown post fields: {unknown}")
+        step: dict[str, Any] = {"op": op}
+        if op == "tonemap":
+            method = str(item.get("method", "reinhard")).strip().lower()
+            if method not in {"reinhard", "aces", "filmic"}:
+                raise ValueError("tonemap method must be reinhard, aces, or filmic")
+            step["method"] = method
+            step["exposure"] = _finite_lookdev(item.get("exposure", 0.0), "tonemap exposure")
+        elif op in {"glare", "bloom"}:
+            step["threshold"] = _finite_lookdev(item.get("threshold", 1.0), f"{op} threshold")
+            step["intensity"] = _finite_lookdev(item.get("intensity", 0.25), f"{op} intensity")
+            step["radius"] = _finite_lookdev(item.get("radius", 8.0), f"{op} radius")
+            if step["threshold"] < 0.0 or step["intensity"] < 0.0 or step["radius"] <= 0.0:
+                raise ValueError(f"{op} threshold/intensity must be >= 0 and radius > 0")
+        elif op == "color_balance":
+            step["lift"] = _rgb3(item.get("lift", (0.0, 0.0, 0.0)), "lift")
+            step["gamma"] = _rgb3(item.get("gamma", (1.0, 1.0, 1.0)), "gamma")
+            step["gain"] = _rgb3(item.get("gain", (1.0, 1.0, 1.0)), "gain")
+        else:
+            step["amount"] = _finite_lookdev(item.get("amount", 0.45), "vignette amount")
+            step["softness"] = _finite_lookdev(item.get("softness", 0.65), "vignette softness")
+            if not 0.0 <= step["amount"] <= 1.0:
+                raise ValueError("vignette amount must be in [0, 1]")
+            if step["softness"] <= 0.0:
+                raise ValueError("vignette softness must be > 0")
+        chain.append(step)
+    return chain
+
+
+def _rgb3(value: Any, name: str) -> list[float]:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        number = _finite_lookdev(value, name)
+        return [number, number, number]
+    if not isinstance(value, (list, tuple)) or len(value) != 3:
+        raise ValueError(f"{name} must be a number or RGB triple")
+    return [_finite_lookdev(channel, name) for channel in value]
+
+
+def apply_post(linear_rgba: np.ndarray, chain: Sequence[dict[str, Any]]) -> np.ndarray:
+    """Run a declarative post chain on linear RGBA. Numpy bloom stays the glare kernel."""
+    out = np.array(linear_rgba, dtype=np.float32, copy=True)
+    for step in chain:
+        op = step["op"]
+        if op == "tonemap":
+            rgb = np.clip(out[..., :3] * (2.0 ** float(step["exposure"])), 0.0, None)
+            method = step["method"]
+            if method == "reinhard":
+                rgb = rgb / (1.0 + rgb)
+            elif method == "aces":
+                rgb = np.clip((rgb * (2.51 * rgb + 0.03)) / (rgb * (2.43 * rgb + 0.59) + 0.14), 0.0, 1.0)
+            else:
+                rgb = np.clip(1.0 - np.exp(-rgb), 0.0, 1.0)
+            out[..., :3] = rgb
+        elif op in {"glare", "bloom"}:
+            out = apply_bloom(out, step)
+        elif op == "color_balance":
+            lift = np.asarray(step["lift"], dtype=np.float32)
+            gamma = np.maximum(np.asarray(step["gamma"], dtype=np.float32), 1.0e-4)
+            gain = np.asarray(step["gain"], dtype=np.float32)
+            rgb = np.clip(out[..., :3] * gain + lift, 0.0, None)
+            out[..., :3] = np.power(rgb, 1.0 / gamma)
+        else:
+            height, width = out.shape[:2]
+            yy, xx = np.mgrid[0:height, 0:width]
+            nx = (xx + 0.5) / float(width) * 2.0 - 1.0
+            ny = (yy + 0.5) / float(height) * 2.0 - 1.0
+            radius = np.sqrt(nx * nx + ny * ny)
+            fade = np.clip((radius - (1.0 - float(step["softness"]))) / float(step["softness"]), 0.0, 1.0)
+            out[..., :3] *= (1.0 - float(step["amount"]) * fade)[..., None]
     return out
 
 
@@ -1873,7 +1986,68 @@ def _pass_array(channels: dict[str, np.ndarray], aov: str) -> np.ndarray:
         for name, pixels in channels.items():
             if name.endswith("Diffuse Color"):
                 return np.asarray(pixels, dtype=np.float32)
+    if aov in {"cryptomatte", "cryptomatte_object", "cryptomatte_material"}:
+        token = "CryptoMaterial" if aov == "cryptomatte_material" else "CryptoObject"
+        packed = _crypto_rgba(channels, token)
+        if packed is not None:
+            return packed
+    if aov == "motion":
+        axes = []
+        for axis in "XYZW":
+            match = next(
+                (
+                    pixels
+                    for name, pixels in channels.items()
+                    if name.endswith(f"Vector.{axis}") or name.endswith(f"Speed.{axis}")
+                ),
+                None,
+            )
+            if match is None:
+                if axis == "W":
+                    break
+                axes = []
+                break
+            axes.append(np.asarray(match, dtype=np.float32))
+        if len(axes) >= 2:
+            if len(axes) == 2:
+                zeros = np.zeros_like(axes[0])
+                axes.extend([zeros, zeros])
+            return np.stack(axes[:4] if len(axes) >= 4 else axes + [np.zeros_like(axes[0])] * (4 - len(axes)), axis=-1)
+        for name, pixels in channels.items():
+            if "Vector" in name or name.endswith("Speed"):
+                data = np.asarray(pixels, dtype=np.float32)
+                if data.ndim == 3:
+                    return data
+    if aov == "emission":
+        for name, pixels in channels.items():
+            if name.endswith("Emit") or name.endswith("Emission") or name.endswith(".Emission"):
+                return np.asarray(pixels, dtype=np.float32)
     raise RuntimeError(f"render EXR is missing the {aov} pass")
+
+
+def _crypto_rgba(channels: dict[str, np.ndarray], token: str) -> np.ndarray | None:
+    ranks: dict[str, dict[str, np.ndarray]] = {}
+    for name, pixels in channels.items():
+        if token not in name:
+            continue
+        data = np.asarray(pixels, dtype=np.float32)
+        if data.ndim == 3 and data.shape[-1] >= 3:
+            return data[..., :4] if data.shape[-1] >= 4 else np.concatenate(
+                [data[..., :3], np.ones(data.shape[:2] + (1,), dtype=np.float32)], axis=-1
+            )
+        suffix = name.rsplit(".", 1)[-1] if "." in name else ""
+        ranks.setdefault(name[: -len(suffix) - 1] if suffix else name, {})[suffix.upper()] = data
+    for key in sorted(ranks):
+        group = ranks[key]
+        if {"R", "G", "B"} <= set(group):
+            alpha = group.get("A")
+            if alpha is None:
+                alpha = np.ones_like(group["R"])
+            return np.stack([group["R"], group["G"], group["B"], alpha], axis=-1)
+        if "R" in group:
+            plane = group["R"]
+            return np.stack([plane, plane, plane, np.ones_like(plane)], axis=-1)
+    return None
 
 
 def _rgba_from_pass(data: np.ndarray, aov: str) -> np.ndarray:
@@ -1887,6 +2061,8 @@ def _rgba_from_pass(data: np.ndarray, aov: str) -> np.ndarray:
             gray = np.where(np.isfinite(plane) & (plane < 1.0e9), gray, 0.0)
         elif aov == "object_id":
             gray = np.clip(plane / max(float(np.max(plane)), 1.0), 0.0, 1.0)
+        elif aov == "motion":
+            gray = np.clip(np.abs(plane) / max(float(np.max(np.abs(plane))), 1.0e-6), 0.0, 1.0)
         else:
             gray = np.clip(plane, 0.0, 1.0)
         rgb = np.repeat(gray[..., None], 3, axis=-1)
@@ -1894,6 +2070,12 @@ def _rgba_from_pass(data: np.ndarray, aov: str) -> np.ndarray:
         rgb = np.asarray(data[..., :3], dtype=np.float32)
         if aov == "normal":
             rgb = np.clip(rgb * 0.5 + 0.5, 0.0, 1.0)
+        elif aov in {"cryptomatte", "cryptomatte_object", "cryptomatte_material"}:
+            hashed = np.abs(np.sin(rgb[..., 0] * 12.9898 + rgb[..., 1] * 78.233) * 43758.5453)
+            rgb = np.stack([hashed, np.mod(hashed * 1.7, 1.0), np.mod(hashed * 2.3, 1.0)], axis=-1)
+        elif aov == "motion":
+            scale = max(float(np.max(np.abs(rgb))), 1.0e-6)
+            rgb = np.clip(rgb / scale * 0.5 + 0.5, 0.0, 1.0)
         else:
             rgb = np.clip(rgb, 0.0, 1.0)
     alpha = np.ones(rgb.shape[:2] + (1,), dtype=np.float32)
@@ -1996,7 +2178,11 @@ def _write_beauty(path: str, rgba_top_down: np.ndarray, still_format: str, scene
 
 
 def _snapshot_passes(view_layer) -> dict[str, bool]:
-    return {flag: bool(getattr(view_layer, flag)) for flag in _AOV_FLAGS.values()}
+    flags = []
+    for flag in _AOV_FLAGS.values():
+        if flag not in flags and hasattr(view_layer, flag):
+            flags.append(flag)
+    return {flag: bool(getattr(view_layer, flag)) for flag in flags}
 
 
 def _restore_passes(view_layer, previous: dict[str, bool]) -> None:
@@ -2032,8 +2218,9 @@ def _render_lookdev_frame(
     multilayer_exr: bool | str | None,
     output_dir: str,
     stem: str,
+    post_chain: Sequence[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
-    """Render a linear EXR, apply bloom, and write beauty plus optional AOV files."""
+    """Render a linear EXR, apply bloom and post, and write beauty plus optional AOV files."""
     settings = scene.render.image_settings
     previous = (
         settings.media_type,
@@ -2061,6 +2248,8 @@ def _render_lookdev_frame(
         rgba = _combined_rgba(channels)
         if bloom_spec is not None:
             rgba = apply_bloom(rgba, bloom_spec)
+        if post_chain:
+            rgba = apply_post(rgba, post_chain)
         _write_beauty(out_path, rgba, still_format, scene)
         if not aov_names and not multilayer_exr:
             return None
@@ -2142,6 +2331,7 @@ def render_multiview(
     format: str | None = None,
     color_management: dict[str, Any] | None = None,
     bloom: dict[str, Any] | bool | None = None,
+    post: Sequence[dict[str, Any]] | dict[str, Any] | None = None,
     aovs: Sequence[str] | None = None,
     passes: Sequence[str] | None = None,
     multilayer_exr: bool | str | None = None,
@@ -2179,14 +2369,15 @@ def render_multiview(
     still_format = normalize_still_format(format)
     cm_spec = normalize_color_management(color_management, scene)
     bloom_spec = normalize_bloom(bloom)
+    post_chain = normalize_post(post)
     aov_names = normalize_aovs(aovs, passes)
     if aov_format not in ("exr", "png"):
         raise ValueError("aov_format must be exr or png")
     if multilayer_exr not in (None, False, True) and not isinstance(multilayer_exr, str):
         raise ValueError("multilayer_exr must be a boolean or a file path")
-    if (cm_spec is not None or bloom_spec is not None or aov_names or still_format != "png") and mode_key != "beauty":
-        raise ValueError("color_management, bloom, aovs, and format apply to mode='beauty'")
-    lookdev = bool(bloom_spec is not None or aov_names or still_format != "png" or multilayer_exr)
+    if (cm_spec is not None or bloom_spec is not None or post_chain is not None or aov_names or still_format != "png") and mode_key != "beauty":
+        raise ValueError("color_management, bloom, post, aovs, and format apply to mode='beauty'")
+    lookdev = bool(bloom_spec is not None or post_chain is not None or aov_names or still_format != "png" or multilayer_exr)
     sensor_width = _optional_positive(sensor_width, "sensor_width")
     shift_x = _optional_finite(shift_x, "shift_x")
     shift_y = _optional_finite(shift_y, "shift_y")
@@ -2291,7 +2482,10 @@ def render_multiview(
             if view_layer is None:
                 raise RuntimeError("No active view layer available")
             for name in aov_names:
-                setattr(view_layer, _AOV_FLAGS[name], True)
+                flag = _AOV_FLAGS[name]
+                if not hasattr(view_layer, flag):
+                    raise ValueError(f"AOV pass {name} is not available on this view layer")
+                setattr(view_layer, flag, True)
             if "object_id" in aov_names:
                 meshes = [
                     obj
@@ -2395,6 +2589,7 @@ def render_multiview(
                         out_path,
                         still_format=still_format,
                         bloom_spec=bloom_spec,
+                        post_chain=post_chain,
                         aov_names=aov_names,
                         aov_format=aov_format,
                         multilayer_exr=multilayer_exr,
@@ -2455,6 +2650,8 @@ def render_multiview(
             res_payload["color_management"] = dict(cm_spec)
         if bloom_spec is not None:
             res_payload["bloom"] = dict(bloom_spec)
+        if post_chain is not None:
+            res_payload["post"] = [dict(step) for step in post_chain]
         res_payload["format"] = still_format
         return res_payload
     finally:
@@ -2686,6 +2883,7 @@ def render_view(
     format: str | None = None,
     color_management: dict[str, Any] | None = None,
     bloom: dict[str, Any] | bool | None = None,
+    post: Sequence[dict[str, Any]] | dict[str, Any] | None = None,
     aovs: Sequence[str] | None = None,
     passes: Sequence[str] | None = None,
     multilayer_exr: bool | str | None = None,
@@ -2695,7 +2893,7 @@ def render_view(
 
     The camera frames the targets unless ``look_at`` and ``distance`` are both
     set, or ``camera`` names an existing camera. ``format`` is ``png``,
-    ``jpeg``, or ``exr``. Color management, bloom, and AOV passes apply to
+    ``jpeg``, or ``exr``. Color management, bloom, post, and AOV passes apply to
     beauty renders and are restored afterwards.
     """
     abs_path = os.path.abspath(filepath)
@@ -2738,6 +2936,7 @@ def render_view(
             format=still_format,
             color_management=color_management,
             bloom=bloom,
+            post=post,
             aovs=aovs,
             passes=passes,
             multilayer_exr=multilayer_exr,
@@ -2788,6 +2987,8 @@ def render_view(
         out["color_management"] = res["color_management"]
     if "bloom" in res:
         out["bloom"] = res["bloom"]
+    if "post" in res:
+        out["post"] = res["post"]
     if isinstance(rendered.get("aovs"), dict):
         out["aovs"] = rendered["aovs"]
     if "object_id_legend" in res:

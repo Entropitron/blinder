@@ -127,6 +127,48 @@ def set_shader_input(shader, name, value) -> None:
         shader.inputs[name].default_value = value
 
 
+def check_preset_create(
+    output_dir,
+    preset,
+    presets,
+    *,
+    resolution=None,
+    seed=None,
+    export: bool = False,
+    create_object: bool = False,
+    overwrite: bool = True,
+    bake=None,
+    displacement_scale=None,
+    check_displacement: bool = True,
+) -> None:
+    """Validate the repeated preset ``create()`` arguments.
+
+    Families keep their own map writers and node graphs. This only covers the
+    mechanical checks those ``create()`` functions already shared.
+    """
+    if not isinstance(output_dir, str) or not output_dir:
+        raise ValueError("output_dir must be a nonempty path")
+    if preset not in presets:
+        raise ValueError(f"preset must be one of {list(presets)}")
+    if resolution is not None and (
+        isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 4096
+    ):
+        raise ValueError("resolution must be an integer from 16 to 4096")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
+        raise ValueError("seed must be an integer >= 0")
+    from blinder.material_publish import check_flags
+
+    check_flags(export=export, create_object=create_object, overwrite=overwrite)
+    if bake is not None:
+        from blinder.material_graph import check_bake
+
+        check_bake(bake)
+    if check_displacement and displacement_scale is not None:
+        from blinder.material_graph import check_displacement_scale
+
+        check_displacement_scale(displacement_scale)
+
+
 def normal_from_height(height: np.ndarray) -> np.ndarray:
     """Derive a tangent-space normal map from a height field."""
     dx = np.zeros_like(height)

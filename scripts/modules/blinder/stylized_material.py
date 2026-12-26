@@ -62,18 +62,13 @@ def create(
     bake: bool = False,
 ) -> dict:
     """Create ``preset`` as an analytic NPR graph and optionally export."""
-    if not isinstance(output_dir, str) or not output_dir:
-        raise ValueError("output_dir must be a nonempty path")
-    if preset not in _PRESETS:
-        raise ValueError(f"preset must be one of {list(_PRESETS)}")
-    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 4096:
-        raise ValueError("resolution must be an integer from 16 to 4096")
-    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
-        raise ValueError("seed must be an integer >= 0")
-    from blinder.material_publish import check_flags
-    check_flags(export=export, create_object=create_object, overwrite=overwrite)
-    from blinder.material_graph import check_bake
-    check_bake(bake)
+    from blinder.material_common import check_preset_create
+    check_preset_create(
+        output_dir, preset, _PRESETS,
+        resolution=resolution, seed=seed,
+        export=export, create_object=create_object, overwrite=overwrite,
+        bake=bake, check_displacement=False,
+    )
     tint = np.asarray(_color(color) if color is not None else (0.85, 0.28, 0.22), dtype=np.float64)
 
     albedo, bands, binary = _albedo(preset, tint, resolution, seed)

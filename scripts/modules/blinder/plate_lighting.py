@@ -6,8 +6,10 @@
 
 This is a practical brightest-region solve, not inverse rendering. The plate's
 brightest blob supplies key direction, color, and strength. Image up is treated
-as +Z unless a camera projection supplies a world basis. The result is applied
-through the existing ``hdri_environment`` lighting path.
+as +Z unless a camera projection, landmark calibration, or the active scene
+camera supplies a world basis. The result is applied through the existing
+``hdri_environment`` lighting path. A ground or proxy mesh can be marked as a
+Cycles shadow catcher so plate lookdev keeps contact shadows.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ def match_plate_lighting(
     camera: Any = None,
     hdri_path: str | None = None,
     apply: bool = True,
+    shadow_catcher: str | None = None,
 ) -> dict[str, Any]:
     """Estimate plate lighting, write lookdev files, and optionally apply the world."""
     if not isinstance(plate_path, str) or not plate_path.strip():
@@ -46,6 +49,8 @@ def match_plate_lighting(
         raise ValueError("'output_dir' must be a non-empty directory path")
     if not isinstance(apply, bool):
         raise TypeError("'apply' must be a boolean")
+    if shadow_catcher is not None and (not isinstance(shadow_catcher, str) or not shadow_catcher.strip()):
+        raise ValueError("'shadow_catcher' must be a mesh object name when supplied")
 
     plate_abs = os.path.abspath(plate_path)
     if not os.path.isfile(plate_abs):
@@ -54,7 +59,15 @@ def match_plate_lighting(
     os.makedirs(out_abs, exist_ok=True)
 
     rgb = _load_plate_rgb(plate_abs)
-    calibration = _resolve_calibration(world=world, pixels=pixels, projection=projection, camera=camera)
+    height, width = int(rgb.shape[0]), int(rgb.shape[1])
+    calibration = _resolve_calibration(
+        world=world,
+        pixels=pixels,
+        projection=projection,
+        camera=camera,
+        width=width,
+        height=height,
+    )
     estimate = estimate_plate_lighting(rgb, calibration=calibration)
 
     supplied_hdri = None
@@ -94,6 +107,9 @@ def match_plate_lighting(
         "strength": estimate["strength"],
         "bright_pixel": estimate["bright_pixel"],
         "used_calibration": calibration is not None,
+        "calibration_source": None if calibration is None else calibration.get("source"),
+        "scene_camera": None if calibration is None else calibration.get("camera"),
+        "shadow_catcher": None,
         "hdri_path": applied_hdri,
         "generated_hdri": generated_hdri,
         "supplied_hdri": supplied_hdri,
@@ -124,6 +140,9 @@ def match_plate_lighting(
             "color": estimate["color"],
             "world": lighting.get("world"),
         }
+
+    if shadow_catcher is not None:
+        result["shadow_catcher"] = mark_shadow_catcher(shadow_catcher)
 
     with open(report_path, "w", encoding="utf-8") as handle:
         json.dump(result, handle, indent=2, sort_keys=True)
@@ -182,12 +201,135 @@ def estimate_plate_lighting(
     }
 
 
+def mark_shadow_catcher(name: str, *, include_in_lookdev: bool = True) -> dict[str, Any]:
+    """Mark a ground or proxy mesh as a Cycles shadow catcher for plate lookdev."""
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("'shadow_catcher' must be a mesh object name")
+    if not isinstance(include_in_lookdev, bool):
+        raise TypeError("'include_in_lookdev' must be a boolean")
+    try:
+        import blinder
+    except ImportError as exc:
+        raise RuntimeError("Marking a shadow catcher requires a live Blinder scene") from exc
+    obj = blinder.data.objects.get(name.strip())
+    if obj is None:
+        raise ValueError(f"shadow catcher object {name!r} was not found")
+    if obj.type != "MESH":
+        raise ValueError(f"shadow catcher {name!r} is {obj.type}, expected MESH")
+    if not hasattr(obj, "is_shadow_catcher"):
+        raise RuntimeError("This Blinder build does not expose Cycles shadow catchers")
+    obj.is_shadow_catcher = True
+    if include_in_lookdev:
+        obj.hide_render = False
+        if hasattr(obj, "visible_shadow"):
+            obj.visible_shadow = True
+        if hasattr(obj, "visible_camera"):
+            obj.visible_camera = True
+    film_transparent = None
+    scene = getattr(blinder.context, "scene", None)
+    if scene is not None:
+        scene.render.film_transparent = True
+        film_transparent = True
+        cycles = getattr(scene, "cycles", None)
+        view_layer = getattr(blinder.context, "view_layer", None)
+        if view_layer is not None and hasattr(view_layer, "cycles"):
+            if hasattr(view_layer.cycles, "use_pass_shadow_catcher"):
+                view_layer.cycles.use_pass_shadow_catcher = True
+        if cycles is not None and hasattr(cycles, "film_transparent_glass"):
+            cycles.film_transparent_glass = True
+    return {
+        "name": obj.name,
+        "is_shadow_catcher": bool(obj.is_shadow_catcher),
+        "hide_render": bool(obj.hide_render),
+        "film_transparent": film_transparent,
+        "included_in_lookdev": include_in_lookdev,
+    }
+
+
+def _scene_camera_projection(width: int, height: int) -> dict[str, Any] | None:
+    """Build a 3x4 world-to-pixel matrix from the active scene camera, if any."""
+    try:
+        import blinder
+    except Exception:
+        return None
+    scene = getattr(getattr(blinder, "context", None), "scene", None)
+    if scene is None:
+        return None
+    camera = getattr(scene, "camera", None)
+    if camera is None or getattr(camera, "type", None) != "CAMERA":
+        return None
+    previous = (
+        int(scene.render.resolution_x),
+        int(scene.render.resolution_y),
+        int(scene.render.resolution_percentage),
+    )
+    try:
+        scene.render.resolution_x = int(width)
+        scene.render.resolution_y = int(height)
+        scene.render.resolution_percentage = 100
+        try:
+            blinder.context.view_layer.update()
+        except Exception:
+            pass
+        matrix = _projection_from_blender_camera(camera, scene, int(width), int(height))
+    except Exception:
+        return None
+    finally:
+        scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = previous
+    if matrix is None or matrix.shape != (3, 4) or not np.isfinite(matrix).all():
+        return None
+    return {"projection": matrix, "source": "scene_camera", "camera": camera.name}
+
+
+def _projection_from_blender_camera(camera, scene, width: int, height: int) -> np.ndarray | None:
+    """3x4 world-to-pixel matrix from a live camera, matching top-left pixels."""
+    rows = np.array(camera.matrix_world.normalized().inverted(), dtype=np.float64)[:3, :]
+    frame = [np.array(corner, dtype=np.float64) for corner in camera.data.view_frame(scene=scene)[:3]]
+    ortho = str(camera.data.type) == "ORTHO"
+    if ortho:
+        min_x, max_x = float(frame[2][0]), float(frame[1][0])
+        min_y, max_y = float(frame[1][1]), float(frame[0][1])
+        span_x = max_x - min_x
+        span_y = max_y - min_y
+        if span_x <= 1e-12 or span_y <= 1e-12:
+            return None
+        sx = float(width) / span_x
+        sy = float(height) / span_y
+        row0 = sx * rows[0]
+        row0 = row0.copy()
+        row0[3] -= sx * min_x
+        row1 = -sy * rows[1]
+        row1 = row1.copy()
+        row1[3] += sy * max_y
+        row2 = np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float64)
+        return np.stack((row0, row1, row2), axis=0)
+    depths = [-float(corner[2]) for corner in frame]
+    if min(depths) <= 1e-12:
+        return None
+    min_x = float(frame[2][0]) / depths[2]
+    max_x = float(frame[1][0]) / depths[1]
+    min_y = float(frame[1][1]) / depths[1]
+    max_y = float(frame[0][1]) / depths[0]
+    span_x = max_x - min_x
+    span_y = max_y - min_y
+    if span_x <= 1e-12 or span_y <= 1e-12:
+        return None
+    sx = float(width) / span_x
+    sy = float(height) / span_y
+    row0 = sx * rows[0] + (sx * min_x) * rows[2]
+    row1 = -sy * rows[1] - (sy * max_y) * rows[2]
+    row2 = -rows[2]
+    return np.stack((row0, row1, row2), axis=0)
+
+
 def _resolve_calibration(
     *,
     world: Sequence[Sequence[float]] | None,
     pixels: Sequence[Sequence[float]] | None,
     projection: Sequence[Sequence[float]] | None,
     camera: Any,
+    width: int | None = None,
+    height: int | None = None,
 ) -> dict[str, Any] | None:
     if camera is not None:
         if isinstance(camera, dict):
@@ -208,6 +350,8 @@ def _resolve_calibration(
         return {"projection": matrix, "source": "projection"}
 
     if world is None and pixels is None:
+        if width is not None and height is not None:
+            return _scene_camera_projection(int(width), int(height))
         return None
     if world is None or pixels is None:
         raise ValueError("Camera landmarks need both 'world' and 'pixels'")

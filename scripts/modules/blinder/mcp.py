@@ -392,7 +392,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "aovs": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "Pass names: depth, normal, object_id, ao, albedo.",
+                "description": "Pass names: depth, normal, object_id, ao, albedo, cryptomatte, cryptomatte_object, cryptomatte_material, motion, emission.",
             },
             "passes": {
                 "type": "array",
@@ -403,6 +403,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "True writes a multilayer EXR beside the beauty file. A string is the output path.",
             },
             "aov_format": {"type": "string", "enum": ["exr", "png"], "default": "exr"},
+            "post": {
+                "description": "Declarative post chain on the EXR/PNG beauty path: tonemap, glare/bloom, color_balance, vignette.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         read_only=True,
