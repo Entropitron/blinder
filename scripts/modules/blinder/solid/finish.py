@@ -19,6 +19,7 @@ _SELECTORS = (
     "vertical",
     "horizontal",
     "outer",
+    "outer_perimeter",
     "inner",
     "concave",
     "convex",
@@ -44,12 +45,15 @@ def finish(
     max_length_mm: float | None = None,
     z_range_mm: list[float] | None = None,
     tolerance_mm: float | None = None,
+    skip_failed_edges: bool = False,
     auto_tessellate: bool = False,
 ) -> dict[str, Any]:
     if operation not in _OPERATIONS:
         raise ValueError("operation must be fillet or chamfer")
     if not isinstance(auto_tessellate, bool):
         raise ValueError("auto_tessellate must be a boolean")
+    if not isinstance(skip_failed_edges, bool):
+        raise ValueError("skip_failed_edges must be a boolean")
     record = store.get(_name(name))
     tol = 0.01 if tolerance_mm is None else _positive(tolerance_mm, "tolerance_mm")
     matched = select_edges(
@@ -65,17 +69,30 @@ def finish(
     )
     if not matched:
         raise ValueError(f"selector {selector!r} matched no edges")
+    skipped_edges: list[int] = []
+    failed_reasons: dict[int, str] = {}
     if operation == "fillet":
-        shape = _fillet(record.shape, matched, radius_mm)
-        recipe = {"operation": "fillet", "radius_mm": float(radius_mm), "selector": selector}
+        shape, applied_edges, skipped_edges, failed_reasons = _run_fillet(
+            record.shape,
+            matched,
+            radius_mm,
+            skip_failed_edges=skip_failed_edges,
+        )
+        recipe = {
+            "operation": "fillet",
+            "radius_mm": float(radius_mm),
+            "selector": selector,
+            "skip_failed_edges": skip_failed_edges,
+        }
     else:
-        shape = _chamfer(
+        shape, applied_edges, skipped_edges, failed_reasons = _run_chamfer(
             record,
             matched,
             distance_mm=distance_mm,
             distance1_mm=distance1_mm,
             distance2_mm=distance2_mm,
             angle_deg=angle_deg,
+            skip_failed_edges=skip_failed_edges,
         )
         recipe = {
             "operation": "chamfer",
@@ -84,6 +101,7 @@ def finish(
             "distance1_mm": distance1_mm,
             "distance2_mm": distance2_mm,
             "angle_deg": angle_deg,
+            "skip_failed_edges": skip_failed_edges,
         }
     shape = _require_solid(shape, operation)
     result_name = record.name if output_name is None else _name(output_name)
@@ -93,6 +111,11 @@ def finish(
     result["operation"] = operation
     result["matched_edges"] = len(matched)
     result["edge_indices"] = [item["index"] for item in matched]
+    result["applied_edges"] = applied_edges
+    result["skipped_edges"] = skipped_edges
+    result["skipped_count"] = len(skipped_edges)
+    if failed_reasons:
+        result["failed_reasons"] = {str(k): v for k, v in failed_reasons.items()}
     if auto_tessellate:
         from .meshing import tessellate_record
 
@@ -114,7 +137,7 @@ def select_edges(
 ) -> list[dict[str, Any]]:
     if selector not in _SELECTORS:
         raise ValueError(
-            "selector must be all, top, bottom, vertical, horizontal, outer, inner, concave, convex, or indices"
+            "selector must be all, top, bottom, vertical, horizontal, outer, outer_perimeter, inner, concave, convex, or indices"
         )
     rows = _edge_rows(record)
     direction = _direction(axis, (0.0, 0.0, 1.0))
@@ -148,6 +171,8 @@ def _matches(record, row, selector, indices, axis, face, tol) -> bool:
         return row["direction"] is not None and abs(_dot(row["direction"], axis)) >= 0.98
     if selector == "horizontal":
         return row["direction"] is not None and abs(_dot(row["direction"], axis)) <= 0.02
+    if selector == "outer_perimeter":
+        return _outer_perimeter(record, row, face, tol)
     if selector in {"outer", "inner"}:
         return _rim(record, row, selector, face, tol)
     kind = _convexity(record.shape, row)
@@ -198,6 +223,58 @@ def _on_cap(record, row, selector: str, tol: float) -> bool:
     return False
 
 
+def _outer_wire(face):
+    try:
+        from nanocct.BRepTools import BRepTools
+
+        wire = BRepTools.OuterWire_s(face)
+        if wire is not None and not wire.IsNull():
+            return wire
+    except Exception:
+        pass
+    wires = store.indexed_shapes(face, "wire")
+    if not wires:
+        return None
+    return max(wires, key=lambda wire: abs(_wire_length(wire)))
+
+
+def _distinct_adjacent(row) -> list[Any]:
+    distinct = []
+    for item in row["adjacent"]:
+        if not any(item.IsSame(other) for other in distinct):
+            distinct.append(item)
+    return distinct
+
+
+def _outer_perimeter(record, row, face, tol: float) -> bool:
+    # Skip seam/smooth edges (e.g. cylinder seam where one face meets itself).
+    if len(_distinct_adjacent(row)) < 2:
+        return False
+    if row.get("dihedral_deg") is not None and row["dihedral_deg"] < 1.0:
+        return False
+    if face is not None:
+        return _rim(record, row, "outer", face, tol)
+    # Without an explicit face, select outer boundary loops on top/bottom cap faces
+    # while never touching internal boolean bore/hole rims or bore seam edges.
+    box = store._bbox(record.shape)
+    z_mid = row["midpoint_mm"][2]
+    caps: list[str] = []
+    if abs(z_mid - box[5]) <= tol:
+        caps.append("top")
+    if abs(z_mid - box[2]) <= tol:
+        caps.append("bottom")
+    if not caps:
+        return False
+    for cap in caps:
+        if not _on_cap(record, row, cap, tol):
+            continue
+        host = _cap_face(record, cap, tol)
+        outer = _outer_wire(host)
+        if outer is not None and any(edge.IsSame(row["edge"]) for edge in store.indexed_shapes(outer, "edge")):
+            return True
+    return False
+
+
 def _rim(record, row, selector: str, face, tol: float) -> bool:
     cap = "top" if face is None else face
     if isinstance(cap, str):
@@ -215,10 +292,9 @@ def _rim(record, row, selector: str, face, tol: float) -> bool:
             return False
     else:
         raise ValueError("face must be top, bottom, or a face index")
-    wires = store.indexed_shapes(host, "wire")
-    if not wires:
+    outer = _outer_wire(host)
+    if outer is None:
         return False
-    outer = max(wires, key=lambda wire: abs(_wire_length(wire)))
     on_outer = any(edge.IsSame(row["edge"]) for edge in store.indexed_shapes(outer, "edge"))
     return on_outer if selector == "outer" else (not on_outer)
 
@@ -291,47 +367,247 @@ def _convexity(shape, row) -> str:
     return "concave" if inside > samples / 2 else "convex"
 
 
-def _fillet(shape, matched, radius_mm) -> Any:
+def _occt_fillet_diagnostics(maker, matched) -> tuple[list[int], str]:
+    reasons: list[str] = []
+    faulty_contours: set[int] = set()
+    try:
+        nb_faulty = int(maker.NbFaultyContours())
+        for idx in range(1, nb_faulty + 1):
+            ic = int(maker.FaultyContour(idx))
+            faulty_contours.add(ic)
+            try:
+                status = maker.StripeStatus(ic)
+                reasons.append(f"contour {ic}: {status}")
+            except Exception:
+                reasons.append(f"contour {ic} failed")
+    except Exception:
+        pass
+    try:
+        nb_verts = int(maker.NbFaultyVertices())
+        if nb_verts > 0:
+            reasons.append(f"{nb_verts} faulty vertex/vertices")
+    except Exception:
+        pass
+    failing_indices: list[int] = []
+    if faulty_contours:
+        for row in matched:
+            try:
+                ic = int(maker.Contour(row["edge"]))
+                if ic in faulty_contours:
+                    failing_indices.append(row["index"])
+            except Exception:
+                pass
+    return failing_indices, "; ".join(reasons)
+
+
+def _try_fillet_once(shape, rows, radius: float) -> tuple[Any | None, list[int], str]:
     from nanocct.BRepFilletAPI import BRepFilletAPI_MakeFillet
 
-    radius = _positive(radius_mm, "radius_mm")
     maker = BRepFilletAPI_MakeFillet(shape)
-    for row in matched:
+    for row in rows:
         maker.Add(radius, row["edge"])
-    maker.Build()
+    try:
+        maker.Build()
+    except Exception as exc:
+        return None, [row["index"] for row in rows], f"OCCT exception: {exc}"
     if not maker.IsDone():
-        raise ValueError("fillet failed")
-    return maker.Shape()
+        failing, diag = _occt_fillet_diagnostics(maker, rows)
+        reason = diag or "OCCT BRepFilletAPI_MakeFillet.IsDone() returned False (radius may exceed adjacent face/edge bounds)"
+        return None, failing, reason
+    try:
+        result_shape = _require_solid(maker.Shape(), "fillet")
+    except Exception as exc:
+        return None, [row["index"] for row in rows], str(exc)
+    return result_shape, [], ""
 
 
-def _chamfer(record, matched, *, distance_mm, distance1_mm, distance2_mm, angle_deg) -> Any:
+def _try_chamfer_once(shape, rows, *, mode: str, d1: float, d2: float, angle: float) -> tuple[Any | None, list[int], str]:
     from nanocct.BRepFilletAPI import BRepFilletAPI_MakeChamfer
 
-    maker = BRepFilletAPI_MakeChamfer(record.shape)
+    maker = BRepFilletAPI_MakeChamfer(shape)
+    try:
+        if mode == "angled":
+            for row in rows:
+                maker.AddDA(d1, angle, row["edge"], _chamfer_face(row))
+        elif mode == "asymmetric":
+            for row in rows:
+                maker.Add(d1, d2, row["edge"], _chamfer_face(row))
+        else:
+            for row in rows:
+                maker.Add(d1, row["edge"])
+        maker.Build()
+    except Exception as exc:
+        return None, [row["index"] for row in rows], f"OCCT exception: {exc}"
+    if not maker.IsDone():
+        reason = (
+            "OCCT BRepFilletAPI_MakeChamfer.IsDone() returned False "
+            "(distance may exceed adjacent face/edge bounds or encounter a seam/smooth edge)"
+        )
+        return None, [], reason
+    try:
+        result_shape = _require_solid(maker.Shape(), "chamfer")
+    except Exception as exc:
+        return None, [row["index"] for row in rows], str(exc)
+    return result_shape, [], ""
+
+
+def _find_matching_row(current_rows: list[dict[str, Any]], target_row: dict[str, Any], tol: float = 0.05):
+    tx, ty, tz = target_row["midpoint_mm"]
+    tlen = target_row["length_mm"]
+    best = None
+    best_dist = tol
+    for cand in current_rows:
+        cx, cy, cz = cand["midpoint_mm"]
+        dist = math.sqrt((cx - tx) ** 2 + (cy - ty) ** 2 + (cz - tz) ** 2)
+        if dist <= best_dist and abs(cand["length_mm"] - tlen) <= max(0.05, tlen * 0.1):
+            best_dist = dist
+            best = cand
+    return best
+
+
+def _format_failure(operation: str, total: int, failing_indices: list[int], reason: str, failed_reasons: dict[int, str]) -> str:
+    if failing_indices:
+        idx_str = ", ".join(str(i) for i in failing_indices[:16])
+        if len(failing_indices) > 16:
+            idx_str += f", ... (+{len(failing_indices) - 16} more)"
+        detail = reason
+        if not detail and failed_reasons:
+            first_key = failing_indices[0]
+            detail = failed_reasons.get(first_key, "")
+        return f"{operation} failed on {len(failing_indices)}/{total} edge(s) [{idx_str}]: {detail}"
+    return f"{operation} failed on {total} edge(s): {reason}"
+
+
+def _run_fillet(shape, matched, radius_mm, *, skip_failed_edges: bool) -> tuple[Any, list[int], list[int], dict[int, str]]:
+    radius = _positive(radius_mm, "radius_mm")
+    result_shape, failing, reason = _try_fillet_once(shape, matched, radius)
+    if result_shape is not None:
+        return result_shape, [row["index"] for row in matched], [], {}
+
+    # Probe individual edges to surface exact failing indices and OCCT reasons.
+    passing_rows = []
+    skipped: list[int] = []
+    failed_reasons: dict[int, str] = {}
+    for row in matched:
+        single_shape, _, single_reason = _try_fillet_once(shape, [row], radius)
+        if single_shape is not None:
+            passing_rows.append(row)
+        else:
+            skipped.append(row["index"])
+            failed_reasons[row["index"]] = single_reason or reason
+
+    if not skip_failed_edges:
+        report_indices = skipped or failing or [row["index"] for row in matched]
+        raise ValueError(_format_failure("fillet", len(matched), report_indices, reason, failed_reasons))
+
+    if not passing_rows:
+        raise ValueError(_format_failure("fillet", len(matched), skipped, reason, failed_reasons))
+
+    # Try applying all individually-valid edges together first.
+    batch_shape, _, _ = _try_fillet_once(shape, passing_rows, radius)
+    if batch_shape is not None:
+        return batch_shape, [row["index"] for row in passing_rows], skipped, failed_reasons
+
+    # Fallback: apply valid edges sequentially against the evolving shape.
+    current = shape
+    applied: list[int] = []
+    for row in passing_rows:
+        temp_rec = store.SolidRecord(name="_tmp", shape=current, kind="fillet", recipe={})
+        cand = _find_matching_row(_edge_rows(temp_rec), row)
+        if cand is None:
+            skipped.append(row["index"])
+            failed_reasons[row["index"]] = "edge consumed or altered by prior fillet"
+            continue
+        next_shape, _, step_reason = _try_fillet_once(current, [cand], radius)
+        if next_shape is not None:
+            current = next_shape
+            applied.append(row["index"])
+        else:
+            skipped.append(row["index"])
+            failed_reasons[row["index"]] = step_reason or reason
+    if not applied:
+        raise ValueError(_format_failure("fillet", len(matched), skipped, reason, failed_reasons))
+    return current, applied, skipped, failed_reasons
+
+
+def _run_chamfer(
+    record,
+    matched,
+    *,
+    distance_mm,
+    distance1_mm,
+    distance2_mm,
+    angle_deg,
+    skip_failed_edges: bool,
+) -> tuple[Any, list[int], list[int], dict[int, str]]:
     asymmetric = distance1_mm is not None or distance2_mm is not None
     angled = angle_deg is not None
     if asymmetric and angled:
         raise ValueError("chamfer accepts distance1_mm/distance2_mm or angle_deg, not both")
+    d1 = 0.0
+    d2 = 0.0
+    angle = 0.0
     if angled:
-        distance = _positive(distance_mm, "distance_mm")
+        mode = "angled"
+        d1 = _positive(distance_mm, "distance_mm")
         angle = math.radians(_finite(angle_deg, "angle_deg"))
         if abs(angle) <= 1e-6 or abs(angle) >= math.pi / 2.0:
             raise ValueError("angle_deg must be between 0 and 90")
-        for row in matched:
-            maker.AddDA(distance, angle, row["edge"], _chamfer_face(row))
     elif asymmetric:
-        first = _positive(distance1_mm, "distance1_mm")
-        second = _positive(distance2_mm, "distance2_mm")
-        for row in matched:
-            maker.Add(first, second, row["edge"], _chamfer_face(row))
+        mode = "asymmetric"
+        d1 = _positive(distance1_mm, "distance1_mm")
+        d2 = _positive(distance2_mm, "distance2_mm")
     else:
-        distance = _positive(distance_mm, "distance_mm")
-        for row in matched:
-            maker.Add(distance, row["edge"])
-    maker.Build()
-    if not maker.IsDone():
-        raise ValueError("chamfer failed")
-    return maker.Shape()
+        mode = "symmetric"
+        d1 = _positive(distance_mm, "distance_mm")
+
+    result_shape, failing, reason = _try_chamfer_once(record.shape, matched, mode=mode, d1=d1, d2=d2, angle=angle)
+    if result_shape is not None:
+        return result_shape, [row["index"] for row in matched], [], {}
+
+    passing_rows = []
+    skipped: list[int] = []
+    failed_reasons: dict[int, str] = {}
+    for row in matched:
+        single_shape, _, single_reason = _try_chamfer_once(
+            record.shape, [row], mode=mode, d1=d1, d2=d2, angle=angle
+        )
+        if single_shape is not None:
+            passing_rows.append(row)
+        else:
+            skipped.append(row["index"])
+            failed_reasons[row["index"]] = single_reason or reason
+
+    if not skip_failed_edges:
+        report_indices = skipped or failing or [row["index"] for row in matched]
+        raise ValueError(_format_failure("chamfer", len(matched), report_indices, reason, failed_reasons))
+
+    if not passing_rows:
+        raise ValueError(_format_failure("chamfer", len(matched), skipped, reason, failed_reasons))
+
+    batch_shape, _, _ = _try_chamfer_once(record.shape, passing_rows, mode=mode, d1=d1, d2=d2, angle=angle)
+    if batch_shape is not None:
+        return batch_shape, [row["index"] for row in passing_rows], skipped, failed_reasons
+
+    current = record.shape
+    applied: list[int] = []
+    for row in passing_rows:
+        temp_rec = store.SolidRecord(name="_tmp", shape=current, kind="chamfer", recipe={})
+        cand = _find_matching_row(_edge_rows(temp_rec), row)
+        if cand is None:
+            skipped.append(row["index"])
+            failed_reasons[row["index"]] = "edge consumed or altered by prior chamfer"
+            continue
+        next_shape, _, step_reason = _try_chamfer_once(current, [cand], mode=mode, d1=d1, d2=d2, angle=angle)
+        if next_shape is not None:
+            current = next_shape
+            applied.append(row["index"])
+        else:
+            skipped.append(row["index"])
+            failed_reasons[row["index"]] = step_reason or reason
+    if not applied:
+        raise ValueError(_format_failure("chamfer", len(matched), skipped, reason, failed_reasons))
+    return current, applied, skipped, failed_reasons
 
 
 def _chamfer_face(row):
