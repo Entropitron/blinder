@@ -911,14 +911,6 @@ if(UNIX AND NOT APPLE)
       )
     endif()
 
-    install(
-      FILES
-        ${CMAKE_SOURCE_DIR}/release/freedesktop/blender.desktop
-        ${CMAKE_SOURCE_DIR}/release/freedesktop/icons/scalable/apps/blender.svg
-        ${CMAKE_SOURCE_DIR}/release/freedesktop/icons/symbolic/apps/blender-symbolic.svg
-      DESTINATION "."
-    )
-
     if(WITH_BLENDER_THUMBNAILER)
       install(
         TARGETS blender-thumbnailer
@@ -942,23 +934,6 @@ if(UNIX AND NOT APPLE)
     install(
       TARGETS blinder
       DESTINATION "./bin"
-    )
-    # Misc files.
-    install(
-      FILES ${CMAKE_SOURCE_DIR}/release/freedesktop/blender.desktop
-      DESTINATION "./share/applications"
-    )
-    install(
-      FILES ${CMAKE_SOURCE_DIR}/release/freedesktop/org.blender.Blinder.metainfo.xml
-      DESTINATION "./share/metainfo"
-    )
-    install(
-      FILES ${CMAKE_SOURCE_DIR}/release/freedesktop/icons/scalable/apps/blender.svg
-      DESTINATION "./share/icons/hicolor/scalable/apps"
-    )
-    install(
-      FILES ${CMAKE_SOURCE_DIR}/release/freedesktop/icons/symbolic/apps/blender-symbolic.svg
-      DESTINATION "./share/icons/hicolor/symbolic/apps"
     )
     if(WITH_BLENDER_THUMBNAILER)
       install(
@@ -1167,23 +1142,6 @@ if(UNIX AND NOT APPLE)
         unset(_suffix)
       endif()
       unset(_target_LIB)
-    endif()
-
-    if(WITH_INSTALL_PORTABLE)
-      # The script uses the version of Python installed with Blinder,
-      # so it must only be inside installed if `WITH_PYTHON AND WITH_PYTHON_INSTALL`
-      # are active.
-      cmake_path(GET PYTHON_EXECUTABLE FILENAME PYTHON_EXECUTABLE_NAME_ONLY)
-      configure_file(
-        ${CMAKE_SOURCE_DIR}/release/freedesktop/scripts/blender-system-info.sh.in
-        ${CMAKE_BINARY_DIR}/release/freedesktop/scripts/blender-system-info.sh
-        @ONLY
-      )
-      unset(PYTHON_EXECUTABLE_NAME_ONLY)
-      install(
-        PROGRAMS ${CMAKE_BINARY_DIR}/release/freedesktop/scripts/blender-system-info.sh
-        DESTINATION "."
-      )
     endif()
   endif()
 
@@ -2120,23 +2078,6 @@ delayed_do_install(${TARGETDIR_VER})
 
 unset(BLENDER_TEXT_FILES)
 unset(TARGETDIR_TEXT)
-
-
-# -----------------------------------------------------------------------------
-# Geometry Icons
-
-# Geometry icons.
-get_property(_icon_names GLOBAL PROPERTY ICON_GEOM_NAMES)
-set(_icon_files ${_icon_names})
-list(TRANSFORM _icon_files PREPEND "${CMAKE_SOURCE_DIR}/release/datafiles/icons/")
-list(TRANSFORM _icon_files APPEND ".dat")
-install(
-  FILES ${_icon_files}
-  DESTINATION ${TARGETDIR_VER}/datafiles/icons
-)
-
-unset(_icon_names)
-unset(_icon_files)
 
 
 # -----------------------------------------------------------------------------

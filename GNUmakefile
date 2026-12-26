@@ -102,15 +102,6 @@ Spell Checkers
 Utilities
    Not associated with building Blinder.
 
-   * icons_geom:
-     Updates Geometry icons from BLEND file.
-
-     Optionally pass in variable: 'BLENDER_BIN'
-     otherwise default paths are used.
-
-     Example
-        make icons_geom BLENDER_BIN=/path/to/blender
-
    * source_archive:
      Create a compressed archive of the source code.
 
@@ -576,10 +567,6 @@ check_cmake: .FORCE
 
 source_archive: .FORCE
 	@$(PYTHON) ./build_files/utils/make_source_archive.py
-
-icons_geom: .FORCE
-	@BLENDER_BIN=$(BLENDER_BIN) \
-	    "$(BLENDER_DIR)/release/datafiles/blender_icons_geom_update.py"
 
 update: .FORCE
 	@$(PYTHON) ./build_files/utils/make_update.py
