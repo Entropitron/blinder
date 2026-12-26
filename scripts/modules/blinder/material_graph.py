@@ -30,6 +30,8 @@ EXTENDED_PROCEDURAL_NODES = PROCEDURAL_NODES + (
 )
 
 DISPLACEMENT_SCALE = {
+    "alloy_material": 0.008,
+    "architectural_tile_material": 0.035,
     "bio_material": 0.012,
     "ceramic_material": 0.04,
     "creature_material": 0.02,
@@ -41,13 +43,17 @@ DISPLACEMENT_SCALE = {
     "material_from_image": 0.03,
     "material_library": 0.05,
     "material_mix": 0.03,
+    "material_stack": 0.03,
     "mineral_material": 0.06,
     "organic_props_material": 0.035,
     "paper_material": 0.02,
     "pattern_material": 0.045,
     "scifi_retro_material": 0.02,
     "tech_material": 0.02,
+    "terrain_material": 0.06,
+    "textile_weave_material": 0.015,
     "thermal_material": 0.04,
+    "trim_sheet_material": 0.025,
 }
 
 ARCHETYPES = (

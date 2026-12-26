@@ -79,8 +79,8 @@ def create(
     if not 2 <= len(chosen) <= 3:
         raise ValueError("layers must contain 2 or 3 base materials")
     for layer in chosen:
-        if layer not in _BASES:
-            raise ValueError(f"layer must be one of {list(_BASES)}")
+        if layer not in _BASES and ":" not in layer and layer not in blinder.data.materials:
+            raise ValueError(f"layer must be one of {list(_BASES)}, a 'family:preset' spec, or an existing material")
     mask_name = default_mask if mask is None else mask
     finish_name = default_finish if finish is None else finish
     if mask_name not in _MASKS:
@@ -220,7 +220,7 @@ def _base(name: str, u, v, noise, seed: int) -> dict:
         metallic = np.zeros_like(u)
         height = 0.50 + 0.14 * rings
         ao = 0.92 + 0.08 * rings
-    else:
+    elif name == "rubber":
         albedo[..., 0] = np.clip(0.06 + 0.10 * grain, 0.0, 1.0)
         albedo[..., 1] = np.clip(0.06 + 0.10 * grain, 0.0, 1.0)
         albedo[..., 2] = np.clip(0.07 + 0.10 * grain, 0.0, 1.0)
@@ -228,6 +228,63 @@ def _base(name: str, u, v, noise, seed: int) -> dict:
         metallic = np.zeros_like(u)
         height = 0.52 + 0.08 * grain
         ao = np.ones_like(u)
+    else:
+        return _resolve_external_layer(name, u.shape[0], seed)
+    return {
+        "albedo": albedo,
+        "roughness": roughness,
+        "metallic": metallic,
+        "height": height,
+        "ao": ao,
+    }
+
+
+def _resolve_external_layer(spec: str, resolution: int, seed: int) -> dict:
+    """Resolve a 'family:preset' spec or existing scene material into layer maps."""
+    import blinder
+    from .material_common import periodic_fbm
+
+    mat = blinder.data.materials.get(spec)
+    created = None
+    if mat is None and ":" in spec:
+        from . import material_search
+        created = material_search.resolve_preset(spec, name=f"_mix_tmp_{seed}", params={"seed": seed}, replace=True)
+        mat = created
+    if mat is None:
+        raise ValueError(f"layer {spec!r} could not be resolved")
+
+    col = (0.5, 0.5, 0.5)
+    r_val = 0.5
+    m_val = 0.0
+    try:
+        if mat.node_tree is not None:
+            shader = next((n for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"), None)
+            if shader is not None:
+                c = shader.inputs["Base Color"].default_value
+                col = (float(c[0]), float(c[1]), float(c[2]))
+                # When Base Color is procedurally linked, sample upstream Mix color inputs if present.
+                if shader.inputs["Base Color"].is_linked:
+                    src_node = shader.inputs["Base Color"].links[0].from_node
+                    if src_node.bl_idname == "ShaderNodeMix":
+                        for s in src_node.inputs:
+                            if s.identifier == "B_Color":
+                                bc = s.default_value
+                                col = (float(bc[0]), float(bc[1]), float(bc[2]))
+                                break
+                r_val = float(shader.inputs["Roughness"].default_value)
+                m_val = float(shader.inputs["Metallic"].default_value)
+    finally:
+        if created is not None and created.name in blinder.data.materials:
+            blinder.data.materials.remove(created)
+
+    fbm = periodic_fbm(resolution, cells=5, seed=seed, octaves=4)
+    albedo = np.ones((resolution, resolution, 4), dtype=np.float64)
+    for ch in range(3):
+        albedo[..., ch] = np.clip(col[ch] * (0.82 + 0.36 * fbm), 0.0, 1.0)
+    roughness = np.clip(r_val + (fbm - 0.5) * 0.16, 0.02, 0.98)
+    metallic = np.full((resolution, resolution), np.clip(m_val, 0.0, 1.0), dtype=np.float64)
+    height = np.clip(0.35 + 0.45 * fbm, 0.0, 1.0)
+    ao = np.clip(0.82 + 0.18 * fbm, 0.0, 1.0)
     return {
         "albedo": albedo,
         "roughness": roughness,
