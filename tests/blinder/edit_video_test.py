@@ -199,6 +199,60 @@ webm = edit(
 assert webm["format"] == "webm"
 assert probe(webm["output_path"])["width"] == 64
 
+overlay_png = os.path.join(root, "stamp.png")
+write_png(overlay_png, 16, 16, (16, 220, 16))
+overlaid = edit(
+    [{"path": red, "duration": 0.4}],
+    os.path.join(root, "overlay.mp4"),
+    overlay={"type": "pip", "path": overlay_png, "x": 4, "y": 4, "width": 16, "height": 16},
+)
+pip_frame = read_frame(overlaid["output_path"], 1)
+pip_pixels = pip_frame["pixels"]
+# Sample the overlay corner; the stamp is green on a red clip.
+stamp = pip_pixels[(4 * pip_frame["width"] + 4) * 3:(4 * pip_frame["width"] + 4) * 3 + 3]
+assert stamp[1] > stamp[0], stamp
+assert overlaid["frames"] >= 8, overlaid
+
+slated = edit(
+    [{"path": blue, "duration": 0.3}],
+    os.path.join(root, "slate.mp4"),
+    slate={"text": "BLINDER", "subtitle": "LOOKDEV", "duration": 0.2},
+)
+assert slated["frames"] > overlaid["frames"] - 20
+
+srt = os.path.join(root, "cues.srt")
+with open(srt, "w", encoding="utf-8") as handle:
+    handle.write("1\n00:00:00,000 --> 00:00:00,400\nHELLO PLATE\n")
+burned = edit(
+    [{"path": red, "duration": 0.4}],
+    os.path.join(root, "burn.mp4"),
+    subtitles={"path": srt, "mode": "burn"},
+)
+assert burned["frames"] >= 8, burned
+assert burned.get("subtitles", {}).get("burned") is True, burned
+
+from blinder.movie import probe_encoders
+encoders = probe_encoders()
+assert encoders["software"]["available"] is True
+hw = edit(
+    [{"path": red, "duration": 0.25}],
+    os.path.join(root, "hw.mp4"),
+    encoder="nvenc",
+)
+assert hw["encoder"]["requested"] == "nvenc", hw["encoder"]
+assert hw["encoder"]["used"] == "software", hw["encoder"]
+assert hw["encoder"]["codec"] == "h264", hw["encoder"]
+assert hw["encoder"]["used"] not in {"nvenc", "videotoolbox"}, hw["encoder"]
+vt = edit(
+    [{"path": red, "duration": 0.25}],
+    os.path.join(root, "vt.mp4"),
+    encoder="videotoolbox",
+)
+assert vt["encoder"]["requested"] == "videotoolbox", vt["encoder"]
+assert vt["encoder"]["used"] == "software", vt["encoder"]
+assert vt["encoder"]["codec"] == "h264", vt["encoder"]
+assert vt["encoder"]["used"] not in {"nvenc", "videotoolbox"}, vt["encoder"]
+
 expect_error("empty", lambda: edit([], os.path.join(root, "empty.mp4")))
 expect_error("missing", lambda: edit([{"path": os.path.join(root, "nope.mp4")}], os.path.join(root, "missing.mp4")))
 expect_error("trim", lambda: edit([{"path": red, "trim_start": 0.8, "trim_end": 0.2}], os.path.join(root, "bad_trim.mp4")))
@@ -216,6 +270,10 @@ print("BLINDER_EDIT_JSON:" + json.dumps({
     "still": stilled,
     "audio": heard,
     "webm": webm,
+    "overlay": overlaid,
+    "slate": slated,
+    "burned": burned,
+    "encoder": hw["encoder"],
     "errors": errors,
     "crossfade_mid": mid_rgb,
     "fade_mid": dark,

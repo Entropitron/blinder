@@ -298,16 +298,18 @@ TOOLS = {
     "blinder_match_plate_lighting": Operation(
         "plate_lighting.match_plate_lighting",
         "Estimate world lighting from a plate image and apply it through the existing HDRI world path. "
-        "Finds the brightest region, treats image up as +Z unless a camera projection or landmark "
-        "calibration supplies a basis, and maps that region's azimuth to HDRI yaw. Returns rotation, "
-        "color, and strength. This is a practical brightest-region solve, not inverse rendering. "
-        "If hdri_path is omitted, writes a small lat-long HDR the existing loader can read.",
+        "Finds the brightest region, treats image up as +Z unless a camera projection, landmark "
+        "calibration, or the active scene camera supplies a basis, and maps that region's azimuth to HDRI yaw. "
+        "Returns rotation, color, and strength. This is a practical brightest-region solve, not inverse rendering. "
+        "If hdri_path is omitted, writes a small lat-long HDR the existing loader can read. "
+        "Optional shadow_catcher marks a ground or proxy mesh as a Cycles shadow catcher for plate lookdev.",
         {"plate_path": _STRING, "output_dir": _STRING, "hdri_path": _STRING,
          "world": {"type": "array", "items": _vector(3), "minItems": 6},
          "pixels": {"type": "array", "items": _vector(2), "minItems": 6},
          "projection": {"type": "array", "items": _vector(4), "minItems": 3, "maxItems": 3},
          "camera": {},
-         "apply": {**_BOOL, "default": True}},
+         "apply": {**_BOOL, "default": True},
+         "shadow_catcher": _STRING},
         ("plate_path", "output_dir"),
     ),
     "blinder_undistort_reference": Operation(
@@ -613,7 +615,10 @@ TOOLS = {
         "Each clip may set trim_start, trim_end or duration, transition (cut, crossfade, "
         "fade_black), mute_audio, and audio_volume. Still images need a duration. "
         "Optional width, height, fps, format, crf, and a master audio track list are mixed "
-        "to 48 kHz stereo. Returns output path, duration, frames, size, clip count, and audio probe fields.",
+        "to 48 kHz stereo. overlay, pip, and slate composite onto the edit. subtitles burn in or mux "
+        "when the bundled FFmpeg supports it. encoder nvenc or videotoolbox is probed when requested; "
+        "the current writer still encodes software libx264 and reports used=software. "
+        "Returns output path, duration, frames, size, clip count, and audio probe fields.",
         {
             "clips": {"type": "array", "minItems": 1},
             "output_path": _STRING,
@@ -624,6 +629,11 @@ TOOLS = {
             "crf": {"type": "number", "minimum": 0},
             "quality": {"type": "number", "minimum": 0},
             "audio": {},
+            "overlay": {},
+            "pip": {},
+            "slate": {},
+            "subtitles": {},
+            "encoder": {"type": "string", "enum": ["software", "nvenc", "videotoolbox", "libx264"]},
         },
         ("clips", "output_path"),
     ),

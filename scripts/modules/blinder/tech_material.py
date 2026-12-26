@@ -58,21 +58,13 @@ def create(
     """Generate ``preset`` maps, assign the tech shader, and export glTF plus USDZ."""
     import blinder
 
-    if not isinstance(output_dir, str) or not output_dir:
-        raise ValueError("output_dir must be a nonempty path")
-    if preset not in _PRESETS:
-        raise ValueError(f"preset must be one of {list(_PRESETS)}")
-    if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 4096:
-        raise ValueError("resolution must be an integer from 16 to 4096")
-    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
-        raise ValueError("seed must be an integer >= 0")
-    from blinder.material_publish import check_flags
-    check_flags(export=export, create_object=create_object, overwrite=overwrite)
-    from blinder.material_graph import check_bake
-    check_bake(bake)
-    from blinder.material_graph import check_displacement_scale
-    if displacement_scale is not None:
-        check_displacement_scale(displacement_scale)
+    from blinder.material_common import check_preset_create
+    check_preset_create(
+        output_dir, preset, _PRESETS,
+        resolution=resolution, seed=seed,
+        export=export, create_object=create_object, overwrite=overwrite,
+        bake=bake, displacement_scale=displacement_scale,
+    )
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)

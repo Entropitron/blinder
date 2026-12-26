@@ -308,6 +308,44 @@ def main() -> None:
         return
     binary, _lib_dir = _install_root(args.install)
     check_encode(binary)
+    check_hardware_encoders(binary)
+
+
+def check_hardware_encoders(blinder_bin: Path) -> None:
+    script = textwrap.dedent(
+        """\
+        import json
+        from blinder.movie import probe_encoders
+        print("BLINDER_ENCODER_JSON:" + json.dumps(probe_encoders()))
+        """
+    )
+    with tempfile.TemporaryDirectory(prefix="blinder_encoder_probe_") as tmp:
+        script_path = Path(tmp) / "probe.py"
+        script_path.write_text(script, encoding="utf-8")
+        proc = subprocess.run(
+            [str(blinder_bin), "--python", str(script_path)],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    if proc.returncode != 0:
+        raise SystemExit(f"encoder probe failed\n{proc.stdout}\n{proc.stderr}")
+    payload = None
+    for line in proc.stdout.splitlines():
+        if line.startswith("BLINDER_ENCODER_JSON:"):
+            payload = json.loads(line[len("BLINDER_ENCODER_JSON:") :])
+    if payload is None:
+        raise SystemExit(f"encoder probe printed no result\n{proc.stdout}")
+    if not payload.get("software", {}).get("available"):
+        raise SystemExit(f"software encoder missing: {payload}")
+    skipped = []
+    if not payload.get("nvenc", {}).get("available"):
+        skipped.append("nvenc")
+        print("[SKIP] NVENC encoder is absent")
+    if not payload.get("videotoolbox", {}).get("available"):
+        skipped.append("videotoolbox")
+        print("[SKIP] VideoToolbox encoder is absent")
+    print("hardware_skipped=" + ",".join(skipped) if skipped else "hardware_available")
 
 
 if __name__ == "__main__":

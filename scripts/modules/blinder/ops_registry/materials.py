@@ -85,6 +85,19 @@ TOOLS = {
         },
         ("output_dir",),
     ),
+    "blinder_search_materials": Operation(
+        "material_search.search",
+        "Search specialized material families by preset name, family, and tags. "
+        "Returns matching presets and the tool that creates each one.",
+        {
+            "query": _STRING,
+            "family": _STRING,
+            "tags": {"type": "array", "items": _STRING},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 500},
+        },
+        (),
+        read_only=True,
+    ),
     "blinder_material_library": Operation(
         "material_library.create",
         "Generate a parameterized metal, architectural, or natural PBR preset and export glTF and USD.",

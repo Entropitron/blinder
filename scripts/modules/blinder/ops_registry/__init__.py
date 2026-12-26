@@ -155,6 +155,7 @@ TOOL_ORDER = (
     "blinder_hair_variation",
     "blinder_hair_card_maps",
     "blinder_groom_undercoat",
+    "blinder_search_materials",
     "blinder_material_library",
     "blinder_optical_material",
     "blinder_fabric_material",

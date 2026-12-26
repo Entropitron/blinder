@@ -1385,6 +1385,7 @@ class BlinderWorker:
             "format",
             "color_management",
             "bloom",
+            "post",
             "aovs",
             "passes",
             "multilayer_exr",

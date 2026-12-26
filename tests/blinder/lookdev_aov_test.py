@@ -288,6 +288,58 @@ def test_lookdev_aovs(blinder_bin: str) -> None:
             if not multi or not os.path.isfile(multi):
                 raise AssertionError("multilayer EXR was not written")
 
+            extra = blinder.render_view(
+                os.path.join(out, "aov_extra.png"),
+                targets=["Left", "Right"],
+                view="front",
+                resolution=(48, 48),
+                samples=4,
+                use_denoising=False,
+                auto_light=True,
+                device="CPU",
+                aovs=["cryptomatte", "cryptomatte_material", "motion", "emission"],
+                aov_format="exr",
+            )
+            extra_files = (extra.get("aovs") or {{}}).get("files") or {{}}
+            extra_ok = {{}}
+            for name in ("cryptomatte", "cryptomatte_material", "motion", "emission"):
+                path = extra_files.get(name)
+                extra_ok[name] = bool(path and os.path.isfile(path) and os.path.getsize(path) >= 16)
+            missing = [name for name, ok in extra_ok.items() if not ok]
+            if missing:
+                raise AssertionError("extended AOV files were not written: " + ", ".join(missing))
+            emit = load_exr(extra_files["emission"])
+            if float(np.max(emit[..., :3])) <= 0.01:
+                raise AssertionError("emission pass is empty")
+            crypto = load_exr(extra_files["cryptomatte"])
+            if float(np.max(np.abs(crypto[..., :3]))) <= 0.0:
+                raise AssertionError("cryptomatte pass is empty")
+            motion = load_exr(extra_files["motion"])
+            if motion.size < 16 or not np.isfinite(motion).all():
+                raise AssertionError("motion pass is invalid")
+            post_path = os.path.join(out, "post.png")
+            posted = blinder.render_view(
+                post_path,
+                targets=["Left", "Right"],
+                view="front",
+                resolution=(32, 32),
+                samples=2,
+                use_denoising=False,
+                auto_light=True,
+                device="CPU",
+                format="png",
+                post=[
+                    {{"op": "tonemap", "method": "reinhard", "exposure": 0.0}},
+                    {{"op": "glare", "threshold": 0.6, "intensity": 0.2, "radius": 3.0}},
+                    {{"op": "color_balance", "gain": [1.05, 1.0, 0.95]}},
+                    {{"op": "vignette", "amount": 0.35, "softness": 0.7}},
+                ],
+            )
+            if not os.path.isfile(post_path) or os.path.getsize(post_path) < 16:
+                raise AssertionError("post chain did not write a PNG")
+            if not posted.get("post"):
+                raise AssertionError("post chain was not reported")
+
             errors = {{}}
             cases = {{
                 "view_transform": {{"color_management": {{"view_transform": "NotATransform"}}}},
@@ -311,6 +363,7 @@ def test_lookdev_aovs(blinder_bin: str) -> None:
                 "halo_on": halo_on,
                 "hdr_peak": hdr_peak,
                 "object_ids": unique,
+                "extra_aovs": extra_ok,
                 "errors": errors,
                 "video_bytes": os.path.getsize(video_path),
                 "video_frames": video.get("frames"),
@@ -328,6 +381,10 @@ def test_lookdev_aovs(blinder_bin: str) -> None:
         assert data["halo_on"] > data["halo_off"], data
         assert data["hdr_peak"] > 1.0, data
         assert len(data["object_ids"]) >= 2, data
+        extra = data.get("extra_aovs") or {}
+        for name in ("cryptomatte", "cryptomatte_material", "motion", "emission"):
+            if not extra.get(name):
+                raise AssertionError(f"extended AOV {name} was not written: {extra}")
         for key in ("view_transform", "look", "format", "aov"):
             assert key in data["errors"], data
     finally:

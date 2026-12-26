@@ -531,7 +531,7 @@ TOOLS = {
             },
             "candidate": {**_STRING, "description": "Candidate image path. When omitted the object is rendered once."},
             "align": {
-                "description": "none (no new alignment) or landmarks. camera, fit and manual are later.",
+                "description": "none (no new alignment), landmarks, or camera (bbox or landmark align). fit and manual are later.",
                 "anyOf": [{"type": "string"}, {"type": "object"}],
             },
             "overlay": {**_STRING, "description": "Directory for the overlay images from blinder_compare_images."},
