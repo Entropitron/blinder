@@ -14,6 +14,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "ED_gizmo_library.hh"
+#include "ED_view3d.hh"
 #include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"
 
@@ -68,5 +70,26 @@ void view3d_buttons_register(ARegionType * /*art*/) {}
 void uiTemplateEditModeSelection(ui::Layout * /*layout*/, bContext * /*C*/) {}
 
 void template_header3D_mode(ui::Layout * /*layout*/, bContext * /*C*/) {}
+
+/* These stay linked: editor startup registers the preselect gizmo types, and
+ * mesh edit tools still resolve a hovered element through the public API. */
+void ED_gizmotypes_preselect_3d() {}
+
+void ED_view3d_gizmo_mesh_preselect_get_active(const bContext * /*C*/,
+                                               const wmGizmo * /*gz*/,
+                                               Base **r_base,
+                                               BMElem **r_ele)
+{
+  if (r_base != nullptr) {
+    *r_base = nullptr;
+  }
+  if (r_ele != nullptr) {
+    *r_ele = nullptr;
+  }
+}
+
+void ED_view3d_gizmo_mesh_preselect_clear(wmGizmo * /*gz*/) {}
+
+void ED_view3d_gizmo_ruler_remove_by_gpencil_layer(bContext * /*C*/, bGPDlayer * /*gpl*/) {}
 
 }  // namespace blinder
