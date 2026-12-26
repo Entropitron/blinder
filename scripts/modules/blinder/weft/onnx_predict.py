@@ -18,13 +18,24 @@ from .paths import model_path
 _SESSION = None
 
 
+def _onnx_threads() -> int:
+    import os
+
+    raw = os.environ.get("BLINDER_WEFT_ONNX_THREADS", "1")
+    try:
+        value = int(str(raw).strip() or "1")
+    except ValueError:
+        value = 1
+    return max(1, value)
+
+
 def _session():
     global _SESSION
     if _SESSION is None:
         import onnxruntime as ort
 
         options = ort.SessionOptions()
-        options.intra_op_num_threads = 1
+        options.intra_op_num_threads = _onnx_threads()
         _SESSION = ort.InferenceSession(
             str(model_path()),
             sess_options=options,

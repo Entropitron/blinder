@@ -307,6 +307,7 @@ def prove_normals():
     normal_result = create_cube("NormalResult", size=2.0, calc_uvs=False)
     copied = transfer_custom_normals(normal_result, normal_source)
     assert copied["applied"] is True and copied["source"] == "custom", copied
+    assert copied["misses"] == 0 and copied["fallback"] is None, copied
     assert normal_result.data.has_custom_normals
     dots = corner_dots(normal_result.data, authored)
     assert float(dots.min()) > 0.99, float(dots.min())
@@ -314,6 +315,25 @@ def prove_normals():
     plain_result = create_cube("PlainResult", size=2.0, calc_uvs=False)
     plain_copy = transfer_custom_normals(plain_result, plain_source)
     assert plain_copy["source"] == "vertex" and plain_result.data.has_custom_normals, plain_copy
+    from blinder.meshtools import normal_transfer as normal_transfer_mod
+    miss_result = create_cube("MissResult", size=2.0, calc_uvs=False)
+    class _MissTree:
+        def find_nearest(self, _point):
+            return None
+    missed = normal_transfer_mod._sample_result(
+        miss_result.data,
+        miss_result.matrix_world,
+        _MissTree(),
+        np.zeros((1, 3), dtype=np.float64),
+        [(0, 0, 0)],
+        [(0, 0, 0)],
+        np.zeros((1, 3), dtype=np.float64),
+        np.eye(3),
+    )
+    assert missed["misses"] > 0, missed
+    assert missed["fallback"] in ("destination_normal", "destination_normal_then_plus_z", "plus_z"), missed
+    # Destination cube vertex normals exist, so the miss path must not fall through to +Z.
+    assert missed["fallback"] == "destination_normal", missed
     normal_image = blinder.data.images.new("QANormalProof", 4, 4)
     normal_path = os.path.join(tempfile.gettempdir(), "blinder_qa_normal_proof.png")
     normal_image.filepath_raw = normal_path
@@ -338,6 +358,9 @@ def prove_normals():
         "normals_source": copied["source"],
         "normals_min_dot": float(dots.min()),
         "normals_vertex": plain_copy["source"],
+        "normals_misses": copied["misses"],
+        "normals_miss_fallback": missed["fallback"],
+        "normals_miss_count": missed["misses"],
         "normal_map_node": True,
         "clay_normal_node": True,
         "bad_transfer": bad_normals["error"]["code"],
@@ -777,6 +800,13 @@ def test_retopo(blinder_bin: str) -> None:
         assert transition["normals_source"] == "custom", transition
         assert transition["normals_min_dot"] > 0.99, transition
         assert transition["normals_vertex"] == "vertex", transition
+        assert transition["normals_misses"] == 0, transition
+        assert transition["normals_miss_count"] > 0, transition
+        assert transition["normals_miss_fallback"] in (
+            "destination_normal",
+            "destination_normal_then_plus_z",
+            "plus_z",
+        ), transition
         assert transition["normal_map_node"] is True and transition["clay_normal_node"] is True, transition
         assert transition["bad_transfer"] == "INVALID_PARAM", transition
         print(f"[PASS] test_retopo lite preset ({elapsed:.3f}s): {result['message']}")
@@ -800,6 +830,13 @@ def test_retopo(blinder_bin: str) -> None:
     assert transition["normals_source"] == "custom", transition
     assert transition["normals_min_dot"] > 0.99, transition
     assert transition["normals_vertex"] == "vertex", transition
+    assert transition["normals_misses"] == 0, transition
+    assert transition["normals_miss_count"] > 0, transition
+    assert transition["normals_miss_fallback"] in (
+        "destination_normal",
+        "destination_normal_then_plus_z",
+        "plus_z",
+    ), transition
     assert transition["normal_map_node"] is True and transition["clay_normal_node"] is True, transition
     assert transition["bad_transfer"] == "INVALID_PARAM", transition
     assert result["error_p95_m"] <= result["error_p99_m"] <= result["error_max_m"] + 1e-8, result

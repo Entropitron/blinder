@@ -65,12 +65,15 @@ def transfer_custom_normals(result, source) -> dict:
         loop_normals,
         to_world,
     )
-    result_mesh.normals_split_custom_set([Vector(row) for row in result_normals])
+    result_mesh.normals_split_custom_set([Vector(row) for row in result_normals["normals"]])
     result_mesh.update()
     return {
         "applied": True,
         "source": kind,
-        "corners": int(len(result_normals)),
+        "corners": int(len(result_normals["normals"])),
+        "misses": int(result_normals["misses"]),
+        "miss_corners": list(result_normals["miss_corners"]),
+        "fallback": result_normals["fallback"],
     }
 
 
@@ -234,26 +237,68 @@ def _sample_result(mesh, matrix_world, tree, source_world, triangles, loop_index
     hom[:, :3] = coords
     world = (hom @ matrix.T)[:, :3]
     linear = matrix[:3, :3]
+    dest_normals = np.empty((vertex_count, 3), dtype=np.float64)
+    if vertex_count:
+        mesh.vertices.foreach_get("normal", dest_normals.ravel())
     sampled = np.zeros((count, 3), dtype=np.float64)
+    misses = 0
+    miss_corners = []
+    used_dest = 0
+    used_z = 0
     for index, vertex_index in enumerate(corners):
         point = world[int(vertex_index)]
         found = tree.find_nearest(Vector((float(point[0]), float(point[1]), float(point[2]))))
         normal = _hit_normal(found, point, source_world, triangles, loop_index, loop_normals, to_world)
+        if normal is None:
+            misses += 1
+            miss_corners.append(int(index))
+            dest = dest_normals[int(vertex_index)]
+            dest_len = float(np.linalg.norm(dest))
+            if dest_len > 1e-12:
+                sampled[index] = dest / dest_len
+                used_dest += 1
+                continue
+            normal = np.array((0.0, 0.0, 1.0), dtype=np.float64)
+            used_z += 1
+            local = normal
+            sampled[index] = local
+            continue
         local = linear.T @ normal
         length = float(np.linalg.norm(local))
-        sampled[index] = local / length if length > 1e-12 else np.array((0.0, 0.0, 1.0))
-    return sampled
+        if length > 1e-12:
+            sampled[index] = local / length
+        else:
+            dest = dest_normals[int(vertex_index)]
+            dest_len = float(np.linalg.norm(dest))
+            if dest_len > 1e-12:
+                sampled[index] = dest / dest_len
+                misses += 1
+                miss_corners.append(int(index))
+                used_dest += 1
+            else:
+                sampled[index] = np.array((0.0, 0.0, 1.0))
+                misses += 1
+                miss_corners.append(int(index))
+                used_z += 1
+    fallback = "destination_normal" if used_dest and not used_z else ("plus_z" if used_z else None)
+    if used_dest and used_z:
+        fallback = "destination_normal_then_plus_z"
+    return {
+        "normals": sampled,
+        "misses": misses,
+        "miss_corners": miss_corners[:256],
+        "fallback": fallback,
+    }
 
 
 def _hit_normal(found, point, source_world, triangles, loop_index, loop_normals, to_world):
     import numpy as np
 
-    fallback = np.array((0.0, 0.0, 1.0), dtype=np.float64)
     if found is None or found[0] is None or found[2] is None:
-        return fallback
+        return None
     triangle = int(found[2])
     if triangle < 0 or triangle >= len(triangles):
-        return fallback
+        return None
     verts = triangles[triangle]
     loops = loop_index[triangle]
     location = np.array((float(found[0].x), float(found[0].y), float(found[0].z)), dtype=np.float64)
@@ -271,7 +316,7 @@ def _hit_normal(found, point, source_world, triangles, loop_index, loop_normals,
     world_normal = to_world @ normal
     length = float(np.linalg.norm(world_normal))
     if length <= 1e-12:
-        return fallback
+        return None
     return world_normal / length
 
 

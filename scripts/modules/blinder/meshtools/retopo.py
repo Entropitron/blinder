@@ -172,6 +172,7 @@ DESCRIPTION = (
     "ratio, target_faces, or target_tris and optional name or suffix. "
     "preset game_lod uses ratios [1.0, 0.5, 0.25, 0.1] when lods is omitted. "
     "Each later LOD is a duplicate of the retopo mesh, collapse-decimated with UVs kept when LOD0 has them, "
+    "unless lod_mode is quad: limited dissolve keeps quads, then join_triangles, and collapse is the fallback. "
     "placed in the same collection and parent, and named <out>_LOD0, <out>_LOD1, ... unless a spec overrides the name. "
     "The result lods array reports name, level, vertices, faces, triangles, ratio, and hausdorff_m versus LOD0. "
     "Errors are {ok: false, error: {code, message, path, details}}."
@@ -189,6 +190,7 @@ _TOP_KEYS = (
     "uv",
     "bake",
     "lods",
+    "lod_mode",
     "project",
     "focus",
     "transfer",
@@ -1903,6 +1905,75 @@ def _lod_ratio_of(spec: dict, lod0_faces: int, lod0_tris: int, triangles: int) -
     return 1.0
 
 
+def _parse_lod_mode(value) -> str:
+    if value is None:
+        return "collapse"
+    if value not in ("collapse", "quad"):
+        _fail(
+            "INVALID_PARAM",
+            "lod_mode must be collapse or quad.",
+            "lod_mode",
+            {"valid_values": ["collapse", "quad"]},
+        )
+    return str(value)
+
+
+def _quad_lod(obj, spec: dict, previous_tris: int, lod0_faces: int, lod0_tris: int, keep_uvs: bool) -> None:
+    """Keep quads with limited dissolve, then join triangles. Collapse only if the count does not drop."""
+    import bmesh
+
+    target = previous_tris - 1
+    if spec.get("ratio") is not None:
+        target = max(4, int(round(float(lod0_tris) * float(spec["ratio"]))))
+    elif spec.get("target_tris") is not None:
+        target = max(4, min(int(spec["target_tris"]), previous_tris - 1))
+    elif spec.get("target_faces") is not None:
+        target = max(4, int(spec["target_faces"]) * 2)
+    target = min(target, previous_tris - 1)
+
+    mesh = obj.data
+    angle = 1.0
+    best = None
+    while angle <= 40.0:
+        bm = bmesh.new()
+        try:
+            bm.from_mesh(mesh)
+            bmesh.ops.dissolve_limit(
+                bm,
+                angle_limit=math.radians(angle),
+                use_dissolve_boundaries=False,
+                verts=list(bm.verts),
+                edges=list(bm.edges),
+            )
+            bmesh.ops.join_triangles(
+                bm,
+                faces=list(bm.faces),
+                angle_face_threshold=math.radians(max(angle, 5.0)),
+                angle_shape_threshold=math.radians(max(angle, 5.0)),
+            )
+            bm.to_mesh(mesh)
+        finally:
+            bm.free()
+        mesh.update()
+        current = _triangle_count(mesh)
+        if current < previous_tris:
+            best = current
+            if current <= target:
+                break
+        angle *= 1.6
+    current = _triangle_count(mesh)
+    if current >= previous_tris:
+        _decimate_lod(obj, spec, previous_tris, lod0_faces, lod0_tris, keep_uvs)
+        return
+    if current >= previous_tris:
+        _fail(
+            "LOD_FAILED",
+            f"LOD {obj.name!r} has {current} triangles, which is not below the previous LOD ({previous_tris}).",
+            "lods",
+            {"triangles": current, "previous_triangles": previous_tris, "lod_mode": "quad"},
+        )
+
+
 def _decimate_lod(obj, spec: dict, previous_tris: int, lod0_faces: int, lod0_tris: int, keep_uvs: bool) -> None:
     from ..optimize import decimate_mesh
 
@@ -1935,8 +2006,8 @@ def _decimate_lod(obj, spec: dict, previous_tris: int, lod0_faces: int, lod0_tri
         )
 
 
-def _build_lod_chain(kept, specs: list, names: list[str], collection: str | None):
-    """Rename LOD0 and decimate later levels from copies of that mesh."""
+def _build_lod_chain(kept, specs: list, names: list[str], collection: str | None, lod_mode: str = "collapse"):
+    """Rename LOD0 and reduce later levels from copies of that mesh."""
     from ..api import duplicate
 
     created = []
@@ -1959,7 +2030,10 @@ def _build_lod_chain(kept, specs: list, names: list[str], collection: str | None
                 lod_obj.parent = lod0.parent
                 if lod0.parent is not None:
                     lod_obj.matrix_parent_inverse = lod0.matrix_parent_inverse.copy()
-                _decimate_lod(lod_obj, spec, previous_tris, lod0_faces, lod0_tris, keep_uvs)
+                if lod_mode == "quad":
+                    _quad_lod(lod_obj, spec, previous_tris, lod0_faces, lod0_tris, keep_uvs)
+                else:
+                    _decimate_lod(lod_obj, spec, previous_tris, lod0_faces, lod0_tris, keep_uvs)
                 objects.append(lod_obj)
             mesh = lod_obj.data
             triangles = _triangle_count(mesh)
@@ -1978,6 +2052,8 @@ def _build_lod_chain(kept, specs: list, names: list[str], collection: str | None
                 "triangles": int(triangles),
                 "ratio": _lod_ratio_of(spec, lod0_faces, lod0_tris, triangles),
                 "hausdorff_m": hausdorff,
+                "lod_mode": lod_mode,
+                "quads": int(sum(1 for poly in mesh.polygons if len(poly.vertices) == 4)),
             })
             previous_tris = triangles
         return lod0, created, report, objects
@@ -2074,6 +2150,7 @@ def retopo(
     uv=None,
     bake=None,
     lods=None,
+    lod_mode=None,
     project=None,
     focus=None,
     transfer=None,
@@ -2114,6 +2191,7 @@ def retopo(
             uv=uv,
             bake=bake,
             lods=lods,
+            lod_mode=lod_mode,
             project=project,
             focus=focus,
             transfer=transfer,
@@ -2142,7 +2220,7 @@ def retopo(
         return exc.as_dict(rid)
 
 
-def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, dino_tier, weft_checkpoint, dino_cache_dir, max_hausdorff_m, max_hausdorff_rel, extra):
+def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, lod_mode, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, dino_tier, weft_checkpoint, dino_cache_dir, max_hausdorff_m, max_hausdorff_rel, extra):
     from ..api import duplicate
     from ..remesh import remesh_quadriflow
     from ..weft.pipeline import WeftError
@@ -2228,6 +2306,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             {"valid_values": list(_PRESETS)},
         )
     lod_specs = _parse_lods(lods, preset)
+    lod_mode_name = _parse_lod_mode(lod_mode)
     if target is None and preset == "game_lod":
         target = dict(_GAME_LOD_DEFAULT_TARGET)
     # align_to fails before any remesh and before the lite-preset check.
@@ -2426,6 +2505,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
                     }
                     for level, spec in enumerate(lod_specs)
                 ],
+                "lod_mode": lod_mode_name,
                 "hausdorff_limit_m": float(hausdorff_limit),
                 "radius_m": radius,
             },
@@ -2622,7 +2702,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         try:
             if lod_specs is not None:
                 kept, lod_created, lod_report, lod_objects = _build_lod_chain(
-                    kept, lod_specs, lod_names, collection,
+                    kept, lod_specs, lod_names, collection, lod_mode_name,
                 )
                 result_name = kept.name
         except RetopoError:

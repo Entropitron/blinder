@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import ctypes
+import os
 
 import numpy as np
 
@@ -51,6 +52,9 @@ def rasterize_views(vertices, normals, triangles, cam_dirs, cam_ups, height, wid
     rgb = np.zeros((views, height, width, 3), dtype=np.uint8)
     fid = np.full((views, height, width), -1, dtype=np.int32)
     ndv = np.zeros((views, height, width), dtype=np.float32)
+    threads = os.environ.get("BLINDER_WEFT_RASTER_THREADS") or os.environ.get("OMP_NUM_THREADS")
+    if threads:
+        os.environ["OMP_NUM_THREADS"] = str(threads)
     load_fast_raster().rasterize_views(
         V.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
         VN.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),

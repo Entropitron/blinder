@@ -1,10 +1,26 @@
 #include <cmath>
 #include <cstdint>
 #include <algorithm>
+#include <cstdlib>
 #include <vector>
 #if defined(_OPENMP)
 #include <omp.h>
 #endif
+
+static int raster_thread_count() {
+    const char* raw = std::getenv("BLINDER_WEFT_RASTER_THREADS");
+    if (raw == nullptr || raw[0] == '\0') {
+        raw = std::getenv("OMP_NUM_THREADS");
+    }
+    int threads = 4;
+    if (raw != nullptr && raw[0] != '\0') {
+        int parsed = std::atoi(raw);
+        if (parsed > 0) {
+            threads = parsed;
+        }
+    }
+    return threads;
+}
 
 extern "C" {
 
@@ -22,7 +38,7 @@ void rasterize_views(
     int H, int W, float ortho_scale,
     uint8_t* out_rgb, int32_t* out_fid, float* out_ndv
 ) {
-    #pragma omp parallel for schedule(static) num_threads(4)
+    #pragma omp parallel for schedule(static) num_threads(raster_thread_count())
     for (int m = 0; m < M; ++m) {
         // Build camera basis (right, up, forward = -dir)
         float dx = cam_dirs[3*m+0], dy = cam_dirs[3*m+1], dz = cam_dirs[3*m+2];
