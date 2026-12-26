@@ -367,7 +367,7 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
     string base_ptx_data;
     if (use_adaptive_compilation() || path_file_size(ptx_filename) == -1) {
       string cflags = compile_kernel_get_common_cflags(kernel_features);
-      ptx_filename = compile_kernel(cflags, ("kernel" + suffix).c_str(), true);
+      ptx_filename = compile_kernel(cflags, "kernel", true);
     }
     LOG_INFO << "OptiX: Loading module from " << ptx_filename;
     if (ptx_filename.empty() || !path_read_compressed_text(ptx_filename, base_ptx_data)) {
