@@ -111,10 +111,100 @@ def meshing_center_distance(teeth: int, other_teeth: int, module_mm: float) -> f
     return 0.5 * (int(teeth) + int(other_teeth)) * float(module_mm)
 
 
-def meshing_phase_offset_deg(teeth: int) -> float:
-    """Z rotation for a gear placed on +X so a tooth space faces its mate."""
-    pitch = 360.0 / int(teeth)
-    return (180.0 - 0.5 * pitch) % pitch
+def meshing_phase_offset_deg(
+    teeth_a: int,
+    teeth_b: int | None = None,
+    contact_angle_deg: float = 0.0,
+    phase_a_deg: float = 0.0,
+) -> float:
+    """Z rotation in degrees so gear B meshes cleanly with gear A at an arbitrary contact angle.
+
+    Single-argument form ``meshing_phase_offset_deg(teeth)`` keeps the legacy +X convention
+    ``(180.0 - 0.5 * pitch) % pitch``.
+
+    Two-gear form ``meshing_phase_offset_deg(teeth_a, teeth_b, contact_angle_deg, phase_a_deg)``
+    computes the exact phase angle for gear B whose center lies at ``contact_angle_deg`` from
+    gear A's center while gear A is rotated by ``phase_a_deg``:
+        ``contact_angle_deg + 180.0 - 180.0 / teeth_b + (contact_angle_deg - phase_a_deg) * (teeth_a / teeth_b)``
+    normalized into ``[0.0, 360.0)``.
+    """
+    za = build.integer(teeth_a, "teeth_a", 1)
+    if teeth_b is None:
+        pitch = 360.0 / za
+        return (180.0 - 0.5 * pitch) % pitch
+    zb = build.integer(teeth_b, "teeth_b", 1)
+    angle = build.finite(contact_angle_deg, "contact_angle_deg")
+    phase_a = build.finite(phase_a_deg, "phase_a_deg")
+    raw = angle + 180.0 - (180.0 / zb) + (angle - phase_a) * (za / zb)
+    return raw % 360.0
+
+
+def bind_gear_driver(
+    driven_obj: Any,
+    driver_obj: Any,
+    teeth_driver: int,
+    teeth_driven: int,
+    *,
+    axis: str = "Z",
+    phase_offset_deg: float = 0.0,
+    invert: bool = True,
+) -> dict[str, Any]:
+    """Wire a Blender rotation driver linking ``driven_obj`` to ``driver_obj`` by gear tooth ratio."""
+    import blinder
+
+    z_driver = build.integer(teeth_driver, "teeth_driver", 1)
+    z_driven = build.integer(teeth_driven, "teeth_driven", 1)
+    if not isinstance(axis, str) or axis.upper() not in {"X", "Y", "Z"}:
+        raise ValueError("axis must be 'X', 'Y', or 'Z'")
+    axis_upper = axis.upper()
+    axis_index = {"X": 0, "Y": 1, "Z": 2}[axis_upper]
+    phase_deg = build.finite(phase_offset_deg, "phase_offset_deg")
+    build.flag(invert, "invert")
+
+    driven = blinder.data.objects.get(driven_obj) if isinstance(driven_obj, str) else driven_obj
+    driver = blinder.data.objects.get(driver_obj) if isinstance(driver_obj, str) else driver_obj
+    if driven is None:
+        raise ValueError(f"driven object {driven_obj!r} not found")
+    if driver is None:
+        raise ValueError(f"driver object {driver_obj!r} not found")
+    if driven is driver:
+        raise ValueError("driven_obj and driver_obj must be distinct objects")
+
+    sign = -1.0 if invert else 1.0
+    ratio = sign * (z_driver / z_driven)
+    offset_rad = math.radians(phase_deg)
+
+    try:
+        driven.driver_remove("rotation_euler", axis_index)
+    except Exception:
+        pass
+    fcurve = driven.driver_add("rotation_euler", axis_index)
+    drv = fcurve.driver
+    drv.type = "SCRIPTED"
+    for var in list(drv.variables):
+        drv.variables.remove(var)
+    var = drv.variables.new()
+    var.name = "a"
+    var.type = "SINGLE_PROP"
+    target = var.targets[0]
+    target.id = driver
+    target.data_path = f"rotation_euler[{axis_index}]"
+    if abs(offset_rad) <= 1e-15:
+        drv.expression = f"a * ({ratio:.15g})"
+    else:
+        drv.expression = f"a * ({ratio:.15g}) + ({offset_rad:.15g})"
+
+    return {
+        "driven": driven.name,
+        "driver": driver.name,
+        "axis": axis_upper,
+        "teeth_driver": z_driver,
+        "teeth_driven": z_driven,
+        "ratio": ratio,
+        "invert": invert,
+        "phase_offset_deg": phase_deg,
+        "expression": drv.expression,
+    }
 
 
 def _toothed_wheel(
