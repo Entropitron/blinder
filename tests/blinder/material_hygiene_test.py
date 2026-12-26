@@ -19,6 +19,8 @@ import textwrap
 from pathlib import Path
 
 _CREATE_MODULES = (
+    "alloy_material",
+    "architectural_tile_material",
     "bio_material",
     "ceramic_material",
     "creature_material",
@@ -30,6 +32,7 @@ _CREATE_MODULES = (
     "material_from_image",
     "material_library",
     "material_mix",
+    "material_stack",
     "mineral_material",
     "optical_material",
     "organic_props_material",
@@ -38,7 +41,10 @@ _CREATE_MODULES = (
     "scifi_retro_material",
     "stylized_material",
     "tech_material",
+    "terrain_material",
+    "textile_weave_material",
     "thermal_material",
+    "trim_sheet_material",
 )
 
 
