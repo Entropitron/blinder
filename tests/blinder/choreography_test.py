@@ -35,6 +35,8 @@ def _mesh(name: str, kind: str):
             blinder.create_uv_sphere(name + "Head", radius=0.12, segments=6, rings=4, location=(0.0, 0.95, 0.62), calc_uvs=False),
         ]
     objects = [blinder.data.objects[item] if isinstance(item, str) else item for item in parts]
+    for obj in blinder.context.view_layer.objects:
+        obj.select_set(False)
     for obj in objects:
         obj.select_set(True)
     blinder.context.view_layer.objects.active = objects[0]
@@ -186,6 +188,35 @@ def test_choreography() -> None:
         assert Path(glb).stat().st_size > 64
         text = Path(usd).read_text(encoding="utf-8", errors="replace")
         assert "BipedRig" in text or "thigh_l" in text
+
+    from blinder.choreography import choreograph_actors
+    from blinder.clip_pack import pack_actors
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    _mesh("ActorA", "biped")
+    _rig("ActorA", "biped", "ActorARig")
+    _mesh("ActorB", "biped")
+    blinder.data.objects["ActorB"].location.x = 1.2
+    _rig("ActorB", "biped", "ActorBRig")
+    staged = choreograph_actors({
+        "ActorARig": [{"action": "idle_hold", "duration": 0.3}, {"action": "turn", "yaw": 0.4, "duration": 0.3}],
+        "ActorBRig": [{"action": "approach", "target": [1.2, 0.4, 0.0], "duration": 0.4}],
+    }, fps=24)
+    assert staged["ok"] is True and staged["shared_timing"] is True, staged
+    assert staged["frames"][1] > staged["frames"][0]
+    assert set(staged["actors"]) == {"ActorARig", "ActorBRig"}
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    _mesh("PackA", "biped")
+    _rig("PackA", "biped", "PackARig")
+    _mesh("PackB", "biped")
+    blinder.data.objects["PackB"].location.x = 1.2
+    _rig("PackB", "biped", "PackBRig")
+    with tempfile.TemporaryDirectory(prefix="blinder_two_actor_pack_") as tmp:
+        packed = pack_actors(["PackARig", "PackBRig"], tmp, clips=["idle"], fps=24)
+        assert packed["ok"] is True and packed["shared_timing"] is True, packed
+        assert packed["frames"] > 1
+        assert set(packed["actors"]) == {"PackARig", "PackBRig"}
 
 
 def _run_under_blinder(binary: str) -> None:

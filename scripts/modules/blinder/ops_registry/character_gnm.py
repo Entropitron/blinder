@@ -324,8 +324,33 @@ TOOLS = {
             "head_bone": {**_STRING, "description": "Body bone that carries the face. Default head."},
             "align": {**_BOOL, "description": "Move the face onto the head bone before parenting. Default true."},
             "groom": {**_STRING, "description": "Optional groom to keep on the face surface."},
+            "merge_armatures": {
+                **_BOOL,
+                "description": "Copy facial bones into the body armature. Default false keeps two armatures.",
+            },
         },
         ("face", "body_rig"),
+    ),
+    "blinder_assemble_character": Operation(
+        "assemble_character.assemble_character",
+        "Assemble a character from a head, body, optional garment, and optional groom. "
+        "GNM weights are used when they are installed. Missing weights do not stop the assembly. "
+        "The result is a manifest of the objects that were created or reused.",
+        {
+            "output_dir": {**_STRING, "description": "Optional directory for character_manifest.json."},
+            "name": {**_STRING, "description": "Character name prefix. Default Character."},
+            "face": {**_STRING, "description": "Existing face mesh. A GNM head or stand-in is created when omitted."},
+            "body": {**_STRING, "description": "Existing body mesh."},
+            "body_rig": {**_STRING, "description": "Existing body armature."},
+            "garment": {**_STRING, "description": "Existing garment mesh, or a sew preset such as shirt."},
+            "groom": {**_BOOL, "description": "Grow a short groom on the face."},
+            "cards": {**_BOOL, "description": "Build hair cards when an atlas can be written."},
+            "merge_armatures": {**_BOOL, "description": "Merge the face armature into the body. Default false."},
+            "simulate_garment": {**_BOOL, "description": "Drape the garment hem after fitting."},
+            "solver": {"type": "string", "enum": ["numpy", "xpbd"], "description": "Garment solver. Default numpy."},
+            "atlas_path": {**_STRING, "description": "Optional hair-card atlas PNG."},
+        },
+        (),
     ),
     "blinder_gnm_lipsync": Operation(
         "gnm.lipsync",

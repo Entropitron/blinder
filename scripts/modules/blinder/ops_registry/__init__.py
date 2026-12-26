@@ -273,6 +273,7 @@ TOOL_ORDER = (
     "blinder_gnm_update",
     "blinder_gnm_retarget",
     "blinder_gnm_attach_body",
+    "blinder_assemble_character",
     "blinder_gnm_lipsync",
     "blinder_solid_create",
     "blinder_solid_tessellate",

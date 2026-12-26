@@ -4,11 +4,14 @@
 
 """Drape a cloth mesh onto a collider with XPBD and bake the motion.
 
-The solver is vectorized NumPy Extended Position Based Dynamics: structural
-and shear distance constraints, bending across shared edges, gravity, wind,
-pin groups, and BVH collider contact with friction. Each output frame is
-stored as a shape key and keyed from frame 1 so a USD export with
-``export_animation`` writes blend-shape weight time samples.
+The default solver is vectorized NumPy Extended Position Based Dynamics:
+structural and shear distance constraints, bending across shared edges,
+gravity, wind, pin groups, and BVH collider contact with friction. Optional
+``solver="xpbd"`` steps the geometry-nodes XPBD Solver when that node is in
+the build, and falls back to NumPy when it is not. Self-collision and
+per-group stiffness stay on the NumPy path. Each output frame is stored as a
+shape key and keyed from frame 1 so a USD export with ``export_animation``
+writes blend-shape weight time samples.
 """
 
 from __future__ import annotations
@@ -95,6 +98,11 @@ def cloth_drape(
     friction: float | None = None,
     damping: float | None = None,
     turbulence: float = 0.0,
+    solver: str = "numpy",
+    self_collision: bool = False,
+    self_collision_radius: float = 0.012,
+    stiffness_groups: dict[str, float] | None = None,
+    other_garments: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Drape ``cloth`` onto ``collider``. When ``cloth`` is omitted, a grid is built above it."""
     if isinstance(frames, bool) or not isinstance(frames, int) or not 2 <= frames <= 32:
@@ -117,6 +125,17 @@ def cloth_drape(
         raise ValueError("'pin_threshold' must be between 0 and 1")
     offset = _finite_float(offset, "offset", 0.0, 0.25)
     turbulence = _finite_float(turbulence, "turbulence", 0.0, 20.0)
+    if solver not in ("numpy", "xpbd"):
+        raise ValueError("'solver' must be 'numpy' or 'xpbd'")
+    if not isinstance(self_collision, bool):
+        raise TypeError("'self_collision' must be a boolean")
+    self_collision_radius = _finite_float(self_collision_radius, "self_collision_radius", 0.0, 0.25)
+    if stiffness_groups is not None and not isinstance(stiffness_groups, dict):
+        raise ValueError("'stiffness_groups' must be a mapping of vertex-group names to scales")
+    if other_garments is not None and (
+        isinstance(other_garments, (str, bytes)) or not isinstance(other_garments, Sequence)
+    ):
+        raise ValueError("'other_garments' must be a sequence of mesh names")
     gravity_vec = _vec3(gravity, "gravity")
     wind_vec = np.zeros(3, dtype=np.float64) if wind is None else _vec3(wind, "wind")
     preset = FABRIC_PRESETS[fabric]
@@ -163,6 +182,11 @@ def cloth_drape(
         substeps=substeps,
         constraint_iters=constraint_iters,
         offset=offset,
+        solver=solver,
+        self_collision=self_collision,
+        self_collision_radius=self_collision_radius,
+        stiffness_groups=stiffness_groups,
+        other_garments=other_garments,
     )
     inverse = cloth_obj.matrix_world.inverted()
     basis = [Vector(vert.co) for vert in cloth_obj.data.vertices]
@@ -191,6 +215,8 @@ def cloth_drape(
         "frame_end": frames,
         "shape_keys": ["Basis", *names],
         "mean_travel": round(moved, 6),
+        "solver": getattr(_simulate_drape, "last_solver", solver),
+        "solver_requested": solver,
     }
 
 
@@ -240,16 +266,52 @@ def _simulate_drape(
     substeps: int,
     constraint_iters: int,
     offset: float,
+    solver: str = "numpy",
+    self_collision: bool = False,
+    self_collision_radius: float = 0.012,
+    stiffness_groups: dict[str, float] | None = None,
+    other_garments: Sequence[str] | None = None,
 ) -> list[np.ndarray]:
     api.sync()
     rest = _world_positions(cloth)
     inv = _inverse_masses(cloth, pin_group, pin_threshold, mass)
     pins = inv <= 0.0
     pin_rest = rest[pins].copy()
+    used = "numpy"
+    if solver == "xpbd":
+        native = _try_native_drape(
+            cloth,
+            collider,
+            frames=frames,
+            pins=pins,
+            gravity=gravity,
+            wind=wind,
+            stretch_compliance=stretch_compliance,
+            mass=mass,
+            substeps=substeps,
+            constraint_iters=constraint_iters,
+            offset=offset,
+            friction=friction,
+        )
+        if native is not None:
+            _simulate_drape.last_solver = "xpbd"
+            return native
+        used = "numpy"
+    _simulate_drape.last_solver = used
     stretch_i, stretch_j, stretch_rest = _structural_constraints(cloth.data, rest)
     shear_i, shear_j, shear_rest = _shear_constraints(cloth.data, rest)
     bend_i, bend_j, bend_rest = _bend_constraints(cloth.data, rest)
+    stretch_comp = _edge_compliance(cloth, stretch_i, stretch_j, stretch_compliance, stiffness_groups)
+    shear_comp = _edge_compliance(cloth, shear_i, shear_j, shear_compliance, stiffness_groups)
+    bend_comp = _edge_compliance(cloth, bend_i, bend_j, bend_compliance, stiffness_groups)
     collider_mesh = _collider_mesh(collider)
+    neighbors = None
+    other_clouds = []
+    if self_collision or other_garments:
+        from .cloth_collision import neighbor_pairs
+
+        neighbors = neighbor_pairs(cloth.data)
+        other_clouds = _garment_clouds(other_garments)
     x = rest.copy()
     v = np.zeros_like(x)
     _collide(x, v, inv, collider_mesh, offset, friction=0.0)
@@ -276,13 +338,21 @@ def _simulate_drape(
             x[free] += step * v[free]
             x[pins] = pin_rest
             for _ in range(constraint_iters):
-                _project_distance_gs(x, inv, stretch_i, stretch_j, stretch_rest, stretch_compliance, step)
-                _project_distance_gs(x, inv, shear_i, shear_j, shear_rest, shear_compliance, step)
-                _project_distance_gs(x, inv, bend_i, bend_j, bend_rest, bend_compliance, step)
+                _project_distance_gs(x, inv, stretch_i, stretch_j, stretch_rest, stretch_comp, step)
+                _project_distance_gs(x, inv, shear_i, shear_j, shear_rest, shear_comp, step)
+                _project_distance_gs(x, inv, bend_i, bend_j, bend_rest, bend_comp, step)
                 # A light Jacobi pass keeps the solve vectorized and damps GS order bias.
-                _project_distance(x, inv, stretch_i, stretch_j, stretch_rest, stretch_compliance, step, omega=0.35)
-                _project_distance(x, inv, bend_i, bend_j, bend_rest, bend_compliance, step, omega=0.35)
+                _project_distance(x, inv, stretch_i, stretch_j, stretch_rest, stretch_comp, step, omega=0.35)
+                _project_distance(x, inv, bend_i, bend_j, bend_rest, bend_comp, step, omega=0.35)
                 _collide(x, v, inv, collider_mesh, offset, friction=0.0)
+                if self_collision:
+                    from .cloth_collision import self_collide
+
+                    self_collide(x, inv, radius=self_collision_radius, neighbors=neighbors)
+                for cloud in other_clouds:
+                    from .cloth_collision import collide_meshes
+
+                    collide_meshes(x, inv, cloud, radius=self_collision_radius)
                 x[pins] = pin_rest
             v = (x - previous) / step
             v[pins] = 0.0
@@ -443,7 +513,8 @@ def _project_distance_gs(
     """Sequential Gauss-Seidel XPBD distance projection."""
     if i_idx.size == 0:
         return
-    alpha = compliance / max(dt * dt, 1e-12)
+    compliance_arr = np.asarray(compliance, dtype=np.float64)
+    scalar = compliance_arr.ndim == 0
     for index in range(i_idx.size):
         i = int(i_idx[index])
         j = int(j_idx[index])
@@ -458,6 +529,8 @@ def _project_distance_gs(
         dist = math.sqrt(dx * dx + dy * dy + dz * dz)
         if dist < 1e-10:
             continue
+        edge_comp = float(compliance_arr if scalar else compliance_arr[index])
+        alpha = edge_comp / max(dt * dt, 1e-12)
         scale = (-(dist - float(rest[index])) / (weight + alpha)) / dist
         if wi > 0.0:
             x[i, 0] -= dx * (wi * scale)
@@ -491,7 +564,7 @@ def _project_distance(
     constraint = dist - rest
     wi = inv[i_idx]
     wj = inv[j_idx]
-    alpha = compliance / max(dt * dt, 1e-12)
+    alpha = np.asarray(compliance, dtype=np.float64) / max(dt * dt, 1e-12)
     denom = wi + wj + alpha
     active = valid & (denom > 0.0)
     delta_lambda = np.zeros_like(dist)
@@ -511,6 +584,76 @@ def _project_distance(
     if np.any(too_far):
         corr[too_far] *= (_MAX_CORRECTION / lengths[too_far])[:, None]
     x += corr
+
+
+def _try_native_drape(
+    cloth: blinder.types.Object,
+    collider: blinder.types.Object,
+    *,
+    frames: int,
+    pins: np.ndarray,
+    gravity: np.ndarray,
+    wind: np.ndarray,
+    stretch_compliance: float,
+    mass: float,
+    substeps: int,
+    constraint_iters: int,
+    offset: float,
+    friction: float,
+) -> list[np.ndarray] | None:
+    from . import xpbd_native
+
+    if not xpbd_native.available():
+        return None
+    samples = xpbd_native.simulate_mesh(
+        cloth,
+        frames=frames,
+        pin_mask=pins,
+        collider=collider,
+        gravity=(float(gravity[0]), float(gravity[1]), float(gravity[2])),
+        wind=(float(wind[0]), float(wind[1]), float(wind[2])),
+        mass=mass,
+        stretch_compliance=stretch_compliance,
+        substeps=substeps,
+        constraint_iters=constraint_iters,
+        offset=offset,
+        friction=friction,
+    )
+    if len(samples) != frames:
+        raise RuntimeError("native XPBD returned the wrong frame count")
+    return samples
+
+
+def _edge_compliance(
+    cloth: blinder.types.Object,
+    i_idx: np.ndarray,
+    j_idx: np.ndarray,
+    compliance: float,
+    stiffness_groups: dict[str, float] | None,
+) -> np.ndarray | float:
+    if not stiffness_groups:
+        return compliance
+    from .cloth_collision import apply_group_stiffness, group_weights
+
+    values: np.ndarray | float = compliance
+    for name, scale in stiffness_groups.items():
+        if not isinstance(name, str) or not name:
+            raise ValueError("stiffness group names must be nonempty strings")
+        values = apply_group_stiffness(values, i_idx, j_idx, group_weights(cloth, name), float(scale))
+    return values
+
+
+def _garment_clouds(names: Sequence[str] | None) -> list[np.ndarray]:
+    if not names:
+        return []
+    clouds = []
+    for name in names:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("other garment names must be nonempty strings")
+        obj = api.get_object(name)
+        api._require_mesh(obj)
+        clouds.append(_world_positions(obj))
+    return clouds
 
 
 def _collider_mesh(collider: blinder.types.Object) -> dict[str, Any]:

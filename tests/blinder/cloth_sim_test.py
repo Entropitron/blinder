@@ -52,6 +52,17 @@ def test_cloth_sim() -> None:
             obj = blinder.data.objects[report["object"]]
             assert obj.data.shape_keys is not None
             assert len(obj.data.shape_keys.key_blocks) == report["frames"]
+            assert report["solver"] == "numpy", report
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        collided = simulate(str(Path(tmp) / "self"), preset="flag", frames=4, columns=6, rows=4, self_collision=True)
+        assert collided["ok"] is True, collided
+        from blinder.xpbd_native import available
+        native = simulate(str(Path(tmp) / "native"), preset="flag", frames=4, columns=6, rows=4, solver="xpbd")
+        assert native["ok"] is True, native
+        if available():
+            assert native["solver"] in ("xpbd", "numpy"), native
+        else:
+            assert native["solver"] == "numpy", native
 
 
 def _assert_cache(report) -> None:

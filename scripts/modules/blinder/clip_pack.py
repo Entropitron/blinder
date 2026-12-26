@@ -31,6 +31,7 @@ def build(
     root_motion: bool = False,
     blend_frames: int = 4,
     fps: float = 24.0,
+    selected_objects_only: bool = False,
 ) -> dict:
     """Stitch clips into a pack and export GLB, USDZ, and contact metadata."""
     import blinder
@@ -71,7 +72,7 @@ def build(
     qa = inspect_motion(armature=arm.name, frames={"start": 1, "end": len(packed)})
 
     glb = destination / "pack.glb"
-    _export_glb(glb)
+    _export_glb(glb, selected_objects_only=selected_objects_only)
     compression = _compress(glb, reduce_keys)
     usda = destination / "pack.usda"
     blinder.ops.wm.usd_export(
@@ -79,6 +80,7 @@ def build(
         export_animation=True,
         export_armatures=True,
         export_shapekeys=True,
+        selected_objects_only=selected_objects_only,
     )
     usdz_dir = destination / "usdz"
     package_usdz(str(usda), str(usdz_dir))
@@ -109,6 +111,77 @@ def build(
         "usdz": str(usdz_dir / "asset.usdz"),
         "metadata": str(meta_path),
     }
+
+
+def pack_actors(
+    actors: list,
+    output_dir: str,
+    *,
+    clips: list | None = None,
+    fps: float = 24.0,
+) -> dict:
+    """Build a clip pack for two named armatures that share fps and clip names."""
+    if not isinstance(actors, list) or len(actors) < 2:
+        raise ValueError("actors must list at least two armature names")
+    if not isinstance(output_dir, str) or not output_dir:
+        raise ValueError("output_dir must be a nonempty path")
+    packs = {}
+    frames = []
+    for name in actors:
+        destination = str(Path(output_dir) / str(name))
+        hidden = _isolate_actor(name)
+        try:
+            report = build(name, destination, clips=clips, fps=fps, selected_objects_only=True)
+        finally:
+            _restore_hidden(hidden)
+        packs[name] = report
+        frames.append(int(report["frames"]))
+    shared = max(frames) if frames else 0
+    return {
+        "ok": True,
+        "actors": packs,
+        "names": list(actors),
+        "fps": float(fps),
+        "frames": shared,
+        "shared_timing": True,
+    }
+
+
+def _isolate_actor(name: str) -> list:
+    """Hide other armatures and their meshes so a pack export stays one SkelRoot."""
+    import blinder
+
+    arm = _armature(name)
+    keep = {arm}
+    for obj in blinder.data.objects:
+        if obj.type != "MESH":
+            continue
+        if obj.parent == arm:
+            keep.add(obj)
+            continue
+        for modifier in obj.modifiers:
+            if modifier.type == "ARMATURE" and modifier.object == arm:
+                keep.add(obj)
+                break
+    hidden = []
+    for obj in blinder.data.objects:
+        selected = obj in keep
+        obj.select_set(selected)
+        if selected:
+            continue
+        hidden.append((obj, bool(obj.hide_viewport), bool(obj.hide_render), bool(obj.hide_get())))
+        obj.hide_viewport = True
+        obj.hide_render = True
+        obj.hide_set(True)
+    blinder.context.view_layer.objects.active = arm
+    return hidden
+
+
+def _restore_hidden(hidden: list) -> None:
+    for obj, viewport, render, hidden_flag in hidden:
+        obj.hide_viewport = viewport
+        obj.hide_render = render
+        obj.hide_set(hidden_flag)
 
 
 def _armature(name: str):
@@ -314,7 +387,7 @@ def _root_travel(arm, frame_count: int) -> float:
     return float(farthest)
 
 
-def _export_glb(path: Path) -> None:
+def _export_glb(path: Path, *, selected_objects_only: bool = False) -> None:
     import blinder
 
     blinder.ops.export_scene.gltf(
@@ -326,6 +399,7 @@ def _export_glb(path: Path) -> None:
         export_morph=True,
         export_force_sampling=True,
         export_optimize_animation_size=False,
+        use_selection=selected_objects_only,
     )
 
 
