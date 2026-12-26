@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Optional distribution hooks. These jobs do not publish images, tags, or
+# GitHub Releases. linux-arm64 packaging skips on x86_64 instead of failing.
+
+name: Blinder distribution hooks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dist-hooks:
+    name: Installer, Docker recipes, GPU smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Run packaging unit tests
+        run: python3 tests/blinder/package_release_test.py
+
+      - name: Run installer and Docker recipe tests
+        run: |
+          python3 tests/blinder/install_blinder_test.py
+          python3 tests/blinder/docker_recipe_test.py
+
+      - name: GPU smoke skips without a binary or device
+        run: python3 tests/blinder/gpu_smoke_test.py
+
+  linux-arm64-package-stub:
+    name: linux-arm64 packaging stub
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Package only on aarch64
+        run: |
+          set -euo pipefail
+          arch="$(uname -m)"
+          if [ "$arch" != "aarch64" ] && [ "$arch" != "arm64" ]; then
+            echo "Skipping linux-arm64 relocatable packaging on ${arch}."
+            echo "This stub stays green on ubuntu-24.04 x64. Re-run on an arm64 host to emit blinder-<version>-linux-arm64.tar.gz."
+            python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          path = Path("build_files/blinder/package_release.py")
+          spec = importlib.util.spec_from_file_location("package_release", path)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          assert "linux-arm64" in module.SUPPORTED_PLATFORM_SLUGS
+          assert module.normalize_platform_slug("linux-aarch64") == "linux-arm64"
+          print("linux-arm64 is a first-class packaging slug")
+          PY
+            exit 0
+          fi
+          echo "aarch64 host detected; this stub still does not compile Blinder."
+          echo "Use package_release.py --platform linux-arm64 after a local ninja install."

@@ -43,7 +43,11 @@ set(WITH_CYCLES               ON  CACHE BOOL "")
 # shader compile (hundreds of translation units, not used at runtime).
 set(WITH_CYCLES_DEVICE_CUDA   OFF CACHE BOOL "")
 set(WITH_GPU_SHADER_CPP_COMPILATION OFF CACHE BOOL "")
-# Linux uses headless EGL (`WITH_OPENGL_BACKEND`). The Vulkan and Metal backends were removed.
+# Linux uses headless EGL (`WITH_OPENGL_BACKEND`). The Vulkan and Metal
+# viewport backends were removed. Do not turn WITH_METAL_BACKEND on.
+# Cycles Metal *compute* is WITH_CYCLES_DEVICE_METAL (Apple default ON in
+# CMakeLists.txt) and is independent of this flag. GPU smoke lives in
+# tests/blinder/gpu_smoke_test.py and skips when no device is present.
 set(WITH_VULKAN_BACKEND       OFF CACHE BOOL "")
 set(WITH_METAL_BACKEND        OFF CACHE BOOL "")
 
