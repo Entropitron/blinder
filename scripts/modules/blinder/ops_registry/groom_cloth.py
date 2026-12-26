@@ -94,15 +94,19 @@ TOOLS = {
         "collision, then bake animated hair-card morphs to glTF and USD plus BasisCurves. "
         "Optional deform_surface pins roots to an animated mesh so inertia follows that motion. "
         "Optional collision_mesh pushes penetrating strand points out of the body. "
-        "frames is capped at 120.",
+        "frames defaults to a cap of 120; pass frame_cap to raise that limit.",
         {
             "name": {**_STRING, "description": "Hair curves object to simulate."},
             "output_dir": {**_STRING, "description": "Directory for the animated export."},
             "frames": {
                 "type": "integer",
                 "minimum": 2,
-                "maximum": 120,
-                "description": "Simulation frames. Cap is 120.",
+                "description": "Simulation frames. Must be <= frame_cap (default 120).",
+            },
+            "frame_cap": {
+                "type": "integer",
+                "minimum": 2,
+                "description": "Maximum allowed frames. Default 120.",
             },
             "fps": {"type": "number", "exclusiveMinimum": 0},
             "wind": {"type": "array", "items": _NUMBER, "minItems": 3, "maxItems": 3},

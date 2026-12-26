@@ -587,12 +587,12 @@ def _decode_name(value) -> str:
 
 def _npz_parents(payload, names: list[str]) -> list[int]:
     count = len(names)
-    parents = [-1] + [0] * (count - 1) if count else []
     if "parents" not in payload.files:
-        return parents
+        raise ValueError("npz clip is missing parents")
     raw = payload["parents"]
     array = np.asarray(raw)
     if array.dtype.kind in "iu" and array.size == count:
+        parents = [0] * count
         values = [int(item) for item in array.reshape(-1)]
         for index, parent in enumerate(values):
             if parent < -1 or parent >= count:
@@ -601,12 +601,19 @@ def _npz_parents(payload, names: list[str]) -> list[int]:
         return parents
     if array.dtype.kind in "USO":
         decoded = [_decode_name(item) if item not in ("", None, "None") else "" for item in array.reshape(-1)]
-        if len(decoded) == count:
-            index_of = {name: index for index, name in enumerate(names)}
-            for index, parent in enumerate(decoded):
-                parents[index] = -1 if not parent else index_of.get(parent, -1)
-            return parents
-    return parents
+        if len(decoded) != count:
+            raise ValueError("npz parents length must match joint count")
+        index_of = {name: index for index, name in enumerate(names)}
+        parents = [0] * count
+        for index, parent in enumerate(decoded):
+            if not parent:
+                parents[index] = -1
+                continue
+            if parent not in index_of:
+                raise ValueError(f"npz parents contain unknown joint {parent!r}")
+            parents[index] = index_of[parent]
+        return parents
+    raise ValueError("npz parents must be joint indices or parent names")
 
 
 def _npz_rotations(raw, frames: int, joints: int) -> np.ndarray:

@@ -166,6 +166,84 @@ def test_ground() -> None:
     assert qa.get("passed") is True, qa
 
 
+def _quad_rig():
+    import blinder
+    from blinder.autorig import autorig
+
+    parts = [
+        blinder.create_cube("QuadBody", size=1.0, location=(0.0, 0.45, 0.4), calc_uvs=False),
+        blinder.create_uv_sphere("QuadHead", radius=0.12, segments=6, rings=4, location=(0.0, 0.95, 0.62), calc_uvs=False),
+    ]
+    objects = [blinder.data.objects[item] if isinstance(item, str) else item for item in parts]
+    for obj in objects:
+        obj.select_set(True)
+    blinder.context.view_layer.objects.active = objects[0]
+    blinder.ops.object.join()
+    body = blinder.context.view_layer.objects.active
+    body.name = "QuadGroundBody"
+    body.scale = (0.28, 0.7, 0.28)
+    blinder.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    created = autorig(action={"create": {
+        "mesh": "QuadGroundBody",
+        "template": "quadruped",
+        "name": "QuadGroundRig",
+        "weights": {"method": "proximity"},
+    }})
+    assert created["ok"] is True, created
+
+
+def test_quadruped_ground() -> None:
+    import blinder
+    from blinder.anim_synth import synthesize
+    from blinder.motion_ground import _LEGS, _leg_chains, polish
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    _quad_rig()
+    arm = blinder.data.objects["QuadGroundRig"]
+    for name in ("carpus_l", "carpus_r", "hock_l", "hock_r", "paw_l", "hind_paw_l"):
+        assert name in arm.pose.bones, name
+    assert ("shoulder_l", "elbow_l", "carpus_l", "paw_l") in _LEGS
+    assert ("hip_l", "stifle_l", "hock_l", "hind_paw_l") in _LEGS
+    chains = {chain[-1]: chain for chain in _leg_chains(arm)}
+    assert chains["paw_l"] == ("shoulder_l", "elbow_l", "carpus_l", "paw_l"), chains
+    assert chains["hind_paw_r"] == ("hip_r", "stifle_r", "hock_r", "hind_paw_r"), chains
+
+    baked = synthesize("QuadGroundRig", "walk", fps=24, cycles=1, in_place=True)
+    start, end = baked["frames"]
+    paw_names = ("paw_l", "paw_r", "hind_paw_l", "hind_paw_r")
+    blinder.context.scene.frame_set(start)
+    blinder.context.view_layer.update()
+    rest_z = {
+        name: float((arm.matrix_world @ arm.pose.bones[name].head).z)
+        for name in paw_names
+    }
+    mid = start + max(1, (end - start) // 2)
+    blinder.context.scene.frame_set(mid)
+    blinder.context.view_layer.update()
+    for name in paw_names:
+        bone = arm.pose.bones[name]
+        bone.location = (bone.location.x, bone.location.y, bone.location.z + 0.04)
+        bone.keyframe_insert("location", frame=mid)
+
+    report = polish(
+        "QuadGroundRig",
+        ground=0.0,
+        fps=24,
+        frames={"start": start, "end": end},
+    )
+    assert report["max_snap_error_m"] < 0.05, report
+    assert set(report["feet"]) >= set(paw_names), report
+
+    for frame in range(report["frames"][0], report["frames"][1] + 1):
+        blinder.context.scene.frame_set(frame)
+        blinder.context.view_layer.update()
+        for name in paw_names:
+            height = float((arm.matrix_world @ arm.pose.bones[name].head).z)
+            # Snap targets rest paw clearance, which sits above the floor on this rig.
+            assert height > rest_z[name] - 0.08, (name, height, rest_z[name])
+            assert height < rest_z[name] + 0.12, (name, height, rest_z[name])
+
+
 def _run_under_blinder(binary: str) -> None:
     tmp = tempfile.mkdtemp(prefix="blinder_motion_ground_host_")
     script_path = os.path.join(tmp, "script.py")
@@ -207,6 +285,7 @@ def main() -> int:
         print("motion_ground_test: flip repair, snap, limits, and motion_qa passed")
         return 0
     test_ground()
+    test_quadruped_ground()
     print("motion_ground_test: flip repair, snap, limits, and motion_qa passed")
     return 0
 

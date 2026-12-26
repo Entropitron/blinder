@@ -23,6 +23,7 @@ import numpy as np
 
 _FRAME_CAP = 120
 _MESH_OFFSET = 1e-4
+_CARD_HALF_WIDTH = 0.01
 
 
 def bake(
@@ -30,6 +31,7 @@ def bake(
     output_dir: str,
     *,
     frames: int = 12,
+    frame_cap: int = _FRAME_CAP,
     fps: float = 24.0,
     wind: list | None = None,
     wind_strength: float = 1.5,
@@ -49,7 +51,8 @@ def bake(
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
-    frames = _int(frames, "frames", 2, _FRAME_CAP)
+    frame_cap = _int_at_least(frame_cap, "frame_cap", 2)
+    frames = _int(frames, "frames", 2, frame_cap)
     fps = _positive(fps, "fps")
     wind_strength = _nonnegative(wind_strength, "wind_strength")
     gravity = _nonnegative(gravity, "gravity")
@@ -242,14 +245,50 @@ def _ribbons(strands):
     faces = []
     for strand in strands:
         base = len(verts)
-        for point in strand:
-            side = np.array((0.01, 0.0, 0.0))
+        sides = _strand_sides(strand)
+        for point, side in zip(strand, sides):
             verts.append(tuple(float(v) for v in point - side))
             verts.append(tuple(float(v) for v in point + side))
         for index in range(len(strand) - 1):
             a = base + index * 2
             faces.append((a, a + 1, a + 3, a + 2))
     return verts, faces
+
+
+def _strand_sides(strand) -> list[np.ndarray]:
+    """Camera-independent ribbon offsets in each sample's strand frame."""
+    count = len(strand)
+    sides = []
+    previous = None
+    for index in range(count):
+        if index == 0:
+            tangent = strand[1] - strand[0]
+        elif index == count - 1:
+            tangent = strand[-1] - strand[-2]
+        else:
+            tangent = strand[index + 1] - strand[index - 1]
+        side = _ribbon_side(tangent, previous)
+        sides.append(side)
+        previous = side
+    return sides
+
+
+def _ribbon_side(tangent, previous) -> np.ndarray:
+    length = float(np.linalg.norm(tangent))
+    direction = tangent / length if length > 1e-8 else np.array((0.0, 0.0, 1.0))
+    helper = np.array((0.0, 0.0, 1.0))
+    if abs(float(np.dot(direction, helper))) > 0.9:
+        helper = np.array((0.0, 1.0, 0.0))
+    side = np.cross(direction, helper)
+    side_length = float(np.linalg.norm(side))
+    if side_length < 1e-8:
+        helper = np.array((1.0, 0.0, 0.0))
+        side = np.cross(direction, helper)
+        side_length = float(np.linalg.norm(side))
+    side = side / max(side_length, 1e-8)
+    if previous is not None and float(np.dot(side, previous)) < 0.0:
+        side = -side
+    return side * _CARD_HALF_WIDTH
 
 
 def _capsule(point, axis_a, axis_b, radius):
@@ -286,6 +325,12 @@ def _vec(value, fallback):
 def _int(value, name, low, high) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
         raise ValueError(f"{name} must be an integer from {low} to {high}")
+    return value
+
+
+def _int_at_least(value, name, low) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < low:
+        raise ValueError(f"{name} must be an integer >= {low}")
     return value
 
 
