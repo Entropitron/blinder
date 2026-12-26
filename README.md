@@ -39,17 +39,32 @@ editable work in plain [Scene IR](scripts/modules/blinder/scene_ir.schema.json)
 (`.blinder.json`). Run locally without external models or plug in your own
 [mesh, material, or motion provider](scripts/blinder_agent_kit/providers/README.md).
 
-**Target platforms · Linux x64 and macOS arm64.** Verify a downloaded release
-tarball with `sha256sum -c SHA256SUMS.txt` (Linux) or
+**Target platforms · Linux x64, Linux arm64, and macOS arm64.** Verify a
+downloaded release tarball with `sha256sum -c SHA256SUMS.txt` (Linux) or
 `shasum -a 256 -c SHA256SUMS.txt` (macOS). Unpack
-`blinder-*-linux-x64.tar.gz` or `blinder-*-macos-arm64.tar.gz`, run
-`./blinder --version`, then `./print-mcp-config.sh` for client snippets. Or
+`blinder-*-linux-x64.tar.gz`, `blinder-*-linux-arm64.tar.gz`, or
+`blinder-*-macos-arm64.tar.gz`, run `./blinder --version`, then
+`./print-mcp-config.sh` for client snippets. linux-arm64 uses the same
+relocatable layout as linux-x64; a download succeeds only after that
+artifact is published on the GitHub Release. Or
 [build on Linux x64](#building-on-linux-x64) /
+[build on Linux arm64](#building-on-linux-arm64) /
 [build on macOS arm64](#building-on-macos-arm64). On minimal Ubuntu
 installations, install `libgl1`, `libegl1`, and `libx11-6` first; no display
 server is required. On Ubuntu 24.04, the optional MaterialX
 `PyMaterialXRenderGlsl` binding also needs `libopengl0` and `libxt6t64`.
-Linux arm64 and Windows are not current targets.
+Windows is not a current target.
+
+Install a published relocatable package with
+`scripts/install_blinder.sh` (`BLINDER_VERSION` required). The installer
+detects linux-x64, linux-arm64, and macos-arm64, downloads from
+`BLINDER_RELEASE_BASE` (default
+`https://github.com/Entropitron/blinder/releases/download`), and requires a
+matching SHA-256 file for remote downloads. A missing artifact fails with
+the URL instead of inventing a package. Headless OCI recipes live in
+[`Dockerfile`](Dockerfile) (CPU) and [`docker/`](docker/README.md) (optional
+CUDA). Those images consume a staged tarball or local install; they do not
+compile Blinder.
 
 [Agent instructions](scripts/blinder_agent_kit/SKILL.md) · [Production guide](PRODUCTION.md) · [Release acceptance criteria](tests/blinder/RELEASE_GATES.md)
 
@@ -273,6 +288,8 @@ GPU runs rather than extrapolating from one to another:
   `blinder_render_view(device="GPU")` rendered on a native Mac; hosted
   macOS CI sets `BLINDER_DISABLE_GPU=1` so the paravirtual Metal device
   does not recompile kernels in every test process.
+  `tests/blinder/gpu_smoke_test.py` repeats that check only when a GPU is
+  present. The agent preset keeps `WITH_METAL_BACKEND` OFF.
 
 See [verification commands](PRODUCTION.md#verify-a-build), the
 [interchange report](PRODUCTION.md#read-the-interchange-report), and the
@@ -347,6 +364,33 @@ ninja -C build_agent install
 python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"
 ```
 
+## Building on Linux arm64
+
+Linux arm64 is a first-class relocatable target. Use an aarch64 host, Git
+LFS, and the precompiled `lib/linux_arm64` tree (same prune/rebuild pattern
+as linux-x64, with `--platform linux-arm64` and
+`--extra-lib-dir "$PWD/lib/linux_arm64"`). `package_release.py` accepts
+`linux-arm64` even when you override `--platform`. Cross-packaging an
+aarch64 install on an x86_64 runner is not supported.
+
+```bash
+git lfs pull --include="release/datafiles/**"
+cmake -G Ninja -S . -B build_agent \
+  -C build_files/cmake/config/blinder_agent_full.cmake \
+  -DWITH_INSTALL_PORTABLE=ON -DWITH_PYTHON_INSTALL=ON \
+  -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
+  -DCMAKE_BUILD_TYPE=Release
+ninja -C build_agent install
+python3 build_files/blinder/package_release.py \
+  --install-dir "$PWD/install_agent" \
+  --output-dir "$PWD/dist" \
+  --platform linux-arm64 \
+  --extra-lib-dir "$PWD/lib/linux_arm64"
+```
+
+CI on ubuntu-24.04 x64 skips the linux-arm64 package stub instead of
+failing. See `.github/workflows/blinder-dist.yml`.
+
 ## Building on macOS arm64
 
 Start with Git LFS, CMake, Ninja, and the precompiled `lib/macos_arm64`
@@ -367,9 +411,18 @@ ninja -C build_agent install
 python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"
 ```
 
-The relocatable archive is ad-hoc signed. Leave `BLINDER_DISABLE_GPU` unset
-on a native Mac so Cycles can use Metal; set `BLINDER_DISABLE_GPU=1` only
-when you need the CPU path (as hosted CI does).
+The relocatable archive is ad-hoc signed so Apple Silicon can execute it.
+Developer ID signing and notarization stay off unless
+`BLINDER_MACOS_SIGN_IDENTITY` is set; notary credentials
+(`BLINDER_MACOS_NOTARY_PROFILE`, or Apple ID / API key variables) are
+optional after that. Linux packaging never requires those variables.
+
+Leave `BLINDER_DISABLE_GPU` unset on a native Mac so Cycles can use Metal
+compute when that device is compiled in; set `BLINDER_DISABLE_GPU=1` only
+when you need the CPU path (as hosted CI does). `WITH_METAL_BACKEND` stays
+OFF: that viewport backend was removed. Cycles GPU smoke is
+`python3 tests/blinder/gpu_smoke_test.py ./install_agent/blinder` and skips
+with a clear message when no device is present or GPU is disabled.
 
 ## License and trademark
 

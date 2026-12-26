@@ -5,7 +5,8 @@
 
 """Package a portable Blinder install directory into a self-contained relocatable release tarball.
 
-Handles both Linux (`linux-x64` / `linux-arm64`) and macOS (`macos-arm64`):
+Handles Linux (`linux-x64` / `linux-arm64`) and macOS (`macos-arm64`) as
+first-class relocatable targets:
   1. Stages the portable `ninja install` tree (`blinder`, `resources/`, `license/`).
   2. Bundles an embedded Python 3.x standard library + `numpy` under `<bundle>/resources/python/`
      so Blinder automatically sets `PYTHONHOME` to the bundle with zero host Python requirement.
@@ -13,6 +14,10 @@ Handles both Linux (`linux-x64` / `linux-arm64`) and macOS (`macos-arm64`):
      `$ORIGIN` (Linux via `patchelf`) or `@rpath` / `@executable_path` + ad-hoc codesign
      (macOS via `install_name_tool` + `codesign`) so `./blinder` runs with zero
      `LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH`.
+     Optional Developer ID signing and notarization run only when
+     `BLINDER_MACOS_SIGN_IDENTITY` (and notary credentials) are set. The default
+     remains ad-hoc signed / not Developer ID signed. Linux packaging never
+     requires those variables.
   4. Adds `INSTALL.md`, `print-mcp-config.sh`, and (when present) `agent-kit/SKILL.md`
      plus starter `.blinder.json` templates, and bundles `scripts/blinder_client/`
      as `<staging>/sdk/blinder_client/` for one-step Cursor / Claude / Codex setup.
@@ -38,6 +43,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import tempfile
 from pathlib import Path
 
 # Core OS / ABI-locked Linux shared libraries that MUST come from the host OS.
@@ -172,6 +178,17 @@ _STUDIOLIGHT_WORLD_HDRIS = (
 _STUDIOLIGHT_STUDIO_LIGHTS = ("basic", "outdoor", "paint", "rim", "studio")
 _BL_PKG_REL_PATH = "scripts/addons_core/bl_pkg"
 _VERSION_DIR_RE = re.compile(r"^resources$")
+# Relocatable release slugs. linux-arm64 is a first-class packaging target
+# even when a given CI runner is x86_64 and cannot emit that tarball.
+SUPPORTED_PLATFORM_SLUGS = ("linux-x64", "linux-arm64", "macos-arm64")
+_MACHO_MAGICS = (
+    b"\xfe\xed\xfa\xce",
+    b"\xfe\xed\xfa\xcf",
+    b"\xce\xfa\xed\xfe",
+    b"\xcf\xfa\xed\xfe",
+    b"\xca\xfe\xba\xbe",
+    b"\xbe\xba\xfe\xca",
+)
 _STARTUP_IMPORT_RE_CACHE: dict[str, re.Pattern[str]] = {}
 _STARTUP_STDERR_PROBLEM_RE = re.compile(
     r"(traceback|modulenotfounderror|importerror|\berror\b|\bwarning\b|was not found|internal error)",
@@ -244,6 +261,24 @@ def _detect_platform_slug() -> str:
     if sys_name == "darwin":
         return f"macos-{arch_slug}"
     return f"{sys_name}-{arch_slug}"
+
+
+def normalize_platform_slug(slug: str) -> str:
+    """Return a supported relocatable platform slug or raise ``ValueError``."""
+    value = slug.strip().lower()
+    aliases = {
+        "linux-x86_64": "linux-x64",
+        "linux-amd64": "linux-x64",
+        "linux-aarch64": "linux-arm64",
+        "macos-aarch64": "macos-arm64",
+        "darwin-arm64": "macos-arm64",
+        "darwin-aarch64": "macos-arm64",
+    }
+    value = aliases.get(value, value)
+    if value not in SUPPORTED_PLATFORM_SLUGS:
+        supported = ", ".join(SUPPORTED_PLATFORM_SLUGS)
+        raise ValueError(f"unsupported platform slug {slug!r}; expected one of {supported}")
+    return value
 
 
 def _detect_blinder_version(blinder_bin: Path, extra_lib_dirs: list[Path]) -> tuple[str, str]:
@@ -1808,6 +1843,178 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
     )
 
 
+def macos_developer_id_identity() -> str:
+    """Developer ID identity from the environment, or empty when signing is off."""
+    return os.environ.get("BLINDER_MACOS_SIGN_IDENTITY", "").strip()
+
+
+def macos_notary_credentials() -> dict[str, str] | None:
+    """Return notarytool credentials when a complete set is present.
+
+    Accepted sets:
+      * ``BLINDER_MACOS_NOTARY_PROFILE`` (keychain profile name)
+      * ``BLINDER_MACOS_NOTARY_APPLE_ID``, ``BLINDER_MACOS_NOTARY_TEAM_ID``,
+        ``BLINDER_MACOS_NOTARY_PASSWORD``
+      * ``BLINDER_MACOS_NOTARY_KEY``, ``BLINDER_MACOS_NOTARY_KEY_ID``,
+        ``BLINDER_MACOS_NOTARY_ISSUER``
+    Incomplete sets return ``None`` so packaging stays unsigned-by-notary
+    unless the caller asked for Developer ID signing *and* supplied creds.
+    """
+    profile = os.environ.get("BLINDER_MACOS_NOTARY_PROFILE", "").strip()
+    if profile:
+        return {"mode": "profile", "profile": profile}
+    apple_id = os.environ.get("BLINDER_MACOS_NOTARY_APPLE_ID", "").strip()
+    team_id = os.environ.get("BLINDER_MACOS_NOTARY_TEAM_ID", "").strip()
+    password = os.environ.get("BLINDER_MACOS_NOTARY_PASSWORD", "").strip()
+    if apple_id and team_id and password:
+        return {
+            "mode": "apple-id",
+            "apple_id": apple_id,
+            "team_id": team_id,
+            "password": password,
+        }
+    key = os.environ.get("BLINDER_MACOS_NOTARY_KEY", "").strip()
+    key_id = os.environ.get("BLINDER_MACOS_NOTARY_KEY_ID", "").strip()
+    issuer = os.environ.get("BLINDER_MACOS_NOTARY_ISSUER", "").strip()
+    if key and key_id and issuer:
+        return {"mode": "api-key", "key": key, "key_id": key_id, "issuer": issuer}
+    return None
+
+
+def _is_macho(path: Path) -> bool:
+    try:
+        with path.open("rb") as handle:
+            magic = handle.read(4)
+    except OSError:
+        return False
+    return magic in _MACHO_MAGICS
+
+
+def _iter_macos_macho(bundle_dir: Path, blinder_bin: Path) -> list[Path]:
+    found: list[Path] = []
+    seen: set[tuple[int, int]] = set()
+    candidates = [blinder_bin, *_iter_shared_libraries(bundle_dir)]
+    lib_dir = bundle_dir / "lib"
+    if lib_dir.is_dir():
+        candidates.extend(path for path in lib_dir.iterdir() if path.is_file() and not path.is_symlink())
+    for path in candidates:
+        if not path.is_file() or path.is_symlink() or not _is_macho(path):
+            continue
+        try:
+            stat_result = path.stat()
+        except OSError:
+            continue
+        key = (stat_result.st_dev, stat_result.st_ino)
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append(path)
+    return found
+
+
+def developer_id_sign_macos_bundle(bundle_dir: Path, blinder_bin: Path, identity: str) -> int:
+    """Replace ad-hoc signatures with a Developer ID identity.
+
+    Nested Mach-O files are signed first so the outer executable seal stays
+    valid. Hardened runtime is enabled because notarization requires it.
+    """
+    if not identity:
+        raise ValueError("Developer ID identity is empty")
+    signed = 0
+    files = _iter_macos_macho(bundle_dir, blinder_bin)
+    files.sort(key=lambda path: (path.resolve() == blinder_bin.resolve(), str(path)))
+    for path in files:
+        _macos_ensure_writable(path)
+        _run(
+            [
+                "codesign",
+                "--force",
+                "--options",
+                "runtime",
+                "--timestamp",
+                "--sign",
+                identity,
+                str(path),
+            ]
+        )
+        signed += 1
+    if blinder_bin.is_file():
+        _run(["codesign", "--verify", "--strict", str(blinder_bin)])
+    return signed
+
+
+def notarize_macos_bundle(bundle_dir: Path, credentials: dict[str, str]) -> None:
+    """Submit a zip of the signed bundle to Apple notarytool and wait."""
+    if shutil.which("xcrun") is None:
+        raise RuntimeError("xcrun is required to notarize a macOS bundle")
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / f"{bundle_dir.name}.zip"
+        shutil.make_archive(str(archive.with_suffix("")), "zip", root_dir=bundle_dir.parent, base_dir=bundle_dir.name)
+        cmd = ["xcrun", "notarytool", "submit", str(archive), "--wait"]
+        mode = credentials.get("mode")
+        if mode == "profile":
+            cmd.extend(["--keychain-profile", credentials["profile"]])
+        elif mode == "apple-id":
+            cmd.extend(
+                [
+                    "--apple-id",
+                    credentials["apple_id"],
+                    "--team-id",
+                    credentials["team_id"],
+                    "--password",
+                    credentials["password"],
+                ]
+            )
+        elif mode == "api-key":
+            cmd.extend(
+                [
+                    "--key",
+                    credentials["key"],
+                    "--key-id",
+                    credentials["key_id"],
+                    "--issuer",
+                    credentials["issuer"],
+                ]
+            )
+        else:
+            raise RuntimeError(f"unsupported notary credential mode {mode!r}")
+        _run(cmd)
+
+
+def maybe_sign_and_notarize_macos(bundle_dir: Path, blinder_bin: Path) -> dict[str, object]:
+    """Optional Developer ID signing. No-op unless the identity env var is set.
+
+    Linux hosts never call this. Missing notary credentials skip notarization
+    after a successful Developer ID sign and print that skip.
+    """
+    report: dict[str, object] = {
+        "developer_id_signed": False,
+        "notarized": False,
+        "identity": "",
+    }
+    identity = macos_developer_id_identity()
+    if not identity:
+        print("      macOS Developer ID signing skipped (BLINDER_MACOS_SIGN_IDENTITY unset)")
+        return report
+    if platform.system() != "Darwin":
+        raise RuntimeError("BLINDER_MACOS_SIGN_IDENTITY is set, but this host is not macOS")
+    print(f"      Developer ID signing with identity {identity!r}")
+    signed = developer_id_sign_macos_bundle(bundle_dir, blinder_bin, identity)
+    report["developer_id_signed"] = True
+    report["identity"] = identity
+    report["signed_files"] = signed
+    print(f"      Signed {signed} Mach-O files with Developer ID")
+    credentials = macos_notary_credentials()
+    if credentials is None:
+        print("      Notarization skipped (notary credentials unset)")
+        return report
+    print("      Submitting notarization with xcrun notarytool")
+    notarize_macos_bundle(bundle_dir, credentials)
+    report["notarized"] = True
+    print("      Notarization succeeded")
+    return report
+
+
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -1821,7 +2028,11 @@ def main() -> int:
     parser.add_argument("--install-dir", required=True, help="Path to portable ninja install directory.")
     parser.add_argument("--output-dir", required=True, help="Directory to write tarball and checksum.")
     parser.add_argument("--version", default="", help="Override release version slug (default: from blinder --version).")
-    parser.add_argument("--platform", default="", help="Override platform slug (e.g. linux-x64, macos-arm64).")
+    parser.add_argument(
+        "--platform",
+        default="",
+        help="Override platform slug (linux-x64, linux-arm64, macos-arm64).",
+    )
     parser.add_argument("--python-bin", default=sys.executable, help="Python executable used to build Blinder.")
     parser.add_argument(
         "--extra-lib-dir",
@@ -1884,7 +2095,7 @@ def main() -> int:
 
     detected_ver, _major_minor = _detect_blinder_version(src_bin, extra_lib_dirs)
     version = args.version.strip() or detected_ver
-    plat_slug = args.platform.strip() or _detect_platform_slug()
+    plat_slug = normalize_platform_slug(args.platform.strip() or _detect_platform_slug())
     bundle_name = f"blinder-{version}-{plat_slug}"
     bundle_dir = out_dir / bundle_name
 
@@ -1968,6 +2179,11 @@ def main() -> int:
         include_agent_kit=include_agent_kit,
         include_client_sdk=include_client_sdk,
     )
+
+    if platform.system() == "Darwin":
+        maybe_sign_and_notarize_macos(bundle_dir, blinder_bin)
+    elif macos_developer_id_identity():
+        print("      Ignoring BLINDER_MACOS_SIGN_IDENTITY on a non-macOS host")
 
     print("[5/6] Running clean-environment self-verification")
     _self_verify_bundle(bundle_dir, blinder_bin)

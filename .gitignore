@@ -1,6 +1,7 @@
 # generic files to ignore
 .*
 !.github/
+!.dockerignore
 
 # python temp paths
 __pycache__/
@@ -94,3 +95,6 @@ compile_commands.json
 blendcache_*
 *.blend1
 *.blend2
+
+# Docker staging tree produced from a relocatable package.
+/docker/stage/
