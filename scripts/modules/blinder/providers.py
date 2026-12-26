@@ -18,11 +18,14 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import copy
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -221,9 +224,20 @@ def _read_progress(path: Path) -> dict:
 # Any other hardware value, including a missing field, stays on the CPU workers.
 _GPU_HARDWARE = frozenset({"gpu", "cuda", "mps"})
 _MAX_JOBS = 128
+_CACHE_KEY = re.compile(r"(?:[0-9a-f]{32}|[0-9a-f]{64})")
+_ADAPTER_SKIP = frozenset({
+    "brush_torch.py",
+    "closest_torch.py",
+    "detail_torch.py",
+    "fit_silhouette_diff.py",
+    "shape_torch.py",
+    "stroke_torch.py",
+})
+_DISCOVERY_TIMEOUT_S = 15
 # Process-wide GPU lease. ProviderPool GPU jobs and in-process GPU callers
 # (local image generation) take this same lock so they cannot occupy VRAM together.
 _PROCESS_GPU_LOCK = threading.Lock()
+_DISCOVERED_ADAPTERS: dict[str, Path] = {}
 
 
 @contextmanager
@@ -238,6 +252,246 @@ def gpu_lease():
         yield
     finally:
         _PROCESS_GPU_LOCK.release()
+
+
+def _host_python() -> str:
+    """Python that can run adapter ``--print-registry`` without starting Blinder."""
+    name = Path(sys.executable).name.lower()
+    if name.startswith("python"):
+        return sys.executable
+    here = Path(__file__).resolve()
+    roots = [here.parents[3], here.parents[2], Path(sys.executable).resolve().parent]
+    relatives = (
+        Path("python") / "bin" / "python3.13",
+        Path("python") / "bin" / "python3",
+        Path("resources") / "python" / "bin" / "python3.13",
+        Path("resources") / "python" / "bin" / "python3",
+    )
+    for root in roots:
+        for relative in relatives:
+            candidate = root / relative
+            if candidate.is_file():
+                return str(candidate)
+    found = shutil.which("python3") or shutil.which("python")
+    return found or sys.executable
+
+
+def _adapter_directories() -> list[Path]:
+    """Checkout kit, installed ``blinder_agent_kit``, and packaged ``agent-kit``."""
+    here = Path(__file__).resolve()
+    candidates = [
+        here.parents[2] / "blinder_agent_kit" / "providers",
+        here.parents[3] / "agent-kit" / "providers",
+        here.parents[3] / "scripts" / "blinder_agent_kit" / "providers",
+        Path(sys.executable).resolve().parent / "agent-kit" / "providers",
+    ]
+    found: list[Path] = []
+    seen: set[Path] = set()
+    for path in candidates:
+        try:
+            resolved = path.resolve()
+        except OSError:
+            continue
+        if resolved in seen or not resolved.is_dir():
+            continue
+        seen.add(resolved)
+        found.append(resolved)
+    return found
+
+
+def _adapter_files() -> list[Path]:
+    files: list[Path] = []
+    seen: set[Path] = set()
+    for directory in _adapter_directories():
+        for path in sorted(directory.glob("*.py")):
+            if path.name in _ADAPTER_SKIP or path.name.startswith("_"):
+                continue
+            resolved = path.resolve()
+            if resolved in seen or not resolved.is_file():
+                continue
+            seen.add(resolved)
+            files.append(resolved)
+    return files
+
+
+def _adapter_prints_registry(path: Path) -> bool:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return False
+    return "--print-registry" in text
+
+
+def _validate_provider_spec(name: str, spec: dict) -> None:
+    if not isinstance(spec, dict):
+        raise ValueError(f"{name}: provider spec must be an object")
+    for field in ("command", "tasks", "outputs"):
+        items = spec.get(field)
+        if not isinstance(items, list) or not items or not all(isinstance(s, str) and s for s in items):
+            raise ValueError(f"{name}: {field} must be a nonempty list of strings")
+    if not Path(spec["command"][0]).is_absolute() or not spec.get("version"):
+        raise ValueError(f"{name}: provide an absolute executable path and a provider version")
+    if not isinstance(spec.get("deterministic", False), bool):
+        raise ValueError(f"{name}: deterministic must be a boolean")
+    if not 0 < float(spec.get("timeout_s", 600)) <= 86400:
+        raise ValueError(f"{name}: timeout_s must be positive and at most 86400")
+    hardware = spec.get("hardware")
+    if hardware is not None and (
+        not isinstance(hardware, str) or not hardware or len(hardware) > 64
+    ):
+        raise ValueError(f"{name}: hardware must be a nonempty string")
+
+
+def _print_registry(path: Path) -> dict | None:
+    """Ask one adapter for its registry document. Does not import GPU modules here."""
+    try:
+        completed = subprocess.run(
+            [_host_python(), str(path), "--print-registry"],
+            check=False,
+            capture_output=True,
+            timeout=_DISCOVERY_TIMEOUT_S,
+            env=_provider_env(),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if completed.returncode != 0 or not completed.stdout:
+        return None
+    try:
+        document = json.loads(completed.stdout.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(document, dict) or document.get("version") != 1:
+        return None
+    providers = document.get("providers")
+    if not isinstance(providers, dict) or not providers:
+        return None
+    return document
+
+
+def discover_provider_adapters() -> dict[str, dict]:
+    """Load adapter registry snippets. Heavy GPU deps stay out of this process."""
+    discovered: dict[str, dict] = {}
+    _DISCOVERED_ADAPTERS.clear()
+    for path in _adapter_files():
+        if not _adapter_prints_registry(path):
+            continue
+        document = _print_registry(path)
+        if document is None:
+            continue
+        for name, spec in document["providers"].items():
+            if not isinstance(name, str) or not name:
+                continue
+            try:
+                _validate_provider_spec(name, spec)
+            except (TypeError, ValueError):
+                continue
+            discovered[name] = spec
+            _DISCOVERED_ADAPTERS[name] = path
+    return discovered
+
+
+def _default_cache_dir() -> Path:
+    raw = os.environ.get("BLINDER_PROVIDER_CACHE", "").strip()
+    if raw:
+        return Path(raw).resolve()
+    return (Path(tempfile.gettempdir()) / "blinder-provider-cache").resolve()
+
+
+def _cache_required_files(root: Path) -> bool:
+    return all((root / name).is_file() and not (root / name).is_symlink() for name in (
+        "request.json", "result.json", "provenance.json", ".digest",
+    ))
+
+
+def _load_adapter_module(path: Path):
+    spec = importlib.util.spec_from_file_location(f"blinder_adapter_{path.stem}", path)
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _adapter_settings(module) -> dict:
+    settings_from = getattr(module, "settings_from", None)
+    if callable(settings_from):
+        try:
+            settings = settings_from()
+        except TypeError:
+            try:
+                settings = settings_from(None)
+            except (Exception, SystemExit):
+                settings = {}
+        except (Exception, SystemExit):
+            settings = {}
+        if isinstance(settings, dict):
+            return settings
+    load_config = getattr(module, "load_config", None)
+    if callable(load_config):
+        try:
+            settings = load_config(None)
+        except (Exception, SystemExit):
+            settings = {}
+        if isinstance(settings, dict):
+            return settings
+    return {}
+
+
+def _adapter_install_error(module, settings: dict) -> str | None:
+    install_error = getattr(module, "install_error", None)
+    if not callable(install_error):
+        return None
+    try:
+        problem = install_error(settings)
+    except TypeError:
+        try:
+            problem = install_error(settings, getattr(module, "PROVIDER", "skintokens"))
+        except (Exception, SystemExit) as exc:
+            return str(exc)
+    except (Exception, SystemExit) as exc:
+        return str(exc)
+    if problem is None:
+        return None
+    return str(problem)
+
+
+def _settings_stub(settings: dict) -> bool:
+    stub = settings.get("stub")
+    if isinstance(stub, bool):
+        return stub
+    if isinstance(stub, str) and stub.strip():
+        return stub.strip().lower() in {"1", "true", "yes", "on"}
+    return False
+
+
+def _missing_paths(settings: dict) -> list[str]:
+    missing: list[str] = []
+    for key, value in settings.items():
+        if not isinstance(value, str) or not value.strip():
+            continue
+        if key in {"url", "command", "device", "model", "stub"}:
+            continue
+        path = Path(value)
+        looks_like_path = path.is_absolute() or "/" in value or value.endswith((".py", ".json", ".npz", ".pt", ".pth", ".ckpt"))
+        if looks_like_path and not path.exists():
+            missing.append(f"{key}={value}")
+    return missing
+
+
+def _adapter_path_for(name: str, spec: dict | None) -> str | None:
+    recorded = _DISCOVERED_ADAPTERS.get(name)
+    if recorded is not None:
+        return str(recorded)
+    if not spec:
+        return None
+    command = spec.get("command")
+    if not isinstance(command, list):
+        return None
+    for part in command[1:]:
+        path = Path(part)
+        if path.suffix == ".py" and path.is_file():
+            return str(path.resolve())
+    return None
 
 
 class _Job:
@@ -280,6 +534,9 @@ class ProviderPool:
         self._gpu_held_by = None
         self._gpu_queue = []
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="blinder-provider")
+        self._root = _default_cache_dir()
+        for name, spec in discover_provider_adapters().items():
+            self._providers[name] = spec
         config = os.environ.get("BLINDER_PROVIDERS")
         if not config:
             return
@@ -288,21 +545,7 @@ class ProviderPool:
             raise ValueError("Expected BLINDER_PROVIDERS registry version 1")
         self._root = Path(registry["cache_dir"]).resolve()
         for name, spec in registry["providers"].items():
-            for field in ("command", "tasks", "outputs"):
-                items = spec.get(field)
-                if not isinstance(items, list) or not items or not all(isinstance(s, str) and s for s in items):
-                    raise ValueError(f"{name}: {field} must be a nonempty list of strings")
-            if not Path(spec["command"][0]).is_absolute() or not spec.get("version"):
-                raise ValueError(f"{name}: provide an absolute executable path and a provider version")
-            if not isinstance(spec.get("deterministic", False), bool):
-                raise ValueError(f"{name}: deterministic must be a boolean")
-            if not 0 < float(spec.get("timeout_s", 600)) <= 86400:
-                raise ValueError(f"{name}: timeout_s must be positive and at most 86400")
-            hardware = spec.get("hardware")
-            if hardware is not None and (
-                not isinstance(hardware, str) or not hardware or len(hardware) > 64
-            ):
-                raise ValueError(f"{name}: hardware must be a nonempty string")
+            _validate_provider_spec(name, spec)
             self._providers[name] = spec
 
     def catalog(self):
@@ -312,6 +555,134 @@ class ProviderPool:
                    if key in spec}
             for name, spec in self._providers.items()
         }}
+
+    def doctor(self, smoke=False, provider=None, gc=False):
+        """Report adapter health. Default smoke is stub/health only and never downloads weights."""
+        if not isinstance(smoke, bool):
+            raise ValueError("smoke must be a boolean")
+        if not isinstance(gc, bool):
+            raise ValueError("gc must be a boolean")
+        if provider is not None and (not isinstance(provider, str) or not provider):
+            raise ValueError("provider must be a nonempty string")
+        names = [provider] if provider else sorted(set(self._providers) | set(_DISCOVERED_ADAPTERS))
+        if provider and provider not in self._providers and provider not in _DISCOVERED_ADAPTERS:
+            adapter_names = {path.stem for path in _adapter_files()}
+            if provider not in adapter_names:
+                raise ValueError("Unknown provider; inspect the provider catalog")
+            names = [provider]
+        gpu_held = _PROCESS_GPU_LOCK.locked()
+        with self._sched:
+            holder = self._gpu_held_by
+        reports = {}
+        for name in names:
+            reports[name] = self._doctor_one(name, smoke=smoke, gpu_held=gpu_held, holder=holder)
+        adapters = []
+        for path in _adapter_files():
+            adapters.append({
+                "name": path.stem,
+                "path": str(path),
+                "print_registry": _adapter_prints_registry(path),
+            })
+        report = {
+            "ok": True,
+            "smoke": smoke,
+            "gpu_lease": {"held": gpu_held, "holder": holder},
+            "providers": reports,
+            "adapters": adapters,
+        }
+        if gc:
+            report["gc"] = self.gc_cache()
+        return report
+
+    def _doctor_one(self, name, *, smoke, gpu_held, holder):
+        spec = self._providers.get(name)
+        adapter = _adapter_path_for(name, spec)
+        if adapter is None:
+            for path in _adapter_files():
+                if path.stem == name:
+                    adapter = str(path)
+                    break
+        settings = {}
+        install_error = None
+        stub = False
+        missing: list[str] = []
+        if adapter:
+            try:
+                module = _load_adapter_module(Path(adapter))
+            except Exception as exc:
+                module = None
+                install_error = f"adapter import failed: {exc}"
+            if module is not None:
+                settings = _adapter_settings(module)
+                stub = _settings_stub(settings)
+                missing = _missing_paths(settings)
+                problem = _adapter_install_error(module, settings)
+                if problem:
+                    install_error = problem
+        hardware = spec.get("hardware") if spec else None
+        report = {
+            "adapter": adapter,
+            "registered": spec is not None,
+            "stub": stub,
+            "real": (not stub) and install_error is None and bool(adapter),
+            "install_error": install_error,
+            "missing": missing,
+            "hardware": hardware,
+            "gpu_lease": {
+                "held": gpu_held,
+                "holder": holder,
+                "required": hardware in _GPU_HARDWARE if isinstance(hardware, str) else False,
+            },
+            "smoke": "health",
+        }
+        if stub:
+            report["smoke"] = "stub"
+        if smoke and spec is not None and install_error is None and not stub:
+            # Real inference can pull weights. Keep doctor on health unless the
+            # backend is already installed, and still skip a full run here so
+            # doctor never downloads models.
+            report["smoke"] = "installed"
+        elif smoke and stub and spec is not None:
+            report["smoke"] = "stub"
+        return report
+
+    def gc_cache(self):
+        """Remove incomplete or stale cache directories. Leave unrelated files alone."""
+        removed: list[str] = []
+        root = getattr(self, "_root", None)
+        if root is None or not root.is_dir() or root.is_symlink():
+            return {"removed": removed}
+        for child in list(root.iterdir()):
+            if child.is_symlink() or not child.is_dir():
+                continue
+            name = child.name
+            incomplete_tmp = name.startswith("tmp")
+            cache_entry = bool(_CACHE_KEY.fullmatch(name))
+            if not incomplete_tmp and not cache_entry:
+                continue
+            if incomplete_tmp or not _cache_required_files(child) or self._cache_entry_stale(child):
+                shutil.rmtree(child, ignore_errors=True)
+                if not child.exists():
+                    removed.append(str(child))
+        return {"removed": removed}
+
+    def _cache_entry_stale(self, root: Path) -> bool:
+        try:
+            request = json.loads((root / "request.json").read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            return True
+        if not isinstance(request, dict):
+            return True
+        spec = self._providers.get(request.get("provider"))
+        if not spec:
+            return False
+        if spec.get("version") != request.get("provider_version"):
+            return True
+        try:
+            recorded = _read_provenance(root)
+            return recorded["command"] != _command_provenance(spec["command"])
+        except (OSError, ValueError):
+            return True
 
     def submit(self, provider, task, *, parameters=None, inputs=None):
         spec = self._providers.get(provider)
@@ -357,7 +728,13 @@ class ProviderPool:
         if not spec.get("deterministic", False):
             return False
         final = self._root / key
-        return final.is_dir() and not final.is_symlink()
+        if not final.is_dir() or final.is_symlink() or not _cache_required_files(final):
+            return False
+        try:
+            self._restore(key)
+        except (OSError, UnicodeError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+            return False
+        return True
 
     def _wait_ms(self, job, now=None):
         now = time.monotonic() if now is None else now
@@ -467,7 +844,10 @@ class ProviderPool:
         self._root.mkdir(parents=True, exist_ok=True)
         final = self._root / key
         if final.exists():
-            return self._restore(key)
+            if final.is_dir() and not final.is_symlink() and not _cache_required_files(final):
+                shutil.rmtree(final, ignore_errors=True)
+            else:
+                return self._restore(key)
 
         with tempfile.TemporaryDirectory(dir=self._root) as tmp:
             root = Path(tmp)
@@ -749,6 +1129,7 @@ class HttpMotionProvider(MotionProvider):
     ) -> dict:
         import urllib.request
 
+        endpoint = _motion_endpoint(self.name, endpoint)
         if not isinstance(endpoint, str) or not endpoint.startswith(("http://", "https://")):
             raise ValueError("http motion provider needs an http or https endpoint")
         body = {"prompt": prompt, "frames": frames, "fps": fps, "seed": seed}
@@ -776,13 +1157,38 @@ class HttpMotionProvider(MotionProvider):
         raise ValueError("motion endpoint must return BVH text or joint JSON")
 
 
+_MOTION_ALIASES = ("hy-motion", "momask", "mdm", "motiongpt")
+
+
+def _motion_env_name(alias: str) -> str:
+    token = re.sub(r"[^A-Za-z0-9]+", "_", alias).strip("_").upper()
+    return f"BLINDER_{token}_ENDPOINT"
+
+
+def _motion_endpoint(alias: str, endpoint: str | None) -> str | None:
+    """Explicit endpoint wins, then the alias env var, then the shared default."""
+    if isinstance(endpoint, str) and endpoint.strip():
+        return endpoint.strip()
+    specific = os.environ.get(_motion_env_name(alias), "").strip()
+    if specific:
+        return specific
+    shared = os.environ.get("BLINDER_MOTION_ENDPOINT", "").strip()
+    if shared:
+        return shared
+    if alias == "http":
+        http_default = os.environ.get("BLINDER_HTTP_ENDPOINT", "").strip()
+        if http_default:
+            return http_default
+    return endpoint
+
+
 def _ensure_motion_providers() -> None:
     if "mock" not in _MOTION_PROVIDERS:
         register_motion_provider(MockMotionProvider())
     if "http" not in _MOTION_PROVIDERS:
         register_motion_provider(HttpMotionProvider())
     # Common backend names share the HTTP contract until a local executable is registered.
-    for alias in ("hy-motion", "momask", "mdm", "motiongpt"):
+    for alias in _MOTION_ALIASES:
         if alias not in _MOTION_PROVIDERS:
             provider = HttpMotionProvider()
             provider.name = alias
