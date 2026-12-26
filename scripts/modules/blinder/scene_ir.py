@@ -795,6 +795,21 @@ def _resolve_rel_path(filepath: str, base_dir: str | None) -> str:
     return os.path.abspath(os.path.join(base_dir, filepath))
 
 
+def _resolve_graph_images(graph: Any, base_dir: str | None) -> None:
+    """Resolve shader/geometry-node image paths against the recipe directory."""
+    if not isinstance(graph, dict):
+        return
+    for node in graph.get("nodes") or []:
+        if not isinstance(node, dict):
+            continue
+        image = node.get("image")
+        if not isinstance(image, str) or not image.strip():
+            continue
+        resolved = _resolve_rel_path(image, base_dir)
+        if os.path.isfile(resolved):
+            node["image"] = resolved
+
+
 _PBR_IMAGE_KEYS = (
     "base_color_image",
     "metallic_image",
@@ -867,7 +882,9 @@ def _build_material(
                 pbr[key] = resolved
         return api.create_pbr_material(mat_name, **pbr)
     if "graph" in mat_def:
-        res = nodes.build_shader_graph(mat_name, mat_def["graph"], replace=True)
+        graph = copy.deepcopy(mat_def["graph"])
+        _resolve_graph_images(graph, base_dir)
+        res = nodes.build_shader_graph(mat_name, graph, replace=True)
         return blinder.data.materials[res["material"]]
     raise ValueError(f"Unsupported material definition for {mat_name!r}")
 
@@ -1342,9 +1359,11 @@ def _build_object(
         gn_name = str(gn_def.get("name") or f"{name}_GN")
         group_name = str(gn_def.get("group_name") or gn_name)
         gn_inputs = gn_def.get("inputs") if "inputs" in gn_def else gn_def.get("modifier_inputs")
+        gn_spec = copy.deepcopy(gn_def["spec"])
+        _resolve_graph_images(gn_spec, base_dir)
         nodes.build_geometry_nodes(
             group_name,
-            gn_def["spec"],
+            gn_spec,
             target=obj,
             modifier_name=gn_name,
             modifier_inputs=gn_inputs if isinstance(gn_inputs, dict) else None,
@@ -1541,9 +1560,11 @@ def compile_scene_ir(
             created_mats.append(mat)
 
         for group_name in _ordered_node_groups(normalized.get("node_groups") or {}):
+            group_spec = copy.deepcopy(normalized["node_groups"][group_name])
+            _resolve_graph_images(group_spec, base_dir)
             nodes.build_geometry_nodes(
                 group_name,
-                normalized["node_groups"][group_name],
+                group_spec,
                 replace=True,
             )
 
@@ -1667,6 +1688,15 @@ def compile_scene_ir(
             _apply_motion_blur(normalized["motion_blur"])
         if "solids" in normalized:
             warnings.extend(_compile_solids(normalized.get("solids") or {}, clear_existing=clear, base_dir=base_dir))
+        elif clear:
+            try:
+                from .solid import clear as clear_solids
+
+                clear_solids()
+            except ImportError:
+                pass
+        if "assembly" in normalized or clear:
+            _apply_assembly(normalized.get("assembly") if "assembly" in normalized else None, clear=clear)
         if "metadata" in normalized or "simulation" in normalized:
             _apply_scene_metadata(normalized.get("metadata"), normalized.get("simulation"))
 
@@ -1799,6 +1829,75 @@ def _stored_scene_ir() -> dict[str, Any] | None:
         return None
 
 
+def _runtime_id_matches() -> dict[str, list[Any]]:
+    labels: dict[str, list[Any]] = {}
+    for obj in api.list_objects():
+        if _RUNTIME_ID in obj:
+            labels.setdefault(str(obj[_RUNTIME_ID]), []).append(obj)
+    return labels
+
+
+def _fresh_runtime_id(base: str, used: set[str]) -> str:
+    stem = base.strip() or "runtime"
+    index = 2
+    candidate = f"{stem}#{index}"
+    while candidate in used:
+        index += 1
+        candidate = f"{stem}#{index}"
+    return candidate
+
+
+def repair_duplicate_runtime_ids() -> list[dict[str, str]]:
+    """Uniquify duplicated runtime IDs so extract/save can keep metadata.
+
+    Object duplication copies ``blinder_runtime_id``. The original node name
+    keeps the authored ID when that object is still present; remaining copies
+    receive deterministic ``id#N`` suffixes. Runtime metadata is never dropped.
+    """
+    runtime = (_stored_scene_ir() or {}).get("runtime")
+    if not isinstance(runtime, dict):
+        return []
+    labels = _runtime_id_matches()
+    used = set(labels)
+    repairs: list[dict[str, str]] = []
+    nodes = runtime.get("nodes") if isinstance(runtime.get("nodes"), list) else []
+    claimed: dict[str, str] = {}
+    for node in nodes:
+        if not isinstance(node, dict) or not isinstance(node.get("id"), str):
+            continue
+        matches = labels.get(node["id"], [])
+        if len(matches) <= 1:
+            continue
+        keep = next((obj for obj in matches if obj.name == node.get("name")), None)
+        if keep is None:
+            keep = sorted(matches, key=lambda obj: obj.name)[0]
+        claimed[node["id"]] = keep.name
+        for obj in sorted(matches, key=lambda item: item.name):
+            if obj is keep:
+                continue
+            new_id = _fresh_runtime_id(node["id"], used)
+            obj[_RUNTIME_ID] = new_id
+            used.add(new_id)
+            repairs.append({"id": node["id"], "kept": keep.name, "object": obj.name, "new_id": new_id})
+    # Objects that share an ID not listed in runtime.nodes still block extract.
+    labels = _runtime_id_matches()
+    for runtime_id, matches in sorted(labels.items()):
+        if len(matches) <= 1:
+            continue
+        keep_name = claimed.get(runtime_id)
+        keep = next((obj for obj in matches if obj.name == keep_name), None)
+        if keep is None:
+            keep = sorted(matches, key=lambda obj: obj.name)[0]
+        for obj in sorted(matches, key=lambda item: item.name):
+            if obj is keep:
+                continue
+            new_id = _fresh_runtime_id(runtime_id, used)
+            obj[_RUNTIME_ID] = new_id
+            used.add(new_id)
+            repairs.append({"id": runtime_id, "kept": keep.name, "object": obj.name, "new_id": new_id})
+    return repairs
+
+
 def live_runtime_metadata():
     """Resolve labels by ID after renames. Never rebind a missing object by name."""
     runtime = (_stored_scene_ir() or {}).get("runtime")
@@ -1811,7 +1910,12 @@ def live_runtime_metadata():
     for node in runtime["nodes"]:
         matches = labels.get(node["id"], [])
         if len(matches) != 1:
-            raise ValueError(f"Expected one live object for runtime ID {node['id']!r}; found {matches}")
+            raise ValueError(
+                f"Runtime ID {node['id']!r} must resolve to exactly one live object; "
+                f"found {matches}. Duplicate IDs usually appear after object duplication. "
+                "Extract or save after uniquifying the copies, or call "
+                "repair_duplicate_runtime_ids()."
+            )
         node["name"] = matches[0]
     return runtime
 
@@ -2174,6 +2278,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
     created meshes so round-trip `extract_scene_ir` -> `compile_scene_ir` is lossless.
     """
     api.sync()
+    repair_duplicate_runtime_ids()
     stored = _stored_scene_ir() or {}
     stored_objs_by_name = {
         o["name"]: o
@@ -2609,6 +2714,61 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
     if motion_blur is not None:
         extracted["motion_blur"] = motion_blur
     return extracted
+
+
+def _apply_assembly(assembly: dict[str, Any] | None, *, clear: bool) -> None:
+    """Replay a stored assembly graph, including when the solids section is omitted.
+
+    Datums and mates are restored onto live solids when those bodies exist.
+    The scene property is always rewritten so extract can round-trip assembly
+    even if the CAD kernel is unavailable or the bodies were not recompiled.
+    """
+    scene = blinder.context.scene
+    if scene is None:
+        return
+    if not isinstance(assembly, dict):
+        if clear and "blinder_solid_assembly" in scene:
+            del scene["blinder_solid_assembly"]
+        return
+    try:
+        from .solid import store as solid_store
+        from .solid.assembly import _persist_assembly
+    except ImportError:
+        scene["blinder_solid_assembly"] = json.dumps(assembly)
+        return
+    datums = assembly.get("datums")
+    restored_live = False
+    if isinstance(datums, dict):
+        for solid_name, named in datums.items():
+            if not isinstance(solid_name, str) or solid_name not in solid_store.names():
+                continue
+            if not isinstance(named, dict):
+                continue
+            for datum_name, datum in named.items():
+                if isinstance(datum_name, str) and isinstance(datum, dict):
+                    solid_store.set_datum(solid_name, datum_name, copy.deepcopy(datum))
+                    restored_live = True
+    mates = assembly.get("mates")
+    if isinstance(mates, list):
+        existing = {
+            (item.get("name"), item.get("kind"), item.get("target"))
+            for item in solid_store.mates()
+        }
+        for mate in mates:
+            if not isinstance(mate, dict):
+                continue
+            key = (mate.get("name"), mate.get("kind"), mate.get("target"))
+            if key in existing:
+                continue
+            if isinstance(mate.get("name"), str) and mate["name"] not in solid_store.names():
+                continue
+            solid_store.add_mate(copy.deepcopy(mate))
+            existing.add(key)
+            restored_live = True
+    if restored_live or solid_store.names() or solid_store.mates():
+        _persist_assembly()
+        return
+    scene["blinder_solid_assembly"] = json.dumps(assembly)
 
 
 def _extract_solid_assembly() -> dict[str, Any] | None:
@@ -3144,6 +3304,10 @@ def _normalize_cameras(spec: Any) -> list[dict[str, Any]] | None:
             dof = _normalize_dof(item.get("dof"), f"cameras[{idx}].dof")
             if dof is not None:
                 entry["dof"] = dof
+        for key in ("plate", "background", "background_image", "image", "filepath"):
+            value = item.get(key)
+            if isinstance(value, str) and value.strip():
+                entry[key] = value
         cameras.append(entry)
     return cameras
 
@@ -3932,6 +4096,7 @@ __all__ = [
     "diff_scene_ir",
     "extract_scene_ir",
     "load_scene_ir",
+    "repair_duplicate_runtime_ids",
     "patch_scene_ir",
     "save_scene_ir",
     "validate_scene_ir",

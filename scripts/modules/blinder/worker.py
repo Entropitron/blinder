@@ -428,6 +428,26 @@ class BlinderWorker:
             "total_steps": len(updated["steps"]),
         }
 
+    def _rebaseline_checkpoint_side_state(self, *, clear_references: bool = False) -> None:
+        """Rebuild solids/reference snapshots after a scene-clearing load or reset.
+
+        ``clear_scene`` drops CAD solids, but render references and the
+        checkpoint side-state list otherwise keep the pre-load maps. A later
+        ``checkpoint.restore`` would then put those stale solids and references
+        back onto the loaded scene.
+        """
+        import blinder
+        from . import render as blinder_render
+
+        if clear_references:
+            blinder_render.clear_references()
+        if self.config.undo_steps > 0:
+            blinder.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
+        self._ensure_object_mode_for_checkpoint()
+        self._checkpoint_side_states = []
+        blinder.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
+        self._record_checkpoint_side_state()
+
     def _reset_scene(self) -> dict[str, Any]:
         # Full factory reset to a clean empty scene and fresh baseline checkpoint.
         import blinder
@@ -437,12 +457,7 @@ class BlinderWorker:
 
         clear_solids()
         blinder_render.clear_references()
-        if self.config.undo_steps > 0:
-            blinder.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
-        # Re-establish step 0 as clean baseline.
-        self._checkpoint_side_states = []
-        blinder.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
-        self._record_checkpoint_side_state()
+        self._rebaseline_checkpoint_side_state()
         return {
             "reset": True,
             "scene": self._scene_summary(),
@@ -878,12 +893,15 @@ class BlinderWorker:
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
+                clear = bool(params.get("clear", True))
                 result = blinder_ir.compile_scene_ir(
                     spec,
-                    clear=bool(params.get("clear", True)),
+                    clear=clear,
                     base_dir=params.get("base_dir"),
                     run_exports=bool(params.get("run_exports", False)),
                 )
+            if clear:
+                self._rebaseline_checkpoint_side_state(clear_references=True)
             self._check_budgets("post_scene_ir_compile")
             result["reports"] = self._drain_reports()
             return result
@@ -899,10 +917,13 @@ class BlinderWorker:
     def _handle_scene_ir_extract(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import scene_ir as blinder_ir
 
-        unknown = set(params.keys()) - {"include_node_graphs"}
+        unknown = set(params.keys()) - {"include_node_graphs", "freeze_uvs"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene_ir.extract params: {sorted(unknown)}")
-        return blinder_ir.extract_scene_ir(include_node_graphs=bool(params.get("include_node_graphs", True)))
+        return blinder_ir.extract_scene_ir(
+            include_node_graphs=bool(params.get("include_node_graphs", True)),
+            freeze_uvs=bool(params.get("freeze_uvs", False)),
+        )
 
     def _handle_scene_ir_save(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import scene_ir as blinder_ir
@@ -939,11 +960,14 @@ class BlinderWorker:
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
+                clear = bool(params.get("clear", True))
                 result = blinder_ir.load_scene_ir(
                     filepath,
-                    clear=bool(params.get("clear", True)),
+                    clear=clear,
                     run_exports=bool(params.get("run_exports", False)),
                 )
+            if clear:
+                self._rebaseline_checkpoint_side_state(clear_references=True)
             self._check_budgets("post_scene_ir_load")
             result["reports"] = self._drain_reports()
             return result
@@ -972,13 +996,17 @@ class BlinderWorker:
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
+                recompile = bool(params.get("recompile", True))
+                clear = bool(params.get("clear", True))
                 result = blinder_ir.patch_scene_ir(
                     target,
                     patch,
                     save=bool(params.get("save", True)),
-                    recompile=bool(params.get("recompile", True)),
-                    clear=bool(params.get("clear", True)),
+                    recompile=recompile,
+                    clear=clear,
                 )
+            if recompile and clear:
+                self._rebaseline_checkpoint_side_state(clear_references=True)
             self._check_budgets("post_scene_ir_patch")
             result["reports"] = self._drain_reports()
             return result
