@@ -241,7 +241,11 @@ GPU runs rather than extrapolating from one to another:
   or `--tier all`. `--tier smoke` runs the curated smoke catalog,
   `--tier fast` skips the heaviest multi-minute suites, `--list` prints
   the selected paths, and `--json-report` writes timings and pass/fail
-  results. 58 isolated installed-archive suites run via
+  results. Pull requests run `--tier fast` in `Linux x64 (fast)` when the
+  prebuilt install cache hits, and the required `Linux x64 (blinder_agent_full)`
+  job still runs `--tier fast` and then `--include-all`. Pushes to `main`
+  keep the full `--include-all` suite and the clean-host install check.
+  58 isolated installed-archive suites run via
   `tests/blinder/verify_install.py`
   (unpacking the verified `.tar.gz` to a path with spaces under a fresh
   `HOME` and stripped `env -i` environment).
@@ -292,6 +296,29 @@ use a dedicated workspace, appropriate filesystem permissions, and trusted
 providers. `blinder -c mcp --help` lists time, memory, and object limits.
 For non-MCP clients, `blinder -c serve` speaks JSON-RPC over stdio or
 `--socket PATH`.
+
+## CMake presets
+
+`CMakePresets.json` defines three Ninja configure presets:
+
+- `agent-full` matches `build_files/cmake/config/blinder_agent.cmake`
+  (headless agent, Cycles on, optional USD/glTF libraries off unless you
+  pass extra `-D` flags).
+- `agent-lite` inherits `agent-full` and sets `WITH_CYCLES=OFF` for a
+  faster compile. It still produces a runnable `blinder`.
+- `macos-arm64` inherits `agent-full` and sets
+  `CMAKE_OSX_ARCHITECTURES=arm64`.
+
+```bash
+cmake --preset agent-full
+cmake --build --preset agent-full
+cmake --preset agent-lite
+cmake --build --preset agent-lite
+```
+
+CI and release builds still configure with
+`build_files/cmake/config/blinder_agent_full.cmake`, which turns on USD,
+glTF compression, CUDA/OptiX, FFmpeg, and the other full-agent libraries.
 
 ## Building on Linux x64
 
