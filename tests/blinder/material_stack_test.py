@@ -18,8 +18,6 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-import numpy as np
-
 
 def _make_subdivided_box(name: str, scale: tuple[float, float, float]):
     import blinder
@@ -40,6 +38,7 @@ def _make_subdivided_box(name: str, scale: tuple[float, float, float]):
 
 def test_material_stack() -> None:
     import blinder
+    import numpy as np
     from blinder.material_mix import create as mix_create
     from blinder.material_search import search
     from blinder.material_stack import catalog, create as stack_create
