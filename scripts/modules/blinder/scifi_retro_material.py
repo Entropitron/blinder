@@ -34,6 +34,15 @@ _PRESETS = (
     "fiber_optic",
     "metamaterial",
 )
+_UV_PATTERN_PRESETS = frozenset(
+    {
+        "frosted_panel",
+        "vinyl_groove",
+        "anodized_faceplate",
+        "fiber_optic",
+        "metamaterial",
+    }
+)
 
 
 def create(
@@ -48,6 +57,7 @@ def create(
     overwrite: bool = True,
     bake: bool = False,
     displacement_scale: float | None = None,
+    coordinates: str | None = None,
 ) -> dict:
     """Generate ``preset`` maps, assign the sci-fi shader, and export glTF plus USDZ."""
     import blinder
@@ -74,10 +84,15 @@ def create(
     target = resolve_target(name, create_object, lambda: _target(None, preset))
     material = _material(preset, paths)
     assign(target, material)
-    from blinder.material_graph import promote_procedural
+    from blinder.material_graph import apply_coordinate_mode, apply_displacement, promote_procedural
     promote_procedural(material, seed, wear=False, preset=preset, family="scifi_retro", maps=maps)
-    from blinder.material_graph import apply_displacement
-    apply_displacement(material, 'scifi_retro_material', displacement_scale)
+    coord_mode = apply_coordinate_mode(
+        material,
+        target,
+        coordinates,
+        default_uv=(preset in _UV_PATTERN_PRESETS),
+    )
+    apply_displacement(material, "scifi_retro_material", displacement_scale)
 
     baked = None
     if export and paths:
@@ -93,6 +108,7 @@ def create(
         "preset": preset,
         "object": None if target is None else target.name,
         "material": material.name,
+        "coordinates": coord_mode,
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
         "inputs": _wired_inputs(material),
         "albedo_span": float(maps["albedo"][..., :3].max() - maps["albedo"][..., :3].min()),

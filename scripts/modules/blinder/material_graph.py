@@ -30,7 +30,7 @@ EXTENDED_PROCEDURAL_NODES = PROCEDURAL_NODES + (
 )
 
 DISPLACEMENT_SCALE = {
-    "alloy_material": 0.008,
+    "alloy_material": 0.002,
     "architectural_tile_material": 0.035,
     "bio_material": 0.012,
     "ceramic_material": 0.04,
@@ -38,13 +38,13 @@ DISPLACEMENT_SCALE = {
     "env_aging_material": 0.03,
     "fabric_material": 0.015,
     "finish_material": 0.02,
-    "liquid_material": 0.02,
+    "liquid_material": 0.003,
     "machined_material": 0.025,
     "material_from_image": 0.03,
     "material_library": 0.05,
     "material_mix": 0.03,
     "material_stack": 0.03,
-    "mineral_material": 0.06,
+    "mineral_material": 0.005,
     "organic_props_material": 0.035,
     "paper_material": 0.02,
     "pattern_material": 0.045,
@@ -801,6 +801,76 @@ def promote_procedural(
     tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
 
 
+_DISPLACEMENT_MODES = ("BUMP", "BOTH", "DISPLACEMENT")
+
+
+def resolve_displacement_mode(displacement_mode: str | None) -> str | None:
+    if displacement_mode is None:
+        return None
+    if not isinstance(displacement_mode, str) or displacement_mode.upper() not in _DISPLACEMENT_MODES:
+        raise ValueError(f"displacement_mode must be one of {list(_DISPLACEMENT_MODES)}")
+    return displacement_mode.upper()
+
+
+def apply_coordinate_mode(
+    material,
+    target,
+    coordinates: str | None = None,
+    *,
+    default_uv: bool = False,
+) -> str:
+    """Switch procedural TexCoord links between UV and OBJECT and adapt 3D-only nodes."""
+    if coordinates is not None:
+        if not isinstance(coordinates, str) or coordinates.strip().upper() not in {"UV", "OBJECT"}:
+            raise ValueError("coordinates must be 'UV' or 'OBJECT'")
+        mode = coordinates.strip().upper()
+    elif default_uv:
+        has_uv = (
+            target is not None
+            and getattr(target, "type", None) == "MESH"
+            and bool(getattr(target.data, "uv_layers", None))
+        )
+        mode = "UV" if has_uv else "OBJECT"
+    else:
+        mode = "OBJECT"
+
+    tree = material.node_tree
+    if tree is None:
+        return mode
+    if mode == "UV":
+        for node in tree.nodes:
+            if node.bl_idname == "ShaderNodeTexCoord":
+                obj_out = node.outputs.get("Object")
+                uv_out = node.outputs.get("UV")
+                if obj_out is not None and uv_out is not None:
+                    for link in list(obj_out.links):
+                        to_sock = link.to_socket
+                        tree.links.remove(link)
+                        tree.links.new(uv_out, to_sock)
+            elif node.bl_idname == "ShaderNodeTexWave":
+                if getattr(node, "bands_direction", None) == "Z":
+                    node.bands_direction = "Y"
+                if getattr(node, "rings_direction", None) == "Z":
+                    node.rings_direction = "SPHERICAL"
+            elif node.bl_idname == "ShaderNodeTexVoronoi":
+                if getattr(node, "voronoi_dimensions", None) == "3D":
+                    node.voronoi_dimensions = "2D"
+                    rand_in = node.inputs.get("Randomness")
+                    if rand_in is not None and not rand_in.is_linked and float(rand_in.default_value) < 0.2:
+                        rand_in.default_value = 0.55
+    else:
+        for node in tree.nodes:
+            if node.bl_idname == "ShaderNodeTexCoord":
+                uv_out = node.outputs.get("UV")
+                obj_out = node.outputs.get("Object")
+                if uv_out is not None and obj_out is not None:
+                    for link in list(uv_out.links):
+                        to_sock = link.to_socket
+                        tree.links.remove(link)
+                        tree.links.new(obj_out, to_sock)
+    return mode
+
+
 def apply_displacement(
     material,
     module: str,
@@ -808,29 +878,44 @@ def apply_displacement(
     *,
     midlevel: float = 0.5,
     height_path: str | None = None,
+    displacement_mode: str | None = None,
 ) -> float:
     """Wire a procedural or baked height field into Material Output Displacement."""
     if module not in DISPLACEMENT_SCALE:
         raise ValueError(f"module {module!r} has no calibrated displacement scale")
     scale = DISPLACEMENT_SCALE[module] if displacement_scale is None else check_displacement_scale(displacement_scale)
-    wire_displacement(material, scale, midlevel=midlevel, height_path=height_path)
+    wire_displacement(
+        material,
+        scale,
+        midlevel=midlevel,
+        height_path=height_path,
+        displacement_mode=displacement_mode,
+    )
     return scale
 
 
-def wire_displacement(material, scale: float, *, midlevel: float = 0.5, height_path: str | None = None) -> None:
-    """Connect height through ShaderNodeDisplacement. Scale 0 disables geometric displacement."""
+def wire_displacement(
+    material,
+    scale: float,
+    *,
+    midlevel: float = 0.5,
+    height_path: str | None = None,
+    displacement_mode: str | None = None,
+) -> None:
+    """Connect height through ShaderNodeDisplacement. Scale 0 or BUMP mode disables geometric displacement."""
     import blinder
 
     scale = check_displacement_scale(scale)
+    mode = resolve_displacement_mode(displacement_mode)
     tree = material.node_tree
     output = next(node for node in tree.nodes if node.bl_idname == "ShaderNodeOutputMaterial")
     for link in list(output.inputs["Displacement"].links):
         tree.links.remove(link)
-    if scale == 0.0:
+    if scale == 0.0 or mode == "BUMP":
         material.displacement_method = "BUMP"
         return
 
-    material.displacement_method = "BOTH"
+    material.displacement_method = mode if mode in ("BOTH", "DISPLACEMENT") else "BOTH"
     if height_path:
         image = tree.nodes.new("ShaderNodeTexImage")
         image.image = blinder.data.images.load(height_path)
