@@ -34,10 +34,6 @@ Other Convenience Targets
    Provided for other building operations.
 
    * config:        Run cmake configuration tool to set build options.
-   * deps:          Build library dependencies (intended only for platform maintainers).
-
-                    The existence of locally build dependencies overrides the pre-built dependencies from subversion.
-                    These must be manually removed from 'lib/' to go back to using the pre-compiled libraries.
 
 Project Files
    Generate project files for development environments.
@@ -117,9 +113,6 @@ Utilities
 
    * source_archive:
      Create a compressed archive of the source code.
-
-   * source_archive_complete:
-     Create a compressed archive of the source code and all the libraries of dependencies.
 
    * update:
      Update blender repository and libraries.
@@ -208,17 +201,6 @@ CMAKE_CONFIG_ARGS := $(BUILD_CMAKE_ARGS)
 
 ifndef BUILD_DIR
 	BUILD_DIR:=$(shell dirname "$(BLENDER_DIR)")/build_$(OS_NCASE)
-endif
-
-# Dependencies DIR's
-DEPS_SOURCE_DIR:=$(BLENDER_DIR)/build_files/build_environment
-
-ifndef DEPS_BUILD_DIR
-	DEPS_BUILD_DIR:=$(BUILD_DIR)/deps_$(CPU)
-endif
-
-ifndef DEPS_INSTALL_DIR
-	DEPS_INSTALL_DIR:=$(BLENDER_DIR)/lib/$(OS_LIBDIR)_$(CPU)
 endif
 
 # Set the LIBDIR, an empty string when not found.
@@ -336,18 +318,11 @@ endif
 ifneq "$(filter ninja, $(MAKECMDGOALS))" ""
 	CMAKE_CONFIG_ARGS:=$(CMAKE_CONFIG_ARGS) -G Ninja
 	BUILD_COMMAND:=ninja
-	DEPS_BUILD_COMMAND:=ninja
 else
 	ifneq ("$(wildcard $(BUILD_DIR)/build.ninja)","")
 		BUILD_COMMAND:=ninja
 	else
 		BUILD_COMMAND:=make -s
-	endif
-
-	ifneq ("$(wildcard $(DEPS_BUILD_DIR)/build.ninja)","")
-		DEPS_BUILD_COMMAND:=ninja
-	else
-		DEPS_BUILD_COMMAND:="$(BLENDER_DIR)/build_files/build_environment/linux/make_deps_wrapper.sh" -s
 	endif
 endif
 
@@ -450,33 +425,6 @@ developer: all
 ninja: all
 ccache: all
 test_gpu_draw: all
-
-
-# -----------------------------------------------------------------------------
-# Build dependencies
-#
-
-DEPS_TARGET = install
-ifneq "$(filter clean, $(MAKECMDGOALS))" ""
-	DEPS_TARGET = clean
-endif
-
-# Set the SOURCE_DATE_EPOCH to make builds reproducible (locks timestamps to the specified date).
-deps: export SOURCE_DATE_EPOCH = 1745584760
-deps: .FORCE
-	@echo
-	@echo Configuring dependencies in \"$(DEPS_BUILD_DIR)\", install to \"$(DEPS_INSTALL_DIR)\"
-
-	@cmake -S"$(DEPS_SOURCE_DIR)" \
-	       -B"$(DEPS_BUILD_DIR)" \
-	       -DHARVEST_TARGET=$(DEPS_INSTALL_DIR)
-
-	@echo
-	@echo Building dependencies ...
-	$(DEPS_BUILD_COMMAND) -C "$(DEPS_BUILD_DIR)" -j $(NPROCS) $(DEPS_TARGET)
-	@echo
-	@echo Dependencies successfully built and installed to $(DEPS_INSTALL_DIR).
-	@echo
 
 
 # -----------------------------------------------------------------------------
@@ -628,13 +576,6 @@ check_cmake: .FORCE
 
 source_archive: .FORCE
 	@$(PYTHON) ./build_files/utils/make_source_archive.py
-
-source_archive_complete: .FORCE
-	@cmake \
-	    -S "$(BLENDER_DIR)/build_files/build_environment" -B"$(BUILD_DIR)/source_archive" \
-	    -DCMAKE_BUILD_TYPE_INIT:STRING=$(BUILD_TYPE) -DPACKAGE_USE_UPSTREAM_SOURCES=OFF -DPACKAGE_DOWNLOAD_ONLY=ON
-# This assumes the CMake build_environment `PACKAGE_DIR` variable wasn't modified:
-	@$(PYTHON) ./build_files/utils/make_source_archive.py --include-packages "$(BUILD_DIR)/source_archive/packages"
 
 icons_geom: .FORCE
 	@BLENDER_BIN=$(BLENDER_BIN) \
