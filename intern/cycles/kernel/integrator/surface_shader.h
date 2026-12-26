@@ -17,9 +17,6 @@
 #ifdef __SVM__
 #  include "kernel/svm/svm.h"
 #endif
-#ifdef __OSL__
-#  include "kernel/osl/osl.h"
-#endif
 
 CCL_NAMESPACE_BEGIN
 
@@ -1279,26 +1276,18 @@ ccl_device void surface_shader_eval(KernelGlobals kg,
   sd->num_closure_left = max_closures;
   sd->closure_transparent_extinction = zero_spectrum();
 
-#ifdef __OSL__
-  if (kernel_data.kernel_features & KERNEL_FEATURE_OSL_SHADING) {
-    osl_eval_nodes<SHADER_TYPE_SURFACE>(kg, state, sd, path_visibility, path_flag);
-  }
-  else
-#endif
-  {
 #ifdef __SVM__
-    svm_eval_nodes<node_feature_mask, SHADER_TYPE_SURFACE>(
-        kg, state, sd, buffer, path_visibility, path_flag);
+  svm_eval_nodes<node_feature_mask, SHADER_TYPE_SURFACE>(
+      kg, state, sd, buffer, path_visibility, path_flag);
 #else
-    if (sd->object == OBJECT_NONE) {
-      sd->closure_emission_background = make_spectrum(0.8f);
-      sd->runtime_flag |= SR_EMISSION;
-    }
-    else {
-      bsdf_diffuse_setup(sd, sd->N, make_spectrum(0.8f));
-    }
-#endif
+  if (sd->object == OBJECT_NONE) {
+    sd->closure_emission_background = make_spectrum(0.8f);
+    sd->runtime_flag |= SR_EMISSION;
   }
+  else {
+    bsdf_diffuse_setup(sd, sd->N, make_spectrum(0.8f));
+  }
+#endif
 }
 
 CCL_NAMESPACE_END

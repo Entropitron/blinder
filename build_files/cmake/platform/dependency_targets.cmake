@@ -465,25 +465,6 @@ endif()
 add_library(bf::dependencies::fmt ALIAS fmt::fmt)
 
 # -----------------------------------------------------------------------------
-# Configure OSL
-
-if(WITH_CYCLES_OSL)
-  add_library(bf_deps_optional_osl INTERFACE)
-  target_link_libraries(bf_deps_optional_osl INTERFACE OSL::oslcomp OSL::oslquery OSL::oslnoise)
-  # Link oslexec with the -force_load flag on macOS.
-  if(APPLE)
-    target_link_libraries(bf_deps_optional_osl INTERFACE -force_load OSL::oslexec)
-  else()
-    target_link_libraries(bf_deps_optional_osl INTERFACE OSL::oslexec)
-  endif()
-  add_library(bf::dependencies::optional::osl ALIAS bf_deps_optional_osl)
-  get_target_property(OSL_COMPILER OSL::oslc LOCATION)
-else()
-  add_library(bf_deps_optional_osl INTERFACE)
-  add_library(bf::dependencies::optional::osl ALIAS bf_deps_optional_osl)
-endif()
-
-# -----------------------------------------------------------------------------
 # Configure Draco
 
 add_library(bf_deps_optional_draco INTERFACE)

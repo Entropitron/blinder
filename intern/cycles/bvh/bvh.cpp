@@ -13,9 +13,6 @@
 #ifdef WITH_EMBREE
 #  include "bvh/embree.h"
 #endif
-#ifdef WITH_HIPRT
-#  include "bvh/hiprt.h"
-#endif
 #ifdef WITH_METAL
 #  include "bvh/metal.h"
 #endif
@@ -124,12 +121,8 @@ unique_ptr<BVH> BVH::create(const BVHParams &params,
       break;
 #endif
     case BVH_LAYOUT_HIPRT:
-#ifdef WITH_HIPRT
-      return make_unique<BVHHIPRT>(params, geometry, objects, device);
-#else
       (void)device;
       break;
-#endif
     case BVH_LAYOUT_MULTI_OPTIX:
     case BVH_LAYOUT_MULTI_METAL:
     case BVH_LAYOUT_MULTI_HIPRT:

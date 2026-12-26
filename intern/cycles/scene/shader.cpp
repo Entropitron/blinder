@@ -464,21 +464,8 @@ ShaderManager::~ShaderManager() = default;
 
 unique_ptr<ShaderManager> ShaderManager::create(const int shadingsystem)
 {
-  unique_ptr<ShaderManager> manager;
-
-  (void)shadingsystem; /* Ignored when built without OSL. */
-
-#ifdef WITH_OSL
-  if (shadingsystem == SHADINGSYSTEM_OSL) {
-    manager = make_unique<OSLShaderManager>();
-  }
-  else
-#endif
-  {
-    manager = make_unique<SVMShaderManager>();
-  }
-
-  return manager;
+  (void)shadingsystem;
+  return make_unique<SVMShaderManager>();
 }
 
 uint64_t ShaderManager::get_attribute_id(ustring name)

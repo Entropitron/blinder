@@ -889,23 +889,8 @@ static ShaderNode *add_node(Scene *scene,
     node = bump;
   }
   else if (b_node.is_type("ShaderNodeScript"_ustr)) {
-#ifdef WITH_OSL
-    const auto &storage = *static_cast<blinder::NodeShaderScript *>(b_node.storage);
-    if (scene->shader_manager->use_osl()) {
-      const string bytecode_hash = storage.bytecode_hash;
-      if (!bytecode_hash.empty()) {
-        node = OSLShaderManager::osl_node(graph, scene, "", bytecode_hash, storage.bytecode);
-      }
-      else {
-        const string absolute_filepath = blender_absolute_path(
-            b_data, &b_ntree.id, storage.filepath);
-        node = OSLShaderManager::osl_node(graph, scene, absolute_filepath, "");
-      }
-    }
-#else
     (void)b_data;
     (void)b_ntree;
-#endif
   }
   else if (b_node.is_type("ShaderNodeTexImage"_ustr)) {
     const auto &storage = *static_cast<blinder::NodeTexImage *>(b_node.storage);

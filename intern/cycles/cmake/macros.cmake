@@ -100,7 +100,6 @@ function(cycles_external_libraries_append libraries)
     bf::dependencies::optional::openpgl
     bf::dependencies::optional::opensubdiv
     bf::dependencies::optional::openvdb
-    bf::dependencies::optional::osl
     bf::dependencies::optional::pugixml
     bf::dependencies::optional::python
     ${CMAKE_DL_LIBS}
@@ -137,14 +136,6 @@ function(cycles_external_libraries_append libraries)
     else()
       list(APPEND ${libraries} ${CUDA_CUDA_LIBRARY})
     endif()
-  endif()
-
-  if(WITH_CYCLES_DEVICE_HIP AND WITH_HIP_DYNLOAD)
-    list(APPEND ${libraries} extern_hipew)
-  endif()
-
-  if(WITH_CYCLES_DEVICE_ONEAPI AND WITH_EMBREE  AND EMBREE_SYCL_SUPPORT)
-    list(APPEND ${libraries} ${SYCL_LIBRARIES})
   endif()
 
   # Compatibility libraries.

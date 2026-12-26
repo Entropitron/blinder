@@ -21,21 +21,8 @@ void OptiXDeviceQueue::init_execution()
   CUDADeviceQueue::init_execution();
 }
 
-static bool is_optix_specific_kernel(DeviceKernel kernel, bool osl_shading, bool osl_camera)
+static bool is_optix_specific_kernel(DeviceKernel kernel)
 {
-#  ifdef WITH_OSL
-  /* OSL uses direct callables to execute, so shading needs to be done in OptiX if OSL is used. */
-  if (osl_shading && device_kernel_has_shading(kernel)) {
-    return true;
-  }
-  if (osl_camera && kernel == DEVICE_KERNEL_INTEGRATOR_INIT_FROM_CAMERA) {
-    return true;
-  }
-#  else
-  (void)osl_shading;
-  (void)osl_camera;
-#  endif
-
   return device_kernel_has_intersection(kernel);
 }
 
@@ -45,16 +32,7 @@ bool OptiXDeviceQueue::enqueue(DeviceKernel kernel,
 {
   OptiXDevice *const optix_device = static_cast<OptiXDevice *>(cuda_device_);
 
-#  ifdef WITH_OSL
-  const OSLGlobals *og = static_cast<const OSLGlobals *>(optix_device->get_cpu_osl_memory());
-  const bool osl_shading = og->use_shading;
-  const bool osl_camera = og->use_camera;
-#  else
-  const bool osl_shading = false;
-  const bool osl_camera = false;
-#  endif
-
-  if (!is_optix_specific_kernel(kernel, osl_shading, osl_camera)) {
+  if (!is_optix_specific_kernel(kernel)) {
     return CUDADeviceQueue::enqueue(kernel, work_size, args);
   }
 
@@ -203,12 +181,6 @@ bool OptiXDeviceQueue::enqueue(DeviceKernel kernel,
   sbt_params.callablesRecordBase = sbt_data_ptr + CALLABLE_PROGRAM_GROUPS_BASE * sizeof(SbtRecord);
   sbt_params.callablesRecordCount = NUM_CALLABLE_PROGRAM_GROUPS;
   sbt_params.callablesRecordStrideInBytes = sizeof(SbtRecord);
-
-#  ifdef WITH_OSL
-  if (osl_shading || osl_camera) {
-    sbt_params.callablesRecordCount += static_cast<unsigned int>(optix_device->osl_groups.size());
-  }
-#  endif
 
   /* Launch the ray generation program. */
   optix_device_assert(optix_device,

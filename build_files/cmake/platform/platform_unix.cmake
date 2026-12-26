@@ -391,54 +391,12 @@ if(WITH_INPUT_NDOF)
   endif()
 endif()
 
-if(WITH_CYCLES AND WITH_CYCLES_OSL)
-  if(DEFINED LIBDIR)
-    set(CYCLES_OSL ${LIBDIR}/osl CACHE PATH "Path to OpenShadingLanguage installation")
-    if(EXISTS ${CYCLES_OSL} AND NOT OSL_ROOT)
-      set(OSL_ROOT ${CYCLES_OSL})
-    endif()
-  endif()
-  find_package_wrapper(OSL 1.13.4)
-  set_and_warn_library_found("OSL" OSL_FOUND WITH_CYCLES_OSL)
-  add_bundled_libraries(osl/lib)
-endif()
-if(DEFINED OSL_DIR)
-  mark_as_advanced(OSL_DIR)
-endif()
-
 if(WITH_CYCLES AND DEFINED LIBDIR)
-  set(CYCLES_LEVEL_ZERO ${LIBDIR}/level-zero CACHE PATH "Path to Level Zero installation")
-  mark_as_advanced(CYCLES_LEVEL_ZERO)
-  if(EXISTS ${CYCLES_LEVEL_ZERO} AND NOT LEVEL_ZERO_ROOT_DIR)
-    set(LEVEL_ZERO_ROOT_DIR ${CYCLES_LEVEL_ZERO})
-  endif()
-
   set(CYCLES_SYCL ${LIBDIR}/dpcpp CACHE PATH "Path to oneAPI DPC++ compiler")
   mark_as_advanced(CYCLES_SYCL)
   if(EXISTS ${CYCLES_SYCL} AND NOT SYCL_ROOT_DIR)
     set(SYCL_ROOT_DIR ${CYCLES_SYCL})
   endif()
-endif()
-
-# add_bundled_libraries for SYCL, but custom since we need to filter the files.
-# The agent preset leaves the oneAPI device off. CPU Embree does not need this
-# runtime, and the library checkout drops dpcpp after the CPU rebuild.
-if(WITH_CYCLES_DEVICE_ONEAPI AND DEFINED LIBDIR)
-  if(NOT DEFINED SYCL_ROOT_DIR)
-    set(SYCL_ROOT_DIR ${LIBDIR}/dpcpp)
-  endif()
-  file(GLOB _sycl_runtime_libraries
-    ${SYCL_ROOT_DIR}/lib/libsycl.so
-    ${SYCL_ROOT_DIR}/lib/libsycl.so.*
-    ${SYCL_ROOT_DIR}/lib/libpi_*.so
-    ${SYCL_ROOT_DIR}/lib/libur_*.so
-    ${SYCL_ROOT_DIR}/lib/libur_*.so.*
-  )
-  list(FILTER _sycl_runtime_libraries EXCLUDE REGEX "\\.py$")
-  # Only bundle the v2 Level Zero adapter, not the legacy libur_adapter_level_zero.so (#159584).
-  list(FILTER _sycl_runtime_libraries EXCLUDE REGEX "ur_adapter_level_zero\\.so")
-  list(APPEND PLATFORM_BUNDLED_LIBRARIES ${_sycl_runtime_libraries})
-  unset(_sycl_runtime_libraries)
 endif()
 
 if(WITH_OPENVDB)
@@ -512,14 +470,9 @@ if(WITH_OPENIMAGEDENOISE)
   find_package_wrapper(OpenImageDenoise)
   set_and_warn_library_found("OpenImageDenoise" OPENIMAGEDENOISE_FOUND WITH_OPENIMAGEDENOISE)
   add_bundled_libraries(openimagedenoise/lib)
-  # CUDA and HIP denoiser devices are runtime plugins. CPU denoise uses the
+  # CUDA, HIP, and SYCL denoiser devices are runtime plugins. CPU denoise uses the
   # core library and does not load them.
-  list(FILTER PLATFORM_BUNDLED_LIBRARIES EXCLUDE REGEX "OpenImageDenoise_device_(cuda|hip)")
-  if(NOT WITH_CYCLES_DEVICE_ONEAPI)
-    # The SYCL denoiser device is a runtime plugin. The CPU core does not
-    # need it, and the agent package does not ship the SYCL runtime.
-    list(FILTER PLATFORM_BUNDLED_LIBRARIES EXCLUDE REGEX "OpenImageDenoise_device_sycl")
-  endif()
+  list(FILTER PLATFORM_BUNDLED_LIBRARIES EXCLUDE REGEX "OpenImageDenoise_device_(cuda|hip|sycl)")
 endif()
 
 if(WITH_LLVM)
@@ -672,10 +625,6 @@ endif()
 
 if(DEFINED LIBDIR)
   without_system_libs_end()
-endif()
-
-if(WITH_CYCLES_DEVICE_HIPRT)
-  add_bundled_libraries(hiprt/lib)
 endif()
 
 # ----------------------------------------------------------------------------

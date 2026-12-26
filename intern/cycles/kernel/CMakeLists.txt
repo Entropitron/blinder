@@ -113,18 +113,6 @@ set(SRC_KERNEL_SVM_HEADERS
   svm/white_noise.h
 )
 
-if(WITH_CYCLES_OSL)
-  set(SRC_KERNEL_OSL_HEADERS
-    osl/osl.h
-    osl/camera.h
-    osl/closures_setup.h
-    osl/closures_template.h
-    osl/services_gpu.h
-    osl/strings.h
-    osl/types.h
-  )
-endif()
-
 set(SRC_KERNEL_GEOM_HEADERS
   geom/attribute.h
   geom/curve.h
@@ -273,7 +261,6 @@ set(SRC_KERNEL_HEADERS
   ${SRC_KERNEL_GEOM_HEADERS}
   ${SRC_KERNEL_INTEGRATOR_HEADERS}
   ${SRC_KERNEL_LIGHT_HEADERS}
-  ${SRC_KERNEL_OSL_HEADERS}
   ${SRC_KERNEL_SAMPLE_HEADERS}
   ${SRC_KERNEL_SVM_HEADERS}
   ${SRC_KERNEL_TYPES_HEADERS}
@@ -394,7 +381,6 @@ source_group("geom" FILES ${SRC_KERNEL_GEOM_HEADERS})
 source_group("integrator" FILES ${SRC_KERNEL_INTEGRATOR_HEADERS})
 source_group("kernel" FILES ${SRC_KERNEL_TYPES_HEADERS})
 source_group("light" FILES ${SRC_KERNEL_LIGHT_HEADERS})
-source_group("osl" FILES ${SRC_KERNEL_OSL_HEADERS})
 source_group("sample" FILES ${SRC_KERNEL_SAMPLE_HEADERS})
 source_group("svm" FILES ${SRC_KERNEL_SVM_HEADERS})
 source_group("util" FILES ${SRC_KERNEL_UTIL_HEADERS})
@@ -411,7 +397,6 @@ delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_KERNEL_FILM_HEADERS}" ${CYCLE
 delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_KERNEL_GEOM_HEADERS}" ${CYCLES_INSTALL_PATH}/source/kernel/geom)
 delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_KERNEL_INTEGRATOR_HEADERS}" ${CYCLES_INSTALL_PATH}/source/kernel/integrator)
 delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_KERNEL_LIGHT_HEADERS}" ${CYCLES_INSTALL_PATH}/source/kernel/light)
-delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_KERNEL_OSL_HEADERS}" ${CYCLES_INSTALL_PATH}/source/kernel/osl)
 delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_KERNEL_SAMPLE_HEADERS}" ${CYCLES_INSTALL_PATH}/source/kernel/sample)
 delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_KERNEL_SVM_HEADERS}" ${CYCLES_INSTALL_PATH}/source/kernel/svm)
 delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_KERNEL_TYPES_HEADERS}" ${CYCLES_INSTALL_PATH}/source/kernel)
@@ -419,25 +404,11 @@ delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_KERNEL_UTIL_HEADERS}" ${CYCLE
 delayed_install(${CMAKE_CURRENT_SOURCE_DIR} "${SRC_UTIL_HEADERS}" ${CYCLES_INSTALL_PATH}/source/util)
 
 # -----------------------------------------------------------------------------
-# OSL module.
-
-if(WITH_CYCLES_OSL)
-  list(APPEND LIB
-    cycles_kernel_osl
-  )
-  add_subdirectory(osl)
-  add_subdirectory(osl/shaders)
-endif()
-
-# -----------------------------------------------------------------------------
 # Backend-specific rules.
 
 add_subdirectory(device/cpu)
 add_subdirectory(device/cuda)
-add_subdirectory(device/hip)
-add_subdirectory(device/hiprt)
 add_subdirectory(device/metal)
-add_subdirectory(device/oneapi)
 add_subdirectory(device/optix)
 
 target_link_libraries(cycles_kernel
@@ -459,8 +430,5 @@ if(NOT WITH_CYCLES_PARALLEL_DEVICE_KERNEL_BUILD)
 
   cycles_add_gpu_kernel_dependencies(cycles_kernel_cuda)
   cycles_add_gpu_kernel_dependencies(cycles_kernel_optix)
-  cycles_add_gpu_kernel_dependencies(cycles_kernel_hip)
-  cycles_add_gpu_kernel_dependencies(cycles_kernel_hiprt)
-  cycles_add_gpu_kernel_dependencies(cycles_kernel_oneapi)
   cycles_add_gpu_kernel_dependencies(cycles_kernel_cpu)
 endif()

@@ -54,12 +54,6 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_C_COMPILER_ID MATCHES "Clang")
   unset(_has_cxxflag_double_promotion)
 endif()
 
-if(WITH_CYCLES_OSL)
-  list(APPEND LIB
-    PUBLIC cycles_kernel_osl
-  )
-endif()
-
 cycles_add_library(cycles_kernel_cpu "${LIB}"
   ${SRC_KERNEL_DEVICE_CPU}
   ${SRC_KERNEL_DEVICE_CPU_HEADERS}

@@ -15,8 +15,6 @@
 
 #ifdef __KERNEL_METAL__
 #  include "kernel/device/metal/context_begin.h"
-#elif defined(__KERNEL_ONEAPI__)
-#  include "kernel/device/oneapi/context_begin.h"
 #endif
 
 #include "kernel/device/gpu/work_stealing.h"
@@ -47,8 +45,6 @@
 
 #ifdef __KERNEL_METAL__
 #  include "kernel/device/metal/context_end.h"
-#elif defined(__KERNEL_ONEAPI__)
-#  include "kernel/device/oneapi/context_end.h"
 #endif
 
 #include "kernel/film/read.h"
@@ -147,14 +143,6 @@ ccl_gpu_kernel(GPU_KERNEL_BLOCK_NUM_THREADS, GPU_KERNEL_MAX_REGISTERS)
 }
 ccl_gpu_kernel_postfix
 
-#if !defined(__KERNEL_HIPRT__)
-
-/* Intersection kernels need access to the kernel handler for specialization constants to work
- * properly. */
-#  ifdef __KERNEL_ONEAPI__
-#    include "kernel/device/oneapi/context_intersect_begin.h"
-#  endif
-
 ccl_gpu_kernel(GPU_KERNEL_BLOCK_NUM_THREADS, GPU_KERNEL_MAX_REGISTERS)
     ccl_gpu_kernel_signature(integrator_intersect_closest,
                              const ccl_global int *path_index_array,
@@ -244,12 +232,6 @@ ccl_gpu_kernel(GPU_KERNEL_BLOCK_NUM_THREADS, GPU_KERNEL_MAX_REGISTERS)
 }
 ccl_gpu_kernel_postfix
 
-#  ifdef __KERNEL_ONEAPI__
-#    include "kernel/device/oneapi/context_intersect_end.h"
-#  endif
-
-#endif
-
 ccl_gpu_kernel(GPU_KERNEL_BLOCK_NUM_THREADS, GPU_KERNEL_MAX_REGISTERS)
     ccl_gpu_kernel_signature(integrator_shade_background,
                              const ccl_global int *path_index_array,
@@ -329,14 +311,6 @@ ccl_gpu_kernel_postfix
 constant int __dummy_constant [[function_constant(Kernel_DummyConstant)]];
 #endif
 
-#if !defined(__KERNEL_HIPRT__)
-
-/* Kernels using intersections need access to the kernel handler for specialization constants to
- * work properly. */
-#  ifdef __KERNEL_ONEAPI__
-#    include "kernel/device/oneapi/context_intersect_begin.h"
-#  endif
-
 ccl_gpu_kernel(GPU_KERNEL_BLOCK_NUM_THREADS, GPU_KERNEL_MAX_REGISTERS)
     ccl_gpu_kernel_signature(integrator_shade_surface_raytrace,
                              const ccl_global int *path_index_array,
@@ -348,24 +322,18 @@ ccl_gpu_kernel(GPU_KERNEL_BLOCK_NUM_THREADS, GPU_KERNEL_MAX_REGISTERS)
   if (ccl_gpu_kernel_within_bounds(global_index, work_size)) {
     const int state = (path_index_array) ? path_index_array[global_index] : global_index;
 
-#  if defined(__KERNEL_METAL_APPLE__) && defined(__KERNEL_METALRT__)
+#if defined(__KERNEL_METAL_APPLE__) && defined(__KERNEL_METALRT__)
     KernelGlobals kg = nullptr;
     /* Workaround Ambient Occlusion and Bevel nodes not working with Metal.
      * Dummy offset should not affect result, but somehow fixes bug! */
     kg += __dummy_constant;
     ccl_gpu_kernel_call(integrator_shade_surface_raytrace(kg, state, render_buffer));
-#  else
+#else
     ccl_gpu_kernel_call(integrator_shade_surface_raytrace(nullptr, state, render_buffer));
-#  endif
+#endif
   }
 }
 ccl_gpu_kernel_postfix
-
-#  ifdef __KERNEL_ONEAPI__
-#    include "kernel/device/oneapi/context_intersect_end.h"
-#  endif
-
-#endif
 
 ccl_gpu_kernel(GPU_KERNEL_BLOCK_NUM_THREADS, GPU_KERNEL_MAX_REGISTERS)
     ccl_gpu_kernel_signature(integrator_shade_volume,
@@ -510,17 +478,6 @@ ccl_gpu_kernel_threads(GPU_PARALLEL_SORTED_INDEX_DEFAULT_BLOCK_SIZE)
 }
 ccl_gpu_kernel_postfix
 
-/* oneAPI Verizon needs the local_mem accessor in the arguments. */
-#ifdef __KERNEL_ONEAPI__
-ccl_gpu_kernel_threads(GPU_PARALLEL_SORT_BLOCK_SIZE)
-    ccl_gpu_kernel_signature(integrator_sort_bucket_pass,
-                             const int num_states,
-                             const int partition_size,
-                             const int num_states_limit,
-                             ccl_global int *indices,
-                             const int kernel_index,
-                             sycl::local_accessor<int> &local_mem)
-#else
 ccl_gpu_kernel_threads(GPU_PARALLEL_SORT_BLOCK_SIZE)
     ccl_gpu_kernel_signature(integrator_sort_bucket_pass,
                              const int num_states,
@@ -528,7 +485,6 @@ ccl_gpu_kernel_threads(GPU_PARALLEL_SORT_BLOCK_SIZE)
                              const int num_states_limit,
                              ccl_global int *indices,
                              const int kernel_index)
-#endif
 {
   ccl_global ushort *d_queued_kernel = (ccl_global ushort *)
                                            kernel_integrator_state.path.queued_kernel;
@@ -536,13 +492,6 @@ ccl_gpu_kernel_threads(GPU_PARALLEL_SORT_BLOCK_SIZE)
                                            kernel_integrator_state.path.shader_sort_key;
   ccl_global int *key_offsets = (ccl_global int *)
                                     kernel_integrator_state.sort_partition_key_offsets;
-
-#ifdef __KERNEL_ONEAPI__
-  /* There is no difference here between different access decorations, as we are requesting
-   * a raw pointer immediately, so the simplest decoration option is used (no decoration). */
-  ccl_gpu_shared int *threadgroup_array =
-      local_mem.get_multi_ptr<sycl::access::decorated::no>().get();
-#endif
 
   gpu_parallel_sort_bucket_pass(num_states,
                                 partition_size,
@@ -554,17 +503,6 @@ ccl_gpu_kernel_threads(GPU_PARALLEL_SORT_BLOCK_SIZE)
 }
 ccl_gpu_kernel_postfix
 
-/* oneAPI version needs the local_mem accessor in the arguments. */
-#ifdef __KERNEL_ONEAPI__
-ccl_gpu_kernel_threads(GPU_PARALLEL_SORT_BLOCK_SIZE)
-    ccl_gpu_kernel_signature(integrator_sort_write_pass,
-                             const int num_states,
-                             const int partition_size,
-                             const int num_states_limit,
-                             ccl_global int *indices,
-                             const int kernel_index,
-                             sycl::local_accessor<int> &local_mem)
-#else
 ccl_gpu_kernel_threads(GPU_PARALLEL_SORT_BLOCK_SIZE)
     ccl_gpu_kernel_signature(integrator_sort_write_pass,
                              const int num_states,
@@ -572,8 +510,6 @@ ccl_gpu_kernel_threads(GPU_PARALLEL_SORT_BLOCK_SIZE)
                              const int num_states_limit,
                              ccl_global int *indices,
                              const int kernel_index)
-#endif
-
 {
   ccl_global ushort *d_queued_kernel = (ccl_global ushort *)
                                            kernel_integrator_state.path.queued_kernel;
@@ -581,13 +517,6 @@ ccl_gpu_kernel_threads(GPU_PARALLEL_SORT_BLOCK_SIZE)
                                            kernel_integrator_state.path.shader_sort_key;
   ccl_global int *key_offsets = (ccl_global int *)
                                     kernel_integrator_state.sort_partition_key_offsets;
-
-#ifdef __KERNEL_ONEAPI__
-  /* There is no difference here between different access decorations, as we are requesting
-   * a raw pointer immediately, so the simplest decoration option is used (no decoration). */
-  ccl_gpu_shared int *threadgroup_array =
-      local_mem.get_multi_ptr<sycl::access::decorated::no>().get();
-#endif
 
   gpu_parallel_sort_write_pass(num_states,
                                partition_size,
@@ -705,20 +634,11 @@ ccl_gpu_kernel(GPU_KERNEL_BLOCK_NUM_THREADS, GPU_KERNEL_MAX_REGISTERS)
         nullptr, render_buffer, sx + x, sy + y, threshold, reset, offset, stride));
   }
 
-#ifdef __KERNEL_ONEAPI__
-  const sycl::nd_item<1> &item_id = sycl::ext::oneapi::this_work_item::get_nd_item<1>();
-  const uint num_active_pixels_in_warp = sycl::inclusive_scan_over_group(
-      item_id.get_sub_group(), static_cast<uint>(!converged), std::plus<>());
-  if (lane_id == item_id.get_sub_group().get_local_range()[0] - 1) {
-    atomic_fetch_and_add_uint32(num_active_pixels, num_active_pixels_in_warp);
-  }
-#else
   /* NOTE: All threads specified in the mask must execute the intrinsic. */
   const auto num_active_pixels_mask = ccl_gpu_ballot(!converged);
   if (lane_id == 0) {
     atomic_fetch_and_add_uint32(num_active_pixels, popcount(num_active_pixels_mask));
   }
-#endif
 }
 ccl_gpu_kernel_postfix
 
@@ -788,17 +708,8 @@ ccl_device_inline void kernel_gpu_film_convert_half_write(ccl_global uchar4 *rgb
                                                           const int y,
                                                           const half4 half_pixel)
 {
-  /* Work around HIP issue with half float display, see #92972. */
-#ifdef __KERNEL_HIP__
-  ccl_global half *out = ((ccl_global half *)rgba) + (rgba_offset + y * rgba_stride + x) * 4;
-  out[0] = half_pixel.x;
-  out[1] = half_pixel.y;
-  out[2] = half_pixel.z;
-  out[3] = half_pixel.w;
-#else
   ccl_global half4 *out = ((ccl_global half4 *)rgba) + rgba_offset + y * rgba_stride + x;
   *out = half_pixel;
-#endif
 }
 
 #ifdef __KERNEL_METAL__
@@ -1469,20 +1380,11 @@ ccl_gpu_kernel(GPU_KERNEL_BLOCK_NUM_THREADS, GPU_KERNEL_MAX_REGISTERS)
     can_split = ccl_gpu_kernel_call(kernel_shadow_catcher_path_can_split(state));
   }
 
-#ifdef __KERNEL_ONEAPI__
-  const sycl::nd_item<1> &item_id = sycl::ext::oneapi::this_work_item::get_nd_item<1>();
-  const uint num_possible_splits_in_warp = sycl::inclusive_scan_over_group(
-      item_id.get_sub_group(), static_cast<uint>(can_split), std::plus<>());
-  if (lane_id == item_id.get_sub_group().get_local_range()[0] - 1) {
-    atomic_fetch_and_add_uint32(num_possible_splits, num_possible_splits_in_warp);
-  }
-#else
   /* NOTE: All threads specified in the mask must execute the intrinsic. */
   const auto can_split_mask = ccl_gpu_ballot(can_split);
   if (lane_id == 0) {
     atomic_fetch_and_add_uint32(num_possible_splits, popcount(can_split_mask));
   }
-#endif
 }
 ccl_gpu_kernel_postfix
 

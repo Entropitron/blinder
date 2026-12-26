@@ -50,9 +50,6 @@ static void execute_optix_task(TaskPool &pool, OptixTask task, OptixResult &fail
 
 OptiXDevice::OptiXDevice(const DeviceInfo &info, Stats &stats, Profiler &profiler, bool headless)
     : CUDADevice(info, stats, profiler, headless),
-#  ifdef WITH_OSL
-      osl_colorsystem(this, "osl_colorsystem", MEM_READ_ONLY),
-#  endif
       sbt_data(this, "__sbt", MEM_READ_ONLY),
       launch_params(this, "kernel_params", false)
 {
@@ -140,32 +137,6 @@ OptiXDevice::~OptiXDevice()
       optixProgramGroupDestroy(groups[i]);
     }
   }
-
-#  ifdef WITH_OSL
-  if (osl_camera_module != nullptr) {
-    optixModuleDestroy(osl_camera_module);
-  }
-  if (osl_shadow_module != nullptr) {
-    optixModuleDestroy(osl_shadow_module);
-  }
-  if (osl_shadow_curve_module != nullptr) {
-    optixModuleDestroy(osl_shadow_curve_module);
-  }
-  if (osl_volume_module != nullptr) {
-    optixModuleDestroy(osl_volume_module);
-  }
-  for (const OptixModule &module : osl_modules) {
-    if (module != nullptr) {
-      optixModuleDestroy(module);
-    }
-  }
-  for (const OptixProgramGroup &group : osl_groups) {
-    if (group != nullptr) {
-      optixProgramGroupDestroy(group);
-    }
-  }
-  osl_colorsystem.free();
-#  endif
 
   optixDeviceContextDestroy(context);
 }
@@ -271,14 +242,6 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
     return false;
   }
 
-#  ifdef WITH_OSL
-  const bool use_osl_shading = (kernel_features & KERNEL_FEATURE_OSL_SHADING);
-  const bool use_osl_camera = (kernel_features & KERNEL_FEATURE_OSL_CAMERA);
-  const bool use_osl_volume = use_osl_shading && (kernel_features & KERNEL_FEATURE_VOLUME);
-#  else
-  const bool use_osl_shading = false;
-  const bool use_osl_camera = false;
-#  endif
   const bool use_shader_raytrace = (kernel_features & KERNEL_FEATURE_NODE_RAYTRACE);
   const bool use_mnee = (kernel_features & KERNEL_FEATURE_MNEE);
 
@@ -289,10 +252,9 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
   /* Detect existence of OptiX kernel and SDK here early. So we can error out
    * before compiling the CUDA kernels, to avoid failing right after when
    * compiling the OptiX kernel. */
-  string suffix = use_osl_shading ? "_osl" : "";
   string ptx_filename;
   if (need_optix_kernels) {
-    ptx_filename = path_get("lib/kernel_optix" + suffix + ".ptx.zst");
+    ptx_filename = path_get("lib/kernel_optix.ptx.zst");
     if (use_adaptive_compilation() || path_file_size(ptx_filename) == -1) {
       std::string optix_include_dir = get_optix_include_dir();
       if (optix_include_dir.empty()) {
@@ -355,40 +317,6 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
     }
   }
 
-#  ifdef WITH_OSL
-  if (osl_camera_module != nullptr) {
-    optixModuleDestroy(osl_camera_module);
-    osl_camera_module = nullptr;
-  }
-  if (osl_shadow_module != nullptr) {
-    optixModuleDestroy(osl_shadow_module);
-    osl_shadow_module = nullptr;
-  }
-  if (osl_shadow_curve_module != nullptr) {
-    optixModuleDestroy(osl_shadow_curve_module);
-    osl_shadow_curve_module = nullptr;
-  }
-  if (osl_volume_module != nullptr) {
-    optixModuleDestroy(osl_volume_module);
-    osl_volume_module = nullptr;
-  }
-
-  /* Recreating base OptiX module invalidates all OSL modules too, since they link against it. */
-  for (const OptixModule &module : osl_modules) {
-    if (module != nullptr) {
-      optixModuleDestroy(module);
-    }
-  }
-  osl_modules.clear();
-
-  for (const OptixProgramGroup &group : osl_groups) {
-    if (group != nullptr) {
-      optixProgramGroupDestroy(group);
-    }
-  }
-  osl_groups.clear();
-#  endif
-
   OptixModuleCompileOptions module_options = {};
   module_options.maxRegisterCount = 0; /* Do not set an explicit register limit. */
 
@@ -439,7 +367,7 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
     string base_ptx_data;
     if (use_adaptive_compilation() || path_file_size(ptx_filename) == -1) {
       string cflags = compile_kernel_get_common_cflags(kernel_features);
-      ptx_filename = compile_kernel(cflags, ("kernel" + suffix).c_str(), true);
+      ptx_filename = compile_kernel(cflags, "kernel", true);
     }
     LOG_INFO << "OptiX: Loading module from " << ptx_filename;
     if (ptx_filename.empty() || !path_read_compressed_text(ptx_filename, base_ptx_data)) {
@@ -472,51 +400,20 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
     };
 
     string mnee_ptx_data;
-    if (use_mnee &&
-        !load_optional_module(use_osl_shading ? "kernel_optix_osl_mnee" : "kernel_optix_mnee",
-                              mnee_ptx_data))
-    {
+    if (use_mnee && !load_optional_module("kernel_optix_mnee", mnee_ptx_data)) {
       return false;
     }
     string shader_raytrace_ptx_data;
     if (use_shader_raytrace &&
-        !load_optional_module(use_osl_shading ? "kernel_optix_osl_shader_raytrace" :
-                                                "kernel_optix_shader_raytrace",
-                              shader_raytrace_ptx_data))
+        !load_optional_module("kernel_optix_shader_raytrace", shader_raytrace_ptx_data))
     {
       return false;
     }
-#  ifdef WITH_OSL
-    string osl_camera_ptx_data;
-    if (use_osl_camera && !load_optional_module("kernel_optix_osl_camera", osl_camera_ptx_data)) {
-      return false;
-    }
-    string osl_shadow_ptx_data;
-    if (use_osl_shading && !load_optional_module("kernel_optix_osl_shadow", osl_shadow_ptx_data)) {
-      return false;
-    }
-    string osl_shadow_curve_ptx_data;
-    if (use_osl_shading &&
-        !load_optional_module("kernel_optix_osl_shadow_curve", osl_shadow_curve_ptx_data))
-    {
-      return false;
-    }
-    string osl_volume_ptx_data;
-    if (use_osl_volume && !load_optional_module("kernel_optix_osl_volume", osl_volume_ptx_data)) {
-      return false;
-    }
-#  endif
 
     TaskPool pool;
     OptixResult base_result = OPTIX_SUCCESS;
     OptixResult mnee_result = OPTIX_SUCCESS;
     OptixResult shader_raytrace_result = OPTIX_SUCCESS;
-#  ifdef WITH_OSL
-    OptixResult osl_camera_result = OPTIX_SUCCESS;
-    OptixResult osl_shadow_result = OPTIX_SUCCESS;
-    OptixResult osl_shadow_curve_result = OPTIX_SUCCESS;
-    OptixResult osl_volume_result = OPTIX_SUCCESS;
-#  endif
 
     const scoped_timer load_module_timer;
     LOG_INFO << "OptiX: Creating modules.";
@@ -531,25 +428,6 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
                           shader_raytrace_module,
                           shader_raytrace_result);
     }
-#  ifdef WITH_OSL
-    if (use_osl_shading) {
-      create_optix_module(
-          pool, module_options, osl_shadow_ptx_data, osl_shadow_module, osl_shadow_result);
-      create_optix_module(pool,
-                          module_options,
-                          osl_shadow_curve_ptx_data,
-                          osl_shadow_curve_module,
-                          osl_shadow_curve_result);
-    }
-    if (use_osl_camera) {
-      create_optix_module(
-          pool, module_options, osl_camera_ptx_data, osl_camera_module, osl_camera_result);
-    }
-    if (use_osl_volume) {
-      create_optix_module(
-          pool, module_options, osl_volume_ptx_data, osl_volume_module, osl_volume_result);
-    }
-#  endif
     pool.wait_work();
     LOG_INFO << "OptiX: modules created in " << load_module_timer.get_time() << " seconds.";
 
@@ -569,28 +447,6 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
                               optixGetErrorName(shader_raytrace_result)));
       return false;
     }
-#  ifdef WITH_OSL
-    if (osl_camera_result != OPTIX_SUCCESS) {
-      set_error(string_printf("Failed to load OptiX OSL camera kernel (%s)",
-                              optixGetErrorName(osl_camera_result)));
-      return false;
-    }
-    if (osl_shadow_result != OPTIX_SUCCESS) {
-      set_error(string_printf("Failed to load OptiX OSL shadow kernel (%s)",
-                              optixGetErrorName(osl_shadow_result)));
-      return false;
-    }
-    if (osl_shadow_curve_result != OPTIX_SUCCESS) {
-      set_error(string_printf("Failed to load OptiX OSL shadow curve kernel (%s)",
-                              optixGetErrorName(osl_shadow_curve_result)));
-      return false;
-    }
-    if (osl_volume_result != OPTIX_SUCCESS) {
-      set_error(string_printf("Failed to load OptiX OSL volume kernel (%s)",
-                              optixGetErrorName(osl_volume_result)));
-      return false;
-    }
-#  endif
   }
 
   /* Create program groups. */
@@ -739,17 +595,13 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
     group_descs[PG_RGEN_SHADE_SURFACE_RAYTRACE].raygen.entryFunctionName =
         "__raygen__kernel_optix_integrator_shade_surface_raytrace";
 
-    /* Kernels with OSL shading support are built without SVM, so can skip those direct callables
-     * there. */
-    if (!use_osl_shading) {
-      group_descs[PG_CALL_SVM_AO].kind = OPTIX_PROGRAM_GROUP_KIND_CALLABLES;
-      group_descs[PG_CALL_SVM_AO].callables.moduleDC = shader_raytrace_module;
-      group_descs[PG_CALL_SVM_AO].callables.entryFunctionNameDC = "__direct_callable__svm_node_ao";
-      group_descs[PG_CALL_SVM_BEVEL].kind = OPTIX_PROGRAM_GROUP_KIND_CALLABLES;
-      group_descs[PG_CALL_SVM_BEVEL].callables.moduleDC = shader_raytrace_module;
-      group_descs[PG_CALL_SVM_BEVEL].callables.entryFunctionNameDC =
-          "__direct_callable__svm_node_bevel";
-    }
+    group_descs[PG_CALL_SVM_AO].kind = OPTIX_PROGRAM_GROUP_KIND_CALLABLES;
+    group_descs[PG_CALL_SVM_AO].callables.moduleDC = shader_raytrace_module;
+    group_descs[PG_CALL_SVM_AO].callables.entryFunctionNameDC = "__direct_callable__svm_node_ao";
+    group_descs[PG_CALL_SVM_BEVEL].kind = OPTIX_PROGRAM_GROUP_KIND_CALLABLES;
+    group_descs[PG_CALL_SVM_BEVEL].callables.moduleDC = shader_raytrace_module;
+    group_descs[PG_CALL_SVM_BEVEL].callables.entryFunctionNameDC =
+        "__direct_callable__svm_node_bevel";
   }
 
   if (use_mnee) {
@@ -758,70 +610,6 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
     group_descs[PG_RGEN_INTERSECT_MNEE].raygen.entryFunctionName =
         "__raygen__kernel_optix_integrator_intersect_mnee";
   }
-
-#  ifdef WITH_OSL
-  /* OSL uses direct callables to execute, so shading needs to be done in OptiX if OSL is used. */
-  if (use_osl_shading) {
-    group_descs[PG_RGEN_SHADE_BACKGROUND].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_SHADE_BACKGROUND].raygen.module = optix_module;
-    group_descs[PG_RGEN_SHADE_BACKGROUND].raygen.entryFunctionName =
-        "__raygen__kernel_optix_integrator_shade_background";
-    group_descs[PG_RGEN_SHADE_LIGHT_NEE].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_SHADE_LIGHT_NEE].raygen.module = optix_module;
-    group_descs[PG_RGEN_SHADE_LIGHT_NEE].raygen.entryFunctionName =
-        "__raygen__kernel_optix_integrator_shade_light_nee";
-    group_descs[PG_RGEN_SHADE_LIGHT_FORWARD].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_SHADE_LIGHT_FORWARD].raygen.module = optix_module;
-    group_descs[PG_RGEN_SHADE_LIGHT_FORWARD].raygen.entryFunctionName =
-        "__raygen__kernel_optix_integrator_shade_light_forward";
-    group_descs[PG_RGEN_SHADE_SURFACE].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_SHADE_SURFACE].raygen.module = optix_module;
-    group_descs[PG_RGEN_SHADE_SURFACE].raygen.entryFunctionName =
-        "__raygen__kernel_optix_integrator_shade_surface";
-    if (use_osl_volume) {
-      group_descs[PG_RGEN_SHADE_VOLUME].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-      group_descs[PG_RGEN_SHADE_VOLUME].raygen.module = osl_volume_module;
-      group_descs[PG_RGEN_SHADE_VOLUME].raygen.entryFunctionName =
-          "__raygen__kernel_optix_integrator_shade_volume";
-      group_descs[PG_RGEN_SHADE_VOLUME_RAY_MARCHING].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-      group_descs[PG_RGEN_SHADE_VOLUME_RAY_MARCHING].raygen.module = osl_volume_module;
-      group_descs[PG_RGEN_SHADE_VOLUME_RAY_MARCHING].raygen.entryFunctionName =
-          "__raygen__kernel_optix_integrator_shade_volume_ray_marching";
-    }
-    group_descs[PG_RGEN_SHADE_SHADOW].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_SHADE_SHADOW].raygen.module = osl_shadow_module;
-    group_descs[PG_RGEN_SHADE_SHADOW].raygen.entryFunctionName =
-        "__raygen__kernel_optix_integrator_shade_shadow";
-    group_descs[PG_RGEN_SHADE_DEDICATED_LIGHT].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_SHADE_DEDICATED_LIGHT].raygen.module = optix_module;
-    group_descs[PG_RGEN_SHADE_DEDICATED_LIGHT].raygen.entryFunctionName =
-        "__raygen__kernel_optix_integrator_shade_dedicated_light";
-    group_descs[PG_RGEN_EVAL_DISPLACE].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_EVAL_DISPLACE].raygen.module = optix_module;
-    group_descs[PG_RGEN_EVAL_DISPLACE].raygen.entryFunctionName =
-        "__raygen__kernel_optix_shader_eval_displace";
-    group_descs[PG_RGEN_EVAL_BACKGROUND].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_EVAL_BACKGROUND].raygen.module = optix_module;
-    group_descs[PG_RGEN_EVAL_BACKGROUND].raygen.entryFunctionName =
-        "__raygen__kernel_optix_shader_eval_background";
-    group_descs[PG_RGEN_EVAL_CURVE_SHADOW_TRANSPARENCY].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_EVAL_CURVE_SHADOW_TRANSPARENCY].raygen.module = osl_shadow_curve_module;
-    group_descs[PG_RGEN_EVAL_CURVE_SHADOW_TRANSPARENCY].raygen.entryFunctionName =
-        "__raygen__kernel_optix_shader_eval_curve_shadow_transparency";
-    group_descs[PG_RGEN_EVAL_VOLUME_DENSITY].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_EVAL_VOLUME_DENSITY].raygen.module = optix_module;
-    group_descs[PG_RGEN_EVAL_VOLUME_DENSITY].raygen.entryFunctionName =
-        "__raygen__kernel_optix_shader_eval_volume_density";
-  }
-
-  /* When using custom OSL cameras, integrator_init_from_camera is its own specialized module. */
-  if (use_osl_camera) {
-    group_descs[PG_RGEN_INIT_FROM_CAMERA].kind = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
-    group_descs[PG_RGEN_INIT_FROM_CAMERA].raygen.module = osl_camera_module;
-    group_descs[PG_RGEN_INIT_FROM_CAMERA].raygen.entryFunctionName =
-        "__raygen__kernel_optix_integrator_init_from_camera";
-  }
-#  endif
 
   optix_assert(optixProgramGroupCreate(
       context, group_descs, NUM_PROGRAM_GROUPS, &group_options, nullptr, nullptr, groups));
@@ -860,10 +648,7 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
   OptixPipelineLinkOptions link_options = {};
   link_options.maxTraceDepth = 1;
 
-  if (use_osl_shading || use_osl_camera) {
-    /* OSL kernels will be (re)created on by OSL manager. */
-  }
-  else if (use_shader_raytrace || use_mnee) {
+  if (use_shader_raytrace || use_mnee) {
     /* Create shader ray-tracing and MNEE pipeline. */
     vector<OptixProgramGroup> pipeline_groups;
     pipeline_groups.reserve(NUM_PROGRAM_GROUPS);
@@ -962,379 +747,6 @@ bool OptiXDevice::load_kernels(const uint64_t kernel_features)
   }
 
   return !have_error();
-}
-
-bool OptiXDevice::load_osl_kernels()
-{
-#  ifdef WITH_OSL
-  if (have_error()) {
-    return false;
-  }
-
-  struct OSLKernel {
-    string ptx;
-    ustring fused_entry;
-  };
-
-  auto get_osl_kernel = [&](const OSL::ShaderGroupRef &group) {
-    if (!group) {
-      return OSLKernel{};
-    }
-    /* Other attribute access crashes when there are no layers. */
-    int num_layers = 0;
-    osl_globals.ss->getattribute(group.get(), "num_layers", num_layers);
-    if (num_layers == 0) {
-      return OSLKernel{};
-    }
-
-    string osl_ptx;
-    ustring fused_name;
-
-    osl_globals.ss->getattribute(group.get(), "group_fused_name", fused_name);
-    osl_globals.ss->getattribute(
-        group.get(), "ptx_compiled_version", OSL::TypeDesc::PTR, &osl_ptx);
-
-    int groupdata_size = 0;
-    osl_globals.ss->getattribute(group.get(), "llvm_groupdata_size", groupdata_size);
-    if (groupdata_size == 0) {
-      // Old attribute name from our patched OSL version as fallback.
-      osl_globals.ss->getattribute(group.get(), "groupdata_size", groupdata_size);
-    }
-    if (groupdata_size > 2048) { /* See 'group_data' array in kernel/osl/osl.h */
-      set_error(
-          string_printf("Requested OSL group data size (%d) is greater than the maximum "
-                        "supported with OptiX (2048)",
-                        groupdata_size));
-      return OSLKernel{};
-    }
-
-    return OSLKernel{std::move(osl_ptx), std::move(fused_name)};
-  };
-
-  /* This has to be in the same order as the ShaderType enum, so that the index calculation in
-   * osl_eval_nodes checks out */
-  vector<OSLKernel> osl_kernels;
-  osl_kernels.emplace_back(get_osl_kernel(osl_globals.camera_state));
-  for (const OSL::ShaderGroupRef &group : osl_globals.surface_state) {
-    osl_kernels.emplace_back(get_osl_kernel(group));
-  }
-  for (const OSL::ShaderGroupRef &group : osl_globals.volume_state) {
-    osl_kernels.emplace_back(get_osl_kernel(group));
-  }
-  for (const OSL::ShaderGroupRef &group : osl_globals.displacement_state) {
-    osl_kernels.emplace_back(get_osl_kernel(group));
-  }
-  for (const OSL::ShaderGroupRef &group : osl_globals.bump_state) {
-    osl_kernels.emplace_back(get_osl_kernel(group));
-  }
-
-  if (have_error()) {
-    return false;
-  }
-
-  const CUDAContextScope scope(this);
-
-  if (pipelines[PIP_SHADE]) {
-    optixPipelineDestroy(pipelines[PIP_SHADE]);
-  }
-
-  for (OptixModule &module : osl_modules) {
-    if (module != nullptr) {
-      optixModuleDestroy(module);
-      module = nullptr;
-    }
-  }
-  for (OptixProgramGroup &group : osl_groups) {
-    if (group != nullptr) {
-      optixProgramGroupDestroy(group);
-      group = nullptr;
-    }
-  }
-
-  /* We always need to reserve a spot for the camera shader group, but if it's unused
-   * and there are no other shader groups, we can skip creating the pipeline. */
-  if (osl_kernels.size() == 1 && osl_kernels[0].ptx.empty()) {
-    return true;
-  }
-
-  OptixProgramGroupOptions group_options = {}; /* There are no options currently. */
-  OptixModuleCompileOptions module_options = {};
-  module_options.optLevel = OPTIX_COMPILE_OPTIMIZATION_LEVEL_3;
-  module_options.debugLevel = OPTIX_COMPILE_DEBUG_LEVEL_NONE;
-
-  /* In addition to the modules for each OSL group, we need to load our own osl_services.ptx
-   * as well as the shadeops.ptx that's embedded in OSL. */
-  size_t id_osl_services = osl_kernels.size();
-  size_t id_osl_shadeops = osl_kernels.size() + 1;
-  osl_groups.resize(osl_kernels.size() + 2);
-  osl_modules.resize(osl_kernels.size() + 2);
-
-  { /* Load and compile PTX module with OSL services. */
-    string osl_services_ptx, ptx_filename = path_get("lib/kernel_optix_osl_services.ptx.zst");
-    if (!path_read_compressed_text(ptx_filename, osl_services_ptx)) {
-      set_error(string_printf("Failed to load OptiX OSL services kernel from '%s'",
-                              ptx_filename.c_str()));
-      return false;
-    }
-
-    const char *shadeops_ptx_ptr = nullptr;
-    osl_globals.ss->getattribute("shadeops_cuda_ptx", OSL::TypeDesc::PTR, &shadeops_ptx_ptr);
-    int shadeops_ptx_size = 0;
-    osl_globals.ss->getattribute("shadeops_cuda_ptx_size", OSL::TypeDesc::INT, &shadeops_ptx_size);
-    string shadeops_ptx(shadeops_ptx_ptr, shadeops_ptx_size);
-
-    TaskPool pool;
-    OptixResult services_result, shadeops_result;
-    {
-      const scoped_timer timer;
-      LOG_INFO << "OptiX: Creating OSL services and shaderops modules.";
-      create_optix_module(
-          pool, module_options, osl_services_ptx, osl_modules[id_osl_services], services_result);
-      create_optix_module(
-          pool, module_options, shadeops_ptx, osl_modules[id_osl_shadeops], shadeops_result);
-      pool.wait_work();
-      LOG_INFO << "OptiX: OSL services and shaderops modules created in " << timer.get_time()
-               << " seconds.";
-    }
-
-    {
-      if (services_result != OPTIX_SUCCESS) {
-        set_error(string_printf("Failed to load OptiX OSL services kernel from '%s' (%s)",
-                                ptx_filename.c_str(),
-                                optixGetErrorName(services_result)));
-        return false;
-      }
-      OptixProgramGroupDesc group_desc = {};
-      group_desc.kind = OPTIX_PROGRAM_GROUP_KIND_CALLABLES;
-      group_desc.callables.entryFunctionNameDC = "__direct_callable__dummy_services";
-      group_desc.callables.moduleDC = osl_modules[id_osl_services];
-
-      optix_assert(optixProgramGroupCreate(context,
-                                           &group_desc,
-                                           1,
-                                           &group_options,
-                                           nullptr,
-                                           nullptr,
-                                           &osl_groups[id_osl_services]));
-    }
-
-    {
-      if (shadeops_result != OPTIX_SUCCESS) {
-        set_error(string_printf("Failed to load OptiX OSL shadeops kernel (%s)",
-                                optixGetErrorName(shadeops_result)));
-        return false;
-      }
-      OptixProgramGroupDesc group_desc = {};
-      group_desc.kind = OPTIX_PROGRAM_GROUP_KIND_CALLABLES;
-      group_desc.callables.entryFunctionNameDC = "__direct_callable__dummy_shadeops";
-      group_desc.callables.moduleDC = osl_modules[id_osl_shadeops];
-
-      optix_assert(optixProgramGroupCreate(context,
-                                           &group_desc,
-                                           1,
-                                           &group_options,
-                                           nullptr,
-                                           nullptr,
-                                           &osl_groups[id_osl_shadeops]));
-    }
-  }
-
-  TaskPool pool;
-  vector<OptixResult> results(osl_kernels.size(), OPTIX_SUCCESS);
-
-  {
-    const scoped_timer timer;
-    LOG_INFO << "OptiX: Creating OSL kernel modules.";
-    for (size_t i = 0; i < osl_kernels.size(); ++i) {
-      if (osl_kernels[i].ptx.empty()) {
-        continue;
-      }
-      create_optix_module(pool, module_options, osl_kernels[i].ptx, osl_modules[i], results[i]);
-    }
-    pool.wait_work();
-    LOG_INFO << "OptiX: OSL kernel modules created in " << timer.get_time() << " seconds.";
-  }
-
-  for (size_t i = 0; i < osl_kernels.size(); ++i) {
-    if (osl_kernels[i].ptx.empty()) {
-      continue;
-    }
-
-    if (results[i] != OPTIX_SUCCESS) {
-      set_error(string_printf("Failed to load OptiX OSL kernel for %s (%s)",
-                              osl_kernels[i].fused_entry.c_str(),
-                              optixGetErrorName(results[i])));
-      return false;
-    }
-
-    OptixProgramGroupDesc group_desc = {};
-    group_desc.kind = OPTIX_PROGRAM_GROUP_KIND_CALLABLES;
-    group_desc.callables.entryFunctionNameDC = osl_kernels[i].fused_entry.c_str();
-    group_desc.callables.moduleDC = osl_modules[i];
-
-    optix_assert(optixProgramGroupCreate(
-        context, &group_desc, 1, &group_options, nullptr, nullptr, &osl_groups[i]));
-  }
-
-  /* Update SBT with new entries. */
-  sbt_data.alloc(NUM_PROGRAM_GROUPS + osl_groups.size());
-  for (int i = 0; i < NUM_PROGRAM_GROUPS; ++i) {
-    if (groups[i] != nullptr) {
-      optix_assert(optixSbtRecordPackHeader(groups[i], &sbt_data[i]));
-    }
-  }
-  for (size_t i = 0; i < osl_groups.size(); ++i) {
-    if (osl_groups[i] != nullptr) {
-      optix_assert(optixSbtRecordPackHeader(osl_groups[i], &sbt_data[NUM_PROGRAM_GROUPS + i]));
-    }
-    else {
-      /* Default to "__direct_callable__dummy_services", so that OSL evaluation for empty
-       * materials has direct callables to call and does not crash. */
-      optix_assert(optixSbtRecordPackHeader(osl_groups[id_osl_services],
-                                            &sbt_data[NUM_PROGRAM_GROUPS + i]));
-    }
-  }
-  sbt_data.copy_to_device(); /* Upload updated SBT to device. */
-
-  OptixPipelineLinkOptions link_options = {};
-  link_options.maxTraceDepth = 0;
-
-  {
-    vector<OptixProgramGroup> pipeline_groups;
-    pipeline_groups.reserve(NUM_PROGRAM_GROUPS);
-    pipeline_groups.push_back(groups[PG_RGEN_SHADE_BACKGROUND]);
-    pipeline_groups.push_back(groups[PG_RGEN_SHADE_LIGHT_NEE]);
-    pipeline_groups.push_back(groups[PG_RGEN_SHADE_LIGHT_FORWARD]);
-    pipeline_groups.push_back(groups[PG_RGEN_SHADE_SURFACE]);
-    if (groups[PG_RGEN_SHADE_SURFACE_RAYTRACE] != nullptr) {
-      pipeline_groups.push_back(groups[PG_RGEN_SHADE_SURFACE_RAYTRACE]);
-    }
-    if (groups[PG_CALL_SVM_AO] != nullptr) {
-      pipeline_groups.push_back(groups[PG_CALL_SVM_AO]);
-    }
-    if (groups[PG_CALL_SVM_BEVEL] != nullptr) {
-      pipeline_groups.push_back(groups[PG_CALL_SVM_BEVEL]);
-    }
-    if (groups[PG_RGEN_INTERSECT_MNEE] != nullptr) {
-      pipeline_groups.push_back(groups[PG_RGEN_INTERSECT_MNEE]);
-    }
-    if (groups[PG_RGEN_SHADE_VOLUME] != nullptr) {
-      pipeline_groups.push_back(groups[PG_RGEN_SHADE_VOLUME]);
-    }
-    pipeline_groups.push_back(groups[PG_RGEN_SHADE_SHADOW]);
-    pipeline_groups.push_back(groups[PG_RGEN_SHADE_DEDICATED_LIGHT]);
-    pipeline_groups.push_back(groups[PG_RGEN_EVAL_DISPLACE]);
-    pipeline_groups.push_back(groups[PG_RGEN_EVAL_BACKGROUND]);
-    pipeline_groups.push_back(groups[PG_RGEN_EVAL_CURVE_SHADOW_TRANSPARENCY]);
-    pipeline_groups.push_back(groups[PG_RGEN_INIT_FROM_CAMERA]);
-    pipeline_groups.push_back(groups[PG_RGEN_EVAL_VOLUME_DENSITY]);
-
-    /* For shader ray-tracing, trace depth and hit program groups are needed. */
-    if (groups[PG_RGEN_SHADE_SURFACE_RAYTRACE] != nullptr ||
-        groups[PG_RGEN_INTERSECT_MNEE] != nullptr)
-    {
-      link_options.maxTraceDepth = 1;
-      add_hit_miss_program_groups(groups, pipeline_groups);
-    }
-
-    for (const OptixProgramGroup &group : osl_groups) {
-      if (group != nullptr) {
-        pipeline_groups.push_back(group);
-      }
-    }
-
-    optix_assert(optixPipelineCreate(context,
-                                     &pipeline_options,
-                                     &link_options,
-                                     pipeline_groups.data(),
-                                     pipeline_groups.size(),
-                                     nullptr,
-                                     nullptr,
-                                     &pipelines[PIP_SHADE]));
-
-    /* Get program stack sizes. */
-    OptixStackSizes stack_size[NUM_PROGRAM_GROUPS] = {};
-    vector<OptixStackSizes> osl_stack_size(osl_groups.size());
-
-    for (int i = 0; i < NUM_PROGRAM_GROUPS; ++i) {
-      if (groups[i] != nullptr) {
-        optix_assert(
-            optixProgramGroupGetStackSize(groups[i], &stack_size[i], pipelines[PIP_SHADE]));
-      }
-    }
-    for (size_t i = 0; i < osl_groups.size(); ++i) {
-      if (osl_groups[i] != nullptr) {
-        optix_assert(optixProgramGroupGetStackSize(
-            osl_groups[i], &osl_stack_size[i], pipelines[PIP_SHADE]));
-      }
-    }
-
-    const unsigned int trace_css = hit_program_continuation_stack_size(stack_size);
-    const unsigned int css = std::max(stack_size[PG_RGEN_SHADE_SURFACE_RAYTRACE].cssRG,
-                                      stack_size[PG_RGEN_INTERSECT_MNEE].cssRG) +
-                             link_options.maxTraceDepth * trace_css;
-    unsigned int dss = std::max(stack_size[PG_CALL_SVM_AO].dssDC,
-                                stack_size[PG_CALL_SVM_BEVEL].dssDC);
-    for (unsigned int i = 0; i < osl_stack_size.size(); ++i) {
-      dss = std::max(dss, osl_stack_size[i].dssDC);
-    }
-
-    optix_assert(optixPipelineSetStackSize(
-        pipelines[PIP_SHADE], 0, dss, css, pipeline_options.usesMotionBlur ? 3 : 2));
-  }
-
-  /* Copy colorsystem data from OSL to the device. */
-  {
-    /* The interface here is somewhat complex, since the colorsystem contains strings whose
-     * representation is different between CPU and GPU.
-     * OSL's ColorSystem type therefore consists of two parts: First the "fixed data" (e.g. floats)
-     * that is identical between both, and then the strings.
-     * To perform this conversion, in addition to the pointer to the CPU data, we query two sizes:
-     * The total size of the CPU data and the number of strings. */
-    uint8_t *cpu_data = nullptr;
-    size_t cpu_data_sizes[2] = {0, 0};
-    osl_globals.ss->getattribute("colorsystem", OSL::TypeDesc::PTR, &cpu_data);
-    osl_globals.ss->getattribute(
-        "colorsystem:sizes", TypeDesc(TypeDesc::LONGLONG, 2), (void *)cpu_data_sizes);
-
-    size_t cpu_full_size = cpu_data_sizes[0];
-    size_t num_strings = cpu_data_sizes[1];
-    size_t fixed_data_size = cpu_full_size - sizeof(ustringhash) * num_strings;
-
-    /* Allocate a buffer to fit the fixed data, as well as all the strings in GPU form. */
-    uint8_t *gpu_data = osl_colorsystem.alloc(fixed_data_size + sizeof(size_t) * num_strings);
-
-    /* Copy the fixed data as-is. */
-    memcpy(gpu_data, cpu_data, fixed_data_size);
-
-    /* Convert each string to GPU format. */
-    ustringhash *cpu_strings = reinterpret_cast<ustringhash *>(cpu_data + fixed_data_size);
-    size_t *gpu_strings = reinterpret_cast<size_t *>(gpu_data + fixed_data_size);
-    for (int i = 0; i < num_strings; i++) {
-      gpu_strings[i] = cpu_strings[i].hash();
-    }
-
-    /* Copy GPU form of the data to the device. */
-    osl_colorsystem.copy_to_device();
-
-    update_launch_params(offsetof(KernelParamsOptiX, osl_colorsystem),
-                         &osl_colorsystem.device_pointer,
-                         sizeof(device_ptr));
-  }
-
-  return !have_error();
-#  else
-  return false;
-#  endif
-}
-
-OSLGlobals *OptiXDevice::get_cpu_osl_memory()
-{
-#  ifdef WITH_OSL
-  return &osl_globals;
-#  else
-  return nullptr;
-#  endif
 }
 
 bool OptiXDevice::build_optix_bvh(BVHOptiX *bvh,

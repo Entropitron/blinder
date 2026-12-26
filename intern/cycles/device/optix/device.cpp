@@ -7,11 +7,6 @@
 #include "device/cuda/device.h"
 #include "device/device.h"
 
-#ifdef WITH_OSL
-#  include <OSL/oslconfig.h>
-#  include <OSL/oslversion.h>
-#endif
-
 #ifdef WITH_OPTIX
 #  include "device/optix/device_impl.h"
 
@@ -87,10 +82,6 @@ void device_optix_info(const vector<DeviceInfo> &cuda_devices, vector<DeviceInfo
 
     info.use_hardware_raytracing = true;
 
-#  if defined(WITH_OSL) && defined(OSL_USE_OPTIX) && \
-      (OSL_VERSION_MINOR >= 13 || OSL_VERSION_MAJOR > 1)
-    info.has_osl = true;
-#  endif
     info.denoisers |= DENOISER_OPTIX;
 #  if defined(WITH_OPENIMAGEDENOISE)
 #    if OIDN_VERSION >= 20300
