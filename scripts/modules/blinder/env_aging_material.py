@@ -79,7 +79,7 @@ def create(
     material = _material(preset, paths)
     assign(target, material)
     from blinder.material_graph import promote_procedural
-    promote_procedural(material, seed, wear=True)
+    promote_procedural(material, seed, wear=True, preset=preset, family="env_aging", maps=maps)
     from blinder.material_graph import apply_displacement
     apply_displacement(material, 'env_aging_material', displacement_scale)
 

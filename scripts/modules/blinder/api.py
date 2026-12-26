@@ -2681,6 +2681,12 @@ def create_pbr_material(
     sheen_roughness: float = 0.5,
     sheen_tint: Sequence[float] = (1.0, 1.0, 1.0, 1.0),
     transmission: float = 0.0,
+    anisotropic: float = 0.0,
+    anisotropic_rotation: float = 0.0,
+    subsurface: float = 0.0,
+    subsurface_scale: float = 0.05,
+    thin_film_thickness: float = 0.0,
+    thin_film_ior: float = 1.33,
     normal_convention: str = "OPENGL",
     uv_transform: dict[str, Any] | None = None,
     uv_bindings: dict[str, str] | None = None,
@@ -2804,6 +2810,18 @@ def create_pbr_material(
         bsdf.inputs["Sheen Tint"].default_value = _rgba(sheen_tint)
     if "Transmission Weight" in bsdf.inputs:
         bsdf.inputs["Transmission Weight"].default_value = _finite_unit("transmission", transmission)
+    if "Anisotropic" in bsdf.inputs:
+        bsdf.inputs["Anisotropic"].default_value = _finite_unit("anisotropic", anisotropic)
+    if "Anisotropic Rotation" in bsdf.inputs:
+        bsdf.inputs["Anisotropic Rotation"].default_value = _finite_unit("anisotropic_rotation", anisotropic_rotation)
+    if "Subsurface Weight" in bsdf.inputs:
+        bsdf.inputs["Subsurface Weight"].default_value = _finite_unit("subsurface", subsurface)
+    if "Subsurface Scale" in bsdf.inputs and subsurface > 0.0:
+        bsdf.inputs["Subsurface Scale"].default_value = max(float(subsurface_scale), 0.0)
+    if "Thin Film Thickness" in bsdf.inputs and thin_film_thickness > 0.0:
+        bsdf.inputs["Thin Film Thickness"].default_value = max(float(thin_film_thickness), 0.0)
+    if "Thin Film IOR" in bsdf.inputs and thin_film_thickness > 0.0:
+        bsdf.inputs["Thin Film IOR"].default_value = max(float(thin_film_ior), 1.0)
     if emission is not None and "Emission Color" in bsdf.inputs:
         bsdf.inputs["Emission Color"].default_value = _rgba(emission)
     if "Emission Strength" in bsdf.inputs:

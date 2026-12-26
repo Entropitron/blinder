@@ -57,7 +57,18 @@ def pack(
         raise ValueError(f"mesh {name!r} was not found")
 
     mask = _coverage(obj.data, resolution)
-    samples, errors = _sample(source, mask)
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    baked_procedural = False
+    normal_path = None
+    if _needs_procedural_bake(source):
+        samples, errors, baked_normal = _bake_procedural(obj, source, mask, resolution, padding)
+        baked_procedural = True
+        if baked_normal is not None:
+            normal_path = out / "normal.png"
+            _write_png(normal_path, _bleed(baked_normal, padding), _DATA_SPACE)
+    else:
+        samples, errors = _sample(source, mask)
     base, rough, metal, occlusion = (_bleed(image, padding) for image in samples)
     orm = np.zeros_like(base)
     orm[..., 0] = occlusion[..., 0]
@@ -65,20 +76,26 @@ def pack(
     orm[..., 2] = metal[..., 0]
     orm[..., 3] = base[..., 3]
 
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
     base_path = out / "basecolor.png"
     orm_path = out / "orm.png"
     base_space = _write_png(base_path, base, _BASE_SPACE)
     orm_space = _write_png(orm_path, orm, _DATA_SPACE)
     mtlx_path = out / "material.mtlx"
-    _write_mtlx(mtlx_path, base_path.name, orm_path.name)
-    packed = _assign(obj, base_path, orm_path)
+    _write_mtlx(mtlx_path, base_path.name, orm_path.name, normal_name=None if normal_path is None else normal_path.name)
+    packed = _assign(obj, base_path, orm_path, normal_path=normal_path)
 
     from blinder.material_publish import publish
     exported = publish(out, "material", obj, export=export, overwrite=overwrite, usdz=True)
     pixels = _pixels(mask, padding)
     valid = not errors and base_space == _BASE_SPACE and orm_space == _DATA_SPACE
+    files = {
+        "base_color": str(base_path),
+        "orm": str(orm_path),
+        "mtlx": str(mtlx_path),
+        **exported,
+    }
+    if normal_path is not None:
+        files["normal"] = str(normal_path)
     return {
         "ok": True,
         "material": source.name,
@@ -86,6 +103,7 @@ def pack(
         "object": obj.name,
         "resolution": resolution,
         "padding": padding,
+        "baked_procedural": baked_procedural,
         "orm_channels": ["occlusion", "roughness", "metallic"],
         "colorspace": {
             "base_color": base_space,
@@ -95,13 +113,81 @@ def pack(
             "errors": errors,
         },
         "pixels": pixels,
-        "files": {
-            "base_color": str(base_path),
-            "orm": str(orm_path),
-            "mtlx": str(mtlx_path),
-            **exported,
-        },
+        "files": files,
     }
+
+
+def _needs_procedural_bake(material) -> bool:
+    shader = _principled(material)
+    direct = {"ShaderNodeTexImage", "ShaderNodeRGB", "ShaderNodeValue"}
+    for name in ("Base Color", "Roughness", "Metallic"):
+        socket = shader.inputs[name]
+        if socket.is_linked:
+            node = socket.links[0].from_node
+            if node.bl_idname not in direct or (node.bl_idname == "ShaderNodeTexImage" and node.image is None):
+                return True
+    return False
+
+
+def _load_topdown_png(path: str, mask: np.ndarray, channels: int) -> np.ndarray:
+    import blinder
+
+    img = blinder.data.images.load(path, check_existing=False)
+    try:
+        arr = _image_array(img)
+    finally:
+        blinder.data.images.remove(img)
+    # _image_array is bottom-up; flip to top-down to match _paint/_write_png conventions.
+    topdown = arr[::-1]
+    if topdown.shape[:2] != mask.shape:
+        ys, xs = np.mgrid[0 : mask.shape[0], 0 : mask.shape[1]]
+        u = (xs + 0.5) / mask.shape[1]
+        v = (ys + 0.5) / mask.shape[0]
+        topdown = _lookup(topdown, u, v)
+    out = np.zeros((mask.shape[0], mask.shape[1], 4), dtype=np.float64)
+    if channels == 1:
+        val = topdown[..., 0]
+        out[..., 0] = val
+        out[..., 1] = val
+        out[..., 2] = val
+    else:
+        out[..., :3] = topdown[..., :3]
+    out[..., :3] = np.clip(out[..., :3], 0.0, 1.0)
+    out[..., 3] = mask.astype(np.float64)
+    return out
+
+
+def _bake_procedural(obj, source, mask, resolution: int, padding: int):
+    import tempfile
+    from blinder.textures import bake_material_to_pbr
+
+    prev_materials = list(obj.data.materials)
+    obj.data.materials.clear()
+    obj.data.materials.append(source)
+    try:
+        with tempfile.TemporaryDirectory(prefix="blinder_pack_proc_") as tmp:
+            report = bake_material_to_pbr(
+                obj,
+                tmp,
+                resolution=resolution,
+                samples=4,
+                maps=("base_color", "roughness", "metallic", "ao", "normal"),
+                pack_orm=False,
+                assign=False,
+                auto_uv=False,
+                margin=max(padding, 2),
+            )
+            baked_maps = report.get("maps", {})
+            base = _load_topdown_png(baked_maps["base_color"], mask, 3) if "base_color" in baked_maps else _paint(("value", (0.8, 0.8, 0.8)), mask, 3)
+            rough = _load_topdown_png(baked_maps["roughness"], mask, 1) if "roughness" in baked_maps else _paint(("value", 0.5), mask, 1)
+            metal = _load_topdown_png(baked_maps["metallic"], mask, 1) if "metallic" in baked_maps else _paint(("value", 0.0), mask, 1)
+            ao = _load_topdown_png(baked_maps["ao"], mask, 1) if "ao" in baked_maps else _paint(("value", 1.0), mask, 1)
+            normal = _load_topdown_png(baked_maps["normal"], mask, 3) if "normal" in baked_maps else None
+            return (base, rough, metal, ao), [], normal
+    finally:
+        obj.data.materials.clear()
+        for mat in prev_materials:
+            obj.data.materials.append(mat)
 
 
 def _sample(material, mask):
@@ -284,7 +370,7 @@ def _pixels(mask, padding):
     }
 
 
-def _assign(obj, base_path, orm_path):
+def _assign(obj, base_path, orm_path, *, normal_path=None):
     import blinder
 
     material = blinder.data.materials.new(f"{obj.name}_Packed")
@@ -302,6 +388,12 @@ def _assign(obj, base_path, orm_path):
     tree.links.new(packed.outputs["Color"], split.inputs["Color"])
     tree.links.new(split.outputs["Green"], shader.inputs["Roughness"])
     tree.links.new(split.outputs["Blue"], shader.inputs["Metallic"])
+    if normal_path is not None:
+        normal_tex = tree.nodes.new("ShaderNodeTexImage")
+        normal_tex.image = _load(normal_path, _DATA_SPACE)
+        normal_map = tree.nodes.new("ShaderNodeNormalMap")
+        tree.links.new(normal_tex.outputs["Color"], normal_map.inputs["Color"])
+        tree.links.new(normal_map.outputs["Normal"], shader.inputs["Normal"])
     tree.links.new(shader.outputs["BSDF"], output.inputs["Surface"])
     if obj.data.materials:
         obj.data.materials[0] = material
@@ -334,7 +426,7 @@ def _write_png(path: Path, rgba: np.ndarray, colorspace: str) -> str:
         blinder.data.images.remove(image)
 
 
-def _write_mtlx(path: Path, base_name: str, orm_name: str) -> None:
+def _write_mtlx(path: Path, base_name: str, orm_name: str, *, normal_name: str | None = None) -> None:
     root = ET.Element("materialx", version="1.38")
     surface = ET.SubElement(root, "standard_surface", name="SR_pack", type="surfaceshader")
     ET.SubElement(surface, "input", name="base_color", type="color3", nodename="basecolor_tex")
@@ -342,6 +434,8 @@ def _write_mtlx(path: Path, base_name: str, orm_name: str) -> None:
         surface, "input", name="specular_roughness", type="float", nodename="orm_split", nodeoutput="outg",
     )
     ET.SubElement(surface, "input", name="metalness", type="float", nodename="orm_split", nodeoutput="outb")
+    if normal_name:
+        ET.SubElement(surface, "input", name="normal", type="vector3", nodename="normal_map")
     material = ET.SubElement(root, "surfacematerial", name="MAT_pack", type="material")
     ET.SubElement(material, "input", name="surfaceshader", type="surfaceshader", nodename="SR_pack")
     base = ET.SubElement(root, "tiledimage", name="basecolor_tex", type="color3")
@@ -350,4 +444,9 @@ def _write_mtlx(path: Path, base_name: str, orm_name: str) -> None:
     ET.SubElement(orm, "input", name="file", type="filename", value=orm_name, colorspace="lin_rec709")
     split = ET.SubElement(root, "separate3", name="orm_split", type="color3")
     ET.SubElement(split, "input", name="in", type="color3", nodename="orm_tex")
+    if normal_name:
+        ntex = ET.SubElement(root, "tiledimage", name="normal_tex", type="vector3")
+        ET.SubElement(ntex, "input", name="file", type="filename", value=normal_name, colorspace="lin_rec709")
+        nmap = ET.SubElement(root, "normalmap", name="normal_map", type="vector3")
+        ET.SubElement(nmap, "input", name="in", type="vector3", nodename="normal_tex")
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)

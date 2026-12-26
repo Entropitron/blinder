@@ -866,8 +866,12 @@ def _build_material(
 ) -> blinder.types.Material:
     if "preset" in mat_def:
         params = mat_def.get("params") if "params" in mat_def else mat_def.get("overrides")
-        res = nodes.create_material_preset(mat_def["preset"], name=mat_name, params=params, replace=True)
-        return blinder.data.materials[res["material"]]
+        preset_key = str(mat_def["preset"])
+        if preset_key in nodes.MATERIAL_PRESETS:
+            res = nodes.create_material_preset(preset_key, name=mat_name, params=params, replace=True)
+            return blinder.data.materials[res["material"]]
+        from blinder import material_search
+        return material_search.resolve_preset(preset_key, name=mat_name, params=params, replace=True)
     if "pbr" in mat_def:
         pbr = dict(mat_def["pbr"])
         if "base_color" in pbr and isinstance(pbr["base_color"], list):
