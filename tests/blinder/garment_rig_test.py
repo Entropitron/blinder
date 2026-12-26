@@ -47,6 +47,11 @@ def test_garment_rig() -> None:
         assert shirt.vertex_groups.get("sim") is not None
         for key in ("glb", "usd"):
             assert Path(report["files"][key]).stat().st_size > 32, key
+        from blinder.garment_rig import simulate
+        draped = simulate("Shirt", "Body", frames=4, solver="numpy", self_collision=True)
+        assert draped["ok"] is True, draped
+        assert draped["sim_vertices"] > 0 and draped["skinned_vertices"] > 0, draped
+        assert draped["solver"] in ("numpy", "xpbd"), draped
 
 
 def _cylinder(name, radius, z0, z1, segments, rings):

@@ -122,6 +122,50 @@ def choreograph(
     }
 
 
+def choreograph_actors(
+    actors: dict,
+    *,
+    fps: float = 24.0,
+    spring: bool = False,
+    ground: float = 0.0,
+) -> dict:
+    """Stage two or more named actors on one shared frame range.
+
+    ``actors`` maps an armature name to that actor's beat list. Each actor is
+    compiled with ``choreograph``. Shorter timelines hold the last pose so the
+    scene frame range covers every actor.
+    """
+    import blinder
+
+    if not isinstance(actors, dict) or len(actors) < 2:
+        raise ValueError("actors must map at least two armature names to beat lists")
+    compiled = {}
+    start = None
+    end = None
+    for name, beats in actors.items():
+        if not isinstance(name, str) or not name:
+            raise ValueError("actor names must be nonempty strings")
+        if not isinstance(beats, list) or not beats:
+            raise ValueError(f"actor {name!r} needs a nonempty beat list")
+        report = choreograph(name, beats, fps=fps, spring=spring, ground=ground)
+        compiled[name] = report
+        frames = report["frames"]
+        start = frames[0] if start is None else min(start, frames[0])
+        end = frames[1] if end is None else max(end, frames[1])
+    scene = blinder.context.scene
+    scene.frame_start = int(start)
+    scene.frame_end = int(end)
+    scene.render.fps = int(round(float(fps)))
+    return {
+        "ok": True,
+        "actors": compiled,
+        "names": list(actors),
+        "frames": [int(start), int(end)],
+        "fps": float(fps),
+        "shared_timing": True,
+    }
+
+
 def _armature(name: str):
     import blinder
 

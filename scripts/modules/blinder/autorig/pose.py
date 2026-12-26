@@ -44,7 +44,7 @@ DESCRIPTION = (
     "Pose a rig. action is exactly one of set, ik, library, from_image, evaluate, to_rest, reset. "
     "set writes pose-bone rotations (FK) through blinder.set_pose. pose names a library entry. "
     "ik calls blinder_add_ik. A target point creates an empty; a target string names an object. "
-    "library save, list, load, apply, and mirror store template-relative local rotations as JSON. "
+    "library save, list, load, apply, mirror, blend, retarget, and export store template-relative local rotations as JSON. "
     "from_image uses keypoints the caller supplies, or a JSON file named by BLINDER_POSE_ESTIMATOR. A missing estimator returns ESTIMATOR_MISSING. "
     "evaluate reports closed-mesh volume change and edge-stretch against rest. "
     "Defaults: volume loss 15 percent, stretch p99 1.6. "
@@ -59,13 +59,13 @@ REST_ROUNDTRIP_M = 1e-5
 SINGULAR_SIGMA = 1e-5
 _NAME = re.compile(r"^[A-Za-z0-9_-]+$")
 _ACTIONS = ("set", "ik", "library", "from_image", "evaluate", "to_rest", "reset")
-_LIBRARY_OPS = ("save", "load", "apply", "list", "delete", "mirror")
+_LIBRARY_OPS = ("save", "load", "apply", "list", "delete", "mirror", "blend", "retarget", "export")
 _MODES = ("absolute", "relative_to_rest", "additive")
 _SPACES = ("local", "parent", "world")
 _SET_KEYS = ("rig", "pose", "template", "bones", "mode", "blend", "mirror")
 _IK_KEYS = ("rig", "targets", "iterations", "respect_limits")
 _TARGET_KEYS = ("chain", "target", "pole", "weight", "keep_foot_planted")
-_LIBRARY_KEYS = ("op", "rig", "name", "template", "tags", "from", "to", "weight", "path")
+_LIBRARY_KEYS = ("op", "rig", "name", "template", "tags", "from", "to", "weight", "path", "source", "target", "mapping")
 _IMAGE_KEYS = ("rig", "mesh", "image", "camera", "mask", "keypoints", "views", "objective", "priors", "init", "max_iter", "restarts", "name")
 _EVAL_KEYS = ("rig", "mesh", "output", "name", "space", "thresholds")
 _REST_KEYS = ("rig", "mesh", "posed_deltas", "into")
@@ -975,13 +975,6 @@ def _library(body: dict[str, Any], *, dry_run: bool, warnings: list[dict[str, st
     _keys(body, "action.library", _LIBRARY_KEYS)
     op = body.get("op")
     if op not in _LIBRARY_OPS:
-        if op in ("blend", "retarget", "export"):
-            _fail(
-                "UNSUPPORTED_IN_V1",
-                f"library {op} is not in v1.",
-                "action.library.op",
-                {"valid": list(_LIBRARY_OPS), "hint": "save, list, load, apply, or mirror"},
-            )
         _fail("INVALID_PARAM", f"library.op must be one of {list(_LIBRARY_OPS)}.", "action.library.op", {"valid": list(_LIBRARY_OPS)})
     if op == "list":
         template = body.get("template")
@@ -1001,6 +994,12 @@ def _library(body: dict[str, Any], *, dry_run: bool, warnings: list[dict[str, st
         return {"committed": not dry_run, "pose": name, "template": template, "path": str(path)}
     if op == "mirror":
         return _library_mirror(body, dry_run=dry_run, warnings=warnings)
+    if op == "blend":
+        return _library_blend(body, dry_run=dry_run, warnings=warnings)
+    if op == "retarget":
+        return _library_retarget(body, dry_run=dry_run, warnings=warnings)
+    if op == "export":
+        return _library_export(body, dry_run=dry_run)
     if op == "save":
         return _library_save(body, dry_run=dry_run)
     return _library_load(body, dry_run=dry_run, warnings=warnings)
@@ -1090,6 +1089,143 @@ def _library_mirror(body: dict[str, Any], *, dry_run: bool, warnings: list[dict[
         },
         "applied": applied,
         "path": path,
+    }
+
+
+def _library_blend(body: dict[str, Any], *, dry_run: bool, warnings: list[dict[str, str]]) -> dict[str, Any]:
+    template = _template_name(body.get("template"), None if dry_run else body.get("rig"), "action.library.template")
+    first = _require_name(body.get("from") or body.get("name"), "action.library.from")
+    second = _require_name(body.get("to"), "action.library.to")
+    weight = 0.5 if "weight" not in body else _unit(body.get("weight"), "action.library.weight")
+    a = _document_channels(_find_pose(template, first))
+    b = _document_channels(_find_pose(template, second))
+    blended: dict[str, dict[str, Any]] = {}
+    for name in sorted(set(a) | set(b)):
+        left = a.get(name, {"rot_deg": [0.0, 0.0, 0.0]})
+        right = b.get(name, {"rot_deg": [0.0, 0.0, 0.0]})
+        blended[name] = {
+            "rot_deg": [
+                float(left["rot_deg"][i]) * (1.0 - weight) + float(right["rot_deg"][i]) * weight
+                for i in range(3)
+            ]
+        }
+    dest = body.get("name")
+    path = None
+    if isinstance(dest, str) and dest and dest not in (first, second):
+        path = _write_pose(template, _require_name(dest, "action.library.name"), {
+            "bones": blended,
+            "description": f"Blend of {first} and {second} at {weight}.",
+            "name": dest,
+            "template": template,
+            "version": 1,
+        }, dry_run=dry_run)
+    applied = None
+    rig_name = body.get("rig")
+    committed = bool(path) and not dry_run
+    if isinstance(rig_name, str) and rig_name and not dry_run:
+        arm = _armature(rig_name, "action.library.rig")
+        _remember_template(arm, template)
+        applied = _apply_channels(arm, blended, mode="absolute", blend=1.0, dry_run=False, warnings=warnings)
+        committed = True
+    return {
+        "committed": committed,
+        "rig": rig_name if isinstance(rig_name, str) else None,
+        "pose": dest if isinstance(dest, str) else None,
+        "template": template,
+        "weight": weight,
+        "bones": sorted(blended),
+        "rotations_deg": {name: item["rot_deg"] for name, item in blended.items()},
+        "applied": applied,
+        "path": path,
+    }
+
+
+def _library_retarget(body: dict[str, Any], *, dry_run: bool, warnings: list[dict[str, str]]) -> dict[str, Any]:
+    source_template = body.get("template")
+    name = _require_name(body.get("name") or body.get("from"), "action.library.name")
+    if not isinstance(source_template, str) or not source_template:
+        source_template = "biped"
+    document = _find_pose(source_template, name)
+    channels = _document_channels(document)
+    mapping = body.get("mapping") if isinstance(body.get("mapping"), dict) else {}
+    rig_name = body.get("rig") or body.get("target")
+    applied = None
+    mapped: dict[str, dict[str, Any]] = {}
+    if isinstance(rig_name, str) and rig_name and not dry_run:
+        arm = _armature(rig_name, "action.library.rig")
+        for src, item in channels.items():
+            dest = mapping.get(src, src)
+            if dest in arm.pose.bones:
+                mapped[dest] = item
+            else:
+                warnings.append({"code": "INVALID_PARAM", "message": f"Rig has no bone {dest!r} for {src!r}."})
+        applied = _apply_channels(arm, mapped, mode="absolute", blend=1.0, dry_run=False, warnings=warnings)
+    else:
+        for src, item in channels.items():
+            mapped[mapping.get(src, src)] = item
+    dest_name = body.get("to")
+    path = None
+    target_template = body.get("target") if isinstance(body.get("target"), str) and body.get("rig") else source_template
+    if isinstance(dest_name, str) and dest_name:
+        path = _write_pose(str(target_template or source_template), _require_name(dest_name, "action.library.to"), {
+            "bones": mapped,
+            "description": f"Retarget of {source_template}/{name}.",
+            "name": dest_name,
+            "template": str(target_template or source_template),
+            "version": 1,
+        }, dry_run=dry_run)
+    return {
+        "committed": (not dry_run) and (bool(applied) or bool(path)),
+        "rig": rig_name if isinstance(rig_name, str) else None,
+        "pose": name,
+        "template": source_template,
+        "bones": sorted(mapped),
+        "rotations_deg": {bone: item["rot_deg"] for bone, item in mapped.items() if "rot_deg" in item},
+        "applied": applied,
+        "path": path,
+    }
+
+
+def _library_export(body: dict[str, Any], *, dry_run: bool) -> dict[str, Any]:
+    path_value = body.get("path")
+    if not isinstance(path_value, str) or not path_value:
+        _fail("INVALID_PARAM", "export needs a path.", "action.library.path", {})
+    rig_name = body.get("rig")
+    name = body.get("name")
+    template = body.get("template")
+    if isinstance(name, str) and name:
+        template = _template_name(template, None, "action.library.template")
+        document = _find_pose(template, name)
+        bones = document["bones"]
+    elif isinstance(rig_name, str) and rig_name:
+        template = _template_name(template, None if dry_run else rig_name, "action.library.template")
+        bones = {} if dry_run else _capture_rotations(_armature(rig_name, "action.library.rig"))
+        name = name if isinstance(name, str) and name else "exported"
+        document = {"bones": bones, "description": "Exported pose.", "name": name, "template": template, "version": 1}
+    else:
+        _fail("INVALID_PARAM", "export needs a pose name or a rig.", "action.library", {})
+        document = {}
+        bones = {}
+        template = ""
+        name = ""
+    destination = Path(path_value)
+    if not dry_run:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "bones": bones,
+            "description": document.get("description") or "",
+            "name": document.get("name") or name,
+            "template": document.get("template") or template,
+            "version": int(document.get("version", 1)),
+        }
+        destination.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return {
+        "committed": not dry_run,
+        "rig": rig_name if isinstance(rig_name, str) else None,
+        "pose": document.get("name") or name,
+        "template": document.get("template") or template,
+        "path": str(destination),
+        "bones": sorted(bones),
     }
 
 

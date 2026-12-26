@@ -410,6 +410,33 @@ def test_controls(blinder_bin: str) -> None:
     print("rig controls ok")
 
 
+def test_foot_roll(blinder_bin: str) -> None:
+    report = launch_script(
+        blinder_bin,
+        r"""
+        import json
+        import blinder
+        from blinder import rig_controls as rig
+
+        MARKER = "BLINDER_RIG_CONTROLS_JSON:"
+        blinder.clear_scene()
+        bones = [
+            {"name": "foot_l", "head": [0.08, 0.0, 0.08], "tail": [0.08, -0.12, 0.02]},
+            {"name": "toe_l", "head": [0.08, -0.12, 0.02], "tail": [0.08, -0.18, 0.02], "parent": "foot_l"},
+        ]
+        blinder.create_armature("Feet", bones)
+        arm = blinder.data.objects["Feet"]
+        added = rig.add_foot_roll(arm, "l", roll=0.2, toe=0.1)
+        posed = rig.set_foot_roll(arm, "l", roll=-0.15, toe=0.05)
+        print(MARKER + json.dumps({"added": added, "posed": posed, "roll": float(arm.pose.bones["foot_l"].rotation_euler[0])}))
+        """,
+    )
+    assert report["added"]["foot"] == "foot_l"
+    assert report["added"]["toe"] == "toe_l"
+    assert abs(report["posed"]["roll"] + 0.15) < 1e-6
+    assert abs(report["roll"] + 0.15) < 1e-5
+
+
 def test_control_mcp(binary):
     from agent_e2e_test import McpClient
     client = McpClient(binary)
@@ -447,6 +474,7 @@ def main() -> None:
     if not os.path.isfile(blinder_bin):
         raise SystemExit(f"blinder binary not found: {blinder_bin}")
     test_controls(blinder_bin)
+    test_foot_roll(blinder_bin)
     test_control_mcp(blinder_bin)
 
 

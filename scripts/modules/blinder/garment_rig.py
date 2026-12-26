@@ -76,7 +76,60 @@ def fit(
         "smoothness": _smoothness(garment_obj, bones),
         "clearance": _clearance(garment_obj, body_obj),
         "files": {"glb": str(glb), "usd": str(usd)},
+        "groups": {"sim": "sim", "skinned": "skinned"},
     }
+
+
+def simulate(
+    garment: str,
+    body: str,
+    *,
+    frames: int = 6,
+    solver: str = "numpy",
+    other_garments: list | None = None,
+    self_collision: bool = True,
+    stiffness_groups: dict | None = None,
+) -> dict:
+    """Simulate the hybrid garment. ``skinned`` vertices stay pinned, ``sim`` vertices drape."""
+    import blinder
+    from .cloth import cloth_drape
+    from .cloth_collision import group_weights
+
+    garment_obj = _mesh(garment, "garment")
+    body_obj = _mesh(body, "body")
+    if garment_obj.vertex_groups.get("sim") is None or garment_obj.vertex_groups.get("skinned") is None:
+        raise ValueError("garment needs sim and skinned vertex groups from fit()")
+    if solver not in ("numpy", "xpbd"):
+        raise ValueError("solver must be 'numpy' or 'xpbd'")
+    if isinstance(frames, bool) or not isinstance(frames, int) or not 2 <= frames <= 32:
+        raise ValueError("frames must be an integer from 2 to 32")
+    scales = {"sim": 2.5, "skinned": 0.35}
+    if stiffness_groups:
+        scales.update(stiffness_groups)
+    report = cloth_drape(
+        body_obj.name,
+        cloth=garment_obj.name,
+        frames=frames,
+        pin_group="skinned",
+        pin_threshold=0.5,
+        solver=solver,
+        self_collision=self_collision,
+        stiffness_groups=scales,
+        other_garments=other_garments,
+        gravity=(0.0, 0.0, -9.81),
+    )
+    sim_w = group_weights(garment_obj, "sim")
+    skin_w = group_weights(garment_obj, "skinned")
+    report.update({
+        "ok": True,
+        "garment": garment_obj.name,
+        "body": body_obj.name,
+        "sim_vertices": int(np.count_nonzero(sim_w >= 0.5)),
+        "skinned_vertices": int(np.count_nonzero(skin_w >= 0.5)),
+        "other_garments": list(other_garments or []),
+    })
+    _ = blinder
+    return report
 
 
 def _mesh(name, role):

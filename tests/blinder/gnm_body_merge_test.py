@@ -141,6 +141,43 @@ def _world_point(obj):
     return evaluated.matrix_world.translation.copy()
 
 
+def test_merge_armatures_and_arkit() -> None:
+    import blinder
+    from blinder.autorig import autorig
+    from blinder.gnm.arkit import apply_arkit_aliases, map_arkit
+    from blinder.gnm.body_merge import attach_body
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    body = _body_mesh()
+    created = autorig(action={"create": {
+        "mesh": body.name,
+        "template": "quadruped",
+        "name": "MergeRig",
+        "weights": {"method": "proximity"},
+    }})
+    assert created["ok"] is True
+    vertices, faces, posed, landmarks, upper, lower = snout()
+    face = _mesh_object("MergeFace", vertices, faces, vertices)
+    face.shape_key_add(name="eyes_closed_l", from_mix=False)
+    mapped = map_arkit([block.name for block in face.data.shape_keys.key_blocks])
+    assert mapped["mapped"]["jawOpen"] == "jaw_drop"
+    assert mapped["mapped"]["eyeBlinkLeft"] == "eyes_closed_l"
+    assert "cheekPuff" in mapped["unmapped"]
+    aliased = apply_arkit_aliases(face.name)
+    assert "jawOpen" in aliased["created"]
+    assert "eyeBlinkLeft" in face.data.shape_keys.key_blocks
+    attached = attach_body(face=face.name, body_rig="MergeRig", body_mesh=body.name, merge_armatures=True)
+    assert attached["ok"] is True and attached["merged"] is True, attached
+    assert attached["armatures"] == ["MergeRig"]
+    removed = attached.get("removed_face_armature")
+    assert removed and blinder.data.objects.get(removed) is None
+    rig = blinder.data.objects["MergeRig"]
+    assert any(name in rig.data.bones for name in ("jaw", "face_jaw", "head"))
+    modifier = next(item for item in face.modifiers if item.type == "ARMATURE")
+    assert modifier.object == rig
+    _ = (posed, landmarks, upper, lower)
+
+
 def test_merge_pose_and_export() -> None:
     import blinder
     from blinder.autorig import autorig
@@ -303,6 +340,7 @@ def main() -> int:
             print("gnm_body_merge_test: quadruped snout merge, pose, and export passed")
             return 0
     test_merge_pose_and_export()
+    test_merge_armatures_and_arkit()
     print("gnm_body_merge_test: quadruped snout merge, pose, and export passed")
     return 0
 

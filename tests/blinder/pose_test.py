@@ -170,6 +170,17 @@ def main():
     mirrored = run({"library": {"op": "mirror", "template": "biped", "name": "reach"}})
     reach = mirrored["rotations_deg"]["upper_arm_r"]
     require(abs(reach[0] - 15.0) < 1e-6 and abs(reach[1] + 25.0) < 1e-6 and abs(reach[2] + 10.0) < 1e-6, reach)
+    blended = run({"library": {"op": "blend", "template": "limb", "from": "rest", "to": "bend", "weight": 0.5}})
+    require(abs(blended["rotations_deg"]["lower"][0] - 10.0) < 1e-6, blended)
+    exported = os.path.join(OUT, "held.pose.json")
+    dumped = run({"library": {"op": "export", "template": "limb", "name": "bend", "path": exported}})
+    require(os.path.isfile(dumped["path"]), dumped)
+    retargeted = run({"library": {
+        "op": "retarget", "template": "limb", "name": "bend", "rig": "LimbRig",
+        "mapping": {"lower": "lower"},
+    }})
+    require(retargeted["committed"] is True, retargeted)
+    require(abs(euler_x(arm, "lower") - 20.0) < 0.05, euler_x(arm, "lower"))
     image = run({"from_image": {"rig": "LimbRig", "keypoints": [
         {"joint": "upper", "image_px": [0, 0]},
         {"joint": "lower", "image_px": [40, 10]},

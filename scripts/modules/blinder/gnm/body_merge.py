@@ -4,10 +4,11 @@
 
 """Stitch a GNM or retargeted face rig onto a body armature head bone.
 
-The face keeps its own armature, shape keys, and facial bone parents. The face
-armature is bone-parented to the body ``head`` bone so posing and gait clips on
-the body carry the face. Grooms whose surface is the face stay parented to that
-surface and follow it.
+The default keeps two armatures: the face keeps its own armature, shape keys,
+and facial bone parents, and that armature is bone-parented to the body
+``head`` bone so posing and gait clips on the body carry the face.
+``merge_armatures=True`` copies the facial bones into the body armature.
+Grooms whose surface is the face stay parented to that surface and follow it.
 """
 
 from __future__ import annotations
@@ -25,8 +26,14 @@ def attach_body(
     head_bone: str = "head",
     align: bool = True,
     groom: str | None = None,
+    merge_armatures: bool = False,
 ) -> dict:
-    """Parent ``face`` onto ``body_rig`` at ``head_bone`` and keep the face rig live."""
+    """Parent ``face`` onto ``body_rig`` at ``head_bone`` and keep the face rig live.
+
+    ``merge_armatures`` copies the facial bones into the body armature and
+    rebinds the face mesh to that single skeleton. The default keeps two
+    armatures, with the face rig bone-parented to the body head.
+    """
     import blinder
     from mathutils import Matrix, Vector
 
@@ -42,6 +49,8 @@ def attach_body(
         raise ValueError("body_mesh must be a nonempty string")
     if groom is not None and (not isinstance(groom, str) or not groom):
         raise ValueError("groom must be a nonempty string")
+    if not isinstance(merge_armatures, bool):
+        raise TypeError("merge_armatures must be a boolean")
 
     face_obj = blinder.data.objects.get(face)
     if face_obj is None or face_obj.type != "MESH":
@@ -114,7 +123,7 @@ def attach_body(
     }
     face_obj[PROP] = json.dumps(state)
     _ = (Matrix, Vector)
-    return {
+    result = {
         "ok": True,
         "face": face_obj.name,
         "body_rig": body.name,
@@ -127,6 +136,84 @@ def attach_body(
         "facial_bones": [name for name in _FACE_BONES if name in face_arm.data.bones],
         "grooms": state["grooms"],
         "parent_bone": face_arm.parent_bone,
+        "merged": False,
+        "armatures": [body.name, face_arm.name],
+    }
+    if merge_armatures:
+        merged = _merge_armatures(face_obj, face_arm, body, head_bone)
+        result.update(merged)
+        state["merged"] = True
+        state["face_armature"] = body.name
+        face_obj[PROP] = json.dumps(state)
+        result["face_armature"] = body.name
+        result["bones"] = sorted(body.data.bones.keys())
+    return result
+
+
+def _merge_armatures(face_obj, face_arm, body, head_bone):
+    """Copy facial bones into ``body`` and bind the face mesh to that armature."""
+    import blinder
+
+    blinder.context.view_layer.update()
+    body_inv = body.matrix_world.inverted()
+    face_world = face_arm.matrix_world
+    rename = {}
+    blinder.context.view_layer.objects.active = body
+    body.select_set(True)
+    blinder.ops.object.mode_set(mode="EDIT")
+    try:
+        pending = list(face_arm.data.bones)
+        created = {}
+        guard = 0
+        while pending and guard < 256:
+            guard += 1
+            bone = pending.pop(0)
+            dest = bone.name if bone.name not in body.data.edit_bones else f"face_{bone.name}"
+            if dest in created.values() or dest in body.data.edit_bones:
+                dest = f"face_{bone.name}"
+            edit = body.data.edit_bones.new(dest)
+            head = body_inv @ (face_world @ bone.head_local)
+            tail = body_inv @ (face_world @ bone.tail_local)
+            if (tail - head).length < 1e-5:
+                tail = head.copy()
+                tail.z += 0.02
+            edit.head = head
+            edit.tail = tail
+            edit.use_deform = True
+            created[bone.name] = dest
+            rename[bone.name] = dest
+        for bone in face_arm.data.bones:
+            dest = created[bone.name]
+            edit = body.data.edit_bones[dest]
+            if bone.parent is not None and bone.parent.name in created:
+                edit.parent = body.data.edit_bones[created[bone.parent.name]]
+            else:
+                edit.parent = body.data.edit_bones[head_bone]
+    finally:
+        blinder.ops.object.mode_set(mode="OBJECT")
+
+    for group in list(face_obj.vertex_groups):
+        if group.name in rename and rename[group.name] != group.name:
+            group.name = rename[group.name]
+    modifier = None
+    for item in face_obj.modifiers:
+        if item.type == "ARMATURE":
+            modifier = item
+            break
+    if modifier is None:
+        modifier = face_obj.modifiers.new(name="Armature", type="ARMATURE")
+    modifier.object = body
+    mesh_world = face_obj.matrix_world.copy()
+    face_obj.parent = body
+    face_obj.matrix_world = mesh_world
+    face_arm_name = face_arm.name
+    blinder.data.objects.remove(face_arm, do_unlink=True)
+    return {
+        "merged": True,
+        "armatures": [body.name],
+        "renamed_bones": rename,
+        "removed_face_armature": face_arm_name,
+        "parent_bone": "",
     }
 
 

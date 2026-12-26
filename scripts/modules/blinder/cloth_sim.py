@@ -4,8 +4,10 @@
 
 """XPBD cloth for flags, capes, curtains, tablecloths, and skirts.
 
-The solver is NumPy and Python: stretch and bend distance constraints, pin
-groups, gravity, wind, and capsule collision. Each bake writes a USD point
+The default solver is NumPy: stretch and bend distance constraints, pin
+groups, gravity, wind, and capsule collision. Optional ``solver="xpbd"``
+steps the geometry-nodes XPBD Solver when that node is present. Self-collision
+and per-group stiffness stay on the NumPy path. Each bake writes a USD point
 cache, glTF morph targets, and a float position VAT.
 """
 
@@ -28,6 +30,10 @@ def simulate(
     frames: int = 8,
     columns: int = 8,
     rows: int = 6,
+    solver: str = "numpy",
+    self_collision: bool = False,
+    self_collision_radius: float = 0.02,
+    stiffness_groups: dict | None = None,
 ) -> dict:
     """Drape ``preset`` and export a point cache, glTF morphs, and a VAT."""
     import blinder
@@ -40,9 +46,31 @@ def simulate(
     frames = _int(frames, "frames", 2, 48)
     columns = _int(columns, "columns", 4, 24)
     rows = _int(rows, "rows", 4, 24)
+    if solver not in ("numpy", "xpbd"):
+        raise ValueError("solver must be 'numpy' or 'xpbd'")
+    if not isinstance(self_collision, bool):
+        raise TypeError("self_collision must be a boolean")
 
     cloth = _cloth(preset, columns, rows)
-    samples = _solve(cloth, frames)
+    cloth["self_collision"] = self_collision
+    cloth["self_collision_radius"] = float(self_collision_radius)
+    cloth["stiffness_groups"] = stiffness_groups
+    helper = None
+    if self_collision:
+        helper = _helper_mesh(cloth, preset)
+        cloth["mesh"] = helper
+    used = "numpy"
+    samples = None
+    try:
+        if solver == "xpbd":
+            samples = _try_native(cloth, frames, preset)
+            if samples is not None:
+                used = "xpbd"
+        if samples is None:
+            samples = _solve(cloth, frames)
+    finally:
+        if helper is not None and helper.users == 0:
+            blinder.data.meshes.remove(helper)
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     cache = out / f"{preset}_cache.usda"
@@ -73,6 +101,8 @@ def simulate(
         "metrics": metrics,
         "sample_vertex": sample_index,
         "sample_position": [round(float(v), 5) for v in samples[-1, sample_index]],
+        "solver": used,
+        "solver_requested": solver,
         "files": {
             "cache": str(cache),
             "glb": str(glb),
@@ -81,6 +111,58 @@ def simulate(
             "vat": vat["path"],
         },
     }
+
+
+def _helper_mesh(cloth, preset):
+    import blinder
+
+    mesh = blinder.data.meshes.new(f"_cloth_{preset}_neighbors")
+    mesh.from_pydata(cloth["rest"].tolist(), [], cloth["faces"])
+    mesh.update()
+    return mesh
+
+
+def _try_native(cloth, frames, preset):
+    """Bake the preset mesh through the geometry-nodes XPBD solver when it exists."""
+    import blinder
+    from . import xpbd_native
+
+    if not xpbd_native.available():
+        return None
+    mesh = blinder.data.meshes.new(f"_xpbd_{preset}")
+    mesh.from_pydata(cloth["rest"].tolist(), [], cloth["faces"])
+    mesh.update()
+    obj = blinder.data.objects.new(mesh.name, mesh)
+    blinder.context.scene.collection.objects.link(obj)
+    try:
+        samples = xpbd_native.simulate_mesh(
+            obj,
+            frames=frames,
+            pin_mask=cloth["pins"],
+            gravity=(0.0, 0.0, -9.81),
+            wind=(float(cloth["wind"][0]), float(cloth["wind"][1]), float(cloth["wind"][2])),
+            mass=0.14,
+            stretch_compliance=6.0e-7,
+            substeps=4,
+            constraint_iters=6,
+        )
+        cloth["mesh"] = mesh
+        stacked = np.stack(samples, axis=0)
+        velocity = np.zeros_like(stacked[0])
+        for frame in range(len(stacked)):
+            for capsule in cloth["capsules"]:
+                _capsule(stacked[frame], velocity, capsule)
+            stacked[frame][cloth["pins"]] = cloth["rest"][cloth["pins"]]
+        if not np.isfinite(stacked).all():
+            return None
+        return stacked
+    except (RuntimeError, ValueError, TypeError, AttributeError):
+        return None
+    finally:
+        if obj.name in blinder.data.objects:
+            blinder.data.objects.remove(obj, do_unlink=True)
+        if mesh.users == 0:
+            blinder.data.meshes.remove(mesh)
 
 
 def _solve(cloth, frames):
@@ -107,10 +189,18 @@ def _substep(x, v, cloth, dt):
     x = x + dt * v
     x[cloth["pins"]] = cloth["rest"][cloth["pins"]]
     for _ in range(3):
-        _distance(x, cloth["inv"], cloth["stretch"], dt, 0.0)
-        _distance(x, cloth["inv"], cloth["bend"], dt, 0.05)
+        stretch_comp = cloth.get("stretch_compliance", 0.0)
+        bend_comp = cloth.get("bend_compliance", 0.05)
+        _distance(x, cloth["inv"], cloth["stretch"], dt, stretch_comp)
+        _distance(x, cloth["inv"], cloth["bend"], dt, bend_comp)
         for capsule in cloth["capsules"]:
             _capsule(x, v, capsule)
+        if cloth.get("self_collision"):
+            from .cloth_collision import neighbor_pairs, self_collide
+
+            mesh = cloth.get("mesh")
+            neighbors = neighbor_pairs(mesh) if mesh is not None else None
+            self_collide(x, cloth["inv"], radius=float(cloth.get("self_collision_radius", 0.02)), neighbors=neighbors)
         x[cloth["pins"]] = cloth["rest"][cloth["pins"]]
     v = (x - previous) / dt
     v[cloth["pins"]] = 0.0
@@ -118,7 +208,7 @@ def _substep(x, v, cloth, dt):
 
 
 def _distance(x, inv, edges, dt, compliance):
-    alpha = compliance / (dt * dt)
+    alpha = np.asarray(compliance, dtype=np.float64) / (dt * dt)
     for i, j, rest in edges:
         wi = inv[i]
         wj = inv[j]

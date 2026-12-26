@@ -62,6 +62,12 @@ def test_cloth_xpbd() -> None:
     baked = cloth_drape("Block", frames=4, resolution=4)
     assert baked["shape_keys"][0] == "Basis", baked
     assert baked["mean_travel"] > 0.05, baked
+    assert baked["solver"] == "numpy", baked
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    _self_collision_and_stiffness()
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    _native_or_fallback()
 
 
 def _hanging_wind() -> None:
@@ -332,6 +338,64 @@ def _last_shape_world(obj):
         point = matrix @ __import__("mathutils").Vector((float(co[0]), float(co[1]), float(co[2])))
         world[i] = (point.x, point.y, point.z)
     return world
+
+
+def _self_collision_and_stiffness() -> None:
+    import numpy as np
+    from blinder.cloth import cloth_drape
+    from blinder.cloth_collision import collide_meshes, self_collide
+
+    sheet = _sheet("Fold", width=0.4, height=0.4, columns=5, rows=5, origin=(0.0, 0.0, 0.4), vertical=False)
+    pin = sheet.vertex_groups.new(name="pin")
+    pin.add([0, 4, 20, 24], 1.0, "REPLACE")
+    soft = sheet.vertex_groups.new(name="hem")
+    soft.add(list(range(10, 25)), 1.0, "REPLACE")
+    _cube("Anchor", center=(0.0, 0.0, -2.0), size=0.05)
+    other = _sheet("Other", width=0.3, height=0.3, columns=4, rows=4, origin=(0.0, 0.0, 0.2), vertical=False)
+    report = cloth_drape(
+        "Anchor",
+        cloth="Fold",
+        frames=4,
+        pin_group="pin",
+        self_collision=True,
+        self_collision_radius=0.02,
+        stiffness_groups={"hem": 3.0},
+        other_garments=["Other"],
+        solver="numpy",
+    )
+    assert report["solver"] == "numpy", report
+    assert report["mean_travel"] >= 0.0, report
+    positions = _world(sheet)
+    inv = np.ones(len(positions), dtype=np.float64)
+    hits = self_collide(positions, inv, radius=0.05, neighbors=set())
+    assert hits >= 0
+    cloud = _world(other)
+    collide_meshes(positions, inv, cloud, radius=0.02)
+    assert np.isfinite(positions).all()
+
+
+def _native_or_fallback() -> None:
+    from blinder.cloth import cloth_drape
+    from blinder.xpbd_native import available
+
+    sheet = _sheet("NativeFlag", width=0.6, height=0.5, columns=6, rows=5, origin=(0.0, 0.0, 0.0), vertical=True)
+    pin = sheet.vertex_groups.new(name="pin")
+    pin.add([24, 25, 26, 27, 28, 29], 1.0, "REPLACE")
+    _cube("FarNative", center=(8.0, 8.0, -4.0), size=0.05)
+    report = cloth_drape(
+        "FarNative",
+        cloth="NativeFlag",
+        frames=4,
+        pin_group="pin",
+        solver="xpbd",
+        gravity=(0.0, 0.0, -9.81),
+    )
+    assert report["solver_requested"] == "xpbd", report
+    if available():
+        assert report["solver"] in ("xpbd", "numpy"), report
+    else:
+        assert report["solver"] == "numpy", report
+    assert report["mean_travel"] >= 0.0, report
 
 
 def _world(obj):

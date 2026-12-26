@@ -4,12 +4,22 @@
 
 """In-process GNM head and body. Weights stay on disk and are never downloaded."""
 
+from .arkit import apply_arkit_aliases, map_arkit
 from .body_merge import attach_body
 from .builder import create_head, update_head
 from .deform_transfer import retarget
 from .lipsync import lipsync
 
-__all__ = ["attach_body", "create_head", "update_head", "fit", "retarget", "lipsync"]
+__all__ = [
+    "apply_arkit_aliases",
+    "attach_body",
+    "create_head",
+    "fit",
+    "lipsync",
+    "map_arkit",
+    "retarget",
+    "update_head",
+]
 
 
 def fit(worker, task, inputs, parameters=None):

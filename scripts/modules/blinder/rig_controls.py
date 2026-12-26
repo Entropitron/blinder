@@ -983,3 +983,100 @@ def bake_pose(
         "frame_current": int(scene.frame_current),
         "poses": poses,
     }
+
+
+_FOOT_BONES = {
+    "l": ("foot_l", "toe_l", "foot.l", "toe.l"),
+    "r": ("foot_r", "toe_r", "foot.r", "toe.r"),
+}
+
+
+def add_foot_roll(
+    armature: api.ObjectRef,
+    side: str = "l",
+    *,
+    roll: float = 0.0,
+    toe: float = 0.0,
+) -> dict[str, Any]:
+    """Create foot-roll and toe-pivot controls on one side.
+
+    ``roll`` pitches the foot around the ankle: negative is heel strike,
+    positive is toe-off. ``toe`` pitches the toe bone when that bone exists.
+    Angles are radians. The rest pose stays put until ``set_foot_roll``.
+    """
+    arm = _armature(armature)
+    side_key = _side_key(side)
+    foot_name, toe_name = _foot_bones(arm, side_key)
+    roll_v = _as_float(roll, "'roll'")
+    toe_v = _as_float(toe, "'toe'")
+    arm[f"foot_roll_{side_key}"] = 0.0
+    arm[f"toe_pivot_{side_key}"] = 0.0
+    applied = set_foot_roll(arm, side_key, roll=roll_v, toe=toe_v)
+    return {
+        "armature": arm.name,
+        "side": side_key,
+        "foot": foot_name,
+        "toe": toe_name,
+        "roll": applied["roll"],
+        "toe_angle": applied["toe"],
+        "controls": [f"foot_roll_{side_key}", f"toe_pivot_{side_key}"],
+    }
+
+
+def set_foot_roll(
+    armature: api.ObjectRef,
+    side: str = "l",
+    *,
+    roll: float = 0.0,
+    toe: float = 0.0,
+) -> dict[str, Any]:
+    """Apply foot-roll and toe-pivot angles in radians."""
+    arm = _armature(armature)
+    side_key = _side_key(side)
+    foot_name, toe_name = _foot_bones(arm, side_key)
+    roll_v = _as_float(roll, "'roll'")
+    toe_v = _as_float(toe, "'toe'")
+    foot = _pose_bone(arm, foot_name)
+    foot.rotation_mode = "XYZ"
+    foot.rotation_euler[0] = roll_v
+    toe_applied = 0.0
+    if toe_name is not None:
+        toe_bone = _pose_bone(arm, toe_name)
+        toe_bone.rotation_mode = "XYZ"
+        toe_bone.rotation_euler[0] = toe_v
+        toe_applied = toe_v
+    arm[f"foot_roll_{side_key}"] = roll_v
+    arm[f"toe_pivot_{side_key}"] = toe_applied
+    api.sync()
+    world = arm.matrix_world
+    payload = {
+        "armature": arm.name,
+        "side": side_key,
+        "foot": foot_name,
+        "toe": toe_name,
+        "roll": round(roll_v, 6),
+        "toe_angle": round(toe_applied, 6),
+        "foot_tail": _round3(world @ Vector(foot.tail)),
+    }
+    if toe_name is not None:
+        payload["toe_tail"] = _round3(world @ Vector(arm.pose.bones[toe_name].tail))
+    return payload
+
+
+def _side_key(side: str) -> str:
+    text = _require_text(side, "'side'").lower()
+    if text in {"l", "left", "foot_l"}:
+        return "l"
+    if text in {"r", "right", "foot_r"}:
+        return "r"
+    raise ValueError("'side' must be l or r")
+
+
+def _foot_bones(arm: blinder.types.Object, side: str) -> tuple[str, str | None]:
+    foot_aliases = (f"foot_{side}", f"foot.{side}", f"ankle_{side}")
+    toe_aliases = (f"toe_{side}", f"toe.{side}")
+    foot_name = next((name for name in foot_aliases if name in arm.pose.bones), None)
+    if foot_name is None:
+        raise KeyError(f"Armature {arm.name!r} has no foot bone for side {side!r}")
+    toe_name = next((name for name in toe_aliases if name in arm.pose.bones), None)
+    return foot_name, toe_name

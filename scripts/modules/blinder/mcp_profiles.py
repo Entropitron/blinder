@@ -98,6 +98,7 @@ _CHARACTER_EXTRA = frozenset(
         "blinder_gnm_retarget",
         "blinder_gnm_lipsync",
         "blinder_gnm_attach_body",
+        "blinder_assemble_character",
         "blinder_project_gnm_skin",
         "blinder_hero_transfer",
         "blinder_groom",
