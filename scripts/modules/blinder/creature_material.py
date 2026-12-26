@@ -39,6 +39,62 @@ _PRESETS = (
     "amphibian_skin",
     "exotic_leather",
 )
+_UV_PATTERN_PRESETS = frozenset(
+    {
+        "reptile_scales",
+        "dragon_scales",
+        "fish_scales",
+        "feathers",
+        "beetle_chitin",
+        "nacre",
+        "amphibian_skin",
+        "exotic_leather",
+    }
+)
+_DISPLACEMENT_MODES = ("BUMP", "BOTH", "DISPLACEMENT")
+_DEFAULT_DISPLACEMENT_SCALE = 0.005
+
+
+def _apply_coordinates(material, target, coordinates: str | None, *, default_uv: bool) -> str:
+    if coordinates is not None:
+        if not isinstance(coordinates, str) or coordinates.strip().upper() not in {"UV", "OBJECT"}:
+            raise ValueError("coordinates must be 'UV' or 'OBJECT'")
+        mode = coordinates.strip().upper()
+    elif default_uv:
+        has_uv = (
+            target is not None
+            and getattr(target, "type", None) == "MESH"
+            and bool(getattr(target.data, "uv_layers", None))
+        )
+        mode = "UV" if has_uv else "OBJECT"
+    else:
+        mode = "OBJECT"
+
+    tree = material.node_tree
+    if tree is None:
+        return mode
+    if mode == "UV":
+        for node in tree.nodes:
+            if node.bl_idname == "ShaderNodeTexCoord":
+                obj_out = node.outputs.get("Object")
+                uv_out = node.outputs.get("UV")
+                if obj_out is not None and uv_out is not None:
+                    for link in list(obj_out.links):
+                        to_sock = link.to_socket
+                        tree.links.remove(link)
+                        tree.links.new(uv_out, to_sock)
+            elif node.bl_idname == "ShaderNodeTexWave":
+                if getattr(node, "bands_direction", None) == "Z":
+                    node.bands_direction = "Y"
+                if getattr(node, "rings_direction", None) == "Z":
+                    node.rings_direction = "SPHERICAL"
+            elif node.bl_idname == "ShaderNodeTexVoronoi":
+                if getattr(node, "voronoi_dimensions", None) == "3D":
+                    node.voronoi_dimensions = "2D"
+                    rand_in = node.inputs.get("Randomness")
+                    if rand_in is not None and not rand_in.is_linked and float(rand_in.default_value) < 0.2:
+                        rand_in.default_value = 0.55
+    return mode
 
 
 def create(
@@ -53,6 +109,8 @@ def create(
     overwrite: bool = True,
     bake: bool = False,
     displacement_scale: float | None = None,
+    displacement_mode: str = "BUMP",
+    coordinates: str | None = None,
 ) -> dict:
     """Generate ``preset`` maps, assign the creature shader, and export glTF plus USDZ."""
     import blinder
@@ -64,6 +122,9 @@ def create(
         export=export, create_object=create_object, overwrite=overwrite,
         bake=bake, displacement_scale=displacement_scale,
     )
+    if not isinstance(displacement_mode, str) or displacement_mode.upper() not in _DISPLACEMENT_MODES:
+        raise ValueError(f"displacement_mode must be one of {list(_DISPLACEMENT_MODES)}")
+    disp_mode = displacement_mode.upper()
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -81,8 +142,20 @@ def create(
     assign(target, material)
     from blinder.material_graph import promote_procedural
     promote_procedural(material, seed, wear=False, preset=preset, family="creature", maps=maps)
+    coord_mode = _apply_coordinates(
+        material,
+        target,
+        coordinates,
+        default_uv=(preset in _UV_PATTERN_PRESETS),
+    )
     from blinder.material_graph import apply_displacement
-    apply_displacement(material, 'creature_material', displacement_scale)
+    if disp_mode == "BUMP" and (displacement_scale is None or displacement_scale == 0.0):
+        apply_displacement(material, "creature_material", 0.0)
+    else:
+        eff_scale = _DEFAULT_DISPLACEMENT_SCALE if displacement_scale is None else float(displacement_scale)
+        apply_displacement(material, "creature_material", eff_scale)
+        if eff_scale > 0.0 and disp_mode in ("BOTH", "DISPLACEMENT"):
+            material.displacement_method = disp_mode
 
     baked = None
     if export and paths:
@@ -98,6 +171,8 @@ def create(
         "preset": preset,
         "object": None if target is None else target.name,
         "material": material.name,
+        "coordinates": coord_mode,
+        "displacement_mode": material.displacement_method,
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
         "inputs": _wired_inputs(material),
         "albedo_span": float(maps["albedo"][..., :3].max() - maps["albedo"][..., :3].min()),

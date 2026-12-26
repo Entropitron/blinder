@@ -51,6 +51,23 @@ def catalog() -> list[dict[str, Any]]:
     ]
 
 
+_DISPLACEMENT_MODES = ("BUMP", "BOTH", "DISPLACEMENT")
+_DEFAULT_DISPLACEMENT_SCALE = 0.005
+
+
+def _resolve_coordinates(coordinates: str | None, target) -> str:
+    if coordinates is not None:
+        if not isinstance(coordinates, str) or coordinates.strip().upper() not in {"UV", "OBJECT"}:
+            raise ValueError("coordinates must be 'UV' or 'OBJECT'")
+        return coordinates.strip().upper()
+    has_uv = (
+        target is not None
+        and getattr(target, "type", None) == "MESH"
+        and bool(getattr(target.data, "uv_layers", None))
+    )
+    return "UV" if has_uv else "OBJECT"
+
+
 def create(
     output_dir: str,
     *,
@@ -67,6 +84,8 @@ def create(
     overwrite: bool = True,
     bake: bool = False,
     displacement_scale: float | None = None,
+    displacement_mode: str = "BUMP",
+    coordinates: str | None = None,
 ) -> dict[str, Any]:
     """Generate a parametric architectural tile material and optional PBR/USDZ export."""
     check_preset_create(
@@ -81,6 +100,10 @@ def create(
         bake=bake,
         displacement_scale=displacement_scale,
     )
+    if not isinstance(displacement_mode, str) or displacement_mode.upper() not in _DISPLACEMENT_MODES:
+        raise ValueError(f"displacement_mode must be one of {list(_DISPLACEMENT_MODES)}")
+    disp_mode = displacement_mode.upper()
+
     gw = float(grout_width)
     bv = float(bevel)
     tv = float(tile_variation)
@@ -111,7 +134,22 @@ def create(
 
     from blinder.material_publish import assign, resolve_target
     target = resolve_target(name, create_object, lambda: make_swatch_target(None, "Tile", preset))
-    material = _build_live_material(preset, tile_rgb, grout_rgb, tile_rough, grout_rough, coat, kind, gw, tv, seed, displacement_scale)
+    coord_mode = _resolve_coordinates(coordinates, target)
+    material = _build_live_material(
+        preset,
+        tile_rgb,
+        grout_rgb,
+        tile_rough,
+        grout_rough,
+        coat,
+        kind,
+        gw,
+        tv,
+        seed,
+        displacement_scale,
+        displacement_mode=disp_mode,
+        coordinates=coord_mode,
+    )
     assign(target, material)
 
     baked_mat = None
@@ -131,6 +169,8 @@ def create(
         "grout_width": gw,
         "bevel": bv,
         "tile_variation": tv,
+        "coordinates": coord_mode,
+        "displacement_mode": material.displacement_method,
         "object": None if target is None else target.name,
         "material": material.name,
         "nodes": sorted({node.bl_idname for node in material.node_tree.nodes}),
@@ -249,10 +289,12 @@ def _build_live_material(
     tile_variation: float,
     seed: int,
     displacement_scale: float | None,
+    *,
+    displacement_mode: str = "BUMP",
+    coordinates: str = "OBJECT",
 ):
     import blinder
     from blinder.material_graph import (
-        DISPLACEMENT_SCALE,
         _map_range,
         _mix_float,
         _mix_rgba,
@@ -273,8 +315,9 @@ def _build_live_material(
     coord = _node(tree, "ShaderNodeTexCoord", -1240, 0)
     mapping = _node(tree, "ShaderNodeMapping", -1040, 0)
     off = float(seed % 97) * 0.137
-    mapping.inputs["Location"].default_value = (off, off * 0.71, off * 0.43)
-    tree.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+    mapping.inputs["Location"].default_value = (off, off * 0.71, off * 0.43 if coordinates != "UV" else 0.0)
+    coord_socket = coord.outputs["UV"] if coordinates == "UV" else coord.outputs["Object"]
+    tree.links.new(coord_socket, mapping.inputs["Vector"])
 
     surf_noise = _node(tree, "ShaderNodeTexNoise", -760, -240)
     surf_noise.noise_type = "FBM"
@@ -284,9 +327,11 @@ def _build_live_material(
 
     if kind in ("hex", "penny"):
         vor = _node(tree, "ShaderNodeTexVoronoi", -760, 180)
+        vor.voronoi_dimensions = "2D" if coordinates == "UV" else "3D"
         vor.feature = "DISTANCE_TO_EDGE" if kind == "hex" else "F1"
         vor.inputs["Scale"].default_value = 8.0
-        vor.inputs["Randomness"].default_value = 0.05
+        # In 2D UV space, near-zero Randomness collapses honeycomb into a square waffle.
+        vor.inputs["Randomness"].default_value = 0.55 if (coordinates == "UV" and kind == "hex") else 0.05
         tree.links.new(mapping.outputs["Vector"], vor.inputs["Vector"])
         if kind == "hex":
             grout_mask = _map_range(tree, -480, 180, _out(vor, "Distance"), 0.0, max(grout_width * 1.4, 0.02), 1.0, 0.0)
@@ -336,6 +381,11 @@ def _build_live_material(
     tree.links.new(bevel.outputs["Normal"], bump.inputs["Normal"])
     tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
 
-    scale = DISPLACEMENT_SCALE.get("architectural_tile_material", 0.035) if displacement_scale is None else float(displacement_scale)
-    wire_displacement(material, scale)
+    if displacement_mode == "BUMP" and (displacement_scale is None or displacement_scale == 0.0):
+        wire_displacement(material, 0.0)
+    else:
+        scale = _DEFAULT_DISPLACEMENT_SCALE if displacement_scale is None else float(displacement_scale)
+        wire_displacement(material, scale)
+        if scale > 0.0 and displacement_mode in ("BOTH", "DISPLACEMENT"):
+            material.displacement_method = displacement_mode
     return material
