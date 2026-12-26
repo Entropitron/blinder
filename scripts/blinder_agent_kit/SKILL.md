@@ -16,6 +16,10 @@ Blinder is a headless 3D production engine with its own API. One MCP process hol
 
 Do not treat a frozen tool catalog as complete. In compact mode, discover an operation and read its `inputSchema` before calling it.
 
+## Verification
+
+`tests/blinder/run_suite.py --tier smoke|fast|all` selects CI catalogs; `--include-all` runs every adjacent `*_test.py` and `benchmark_suite.py`. `--list` prints the selected paths. After packaging a relocatable archive, `python3 tests/blinder/verify_install.py dist/*-linux-x64.tar.gz` (or the macOS arm64 tarball) unpacks it on a clean host. Release measurements, hashes, and caveats live in `tests/blinder/RELEASE_GATES.md`.
+
 ## Connect
 
 Packaged configs and `print-mcp-config.sh` suggest:

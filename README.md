@@ -252,18 +252,26 @@ repository root.
 Blinder separates fixture assertions, clean-host install tests, and physical
 GPU runs rather than extrapolating from one to another:
 
-- **Automated test suite.** 319 suites via `tests/blinder/run_suite.py --include-all`
-  or `--tier all`. `--tier smoke` runs the curated smoke catalog,
+- **Automated test suite.** 347 `tests/blinder/*_test.py` files, plus
+  `benchmark_suite.py`, run via `tests/blinder/run_suite.py --include-all`
+  or `--tier all` (348 suites). `--tier smoke` runs the curated smoke catalog,
   `--tier fast` skips the heaviest multi-minute suites, `--list` prints
   the selected paths, and `--json-report` writes timings and pass/fail
   results. Pull requests run `--tier fast` in `Linux x64 (fast)` when the
   prebuilt install cache hits, and the required `Linux x64 (blinder_agent_full)`
   job still runs `--tier fast` and then `--include-all`. Pushes to `main`
   keep the full `--include-all` suite and the clean-host install check.
-  58 isolated installed-archive suites run via
+  78 isolated installed-archive suites run via
   `tests/blinder/verify_install.py`
   (unpacking the verified `.tar.gz` to a path with spaces under a fresh
   `HOME` and stripped `env -i` environment).
+- **Pull request CI.** `.github/workflows/blinder-agent.yml` runs the Linux
+  x64 job on pull requests and skips the macOS arm64 job. A prebuilt-install
+  cache hit on a pull request skips packaging and the clean-host install
+  check unless packaging inputs changed (`build_files/blinder`,
+  `scripts/blinder_agent_kit`, `tests/blinder/verify_install.py`, or the
+  matching clean-host workflow). Pushes to `main` and `workflow_dispatch`
+  still build macOS.
 - **Independent readers and validators.** Verified offline against Godot 4.8
   (headless pose/physics and rendered pixel/draw comparisons), Three.js
   0.187.0, Babylon.js 9.39.0, Khronos `gltf-validator` 2.0.0-dev.3.10,
@@ -271,14 +279,17 @@ GPU runs rather than extrapolating from one to another:
   checks, 0 issues) and 26.11 (30/30 `UsdValidation` checks, 0 issues).
 - **Interchange coverage registry.** Run
   `python3 tests/blinder/coverage_registry.py` to inspect exact per-operation
-  evidence across all **243/243** cataloged interchange subjects (zero
-  unclaimed subjects; 1,393 declared operations): 33/33 glTF 2.0 core schema
-  subjects, 27/27 Khronos glTF extensions, 3/3 archived glTF extensions,
-  32/32 vendor glTF extensions, 1/1 glTF behavior, 1/1 outside-snapshot
-  extension (`KHR_materials_diffuse_roughness`), 135/135 OpenUSD schemas, and
-  11/11 USD composition/interchange behaviors. Preserving or authoring a
-  schema never implies renderer support; check each subject's per-operation
-  `sources` and independent reader versions.
+  evidence. The catalog maps all **243/243** interchange subjects (zero
+  unclaimed subjects): 33/33 glTF 2.0 core schema subjects, 27/27 Khronos
+  glTF extensions, 3/3 archived glTF extensions, 32/32 vendor glTF
+  extensions, 1/1 glTF behavior, 1/1 outside-snapshot extension
+  (`KHR_materials_diffuse_roughness`), 135/135 OpenUSD schemas, and 11/11
+  USD composition/interchange behaviors. Those subjects declare **1,393**
+  operations; **551** of those operations are still unclaimed (no fixture
+  is mapped, including operations that do not apply, such as playback on
+  non-animated schemas). Check each subject's per-operation `sources` and
+  independent reader versions. Preserving or authoring a schema never
+  implies renderer support.
 - **Hardware GPU checks.** Verified on an NVIDIA GeForce RTX 5070 (Blackwell
   SM 12.0, driver 620.85.02) for both Godot 4.8 Vulkan Mobile deliveries and
   packaged Cycles CUDA/OptiX/CPU OpenImageDenoise path tracing in a stripped
