@@ -73,6 +73,20 @@ TOOLS = {
         "providers.catalog", "List host-configured generators, supported tasks, output types and parameter schemas.",
         {}, (), read_only=True,
     ),
+    "blinder_provider_doctor": Operation(
+        "providers.doctor",
+        "Diagnose discovered and registered providers. Reports adapter path, stub versus real, "
+        "missing weights or paths, GPU lease state, and install_error. Does not download weights. "
+        "Default smoke is stub or health only. smoke true still skips a full inference unless the "
+        "backend is already installed, and this tool never fetches model files.",
+        {
+            "smoke": {**_BOOL, "description": "When true, allow a stub smoke check. Default false is health only."},
+            "provider": {**_STRING, "description": "Optional provider or adapter name to inspect."},
+            "gc": {**_BOOL, "description": "When true, remove incomplete or stale cache directories and leave unrelated files."},
+        },
+        (),
+        read_only=False,
+    ),
     "blinder_submit_job": Operation(
         "providers.submit", "Run an installed provider independently of the current scene. "
         "Returns a job ID for status and cancellation. Input files may be sent to an external model.",

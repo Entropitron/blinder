@@ -2103,7 +2103,7 @@ unresolved normal variation into roughness. Set `tileable` for matching edges.
 
 Call `blinder_generate_image` for a reference sheet, concept image, or tileable texture. Point `BLINDER_IMAGE_GEN_URL` at a local HTTP endpoint, or `BLINDER_IMAGE_GEN_CMD` at a local CLI. The tool accepts `prompt`, optional `negative_prompt`, `width`, `height`, `seed`, `tileable`, `reference_image`, and `output_path`. `load_image`, `material`, and `object` attach the image to the current scene. With no generator configured the tool returns `ok: false` and does not stop the server. Register [`providers/image_gen.py`](scripts/blinder_agent_kit/providers/image_gen.py) when the same backend should also run as a provider job.
 
-Set `BLINDER_PROVIDERS` to the absolute path of a local registry. A trusted
+When `BLINDER_PROVIDERS` is unset, Blinder discovers adapters in the agent kit. Set `BLINDER_PROVIDERS` to the absolute path of a local registry to override or add providers. A trusted
 executable can run a procedural tool, call a model or wrap an existing
 pipeline. Only the host configures commands. The server does not select a
 vendor or supply credentials. Providers can read input files and may send
@@ -2114,8 +2114,8 @@ explicitly, or bump the provider version when they change.
 
 ## Connect, inspect, and persist 2.0 scenes
 
-The development catalog advertises **254** MCP tools: **62** core tools
-and **192** production tools registered from
+The development catalog advertises **255** MCP tools: **62** core tools
+and **193** production tools registered from
 `scripts/modules/blinder/ops_registry/`. Shared material writers live in
 `material_common.py`. Compact stdio remains the default client snippet.
 `--profile`, `--strict-profile`, `--compact`, and `--compact-schemas`

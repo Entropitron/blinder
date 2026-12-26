@@ -235,6 +235,7 @@ TOOL_ORDER = (
     "blinder_bundle_recipe",
     "blinder_generate_image",
     "blinder_providers",
+    "blinder_provider_doctor",
     "blinder_submit_job",
     "blinder_job_status",
     "blinder_cancel_job",

@@ -26,6 +26,28 @@ def file_sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def call_with_progress(client, name, arguments, token):
+    client._id += 1
+    req = {
+        "jsonrpc": "2.0",
+        "id": client._id,
+        "method": "tools/call",
+        "params": {"name": name, "arguments": arguments, "_meta": {"progressToken": token}},
+    }
+    assert client.proc.stdin is not None and client.proc.stdout is not None
+    client.proc.stdin.write(json.dumps(req) + "\n")
+    client.proc.stdin.flush()
+    frames = []
+    while True:
+        line = client.proc.stdout.readline()
+        if not line:
+            raise AssertionError("MCP EOF while waiting for progress")
+        frame = json.loads(line)
+        frames.append(frame)
+        if frame.get("id") == client._id:
+            return frames
+
+
 def artifact_identity(result):
     """Cached artifact payload. absolute_path is the current cache location."""
     artifacts = []
@@ -119,7 +141,7 @@ def run(binary, root, *, installed=False):
         registry.write_text(json.dumps(config))
 
     save_registry()
-    os.environ["BLINDER_PROVIDERS"] = str(registry)
+    os.environ.pop("BLINDER_PROVIDERS", None)
     client = McpClient(binary, "--no-python")
 
     def reopen():
@@ -165,11 +187,22 @@ def run(binary, root, *, installed=False):
             assert digest == item["sha256"], report
             return digest, path.read_bytes()
 
-        assert "blinder_run_python" not in {t["name"] for t in client.call("tools/list")["result"]["tools"]}
+        listed = {t["name"] for t in client.call("tools/list")["result"]["tools"]}
+        assert "blinder_run_python" not in listed
+        assert "blinder_provider_doctor" in listed
+        discovered = tool("providers")["providers"]
+        assert "kimodo" in discovered and "command" not in discovered["kimodo"]
+        doctor = tool("provider_doctor")
+        assert doctor["ok"] is True and "kimodo" in doctor["providers"], doctor
+        kimodo = doctor["providers"]["kimodo"]
+        assert kimodo["adapter"] and kimodo["adapter"].endswith("kimodo.py"), kimodo
+        assert "install_error" in kimodo and "gpu_lease" in doctor, doctor
+        os.environ["BLINDER_PROVIDERS"] = str(registry)
+        reopen()
         catalog = tool("providers")["providers"]
-        assert set(catalog) == {
+        assert {
             "local", "slow", "bad", "mesh", "motion", "mesh_script", "mesh_exec",
-        } and "command" not in catalog["local"]
+        } <= set(catalog) and "command" not in catalog["local"]
         assert catalog["mesh"]["tasks"] == ["mesh"] and catalog["motion"]["tasks"] == ["motion"]
         invalid = client.call("tools/call", {"name": "blinder_submit_job", "arguments": {
             "provider": "local", "task": "finish", "parameters": {"material": "Enamel", "color": [-1, 0, 0]},
@@ -179,6 +212,15 @@ def run(binary, root, *, installed=False):
         job = launch("local")
         result = finish(job)
         assert result["state"] == "completed" and not result["cached"], result
+        deadline = time.monotonic() + 5
+        while tool("job_status", job_id=slow).get("fraction") != .2:
+            assert time.monotonic() < deadline
+            time.sleep(.02)
+        progress_frames = call_with_progress(client, "blinder_job_status", {"job_id": slow}, "tok-provider")
+        progress = [frame for frame in progress_frames if frame.get("method") == "notifications/progress"]
+        assert progress, progress_frames
+        assert {frame["params"]["progressToken"] for frame in progress} == {"tok-provider"}
+        assert any(frame["params"].get("progress") == .2 for frame in progress), progress
         finished_item = result["result"]["artifacts"][0]
         assert finished_item["absolute_path"] == str(Path(result["directory"]) / finished_item["path"])
         assert Path(finished_item["absolute_path"]).is_file()
@@ -210,6 +252,47 @@ def run(binary, root, *, installed=False):
         motion_again = finish(launch("motion", "motion", MOTION_PARAMS))
         assert mesh_again["cached"] and mesh_again["job_id"] == mesh_job
         assert motion_again["cached"] and motion_again["job_id"] == motion_job
+        digest_path = Path(mesh["directory"]) / ".digest"
+        digest_bytes = digest_path.read_bytes()
+        digest_path.unlink()
+        incomplete = finish(launch("mesh", "mesh", MESH_PARAMS))
+        assert incomplete["state"] == "completed" and not incomplete["cached"], incomplete
+        assert artifact_sha(incomplete) == (mesh_sha, mesh_bytes)
+        digest_path.write_text("0" * 64, encoding="utf-8")
+        rebuilt_digest = finish(launch("mesh", "mesh", MESH_PARAMS))
+        assert rebuilt_digest["state"] == "completed" and not rebuilt_digest["cached"], rebuilt_digest
+        assert artifact_sha(rebuilt_digest) == (mesh_sha, mesh_bytes)
+        cache_root = Path(mesh["directory"]).parent
+        stale = cache_root / ("a" * 64)
+        stale.mkdir()
+        (stale / "request.json").write_text("{}", encoding="utf-8")
+        leftover_tmp = cache_root / "tmp-leftover"
+        leftover_tmp.mkdir()
+        (leftover_tmp / "progress.json").write_text("{}", encoding="utf-8")
+        unrelated = cache_root / "notes.txt"
+        unrelated.write_text("keep", encoding="utf-8")
+        live_slow = launch("slow")
+        deadline = time.monotonic() + 5
+        live_tmp = []
+        while time.monotonic() < deadline:
+            live_tmp = [path for path in cache_root.iterdir() if path.is_dir() and path.name.startswith("tmp") and path != leftover_tmp]
+            if live_tmp and tool("job_status", job_id=live_slow)["state"] == "running":
+                break
+            time.sleep(.02)
+        assert live_tmp, "running job did not create a tmp work directory"
+        swept = tool("provider_doctor", gc=True)
+        removed = set(swept.get("gc", {}).get("removed", []))
+        assert str(stale) in removed, swept
+        assert str(leftover_tmp) in removed, swept
+        assert leftover_tmp.exists() is False
+        for path in live_tmp:
+            assert path.is_dir(), path
+            assert str(path) not in removed, swept
+        assert tool("job_status", job_id=live_slow)["state"] == "running"
+        tool("cancel_job", job_id=live_slow)
+        assert finish(live_slow)["state"] == "cancelled"
+        assert unrelated.is_file() and unrelated.read_text(encoding="utf-8") == "keep"
+        assert digest_path.is_file()
         assert artifact_sha(mesh_again) == (mesh_sha, mesh_bytes)
         assert artifact_sha(motion_again) == (motion_sha, motion_bytes)
         other = finish(launch("mesh", "mesh", {**MESH_PARAMS, "sides": 4}))
@@ -338,9 +421,65 @@ def run(binary, root, *, installed=False):
 
         asset = finish_dir / Path(asset.name)
         asset.write_text("damaged")
-        assert "Corrupt" in finish(launch("local"))["error"]
+        repaired = finish(launch("local"))
+        assert repaired["state"] == "completed" and not repaired["cached"], repaired
+        repaired_spec = json.loads((Path(repaired["directory"]) / repaired["result"]["artifacts"][0]["path"]).read_text())
+        assert repaired_spec["materials"]["Enamel"]["pbr"]["base_color"] == [.02, .05, .5, 1.]
     finally:
         client.close()
+
+
+def _modules_dir(binary: str) -> Path:
+    """Prefer the kit that shipped with the binary. Clean-host checks out tests only."""
+    binary_dir = Path(binary).resolve().parent
+    candidates = (
+        binary_dir / "resources" / "scripts" / "modules",
+        binary_dir.parent / "resources" / "scripts" / "modules",
+        HERE.parents[1] / "scripts" / "modules",
+    )
+    for candidate in candidates:
+        if (candidate / "blinder" / "providers.py").is_file():
+            return candidate
+    raise AssertionError(f"blinder.providers not found beside {binary}")
+
+
+def test_motion_alias_endpoints(binary: str):
+    """Per-alias env vars override the shared HTTP motion endpoint."""
+    modules = _modules_dir(binary)
+    code = r"""
+import os, sys, types, hashlib
+from pathlib import Path
+modules = Path(sys.argv[1])
+sys.path.insert(0, str(modules))
+blinder = types.ModuleType("blinder")
+blinder.__path__ = [str(modules / "blinder")]
+blinder.__package__ = "blinder"
+sys.modules["blinder"] = blinder
+export = types.ModuleType("blinder.export")
+export.__package__ = "blinder"
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        digest.update(handle.read())
+    return digest.hexdigest()
+export._sha256_file = _sha256_file
+sys.modules["blinder.export"] = export
+from blinder.providers import _motion_endpoint
+os.environ["BLINDER_MOTION_ENDPOINT"] = "http://shared.example/motion"
+os.environ["BLINDER_MOMASK_ENDPOINT"] = "http://momask.example/motion"
+assert _motion_endpoint("momask", None) == "http://momask.example/motion"
+assert _motion_endpoint("mdm", None) == "http://shared.example/motion"
+assert _motion_endpoint("mdm", "http://explicit.example/motion") == "http://explicit.example/motion"
+print("motion-alias-ok")
+"""
+    completed = __import__("subprocess").run(
+        [sys.executable, "-c", code, str(modules)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "motion-alias-ok" in completed.stdout
 
 
 if __name__ == "__main__":
@@ -348,5 +487,6 @@ if __name__ == "__main__":
     parser.add_argument("binary")
     parser.add_argument("--installed", action="store_true", help="Only use providers shipped in the relocated kit")
     args = parser.parse_args()
+    test_motion_alias_endpoints(args.binary)
     with tempfile.TemporaryDirectory() as tmp:
         run(args.binary, Path(tmp), installed=args.installed)

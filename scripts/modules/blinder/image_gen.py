@@ -231,9 +231,11 @@ def generate(
                     object_name=object,
                 )
             except (ValueError, TypeError, RuntimeError, OSError) as exc:
+                keep_work = True
                 result["ok"] = False
                 result["code"] = "SCENE_ATTACH_FAILED"
                 result["error"] = str(exc)
+                result["path"] = written
         return result
     finally:
         if not keep_work:

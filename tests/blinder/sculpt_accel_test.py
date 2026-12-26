@@ -322,6 +322,32 @@ def test_unconfigured_device(accel, sculpt_run) -> None:
     assert accel.CONFIG_PATH == CONFIG_PATH
 
 
+def test_discovered_unconfigured_pool(providers, accel) -> None:
+    """Discovery lists sculpt_accel. An unconfigured helper still falls back to cpu."""
+    previous = os.environ.pop("BLINDER_PROVIDERS", None)
+    dropped = {}
+    for key in list(os.environ):
+        if key.startswith("BLINDER_SCULPT_ACCEL"):
+            dropped[key] = os.environ.pop(key)
+    pool = None
+    try:
+        pool = providers.ProviderPool()
+        catalog = pool.catalog()["providers"]
+        assert "sculpt_accel" in catalog, catalog
+        assert pool.provider_ready("sculpt_accel") is False
+        auto = accel.plan_device("auto", pool)
+        assert auto.hardware is None and auto.error is None, auto
+        assert auto.warning["code"] == "DEVICE_FALLBACK"
+        missing = accel.plan_device("cuda", pool)
+        assert missing.hardware is None and missing.error["error"]["code"] == "DEPENDENCY_MISSING"
+    finally:
+        if pool is not None:
+            pool._executor.shutdown(wait=False)
+        if previous is not None:
+            os.environ["BLINDER_PROVIDERS"] = previous
+        os.environ.update(dropped)
+
+
 def _tetra_mesh(np, mesh_mod):
     positions = np.array(
         [
@@ -576,6 +602,7 @@ def main() -> int:
     import blinder.sculpt.ops as ops
 
     test_unconfigured_device(accel, sculpt_run)
+    test_discovered_unconfigured_pool(providers, accel)
     test_cpu_refactor_still_matches(np, ops, mesh_mod)
     adapter = _load_adapter()
     test_stub_protocol_and_lease(providers, accel, adapter)
