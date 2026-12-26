@@ -28,12 +28,13 @@ def apply(
     pattern: str = "stripes",
     style: str = "clump",
     count: int = 16,
+    count_cap: int | None = None,
     seed: int = 0,
     resolution: int = 64,
 ) -> dict:
     """Groom ``name`` with anatomic flow, zone masks, and a coat pattern."""
     import blinder
-    from .groom import groom_on_surface
+    from .groom import GROOM_COUNT_MAX, groom_on_surface
 
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
@@ -41,8 +42,11 @@ def apply(
         raise ValueError(f"pattern must be one of {list(_PATTERNS)}")
     if style not in _STYLES:
         raise ValueError(f"style must be one of {list(_STYLES)}")
-    if isinstance(count, bool) or not isinstance(count, int) or not 4 <= count <= 128:
-        raise ValueError("count must be an integer from 4 to 128")
+    effective_cap = GROOM_COUNT_MAX if count_cap is None else count_cap
+    if isinstance(effective_cap, bool) or not isinstance(effective_cap, int) or not 4 <= effective_cap <= GROOM_COUNT_MAX:
+        raise ValueError(f"count_cap must be an integer from 4 to {GROOM_COUNT_MAX}")
+    if isinstance(count, bool) or not isinstance(count, int) or not 4 <= count <= effective_cap:
+        raise ValueError(f"count must be an integer from 4 to {effective_cap}")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be an integer >= 0")
     if isinstance(resolution, bool) or not isinstance(resolution, int) or not 16 <= resolution <= 256:
@@ -95,6 +99,8 @@ def apply(
         "ok": True,
         "surface": surface.name,
         "groom": groom["groom"],
+        "groom_name": groom["groom_name"],
+        "material_name": groom["material_name"],
         "pattern": pattern,
         "style": style,
         "flow_mean_length": float(flow_lengths.mean()),
