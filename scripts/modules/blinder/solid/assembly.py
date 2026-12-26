@@ -91,13 +91,131 @@ def mate(
     )
 
 
+def _coerce_matrix_mm(spec: Any, *, default_units: str = "m") -> list[list[float]]:
+    if isinstance(spec, dict):
+        if "matrix_mm" in spec:
+            return _coerce_matrix_mm(spec["matrix_mm"], default_units="mm")
+        if "matrix_m" in spec:
+            return _coerce_matrix_mm(spec["matrix_m"], default_units="m")
+        from mathutils import Euler, Matrix
+
+        if "location_mm" in spec or "origin_mm" in spec:
+            loc = spec.get("location_mm", spec.get("origin_mm"))
+            tx, ty, tz = (float(loc[0]), float(loc[1]), float(loc[2]))
+        elif "location_m" in spec:
+            loc = spec["location_m"]
+            tx, ty, tz = (float(loc[0]) * 1000.0, float(loc[1]) * 1000.0, float(loc[2]) * 1000.0)
+        else:
+            tx = ty = tz = 0.0
+        rot_deg = spec.get("rotation_deg") or (0.0, 0.0, 0.0)
+        rot = Euler(
+            (math.radians(float(rot_deg[0])), math.radians(float(rot_deg[1])), math.radians(float(rot_deg[2]))),
+            "XYZ",
+        ).to_matrix().to_4x4()
+        rot[0][3], rot[1][3], rot[2][3] = tx, ty, tz
+        return [[float(rot[r][c]) for c in range(4)] for r in range(4)]
+
+    # Support mathutils.Matrix, 4x4 nested sequences, or flat 16-element row-major sequences.
+    rows: list[list[float]]
+    if hasattr(spec, "__len__") and len(spec) == 16 and not hasattr(spec[0], "__len__"):
+        vals = [float(v) for v in spec]
+        rows = [vals[r * 4 : (r + 1) * 4] for r in range(4)]
+    elif hasattr(spec, "__len__") and len(spec) == 4:
+        rows = [[float(spec[r][c]) for c in range(4)] for r in range(4)]
+    else:
+        raise ValueError("transform must be a 4x4 matrix, 16-float sequence, or transform dict")
+    scale_t = 1000.0 if default_units == "m" else 1.0
+    if scale_t != 1.0:
+        rows[0][3] *= scale_t
+        rows[1][3] *= scale_t
+        rows[2][3] *= scale_t
+    return rows
+
+
+def _scene_matrix_mm(name: str) -> list[list[float]] | None:
+    import blinder
+    from mathutils import Matrix
+
+    obj = blinder.data.objects.get(name)
+    if obj is None:
+        return None
+    blinder.context.view_layer.update()
+    world = obj.matrix_world.copy()
+    pivot_m = obj.get("_blinder_pivot_m")
+    if pivot_m is not None and len(pivot_m) == 3:
+        px, py, pz = float(pivot_m[0]), float(pivot_m[1]), float(pivot_m[2])
+        if abs(px) > 1e-12 or abs(py) > 1e-12 or abs(pz) > 1e-12:
+            world = world @ Matrix.Translation((-px, -py, -pz))
+    return _coerce_matrix_mm(world, default_units="m")
+
+
+def _transform_shape_mm(shape: Any, matrix_mm: list[list[float]]) -> Any:
+    from nanocct.BRepBuilderAPI import BRepBuilderAPI_GTransform, BRepBuilderAPI_Transform
+    from nanocct.gp import gp_GTrsf, gp_Mat, gp_Trsf, gp_XYZ
+
+    # Check if identity to skip work cleanly.
+    is_identity = True
+    for r in range(3):
+        for c in range(4):
+            expected = 1.0 if r == c else 0.0
+            if abs(matrix_mm[r][c] - expected) > 1e-12:
+                is_identity = False
+                break
+    if is_identity:
+        return shape
+
+    # Check whether the upper-left 3x3 is orthogonal * uniform scale (valid for gp_Trsf).
+    cols = [
+        (matrix_mm[0][c], matrix_mm[1][c], matrix_mm[2][c])
+        for c in range(3)
+    ]
+    norms = [math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) for v in cols]
+    dots = [
+        abs(cols[0][0] * cols[1][0] + cols[0][1] * cols[1][1] + cols[0][2] * cols[1][2]),
+        abs(cols[1][0] * cols[2][0] + cols[1][1] * cols[2][1] + cols[1][2] * cols[2][2]),
+        abs(cols[2][0] * cols[0][0] + cols[2][1] * cols[0][1] + cols[2][2] * cols[0][2]),
+    ]
+    uniform = (
+        norms[0] > 1e-9
+        and max(abs(n - norms[0]) for n in norms) <= 1e-5 * max(1.0, norms[0])
+        and max(dots) <= 1e-5 * norms[0] * norms[0]
+    )
+    if uniform:
+        trsf = gp_Trsf()
+        trsf.SetValues(
+            matrix_mm[0][0], matrix_mm[0][1], matrix_mm[0][2], matrix_mm[0][3],
+            matrix_mm[1][0], matrix_mm[1][1], matrix_mm[1][2], matrix_mm[1][3],
+            matrix_mm[2][0], matrix_mm[2][1], matrix_mm[2][2], matrix_mm[2][3],
+        )
+        return BRepBuilderAPI_Transform(shape, trsf, True).Shape()
+
+    gtrsf = gp_GTrsf(
+        gp_Mat(
+            matrix_mm[0][0], matrix_mm[0][1], matrix_mm[0][2],
+            matrix_mm[1][0], matrix_mm[1][1], matrix_mm[1][2],
+            matrix_mm[2][0], matrix_mm[2][1], matrix_mm[2][2],
+        ),
+        gp_XYZ(matrix_mm[0][3], matrix_mm[1][3], matrix_mm[2][3]),
+    )
+    return BRepBuilderAPI_GTransform(shape, gtrsf, True).Shape()
+
+
 def assembly_check(
     names: list[str] | None = None,
     *,
     ignore_pairs: list[list[str]] | None = None,
     contact_tolerance_mm: float | None = None,
     min_clearance_mm: float | None = None,
+    use_scene_transforms: bool = False,
+    transforms: dict[str, Any] | None = None,
+    transform_units: str = "m",
 ) -> dict[str, Any]:
+    if not isinstance(use_scene_transforms, bool):
+        raise ValueError("use_scene_transforms must be a boolean")
+    if transforms is not None and not isinstance(transforms, dict):
+        raise ValueError("transforms must be a dict mapping solid names to 4x4 matrices or transform dicts")
+    if transform_units not in {"m", "mm"}:
+        raise ValueError("transform_units must be 'm' or 'mm'")
     selected = store.names() if names is None else [_require_name(item) for item in names]
     if len(selected) != len(set(selected)):
         raise ValueError("names must not repeat a solid")
@@ -111,6 +229,21 @@ def assembly_check(
     if clearance is not None and clearance < 0.0:
         raise ValueError("min_clearance_mm must be >= 0")
 
+    shapes: dict[str, Any] = {}
+    transformed_names: list[str] = []
+    for item in selected:
+        base_shape = store.get(item).shape
+        matrix_mm = None
+        if transforms is not None and item in transforms:
+            matrix_mm = _coerce_matrix_mm(transforms[item], default_units=transform_units)
+        elif use_scene_transforms:
+            matrix_mm = _scene_matrix_mm(item)
+        if matrix_mm is not None:
+            shapes[item] = _transform_shape_mm(base_shape, matrix_mm)
+            transformed_names.append(item)
+        else:
+            shapes[item] = base_shape
+
     pair_distances: list[dict[str, Any]] = []
     penetrations: list[dict[str, Any]] = []
     clearance_violations: list[dict[str, Any]] = []
@@ -118,8 +251,8 @@ def assembly_check(
         for name_b in selected[index + 1:]:
             if _pair_key(name_a, name_b) in ignored:
                 continue
-            shape_a = store.get(name_a).shape
-            shape_b = store.get(name_b).shape
+            shape_a = shapes[name_a]
+            shape_b = shapes[name_b]
             distance = _min_distance(shape_a, shape_b)
             overlap = 0.0
             if distance <= tolerance and _bboxes_overlap(shape_a, shape_b, tolerance):
@@ -160,6 +293,8 @@ def assembly_check(
         "contact_tolerance_mm": tolerance,
         "min_clearance_mm": clearance,
         "checked": selected,
+        "use_scene_transforms": use_scene_transforms,
+        "transformed": transformed_names,
     }
 
 
