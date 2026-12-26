@@ -274,6 +274,151 @@ def probe_render_devices(*, prefer_gpu: bool = True, apply: bool = False) -> dic
     }
 
 
+def enable_gpu(
+    device_type: str = "OPTIX",
+    *,
+    allow_fallback: bool = True,
+    use_cpu_with_gpu: bool = False,
+    scene: Any = None,
+) -> dict[str, Any]:
+    """One-liner headless Cycles GPU setup with clean CPU fallback reporting.
+
+    Configures ``preferences.addons["cycles"].preferences.compute_device_type``,
+    calls ``get_devices()``, enables matching GPU devices (plus CPU when
+    ``use_cpu_with_gpu=True`` or ``"+CPU"`` is appended), and sets
+    ``scene.cycles.device = "GPU"`` when a GPU device is enabled.
+    """
+    if not isinstance(device_type, str) or not device_type.strip():
+        raise ValueError("device_type must be a non-empty string")
+    if not isinstance(allow_fallback, bool):
+        raise ValueError("allow_fallback must be a boolean")
+    if not isinstance(use_cpu_with_gpu, bool):
+        raise ValueError("use_cpu_with_gpu must be a boolean")
+
+    raw = device_type.strip().upper()
+    hybrid_cpu = use_cpu_with_gpu
+    if raw.endswith("+CPU"):
+        hybrid_cpu = True
+        requested_backend = raw[:-4]
+    else:
+        requested_backend = raw
+
+    valid_backends = {"AUTO", "CPU", "NONE", *_GPU_BACKEND_PRIORITY}
+    if requested_backend not in valid_backends:
+        raise ValueError(f"device_type must be one of {sorted(valid_backends)} (optionally with '+CPU')")
+
+    target_scene = blinder.context.scene if scene is None else scene
+    cycles_built = bool(getattr(blinder.app.build_options, "cycles", False))
+    addon = blinder.context.preferences.addons.get("cycles") if cycles_built else None
+
+    if not cycles_built or addon is None:
+        return {
+            "ok": False,
+            "enabled": False,
+            "requested": raw,
+            "selected_device": "CPU",
+            "active_backend": "NONE",
+            "hybrid_cpu": False,
+            "fallback": False,
+            "enabled_devices": [],
+            "devices": [],
+            "reason": "Cycles addon is not available in this build",
+        }
+
+    cprefs = addon.preferences
+
+    def _activate_cpu(reason: str, *, fallback: bool, ok: bool = True) -> dict[str, Any]:
+        try:
+            cprefs.compute_device_type = "NONE"
+            cprefs.get_devices()
+            for dev in cprefs.devices:
+                dev.use = dev.type == "CPU"
+        except Exception:
+            pass
+        if target_scene is not None and hasattr(target_scene, "cycles"):
+            target_scene.cycles.device = "CPU"
+        devs = [{"name": d.name, "type": d.type, "use": bool(d.use)} for d in cprefs.devices]
+        return {
+            "ok": ok,
+            "enabled": False,
+            "requested": raw,
+            "selected_device": "CPU",
+            "active_backend": "NONE",
+            "hybrid_cpu": False,
+            "fallback": fallback,
+            "enabled_devices": [d["name"] for d in devs if d["use"]],
+            "devices": devs,
+            "reason": reason,
+        }
+
+    if requested_backend in {"CPU", "NONE"}:
+        res = _activate_cpu("CPU explicitly requested", fallback=False, ok=True)
+        res["enabled"] = True
+        return res
+
+    if _gpu_disabled_by_env():
+        return _activate_cpu(
+            f"GPU disabled by {_DISABLE_GPU_ENV}; fell back to CPU",
+            fallback=allow_fallback,
+            ok=allow_fallback,
+        )
+
+    candidates: list[str]
+    if requested_backend == "AUTO":
+        candidates = list(_GPU_BACKEND_PRIORITY)
+    elif allow_fallback:
+        candidates = [requested_backend] + [b for b in _GPU_BACKEND_PRIORITY if b != requested_backend]
+    else:
+        candidates = [requested_backend]
+
+    chosen_backend: str | None = None
+    for backend in candidates:
+        try:
+            cprefs.compute_device_type = backend
+        except (TypeError, ValueError):
+            continue
+        try:
+            cprefs.get_devices()
+        except Exception:
+            continue
+        matching = [d for d in cprefs.devices if d.type == backend]
+        if matching:
+            chosen_backend = backend
+            break
+
+    if chosen_backend is None:
+        return _activate_cpu(
+            f"No {requested_backend} GPU devices detected" + ("; fell back to CPU" if allow_fallback else ""),
+            fallback=allow_fallback,
+            ok=allow_fallback,
+        )
+
+    for dev in cprefs.devices:
+        dev.use = (dev.type == chosen_backend) or (hybrid_cpu and dev.type == "CPU")
+    if target_scene is not None and hasattr(target_scene, "cycles"):
+        target_scene.cycles.device = "GPU"
+
+    devs = [{"name": d.name, "type": d.type, "use": bool(d.use)} for d in cprefs.devices]
+    used_fallback_backend = requested_backend != "AUTO" and chosen_backend != requested_backend
+    reason = (
+        f"Enabled {chosen_backend} GPU device(s)"
+        if not used_fallback_backend
+        else f"No {requested_backend} devices found; enabled fallback {chosen_backend} GPU device(s)"
+    )
+    return {
+        "ok": True,
+        "enabled": True,
+        "requested": raw,
+        "selected_device": "GPU",
+        "active_backend": chosen_backend,
+        "hybrid_cpu": hybrid_cpu,
+        "fallback": used_fallback_backend,
+        "enabled_devices": [d["name"] for d in devs if d["use"]],
+        "devices": devs,
+        "reason": reason,
+    }
+
+
 def configure_render(
     *,
     device: str = "AUTO",
@@ -603,8 +748,6 @@ def _create_studio_rig(
     temp_world: blinder.types.World | None = None
     if prev_world is None:
         temp_world = blinder.data.worlds.new("__blinder_studio_world")
-        if not temp_world.use_nodes:
-            temp_world.use_nodes = True
         bg = next((n for n in temp_world.node_tree.nodes if n.type == "BACKGROUND"), None)
         if bg is not None:
             rgba = api._rgba(background_color)

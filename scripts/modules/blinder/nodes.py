@@ -1278,7 +1278,7 @@ def build_shader_graph(
 
     try:
         if mat.node_tree is None:
-            mat.use_nodes = True
+            raise RuntimeError(f"Material {mat.name!r} has no node tree")
         compiled = _compile_graph_into_tree(mat.node_tree, spec, clear_existing=True)
     except Exception:
         if created_new:

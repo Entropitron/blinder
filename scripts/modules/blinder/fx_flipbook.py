@@ -215,7 +215,6 @@ def _billboard(sheet_path: Path, out: Path, preset: str) -> dict:
     obj = blinder.data.objects.new(f"{preset}_card", mesh)
     blinder.context.scene.collection.objects.link(obj)
     material = blinder.data.materials.new(f"{preset}_flipbook")
-    material.use_nodes = True
     nodes = material.node_tree.nodes
     links = material.node_tree.links
     nodes.clear()

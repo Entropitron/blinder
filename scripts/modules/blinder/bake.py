@@ -124,8 +124,6 @@ class _PrincipledBypassGuard:
         for mat in self.materials:
             if mat is None:
                 continue
-            if not mat.use_nodes:
-                mat.use_nodes = True
             nt = mat.node_tree
             if nt is None:
                 continue
@@ -252,8 +250,6 @@ class _SlotBakeImageGuard:
             if ptr in snapshotted:
                 continue
             snapshotted.add(ptr)
-            if not mat.use_nodes:
-                mat.use_nodes = True
             nt = mat.node_tree
             if nt is not None:
                 self._node_states.append(
@@ -309,8 +305,6 @@ class _SlotBakeImageGuard:
             if ptr in attached_ptrs:
                 continue
             attached_ptrs.add(ptr)
-            if not mat.use_nodes:
-                mat.use_nodes = True
             nt = mat.node_tree
             tex_node = nt.nodes.new("ShaderNodeTexImage")
             tex_node.image = self.image
@@ -421,8 +415,6 @@ def _attach_target_image_nodes(
         if ptr in seen_mats:
             continue
         seen_mats.add(ptr)
-        if not mat.use_nodes:
-            mat.use_nodes = True
         nt = mat.node_tree
         prev_active = nt.nodes.active
         tex_node = nt.nodes.new("ShaderNodeTexImage")

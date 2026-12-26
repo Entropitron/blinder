@@ -789,8 +789,6 @@ def _build_world(
     params: dict[str, Any],
 ) -> blinder.types.World:
     world = blinder.data.worlds.new("BlinderLightingWorld")
-    if hasattr(world, "use_nodes") and not world.use_nodes:
-        world.use_nodes = True
     _tag(world, collection_name)
     world[PRESET_PROP] = preset
     world[SPEC_PROP] = json.dumps(params)
