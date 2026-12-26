@@ -258,16 +258,41 @@ def run(binary, root, *, installed=False):
         incomplete = finish(launch("mesh", "mesh", MESH_PARAMS))
         assert incomplete["state"] == "completed" and not incomplete["cached"], incomplete
         assert artifact_sha(incomplete) == (mesh_sha, mesh_bytes)
+        digest_path.write_text("0" * 64, encoding="utf-8")
+        rebuilt_digest = finish(launch("mesh", "mesh", MESH_PARAMS))
+        assert rebuilt_digest["state"] == "completed" and not rebuilt_digest["cached"], rebuilt_digest
+        assert artifact_sha(rebuilt_digest) == (mesh_sha, mesh_bytes)
         cache_root = Path(mesh["directory"]).parent
         stale = cache_root / ("a" * 64)
         stale.mkdir()
         (stale / "request.json").write_text("{}", encoding="utf-8")
+        leftover_tmp = cache_root / "tmp-leftover"
+        leftover_tmp.mkdir()
+        (leftover_tmp / "progress.json").write_text("{}", encoding="utf-8")
         unrelated = cache_root / "notes.txt"
         unrelated.write_text("keep", encoding="utf-8")
+        live_slow = launch("slow")
+        deadline = time.monotonic() + 5
+        live_tmp = []
+        while time.monotonic() < deadline:
+            live_tmp = [path for path in cache_root.iterdir() if path.is_dir() and path.name.startswith("tmp") and path != leftover_tmp]
+            if live_tmp and tool("job_status", job_id=live_slow)["state"] == "running":
+                break
+            time.sleep(.02)
+        assert live_tmp, "running job did not create a tmp work directory"
         swept = tool("provider_doctor", gc=True)
-        assert str(stale) in swept.get("gc", {}).get("removed", []), swept
+        removed = set(swept.get("gc", {}).get("removed", []))
+        assert str(stale) in removed, swept
+        assert str(leftover_tmp) in removed, swept
+        assert leftover_tmp.exists() is False
+        for path in live_tmp:
+            assert path.is_dir(), path
+            assert str(path) not in removed, swept
+        assert tool("job_status", job_id=live_slow)["state"] == "running"
+        tool("cancel_job", job_id=live_slow)
+        assert finish(live_slow)["state"] == "cancelled"
         assert unrelated.is_file() and unrelated.read_text(encoding="utf-8") == "keep"
-        digest_path.write_bytes(digest_bytes)
+        assert digest_path.is_file()
         assert artifact_sha(mesh_again) == (mesh_sha, mesh_bytes)
         assert artifact_sha(motion_again) == (motion_sha, motion_bytes)
         other = finish(launch("mesh", "mesh", {**MESH_PARAMS, "sides": 4}))
@@ -396,7 +421,10 @@ def run(binary, root, *, installed=False):
 
         asset = finish_dir / Path(asset.name)
         asset.write_text("damaged")
-        assert "Corrupt" in finish(launch("local"))["error"]
+        repaired = finish(launch("local"))
+        assert repaired["state"] == "completed" and not repaired["cached"], repaired
+        repaired_spec = json.loads((Path(repaired["directory"]) / repaired["result"]["artifacts"][0]["path"]).read_text())
+        assert repaired_spec["materials"]["Enamel"]["pbr"]["base_color"] == [.02, .05, .5, 1.]
     finally:
         client.close()
 

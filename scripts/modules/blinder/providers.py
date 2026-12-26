@@ -533,6 +533,7 @@ class ProviderPool:
         self._sched = threading.Lock()
         self._gpu_held_by = None
         self._gpu_queue = []
+        self._live_tmp = set()
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="blinder-provider")
         self._root = _default_cache_dir()
         for name, spec in discover_provider_adapters().items():
@@ -652,6 +653,8 @@ class ProviderPool:
         root = getattr(self, "_root", None)
         if root is None or not root.is_dir() or root.is_symlink():
             return {"removed": removed}
+        live_tmp = self._live_tmp_dirs()
+        busy_keys = self._busy_job_keys()
         for child in list(root.iterdir()):
             if child.is_symlink() or not child.is_dir():
                 continue
@@ -660,11 +663,45 @@ class ProviderPool:
             cache_entry = bool(_CACHE_KEY.fullmatch(name))
             if not incomplete_tmp and not cache_entry:
                 continue
-            if incomplete_tmp or not _cache_required_files(child) or self._cache_entry_stale(child):
+            resolved = str(child.resolve())
+            if incomplete_tmp:
+                if resolved in live_tmp or name in live_tmp:
+                    continue
+                shutil.rmtree(child, ignore_errors=True)
+                if not child.exists():
+                    removed.append(str(child))
+                continue
+            if name in busy_keys:
+                continue
+            if not _cache_required_files(child) or self._cache_entry_stale(child) or self._cache_entry_corrupt(child):
                 shutil.rmtree(child, ignore_errors=True)
                 if not child.exists():
                     removed.append(str(child))
         return {"removed": removed}
+
+    def _live_tmp_dirs(self):
+        with self._sched:
+            live = set(self._live_tmp)
+        return live
+
+    def _busy_job_keys(self):
+        busy = set()
+        with self._sched:
+            jobs = list(self._jobs.values())
+        for job in jobs:
+            if not job.terminal():
+                busy.add(job.key)
+        return busy
+
+    def _cache_entry_corrupt(self, root: Path) -> bool:
+        name = root.name
+        if not _CACHE_KEY.fullmatch(name):
+            return True
+        try:
+            self._restore(name)
+        except (OSError, UnicodeError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+            return True
+        return False
 
     def _cache_entry_stale(self, root: Path) -> bool:
         try:
@@ -844,70 +881,88 @@ class ProviderPool:
         self._root.mkdir(parents=True, exist_ok=True)
         final = self._root / key
         if final.exists():
-            if final.is_dir() and not final.is_symlink() and not _cache_required_files(final):
-                shutil.rmtree(final, ignore_errors=True)
+            if final.is_dir() and not final.is_symlink():
+                if _cache_required_files(final):
+                    try:
+                        return self._restore(key)
+                    except (OSError, UnicodeError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+                        shutil.rmtree(final, ignore_errors=True)
+                else:
+                    shutil.rmtree(final, ignore_errors=True)
             else:
                 return self._restore(key)
 
         with tempfile.TemporaryDirectory(dir=self._root) as tmp:
             root = Path(tmp)
-            (root / "request.json").write_bytes(_encode(request))
-            deadline = time.monotonic() + float(spec.get("timeout_s", 600))
-            stderr_tail = bytearray()
-            with subprocess.Popen(spec["command"], cwd=root, stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                                  env=_provider_env()) as process:
-                reader = threading.Thread(
-                    target=_consume_stderr, args=(process.stderr, stderr_tail), daemon=True)
-                reader.start()
-                returncode = 0
-                try:
-                    while process.poll() is None:
-                        # Optional progress snapshots are advisory; a partial write
-                        # must not turn a successful build into a failed job.
-                        try:
-                            self._progress[key] = _read_progress(root / "progress.json")
-                        except (OSError, UnicodeError, ValueError, KeyError, TypeError):
-                            pass
-                        if cancel.wait(.05) or time.monotonic() >= deadline:
-                            process.kill()
-                            if cancel.is_set():
-                                return None
-                            raise TimeoutError("Provider execution timed out")
-                    returncode = process.returncode
-                finally:
-                    if process.poll() is None:
-                        process.kill()
-                        try:
-                            process.wait(timeout=5)
-                        except subprocess.TimeoutExpired:
-                            pass
-                    reader.join(timeout=2)
-            if returncode != 0:
-                raise RuntimeError(_provider_error(root, returncode, stderr_tail))
-            result = _read_result(root, spec)
-            for item in request["inputs"]:
-                if _sha256_file(item["path"]) != item["sha256"]:
-                    raise ValueError("Input changed while provider was running")
-            if _command_provenance(spec["command"]) != provenance:
-                raise ValueError("Provider executable or script changed while the job was running")
-            if cancel.is_set():
-                return None
-            recorded = {"version": 1, "command": provenance}
-            (root / "result.json").write_bytes(_encode(result))
-            (root / "provenance.json").write_bytes(_encode(recorded))
-            (root / ".digest").write_text(
-                hashlib.sha256(_encode([request, result, recorded])).hexdigest(), encoding="utf-8")
-            result_report = {"directory": str(final), "cached": False, "result": result,
-                             "provenance": provenance}
+            live = str(root.resolve())
+            with self._sched:
+                self._live_tmp.add(live)
+                self._live_tmp.add(root.name)
             try:
-                root.rename(final)
-            except OSError:
-                # A different server may have finished the same deterministic task.
-                if not final.is_dir() or self._restore(key)["result"] != result:
-                    raise
-                return self._restore(key)
-            return result_report
+                return self._execute_in(spec, request, key, cancel, provenance, root, final)
+            finally:
+                with self._sched:
+                    self._live_tmp.discard(live)
+                    self._live_tmp.discard(root.name)
+
+    def _execute_in(self, spec, request, key, cancel, provenance, root, final):
+        (root / "request.json").write_bytes(_encode(request))
+        deadline = time.monotonic() + float(spec.get("timeout_s", 600))
+        stderr_tail = bytearray()
+        with subprocess.Popen(spec["command"], cwd=root, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                              env=_provider_env()) as process:
+            reader = threading.Thread(
+                target=_consume_stderr, args=(process.stderr, stderr_tail), daemon=True)
+            reader.start()
+            returncode = 0
+            try:
+                while process.poll() is None:
+                    # Optional progress snapshots are advisory; a partial write
+                    # must not turn a successful build into a failed job.
+                    try:
+                        self._progress[key] = _read_progress(root / "progress.json")
+                    except (OSError, UnicodeError, ValueError, KeyError, TypeError):
+                        pass
+                    if cancel.wait(.05) or time.monotonic() >= deadline:
+                        process.kill()
+                        if cancel.is_set():
+                            return None
+                        raise TimeoutError("Provider execution timed out")
+                returncode = process.returncode
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        pass
+                reader.join(timeout=2)
+        if returncode != 0:
+            raise RuntimeError(_provider_error(root, returncode, stderr_tail))
+        result = _read_result(root, spec)
+        for item in request["inputs"]:
+            if _sha256_file(item["path"]) != item["sha256"]:
+                raise ValueError("Input changed while provider was running")
+        if _command_provenance(spec["command"]) != provenance:
+            raise ValueError("Provider executable or script changed while the job was running")
+        if cancel.is_set():
+            return None
+        recorded = {"version": 1, "command": provenance}
+        (root / "result.json").write_bytes(_encode(result))
+        (root / "provenance.json").write_bytes(_encode(recorded))
+        (root / ".digest").write_text(
+            hashlib.sha256(_encode([request, result, recorded])).hexdigest(), encoding="utf-8")
+        result_report = {"directory": str(final), "cached": False, "result": result,
+                         "provenance": provenance}
+        try:
+            root.rename(final)
+        except OSError:
+            # A different server may have finished the same deterministic task.
+            if not final.is_dir() or self._restore(key)["result"] != result:
+                raise
+            return self._restore(key)
+        return result_report
 
     def status(self, job_id):
         if job_id not in self._jobs:
