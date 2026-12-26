@@ -39,6 +39,8 @@ def test_groom_coat() -> None:
             style = ("clump", "curl", "braid")[index % 3]
             report = apply("Body", str(Path(tmp) / pattern), pattern=pattern, style=style, count=8, seed=index, resolution=32)
             assert report["ok"] is True, report
+            assert report["groom_name"] == report["groom"], report
+            assert isinstance(report["material_name"], str) and report["material_name"], report
             assert report["flow_mean_length"] > 0.99, report
             assert report["flow_span"] > 0.05, report
             assert report["length_mask"]["max"] > report["length_mask"]["min"], report
@@ -52,6 +54,28 @@ def test_groom_coat() -> None:
             for key in ("skin", "glb", "usd"):
                 assert Path(report["files"][key]).is_file(), key
                 assert Path(report["files"][key]).stat().st_size > 32
+
+        # Verify lifted curve cap (>128) and configurable count_cap validation.
+        blinder.ops.wm.read_factory_settings(use_empty=True)
+        blinder.create_cube("BodyDense", size=1.0, location=(0.0, 0.0, 0.5), calc_uvs=True)
+        dense = apply(
+            "BodyDense",
+            str(Path(tmp) / "dense"),
+            pattern="stripes",
+            style="clump",
+            count=256,
+            seed=1,
+            resolution=32,
+        )
+        assert dense["ok"] is True
+        dense_groom = blinder.data.objects[dense["groom_name"]]
+        assert len(dense_groom.data.curves) == 256
+        try:
+            apply("BodyDense", str(Path(tmp) / "capped"), count=64, count_cap=32, resolution=32)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("count > count_cap should raise ValueError")
 
 
 def _run_under_blinder(binary: str) -> None:

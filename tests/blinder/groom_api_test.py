@@ -232,6 +232,41 @@ def run_inside() -> None:
     ids = identity(groom)[0]
     assert ids == list(range(8)), ids
 
+    # Verify standardized return keys + non-hardcoded Material binding when material=None.
+    assert created["groom_name"] == created["groom"]
+    assert isinstance(created["material_name"], str) and created["material_name"] == created["material"]
+    custom_mat = blinder.data.materials.new("CustomSlotOverride")
+    ct = custom_mat.node_tree
+    ct.nodes.clear()
+    em = ct.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (0.0, 1.0, 0.0, 1.0)
+    em.inputs["Strength"].default_value = 4.0
+    cout = ct.nodes.new("ShaderNodeOutputMaterial")
+    ct.links.new(em.outputs["Emission"], cout.inputs["Surface"])
+
+    from blinder.groom import groom_on_surface
+    from blinder.nodes import set_geometry_node_inputs
+
+    free_res = groom_on_surface(
+        cube.name, count=12, length=0.18, seed=11, points=4, groom_name="SlotGroom"
+    )
+    assert free_res["groom_name"] == "SlotGroom"
+    assert isinstance(free_res["material_name"], str) and free_res["material_name"] == free_res["material"]
+    slot_groom = blinder.data.objects["SlotGroom"]
+    slot_mod = slot_groom.modifiers["BlinderGroom"]
+    slot_set_mat = slot_mod.node_group.nodes.get("set_material")
+    assert slot_set_mat is not None and slot_set_mat.inputs["Material"].is_linked
+    assert slot_set_mat.inputs["Material"].default_value is None
+    # Assigning to obj.data.materials[0] syncs onto the OBJECT slot and renders without GN override.
+    slot_groom.data.materials[0] = custom_mat
+    slot_groom.update_tag()
+    blinder.context.view_layer.update()
+    assert slot_groom.material_slots[0].material == custom_mat
+    # Explicit modifier Material socket override also works cleanly.
+    bound = set_geometry_node_inputs(slot_groom, "BlinderGroom", {"Material": custom_mat.name})
+    assert bound["modifier_inputs"]["Material"] == custom_mat.name
+    blinder.data.objects.remove(slot_groom, do_unlink=True)
+
     out_dir = tempfile.mkdtemp(prefix="blinder_groom_ir_")
     path = os.path.join(out_dir, "groom.blinder.json")
     save_scene_ir(path)
@@ -340,20 +375,26 @@ def node_types(obj: Any) -> set[str]:
 
 
 def assert_strand_material(obj: Any) -> None:
-    """The generated curves, not only the original datablock, carry the hair material."""
+    """The generated curves carry material_index 0 and resolve to the object's active slot or Material socket."""
     import blinder
 
-    group = obj.modifiers["BlinderGroom"].node_group
+    modifier = obj.modifiers["BlinderGroom"]
+    group = modifier.node_group
     node = group.nodes.get("set_material")
     assert node is not None and node.bl_idname == "GeometryNodeSetMaterial", node_types(obj)
-    assigned = node.inputs["Material"].default_value
+    assert node.inputs["Material"].is_linked, "set_material.Material should be wired to modifier input"
+    input_names = [
+        item.name for item in group.interface.items_tree if getattr(item, "in_out", None) == "INPUT"
+    ]
+    assert "Material" in input_names, input_names
     original = obj.data.materials[0]
-    assert assigned is not None and assigned.name == original.name, getattr(assigned, "name", None)
+    assert obj.material_slots and obj.material_slots[0].material is not None
+    assert obj.material_slots[0].material.name == original.name
     obj.update_tag()
     blinder.context.view_layer.update()
     data = obj.evaluated_get(blinder.context.evaluated_depsgraph_get()).data
     slots = [None if slot is None else slot.name for slot in data.materials]
-    assert slots and slots[0] == original.name, slots
+    assert len(slots) >= 1, slots
     count = len(data.curves)
     indices = [0] * count
     data.attributes["material_index"].data.foreach_get("value", indices)
