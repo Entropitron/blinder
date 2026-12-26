@@ -6,8 +6,10 @@
 
 ``diff_scene`` compares two Scene IR documents and returns added, removed, and
 modified records for objects, materials, cameras, lights, constraints, exports,
-and solids. Sources may be ``.blinder.json`` paths, inline Scene IR dicts, or
-one saved document against the live scene extracted with ``extract_scene_ir``.
+solids, animation, rigs, booleans, node groups, runtime, lighting, lookdev,
+metadata, frame rate, simulation, motion blur, and assembly. Sources may be
+``.blinder.json`` paths, inline Scene IR dicts, or one saved document against
+the live scene extracted with ``extract_scene_ir``.
 The live scene is read and never written.
 """
 
@@ -52,6 +54,18 @@ def diff_scene(
     )
     exports = _diff_named_records(before_parts["exports"], after_parts["exports"], _generic_changes)
     solids = _diff_named_records(before_parts["solids"], after_parts["solids"], _generic_changes)
+    animation = _diff_named_records(before_parts["animation"], after_parts["animation"], _generic_changes)
+    rigs = _diff_named_records(before_parts["rigs"], after_parts["rigs"], _generic_changes)
+    booleans = _diff_named_records(before_parts["booleans"], after_parts["booleans"], _generic_changes)
+    node_groups = _diff_named_records(before_parts["node_groups"], after_parts["node_groups"], _generic_changes)
+    runtime = _diff_named_records(before_parts["runtime"], after_parts["runtime"], _generic_changes)
+    lighting = _diff_named_records(before_parts["lighting"], after_parts["lighting"], _generic_changes)
+    lookdev = _diff_named_records(before_parts["lookdev"], after_parts["lookdev"], _generic_changes)
+    metadata = _diff_named_records(before_parts["metadata"], after_parts["metadata"], _generic_changes)
+    frame_rate = _diff_named_records(before_parts["frame_rate"], after_parts["frame_rate"], _generic_changes)
+    simulation = _diff_named_records(before_parts["simulation"], after_parts["simulation"], _generic_changes)
+    motion_blur = _diff_named_records(before_parts["motion_blur"], after_parts["motion_blur"], _generic_changes)
+    assembly = _diff_named_records(before_parts["assembly"], after_parts["assembly"], _generic_changes)
 
     sections = {
         "objects": objects,
@@ -61,6 +75,18 @@ def diff_scene(
         "constraints": constraints,
         "exports": exports,
         "solids": solids,
+        "animation": animation,
+        "rigs": rigs,
+        "booleans": booleans,
+        "node_groups": node_groups,
+        "runtime": runtime,
+        "lighting": lighting,
+        "lookdev": lookdev,
+        "metadata": metadata,
+        "frame_rate": frame_rate,
+        "simulation": simulation,
+        "motion_blur": motion_blur,
+        "assembly": assembly,
     }
     counts_by_section: dict[str, dict[str, int]] = {}
     total_changes = 0
@@ -193,6 +219,20 @@ def _partition(doc: dict[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
         assembly = doc["assembly"]
         solids_src = assembly.get("solids", assembly)
     solids = _index_solids(solids_src)
+    animation = _index_collection(
+        doc.get("animation"), prefix="animation", name_keys=("target", "name", "rig_name", "id")
+    )
+    rigs = _index_collection(doc.get("rigs"), prefix="rig", name_keys=("name", "rig_name", "id"))
+    booleans = _index_collection(doc.get("booleans"), prefix="boolean", name_keys=("target", "name", "id"))
+    node_groups = _as_named_map(doc.get("node_groups"))
+    runtime = _index_runtime(doc.get("runtime"))
+    lighting = _singleton_map(doc.get("lighting"), "lighting")
+    lookdev = _singleton_map(doc.get("lookdev"), "lookdev")
+    metadata = _singleton_map(doc.get("metadata"), "metadata")
+    frame_rate = _singleton_map(doc.get("frame_rate"), "frame_rate")
+    simulation = _singleton_map(doc.get("simulation"), "simulation")
+    motion_blur = _singleton_map(doc.get("motion_blur"), "motion_blur")
+    assembly = _index_assembly(doc.get("assembly"))
 
     return {
         "objects": objects,
@@ -202,6 +242,18 @@ def _partition(doc: dict[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
         "constraints": constraints,
         "exports": exports,
         "solids": solids,
+        "animation": animation,
+        "rigs": rigs,
+        "booleans": booleans,
+        "node_groups": node_groups,
+        "runtime": runtime,
+        "lighting": lighting,
+        "lookdev": lookdev,
+        "metadata": metadata,
+        "frame_rate": frame_rate,
+        "simulation": simulation,
+        "motion_blur": motion_blur,
+        "assembly": assembly,
     }
 
 
@@ -209,6 +261,66 @@ def _as_record_list(value: Any) -> list[dict[str, Any]]:
     if not isinstance(value, list):
         return []
     return [item for item in value if isinstance(item, dict)]
+
+
+def _singleton_map(value: Any, name: str) -> dict[str, dict[str, Any]]:
+    if value is None:
+        return {}
+    if isinstance(value, dict):
+        record = dict(value)
+        record.setdefault("name", name)
+        return {name: record}
+    return {name: {"name": name, "value": value}}
+
+
+def _index_runtime(value: Any) -> dict[str, dict[str, Any]]:
+    if not isinstance(value, dict):
+        return {}
+    indexed: dict[str, dict[str, Any]] = {}
+    scene = value.get("scene")
+    if isinstance(scene, dict):
+        record = dict(scene)
+        record.setdefault("name", "scene")
+        indexed["scene"] = record
+    for name, record in _index_collection(
+        value.get("nodes"), prefix="node", name_keys=("id", "name")
+    ).items():
+        indexed[f"node:{name}"] = record
+    return indexed
+
+
+def _index_assembly(value: Any) -> dict[str, dict[str, Any]]:
+    if not isinstance(value, dict):
+        return {}
+    indexed: dict[str, dict[str, Any]] = {}
+    datums = value.get("datums")
+    if isinstance(datums, dict):
+        for solid_name, named in datums.items():
+            if isinstance(named, dict):
+                for datum_name, datum in named.items():
+                    key = f"datum:{solid_name}.{datum_name}"
+                    if isinstance(datum, dict):
+                        record = dict(datum)
+                    else:
+                        record = {"value": datum}
+                    record.setdefault("name", key)
+                    indexed[key] = record
+    for name, record in _index_collection(value.get("mates"), prefix="mate").items():
+        indexed[f"mate:{name}"] = record
+    extras = {
+        key: item
+        for key, item in value.items()
+        if key not in {"datums", "mates", "solids", "units", "socket_pairs"}
+    }
+    if extras:
+        indexed["assembly"] = {"name": "assembly", **extras}
+    units = value.get("units")
+    if units is not None:
+        indexed["units"] = {"name": "units", "value": units}
+    socket_pairs = value.get("socket_pairs")
+    if socket_pairs is not None:
+        indexed["socket_pairs"] = {"name": "socket_pairs", "value": socket_pairs}
+    return indexed
 
 
 def _index_solids(value: Any) -> dict[str, dict[str, Any]]:

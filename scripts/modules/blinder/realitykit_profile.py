@@ -34,6 +34,9 @@ DEFAULT_LIMITS = {
     "max_joints": 128,
     "max_influences": 4,
     "max_blendshapes": 64,
+    "max_spatial_audio": 8,
+    "max_physics_bodies": 64,
+    "max_colliders": 128,
 }
 
 ALLOWED_TEXTURE_FORMATS = {".png", ".jpg", ".jpeg", ".exr", ".avif"}
@@ -340,7 +343,7 @@ def _check_textures(package: Path, names: list[str], limits: dict[str, int], iss
 
 
 def _check_stage(package: Path, limits: dict[str, int], issues: list[dict[str, Any]]) -> dict[str, Any]:
-    from pxr import Ar, Usd, UsdGeom, UsdShade, UsdSkel
+    from pxr import Ar, Usd, UsdGeom, UsdMedia, UsdShade, UsdSkel
 
     stage = Usd.Stage.Open(str(package))
     if not stage:
@@ -370,11 +373,39 @@ def _check_stage(package: Path, limits: dict[str, int], issues: list[dict[str, A
     max_joints = 0
     max_influences = 0
     blendshapes = 0
+    spatial_audio = 0
+    physics_bodies = 0
+    colliders = 0
     package_members = set()
     with zipfile.ZipFile(package) as archive:
         package_members = set(archive.namelist())
 
     for prim in stage.Traverse():
+        if prim.IsA(UsdMedia.SpatialAudio):
+            spatial_audio += 1
+            audio = UsdMedia.SpatialAudio(prim)
+            file_attr = audio.GetFilePathAttr()
+            asset = _asset_text(file_attr.Get()) if file_attr else ""
+            if not asset:
+                _issue(
+                    issues, "spatial_audio", f"{prim.GetPath()} has no filePath",
+                    "Author UsdMedia.SpatialAudio.filePath and bundle the clip.", str(prim.GetPath()),
+                )
+            else:
+                member = _package_member(asset, package)
+                if member is None or (
+                    member not in package_members
+                    and Path(member).name not in {Path(item).name for item in package_members}
+                ):
+                    _issue(
+                        issues, "spatial_audio", f"SpatialAudio clip {asset!r} is not bundled inside the USDZ",
+                        "Package every audio clip into the USDZ.", str(prim.GetPath()),
+                    )
+        applied = set(prim.GetAppliedSchemas())
+        if applied & {"PhysicsRigidBodyAPI", "PhysicsMassAPI"}:
+            physics_bodies += 1
+        if applied & {"PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"}:
+            colliders += 1
         if prim.IsA(UsdShade.Material):
             material_count += 1
         if prim.IsA(UsdShade.Shader):
@@ -502,6 +533,24 @@ def _check_stage(package: Path, limits: dict[str, int], issues: list[dict[str, A
             issues, "blendshapes", f"Stage has {blendshapes} blendshapes, above {limits['max_blendshapes']}",
             f"Reduce BlendShape prims to at most {limits['max_blendshapes']}.",
         )
+    if spatial_audio > limits["max_spatial_audio"]:
+        _issue(
+            issues, "spatial_audio",
+            f"Stage has {spatial_audio} SpatialAudio prims, above {limits['max_spatial_audio']}",
+            f"Keep SpatialAudio prims at or below {limits['max_spatial_audio']}.",
+        )
+    if physics_bodies > limits["max_physics_bodies"]:
+        _issue(
+            issues, "physics",
+            f"Stage has {physics_bodies} rigid-body or mass APIs, above {limits['max_physics_bodies']}",
+            f"Reduce UsdPhysics bodies to at most {limits['max_physics_bodies']}. This check does not simulate.",
+        )
+    if colliders > limits["max_colliders"]:
+        _issue(
+            issues, "physics",
+            f"Stage has {colliders} collision APIs, above {limits['max_colliders']}",
+            f"Reduce UsdPhysics colliders to at most {limits['max_colliders']}. This check does not simulate.",
+        )
     return {
         "metersPerUnit": meters,
         "upAxis": up_axis,
@@ -511,6 +560,9 @@ def _check_stage(package: Path, limits: dict[str, int], issues: list[dict[str, A
         "max_joints": max_joints,
         "max_influences": max_influences,
         "blendshapes": blendshapes,
+        "spatial_audio": spatial_audio,
+        "physics_bodies": physics_bodies,
+        "colliders": colliders,
     }
 
 

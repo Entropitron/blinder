@@ -1265,7 +1265,11 @@ The offline inventory pins the KhronosGroup/glTF tree at
 27 Khronos, 32 vendor and 3 archived extension directories). These
 groups do not establish ratification or conformance to a particular
 revision. `KHR_materials_diffuse_roughness` is tested separately; it
-is absent from that tree. Standalone `usd-core` 26.08 and 26.11 report
+is absent from that tree. Export already writes draft
+`KHR_implicit_shapes` and `KHR_physics_rigid_bodies`; those two names
+sit in an inventory `Draft` group because they are absent from the
+pinned Khronos tree. The inventory stays a catalog. Implementation
+status lives in fixture evidence, not in an inventory field. Standalone `usd-core` 26.08 and 26.11 report
 133 and 135 registered schema identifiers respectively, including API
 and abstract types. `AuthorshipAPI` and `HydraPrimAPI` appear only in
 the newer snapshot. These are reference plugins, not the set built

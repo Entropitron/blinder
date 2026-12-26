@@ -426,6 +426,9 @@ assert good_bake["coverage"]["miss_count"] == 0, good_bake["coverage"]
 assert good_bake["coverage"]["valid_normal_ratio"] >= 0.95, good_bake["coverage"]
 assert good_bake["coverage"]["unbaked_uv_texel_ratio"] <= 0.05, good_bake["coverage"]
 assert good_bake["coverage"]["hit_distance_p50"] is not None and good_bake["coverage"]["hit_distance_p50"] > 0.05
+assert good_bake.get("diagnostic") and os.path.isfile(good_bake["diagnostic"]["filepath"]), good_bake.get("diagnostic")
+assert os.path.isfile(good_bake["diagnostic"]["report"]), good_bake["diagnostic"]
+assert good_bake["coverage"]["heatmap"] == good_bake["diagnostic"]["filepath"], good_bake["coverage"]
 
 # Deliberately too-small max_ray_distance -> misses!
 miss_bake = blinder.bake_pbr(
@@ -445,11 +448,46 @@ miss_bake = blinder.bake_pbr(
 assert miss_bake["coverage"]["hit_rate"] < 0.5, miss_bake["coverage"]
 assert miss_bake["coverage"]["miss_count"] > 0, miss_bake["coverage"]
 assert miss_bake["coverage"]["unbaked_uv_texel_ratio"] > 0.5, miss_bake["coverage"]
+assert miss_bake["diagnostic"]["miss_count"] > 0, miss_bake["diagnostic"]
 
 # Offset source completely out of range
 far_high = blinder.create_plane("FarHigh", size=1.0, location=(10.0, 10.0, 5.0))
 far_cov = blinder.analyze_bake_coverage(cov_low, [far_high], cage_extrusion=0.1)
 assert far_cov["hit_rate"] == 0.0 and far_cov["miss_count"] == far_cov["total_samples"] > 0, far_cov
+
+# UDIM bake writes one map per occupied tile and a <UDIM> token path.
+blinder.clear_scene()
+udim_low = blinder.create_cube("UdimLow", size=2.0)
+udim_high = blinder.create_cube("UdimHigh", size=2.1)
+blinder.assign_material(udim_low, blinder.create_pbr_material("UdimLowMat"))
+blinder.assign_material(udim_high, blinder.create_pbr_material("UdimHighMat", base_color=(0.2, 0.4, 0.8)))
+udim_layer = udim_low.data.uv_layers.active
+half = len(udim_low.data.polygons) // 2
+for poly in udim_low.data.polygons:
+    if poly.index < half:
+        continue
+    for loop_index in poly.loop_indices:
+        u, v = udim_layer.data[loop_index].uv
+        udim_layer.data[loop_index].uv = (float(u) + 1.0, float(v))
+udim_bake = blinder.bake_pbr(
+    udim_low,
+    os.path.join(OUTDIR, "udim"),
+    maps=("base_color",),
+    width=32,
+    height=32,
+    samples=1,
+    margin=0,
+    source_objects=[udim_high],
+    cage_extrusion=0.15,
+    max_ray_distance=0.3,
+    check_coverage=True,
+    device="CPU",
+)
+assert udim_bake.get("udim") and udim_bake["udim"]["token"] == "<UDIM>", udim_bake.get("udim")
+assert set(udim_bake["udim"]["tiles"]) == {1001, 1002}, udim_bake["udim"]
+udim_files = udim_bake["udim"]["files"]["base_color"]
+assert os.path.isfile(udim_files["1001"]) and os.path.isfile(udim_files["1002"]), udim_files
+assert "<UDIM>" in udim_bake["maps"]["base_color"]["filepath"], udim_bake["maps"]["base_color"]
 
 # =========================================================================
 # 4. source_map isolation prevents neighboring high-poly source bleed
@@ -555,6 +593,8 @@ print(MARKER + json.dumps({
     "good_hit_rate": good_bake["coverage"]["hit_rate"],
     "miss_hit_rate": miss_bake["coverage"]["hit_rate"],
     "miss_unbaked_ratio": miss_bake["coverage"]["unbaked_uv_texel_ratio"],
+    "heatmap": good_bake["diagnostic"]["filepath"],
+    "udim_tiles": udim_bake["udim"]["tiles"],
     "mapped_tooth_rgb": mapped_tooth_bc.mean(axis=(0, 1)).round(4).tolist(),
     "proc_portable": after_inspect["portable"],
     "proc_materials": [m["name"] for m in after_inspect["materials"]],
@@ -568,6 +608,8 @@ def test_core_multimat_cage_and_coverage(blinder_bin: str) -> None:
     assert payload["cage_before"] > 0 and payload["cage_after"] == 0 and payload["cage_clamped"] > 0, payload
     assert payload["good_hit_rate"] >= 0.95, payload
     assert payload["miss_hit_rate"] < 0.5 and payload["miss_unbaked_ratio"] > 0.5, payload
+    assert payload["udim_tiles"] == [1001, 1002], payload
+    assert payload["heatmap"], payload
     assert payload["proc_portable"] is True and len(payload["proc_materials"]) == 2, payload
     print(
         f"[PASS] test_core_multimat_cage_and_coverage ({elapsed:.3f}s): "

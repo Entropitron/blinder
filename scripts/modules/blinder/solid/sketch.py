@@ -39,6 +39,8 @@ def sketch(
     svg: str | None = None,
     scale: float | None = None,
     fit_width_mm: float | None = None,
+    points: Any = None,
+    constraints: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if action == "create":
         return _create(
@@ -69,7 +71,13 @@ def sketch(
         return _inspect(name)
     if action == "delete":
         return _delete(name)
-    raise ValueError("action must be create, offset, from_svg, inspect, or delete")
+    if action == "constrain":
+        from .constraints import solve
+
+        result = solve(points, constraints or [])
+        result["constrained"] = True
+        return result
+    raise ValueError("action must be create, offset, from_svg, inspect, delete, or constrain")
 
 
 def _create(
@@ -385,7 +393,13 @@ def _segment_edges(frame, segment, cursor, tangent):
             raise ValueError("tangent_arc must follow a segment that sets a tangent")
         end = _uv(segment.get("end_mm"), "end_mm")
         edge, end_tangent = _tangent_arc_edge(
-            frame, cursor, tangent, end, segment.get("radius_mm"), segment.get("clockwise"),
+            frame,
+            cursor,
+            tangent,
+            end,
+            segment.get("radius_mm"),
+            segment.get("clockwise"),
+            segment.get("sweep"),
         )
         return [edge], end, end_tangent, cursor
     if kind == "spline":
@@ -556,9 +570,9 @@ def _arc_edge(frame, start, through, end):
     return edge.Edge(), _arc_end_tangent(start, through, end)
 
 
-def _tangent_arc_edge(frame, start, tangent, end, radius, clockwise):
+def _tangent_arc_edge(frame, start, tangent, end, radius, clockwise, sweep_hint=None):
     center, rad, a0, sweep, direction, end_tangent = _tangent_arc_solution(
-        start, tangent, end, radius, clockwise,
+        start, tangent, end, radius, clockwise, sweep_hint,
     )
     through_angle = a0 + direction * sweep / 2.0
     through = (center[0] + rad * math.cos(through_angle), center[1] + rad * math.sin(through_angle))
@@ -566,7 +580,7 @@ def _tangent_arc_edge(frame, start, tangent, end, radius, clockwise):
     return edge, end_tangent
 
 
-def _tangent_arc_solution(start, tangent, end, radius, clockwise):
+def _tangent_arc_solution(start, tangent, end, radius, clockwise, sweep_hint=None):
     tx, ty = tangent
     candidates = []
     for side in (1.0, -1.0):
@@ -600,12 +614,41 @@ def _tangent_arc_solution(start, tangent, end, radius, clockwise):
             continue
         if clockwise is False and direction < 0.0:
             continue
+        hint = _sweep_hint(sweep_hint)
+        if hint == "cw" and direction > 0.0:
+            continue
+        if hint == "ccw" and direction < 0.0:
+            continue
         candidates.append((sweep, center, rad, a0, direction, end_tangent))
     if not candidates:
         raise ValueError("tangent_arc could not continue the previous tangent to end_mm")
-    candidates.sort(key=lambda item: item[0])
+    hint = _sweep_hint(sweep_hint)
+    if hint == "long":
+        candidates.sort(key=lambda item: item[0], reverse=True)
+    else:
+        candidates.sort(key=lambda item: item[0])
     sweep, center, rad, a0, direction, end_tangent = candidates[0]
     return center, rad, a0, sweep, direction, end_tangent
+
+
+def _sweep_hint(value) -> str | None:
+    if value is None:
+        return None
+    if value is True:
+        return "cw"
+    if value is False:
+        return "ccw"
+    if isinstance(value, str):
+        token = value.strip().lower()
+        if token in {"short", "shortest", "minor"}:
+            return "short"
+        if token in {"long", "longest", "major"}:
+            return "long"
+        if token in {"cw", "clockwise"}:
+            return "cw"
+        if token in {"ccw", "counterclockwise", "anticlockwise"}:
+            return "ccw"
+    raise ValueError("tangent_arc sweep must be short, long, clockwise, or counterclockwise")
 
 
 def _spline_edge(frame, points, *, closed: bool):

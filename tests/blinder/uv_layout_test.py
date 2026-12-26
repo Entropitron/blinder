@@ -54,7 +54,16 @@ def test_uv_layout(blinder_bin: str) -> None:
             blinder.uv_smart_project(cube)
             png = blinder.export_uv_layout(cube, {png_path!r}, mode="PNG", size=64, opacity=0.8)
             svg = blinder.export_uv_layout(cube, {svg_path!r}, mode="SVG", size=64, opacity=0.8)
-            print({MARKER!r} + json.dumps({{"png": png, "svg": svg}}))
+            udim_png = {png_path!r}.replace("layout.png", "layout_udim.png")
+            layer = cube.data.uv_layers.active
+            for poly in cube.data.polygons:
+                if poly.index < 3:
+                    continue
+                for loop_index in poly.loop_indices:
+                    u, v = layer.data[loop_index].uv
+                    layer.data[loop_index].uv = (float(u) + 1.0, float(v))
+            udim = blinder.export_uv_layout(cube, udim_png, mode="PNG", size=64, opacity=0.8)
+            print({MARKER!r} + json.dumps({{"png": png, "svg": svg, "udim": udim}}))
             """
         )
         with open(script_path, "w", encoding="utf-8") as handle:
@@ -67,7 +76,10 @@ def test_uv_layout(blinder_bin: str) -> None:
         data = extract_json_marker(proc.stdout)
         assert data["png"]["mode"] == "PNG", data
         assert data["png"]["faces"] >= 6, data
+        assert data["png"]["udim_tiles"] == [1001], data["png"]
         assert data["svg"]["mode"] == "SVG" and data["svg"]["faces"] >= 6, data
+        assert 1002 in data["udim"]["udim_tiles"], data["udim"]
+        assert data["udim"]["udim_columns"] >= 2, data["udim"]
         with open(png_path, "rb") as handle:
             header = handle.read(8)
         assert header == b"\x89PNG\r\n\x1a\n", header

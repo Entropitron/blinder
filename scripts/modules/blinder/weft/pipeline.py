@@ -216,6 +216,69 @@ def _apply_vertex_density(density, triangles, vertex_density):
     return (np.asarray(density, dtype=np.float64) * linear).astype(np.float32)
 
 
+def _env_threads(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or str(raw).strip() == "":
+        return int(default)
+    try:
+        value = int(str(raw).strip())
+    except ValueError:
+        return int(default)
+    return max(1, value)
+
+
+def onnx_thread_count() -> int:
+    return _env_threads("BLINDER_WEFT_ONNX_THREADS", 1)
+
+
+def raster_thread_count() -> int:
+    if os.environ.get("BLINDER_WEFT_RASTER_THREADS"):
+        return _env_threads("BLINDER_WEFT_RASTER_THREADS", 4)
+    return _env_threads("OMP_NUM_THREADS", 4) if os.environ.get("OMP_NUM_THREADS") else 4
+
+
+def extract_sharp_pairs(vertices, triangles, angle_deg: float) -> list[list[int]]:
+    """Crease edges whose dihedral angle is at least ``angle_deg``, plus boundary edges."""
+    verts = np.asarray(vertices, dtype=np.float64)
+    tris = np.asarray(triangles, dtype=np.int64)
+    if len(tris) == 0:
+        return []
+    p0 = verts[tris[:, 0]]
+    p1 = verts[tris[:, 1]]
+    p2 = verts[tris[:, 2]]
+    normals = np.cross(p1 - p0, p2 - p0)
+    lengths = np.linalg.norm(normals, axis=1, keepdims=True)
+    normals = normals / np.maximum(lengths, 1e-12)
+    edge_faces: dict[tuple[int, int], list[int]] = {}
+    for face_index, tri in enumerate(tris):
+        for a, b in ((int(tri[0]), int(tri[1])), (int(tri[1]), int(tri[2])), (int(tri[2]), int(tri[0]))):
+            key = (a, b) if a < b else (b, a)
+            edge_faces.setdefault(key, []).append(face_index)
+    threshold = math_radians(float(angle_deg))
+    pairs = []
+    for (a, b), faces in edge_faces.items():
+        if len(faces) == 1:
+            pairs.append([a, b])
+            continue
+        if len(faces) != 2:
+            pairs.append([a, b])
+            continue
+        n0 = normals[faces[0]]
+        n1 = normals[faces[1]]
+        cosine = float(np.clip(np.dot(n0, n1), -1.0, 1.0))
+        angle = float(np.arccos(cosine))
+        if angle + 1e-9 >= threshold:
+            pairs.append([a, b])
+    pairs.sort()
+    return pairs
+
+
+def math_radians(degrees: float) -> float:
+    import math
+
+    return math.radians(float(degrees))
+
+
 def _sharp_file(path: Path, vertices, sharp_edges) -> str | None:
     if sharp_edges is None:
         return None
@@ -485,8 +548,16 @@ def remesh_triangles(
     with tempfile.TemporaryDirectory(prefix="blinder-weft-") as folder:
         work = Path(folder)
         sharp_path = None
-        if sharp_edges not in (None, False, True):
-            sharp_path = _sharp_file(work / "sharp.txt", V, sharp_edges)
+        locked_pairs = None
+        if sharp_edges is True:
+            locked_pairs = extract_sharp_pairs(V, T, angle)
+        elif sharp_edges not in (None, False, True):
+            locked_pairs = sharp_edges
+        if locked_pairs:
+            sharp_path = _sharp_file(work / "sharp.txt", V, locked_pairs)
+            info["sharp_edges_written"] = int(len(locked_pairs))
+        else:
+            info["sharp_edges_written"] = 0
         solved_half = False
         if use_half:
             try:
@@ -505,9 +576,13 @@ def remesh_triangles(
                     V, T, direction, density, confidence, Vh, Th,
                 )
                 hd = np.asarray(half_pred["direction"], dtype=np.float32)
+                half_sharp = sharp_path
+                if sharp_edges is True:
+                    half_pairs = extract_sharp_pairs(Vh, Th, angle)
+                    half_sharp = _sharp_file(work / "sharp_half.txt", Vh, half_pairs) if half_pairs else None
                 out_v, out_f, summary = _solve(
                     Vh, Th, hd, hden, hconf, {}, max(12, int(target_quads) // 2),
-                    sharp_path, angle, min_crease, work / "half", time_limit,
+                    half_sharp, angle, min_crease, work / "half", time_limit,
                 )
                 out_v, out_f, cleanup_stats, planar_stats, mirror = _finish_half(
                     out_v, out_f, Vh, Th, diag, quad_cleanup, planar_simplify,

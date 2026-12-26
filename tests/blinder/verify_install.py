@@ -98,7 +98,7 @@ def verify(archive):
             "traffic_test.py:--installed", "usd_clips_test.py:--installed", "usd_deform_test.py",
             "usd_morph_test.py", "usd_morph_topology_test.py", "gale_test.py",
             "pixel_probe_test.py", "surface_anchor_test.py", "anchor_lock_test.py", "anchor_transfer_test.py",
-            "solid_kernel_test.py", "solid_step_io_test.py",
+            "solid_kernel_test.py", "solid_step_io_test.py", "solid_drawings_test.py",
             "weft_native_test.py",
             "ffmpeg_encode_test.py", "edit_video_test.py", "movie_audio_test.py",
             "mcp_profiles_test.py", "mcp_http_test.py", "pipeline_test.py",

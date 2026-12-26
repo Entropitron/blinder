@@ -407,7 +407,25 @@ def test_recipe_bundle(blinder_bin: str) -> None:
         graph_error = client.tool(
             "blinder_bundle_recipe", {"filepath": str(graph), "output_dir": str(root / "graph_out")}, expect_error=True,
         )
-        assert "not bundled" in graph_error["error"] and not (root / "graph_out").exists()
+        assert "could not be resolved" in graph_error["error"] and not (root / "graph_out").exists()
+
+        graph_ok_dir = src / "graph_ok"
+        graph_ok_dir.mkdir()
+        write_png(graph_ok_dir / "enamel.png", (180, 40, 30))
+        graph_ok = graph_ok_dir / "graph.blinder.json"
+        graph_ok.write_text(json.dumps({
+            "schema_version": "1.0",
+            "materials": {"Paint": {"graph": {"nodes": [
+                {"type": "ShaderNodeTexImage", "name": "Image", "image": "enamel.png"},
+            ], "links": []}}},
+            "objects": [{"name": "Base", "kind": "cube", "material": "Paint"}],
+        }), encoding="utf-8")
+        graph_bundle = root / "graph_ok_out"
+        client.tool("blinder_bundle_recipe", {"filepath": str(graph_ok), "output_dir": str(graph_bundle)})
+        graph_scene = json.loads((graph_bundle / "scene.blinder.json").read_text(encoding="utf-8"))
+        bundled_image = graph_scene["materials"]["Paint"]["graph"]["nodes"][0]["image"]
+        assert bundled_image.startswith("resources/"), bundled_image
+        assert (graph_bundle / bundled_image).is_file()
 
         obj_path = root / "bulb.obj"
         obj_path.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", encoding="utf-8")

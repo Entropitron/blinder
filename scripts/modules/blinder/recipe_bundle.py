@@ -5,11 +5,13 @@
 """Portable snapshot of a Scene IR recipe and the external files it loads.
 
 Writes a new directory with ``scene.blinder.json``, ``resources.json``, and
-content-addressed files under ``resources/``. PBR image roles, UDIM tiles, and
-an HDRI path are hashed from the source and copied in a stream. Identical bytes
-are stored once. Imports must be self-contained GLB files. Scheduled exports are
-omitted and recorded as a loss. Runtime component values are opaque and are not
-treated as file paths. The manifest records only bundle-relative paths.
+content-addressed files under ``resources/``. PBR image roles, UDIM tiles, HDRI
+paths, lookdev maps, camera plates, CAD STEP/SVG inputs, and shader or
+geometry-node images that resolve from the recipe directory are hashed from the
+source and copied in a stream. Identical bytes are stored once. Imports must be
+self-contained GLB files. Scheduled exports are omitted and recorded as a loss.
+Runtime component values are opaque and are not treated as file paths. The
+manifest records only bundle-relative paths.
 """
 
 from __future__ import annotations
@@ -36,8 +38,12 @@ _EXPORT_LOSS = (
 _KEPT = {
     "schema_version", "name", "units", "qa_preset", "auto_uv", "materials", "node_groups",
     "objects", "constraints", "animation", "rigs", "lighting", "booleans", "exports",
-    "lightmap", "runtime", "texture_presets",
+    "lightmap", "runtime", "texture_presets", "frame_rate", "assembly", "lookdev",
+    "cameras", "solids", "metadata", "simulation", "motion_blur",
 }
+_LOOKDEV_FILE_KEYS = ("hdri", "hdri_path", "image")
+_CAMERA_FILE_KEYS = ("plate", "background", "background_image", "image", "filepath")
+_GRAPH_IMAGE_KEY = "image"
 _BLOB_RE = re.compile(r"^resources/[0-9a-f]{64}(?:\.[a-z0-9]{1,8})?$")
 _UDIM_RE = re.compile(r"^resources/udim/[0-9a-f]{64}/<UDIM>(?:\.[a-z0-9]{1,8})?$")
 _HEX64_RE = re.compile(r"^[0-9a-fA-F]{64}$")
@@ -63,6 +69,10 @@ def bundle(filepath: str, output_dir: str, expected_sha256: str | None = None) -
     _rewrite_materials(normalized, source.parent, files, groups)
     _rewrite_imports(normalized, source.parent, files)
     _rewrite_hdri(normalized, source.parent, files)
+    _rewrite_lookdev(normalized, source.parent, files)
+    _rewrite_cameras(normalized, source.parent, files)
+    _rewrite_solids(normalized, source.parent, files)
+    _rewrite_graph_images(normalized, source.parent, files)
     scene_ir.validate_scene_ir(copy.deepcopy(normalized))
     _assert_scene_paths(normalized)
     scene_bytes = _encode(normalized)
@@ -273,14 +283,14 @@ def _refuse_unsupported(spec: dict[str, Any]) -> None:
 
 
 def _refuse_graph(graph: Any, label: str) -> None:
+    """Graph image refs are rewritten later; this only rejects non-string image values."""
     if not isinstance(graph, dict):
         return
     for node in graph.get("nodes") or []:
-        if isinstance(node, dict) and isinstance(node.get("image"), str) and node["image"].strip():
-            raise ValueError(
-                f"{label} references an image file. Shader and geometry-node images are not bundled "
-                "because compile does not resolve them from the recipe directory."
-            )
+        if not isinstance(node, dict) or "image" not in node or node.get("image") in (None, ""):
+            continue
+        if not isinstance(node.get("image"), str):
+            raise ValueError(f"{label} image reference must be a file path string")
 
 
 def _bundled(value: str) -> bool:
@@ -306,9 +316,44 @@ def _assert_scene_paths(spec: dict[str, Any]) -> None:
     lighting = spec.get("lighting")
     if isinstance(lighting, dict) and isinstance(lighting.get("hdri_path"), str) and lighting["hdri_path"].strip():
         _require_bundled(lighting["hdri_path"], "lighting.hdri_path")
+    lookdev = spec.get("lookdev")
+    if isinstance(lookdev, dict) and isinstance(lookdev.get("world"), dict):
+        world = lookdev["world"]
+        for key in _LOOKDEV_FILE_KEYS:
+            if isinstance(world.get(key), str) and world[key].strip():
+                _require_bundled(world[key], f"lookdev.world.{key}")
+    for camera in spec.get("cameras") or []:
+        if not isinstance(camera, dict):
+            continue
+        for key in _CAMERA_FILE_KEYS:
+            if isinstance(camera.get(key), str) and camera[key].strip():
+                _require_bundled(camera[key], f"Camera {camera.get('name')!r} {key}")
+    solids = spec.get("solids")
+    if isinstance(solids, dict):
+        for sketch in solids.get("sketches") or []:
+            recipe = sketch.get("recipe") if isinstance(sketch, dict) else None
+            if isinstance(recipe, dict) and isinstance(recipe.get("filepath"), str) and recipe["filepath"].strip():
+                _require_bundled(recipe["filepath"], f"Sketch {sketch.get('name')!r} filepath")
+        for body in list(solids.get("bodies") or []) + list(solids.get("solids") or []):
+            recipe = body.get("recipe") if isinstance(body, dict) else None
+            if isinstance(recipe, dict) and isinstance(recipe.get("filepath"), str) and recipe["filepath"].strip():
+                _require_bundled(recipe["filepath"], f"Solid {body.get('name')!r} filepath")
     for obj in spec.get("objects", []):
         if isinstance(obj, dict) and obj.get("kind") == "import":
             _require_bundled(obj.get("filepath"), f"Import {obj.get('name')!r}")
+        if isinstance(obj, dict):
+            for key in _CAMERA_FILE_KEYS:
+                if obj.get("kind") == "camera" and isinstance(obj.get(key), str) and obj[key].strip():
+                    _require_bundled(obj[key], f"Camera object {obj.get('name')!r} {key}")
+            for entry in obj.get("geometry_nodes") or []:
+                if isinstance(entry, dict):
+                    _assert_graph_images(entry.get("spec"), f"Object {obj.get('name')!r}")
+    for name, mat in spec.get("materials", {}).items():
+        if isinstance(mat, dict):
+            _assert_graph_images(mat.get("graph"), f"Material {name!r}")
+    groups = spec.get("node_groups") if isinstance(spec.get("node_groups"), dict) else {}
+    for name, group in groups.items():
+        _assert_graph_images(group, f"Node group {name!r}")
 
 
 def _assert_manifest_paths(manifest: dict[str, Any]) -> None:
@@ -393,6 +438,169 @@ def _rewrite_imports(spec: dict[str, Any], base: Path, files: _Files) -> None:
         if not os.path.isfile(source):
             raise ValueError(f"{label} does not exist or is not a file")
         obj["filepath"] = files.add(source, label, _use("import", object=obj.get("name")))["path"]
+
+
+def _safe_recipe_file(authored: str, base: Path, label: str) -> str:
+    if not isinstance(authored, str) or not authored.strip():
+        raise ValueError(f"{label} must be a non-empty file path")
+    lowered = authored.strip().casefold()
+    if lowered.startswith(("http://", "https://", "data:", "file:")):
+        raise ValueError(f"{label} is not a local file path that can be bundled safely")
+    resolved = Path(scene_ir._resolve_rel_path(authored, str(base)))
+    try:
+        resolved = resolved.resolve()
+    except OSError as exc:
+        raise ValueError(f"{label} could not be resolved: {exc}") from exc
+    if not resolved.is_file():
+        raise ValueError(
+            f"{label} could not be resolved safely from the recipe directory: {authored!r}"
+        )
+    if not os.path.isabs(authored):
+        try:
+            resolved.relative_to(base.resolve())
+        except ValueError as exc:
+            raise ValueError(
+                f"{label} resolves outside the recipe directory: {authored!r}"
+            ) from exc
+    return str(resolved)
+
+
+def _rewrite_lookdev(spec: dict[str, Any], base: Path, files: _Files) -> None:
+    lookdev = spec.get("lookdev")
+    if not isinstance(lookdev, dict) or not isinstance(lookdev.get("world"), dict):
+        return
+    world = lookdev["world"]
+    for key in _LOOKDEV_FILE_KEYS:
+        authored = world.get(key)
+        if not isinstance(authored, str) or not authored.strip():
+            continue
+        world[key] = files.add(
+            _safe_recipe_file(authored, base, f"lookdev.world.{key}"),
+            f"lookdev.world.{key}",
+            _use("lookdev", material=key),
+        )["path"]
+        if key != "hdri":
+            world["hdri"] = world[key]
+
+
+def _rewrite_cameras(spec: dict[str, Any], base: Path, files: _Files) -> None:
+    for camera in spec.get("cameras") or []:
+        if not isinstance(camera, dict):
+            continue
+        name = camera.get("name")
+        for key in _CAMERA_FILE_KEYS:
+            authored = camera.get(key)
+            if not isinstance(authored, str) or not authored.strip():
+                continue
+            camera[key] = files.add(
+                _safe_recipe_file(authored, base, f"Camera {name!r} {key}"),
+                f"Camera {name!r} {key}",
+                _use("camera_plate", object=name),
+            )["path"]
+    for obj in spec.get("objects") or []:
+        if not isinstance(obj, dict) or obj.get("kind") != "camera":
+            continue
+        name = obj.get("name")
+        for key in _CAMERA_FILE_KEYS:
+            authored = obj.get(key)
+            if not isinstance(authored, str) or not authored.strip():
+                continue
+            obj[key] = files.add(
+                _safe_recipe_file(authored, base, f"Camera object {name!r} {key}"),
+                f"Camera object {name!r} {key}",
+                _use("camera_plate", object=name),
+            )["path"]
+
+
+def _rewrite_solids(spec: dict[str, Any], base: Path, files: _Files) -> None:
+    solids = spec.get("solids")
+    if not isinstance(solids, dict):
+        return
+    for sketch in solids.get("sketches") or []:
+        if not isinstance(sketch, dict):
+            continue
+        recipe = sketch.get("recipe")
+        if not isinstance(recipe, dict):
+            continue
+        authored = recipe.get("filepath")
+        if not isinstance(authored, str) or not authored.strip():
+            continue
+        recipe["filepath"] = files.add(
+            _safe_recipe_file(authored, base, f"Sketch {sketch.get('name')!r} filepath"),
+            f"Sketch {sketch.get('name')!r} filepath",
+            _use("solid_sketch", object=sketch.get("name")),
+        )["path"]
+    bodies = list(solids.get("bodies") or [])
+    if isinstance(solids.get("solids"), list):
+        bodies.extend(solids["solids"])
+    for body in bodies:
+        if not isinstance(body, dict):
+            continue
+        recipe = body.get("recipe")
+        if not isinstance(recipe, dict):
+            continue
+        authored = recipe.get("filepath")
+        if not isinstance(authored, str) or not authored.strip():
+            continue
+        recipe["filepath"] = files.add(
+            _safe_recipe_file(authored, base, f"Solid {body.get('name')!r} filepath"),
+            f"Solid {body.get('name')!r} filepath",
+            _use("solid", object=body.get("name")),
+        )["path"]
+
+
+def _rewrite_graph_images(spec: dict[str, Any], base: Path, files: _Files) -> None:
+    materials = spec.get("materials") if isinstance(spec.get("materials"), dict) else {}
+    for name, mat in materials.items():
+        if isinstance(mat, dict):
+            _rewrite_graph(mat.get("graph"), f"Material {name!r}", base, files, material=name)
+    groups = spec.get("node_groups") if isinstance(spec.get("node_groups"), dict) else {}
+    for name, group in groups.items():
+        _rewrite_graph(group, f"Node group {name!r}", base, files, material=name)
+    for obj in spec.get("objects") or []:
+        if not isinstance(obj, dict):
+            continue
+        for entry in obj.get("geometry_nodes") or []:
+            if isinstance(entry, dict):
+                _rewrite_graph(
+                    entry.get("spec"),
+                    f"Object {obj.get('name')!r}",
+                    base,
+                    files,
+                    object_name=obj.get("name"),
+                )
+
+
+def _rewrite_graph(
+    graph: Any,
+    label: str,
+    base: Path,
+    files: _Files,
+    *,
+    material: str | None = None,
+    object_name: str | None = None,
+) -> None:
+    if not isinstance(graph, dict):
+        return
+    for node in graph.get("nodes") or []:
+        if not isinstance(node, dict):
+            continue
+        authored = node.get(_GRAPH_IMAGE_KEY)
+        if not isinstance(authored, str) or not authored.strip():
+            continue
+        node[_GRAPH_IMAGE_KEY] = files.add(
+            _safe_recipe_file(authored, base, f"{label} image"),
+            f"{label} image",
+            _use("node_image", material=material, object=object_name),
+        )["path"]
+
+
+def _assert_graph_images(graph: Any, label: str) -> None:
+    if not isinstance(graph, dict):
+        return
+    for node in graph.get("nodes") or []:
+        if isinstance(node, dict) and isinstance(node.get("image"), str) and node["image"].strip():
+            _require_bundled(node["image"], f"{label} image")
 
 
 def _rewrite_hdri(spec: dict[str, Any], base: Path, files: _Files) -> None:

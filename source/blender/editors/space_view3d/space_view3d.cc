@@ -482,6 +482,7 @@ static void view3d_widgets()
   wmGizmoMapType *gzmap_type = WM_gizmomaptype_ensure(&params);
 
   WM_gizmogrouptype_append_and_link(gzmap_type, ed::transform::VIEW3D_GGT_xform_gizmo_context);
+#ifndef WITH_BLINDER_AGENT
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_light_spot);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_light_point);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_light_area);
@@ -492,14 +493,16 @@ static void view3d_widgets()
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_empty_image);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_geometry_nodes);
   /* TODO(@ideasman42): Not working well enough, disable for now. */
-#if 0
+#  if 0
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_armature_spline);
+#  endif
 #endif
 
   WM_gizmogrouptype_append(ed::transform::VIEW3D_GGT_xform_gizmo);
   WM_gizmogrouptype_append(ed::transform::VIEW3D_GGT_xform_cage);
   WM_gizmogrouptype_append(ed::transform::VIEW3D_GGT_xform_shear);
   WM_gizmogrouptype_append(ed::transform::VIEW3D_GGT_xform_extrude);
+#ifndef WITH_BLINDER_AGENT
   WM_gizmogrouptype_append(VIEW3D_GGT_mesh_preselect_elem);
   WM_gizmogrouptype_append(VIEW3D_GGT_mesh_preselect_edgering);
   WM_gizmogrouptype_append(VIEW3D_GGT_tool_generic_handle_normal);
@@ -512,6 +515,7 @@ static void view3d_widgets()
 
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_navigate);
   WM_gizmotype_append(VIEW3D_GT_navigate_rotate);
+#endif
 }
 
 /* type callback, not region itself */
@@ -1692,7 +1696,9 @@ void ED_spacetype_view3d()
   st->duplicate = view3d_duplicate;
   st->operatortypes = view3d_operatortypes;
   st->keymap = view3d_keymap;
+#ifndef WITH_BLINDER_AGENT
   st->dropboxes = view3d_dropboxes;
+#endif
   st->gizmos = view3d_widgets;
   st->context = view3d_context;
   st->id_remap = view3d_id_remap;
@@ -1733,7 +1739,9 @@ void ED_spacetype_view3d()
   art->draw = ED_region_panels_draw;
   BLD_addhead(&st->regiontypes, art);
 
+#ifndef WITH_BLINDER_AGENT
   view3d_buttons_register(art);
+#endif
 
   /* regions: tool(bar) */
   art = MEM_new_zeroed<ARegionType>("spacetype view3d tools region");

@@ -212,6 +212,47 @@ SCRIPT = textwrap.dedent(
         {"filepath": os.path.join(tmp, "unknown.step"), "name": "NoSuchSolid"},
     )
 
+    worker.dispatch("scene.reset", {})
+    worker.dispatch("solid.create", {"name": "Painted", "kind": "box", "size_mm": [6.0, 4.0, 2.0]})
+    store.set_color("Painted", [0.2, 0.4, 0.6])
+    store.set_layer("Painted", "hardware")
+    color_path = os.path.join(tmp, "painted.step")
+    color_export = worker.dispatch("solid.export_step", {"filepath": color_path, "name": "Painted"})
+    if not color_export.get("colors") or not color_export.get("layers"):
+        raise SystemExit(color_export)
+    worker.dispatch("scene.reset", {})
+    color_import = worker.dispatch("solid.import_step", {
+        "filepath": color_path, "auto_tessellate": False,
+    })
+    if color_import["imported_names"] != ["Painted"]:
+        raise SystemExit(color_import)
+    painted = store.get("Painted")
+    if painted.layer != "hardware":
+        raise SystemExit(f"layer {painted.layer}")
+    if painted.color is None or abs(painted.color[0] - 0.2) > 0.02:
+        raise SystemExit(f"color {painted.color}")
+
+    iges_path = os.path.join(tmp, "painted.igs")
+    worker.dispatch("solid.export_iges", {"filepath": iges_path, "name": "Painted"})
+    worker.dispatch("scene.reset", {})
+    iges_import = worker.dispatch("solid.import_iges", {
+        "filepath": iges_path, "auto_tessellate": False,
+    })
+    if iges_import["solid_count"] != 1 or iges_import["imported_names"] != ["Painted"]:
+        raise SystemExit(iges_import)
+
+    worker.dispatch("scene.reset", {})
+    worker.dispatch("solid.create", {"name": "Native", "kind": "cylinder", "radius_mm": 2.0, "height_mm": 5.0})
+    before_brep = worker.dispatch("solid.inspect", {"name": "Native"})
+    brep_path = os.path.join(tmp, "native.brep")
+    worker.dispatch("solid.export_brep", {"filepath": brep_path, "name": "Native"})
+    worker.dispatch("scene.reset", {})
+    brep_import = worker.dispatch("solid.import_brep", {
+        "filepath": brep_path, "name": "Native", "auto_tessellate": False,
+    })
+    after_brep = worker.dispatch("solid.inspect", {"name": "Native"})
+    close(after_brep["volume_mm3"], before_brep["volume_mm3"], 1e-4, "brep volume")
+
     print("BLINDER_SOLID_STEP_IO_JSON:" + json.dumps({
         "volume_mm3": after["volume_mm3"],
         "faces": after["counts"]["faces"],
@@ -223,6 +264,9 @@ SCRIPT = textwrap.dedent(
         "invalid": invalid,
         "unknown": unknown,
         "file_size_bytes": exported["file_size_bytes"],
+        "iges_names": iges_import["imported_names"],
+        "brep_volume": after_brep["volume_mm3"],
+        "layer": painted.layer,
     }))
     """
 )

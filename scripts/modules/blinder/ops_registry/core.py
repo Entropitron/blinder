@@ -53,6 +53,10 @@ class Operation:
         module, function = self.method.split(".")
         if module == "providers":
             report = getattr(worker.providers, function)(**arguments)
+            if function == "submit" and isinstance(report, dict):
+                note = getattr(worker, "note_provider_job", None)
+                if callable(note):
+                    note(report.get("job_id"))
             if function == "status":
                 report = _import_direct3d_meshes(report)
                 report = _import_gnm_predictions(report)

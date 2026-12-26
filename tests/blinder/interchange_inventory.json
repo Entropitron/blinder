@@ -41,6 +41,10 @@
         "KHR_techniques_webgl",
         "KHR_xmp"
       ],
+      "Draft": [
+        "KHR_implicit_shapes",
+        "KHR_physics_rigid_bodies"
+      ],
       "Khronos": [
         "KHR_animation_pointer",
         "KHR_draco_mesh_compression",

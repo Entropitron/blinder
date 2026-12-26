@@ -100,9 +100,10 @@ TOOLS = {
         "action from_svg reads an SVG file or SVG document through the existing SVG parser "
         "and keeps outer contours and holes. action inspect lists sketches or reports plane, "
         "wire count, hole count, area in mm^2, perimeter in mm, bounding box in mm, and validity. "
-        "action delete removes one sketch.",
+        "action delete removes one sketch. action constrain solves coincident, horizontal, "
+        "vertical, and driving-distance constraints on named 2D points.",
         {
-            "action": {"type": "string", "enum": ["create", "offset", "from_svg", "inspect", "delete"]},
+            "action": {"type": "string", "enum": ["create", "offset", "from_svg", "inspect", "delete", "constrain"]},
             "name": _STRING,
             "plane": {"anyOf": [{"type": "string", "enum": ["XY", "XZ", "YZ", "custom"]}, {"type": "object"}]},
             "origin_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
@@ -118,6 +119,8 @@ TOOLS = {
             "svg": _STRING,
             "scale": {"type": "number"},
             "fit_width_mm": {"type": "number", "exclusiveMinimum": 0},
+            "points": {"anyOf": [{"type": "object"}, {"type": "array", "items": {"type": "object"}}]},
+            "constraints": {"type": "array", "items": {"type": "object"}, "minItems": 1},
         },
         ("action",),
     ),
@@ -286,12 +289,17 @@ TOOLS = {
     ),
     "blinder_solid_fastener": Operation(
         "solid.fastener",
-        "Generate a named watch fastener or jewel in millimeters. kind slotted_screw builds "
-        "a slotted screw with a flat or domed head. kind jewel_bearing builds a ruby jewel "
-        "with a bore and oil sink. kind chaton builds a flanged setting ring. "
-        "auto_tessellate also writes a Scene IR mesh in meters.",
+        "Generate a named watch fastener, jewel, or ISO metric hex fastener in millimeters. "
+        "kind slotted_screw builds a slotted screw with a flat or domed head. kind jewel_bearing "
+        "builds a ruby jewel with a bore and oil sink. kind chaton builds a flanged setting ring. "
+        "kind hex_bolt, hex_nut, and washer build simple ISO metric B-Rep fasteners without "
+        "cosmetic threads. size accepts M3 through M10. auto_tessellate also writes a Scene IR "
+        "mesh in meters.",
         {
-            "kind": {"type": "string", "enum": ["slotted_screw", "jewel_bearing", "chaton"]},
+            "kind": {
+                "type": "string",
+                "enum": ["slotted_screw", "jewel_bearing", "chaton", "hex_bolt", "hex_nut", "washer"],
+            },
             "name": _STRING,
             "head_radius_mm": {"type": "number", "exclusiveMinimum": 0},
             "head_height_mm": {"type": "number", "exclusiveMinimum": 0},
@@ -310,6 +318,13 @@ TOOLS = {
             "oil_sink_depth_mm": {"type": "number", "exclusiveMinimum": 0},
             "flange_radius_mm": {"type": "number", "exclusiveMinimum": 0},
             "flange_height_mm": {"type": "number", "exclusiveMinimum": 0},
+            "size": {"type": "string", "enum": ["M3", "M4", "M5", "M6", "M8", "M10"]},
+            "length_mm": {"type": "number", "exclusiveMinimum": 0},
+            "across_flats_mm": {"type": "number", "exclusiveMinimum": 0},
+            "diameter_mm": {"type": "number", "exclusiveMinimum": 0},
+            "thickness_mm": {"type": "number", "exclusiveMinimum": 0},
+            "inner_diameter_mm": {"type": "number", "exclusiveMinimum": 0},
+            "outer_diameter_mm": {"type": "number", "exclusiveMinimum": 0},
             "origin_mm": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "rotation_deg": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "auto_tessellate": _BOOL,
@@ -395,9 +410,10 @@ TOOLS = {
     "blinder_solid_export_step": Operation(
         "solid.export_step",
         "Export one named solid, a list of solids, or every stored solid to a STEP file in "
-        "millimeters. schema defaults to AP214 and also accepts AP203 and AP242. Part names "
-        "are written when the STEP writer can keep them. The result reports the path, exported "
-        "names, solid count, and file size.",
+        "millimeters. schema defaults to AP214 and also accepts AP203 and AP242. CAF export "
+        "writes part names and, when present, surface color and layer. CAF failure raises "
+        "instead of dropping names. The result reports the path, exported names, solid count, "
+        "and file size.",
         {
             "filepath": _STRING,
             "name": _STRING,
@@ -412,7 +428,9 @@ TOOLS = {
         "converted to millimeters. split_solids true, the default, registers each solid under "
         "its STEP part name or name_1, name_2. split_solids false stores the imported compound "
         "under name. auto_tessellate true, the default, also writes meter-scale meshes. The "
-        "result reports imported names, solid count, total volume, bounding box, detected units, "
+        "CAF import keeps part names and, when the file provides them, colors and layers. "
+        "CAF failure raises instead of falling back to an unnamed control reader. The result "
+        "reports imported names, solid count, total volume, bounding box, detected units, "
         "and validity warnings.",
         {
             "filepath": _STRING,
@@ -423,5 +441,99 @@ TOOLS = {
             "angular_deflection_deg": {"type": "number", "exclusiveMinimum": 0},
         },
         ("filepath",),
+    ),
+    "blinder_solid_export_iges": Operation(
+        "solid.export_iges",
+        "Export one named solid, a list of solids, or every stored solid to an IGES file in "
+        "millimeters. CAF export writes part names and, when present, color and layer.",
+        {
+            "filepath": _STRING,
+            "name": _STRING,
+            "names": {"type": "array", "items": _STRING, "minItems": 1},
+        },
+        ("filepath",),
+    ),
+    "blinder_solid_import_iges": Operation(
+        "solid.import_iges",
+        "Import an IGES file and store its solids in millimeters. CAF import keeps part names "
+        "and, when present, colors and layers. split_solids and auto_tessellate match STEP import.",
+        {
+            "filepath": _STRING,
+            "name": _STRING,
+            "split_solids": _BOOL,
+            "auto_tessellate": _BOOL,
+            "linear_deflection_mm": {"type": "number", "exclusiveMinimum": 0},
+            "angular_deflection_deg": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("filepath",),
+    ),
+    "blinder_solid_export_brep": Operation(
+        "solid.export_brep",
+        "Export stored solids to a native OCCT .brep file in millimeters. The format stores "
+        "geometry only; names, colors, and layers are not written.",
+        {
+            "filepath": _STRING,
+            "name": _STRING,
+            "names": {"type": "array", "items": _STRING, "minItems": 1},
+        },
+        ("filepath",),
+    ),
+    "blinder_solid_import_brep": Operation(
+        "solid.import_brep",
+        "Import a native OCCT .brep file and store its solids in millimeters. BREP has no part "
+        "names, so imported solids use name or the file stem.",
+        {
+            "filepath": _STRING,
+            "name": _STRING,
+            "split_solids": _BOOL,
+            "auto_tessellate": _BOOL,
+            "linear_deflection_mm": {"type": "number", "exclusiveMinimum": 0},
+            "angular_deflection_deg": {"type": "number", "exclusiveMinimum": 0},
+        },
+        ("filepath",),
+    ),
+    "blinder_solid_drawing": Operation(
+        "solid.drawing",
+        "Write an SVG drawing of stored solids using OCCT hidden-line removal. views defaults "
+        "to front, top, right, and iso. hidden_lines true draws occluded edges dashed.",
+        {
+            "filepath": _STRING,
+            "name": _STRING,
+            "names": {"type": "array", "items": _STRING, "minItems": 1},
+            "views": {
+                "type": "array",
+                "items": {"type": "string", "enum": ["front", "top", "right", "iso"]},
+                "minItems": 1,
+            },
+            "hidden_lines": _BOOL,
+        },
+        ("filepath",),
+    ),
+    "blinder_solid_bom": Operation(
+        "solid.bom",
+        "Build a bill of materials from stored solids. format json or csv. filepath writes the "
+        "BOM to disk. Each row reports name, kind, quantity, volume, area, material tag, color, "
+        "and layer.",
+        {
+            "names": {"type": "array", "items": _STRING, "minItems": 1},
+            "filepath": _STRING,
+            "format": {"type": "string", "enum": ["json", "csv"]},
+        },
+        (),
+    ),
+    "blinder_solid_explode": Operation(
+        "solid.explode",
+        "Offset assembly parts into an exploded view. Parts move along mate axes when a mate "
+        "exists, otherwise along the vector from the assembly bounding-box center to the part "
+        "center. keep_originals true stores copies under output_prefix. filepath writes a STEP.",
+        {
+            "names": {"type": "array", "items": _STRING, "minItems": 1},
+            "distance_mm": {"type": "number", "minimum": 0},
+            "factor": {"type": "number"},
+            "output_prefix": _STRING,
+            "filepath": _STRING,
+            "keep_originals": _BOOL,
+        },
+        (),
     ),
 }

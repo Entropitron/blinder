@@ -29,7 +29,9 @@ TOOLS = {
     "blinder_diff_scene": Operation(
         "scene_diff.diff_scene",
         "Compare two Scene IR sources and return structured deltas for objects, materials, "
-        "cameras, lights, constraints, exports, and solids. Pass before_path and after_path "
+        "cameras, lights, constraints, exports, solids, animation, rigs, booleans, node groups, "
+        "runtime, lighting, lookdev, metadata, frame rate, simulation, motion blur, and assembly. "
+        "Pass before_path and after_path "
         "for two .blinder.json files, before_path alone to compare a saved document against "
         "the live scene, or inline before and after dicts. The live scene is not modified.",
         {

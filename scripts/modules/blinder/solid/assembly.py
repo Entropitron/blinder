@@ -205,6 +205,21 @@ def attach_default_datums(record: store.SolidRecord) -> None:
         local["axis"] = _axis((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
         local["seat_plane"] = _plane((0.0, 0.0, shank), (0.0, 0.0, -1.0))
         local["shoulder"] = _shoulder((0.0, 0.0, shank), (0.0, 0.0, -1.0), head)
+    elif kind in {"hex_bolt", "hex_nut", "washer"}:
+        if kind == "hex_bolt":
+            height = float(recipe["length_mm"]) + float(recipe["head_height_mm"])
+            radius = 0.5 * float(recipe["across_flats_mm"])
+        elif kind == "hex_nut":
+            height = float(recipe["thickness_mm"])
+            radius = 0.5 * float(recipe["across_flats_mm"])
+        else:
+            height = float(recipe["thickness_mm"])
+            radius = 0.5 * float(recipe["outer_diameter_mm"])
+        local["axis"] = _axis((0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+        local["seat_plane"] = _plane((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+        local["top_plane"] = _plane((0.0, 0.0, height), (0.0, 0.0, 1.0))
+        local["bottom_plane"] = _plane((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+        local["shoulder"] = _shoulder((0.0, 0.0, 0.0), (0.0, 0.0, -1.0), radius)
     if not local:
         return
     placed = {key: _place_datum(value, origin, rotation) for key, value in local.items()}
@@ -295,6 +310,9 @@ def _coaxial(
     if abs(spin_deg) > 1e-12:
         spin_origin = _add(projected, _scale(axis_dir, axial_offset_mm))
         shape, datums = _rotate_state(shape, datums, spin_origin, axis_dir, spin_deg)
+    placed_axis = datums[moving_name]
+    placed_dir = _unit(_axis_direction(placed_axis))
+    axial_mm = _dot(_sub(_point(placed_axis["origin_mm"]), host_origin), placed_dir)
     return _commit_mate(
         moving,
         shape,
@@ -307,6 +325,7 @@ def _coaxial(
             "target_datum": target_axis_name,
             "flip": flip,
             "axial_offset_mm": axial_offset_mm,
+            "axial_mm": axial_mm,
             "spin_deg": spin_deg,
         },
         auto_tessellate,
@@ -447,6 +466,7 @@ def _commit_mate(
     record.datums = datums
     store.put(record)
     store.add_mate(mate_record)
+    _refresh_coaxial_stations(record.name)
     mesh = _sync_mesh(record, mate_record["target"], auto_tessellate)
     _persist_assembly()
     result = store.inspect_record(record)
@@ -507,7 +527,19 @@ def _mate_status(mate_record: dict[str, Any], tolerance: float) -> dict[str, Any
     if kind == "coaxial":
         moving_axis = moving.datums.get(mate_record["moving_datum"])
         host_axis = host.datums.get(mate_record["target_datum"])
-        ok, detail = _coaxial_ok(moving_axis, host_axis, float(mate_record.get("axial_offset_mm") or 0.0), tolerance)
+        expected_axial = mate_record.get("axial_mm")
+        if expected_axial is None:
+            # Legacy mates stored only the placement delta. Bind the station
+            # that is present now so a later axial slide cannot stay satisfied.
+            expected_axial = _axial_station(moving_axis, host_axis)
+            mate_record["axial_mm"] = expected_axial
+        ok, detail = _coaxial_ok(
+            moving_axis,
+            host_axis,
+            float(expected_axial),
+            tolerance,
+            flip=bool(mate_record.get("flip")),
+        )
     elif kind == "flush":
         moving_plane = moving.datums.get(mate_record["moving_datum"])
         host_plane = host.datums.get(mate_record["target_datum"])
@@ -525,7 +557,41 @@ def _mate_status(mate_record: dict[str, Any], tolerance: float) -> dict[str, Any
     return status
 
 
-def _coaxial_ok(moving_axis, host_axis, axial_offset_mm: float, tolerance: float) -> tuple[bool, dict[str, Any]]:
+def _axial_station(moving_axis, host_axis) -> float:
+    moving_dir = _unit(_axis_direction(moving_axis))
+    origin = _point(moving_axis["origin_mm"])
+    host_origin = _point(host_axis["origin_mm"])
+    return _dot(_sub(origin, host_origin), moving_dir)
+
+
+def _refresh_coaxial_stations(moved: str) -> None:
+    """Keep recorded coaxial stations current after a later mate moves a part."""
+    updated = []
+    for mate in store.mates():
+        item = dict(mate)
+        if item.get("kind") == "coaxial" and moved in {item.get("name"), item.get("target")}:
+            try:
+                moving = store.get(item["name"])
+                host = store.get(item["target"])
+            except ValueError:
+                updated.append(item)
+                continue
+            moving_axis = moving.datums.get(item.get("moving_datum"))
+            host_axis = host.datums.get(item.get("target_datum"))
+            if moving_axis and host_axis:
+                item["axial_mm"] = _axial_station(moving_axis, host_axis)
+        updated.append(item)
+    store.replace_mates(updated)
+
+
+def _coaxial_ok(
+    moving_axis,
+    host_axis,
+    expected_axial_mm: float,
+    tolerance: float,
+    *,
+    flip: bool = False,
+) -> tuple[bool, dict[str, Any]]:
     if not moving_axis or not host_axis:
         return False, {"reason": "missing axis datum"}
     moving_dir = _unit(_axis_direction(moving_axis))
@@ -534,14 +600,18 @@ def _coaxial_ok(moving_axis, host_axis, axial_offset_mm: float, tolerance: float
     origin = _point(moving_axis["origin_mm"])
     host_origin = _point(host_axis["origin_mm"])
     radial = _radial_error(origin, host_origin, host_dir)
-    axial = _dot(_sub(origin, host_origin), host_dir)
-    detail = {"radial_error_mm": radial, "axial_mm": axial, "parallel": parallel}
-    ok = parallel and radial <= tolerance and abs(axial - axial_offset_mm) <= max(tolerance, 1e-4)
-    # axial_offset is measured along the aligned sense, which may be flipped.
-    if not ok and parallel and radial <= tolerance:
-        ok = abs(abs(axial) - abs(axial_offset_mm)) <= max(tolerance, 1e-4) or abs(axial_offset_mm) <= tolerance
-        if abs(axial_offset_mm) <= tolerance:
-            ok = parallel and radial <= tolerance
+    axial = _axial_station(moving_axis, host_axis)
+    detail = {
+        "radial_error_mm": radial,
+        "axial_mm": axial,
+        "expected_axial_mm": expected_axial_mm,
+        "parallel": parallel,
+        "flip": flip,
+    }
+    axial_ok = abs(axial - expected_axial_mm) <= max(tolerance, 1e-4)
+    ok = parallel and radial <= tolerance and axial_ok
+    if not ok:
+        detail["reason"] = "axial offset mismatch" if parallel and radial <= tolerance else "coaxial mate is not aligned"
     return ok, detail
 
 

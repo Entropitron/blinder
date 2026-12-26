@@ -62,7 +62,8 @@ DESCRIPTION = (
     "mode small then fills boundary loops whose perimeter is at most half that diagonal, "
     "so removing a shell that sat on an opening does not leave the hole. A longer opening stays. "
     "keep_largest only deletes the other shells. "
-    "fill_holes method flat or harmonic (matrix-free conjugate gradient, harmonic_order 1 or 2, default 2). "
+    "fill_holes method flat, harmonic (matrix-free conjugate gradient, harmonic_order 1 or 2, default 2), "
+    "or curvature_aware (harmonic solve with a sphere-fit curvature seed from the boundary). "
     "A hole that is not a single boundary, or whose fill triangle already exists, is skipped and the rest of the pipeline continues. "
     "An unexpected bmesh error is MESH_OP_FAILED and writes nothing. "
     "max_edges / max_perimeter / max_perimeter_rel choose which holes fill; keep_open lists hole indices "
@@ -77,7 +78,8 @@ DESCRIPTION = (
     "and the mesh is not written. "
     "fix_self_intersections method local_retriangulate unions only the shells that intersect and reports "
     "volume_delta_m3 in cubic metres. Shells with no intersection pair keep their coordinates. "
-    "voxel_resolve and remove_and_fill are later. "
+    "remove_and_fill deletes the intersecting faces and fills the openings with harmonic fill. "
+    "voxel_resolve voxel-remeshes at the given voxel size. "
     "denoise calls sculpt detail_smooth (method frequency_split, the existing low-pass). scale is metres. "
     "Boundary vertices stay put so an open shell does not shrink. "
     "bilateral and taubin are not a second smoother. "
@@ -254,6 +256,55 @@ def _strip(outer: list[int], inner: list[int]) -> list[tuple[int, int, int]]:
             tris.append((inner[(j + 1) % nb], inner[j % nb], outer[i % na]))
             j += 1
     return tris
+
+
+def _fit_sphere(points: np.ndarray) -> tuple[np.ndarray, float, bool]:
+    """Algebraic sphere fit. ``ok`` is false when the points are nearly planar."""
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 3)
+    if len(pts) < 4:
+        centre = pts.mean(axis=0) if len(pts) else np.zeros(3)
+        radius = float(np.linalg.norm(pts - centre, axis=1).mean()) if len(pts) else 0.0
+        return centre, radius, False
+    matrix = np.concatenate([2.0 * pts, np.ones((len(pts), 1))], axis=1)
+    rhs = np.sum(pts * pts, axis=1)
+    try:
+        solution, *_ = np.linalg.lstsq(matrix, rhs, rcond=None)
+    except np.linalg.LinAlgError:
+        centre = pts.mean(axis=0)
+        return centre, float(np.linalg.norm(pts - centre, axis=1).mean()), False
+    centre = solution[:3]
+    radius_sq = float(solution[3] + np.dot(centre, centre))
+    if radius_sq <= 1e-16 or not np.all(np.isfinite(solution)):
+        fallback = pts.mean(axis=0)
+        return fallback, float(np.linalg.norm(pts - fallback, axis=1).mean()), False
+    radius = math.sqrt(radius_sq)
+    residual = float(np.mean(np.abs(np.linalg.norm(pts - centre, axis=1) - radius)))
+    planar = residual > 0.25 * max(radius, 1e-8)
+    return centre, radius, not planar
+
+
+def curvature_seed(loop_positions: np.ndarray) -> tuple[np.ndarray, list[tuple[int, int, int]], int]:
+    """Ring fill whose interior seed is projected onto the boundary sphere when the fit holds."""
+    seed, triangles, rings = ring_fill(loop_positions)
+    if len(seed) == 0:
+        return seed, triangles, rings
+    centre, radius, ok = _fit_sphere(loop_positions)
+    if not ok or radius <= 1e-12:
+        return seed, triangles, rings
+    projected = seed.copy()
+    for index, point in enumerate(seed):
+        delta = point - centre
+        length = float(np.linalg.norm(delta))
+        if length <= 1e-12:
+            # Keep the centre on the sphere along the mean boundary normal direction.
+            outward = loop_positions.mean(axis=0) - centre
+            norm = float(np.linalg.norm(outward))
+            if norm <= 1e-12:
+                continue
+            projected[index] = centre + outward * (radius / norm)
+        else:
+            projected[index] = centre + delta * (radius / length)
+    return projected, triangles, rings
 
 
 def ring_fill(loop_positions: np.ndarray) -> tuple[np.ndarray, list[tuple[int, int, int]], int]:
@@ -808,14 +859,15 @@ def _edge_direction_sign(bm, a: int, b: int) -> int:
     return 1
 
 
-def _fill_one_harmonic(bm, loop: list[int], order: int, max_disp, ctx) -> dict:
+def _fill_one_harmonic(bm, loop: list[int], order: int, max_disp, ctx, *, method: str = "harmonic") -> dict:
     n = len(loop)
     bm.verts.ensure_lookup_table()
     signs = [_edge_direction_sign(bm, loop[i], loop[(i + 1) % n]) for i in range(n)]
     ordered = list(loop) if sum(signs) >= 0 else list(reversed(loop))
     boundary = [bm.verts[i] for i in ordered]
     loop_pos = np.array([tuple(v.co) for v in boundary], dtype=np.float64)
-    seed, triangles, rings = ring_fill(loop_pos)
+    seed_fn = curvature_seed if method == "curvature_aware" else ring_fill
+    seed, triangles, rings = seed_fn(loop_pos)
     created = [bm.verts.new(tuple(float(c) for c in p)) for p in seed]
     nodes = boundary + created
     new_faces = []
@@ -832,12 +884,12 @@ def _fill_one_harmonic(bm, loop: list[int], order: int, max_disp, ctx) -> dict:
             "new_verts": 0,
             "new_faces": 0,
             "rings": rings,
-            "method": "harmonic",
+            "method": method,
             "skipped": True,
             "reason": "existing_face",
         }
     bm.verts.index_update()
-    result = {"edges": n, "new_verts": len(created), "new_faces": len(new_faces), "rings": rings, "method": "harmonic"}
+    result = {"edges": n, "new_verts": len(created), "new_faces": len(new_faces), "rings": rings, "method": method}
     if not created:
         return result
     boundary_set = set(boundary)
@@ -895,12 +947,12 @@ def _step_fill_holes(bm, spec, path, ctx):
         path,
     )
     method = spec.get("method", "flat")
-    if method not in ("flat", "harmonic"):
+    if method not in ("flat", "harmonic", "curvature_aware"):
         raise RepairError(
             "INVALID_PARAM",
-            f"fill_holes method {method!r} is later. Use flat or harmonic.",
+            f"fill_holes method {method!r} is not flat, harmonic, or curvature_aware.",
             f"{path}.method",
-            {"valid": ["flat", "harmonic"], "later": ["curvature_aware"]},
+            {"valid": ["flat", "harmonic", "curvature_aware"]},
         )
     order = spec.get("harmonic_order", 2)
     if order not in (1, 2) or isinstance(order, bool):
@@ -950,7 +1002,9 @@ def _step_fill_holes(bm, spec, path, ctx):
                 result = bmesh.ops.holes_fill(bm, edges=edges, sides=len(loop))
                 reports.append({"edges": len(loop), "new_faces": len(result.get("faces", [])), "method": "flat"})
             else:
-                outcome = _fill_one_harmonic(bm, loop, order, max_disp, ctx)
+                fill_method = "curvature_aware" if method == "curvature_aware" else "harmonic"
+                fill_order = 2 if method == "curvature_aware" else order
+                outcome = _fill_one_harmonic(bm, loop, fill_order, max_disp, ctx, method=fill_method)
                 if outcome.get("skipped"):
                     skipped.append({
                         "hole": index,
@@ -1575,27 +1629,24 @@ def _replace_bmesh(bm, positions: np.ndarray, faces: list) -> None:
 def _step_self_intersections(bm, spec, path, ctx):
     _step_keys(spec, ("method", "voxel"), path)
     method = spec.get("method", "local_retriangulate")
-    if method in ("remove_and_fill", "voxel_resolve"):
+    if method not in ("local_retriangulate", "remove_and_fill", "voxel_resolve"):
         raise RepairError(
             "INVALID_PARAM",
-            f"fix_self_intersections method {method!r} is later. Use local_retriangulate.",
+            f"fix_self_intersections method {method!r} is not local_retriangulate, remove_and_fill, or voxel_resolve.",
             f"{path}.method",
-            {"valid": ["local_retriangulate"], "later": ["remove_and_fill", "voxel_resolve"]},
+            {"valid": ["local_retriangulate", "remove_and_fill", "voxel_resolve"]},
         )
-    if method != "local_retriangulate":
+    if "voxel" in spec and method != "voxel_resolve":
         raise RepairError(
             "INVALID_PARAM",
-            f"fix_self_intersections method {method!r} is not local_retriangulate.",
-            f"{path}.method",
-            {"valid": ["local_retriangulate"], "later": ["remove_and_fill", "voxel_resolve"]},
-        )
-    if "voxel" in spec:
-        raise RepairError(
-            "INVALID_PARAM",
-            "voxel is only used by voxel_resolve, which is later.",
+            "voxel is only used by voxel_resolve.",
             f"{path}.voxel",
-            {"later": ["voxel_resolve"], "valid": ["local_retriangulate"]},
+            {"valid": ["voxel_resolve"]},
         )
+    if method == "voxel_resolve":
+        return _resolve_voxel(bm, spec, path, ctx)
+    if method == "remove_and_fill":
+        return _remove_and_fill(bm, spec, path, ctx)
     from .selfx import SelfXError, fix_local, intersect_report
     from ..sculpt.mesh import fan_triangles, signed_volume
 
@@ -1655,6 +1706,152 @@ def _step_self_intersections(bm, spec, path, ctx):
         "components_rebuilt": int(report["components_rebuilt"]),
         "components_kept": int(report["components_kept"]),
         "solver": report.get("solver"),
+    }
+
+
+def _triangle_face_ids(totals) -> np.ndarray:
+    ids = []
+    for face_index, total in enumerate(np.asarray(totals, dtype=np.int32).tolist()):
+        count = int(total)
+        if count < 3:
+            continue
+        ids.extend([face_index] * (count - 2))
+    return np.asarray(ids, dtype=np.int32)
+
+
+def _intersection_pairs(bm, matrix_world) -> tuple[int, list, np.ndarray, np.ndarray]:
+    from .selfx import _overlap
+    from ..sculpt.mesh import fan_triangles
+
+    positions, starts, totals, loops = _arrays(bm)
+    world = _to_world(positions, matrix_world)
+    triangles = fan_triangles(starts, totals, loops) if len(totals) else np.zeros((0, 3), dtype=np.int32)
+    collected: list = []
+    pairs, _faces, _truncated = _overlap(
+        world,
+        triangles,
+        max_pairs=1000000,
+        ignore_adjacent=True,
+        subset=None,
+        collect=collected,
+    )
+    return int(pairs), collected, triangles, _triangle_face_ids(totals)
+
+
+def _remove_and_fill(bm, spec, path, ctx):
+    import bmesh
+
+    from ..sculpt.mesh import signed_volume
+
+    pairs_before, collected, triangles, face_ids = _intersection_pairs(bm, ctx["matrix_world"])
+    world_before, _tris = _fan_surface(*_arrays(bm), ctx["matrix_world"])
+    volume_before = float(signed_volume(world_before, triangles)) if len(triangles) else 0.0
+    doomed_faces = set()
+    for left, right in collected:
+        if 0 <= int(left) < len(face_ids):
+            doomed_faces.add(int(face_ids[int(left)]))
+        if 0 <= int(right) < len(face_ids):
+            doomed_faces.add(int(face_ids[int(right)]))
+    bm.faces.ensure_lookup_table()
+    doomed = [bm.faces[index] for index in sorted(doomed_faces) if index < len(bm.faces)]
+    faces_before = len(bm.faces)
+    if doomed:
+        bmesh.ops.delete(bm, geom=doomed, context="FACES")
+    loops, _items, _positions = _loops_with_ids(bm)
+    filled = 0
+    bm.verts.ensure_lookup_table()
+    for loop in loops:
+        if not _boundary_loop_ok(bm, loop):
+            continue
+        outcome = _fill_one_harmonic(bm, loop, 2, ctx.get("max_displacement_m"), ctx)
+        if not outcome.get("skipped"):
+            filled += 1
+        bm.verts.ensure_lookup_table()
+    pairs_after, _collected, triangles_after, _ids = _intersection_pairs(bm, ctx["matrix_world"])
+    world_after, _ = _fan_surface(*_arrays(bm), ctx["matrix_world"])
+    volume_after = float(signed_volume(world_after, triangles_after)) if len(triangles_after) else 0.0
+    delta = volume_after - volume_before
+    pct = 0.0 if volume_before == 0.0 else 100.0 * delta / volume_before
+    limit = ctx["guards"].get("max_volume_change_pct")
+    if limit is not None and abs(pct) > float(limit):
+        raise RepairError(
+            "GUARD_ABORT",
+            f"Volume changed by {pct:.6g} percent, past {limit}.",
+            path,
+            {"volume_delta_pct": float(pct), "max_volume_change_pct": float(limit)},
+        )
+    if pairs_after > 0:
+        ctx["warnings"].append({
+            "code": "SELF_INTERSECTION_REMAINS",
+            "message": f"{pairs_after} intersecting pairs remain after remove_and_fill.",
+            "path": path,
+        })
+    faces_now = len(bm.faces)
+    return {
+        "intersections_fixed": max(0, pairs_before - pairs_after),
+        "faces_removed": max(0, faces_before - faces_now),
+        "faces_added": max(0, faces_now - faces_before),
+        "holes_filled": filled,
+    }, {
+        "method": "remove_and_fill",
+        "pairs_before": int(pairs_before),
+        "pairs_after": int(pairs_after),
+        "faces_deleted": len(doomed),
+        "holes_filled": filled,
+        "volume_before_m3": volume_before,
+        "volume_after_m3": volume_after,
+        "volume_delta_m3": delta,
+        "volume_delta_pct": pct,
+    }
+
+
+def _resolve_voxel(bm, spec, path, ctx):
+    from ..optimize import remesh_voxel
+    from ..sculpt.mesh import signed_volume
+
+    positions, *_ = _arrays(bm)
+    diag = _diagonal(positions)
+    default_size = 0.05 if diag <= 0.0 else max(diag / 64.0, 1e-4)
+    voxel_size = _positive(spec.get("voxel"), f"{path}.voxel", default_size, allow_zero=False)
+    pairs_before, _collected, triangles, _ids = _intersection_pairs(bm, ctx["matrix_world"])
+    world_before = _to_world(positions, ctx["matrix_world"])
+    volume_before = float(signed_volume(world_before, triangles)) if len(triangles) else 0.0
+    before = _counts(bm)
+
+    def run(obj):
+        remesh_voxel(
+            obj,
+            voxel_size=float(voxel_size),
+            adaptivity=0.0,
+            smooth_normals=True,
+            project_uvs=False,
+        )
+
+    try:
+        _bmesh_via_temp(bm, "_blinder_repair_voxel_resolve", run)
+    except (ValueError, RuntimeError, TypeError) as exc:
+        raise RepairError("MESH_OP_FAILED", f"voxel_resolve stopped: {exc}. Nothing was written.", path, {}) from exc
+    pairs_after, _c, triangles_after, _i = _intersection_pairs(bm, ctx["matrix_world"])
+    positions_after, *_rest = _arrays(bm)
+    world_after = _to_world(positions_after, ctx["matrix_world"])
+    volume_after = float(signed_volume(world_after, triangles_after)) if len(triangles_after) else 0.0
+    delta = volume_after - volume_before
+    pct = 0.0 if volume_before == 0.0 else 100.0 * delta / volume_before
+    after = _counts(bm)
+    return {
+        "intersections_fixed": max(0, pairs_before - pairs_after),
+        "verts_removed": max(0, before["verts"] - after["verts"]),
+        "faces_removed": max(0, before["faces"] - after["faces"]),
+        "faces_added": max(0, after["faces"] - before["faces"]),
+    }, {
+        "method": "voxel_resolve",
+        "voxel": float(voxel_size),
+        "pairs_before": int(pairs_before),
+        "pairs_after": int(pairs_after),
+        "volume_before_m3": volume_before,
+        "volume_after_m3": volume_after,
+        "volume_delta_m3": delta,
+        "volume_delta_pct": pct,
     }
 
 

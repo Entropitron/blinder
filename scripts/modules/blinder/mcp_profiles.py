@@ -78,6 +78,13 @@ _CAD_EXTRA = frozenset(
         "blinder_assembly_check",
         "blinder_solid_export_step",
         "blinder_solid_import_step",
+        "blinder_solid_export_iges",
+        "blinder_solid_import_iges",
+        "blinder_solid_export_brep",
+        "blinder_solid_import_brep",
+        "blinder_solid_drawing",
+        "blinder_solid_bom",
+        "blinder_solid_explode",
         "blinder_sculpt_measure",
         "blinder_sweep",
     }
@@ -411,6 +418,58 @@ def compact_tool(tool: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def discover_match_score(name: str, description: str, query: str) -> int:
+    """Score a tool against a keyword query. Zero means no token matched."""
+    folded_query = query.casefold().strip()
+    if not folded_query:
+        return 1
+    hay_name = name.casefold()
+    hay_desc = str(description or "").casefold()
+    hay = hay_name + " " + hay_desc
+    words = folded_query.split()
+    if hay_name == folded_query:
+        return 1000
+    score = 0
+    if folded_query in hay_name:
+        score += 200
+    elif folded_query in hay:
+        score += 80
+    matched = 0
+    for word in words:
+        if word in hay_name:
+            score += 40
+            matched += 1
+        elif word in hay_desc:
+            score += 10
+            matched += 1
+    if matched == 0:
+        return 0
+    score += matched * 15
+    if matched == len(words):
+        score += 50
+    if hay_name.startswith(folded_query) or any(hay_name.startswith(word) for word in words):
+        score += 20
+    return score
+
+
+def rank_discover_names(
+    names: list[str],
+    tool_index: dict[str, dict[str, Any]],
+    query: str,
+) -> list[str]:
+    """Return names that match `query`, highest score first. Empty query keeps input order."""
+    if not str(query or "").strip():
+        return list(names)
+    scored: list[tuple[int, str]] = []
+    for name in names:
+        tool = tool_index.get(name) or {}
+        score = discover_match_score(name, str(tool.get("description", "")), query)
+        if score > 0:
+            scored.append((score, name))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    return [name for _score, name in scored]
+
+
 def discover_registered_tools(
     tool_index: dict[str, dict[str, Any]],
     *,
@@ -430,16 +489,7 @@ def discover_registered_tools(
             names = [name for name in names if name in allowed]
     if prefix:
         names = [name for name in names if name.startswith(prefix)]
-    words = query.casefold().split()
-    if words:
-        names = [
-            name
-            for name in names
-            if all(
-                word in (name + " " + str(tool_index[name].get("description", ""))).casefold()
-                for word in words
-            )
-        ]
+    names = rank_discover_names(names, tool_index, query)
     matches: list[dict[str, Any]] = []
     for name in names:
         tool = tool_index[name]

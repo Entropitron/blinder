@@ -612,8 +612,75 @@ def main() -> int:
             raise AssertionError("Git LFS pointer studiolights EXR must fail packaging")
 
     _check_connection_docs(pkg)
+
+    assert pkg.SUPPORTED_PLATFORM_SLUGS == ("linux-x64", "linux-arm64", "macos-arm64")
+    assert pkg.normalize_platform_slug("linux-arm64") == "linux-arm64"
+    assert pkg.normalize_platform_slug("linux-aarch64") == "linux-arm64"
+    assert pkg.normalize_platform_slug("Linux-X64") == "linux-x64"
+    try:
+        pkg.normalize_platform_slug("windows-x64")
+    except ValueError as exc:
+        assert "linux-arm64" in str(exc)
+    else:
+        raise AssertionError("windows-x64 must not be a relocatable platform slug")
+
+    saved_system = pkg.platform.system
+    saved_machine = pkg.platform.machine
+    try:
+        pkg.platform.system = lambda: "Linux"
+        pkg.platform.machine = lambda: "aarch64"
+        assert pkg._detect_platform_slug() == "linux-arm64"
+        pkg.platform.machine = lambda: "x86_64"
+        assert pkg._detect_platform_slug() == "linux-x64"
+        pkg.platform.system = lambda: "Darwin"
+        pkg.platform.machine = lambda: "arm64"
+        assert pkg._detect_platform_slug() == "macos-arm64"
+    finally:
+        pkg.platform.system = saved_system
+        pkg.platform.machine = saved_machine
+
+    saved_identity = os.environ.pop("BLINDER_MACOS_SIGN_IDENTITY", None)
+    saved_notary = {
+        key: os.environ.pop(key)
+        for key in list(os.environ)
+        if key.startswith("BLINDER_MACOS_NOTARY_")
+    }
+    try:
+        assert pkg.macos_developer_id_identity() == ""
+        assert pkg.macos_notary_credentials() is None
+        os.environ["BLINDER_MACOS_NOTARY_APPLE_ID"] = "dev@example.test"
+        assert pkg.macos_notary_credentials() is None
+        os.environ["BLINDER_MACOS_SIGN_IDENTITY"] = "Developer ID Application: Example"
+        os.environ["BLINDER_MACOS_NOTARY_TEAM_ID"] = "TEAMID"
+        os.environ["BLINDER_MACOS_NOTARY_PASSWORD"] = "app-specific"
+        creds = pkg.macos_notary_credentials()
+        assert creds is not None and creds["mode"] == "apple-id"
+        if pkg.platform.system() != "Darwin":
+            with tempfile.TemporaryDirectory() as tmp:
+                try:
+                    pkg.maybe_sign_and_notarize_macos(Path(tmp), Path(tmp) / "blinder")
+                except RuntimeError as exc:
+                    assert "not macOS" in str(exc)
+                else:
+                    raise AssertionError("Developer ID signing on Linux must fail when identity is set")
+    finally:
+        os.environ.pop("BLINDER_MACOS_SIGN_IDENTITY", None)
+        for key in list(os.environ):
+            if key.startswith("BLINDER_MACOS_NOTARY_"):
+                os.environ.pop(key)
+        if saved_identity is not None:
+            os.environ["BLINDER_MACOS_SIGN_IDENTITY"] = saved_identity
+        os.environ.update(saved_notary)
+
+    linux_report = None
+    if pkg.platform.system() != "Darwin":
+        with tempfile.TemporaryDirectory() as tmp:
+            linux_report = pkg.maybe_sign_and_notarize_macos(Path(tmp), Path(tmp) / "blinder")
+        assert linux_report["developer_id_signed"] is False
+
     print("[PASS] package_release host-library classification")
     print("[PASS] package_release connection docs: spaced path, compact --no-python, trusted Python")
+    print("[PASS] package_release linux-arm64 slug and optional macOS signing gates")
     return 0
 
 

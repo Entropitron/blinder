@@ -44,6 +44,12 @@ DEFAULT_HTTP_PORT = 8765
 HANDLE_REQUEST_TIMEOUT_S = 0.5
 JOB_ID_HEADER = "Blinder-Job-Id"
 ASYNC_HEADER = "Blinder-Async"
+_CORS_ALLOW_HEADERS = (
+    "Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, "
+    "Last-Event-ID, Blinder-Async, Blinder-Job-Id"
+)
+_CORS_EXPOSE_HEADERS = "Mcp-Session-Id, Blinder-Job-Id"
+_CORS_MAX_AGE = "600"
 
 
 def resolve_auth_token(cli_token: str | None) -> str | None:
@@ -338,7 +344,19 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
         self._method_not_allowed()
 
     def do_OPTIONS(self) -> None:  # noqa: N802
-        self._method_not_allowed()
+        if not self._guard_origin():
+            return
+        path = _request_path(self)
+        if path == self.mcp_path:
+            allow = "POST, DELETE, OPTIONS"
+        elif path == "/health":
+            allow = "GET, OPTIONS"
+        else:
+            self._send_json(404, {"error": "not found"})
+            return
+        extra = {"Allow": allow}
+        extra.update(self._cors_headers(preflight=True, allow_methods=allow))
+        self._send_empty(204, extra_headers=extra)
 
     def _method_not_allowed(self) -> None:
         if not self._guard_origin():
@@ -626,7 +644,25 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         if session_id:
             self.send_header(SESSION_HEADER, session_id)
+        for key, value in self._cors_headers().items():
+            self.send_header(key, value)
         self.end_headers()
+
+    def _cors_headers(self, *, preflight: bool = False, allow_methods: str | None = None) -> dict[str, str]:
+        origin = _header(self, "Origin")
+        if origin is None or not origin_is_trusted(origin, self.bind_host):
+            return {}
+        headers = {
+            "Access-Control-Allow-Origin": origin,
+            "Vary": "Origin",
+            "Access-Control-Expose-Headers": _CORS_EXPOSE_HEADERS,
+        }
+        if preflight:
+            headers["Access-Control-Allow-Methods"] = allow_methods or "GET, POST, DELETE, OPTIONS"
+            requested = _header(self, "Access-Control-Request-Headers")
+            headers["Access-Control-Allow-Headers"] = requested or _CORS_ALLOW_HEADERS
+            headers["Access-Control-Max-Age"] = _CORS_MAX_AGE
+        return headers
 
     def _send_json(self, status: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
@@ -634,9 +670,11 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
 
     def _send_empty(self, status: int, extra_headers: dict[str, str] | None = None) -> None:
         self.send_response(status)
+        headers = self._cors_headers()
         if extra_headers:
-            for key, value in extra_headers.items():
-                self.send_header(key, value)
+            headers.update(extra_headers)
+        for key, value in headers.items():
+            self.send_header(key, value)
         self.send_header("Content-Length", "0")
         self.end_headers()
 
@@ -650,9 +688,11 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        headers = self._cors_headers()
         if extra_headers:
-            for key, value in extra_headers.items():
-                self.send_header(key, value)
+            headers.update(extra_headers)
+        for key, value in headers.items():
+            self.send_header(key, value)
         self.end_headers()
         if body:
             self.wfile.write(body)

@@ -16,16 +16,31 @@ _NONNEGATIVE = {"type": "number", "minimum": 0}
 _IOR = {"type": "number", "minimum": 1}
 SPECULAR = "KHR_materials_pbrSpecularGlossiness"
 _TEXTURE_SLOTS = {
+    "KHR_materials_clearcoat": ("clearcoatTexture", "clearcoatRoughnessTexture", "clearcoatNormalTexture"),
+    "KHR_materials_sheen": ("sheenColorTexture", "sheenRoughnessTexture"),
+    "KHR_materials_anisotropy": ("anisotropyTexture",),
+    "KHR_materials_iridescence": ("iridescenceTexture", "iridescenceThicknessTexture"),
+    "KHR_materials_volume": ("thicknessTexture",),
     "KHR_materials_retroreflection": ("retroreflectionTexture",),
     SPECULAR: ("diffuseTexture", "specularGlossinessTexture"),
 }
 FACTORS = {
-    "KHR_materials_clearcoat": {"clearcoatFactor": _UNIT, "clearcoatRoughnessFactor": _UNIT},
-    "KHR_materials_sheen": {"sheenColorFactor": _RGB, "sheenRoughnessFactor": _UNIT},
-    "KHR_materials_anisotropy": {"anisotropyStrength": _UNIT, "anisotropyRotation": {"type": "number"}},
+    "KHR_materials_clearcoat": {
+        "clearcoatFactor": _UNIT, "clearcoatRoughnessFactor": _UNIT,
+        "clearcoatTexture": _INFO, "clearcoatRoughnessTexture": _INFO, "clearcoatNormalTexture": _INFO,
+    },
+    "KHR_materials_sheen": {
+        "sheenColorFactor": _RGB, "sheenRoughnessFactor": _UNIT,
+        "sheenColorTexture": _INFO, "sheenRoughnessTexture": _INFO,
+    },
+    "KHR_materials_anisotropy": {
+        "anisotropyStrength": _UNIT, "anisotropyRotation": {"type": "number"},
+        "anisotropyTexture": _INFO,
+    },
     "KHR_materials_iridescence": {
         "iridescenceFactor": _UNIT, "iridescenceIor": _IOR,
         "iridescenceThicknessMinimum": _NONNEGATIVE, "iridescenceThicknessMaximum": _NONNEGATIVE,
+        "iridescenceTexture": _INFO, "iridescenceThicknessTexture": _INFO,
     },
     "KHR_materials_specular": {"specularFactor": _UNIT, "specularColorFactor": _RGB},
     "KHR_materials_emissive_strength": {"emissiveStrength": _NONNEGATIVE},
@@ -33,7 +48,7 @@ FACTORS = {
     "KHR_materials_transmission": {"transmissionFactor": _UNIT},
     "KHR_materials_volume": {
         "thicknessFactor": _NONNEGATIVE, "attenuationDistance": {"type": "number", "exclusiveMinimum": 0},
-        "attenuationColor": _RGB,
+        "attenuationColor": _RGB, "thicknessTexture": _INFO,
     },
     "KHR_materials_dispersion": {"dispersion": _NONNEGATIVE},
     "KHR_materials_diffuse_roughness": {"diffuseRoughnessFactor": _UNIT},

@@ -57,6 +57,8 @@ from pathlib import Path
 
 _PURE_PYTHON_SCRIPTS = frozenset(
     {
+        "cmake_presets_test.py",
+        "ci_fast_tier_test.py",
         "package_release_test.py",
         "product_version_test.py",
         "quadriflow_error_test.py",

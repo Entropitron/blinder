@@ -1,0 +1,144 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "agent-full",
+      "displayName": "Blinder agent full (matches blinder_agent.cmake)",
+      "description": "Headless agent configure matching build_files/cmake/config/blinder_agent.cmake.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build_agent_full",
+      "cacheVariables": {
+        "WITH_HEADLESS": "ON",
+        "WITH_BLINDER_AGENT": "ON",
+        "WITH_PYTHON": "ON",
+        "WITH_IO_WAVEFRONT_OBJ": "OFF",
+        "WITH_IO_STL": "OFF",
+        "WITH_IO_PLY": "OFF",
+        "WITH_IO_FBX": "OFF",
+        "WITH_GMP": "ON",
+        "WITH_UV_SLIM": "ON",
+        "WITH_MOD_REMESH": "ON",
+        "WITH_IK_SOLVER": "ON",
+        "WITH_IK_ITASC": "ON",
+        "WITH_BULLET": "OFF",
+        "WITH_IMAGE_WEBP": "ON",
+        "WITH_IMAGE_OPENJPEG": "OFF",
+        "WITH_PUGIXML": "OFF",
+        "WITH_CYCLES": "ON",
+        "WITH_CYCLES_DEVICE_CUDA": "OFF",
+        "WITH_GPU_SHADER_CPP_COMPILATION": "OFF",
+        "WITH_VULKAN_BACKEND": "OFF",
+        "WITH_METAL_BACKEND": "OFF",
+        "WITH_AUDASPACE": "OFF",
+        "WITH_RUBBERBAND": "OFF",
+        "WITH_CODEC_FFMPEG": "OFF",
+        "WITH_CODEC_SNDFILE": "OFF",
+        "WITH_COREAUDIO": "OFF",
+        "WITH_JACK": "OFF",
+        "WITH_OPENAL": "OFF",
+        "WITH_PULSEAUDIO": "OFF",
+        "WITH_PIPEWIRE": "OFF",
+        "WITH_SDL_AUDIO": "OFF",
+        "WITH_WASAPI": "OFF",
+        "WITH_GHOST_WAYLAND": "OFF",
+        "WITH_GHOST_X11": "OFF",
+        "WITH_GHOST_DBUS": "OFF",
+        "WITH_GHOST_XDND": "OFF",
+        "WITH_X11_XINPUT": "OFF",
+        "WITH_INPUT_IME": "OFF",
+        "WITH_INPUT_NDOF": "OFF",
+        "WITH_XR_OPENXR": "OFF",
+        "WITH_BLENDER_THUMBNAILER": "OFF",
+        "WITH_INTERNATIONAL": "OFF",
+        "WITH_FREESTYLE": "OFF",
+        "WITH_SEQUENCER": "OFF",
+        "WITH_SCULPT_PAINT": "OFF",
+        "WITH_GREASE_PENCIL_EDITOR": "OFF",
+        "WITH_UI_EDITORS": "OFF",
+        "WITH_COMPOSITOR": "OFF",
+        "WITH_DRAW_ENGINES": "OFF",
+        "WITH_LIBMV": "OFF",
+        "WITH_OPENTIMELINEIO": "OFF",
+        "WITH_POTRACE": "OFF",
+        "WITH_HARU": "OFF",
+        "WITH_IO_GREASE_PENCIL": "OFF",
+        "WITH_IO_SPZ": "OFF",
+        "WITH_MOD_FLUID": "OFF",
+        "WITH_MOD_OCEANSIM": "OFF",
+        "WITH_FFTW3": "OFF",
+        "WITH_HYDRA": "OFF",
+        "WITH_QUADRIFLOW": "OFF",
+        "WITH_JOLT": "OFF",
+        "WITH_IMAGE_CINEON": "OFF",
+        "WITH_CYCLES_OSL": "OFF",
+        "WITH_CYCLES_PATH_GUIDING": "OFF",
+        "WITH_CYCLES_DEVICE_OPTIX": "OFF",
+        "WITH_CYCLES_DEVICE_ONEAPI": "OFF",
+        "WITH_CYCLES_DEVICE_HIP": "OFF",
+        "WITH_CYCLES_DEVICE_HIPRT": "OFF",
+        "WITH_ALEMBIC": "OFF",
+        "WITH_USD": "OFF",
+        "WITH_MATERIALX": "OFF",
+        "WITH_OPENSUBDIV": "OFF",
+        "WITH_OPENVDB": "OFF",
+        "WITH_NANOVDB": "OFF",
+        "WITH_OPENIMAGEDENOISE": "OFF",
+        "WITH_EMBREE": "OFF",
+        "WITH_MANIFOLD": "OFF",
+        "WITH_SOLID": "OFF",
+        "WITH_DRACO": "OFF",
+        "WITH_MESHOPTIMIZER": "OFF",
+        "WITH_KTX": "OFF",
+        "WITH_LLVM": "OFF",
+        "WITH_TBB_MALLOC_PROXY": "OFF",
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "agent-lite",
+      "displayName": "Blinder agent lite (Cycles off)",
+      "description": "Same as agent-full except WITH_CYCLES=OFF for a faster compile. Still produces a runnable blinder.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build_agent_lite",
+      "inherits": "agent-full",
+      "cacheVariables": {
+        "WITH_CYCLES": "OFF"
+      }
+    },
+    {
+      "name": "macos-arm64",
+      "displayName": "Blinder agent macOS arm64",
+      "description": "agent-full plus CMAKE_OSX_ARCHITECTURES=arm64.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build_macos_arm64",
+      "inherits": "agent-full",
+      "cacheVariables": {
+        "CMAKE_OSX_ARCHITECTURES": "arm64"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "agent-full",
+      "configurePreset": "agent-full"
+    },
+    {
+      "name": "agent-lite",
+      "configurePreset": "agent-lite"
+    },
+    {
+      "name": "macos-arm64",
+      "configurePreset": "macos-arm64"
+    }
+  ]
+}
