@@ -54,6 +54,31 @@
 
 namespace blinder {
 
+#ifdef WITH_BLINDER_AGENT
+
+/* Headless agent sessions never open a window, so the splash and about
+ * dialogs stay registered as no-op operators and the drawing code is skipped. */
+
+void WM_OT_splash(wmOperatorType *ot)
+{
+  ot->name = "Splash Screen";
+  ot->idname = "WM_OT_splash";
+  ot->description = "Open the splash screen with release info";
+  ot->poll = WM_operator_winactive;
+}
+
+void WM_OT_splash_about(wmOperatorType *ot)
+{
+  ot->name = "About Blinder";
+  ot->idname = "WM_OT_splash_about";
+  ot->description = "Open a window with information about Blinder";
+  ot->poll = WM_operator_winactive;
+}
+
+}  // namespace blinder
+
+#else
+
 static const char *getenv_blinder_or_blender(const char *envvar)
 {
   if (envvar != nullptr && strncmp(envvar, "BLENDER_", 8) == 0) {
@@ -656,3 +681,5 @@ void WM_OT_splash_about(wmOperatorType *ot)
 /** \} */
 
 }  // namespace blinder
+
+#endif /* !WITH_BLINDER_AGENT */

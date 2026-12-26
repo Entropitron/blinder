@@ -113,6 +113,33 @@ if(WITH_INPUT_IME)
   add_definitions(-DWITH_INPUT_IME)
 endif()
 
+if(WITH_BLINDER_AGENT)
+  add_definitions(-DWITH_BLINDER_AGENT)
+  # Headless agent builds keep view, snap, select, navigate, and offscreen
+  # draw. Interactive sidebar, gizmos, dropboxes, and XR scouting stay out.
+  list(REMOVE_ITEM SRC
+    view3d_buttons.cc
+    view3d_dropboxes.cc
+    view3d_gizmo_armature.cc
+    view3d_gizmo_camera.cc
+    view3d_gizmo_empty.cc
+    view3d_gizmo_forcefield.cc
+    view3d_gizmo_geometry_nodes.cc
+    view3d_gizmo_light.cc
+    view3d_gizmo_navigate.cc
+    view3d_gizmo_navigate_type.cc
+    view3d_gizmo_preselect.cc
+    view3d_gizmo_preselect_type.cc
+    view3d_gizmo_ruler.cc
+    view3d_gizmo_tool_generic.cc
+    view3d_header.cc
+    view3d_vr_location_scouting.cc
+  )
+  list(APPEND SRC
+    view3d_agent_stubs.cc
+  )
+endif()
+
 blender_add_lib(bf_editor_space_view3d "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
 # BLR_prototypes.hh

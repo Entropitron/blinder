@@ -156,6 +156,24 @@ if(WITH_HEADLESS)
   add_definitions(-DWITH_HEADLESS)
 endif()
 
+if(WITH_BLINDER_AGENT)
+  add_definitions(-DWITH_BLINDER_AGENT)
+  # Eyedroppers are viewport pickers. RNA still looks up the operator
+  # idnames, so the agent build links stubs instead of the modal pickers.
+  list(REMOVE_ITEM SRC
+    eyedroppers/eyedropper_bone.cc
+    eyedroppers/eyedropper_color.cc
+    eyedroppers/eyedropper_colorband.cc
+    eyedroppers/eyedropper_datablock.cc
+    eyedroppers/eyedropper_depth.cc
+    eyedroppers/eyedropper_driver.cc
+    eyedroppers/interface_eyedropper.cc
+  )
+  list(APPEND SRC
+    interface_agent_stubs.cc
+  )
+endif()
+
 if(WITH_PYTHON)
   add_definitions(-DWITH_PYTHON)
 endif()
