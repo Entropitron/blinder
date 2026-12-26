@@ -405,6 +405,22 @@ def test_mcp(binary: str) -> None:
         assert attached["scene"]["image"] == "ConceptSheet", attached
         assert attached["scene"]["material"] == "ConceptMat", attached
         assert attached["scene"]["object"] == "Swatch", attached
+        lost_path = root / "attach-failed.png"
+        failed_attach = _tool(
+            client,
+            "blinder_generate_image",
+            {
+                "prompt": "concept sheet",
+                "command": f"{sys.executable} {cli}",
+                "output_path": str(lost_path),
+                "object": "MissingObject",
+                "material": "LostMat",
+            },
+        )
+        assert failed_attach["ok"] is False, failed_attach
+        assert failed_attach["code"] == "SCENE_ATTACH_FAILED", failed_attach
+        assert failed_attach.get("path") == str(lost_path), failed_attach
+        assert lost_path.is_file() and lost_path.read_bytes().startswith(b"\x89PNG")
         inspect = client.call(
             "tools/call",
             {

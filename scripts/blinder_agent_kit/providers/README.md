@@ -8,7 +8,7 @@ The process inherits the host environment and filesystem access; it is not
 sandboxed. Keep the registry and cache private. Configure any remote endpoint,
 credentials and permission to transmit input files outside the recipe.
 
-Set `BLINDER_PROVIDERS=/work/providers.json` on the MCP server. Replace the
+Blinder discovers kit adapters when `BLINDER_PROVIDERS` is unset. Set `BLINDER_PROVIDERS=/work/providers.json` on the MCP server to override or add providers. Replace the
 paths with absolute paths on the host. This example needs only Python 3:
 
 ```json

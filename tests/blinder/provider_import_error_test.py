@@ -295,6 +295,11 @@ def test_mcp(binary: str) -> None:
         os.environ["BLINDER_KIMODO_STUB"] = "1"
         client = McpClient(binary)
         client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        doctor = client.tool("blinder_provider_doctor", {"provider": "kimodo"})[0]
+        assert doctor.get("ok") is True, doctor
+        kimodo = doctor["providers"]["kimodo"]
+        assert kimodo.get("stub") is True, kimodo
+        assert str(kimodo.get("adapter", "")).endswith("kimodo.py"), kimodo
         started = client.tool("blinder_submit_job", {
             "provider": "kimodo",
             "task": "generate",

@@ -173,6 +173,9 @@ def accelerator_hardware(pool) -> str | None:
         return None
     if TASK not in tasks:
         return None
+    ready = getattr(pool, "provider_ready", None)
+    if callable(ready) and not ready(PROVIDER):
+        return None
     return hardware
 
 

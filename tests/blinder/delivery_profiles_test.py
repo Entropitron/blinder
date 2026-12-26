@@ -268,7 +268,7 @@ def main() -> int:
             tools = {item["name"]: item for item in client.call("tools/list")["result"]["tools"]}
             assert "profile" in tools["blinder_verify_delivery"]["inputSchema"]["properties"]
             assert tools["blinder_verify_delivery"]["inputSchema"]["required"] == ["output_dir"]
-            assert len(tools) == 256
+            assert len(tools) == 257
 
             png = write_png(root / "albedo.png", 8, 8)
             clean = root / "webgl-clean"

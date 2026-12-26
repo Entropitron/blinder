@@ -111,7 +111,7 @@ def test_default_lists_full_catalog(blinder_bin: str) -> None:
         tools = _list_tools(client)
         names = [tool["name"] for tool in tools]
         assert len(names) == len(set(names)), "Duplicate MCP tool names"
-        assert len(tools) == 256, f"Expected 256 MCP tools, got {len(tools)}"
+        assert len(tools) == 257, f"Expected 257 MCP tools, got {len(tools)}"
         assert "blinder_discover_tools" in names
         inspect = next(tool for tool in tools if tool["name"] == "blinder_inspect_mesh")
         description = inspect["inputSchema"]["properties"]["name"]["description"]

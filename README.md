@@ -30,7 +30,7 @@ Scene IR v1.1 lookdev and CAD persistence, `blinder_diff_scene` and
 `blinder_visual_qa`, five opt-in delivery verification profiles, XPBD
 cloth, sampled sweeps, turntable and heatmap contact sheets, sculpt
 symmetry ops, and host image generation through `blinder_generate_image`.
-The live catalog is **256 MCP tools** (**194** production tools plus
+The live catalog is **257 MCP tools** (**195** production tools plus
 **62** core tools).
 
 Blinder is built from Blender 5.3.0 source, with its own API and build. There

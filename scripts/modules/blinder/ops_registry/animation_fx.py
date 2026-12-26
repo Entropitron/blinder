@@ -158,7 +158,8 @@ TOOLS = {
         "motion_gen.generate",
         "Generate a text-to-motion clip, retarget it onto an autorig with foot locking, "
         "and score the result. provider mock is the offline fallback. "
-        "http, hy-motion, momask, mdm, and motiongpt post to endpoint. "
+        "http, hy-motion, momask, mdm, and motiongpt post to endpoint, or to "
+        "BLINDER_MOTION_ENDPOINT and per-alias BLINDER_<ALIAS>_ENDPOINT values. "
         "Optional skeleton, path, keyframes, and constraints are forwarded when the backend accepts them. "
         "UniMate and Kimodo jobs use blinder_submit_job.",
         {

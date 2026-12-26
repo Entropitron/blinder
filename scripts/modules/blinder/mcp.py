@@ -2452,6 +2452,7 @@ class BlinderMcpServer:
         self._cancelled_request_ids: OrderedDict[Any, None] = OrderedDict()
         self._active_request_id: Any = None
         self._active_request_cancelled = False
+        self._active_progress_token: Any = None
         self._request_provider_jobs: list[str] = []
         self.worker.cancel_check = self.request_cancelled
         self.worker.note_provider_job = self._note_provider_job
@@ -2504,6 +2505,37 @@ class BlinderMcpServer:
         if isinstance(meta, dict) and "progressToken" in meta:
             return meta.get("progressToken")
         return None
+
+    def _emit_job_progress(self, progress_token: Any, report: dict[str, Any]) -> None:
+        fraction = report.get("fraction")
+        if type(fraction) not in (int, float):
+            fraction = 0.0 if report.get("state") in ("queued", "running") else 1.0
+        message = report.get("stage") if isinstance(report.get("stage"), str) else report.get("state")
+        self.emit_progress(
+            progress_token,
+            float(fraction),
+            total=1,
+            message=message if isinstance(message, str) else None,
+        )
+
+    def _forward_provider_progress(self, tool_name: str, args: dict[str, Any], result: Any) -> Any:
+        """Emit the latest provider progress.json snapshot for this MCP call."""
+        token = self._active_progress_token
+        if token is None or not isinstance(result, dict):
+            return result
+        job_id = result.get("job_id") or args.get("job_id")
+        if not isinstance(job_id, str) or not job_id:
+            return result
+        report = result
+        if tool_name == "blinder_submit_job" and result.get("state") in (None, "queued", "running"):
+            try:
+                status = self.worker.providers.status(job_id)
+            except Exception:
+                status = result
+            if isinstance(status, dict):
+                report = status
+        self._emit_job_progress(token, report)
+        return result
 
     def _record_cancellation(self, params: dict[str, Any]) -> None:
         request_id = params.get("requestId")
@@ -3112,6 +3144,8 @@ class BlinderMcpServer:
 
             if tool_name in production.TOOLS:
                 result = self.worker.dispatch(production.TOOLS[tool_name].method, args)
+                if tool_name in ("blinder_submit_job", "blinder_job_status"):
+                    result = self._forward_provider_progress(tool_name, args, result)
                 response = {"content": [_json_text_block(result)], "isError": False}
                 if self.protocol_version >= "2025-06-18":
                     response["structuredContent"] = to_jsonable(result)
@@ -3797,6 +3831,8 @@ class BlinderMcpServer:
         self._active_request_cancelled = self.request_cancelled(request_id)
         self._request_provider_jobs = []
         progress_token = self._progress_token(params) if method == "tools/call" else None
+        previous_token = self._active_progress_token
+        self._active_progress_token = progress_token
         try:
             if method == "tools/call" and self.request_cancelled(request_id):
                 self._cancel_request_provider_jobs()
@@ -3827,6 +3863,7 @@ class BlinderMcpServer:
             self._forget_cancellation(request_id)
             self._active_request_id = previous_id
             self._active_request_cancelled = previous_cancelled
+            self._active_progress_token = previous_token
             self._request_provider_jobs = previous_jobs
 
 
