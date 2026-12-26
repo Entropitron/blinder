@@ -653,7 +653,6 @@ class ProviderPool:
         root = getattr(self, "_root", None)
         if root is None or not root.is_dir() or root.is_symlink():
             return {"removed": removed}
-        live_tmp = self._live_tmp_dirs()
         busy_keys = self._busy_job_keys()
         for child in list(root.iterdir()):
             if child.is_symlink() or not child.is_dir():
@@ -665,10 +664,13 @@ class ProviderPool:
                 continue
             resolved = str(child.resolve())
             if incomplete_tmp:
-                if resolved in live_tmp or name in live_tmp:
-                    continue
-                shutil.rmtree(child, ignore_errors=True)
-                if not child.exists():
+                with self._sched:
+                    live_now = set(self._live_tmp)
+                    if resolved in live_now or name in live_now:
+                        continue
+                    shutil.rmtree(child, ignore_errors=True)
+                    gone = not child.exists()
+                if gone:
                     removed.append(str(child))
                 continue
             if name in busy_keys:
@@ -678,11 +680,6 @@ class ProviderPool:
                 if not child.exists():
                     removed.append(str(child))
         return {"removed": removed}
-
-    def _live_tmp_dirs(self):
-        with self._sched:
-            live = set(self._live_tmp)
-        return live
 
     def _busy_job_keys(self):
         busy = set()
@@ -892,18 +889,21 @@ class ProviderPool:
             else:
                 return self._restore(key)
 
-        with tempfile.TemporaryDirectory(dir=self._root) as tmp:
-            root = Path(tmp)
+        # Create and register under the scheduler lock so gc_cache cannot
+        # observe the new tmp directory before it is marked live.
+        with self._sched:
+            tmp_cm = tempfile.TemporaryDirectory(dir=self._root)
+            root = Path(tmp_cm.name)
             live = str(root.resolve())
+            self._live_tmp.add(live)
+            self._live_tmp.add(root.name)
+        try:
+            return self._execute_in(spec, request, key, cancel, provenance, root, final)
+        finally:
             with self._sched:
-                self._live_tmp.add(live)
-                self._live_tmp.add(root.name)
-            try:
-                return self._execute_in(spec, request, key, cancel, provenance, root, final)
-            finally:
-                with self._sched:
-                    self._live_tmp.discard(live)
-                    self._live_tmp.discard(root.name)
+                self._live_tmp.discard(live)
+                self._live_tmp.discard(root.name)
+            tmp_cm.cleanup()
 
     def _execute_in(self, spec, request, key, cancel, provenance, root, final):
         (root / "request.json").write_bytes(_encode(request))
