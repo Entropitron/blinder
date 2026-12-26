@@ -364,7 +364,6 @@ def _write_materials(obj, head: HeadModel, tiles: np.ndarray) -> None:
     for tile in used:
         label = _tile_label(tile)
         material = blinder.data.materials.new(name=f"{obj.name}_{label}")
-        material.use_nodes = True
         tree = material.node_tree
         bsdf = next((node for node in tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
         color = _REGION_COLORS.get(label.split("_")[0], (0.7, 0.7, 0.7, 1.0))

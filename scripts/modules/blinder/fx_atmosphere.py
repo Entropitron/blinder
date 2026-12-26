@@ -268,7 +268,6 @@ def _card_material(name, color, alpha, emission):
     import blinder
 
     material = blinder.data.materials.new(name)
-    material.use_nodes = True
     material.blend_method = "BLEND"
     nodes = material.node_tree.nodes
     links = material.node_tree.links
@@ -288,7 +287,6 @@ def _fresnel_material(name, color, hologram: bool):
     import blinder
 
     material = blinder.data.materials.new(name)
-    material.use_nodes = True
     material.blend_method = "BLEND"
     nodes = material.node_tree.nodes
     links = material.node_tree.links
@@ -323,7 +321,6 @@ def _world_volume(color, density: float) -> None:
     if world is None:
         world = blinder.data.worlds.new("AtmosphereWorld")
         blinder.context.scene.world = world
-    world.use_nodes = True
     tree = world.node_tree
     output = next((node for node in tree.nodes if node.type == "OUTPUT_WORLD"), None)
     if output is None:

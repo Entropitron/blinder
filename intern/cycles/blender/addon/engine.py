@@ -24,21 +24,66 @@ def _configure_argument_parser():
 def _parse_command_line():
     import sys
 
-    argv = sys.argv
-    if "--" not in argv:
+    argv = sys.argv[1:]
+    if not argv:
         return
 
     parser = _configure_argument_parser()
-    args, _ = parser.parse_known_args(argv[argv.index("--") + 1:])
+    # Accept --cycles-device and --cycles-print-stats both before and after "--",
+    # with trailing arguments after "--" taking precedence for backward compatibility.
+    if "--" in argv:
+        sep = argv.index("--")
+        pre_args, _ = parser.parse_known_args(argv[:sep])
+        post_args, _ = parser.parse_known_args(argv[sep + 1:])
+        print_stats = bool(pre_args.cycles_print_stats or post_args.cycles_print_stats)
+        cycles_device = post_args.cycles_device or pre_args.cycles_device
+    else:
+        args, _ = parser.parse_known_args(argv)
+        print_stats = bool(args.cycles_print_stats)
+        cycles_device = args.cycles_device
 
-    if args.cycles_print_stats:
+    if print_stats:
         import _cycles
         _cycles.enable_print_stats()
 
-    if args.cycles_device:
+    if cycles_device:
         import _cycles
-        if not _cycles.set_device_override(args.cycles_device):
+        if not _cycles.set_device_override(cycles_device):
             sys.exit(1)
+        _sync_cycles_cli_device(cycles_device)
+
+
+def _sync_cycles_cli_device(device_spec: str) -> None:
+    """Sync Cycles addon preferences and active scene device with ``--cycles-device``."""
+    try:
+        import blinder
+
+        addon = blinder.context.preferences.addons.get("cycles")
+        if addon is None:
+            return
+        cprefs = addon.preferences
+        raw = str(device_spec).strip().upper()
+        hybrid_cpu = raw.endswith("+CPU")
+        backend = raw[:-4] if hybrid_cpu else raw
+        scene = getattr(blinder.context, "scene", None)
+        if backend in {"CPU", "NONE"}:
+            cprefs.compute_device_type = "NONE"
+            cprefs.get_devices()
+            for dev in cprefs.devices:
+                dev.use = dev.type == "CPU"
+            if scene is not None and hasattr(scene, "cycles"):
+                scene.cycles.device = "CPU"
+            return
+        cprefs.compute_device_type = backend
+        cprefs.get_devices()
+        matching = [d for d in cprefs.devices if d.type == backend]
+        if matching:
+            for dev in cprefs.devices:
+                dev.use = (dev.type == backend) or (hybrid_cpu and dev.type == "CPU")
+            if scene is not None and hasattr(scene, "cycles"):
+                scene.cycles.device = "GPU"
+    except Exception:
+        pass
 
 
 def init():

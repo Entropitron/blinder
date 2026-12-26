@@ -375,7 +375,7 @@ def _inspect_material_graph(mat: blinder.types.Material) -> dict[str, Any]:
     has_principled = False
     missing_textures: list[dict[str, Any]] = []
 
-    if not mat.use_nodes or mat.node_tree is None:
+    if mat.node_tree is None:
         return {"has_principled_bsdf": False, "missing_textures": []}
 
     nt = mat.node_tree

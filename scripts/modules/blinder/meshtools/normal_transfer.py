@@ -95,7 +95,6 @@ def assign_baked_normal(obj, filepath: str) -> None:
     for material in mesh.materials:
         if material is None:
             continue
-        material.use_nodes = True
         tree = material.node_tree
         if tree is None:
             continue
@@ -153,7 +152,6 @@ def _neutral_material(name: str):
     import blinder
 
     material = blinder.data.materials.new(name=name)
-    material.use_nodes = True
     tree = material.node_tree
     bsdf = next((node for node in tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
     if bsdf is None:

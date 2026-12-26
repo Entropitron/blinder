@@ -159,9 +159,6 @@ def _material(paths: dict):
 
     material = blinder.data.materials.new("HairCardMaps")
     tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")

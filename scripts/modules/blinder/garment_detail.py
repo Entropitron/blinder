@@ -228,9 +228,6 @@ def _shade(obj, normal_path):
 
     material = blinder.data.materials.new(f"{obj.name}_Wrinkle")
     tree = material.node_tree
-    if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")
