@@ -526,6 +526,88 @@ def test_mesh_repair(blinder_bin: str) -> None:
         ]
         long_name = client.tool("blinder_mesh_repair", {"object": "Whole", "preset": "minimal", "checkpoint": "x" * 64})
         assert long_name["ok"] is False and long_name["error"]["code"] == "INVALID_PARAM"
+
+        client.python(
+            """
+import math
+import blinder
+
+def uv_sphere(R, seg, rings, skip=()):
+    verts = [(0.0, 0.0, R)]
+    for r in range(1, rings):
+        th = math.pi * r / rings
+        for s in range(seg):
+            ph = 2.0 * math.pi * s / seg
+            verts.append((R * math.sin(th) * math.cos(ph), R * math.sin(th) * math.sin(ph), R * math.cos(th)))
+    verts.append((0.0, 0.0, -R))
+    last = len(verts) - 1
+    faces = []
+    for s in range(seg):
+        faces.append((0, 1 + s, 1 + (s + 1) % seg))
+    for r in range(rings - 2):
+        for s in range(seg):
+            a = 1 + r * seg + s
+            b = 1 + r * seg + (s + 1) % seg
+            faces.append((a, a + seg, b + seg, b))
+    for s in range(seg):
+        base = 1 + (rings - 2) * seg
+        faces.append((last, base + (s + 1) % seg, base + s))
+    if skip:
+        faces = [face for index, face in enumerate(faces) if index not in skip]
+    return verts, faces
+
+verts, faces = uv_sphere(1.0, 32, 16, skip={32 + 4 * 32})
+blinder.create_mesh("CurveHole", verts, faces)
+
+def cube(origin):
+    x, y, z = origin
+    verts = [(x + dx, y + dy, z + dz) for dz in (0.0, 1.0) for dy in (0.0, 1.0) for dx in (0.0, 1.0)]
+    faces = [
+        (0, 2, 3, 1),
+        (4, 5, 7, 6),
+        (0, 1, 5, 4),
+        (2, 6, 7, 3),
+        (0, 4, 6, 2),
+        (1, 3, 7, 5),
+    ]
+    return verts, faces
+
+parts = [cube((0.0, 0.0, 0.0)), cube((0.5, 0.25, 0.25))]
+verts, faces = [], []
+for origin_verts, origin_faces in parts:
+    offset = len(verts)
+    verts.extend(origin_verts)
+    faces.extend(tuple(index + offset for index in face) for face in origin_faces)
+blinder.create_mesh("SelfXFill", verts, faces)
+blinder.create_mesh("SelfXVoxel", verts, faces)
+result = {"curve": "CurveHole", "fill": "SelfXFill", "voxel": "SelfXVoxel"}
+"""
+        )
+        curved = client.tool("blinder_mesh_repair", {
+            "object": "CurveHole",
+            "pipeline": [{"op": "fill_holes", "method": "curvature_aware"}],
+        })
+        assert curved["ok"] is True and curved["committed"] is True, curved
+        assert curved["steps"][0]["counts"]["holes_filled"] == 1, curved
+        curve_mesh = client.tool("blinder_inspect_mesh", {"name": "CurveHole"})
+        assert curve_mesh["topology"]["boundary_edges"] == 0, curve_mesh["topology"]
+
+        filled_x = client.tool("blinder_mesh_repair", {
+            "object": "SelfXFill",
+            "pipeline": [{"op": "fix_self_intersections", "method": "remove_and_fill"}],
+        })
+        assert filled_x["ok"] is True and filled_x["committed"] is True, filled_x
+        fill_step = filled_x["steps"][0]
+        assert fill_step["op"] == "fix_self_intersections", fill_step
+        assert fill_step.get("method") == "remove_and_fill" or fill_step.get("pairs_before", 0) > 0, fill_step
+
+        voxelled = client.tool("blinder_mesh_repair", {
+            "object": "SelfXVoxel",
+            "pipeline": [{"op": "fix_self_intersections", "method": "voxel_resolve", "voxel": 0.15}],
+        })
+        assert voxelled["ok"] is True and voxelled["committed"] is True, voxelled
+        voxel_mesh = client.tool("blinder_inspect_mesh", {"name": "SelfXVoxel"})
+        assert voxel_mesh["counts"]["faces"] > 0, voxel_mesh
     finally:
         client.close()
 

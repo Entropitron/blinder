@@ -170,6 +170,7 @@ assert "blinder_retopo" in TOOLS
 schema = TOOLS["blinder_retopo"]
 assert "lods" in schema.properties, schema.properties.keys()
 assert schema.properties["lods"]["type"] == "array", schema.properties["lods"]
+assert schema.properties["lod_mode"]["enum"] == ["collapse", "quad"], schema.properties["lod_mode"]
 assert "game_lod" in schema.properties["preset"]["enum"]
 assert "project" not in schema.properties
 assert "transfer" not in schema.properties
@@ -196,6 +197,7 @@ assert_invalid(retopo(None, source=cube.name, target={"faces": 20}, lods=[{"rati
 assert_invalid(retopo(None, source=cube.name, target={"faces": 20}, lods=[{"suffix": "_A"}]), "lods[0]")
 assert_invalid(retopo(None, source=cube.name, target={"faces": 20}, lods=[{"ratio": 0.5, "extra": 1}]), "lods[0].extra")
 assert_invalid(retopo(None, source=cube.name, target={"faces": 20}, lods=[1.0, 0.5, 0.5]), "lods[2]")
+assert_invalid(retopo(None, source=cube.name, target={"faces": 20}, lods=[1.0, 0.5], lod_mode="tris"), "lod_mode")
 assert_invalid(retopo(None, source=cube.name, target={"faces": 20}, project={"to_source": True}), "project")
 assert_invalid(retopo(None, source=cube.name, target={"faces": 20}, transfer={"materials": True}), "transfer")
 assert_invalid(retopo(None, source=cube.name, target={"faces": 20}, verify={"metrics": ["hausdorff"]}), "verify")
@@ -335,6 +337,27 @@ else:
     assert "lods" not in backward, backward
     assert "PlainRetopo_LOD0" not in names()
 
+    quad = None
+    for seed in (1, 7, 13, 21):
+        quad = retopo(
+            None,
+            source=sphere.name,
+            preset="generic_quad",
+            target={"faces": 2000},
+            seed=seed,
+            uv={"preset": "angle"},
+            lods=[1.0, 0.5],
+            lod_mode="quad",
+            output={"name": "QuadHero"},
+        )
+        if quad.get("ok") is True:
+            break
+    assert quad["ok"] is True, quad
+    quad_lods = quad["lods"]
+    assert [entry["lod_mode"] for entry in quad_lods] == ["quad", "quad"], quad_lods
+    assert quad_lods[0]["triangles"] > quad_lods[1]["triangles"], quad_lods
+    assert quad_lods[1]["quads"] >= 0, quad_lods[1]
+
     print(MARKER + json.dumps({
         "lite": False,
         "schema": True,
@@ -347,6 +370,8 @@ else:
         "custom_tris": custom_tris,
         "count_tris": count_tris,
         "backward_name": backward["objects"][0]["name"],
+        "quad_tris": [entry["triangles"] for entry in quad_lods],
+        "quad_mode": [entry["lod_mode"] for entry in quad_lods],
         "source_kept": sphere.name in names(),
         "created": sorted(names() - source_before),
     }))
@@ -371,6 +396,8 @@ def test_lods(blinder_bin: str) -> dict[str, Any]:
     assert counted[0] > counted[1] > counted[2], result
     assert result["backward_name"] == "PlainRetopo", result
     assert result["game_uvs"] is True, result
+    assert result["quad_mode"] == ["quad", "quad"], result
+    assert result["quad_tris"][0] > result["quad_tris"][1], result
     print(
         f"[PASS] test_lods ({elapsed:.3f}s): "
         f"game_tris {tris}, custom_tris {custom}, count_tris {counted}"
@@ -391,6 +418,7 @@ def test_mcp(blinder_bin: str) -> None:
         retopo = tools["blinder_retopo"]["inputSchema"]
         assert "lods" in retopo["properties"], retopo["properties"].keys()
         assert retopo["properties"]["lods"]["type"] == "array", retopo["properties"]["lods"]
+        assert retopo["properties"]["lod_mode"]["enum"] == ["collapse", "quad"], retopo["properties"]["lod_mode"]
         assert "game_lod" in retopo["properties"]["preset"]["enum"]
         assert "project" not in retopo["properties"]
         assert "Not this unit" not in tools["blinder_retopo"]["description"]

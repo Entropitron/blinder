@@ -23,6 +23,7 @@ from .bake_cage import (
     resolve_material_slots,
     resolve_slot_mapping,
     run_bake_cage as cage,
+    write_bake_heatmap,
 )
 from .render import _restore_cycles_prefs, _snapshot_cycles_prefs, probe_render_devices
 
@@ -551,6 +552,7 @@ def _bake_map_set(
     pack_name: str | None,
     target_slot_indices: set[int] | None,
     check_coverage: bool,
+    name_tag: str = "",
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
     import blinder
 
@@ -640,7 +642,7 @@ def _bake_map_set(
                             slot_indices=target_slot_indices,
                         )
 
-                    out_path = os.path.abspath(os.path.join(output_dir, f"{file_prefix}_{map_name}.png"))
+                    out_path = os.path.abspath(os.path.join(output_dir, f"{file_prefix}_{map_name}{name_tag}.png"))
                     size_bytes = _save_image_png(img, out_path, bit_depth=bit_depth, colorspace=colorspace)
                     baked_results[map_name] = {
                         "filepath": out_path,
@@ -657,7 +659,7 @@ def _bake_map_set(
     packed_info: dict[str, Any] | None = None
     if pack_name:
         suffix = "orm" if pack_name == "orm" else pack_name
-        packed_path = os.path.abspath(os.path.join(output_dir, f"{file_prefix}_{suffix}.png"))
+        packed_path = os.path.abspath(os.path.join(output_dir, f"{file_prefix}_{suffix}{name_tag}.png"))
         packed_info = _pack_texture(
             preset=pack_name,
             buffers=orm_buffers,
@@ -669,6 +671,56 @@ def _bake_map_set(
             orm_info = packed_info
 
     return baked_results, orm_info, packed_info, normal_texel_diag
+
+
+def _bake_maps_maybe_udim(**kwargs):
+    """Bake one map set, or one set per UDIM tile when UVs leave tile 1001."""
+    target_obj = kwargs["target_obj"]
+    mesh = target_obj.data
+    uv_name = kwargs["active_uv_name"]
+    tiles = mesh_udim_tiles(mesh, uv_name)
+    udim = bool(tiles) and tiles != [1001]
+    if not udim:
+        return (*_bake_map_set(**kwargs), None)
+    saved = _capture_uv(mesh, uv_name)
+    maps_out: dict[str, dict[str, Any]] = {}
+    orm_info = None
+    packed_info = None
+    norm_diag = None
+    tile_files: dict[str, dict[str, str]] = {}
+    try:
+        for tile in tiles:
+            _shift_uv_tile(mesh, uv_name, tile, saved)
+            slot_maps, slot_orm, slot_packed, slot_norm = _bake_map_set(
+                **kwargs, name_tag=f".{int(tile)}"
+            )
+            if not maps_out:
+                maps_out = {
+                    name: {
+                        **info,
+                        "filepath": _udim_token_path(kwargs["output_dir"], kwargs["file_prefix"], name),
+                        "udim": True,
+                        "tiles": {},
+                    }
+                    for name, info in slot_maps.items()
+                }
+            for name, info in slot_maps.items():
+                maps_out[name]["tiles"][str(int(tile))] = info["filepath"]
+                tile_files.setdefault(name, {})[str(int(tile))] = info["filepath"]
+            if orm_info is None:
+                orm_info = slot_orm
+            if packed_info is None:
+                packed_info = slot_packed
+            if slot_norm is not None:
+                norm_diag = slot_norm
+    finally:
+        _restore_uv(mesh, uv_name, saved)
+    udim_report = {
+        "tiles": [int(tile) for tile in tiles],
+        "token": "<UDIM>",
+        "files": tile_files,
+    }
+    return maps_out, orm_info, packed_info, norm_diag, udim_report
 
 
 def bake_pbr(
@@ -868,6 +920,7 @@ def bake_pbr(
         baked_results: dict[str, dict[str, Any]] = {}
         orm_info: dict[str, Any] | None = None
         packed_info: dict[str, Any] | None = None
+        udim_report: dict[str, Any] | None = None
 
         if run_per_material:
             by_material_results = {}
@@ -881,7 +934,7 @@ def bake_pbr(
                 used_slugs.add(mat_slug)
 
                 slot_sources = resolved_source_map.get(slot_idx, sources)
-                slot_maps, slot_orm, slot_packed, slot_norm_diag = _bake_map_set(
+                slot_maps, slot_orm, slot_packed, slot_norm_diag, slot_udim = _bake_maps_maybe_udim(
                     target_obj=target_obj,
                     output_dir=output_dir,
                     file_prefix=f"{safe_prefix}_{mat_slug}",
@@ -899,6 +952,8 @@ def bake_pbr(
                     target_slot_indices={slot_idx},
                     check_coverage=check_coverage,
                 )
+                if slot_udim is not None:
+                    udim_report = slot_udim
 
                 slot_cov: dict[str, Any] | None = None
                 if coverage_report is not None:
@@ -938,7 +993,7 @@ def bake_pbr(
                     coverage_report["valid_normal_ratio"] = 0.0
         else:
             single_sources = resolved_source_map.get(active_slots[0][0], sources) if active_slots else sources
-            baked_results, orm_info, packed_info, norm_diag = _bake_map_set(
+            baked_results, orm_info, packed_info, norm_diag, udim_report = _bake_maps_maybe_udim(
                 target_obj=target_obj,
                 output_dir=output_dir,
                 file_prefix=safe_prefix,
@@ -979,6 +1034,25 @@ def bake_pbr(
             result["cage"] = cage_report
         if coverage_report is not None:
             result["coverage"] = coverage_report
+            heatmap = write_bake_heatmap(
+                target_obj,
+                all_sources,
+                output_dir,
+                safe_prefix,
+                uv_layer=active_uv_name,
+                cage_object=cage_obj,
+                cage_extrusion=float(cage_extrusion),
+                max_ray_distance=float(max_ray_distance),
+                width=min(w, 256),
+                height=min(h, 256),
+            )
+            result["diagnostic"] = heatmap
+            coverage_report["heatmap"] = heatmap.get("filepath")
+            coverage_report["heatmap_report"] = heatmap.get("report")
+            coverage_report["heatmap_miss_count"] = heatmap.get("miss_count")
+            coverage_report["heatmap_backface_hit_count"] = heatmap.get("backface_hit_count")
+        if udim_report is not None:
+            result["udim"] = udim_report
         return result
     finally:
         target_obj.hide_render = prev_state["target_hide_render"]
@@ -1011,6 +1085,58 @@ def bake_pbr(
                     blinder.data.meshes.remove(temp_cage_mesh)
                 except Exception:
                     pass
+
+
+def mesh_udim_tiles(mesh, uv_layer_name: str) -> list[int]:
+    """UDIM tiles touched by ``uv_layer_name``. Empty when the mesh has no loops."""
+    layer = mesh.uv_layers.get(uv_layer_name) if uv_layer_name else mesh.uv_layers.active
+    if layer is None or len(mesh.loops) == 0:
+        return []
+    coords = np.empty(len(mesh.loops) * 2, dtype=np.float64)
+    layer.data.foreach_get("uv", coords)
+    uv = coords.reshape(-1, 2)
+    tiles = set()
+    for u, v in uv:
+        tile_u = _udim_axis_tile(float(u))
+        tile_v = _udim_axis_tile(float(v))
+        if 0 <= tile_u <= 9 and 0 <= tile_v <= 9:
+            tiles.add(1001 + tile_u + 10 * tile_v)
+    return sorted(tiles)
+
+
+def _udim_axis_tile(value: float, eps: float = 1e-6) -> int:
+    """Tile index for one UV axis. The closed far edge (1, 2, ...) stays on that tile."""
+    nearest = round(float(value))
+    snapped = float(value)
+    if nearest >= 1 and abs(float(value) - nearest) <= eps:
+        snapped = nearest - eps
+    return int(np.floor(snapped))
+
+
+def _capture_uv(mesh, uv_layer_name: str) -> np.ndarray:
+    layer = mesh.uv_layers[uv_layer_name]
+    coords = np.empty(len(mesh.loops) * 2, dtype=np.float32)
+    layer.data.foreach_get("uv", coords)
+    return coords
+
+
+def _restore_uv(mesh, uv_layer_name: str, coords: np.ndarray) -> None:
+    mesh.uv_layers[uv_layer_name].data.foreach_set("uv", np.ascontiguousarray(coords, dtype=np.float32))
+    mesh.update()
+
+
+def _shift_uv_tile(mesh, uv_layer_name: str, tile: int, saved: np.ndarray) -> None:
+    offset = int(tile) - 1001
+    du = float(offset % 10)
+    dv = float(offset // 10)
+    shifted = np.array(saved, dtype=np.float32, copy=True).reshape(-1, 2)
+    shifted[:, 0] -= du
+    shifted[:, 1] -= dv
+    _restore_uv(mesh, uv_layer_name, shifted.ravel())
+
+
+def _udim_token_path(output_dir: str, prefix: str, map_name: str) -> str:
+    return os.path.abspath(os.path.join(output_dir, f"{prefix}_{map_name}.<UDIM>.png"))
 
 
 GEOMETRY_MAPS = ("curvature", "thickness", "position")
@@ -1157,4 +1283,6 @@ __all__ = [
     "bake_pbr",
     "cage",
     "generate_bake_cage",
+    "mesh_udim_tiles",
+    "write_bake_heatmap",
 ]

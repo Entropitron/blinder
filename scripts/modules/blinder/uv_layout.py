@@ -59,6 +59,7 @@ def export_uv_layout(
     faces = _uv_faces(mesh, layer)
     if not faces:
         raise ValueError(f"{obj.name!r} has no UV faces")
+    faces, tiles, columns, rows = _fit_udim_faces(faces)
 
     dest = os.path.abspath(filepath)
     parent = os.path.dirname(dest)
@@ -77,7 +78,35 @@ def export_uv_layout(
         "width": extent,
         "height": extent,
         "bytes": os.path.getsize(dest),
+        "udim_tiles": tiles,
+        "udim_columns": columns,
+        "udim_rows": rows,
     }
+
+
+def _fit_udim_faces(faces: list[list[tuple[float, float]]]):
+    """Keep a 0-1 layout unchanged. UDIM layouts are scaled into the occupied tile grid."""
+    import math
+
+    us = [u for face in faces for u, _v in face]
+    vs = [v for face in faces for _u, v in face]
+    min_u, max_u = min(us), max(us)
+    min_v, max_v = min(vs), max(vs)
+    if min_u >= -1e-4 and min_v >= -1e-4 and max_u <= 1.0 + 1e-4 and max_v <= 1.0 + 1e-4:
+        return faces, [1001], 1, 1
+    u0 = math.floor(min_u + 1e-6)
+    v0 = math.floor(min_v + 1e-6)
+    columns = max(1, int(math.ceil(max_u - 1e-6) - u0))
+    rows = max(1, int(math.ceil(max_v - 1e-6) - v0))
+    fitted = [
+        [((u - u0) / float(columns), (v - v0) / float(rows)) for u, v in face]
+        for face in faces
+    ]
+    tiles = []
+    for row in range(rows):
+        for column in range(columns):
+            tiles.append(1001 + int(u0 + column) + 10 * int(v0 + row))
+    return fitted, tiles, columns, rows
 
 
 def _uv_faces(mesh: Any, layer: Any) -> list[list[tuple[float, float]]]:
