@@ -57,6 +57,8 @@ CORE_TOOLS = frozenset(
         "blinder_run_python",
         "blinder_diff_scene",
         "blinder_visual_qa",
+        "blinder_run_pipeline",
+        "blinder_session_jobs",
     }
 )
 

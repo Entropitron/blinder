@@ -2114,8 +2114,8 @@ explicitly, or bump the provider version when they change.
 
 ## Connect, inspect, and persist 2.0 scenes
 
-The development catalog advertises **247** MCP tools: **62** core tools
-and **185** production tools registered from
+The development catalog advertises **249** MCP tools: **62** core tools
+and **187** production tools registered from
 `scripts/modules/blinder/ops_registry/`. Shared material writers live in
 `material_common.py`. Compact stdio remains the default client snippet.
 `--profile`, `--strict-profile`, `--compact`, and `--compact-schemas`
@@ -2131,7 +2131,11 @@ POST JSON-RPC to `/mcp`. Keep `Mcp-Session-Id` after initialize. Send
 `Authorization: Bearer` when a token is configured. SSE progress frames
 are `event: message` when the client accepts `text/event-stream` and the
 request carries a `progressToken`. Untrusted browser `Origin` values
-receive HTTP 403.
+receive HTTP 403. HTTP accept threads queue scene work onto the main
+thread. Poll `GET /jobs` or `GET /jobs/{id}` (or call `blinder_session_jobs`)
+for queued/running/done/failed status while a render, bake, or solve runs.
+Send `Blinder-Async: 1` to return a job id immediately. `blinder_run_pipeline`
+runs a step DAG with content-hashed caching and named checkpoint branching.
 
 `blinder_diff_scene` compares two Scene IR sources, or a saved document
 against the live scene. `blinder_visual_qa` scores `render_path` against

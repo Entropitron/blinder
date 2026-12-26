@@ -5,8 +5,9 @@
 """MCP Streamable HTTP transport (`2025-03-26` / `2025-06-18` / `2025-11-25`).
 
 Serves Blinder's MCP JSON-RPC dispatcher over a single HTTP endpoint using only
-the Python standard library. The HTTP server runs on the main thread so
-`blinder.data`, `blinder.ops`, and Cycles stay main-thread safe.
+the Python standard library. HTTP accept threads queue requests; the main thread
+runs `blinder.data`, `blinder.ops`, and Cycles so those APIs stay main-thread safe.
+A second client can poll GET `/jobs` or `blinder_session_jobs` while a job runs.
 """
 
 from __future__ import annotations
@@ -18,12 +19,21 @@ import os
 import secrets
 import socket
 import sys
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, TextIO
 from urllib.parse import urlparse
 
-from .mcp import SUPPORTED_MCP_VERSIONS, _process_mcp_line
+from .mcp import SUPPORTED_MCP_VERSIONS, _json_text_block, _process_mcp_line
+from .protocol import to_jsonable
 from .server import _isolate_stdio_protocol_stream
+from .session_queue import (
+    SESSION_QUEUE,
+    SessionJob,
+    is_session_poll_request,
+    status as session_status,
+    tool_name_from_rpc,
+)
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 SESSION_HEADER = "Mcp-Session-Id"
@@ -32,6 +42,8 @@ DEFAULT_HTTP_PATH = "/mcp"
 DEFAULT_HTTP_HOST = "127.0.0.1"
 DEFAULT_HTTP_PORT = 8765
 HANDLE_REQUEST_TIMEOUT_S = 0.5
+JOB_ID_HEADER = "Blinder-Job-Id"
+ASYNC_HEADER = "Blinder-Async"
 
 
 def resolve_auth_token(cli_token: str | None) -> str | None:
@@ -162,30 +174,41 @@ class _SseFrameWriter:
 class _HttpSessionState:
     def __init__(self) -> None:
         self.session_id: str | None = None
+        self._lock = threading.Lock()
 
     @property
     def active(self) -> bool:
-        return self.session_id is not None
+        with self._lock:
+            return self.session_id is not None
 
     def create(self) -> str:
-        self.session_id = secrets.token_urlsafe(24)
-        return self.session_id
+        with self._lock:
+            self.session_id = secrets.token_urlsafe(24)
+            return self.session_id
 
     def clear(self) -> None:
-        self.session_id = None
+        with self._lock:
+            self.session_id = None
 
     def matches(self, presented: str | None) -> bool:
-        if not self.session_id or not presented:
+        with self._lock:
+            current = self.session_id
+        if not current or not presented:
             return False
-        return tokens_equal(self.session_id, presented)
+        return tokens_equal(current, presented)
+
+    def current(self) -> str | None:
+        with self._lock:
+            return self.session_id
 
 
-def _make_http_server_class(host: str) -> type[HTTPServer]:
+def _make_http_server_class(host: str) -> type[ThreadingHTTPServer]:
     family = socket.AF_INET6 if ":" in host else socket.AF_INET
 
-    class _McpHTTPServer(HTTPServer):
+    class _McpHTTPServer(ThreadingHTTPServer):
         address_family = family
         allow_reuse_address = True
+        daemon_threads = True
 
     return _McpHTTPServer
 
@@ -273,6 +296,11 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
         if path == "/health":
             self._handle_health()
             return
+        if path == "/jobs" or path.startswith("/jobs/"):
+            if not self._guard_auth():
+                return
+            self._handle_jobs_get(path)
+            return
         if path == self.mcp_path:
             self._send_empty(
                 405,
@@ -322,6 +350,9 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
         if path == "/health":
             self._send_empty(405, extra_headers={"Allow": "GET"})
             return
+        if path == "/jobs" or path.startswith("/jobs/"):
+            self._send_empty(405, extra_headers={"Allow": "GET"})
+            return
         self._send_json(404, {"error": "not found"})
 
     def _guard_origin(self) -> bool:
@@ -359,13 +390,31 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
         return False
 
     def _handle_health(self) -> None:
+        queue = SESSION_QUEUE.snapshot()
         payload = {
             "ok": True,
             "transport": "http",
             "protocol_version": self.mcp_server.protocol_version,
             "session_active": self.session.active,
+            "queue": {
+                "current": queue.get("current"),
+                "counts": queue.get("counts"),
+            },
         }
         self._send_json(200, payload)
+
+    def _handle_jobs_get(self, path: str) -> None:
+        include_result = "include_result=1" in (urlparse(self.path).query or "")
+        if path == "/jobs":
+            self._send_json(200, SESSION_QUEUE.snapshot())
+            return
+        job_id = path[len("/jobs/") :]
+        if not job_id or "/" in job_id:
+            self._send_json(404, {"error": "not found"})
+            return
+        payload = SESSION_QUEUE.snapshot(job_id, include_result=include_result)
+        status = 200 if payload.get("ok") else 404
+        self._send_json(status, payload)
 
     def _read_body(self) -> bytes | None:
         length_raw = self.headers.get("Content-Length")
@@ -424,7 +473,6 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "unknown session"})
             return
         self.session.clear()
-        self.mcp_server.initialized = False
         self._send_empty(204)
 
     def _handle_mcp_post(self) -> None:
@@ -465,51 +513,111 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
             self._send_empty(202, extra_headers=extra)
             return
 
+        if is_session_poll_request(payload):
+            self._handle_session_poll(payload)
+            return
+
+        wants_async = (not initializing) and _wants_async(self)
         wants_sse = (
             (not is_notification)
             and (not initializing)
+            and (not wants_async)
             and _accepts_event_stream(self)
             and _progress_token_from_body(stripped) is not None
         )
 
-        previous_writer = self.mcp_server._protocol_writer
-        session_id = self.session.session_id
+        session_id = self.session.current()
+        writer: Any
+        if wants_sse:
+            self._begin_sse(session_id)
+            writer = _SseFrameWriter(self)
+        else:
+            writer = _NullWriter()
 
-        try:
-            if wants_sse:
-                self._begin_sse(session_id)
-                writer: Any = _SseFrameWriter(self)
-                self.mcp_server.bind_protocol_writer(writer)
-                response = _process_mcp_line(self.mcp_server, stripped)
-                if response is not None:
-                    writer.write(response + "\n")
-                    writer.flush()
-                return
+        job = SessionJob(
+            raw_line=stripped,
+            method=method,
+            tool=tool_name_from_rpc(payload),
+            wants_sse=wants_sse,
+            writer=writer,
+            initializing=initializing,
+            is_notification=is_notification,
+        )
+        SESSION_QUEUE.submit(job)
 
-            self.mcp_server.bind_protocol_writer(_NullWriter())
-            response = _process_mcp_line(self.mcp_server, stripped)
-            if initializing and response is not None:
-                try:
-                    parsed_response = json.loads(response)
-                except json.JSONDecodeError:
-                    parsed_response = None
-                if isinstance(parsed_response, dict) and "result" in parsed_response:
-                    session_id = self.session.create()
-            if is_notification or response is None:
-                extra = {}
-                if session_id:
-                    extra[SESSION_HEADER] = session_id
-                self._send_empty(202, extra_headers=extra)
-                return
-            extra = {}
+        extra_base = {JOB_ID_HEADER: job.job_id}
+        if wants_async:
             if session_id:
-                extra[SESSION_HEADER] = session_id
-            self._send_raw(200, response.encode("utf-8"), "application/json", extra_headers=extra)
-        finally:
-            if previous_writer is not None:
-                self.mcp_server.bind_protocol_writer(previous_writer)
-            else:
-                self.mcp_server._protocol_writer = None
+                extra_base[SESSION_HEADER] = session_id
+            body = json.dumps(
+                {
+                    "ok": True,
+                    "job_id": job.job_id,
+                    "status": job.status,
+                    "poll": f"/jobs/{job.job_id}",
+                },
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")
+            self._send_raw(202, body, "application/json", extra_headers=extra_base)
+            return
+
+        job.wait()
+        response = job.response
+        if initializing and response is not None:
+            try:
+                parsed_response = json.loads(response)
+            except json.JSONDecodeError:
+                parsed_response = None
+            if isinstance(parsed_response, dict) and "result" in parsed_response:
+                session_id = self.session.create()
+        extra = dict(extra_base)
+        if session_id:
+            extra[SESSION_HEADER] = session_id
+        if wants_sse:
+            if response is not None:
+                writer.write(response + "\n")
+                writer.flush()
+            return
+        if is_notification or response is None:
+            self._send_empty(202, extra_headers=extra)
+            return
+        if job.status == "failed" and response is None:
+            self._send_json(500, {"error": job.error or "job failed"})
+            return
+        self._send_raw(200, response.encode("utf-8"), "application/json", extra_headers=extra)
+
+    def _handle_session_poll(self, payload: dict[str, Any]) -> None:
+        params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+        arguments = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
+        if params.get("name") == "blinder_invoke":
+            nested = arguments.get("arguments")
+            arguments = nested if isinstance(nested, dict) else {}
+        report = session_status(
+            job_id=arguments.get("job_id"),
+            include_result=bool(arguments.get("include_result", False)),
+        )
+        result = {"content": [_json_text_block(report)], "isError": not bool(report.get("ok", True))}
+        if getattr(self.mcp_server, "protocol_version", "") >= "2025-06-18":
+            structured = to_jsonable(report)
+            if not isinstance(structured, dict):
+                structured = {"result": structured}
+            result["structuredContent"] = structured
+        body = {
+            "jsonrpc": "2.0",
+            "id": payload.get("id"),
+            "result": result,
+        }
+        extra = {}
+        session_id = self.session.current()
+        if session_id:
+            extra[SESSION_HEADER] = session_id
+        self._send_raw(
+            200,
+            json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
+            "application/json",
+            extra_headers=extra,
+        )
 
     def _begin_sse(self, session_id: str | None) -> None:
         self.send_response(200)
@@ -550,6 +658,35 @@ class _McpHttpHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
 
+def _wants_async(handler: BaseHTTPRequestHandler) -> bool:
+    flag = (_header(handler, ASYNC_HEADER) or "").strip().lower()
+    if flag in ("1", "true", "yes", "on"):
+        return True
+    prefer = (_header(handler, "Prefer") or "").lower()
+    return "respond-async" in prefer
+
+
+def process_session_job(mcp_server: Any, job: SessionJob) -> None:
+    """Run one queued MCP request on the main thread."""
+    previous_writer = mcp_server._protocol_writer
+    try:
+        mcp_server.bind_protocol_writer(job.writer if job.writer is not None else _NullWriter())
+        job.response = _process_mcp_line(mcp_server, job.raw_line)
+        job.status = "done"
+        job.progress = 1.0
+        job.message = "done"
+    except Exception as exc:
+        job.status = "failed"
+        job.error = f"{type(exc).__name__}: {exc}"
+        job.message = "failed"
+        raise
+    finally:
+        if previous_writer is not None:
+            mcp_server.bind_protocol_writer(previous_writer)
+        else:
+            mcp_server._protocol_writer = None
+
+
 def _bind_handler(
     mcp_server: Any,
     session: _HttpSessionState,
@@ -582,9 +719,14 @@ def serve_mcp_http(
     ready_file: str | None = None,
     ready_stream: TextIO | None = None,
 ) -> None:
-    """Serve MCP Streamable HTTP on the main thread until shutdown is requested."""
+    """Serve MCP Streamable HTTP until shutdown is requested.
+
+    Accept threads queue JSON-RPC work. This function drains that queue on the
+    caller thread so `blinder.data` and Cycles stay main-thread safe.
+    """
     mcp_path = normalize_http_path(path)
     session = _HttpSessionState()
+    SESSION_QUEUE.reset()
     handler_cls = _bind_handler(
         mcp_server,
         session,
@@ -623,14 +765,22 @@ def serve_mcp_http(
     except Exception:
         proto_out = None
 
+    acceptor = threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.5}, daemon=True)
+    acceptor.start()
     try:
         while not mcp_server.worker.shutdown_requested:
-            httpd.handle_request()
+            SESSION_QUEUE.run_one(lambda job: process_session_job(mcp_server, job), timeout=HANDLE_REQUEST_TIMEOUT_S)
     finally:
+        SESSION_QUEUE.fail_pending("server shutting down")
+        try:
+            httpd.shutdown()
+        except Exception:
+            pass
         try:
             httpd.server_close()
         except OSError:
             pass
+        acceptor.join(timeout=2.0)
         if proto_out is not None:
             try:
                 proto_out.flush()

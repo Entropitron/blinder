@@ -19,6 +19,7 @@ from . import (
     materials,
     materials_presets,
     mesh_pipeline,
+    pipeline,
     providers_sweep,
     qa_diff,
     retopo_uv,
@@ -83,6 +84,7 @@ DOMAIN_MODULES = (
     cad_solid,
     providers_sweep,
     qa_diff,
+    pipeline,
 )
 
 _DOMAIN_TOOL_MODULES = (
@@ -100,6 +102,7 @@ _DOMAIN_TOOL_MODULES = (
     cad_solid,
     providers_sweep,
     qa_diff,
+    pipeline,
 )
 
 # Original production.TOOLS insertion order. mcp.py extends MCP_TOOLS from this mapping.
@@ -289,6 +292,8 @@ TOOL_ORDER = (
     "blinder_gnm_fit",
     "blinder_diff_scene",
     "blinder_visual_qa",
+    "blinder_run_pipeline",
+    "blinder_session_jobs",
 )
 
 
