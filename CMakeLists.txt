@@ -1602,10 +1602,10 @@ endif()
 
 if(UNIX AND NOT APPLE)
   include(build_files/cmake/platform/platform_unix.cmake)
-elseif(WIN32)
-  include(build_files/cmake/platform/platform_win32.cmake)
 elseif(APPLE)
   include(build_files/cmake/platform/platform_apple.cmake)
+elseif(WIN32)
+  message(FATAL_ERROR "Windows builds are not supported in Blinder")
 endif()
 
 
