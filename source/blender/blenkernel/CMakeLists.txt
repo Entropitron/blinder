@@ -283,7 +283,6 @@ set(SRC
   intern/subdiv_stats.cc
   intern/subdiv_topology.cc
   intern/text.cc
-  intern/text_suggestions.cc
   intern/texture.cc
   intern/tracking.cc
   intern/tracking_auto.cc
@@ -525,7 +524,6 @@ set(SRC
   BLK_subdiv_modifier.hh
   BLK_subdiv_topology.hh
   BLK_text.h
-  BLK_text_suggestions.h
   BLK_texture.h
   BLK_tracking.hh
   BLK_type_conversions.hh
