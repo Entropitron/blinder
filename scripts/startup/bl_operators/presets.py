@@ -691,92 +691,6 @@ class AddPresetNodeColor(AddPresetBase, Operator):
     preset_subdir = "node_color"
 
 
-class AddPresetInterfaceTheme(AddPresetBase, Operator):
-    """Add a custom theme to the preset list"""
-    bl_idname = "wm.interface_theme_preset_add"
-    bl_label = "Add Theme"
-    preset_menu = "USERPREF_MT_interface_theme_presets"
-    preset_subdir = "interface_theme"
-
-    def post_cb(self, context, filepath):
-        # Ensure the saved preset is considered "active" after saving.
-        # Typically handled by the classes `bl_label` however themes use the `filepath` instead.
-        context.preferences.themes[0].filepath = filepath
-
-
-class RemovePresetInterfaceTheme(AddPresetBase, Operator):
-    """Remove a custom theme from the preset list"""
-    bl_idname = "wm.interface_theme_preset_remove"
-    bl_label = "Remove Theme"
-    preset_menu = "USERPREF_MT_interface_theme_presets"
-    preset_subdir = "interface_theme"
-
-    remove_active: BoolProperty(
-        default=True,
-        options={'HIDDEN', 'SKIP_SAVE'},
-    )
-
-    # NOTE: leave poll unset as file-system scanning should be avoided
-    # while redrawing as it may involve remote file-system access.
-
-    def invoke(self, context, event):
-        filepath = context.preferences.themes[0].filepath
-        if (not filepath) or _is_path_readonly(filepath):
-            self.report({'ERROR'}, "Built-in themes cannot be removed")
-            return {'CANCELLED'}
-
-        return context.window_manager.invoke_confirm(self, event, title="Remove Custom Theme", confirm_text="Delete")
-
-    def post_cb(self, context, _filepath):
-        # Without this, the name & colors are kept after removing the theme.
-        # Even though the theme is removed from the list, it's seems like a bug to keep it displayed after removal.
-        blinder.ops.preferences.reset_default_theme()
-
-
-class SavePresetInterfaceTheme(AddPresetBase, Operator):
-    """Save a custom theme in the preset list"""
-    bl_idname = "wm.interface_theme_preset_save"
-    bl_label = "Save Theme"
-    preset_menu = "USERPREF_MT_interface_theme_presets"
-    preset_subdir = "interface_theme"
-
-    remove_active: BoolProperty(
-        default=True,
-        options={'HIDDEN', 'SKIP_SAVE'},
-    )
-
-    # NOTE: leave poll unset as file-system scanning should be avoided
-    # while redrawing as it may involve remote file-system access.
-
-    def execute(self, context):
-        import _rna_xml as rna_xml
-        filepath = context.preferences.themes[0].filepath
-        if (not filepath) or _is_path_readonly(filepath):
-            self.report({'ERROR'}, "Built-in themes cannot be overwritten")
-            return {'CANCELLED'}
-
-        preset_menu_class = getattr(blinder.types, self.preset_menu)
-        try:
-            rna_xml.xml_file_write(context, filepath, preset_menu_class.preset_xml_map)
-        except Exception as ex:
-            self.report({'ERROR'}, rpt_("Unable to overwrite preset: {:s}").format(str(ex)))
-            import traceback
-            traceback.print_exc()
-            return {'CANCELLED'}
-
-        context.preferences.themes[0].filepath = filepath
-
-        return {'FINISHED'}
-
-    def invoke(self, context, event):
-        filepath = context.preferences.themes[0].filepath
-        if (not filepath) or _is_path_readonly(filepath):
-            self.report({'ERROR'}, "Built-in themes cannot be overwritten")
-            return {'CANCELLED'}
-
-        return context.window_manager.invoke_confirm(self, event, title="Overwrite Custom Theme?", confirm_text="Save")
-
-
 class AddPresetKeyconfig(AddPresetBase, Operator):
     """Add a custom keymap configuration to the preset list"""
     bl_idname = "wm.keyconfig_preset_add"
@@ -1055,9 +969,6 @@ classes = (
     AddPresetCloth,
     AddPresetFluid,
     AddPresetHairDynamics,
-    AddPresetInterfaceTheme,
-    RemovePresetInterfaceTheme,
-    SavePresetInterfaceTheme,
     AddPresetKeyconfig,
     RemovePresetKeyconfig,
     AddPresetNodeColor,
