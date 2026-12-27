@@ -195,8 +195,14 @@ def _screw(
     shank_l = build.positive(shank_length_mm, "shank_length_mm")
     if shank_r >= head_r:
         raise ValueError("shank_radius_mm must be smaller than head_radius_mm")
-    slot_w = build.positive(slot_width_mm, "slot_width_mm")
-    slot_d = build.positive(slot_depth_mm, "slot_depth_mm")
+    slot_w = (
+        0.25 * head_r if slot_width_mm is None
+        else build.positive(slot_width_mm, "slot_width_mm")
+    )
+    slot_d = (
+        0.45 * head_h if slot_depth_mm is None
+        else build.positive(slot_depth_mm, "slot_depth_mm")
+    )
     if slot_w >= 2.0 * head_r or slot_d >= head_h:
         raise ValueError("slot must fit inside the head")
     chamfer = 0.0 if head_chamfer_mm is None else build.finite(head_chamfer_mm, "head_chamfer_mm")
