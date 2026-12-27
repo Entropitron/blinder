@@ -95,6 +95,7 @@ def build_mesh_data(
     triangles: list[tuple[int, int, int]] = []
     tri_face: list[int] = []
     corner_normals: list[list[float]] = []
+    seen_tris: set[tuple[int, int, int]] = set()
 
     for face_index, face in enumerate(faces):
         location = TopLoc_Location()
@@ -117,7 +118,14 @@ def build_mesh_data(
             i1, i2, i3 = int(triangle.Value(1)), int(triangle.Value(2)), int(triangle.Value(3))
             if reversed_face:
                 i2, i3 = i3, i2
-            triangles.append((local_to_global[i1], local_to_global[i2], local_to_global[i3]))
+            v1, v2, v3 = local_to_global[i1], local_to_global[i2], local_to_global[i3]
+            if v1 == v2 or v2 == v3 or v3 == v1:
+                continue
+            tri_key = tuple(sorted((v1, v2, v3)))
+            if tri_key in seen_tris:
+                continue
+            seen_tris.add(tri_key)
+            triangles.append((v1, v2, v3))
             tri_face.append(face_index)
             for node_index in (i1, i2, i3):
                 if triangulation.HasUVNodes():
@@ -167,35 +175,216 @@ def _watertight(triangles: list[tuple[int, int, int]]) -> bool:
     return bool(uses) and all(count == 2 for count in uses.values())
 
 
-def _mark_sharp(mesh: Any, tri_face: list[int], corner_normals: list[list[float]], crease_deg: float) -> int:
+def _align_validated_mesh_data(
+    mesh: Any,
+    triangles: list[tuple[int, int, int]],
+    tri_face: list[int],
+    corner_normals: list[list[float]],
+) -> tuple[list[int], list[list[float]]]:
+    """Align per-polygon face IDs and per-loop normals with a validated mesh."""
+    if len(mesh.polygons) == len(triangles) and len(mesh.loops) == len(corner_normals):
+        return list(tri_face), list(corner_normals)
+
+    exact_lookup: dict[tuple[int, int, int], tuple[int, dict[int, list[float]]]] = {}
+    unordered_lookup: dict[tuple[int, int, int], tuple[int, dict[int, list[float]]]] = {}
+    for index, tri in enumerate(triangles):
+        base = index * 3
+        vnorm = {
+            tri[0]: corner_normals[base],
+            tri[1]: corner_normals[base + 1],
+            tri[2]: corner_normals[base + 2],
+        }
+        entry = (tri_face[index], vnorm)
+        exact_lookup[tri] = entry
+        unordered_lookup.setdefault(tuple(sorted(tri)), entry)
+
+    aligned_faces: list[int] = [0] * len(mesh.polygons)
+    aligned_normals: list[list[float]] = [[0.0, 0.0, 1.0]] * len(mesh.loops)
+    for poly in mesh.polygons:
+        verts = tuple(int(v) for v in poly.vertices)
+        loops = list(poly.loop_indices)
+        entry = exact_lookup.get(verts)
+        if entry is None and len(verts) == 3:
+            entry = unordered_lookup.get(tuple(sorted(verts)))
+        if entry is not None:
+            face_id, vnorm = entry
+            aligned_faces[poly.index] = face_id
+            fallback = [float(poly.normal.x), float(poly.normal.y), float(poly.normal.z)]
+            for vert, loop_idx in zip(verts, loops):
+                aligned_normals[loop_idx] = vnorm.get(vert, fallback)
+        else:
+            aligned_faces[poly.index] = 0
+            fallback = [float(poly.normal.x), float(poly.normal.y), float(poly.normal.z)]
+            for loop_idx in loops:
+                aligned_normals[loop_idx] = fallback
+    return aligned_faces, aligned_normals
+
+
+def _normal_angle_deg(a: list[float], b: list[float]) -> float:
+    dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    dot = max(-1.0, min(1.0, dot))
+    return math.degrees(math.acos(dot))
+
+
+def _mark_sharp(
+    mesh: Any,
+    tri_face: list[int],
+    corner_normals: list[list[float]],
+    crease_deg: float,
+) -> tuple[int, set[tuple[int, int]]]:
     edge_faces: dict[tuple[int, int], list[int]] = {}
-    edge_normals: dict[tuple[int, int], list[list[float]]] = {}
+    # Store normals oriented consistently with canonical edge endpoints (lo, hi)
+    # so adjacent triangles are compared at the same vertex.
+    edge_endpoint_normals: dict[tuple[int, int], list[tuple[list[float], list[float]]]] = {}
     for poly in mesh.polygons:
         face_id = tri_face[poly.index]
         loops = list(poly.loop_indices)
-        verts = list(poly.vertices)
-        for corner, vert in enumerate(verts):
-            nxt = verts[(corner + 1) % len(verts)]
-            key = _edge_key(int(vert), int(nxt))
+        verts = [int(v) for v in poly.vertices]
+        count = len(verts)
+        for corner in range(count):
+            v0 = verts[corner]
+            v1 = verts[(corner + 1) % count]
+            n0 = corner_normals[loops[corner]]
+            n1 = corner_normals[loops[(corner + 1) % count]]
+            if v0 < v1:
+                key = (v0, v1)
+                pair = (n0, n1)
+            else:
+                key = (v1, v0)
+                pair = (n1, n0)
             edge_faces.setdefault(key, []).append(face_id)
-            edge_normals.setdefault(key, []).append(corner_normals[loops[corner]])
+            edge_endpoint_normals.setdefault(key, []).append(pair)
     sharp = 0
+    sharp_keys: set[tuple[int, int]] = set()
     for edge in mesh.edges:
         key = _edge_key(int(edge.vertices[0]), int(edge.vertices[1]))
         faces = edge_faces.get(key, [])
         if len(set(faces)) < 2:
             edge.use_edge_sharp = False
             continue
-        normals = edge_normals.get(key, [])
+        pairs = edge_endpoint_normals.get(key, [])
         angle = 0.0
-        if len(normals) >= 2:
-            dot = sum(a * b for a, b in zip(normals[0], normals[1]))
-            dot = max(-1.0, min(1.0, dot))
-            angle = math.degrees(math.acos(dot))
+        if len(pairs) >= 2:
+            a0, a1 = pairs[0]
+            for b0, b1 in pairs[1:]:
+                angle = max(angle, _normal_angle_deg(a0, b0), _normal_angle_deg(a1, b1))
         edge.use_edge_sharp = angle > crease_deg
         if edge.use_edge_sharp:
             sharp += 1
-    return sharp
+            sharp_keys.add(key)
+    return sharp, sharp_keys
+
+
+def _corner_angle_rad(
+    coords: list[tuple[float, float, float]],
+    v_prev: int,
+    v_curr: int,
+    v_next: int,
+) -> float:
+    px, py, pz = coords[v_prev]
+    cx, cy, cz = coords[v_curr]
+    nx, ny, nz = coords[v_next]
+    ax, ay, az = px - cx, py - cy, pz - cz
+    bx, by, bz = nx - cx, ny - cy, nz - cz
+    la = math.sqrt(ax * ax + ay * ay + az * az)
+    lb = math.sqrt(bx * bx + by * by + bz * bz)
+    if la <= 1e-12 or lb <= 1e-12:
+        return 1e-6
+    cos_val = (ax * bx + ay * by + az * bz) / (la * lb)
+    return max(1e-6, math.acos(max(-1.0, min(1.0, cos_val))))
+
+
+def _smooth_corner_normals(
+    mesh: Any,
+    local_verts: list[tuple[float, float, float]],
+    raw_normals: list[list[float]],
+    sharp_edge_keys: set[tuple[int, int]],
+) -> list[list[float]]:
+    """Average corner normals across smooth (non-sharp) edges around each vertex.
+
+    Preserves exact B-Rep analytical normals on smooth curved faces and keeps
+    crisp split normals across sharp edges (angle > crease_angle_deg), while
+    eliminating flat-faceted strips on curved polygon extrusions whose adjacent
+    planar faces meet below crease_angle_deg.
+    """
+    vert_corners: dict[int, list[tuple[int, float, tuple[int, int], tuple[int, int]]]] = {}
+    for poly in mesh.polygons:
+        verts = [int(v) for v in poly.vertices]
+        loops = list(poly.loop_indices)
+        count = len(verts)
+        for idx in range(count):
+            v_prev = verts[(idx - 1) % count]
+            v_curr = verts[idx]
+            v_next = verts[(idx + 1) % count]
+            weight = _corner_angle_rad(local_verts, v_prev, v_curr, v_next)
+            e_prev = _edge_key(v_prev, v_curr)
+            e_next = _edge_key(v_curr, v_next)
+            vert_corners.setdefault(v_curr, []).append((loops[idx], weight, e_prev, e_next))
+
+    smoothed = [list(n) for n in raw_normals]
+    for corners in vert_corners.values():
+        n_corners = len(corners)
+        if n_corners <= 1:
+            continue
+        # Connect corners at this vertex that share a non-sharp incident edge.
+        edge_to_corners: dict[tuple[int, int], list[int]] = {}
+        for local_idx, (_, _, e_prev, e_next) in enumerate(corners):
+            if e_prev not in sharp_edge_keys:
+                edge_to_corners.setdefault(e_prev, []).append(local_idx)
+            if e_next not in sharp_edge_keys:
+                edge_to_corners.setdefault(e_next, []).append(local_idx)
+
+        adj: list[list[int]] = [[] for _ in range(n_corners)]
+        for members in edge_to_corners.values():
+            if len(members) >= 2:
+                for a in members:
+                    for b in members:
+                        if a != b:
+                            adj[a].append(b)
+
+        visited = [False] * n_corners
+        for start in range(n_corners):
+            if visited[start]:
+                continue
+            stack = [start]
+            visited[start] = True
+            group: list[int] = []
+            while stack:
+                node = stack.pop()
+                group.append(node)
+                for nxt in adj[node]:
+                    if not visited[nxt]:
+                        visited[nxt] = True
+                        stack.append(nxt)
+            if len(group) <= 1:
+                continue
+            # Check if all corners in this smooth fan already share the exact same normal.
+            ref = raw_normals[corners[group[0]][0]]
+            all_same = True
+            for g_idx in group[1:]:
+                cand = raw_normals[corners[g_idx][0]]
+                if (
+                    abs(cand[0] - ref[0]) > 1e-6
+                    or abs(cand[1] - ref[1]) > 1e-6
+                    or abs(cand[2] - ref[2]) > 1e-6
+                ):
+                    all_same = False
+                    break
+            if all_same:
+                continue
+            sx = sy = sz = 0.0
+            for g_idx in group:
+                loop_idx, weight, _, _ = corners[g_idx]
+                nx, ny, nz = raw_normals[loop_idx]
+                sx += nx * weight
+                sy += ny * weight
+                sz += nz * weight
+            length = math.sqrt(sx * sx + sy * sy + sz * sz)
+            if length > 1e-12:
+                avg = [sx / length, sy / length, sz / length]
+                for g_idx in group:
+                    smoothed[corners[g_idx][0]] = avg
+    return smoothed
 
 
 def _resolve_pivot(
@@ -399,11 +588,15 @@ def tessellate_record(
     mesh.validate(verbose=False)
     mesh.update()
 
+    aligned_tri_face, aligned_corner_normals = _align_validated_mesh_data(
+        mesh, data["triangles"], data["tri_face"], data["corner_normals"]
+    )
+
     for tag in data["material_tags"]:
         material = blinder.data.materials.get(tag) or blinder.data.materials.new(tag)
         mesh.materials.append(material)
     for poly in mesh.polygons:
-        face_id = data["tri_face"][poly.index]
+        face_id = aligned_tri_face[poly.index]
         poly.material_index = data["material_of_face"][face_id]
         poly.use_smooth = True
 
@@ -411,10 +604,14 @@ def tessellate_record(
         "solid_face_id", "INT", "FACE"
     )
     for poly in mesh.polygons:
-        attribute.data[poly.index].value = int(data["tri_face"][poly.index])
+        attribute.data[poly.index].value = int(aligned_tri_face[poly.index])
 
-    sharp = _mark_sharp(mesh, data["tri_face"], data["corner_normals"], crease)
-    mesh.normals_split_custom_set([Vector(normal) for normal in data["corner_normals"]])
+    sharp, sharp_edge_keys = _mark_sharp(mesh, aligned_tri_face, aligned_corner_normals, crease)
+    smoothed_normals = _smooth_corner_normals(
+        mesh, local_verts, aligned_corner_normals, sharp_edge_keys
+    )
+    if len(smoothed_normals) == len(mesh.loops):
+        mesh.normals_split_custom_set([Vector(normal) for normal in smoothed_normals])
     mesh.update()
 
     obj = blinder.data.objects.new(mesh_name, mesh)
@@ -440,7 +637,7 @@ def tessellate_record(
             "face_id": face_index,
             "tag": record.face_tags.get(face_index) or record.name,
             "material_index": data["material_of_face"][face_index],
-            "triangles": sum(1 for face_id in data["tri_face"] if face_id == face_index),
+            "triangles": sum(1 for face_id in aligned_tri_face if face_id == face_index),
         })
     watertight = _watertight(data["triangles"])
     if use_cache:
