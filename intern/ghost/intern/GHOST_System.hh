@@ -15,17 +15,11 @@
 #include "GHOST_Debug.hh"
 #include "GHOST_EventManager.hh"
 #include "GHOST_ModifierKeys.hh"
-#ifdef WITH_GHOST_DEBUG
-#  include "GHOST_EventPrinter.hh"
-#endif  // WITH_GHOST_DEBUG
 
 class GHOST_Event;
 class GHOST_TimerManager;
 class GHOST_Window;
 class GHOST_WindowManager;
-#ifdef WITH_INPUT_NDOF
-class GHOST_NDOFManager;
-#endif
 
 /**
  * Implementation of platform independent functionality of the GHOST_ISystem
@@ -238,13 +232,6 @@ class GHOST_System : public GHOST_ISystem {
    */
   inline GHOST_WindowManager *getWindowManager() const;
 
-#ifdef WITH_INPUT_NDOF
-  /**
-   * \return A pointer to our n-degree of freedom manager.
-   */
-  inline GHOST_NDOFManager *getNDOFManager() const;
-#endif
-
   /**
    * Returns the state of all modifier keys.
    * \param keys: The state of all modifier keys (true == pressed).
@@ -284,16 +271,6 @@ class GHOST_System : public GHOST_ISystem {
   /** The event manager. */
   GHOST_EventManager *event_manager_;
 
-#ifdef WITH_INPUT_NDOF
-  /** The N-degree of freedom device manager */
-  GHOST_NDOFManager *ndof_manager_;
-#endif
-
-#ifdef WITH_GHOST_DEBUG
-  /** Prints all the events. */
-  GHOST_EventPrinter *event_printer_;
-#endif  // WITH_GHOST_DEBUG
-
   /** Use multi-touch gestures. */
   bool multitouch_gestures_;
 
@@ -317,10 +294,3 @@ inline GHOST_WindowManager *GHOST_System::getWindowManager() const
 {
   return window_manager_;
 }
-
-#ifdef WITH_INPUT_NDOF
-inline GHOST_NDOFManager *GHOST_System::getNDOFManager() const
-{
-  return ndof_manager_;
-}
-#endif

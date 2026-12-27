@@ -40,13 +40,8 @@ set(SRC
   transform_convert_sculpt.cc
   transform_convert_tracking.cc
   transform_convert_tracking_curves.cc
-  transform_draw_cursors.cc
   transform_generics.cc
-  transform_gizmo_2d.cc
-  transform_gizmo_3d.cc
-  transform_gizmo_3d_cage.cc
-  transform_gizmo_3d_shear.cc
-  transform_gizmo_extrude_3d.cc
+  transform_gizmo_stubs.cc
   transform_input.cc
   transform_mode.cc
   transform_mode_align.cc
