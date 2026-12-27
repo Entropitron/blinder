@@ -68,9 +68,15 @@ gets a ``UV_LOST`` warning, because QuadriFlow replaces the mesh datablock.
 ``uv`` as an object runs ``meshtools.uv_pipeline`` on the new object after
 QuadriFlow. This module does not unwrap on its own.
 
-``bake`` runs after those UVs. It calls ``sculpt.transfer`` action ``bake``,
-which is ``bake_transfer_maps``, from the untouched source onto the new
-object. When ``cage`` is omitted, extrusion is 1% of the new object's world
+``bake`` runs after those UVs. ``normal_tangent``, ``displacement``, ``ao``,
+and ``curvature`` call ``sculpt.transfer`` action ``bake``, which is
+``bake_transfer_maps``, from the untouched source onto the new object.
+``base_color``, ``metallic``, ``roughness``, and ``opacity`` call
+``blinder.bake.bake_pbr`` with ``source_objects`` set to that same source.
+The low mesh is the bake target and must already have UVs. ``pack`` may be
+``orm``, ``mrao``, or ``unity_mask``. ORM packing needs ao, roughness, and
+metallic; missing channels are baked so the packed file can be written.
+When ``cage`` is omitted, extrusion is 1% of the new object's world
 bounding-box diagonal and the ray distance is 2%. Those numbers are passed
 into the existing bake values. Maps are reported by name, path, and size. A
 failed bake is an error on this result.
@@ -164,8 +170,13 @@ DESCRIPTION = (
     "uv false or omitted does not unwrap. A source that had a UV layer then gets a UV_LOST warning, "
     "because QuadriFlow replaces the mesh datablock. "
     "uv as an object runs meshtools.uv_pipeline on the new object after QuadriFlow and does not add a second unwrap. "
-    "bake, after those UVs, calls sculpt bake_transfer_maps (the blinder_sculpt_transfer bake action) "
-    "from the untouched source onto the new object. "
+    "bake, after those UVs, writes maps from the untouched source onto the new object. "
+    "normal_tangent, displacement, ao, and curvature call sculpt bake_transfer_maps "
+    "(the blinder_sculpt_transfer bake action). "
+    "base_color, metallic, roughness, and opacity call blinder.bake.bake_pbr with source_objects=[source]. "
+    "The low mesh is the bake target and must already have UVs. "
+    "pack may be orm, mrao, or unity_mask. ORM packing needs ao, roughness, and metallic; "
+    "missing channels are baked so the packed file can be written. "
     "Omitted cage uses extrusion 1% of the new object's world bounding-box diagonal and max_ray_distance 2%. "
     "The result reports each map's name, path, width, and height. A failed bake is an error on this result. "
     "lods is a list of ratios in (0, 1], integers >= 4 as target triangle counts, or dicts with "
@@ -308,6 +319,7 @@ _BAKE_KEYS = (
     "output_dir",
     "format",
     "normal_green",
+    "pack",
 )
 _BAKE_CAGE_KEYS = ("extrusion", "max_ray_distance")
 # Spec names that sculpt transfer bake already writes. The transfer action calls them normal, not normal_tangent.
@@ -317,6 +329,10 @@ _BAKE_MAP_TO_TRANSFER = {
     "ao": "ao",
     "curvature": "curvature",
 }
+# Color and ORM maps baked by blinder.bake.bake_pbr from the untouched source.
+_BAKE_PBR_MAPS = ("base_color", "metallic", "roughness", "opacity")
+_BAKE_PACKS = ("orm", "mrao", "unity_mask")
+_BAKE_PACK_CHANNELS = ("ao", "roughness", "metallic")
 _CAGE_EXTRUSION_OF_DIAGONAL = 0.01
 _CAGE_RAY_OF_DIAGONAL = 0.02
 
@@ -1209,8 +1225,12 @@ def _resolution_pair(value) -> tuple[int, int]:
     return side, side
 
 
+def _bake_supported_maps() -> list[str]:
+    return list(_BAKE_MAP_TO_TRANSFER) + list(_BAKE_PBR_MAPS)
+
+
 def _parse_bake(bake):
-    """``None`` when bake is off. Otherwise the sculpt-transfer bake arguments, minus the cage size."""
+    """``None`` when bake is off. Otherwise the bake arguments, minus the cage size."""
     if bake is None or bake is False:
         return None
     if not isinstance(bake, dict):
@@ -1224,7 +1244,7 @@ def _parse_bake(bake):
     if "maps" not in block:
         _fail("INVALID_PARAM", "bake.maps is required.", "bake.maps", {"required": ["maps"]})
     maps = block["maps"]
-    supported = list(_BAKE_MAP_TO_TRANSFER)
+    supported = _bake_supported_maps()
     if not isinstance(maps, list) or not maps:
         _fail(
             "INVALID_PARAM",
@@ -1234,10 +1254,10 @@ def _parse_bake(bake):
         )
     chosen: list[str] = []
     for item in maps:
-        if not isinstance(item, str) or item not in _BAKE_MAP_TO_TRANSFER:
+        if not isinstance(item, str) or item not in supported:
             _fail(
                 "INVALID_PARAM",
-                f"Bake map {item!r} is not written by blinder_sculpt_transfer bake. Supported maps: {supported}.",
+                f"Bake map {item!r} is not a supported retopo bake map. Supported maps: {supported}.",
                 "bake.maps",
                 {"valid": supported},
             )
@@ -1290,9 +1310,23 @@ def _parse_bake(bake):
             cage["max_ray_distance"] = _number(
                 cage_block["max_ray_distance"], "bake.cage.max_ray_distance", low=0.0
             )
+    pack = None
+    if "pack" in block:
+        pack = block["pack"]
+        if not isinstance(pack, str) or pack not in _BAKE_PACKS:
+            _fail(
+                "INVALID_PARAM",
+                f"bake.pack must be one of {list(_BAKE_PACKS)}, got {pack!r}.",
+                "bake.pack",
+                {"valid": list(_BAKE_PACKS)},
+            )
+    transfer_maps = [_BAKE_MAP_TO_TRANSFER[name] for name in chosen if name in _BAKE_MAP_TO_TRANSFER]
+    pbr_maps = [name for name in chosen if name in _BAKE_PBR_MAPS]
     return {
         "maps": chosen,
-        "transfer_maps": [_BAKE_MAP_TO_TRANSFER[name] for name in chosen],
+        "transfer_maps": transfer_maps,
+        "pbr_maps": pbr_maps,
+        "pack": pack,
         "width": width,
         "height": height,
         "output_dir": output_dir,
@@ -1377,6 +1411,35 @@ def _cage_distances(obj, cage: dict | None) -> dict:
     }
 
 
+def _pbr_bake_maps(bake_spec: dict) -> list[str]:
+    """PBR maps to bake, plus ORM channels that pack needs and the request omitted."""
+    maps = list(bake_spec.get("pbr_maps") or [])
+    if bake_spec.get("pack"):
+        for channel in _BAKE_PACK_CHANNELS:
+            if channel not in maps:
+                maps.append(channel)
+    return maps
+
+
+def _map_entry(name: str, info: dict) -> dict:
+    path = info.get("filepath") or info.get("path")
+    width = info.get("width", info.get("w"))
+    height = info.get("height", info.get("h"))
+    if not isinstance(path, str) or not path or width is None or height is None:
+        raise RetopoError(
+            "BAKE_FAILED",
+            f"Bake did not write {name}.",
+            "bake.maps",
+            {"map": name, "kept_object": False},
+        )
+    return {
+        "name": name,
+        "path": path,
+        "w": int(width),
+        "h": int(height),
+    }
+
+
 def _apply_bake(low, source_name: str, bake_spec: dict, request_id, uv_block: dict | None, warnings: list) -> dict:
     from ..sculpt.transfer import transfer
 
@@ -1386,54 +1449,123 @@ def _apply_bake(low, source_name: str, bake_spec: dict, request_id, uv_block: di
         layer = uv_block.get("active")
         if isinstance(layer, str) and layer:
             uv_layer = layer
-    try:
-        baked = transfer(
-            object=low.name,
-            action="bake",
-            source=source_name,
-            maps=bake_spec["transfer_maps"],
-            output_dir=bake_spec["output_dir"],
-            width=bake_spec["width"],
-            height=bake_spec["height"],
-            samples=bake_spec["samples"],
-            margin=bake_spec["margin"],
-            cage_extrusion=distances["extrusion_m"],
-            max_ray_distance=distances["max_ray_distance_m"],
-            uv_layer=uv_layer,
-            normal_convention=bake_spec["normal_convention"],
-            request_id=request_id,
-        )
-    except Exception as exc:
-        raise RetopoError("BAKE_FAILED", str(exc), "bake", {"kept_object": False}) from exc
-    if not isinstance(baked, dict) or baked.get("ok") is not True:
-        failure = _take_error(baked if isinstance(baked, dict) else {}, "bake")
-        raise failure
-    _merge_warnings(warnings, baked.get("warnings"), "bake")
-    written = baked.get("maps") if isinstance(baked.get("maps"), dict) else {}
+    written: dict[str, dict] = {}
+    cage_report = None
+    transfer_maps = list(bake_spec.get("transfer_maps") or [])
+    if transfer_maps:
+        try:
+            baked = transfer(
+                object=low.name,
+                action="bake",
+                source=source_name,
+                maps=transfer_maps,
+                output_dir=bake_spec["output_dir"],
+                width=bake_spec["width"],
+                height=bake_spec["height"],
+                samples=bake_spec["samples"],
+                margin=bake_spec["margin"],
+                cage_extrusion=distances["extrusion_m"],
+                max_ray_distance=distances["max_ray_distance_m"],
+                uv_layer=uv_layer,
+                normal_convention=bake_spec["normal_convention"],
+                request_id=request_id,
+            )
+        except Exception as exc:
+            raise RetopoError("BAKE_FAILED", str(exc), "bake", {"kept_object": False}) from exc
+        if not isinstance(baked, dict) or baked.get("ok") is not True:
+            failure = _take_error(baked if isinstance(baked, dict) else {}, "bake")
+            raise failure
+        _merge_warnings(warnings, baked.get("warnings"), "bake")
+        transfer_written = baked.get("maps") if isinstance(baked.get("maps"), dict) else {}
+        for spec_name, transfer_name in zip(
+            [name for name in bake_spec["maps"] if name in _BAKE_MAP_TO_TRANSFER],
+            transfer_maps,
+        ):
+            info = transfer_written.get(transfer_name)
+            if not isinstance(info, dict) or not isinstance(info.get("filepath"), str) or not info["filepath"]:
+                raise RetopoError(
+                    "BAKE_FAILED",
+                    f"Bake did not write {spec_name}.",
+                    "bake.maps",
+                    {"map": spec_name, "kept_object": False},
+                )
+            written[spec_name] = info
+        found_cage = baked.get("cage")
+        if isinstance(found_cage, dict):
+            cage_report = found_cage
+
+    pbr_maps = _pbr_bake_maps(bake_spec)
+    packed_info = None
+    if pbr_maps:
+        from ..bake import bake_pbr
+
+        kwargs = {
+            "maps": pbr_maps,
+            "width": bake_spec["width"],
+            "height": bake_spec["height"],
+            "samples": bake_spec["samples"],
+            "margin": bake_spec["margin"],
+            "source_objects": [source_name],
+            "cage_extrusion": distances["extrusion_m"],
+            "max_ray_distance": distances["max_ray_distance_m"],
+            "normal_convention": bake_spec["normal_convention"],
+            "prefix": f"{low.name}_pbr" if transfer_maps else low.name,
+        }
+        if uv_layer is not None:
+            kwargs["uv_layer"] = uv_layer
+        if bake_spec.get("pack"):
+            kwargs["pack"] = bake_spec["pack"]
+        try:
+            baked_pbr = bake_pbr(low.name, bake_spec["output_dir"], **kwargs)
+        except Exception as exc:
+            raise RetopoError("BAKE_FAILED", str(exc), "bake", {"kept_object": False}) from exc
+        if not isinstance(baked_pbr, dict):
+            raise RetopoError("BAKE_FAILED", "bake_pbr did not return a report.", "bake", {"kept_object": False})
+        pbr_written = baked_pbr.get("maps") if isinstance(baked_pbr.get("maps"), dict) else {}
+        for name in pbr_maps:
+            info = pbr_written.get(name)
+            if not isinstance(info, dict):
+                raise RetopoError(
+                    "BAKE_FAILED",
+                    f"Bake did not write {name}.",
+                    "bake.maps",
+                    {"map": name, "kept_object": False},
+                )
+            # Keep the transfer AO path when the caller asked for ao.
+            if name not in written:
+                written[name] = info
+        packed_info = baked_pbr.get("packed") or baked_pbr.get("orm")
+        if cage_report is None and isinstance(baked_pbr.get("cage"), dict):
+            cage_report = baked_pbr.get("cage")
+
     maps_out = []
-    for spec_name, transfer_name in zip(bake_spec["maps"], bake_spec["transfer_maps"]):
-        info = written.get(transfer_name)
-        if not isinstance(info, dict) or not isinstance(info.get("filepath"), str) or not info["filepath"]:
+    reported = list(bake_spec["maps"])
+    for name in pbr_maps:
+        if name not in reported:
+            reported.append(name)
+    for spec_name in reported:
+        info = written.get(spec_name)
+        if not isinstance(info, dict):
             raise RetopoError(
                 "BAKE_FAILED",
                 f"Bake did not write {spec_name}.",
                 "bake.maps",
                 {"map": spec_name, "kept_object": False},
             )
-        maps_out.append({
-            "name": spec_name,
-            "path": info["filepath"],
-            "w": int(info["width"]),
-            "h": int(info["height"]),
-        })
+        maps_out.append(_map_entry(spec_name, info))
     report = {
         "maps": maps_out,
         "margin_px": int(bake_spec["margin"]),
         "cage": distances,
     }
-    cage_report = baked.get("cage")
     if isinstance(cage_report, dict):
         report["baked_cage"] = cage_report
+    if bake_spec.get("pack"):
+        report["pack"] = bake_spec["pack"]
+        if isinstance(packed_info, dict):
+            report["packed"] = packed_info
+            if bake_spec["pack"] == "orm":
+                report["orm"] = packed_info
     return report
 
 

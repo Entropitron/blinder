@@ -17,7 +17,11 @@ import os
 
 import numpy as np
 
-_MAPS = ("normal", "displacement", "ao", "curvature")
+_TRANSFER_MAPS = ("normal", "displacement", "ao", "curvature")
+_PBR_MAPS = ("base_color", "metallic", "roughness", "opacity")
+_MAPS = _TRANSFER_MAPS + _PBR_MAPS
+_PACKS = ("orm", "mrao", "unity_mask")
+_PACK_CHANNELS = ("ao", "roughness", "metallic")
 
 
 def hero_transfer(
@@ -26,6 +30,7 @@ def hero_transfer(
     output_dir: str,
     *,
     maps: list | None = None,
+    pack: str | None = None,
     width: int = 64,
     height: int = 64,
     samples: int = 4,
@@ -41,9 +46,15 @@ def hero_transfer(
         raise ValueError("cage and source must be different meshes")
     if not isinstance(output_dir, str) or not output_dir:
         raise ValueError("output_dir must be a nonempty path")
-    chosen = list(_MAPS) if maps is None else list(maps)
+    chosen = list(_TRANSFER_MAPS) if maps is None else list(maps)
     if not chosen or any(name not in _MAPS for name in chosen):
-        raise ValueError("maps must be a nonempty subset of normal, displacement, ao, curvature")
+        raise ValueError(
+            "maps must be a nonempty subset of normal, displacement, ao, curvature, "
+            "base_color, metallic, roughness, opacity"
+        )
+    if pack is not None:
+        if not isinstance(pack, str) or pack not in _PACKS:
+            raise ValueError(f"pack must be one of {list(_PACKS)}, got {pack!r}")
     if not isinstance(contact_sheet, bool) or not isinstance(export, bool):
         raise TypeError("contact_sheet and export must be booleans")
     width = int(width)
@@ -74,22 +85,55 @@ def hero_transfer(
     if not cage_obj.data.uv_layers:
         raise RuntimeError(f"{cage_obj.name!r} still has no UV map")
 
-    from ..sculpt.transfer import transfer
+    transfer_maps = [name for name in chosen if name in _TRANSFER_MAPS]
+    pbr_maps = [name for name in chosen if name in _PBR_MAPS]
+    if pack:
+        for channel in _PACK_CHANNELS:
+            if channel not in pbr_maps:
+                pbr_maps.append(channel)
 
-    baked = transfer(
-        object=cage_obj.name,
-        action="bake",
-        source=source_obj.name,
-        maps=chosen,
-        output_dir=output_dir,
-        width=width,
-        height=height,
-        samples=samples,
-        margin=2,
-    )
-    if not baked.get("ok"):
-        raise RuntimeError(f"map bake failed: {baked}")
-    material = _wire_material(cage_obj, baked.get("maps") or {})
+    written: dict = {}
+    packed_info = None
+    if transfer_maps:
+        from ..sculpt.transfer import transfer
+
+        baked = transfer(
+            object=cage_obj.name,
+            action="bake",
+            source=source_obj.name,
+            maps=transfer_maps,
+            output_dir=output_dir,
+            width=width,
+            height=height,
+            samples=samples,
+            margin=2,
+        )
+        if not baked.get("ok"):
+            raise RuntimeError(f"map bake failed: {baked}")
+        written.update(baked.get("maps") or {})
+    if pbr_maps:
+        from ..bake import bake_pbr
+
+        kwargs = {
+            "maps": pbr_maps,
+            "width": width,
+            "height": height,
+            "samples": samples,
+            "margin": 2,
+            "source_objects": [source_obj.name],
+            "prefix": f"{cage_obj.name}_pbr" if transfer_maps else cage_obj.name,
+        }
+        if pack:
+            kwargs["pack"] = pack
+        baked_pbr = bake_pbr(cage_obj.name, output_dir, **kwargs)
+        pbr_written = baked_pbr.get("maps") if isinstance(baked_pbr, dict) else None
+        if not isinstance(pbr_written, dict):
+            raise RuntimeError(f"PBR map bake failed: {baked_pbr}")
+        for name, info in pbr_written.items():
+            if name not in written:
+                written[name] = info
+        packed_info = baked_pbr.get("packed") or baked_pbr.get("orm")
+    material = _wire_material(cage_obj, written)
 
     exports = {}
     if export:
@@ -142,7 +186,9 @@ def hero_transfer(
         "seam_vertices": len(seam_verts),
         "uv_created": uv_created,
         "distance": distance,
-        "maps": baked.get("maps") or {},
+        "maps": written,
+        "pack": pack,
+        "packed": packed_info,
         "material": material,
         "exports": exports,
         "contact_sheet": sheet,
@@ -279,6 +325,14 @@ def _wire_material(obj, maps: dict) -> str:
         normal = tree.nodes.new("ShaderNodeNormalMap")
         tree.links.new(tex.outputs["Color"], normal.inputs["Color"])
         tree.links.new(normal.outputs["Normal"], bsdf.inputs["Normal"])
+    base_color_tex = None
+    base_color_path = _map_path(maps, "base_color")
+    if base_color_path and os.path.isfile(base_color_path):
+        image = blinder.data.images.load(base_color_path, check_existing=True)
+        image.colorspace_settings.name = "sRGB"
+        base_color_tex = tree.nodes.new("ShaderNodeTexImage")
+        base_color_tex.image = image
+        tree.links.new(base_color_tex.outputs["Color"], bsdf.inputs["Base Color"])
     ao_path = _map_path(maps, "ao")
     if ao_path and os.path.isfile(ao_path):
         image = blinder.data.images.load(ao_path, check_existing=True)
@@ -288,7 +342,10 @@ def _wire_material(obj, maps: dict) -> str:
         mix = tree.nodes.new("ShaderNodeMixRGB")
         mix.blend_type = "MULTIPLY"
         mix.inputs["Fac"].default_value = 1.0
-        mix.inputs["Color1"].default_value = (0.72, 0.72, 0.74, 1.0)
+        if base_color_tex is not None:
+            tree.links.new(base_color_tex.outputs["Color"], mix.inputs["Color1"])
+        else:
+            mix.inputs["Color1"].default_value = (0.72, 0.72, 0.74, 1.0)
         tree.links.new(tex.outputs["Color"], mix.inputs["Color2"])
         tree.links.new(mix.outputs["Color"], bsdf.inputs["Base Color"])
     if obj.data.materials:
