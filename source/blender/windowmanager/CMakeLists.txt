@@ -39,7 +39,6 @@ set(SRC
   intern/wm_panel_type.cc
   intern/wm_platform.cc
   intern/wm_platform_support.cc
-  intern/wm_splash_screen.cc
   intern/wm_subwindow.cc
   intern/wm_surface.cc
   intern/wm_toolsystem.cc

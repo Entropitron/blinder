@@ -110,11 +110,6 @@ void wm_autosave_timer_begin(wmWindowManager *wm);
 void wm_autosave_timer_end(wmWindowManager *wm);
 void wm_autosave_delete();
 
-/* `wm_splash_screen.cc` */
-
-void WM_OT_splash(wmOperatorType *ot);
-void WM_OT_splash_about(wmOperatorType *ot);
-
 /* `wm_stereo.cc` */
 
 void wm_stereo3d_draw_sidebyside(wmWindow *win, int view);

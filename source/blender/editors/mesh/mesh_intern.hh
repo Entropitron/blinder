@@ -126,10 +126,6 @@ void MESH_OT_primitive_uv_sphere_add(wmOperatorType *ot);
 void MESH_OT_primitive_ico_sphere_add(wmOperatorType *ot);
 void MESH_OT_primitive_quad_sphere_add(wmOperatorType *ot);
 
-/* *** `editmesh_add_gizmo.cc` *** */
-
-void MESH_OT_primitive_cube_add_gizmo(wmOperatorType *ot);
-
 /* *** editmesh_attribute.cc *** */
 
 void MESH_OT_attribute_set(wmOperatorType *ot);
@@ -150,10 +146,6 @@ void MESH_OT_circularize(wmOperatorType *ot);
 /* *** `editmesh_curve_edge_loops_between_selected.cc` *** */
 
 void MESH_OT_curve_edge_loops_between_selected(wmOperatorType *ot);
-
-/* *** `editmesh_fit_edge_loops_to_annotation.cc` *** */
-
-void MESH_OT_fit_edge_loops_to_annotation(wmOperatorType *ot);
 
 /* *** `editmesh_flatten.cc` *** */
 
@@ -180,19 +172,6 @@ void MESH_OT_screw(wmOperatorType *ot);
 /* *** `editmesh_extrude_spin.cc` *** */
 
 void MESH_OT_spin(wmOperatorType *ot);
-
-/* *** `editmesh_extrude_spin_gizmo.cc` *** */
-
-void MESH_GGT_spin(wmGizmoGroupType *gzgt);
-void MESH_GGT_spin_redo(wmGizmoGroupType *gzgt);
-
-/* *** `editmesh_polybuild.cc` *** */
-
-void MESH_OT_polybuild_face_at_cursor(wmOperatorType *ot);
-void MESH_OT_polybuild_split_at_cursor(wmOperatorType *ot);
-void MESH_OT_polybuild_dissolve_at_cursor(wmOperatorType *ot);
-void MESH_OT_polybuild_transform_at_cursor(wmOperatorType *ot);
-void MESH_OT_polybuild_delete_at_cursor(wmOperatorType *ot);
 
 /* *** `editmesh_inset.cc` *** */
 

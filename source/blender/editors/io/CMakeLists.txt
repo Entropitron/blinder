@@ -14,21 +14,13 @@ set(INC_SYS
 )
 
 set(SRC
-  io_alembic.cc
   io_cache.cc
-  io_drop_import_file.cc
   io_ops.cc
-  io_otio_ops.cc
-  io_spz_ops.cc
   io_usd.cc
   io_utils.cc
 
-  io_alembic.hh
   io_cache.hh
-  io_drop_import_file.hh
   io_ops.hh
-  io_otio_ops.hh
-  io_spz_ops.hh
   io_usd.hh
   io_utils.hh
 )

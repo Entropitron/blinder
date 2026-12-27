@@ -10,31 +10,16 @@
 
 #include "WM_api.hh"
 
-#ifdef WITH_ALEMBIC
-#  include "io_alembic.hh"
-#endif
-
 #ifdef WITH_USD
 #  include "io_usd.hh"
 #endif
 
-#ifdef WITH_OPENTIMELINEIO
-#  include "io_otio_ops.hh"
-#endif
-
 #include "io_cache.hh"
-#include "io_drop_import_file.hh"
-#include "io_spz_ops.hh"
 
 namespace blinder {
 
 void ED_operatortypes_io()
 {
-#ifdef WITH_ALEMBIC
-  WM_operatortype_append(WM_OT_alembic_import);
-  WM_operatortype_append(WM_OT_alembic_export);
-  ed::io::alembic_file_handler_add();
-#endif
 #ifdef WITH_USD
   WM_operatortype_append(WM_OT_usd_import);
   WM_operatortype_append(WM_OT_usd_export);
@@ -47,19 +32,6 @@ void ED_operatortypes_io()
   WM_operatortype_append(CACHEFILE_OT_layer_add);
   WM_operatortype_append(CACHEFILE_OT_layer_remove);
   WM_operatortype_append(CACHEFILE_OT_layer_move);
-#ifdef WITH_IO_SPZ
-  WM_operatortype_append(WM_OT_spz_import);
-  ed::io::spz_file_handler_add();
-#endif
-
-#ifdef WITH_OPENTIMELINEIO
-  WM_operatortype_append(WM_OT_otio_export);
-  WM_operatortype_append(WM_OT_otio_import);
-  ed::io::otio_file_handler_add();
-#endif
-
-  WM_operatortype_append(WM_OT_drop_import_file);
-  ED_dropbox_drop_import_file();
 }
 
 }  // namespace blinder
