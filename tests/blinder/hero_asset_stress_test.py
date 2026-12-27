@@ -406,6 +406,8 @@ def test_hero_asset_stress(blinder_bin: str) -> dict[str, Any]:
                 "timeout_s": TIMEOUT_S,
             },
         )
+        assert cloth.get("object") or cloth.get("ok") is not False, cloth
+        assert int(cloth.get("frames") or 0) >= 2, cloth
         print(f"cloth object={cloth.get('object')} frames={cloth.get('frames')}")
 
         _unwrap(client, mesh_name)
@@ -458,6 +460,7 @@ def test_hero_asset_stress(blinder_bin: str) -> dict[str, Any]:
                 "timeout_s": TIMEOUT_S,
             },
         )
+        assert qa.get("passed") is True, qa
         print(f"qa passed={qa.get('passed')} preset=raw_mesh")
 
         glb_path = os.path.join(tmp, "hero.glb")
@@ -466,7 +469,7 @@ def test_hero_asset_stress(blinder_bin: str) -> dict[str, Any]:
             "targets": [mesh_name, "HeroRig"],
             "qa_enabled": True,
             "qa_preset": "raw_mesh",
-            "qa_strict": bool(qa.get("passed")),
+            "qa_strict": True,
             "auto_uv": True,
             "timeout_s": TIMEOUT_S,
         }
