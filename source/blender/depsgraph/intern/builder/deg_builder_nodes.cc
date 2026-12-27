@@ -396,10 +396,24 @@ void DepsgraphNodeBuilder::begin_build()
   }
 
   for (const OperationNode *op_node : graph_->entry_tags) {
+    /* PersistentOperationKey reads operation->owner and component->owner.
+     * A null owner is a null dereference, which is the optimize_test SIGSEGV. */
+    if (op_node == nullptr || op_node->owner == nullptr || op_node->owner->owner == nullptr) {
+      fprintf(stderr,
+              "Depsgraph: dropping entry tag with missing owner (%p)\n",
+              static_cast<const void *>(op_node));
+      continue;
+    }
     saved_entry_tags_.append_as(op_node);
   }
 
   for (const OperationNode *op_node : graph_->operations) {
+    if (op_node == nullptr || op_node->owner == nullptr || op_node->owner->owner == nullptr) {
+      fprintf(stderr,
+              "Depsgraph: dropping operation with missing owner (%p)\n",
+              static_cast<const void *>(op_node));
+      continue;
+    }
     if (op_node->flag & DEPSOP_FLAG_NEEDS_UPDATE) {
       needs_update_operations_.append_as(op_node);
     }

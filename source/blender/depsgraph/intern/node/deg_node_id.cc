@@ -144,10 +144,12 @@ ComponentNode *IDNode::add_component(NodeType type, const StringRef name)
     BLD_assert(factory);
     comp_node = static_cast<ComponentNode *>(factory->create_node(this->id_orig, "", name));
 
+    /* Set the back-link before the component is visible to lookups and tagging. */
+    comp_node->owner = this;
+
     /* Register. */
     ComponentIDKey key(type, comp_node->name);
     components.add_new(key, comp_node);
-    comp_node->owner = this;
   }
   return comp_node;
 }

@@ -46,6 +46,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -103,6 +104,13 @@ FAST_EXCLUDE = frozenset(
 
 TIERS = ("all", "fast", "smoke")
 
+# Blinder writes the native backtrace here on SIGSEGV. The historical name is
+# blender.crash.txt; accept blinder.crash.txt as well. Parallel suites share
+# /tmp, so a crash log is attributed to a suite only when that suite printed
+# the path or the file was written after the suite started.
+_CRASH_LOG_NAMES = ("blender.crash.txt", "blinder.crash.txt")
+_CRASH_WRITE_RE = re.compile(r"^Writing:\s+(\S+\.crash\.txt)\s*$", re.MULTILINE)
+
 
 @dataclass
 class SuiteSpec:
@@ -123,6 +131,7 @@ class SuiteResult:
     elapsed: float
     stdout: str
     stderr: str
+    crash_log: str = ""
 
     @property
     def passed(self) -> bool:
@@ -281,11 +290,79 @@ def build_command(spec: SuiteSpec, blinder: str | None) -> list[str]:
     return command
 
 
+def _crash_log_paths(stdout: str, stderr: str) -> list[Path]:
+    found: list[Path] = []
+    seen: set[Path] = set()
+    for text in (stdout, stderr):
+        for match in _CRASH_WRITE_RE.finditer(text or ""):
+            path = Path(match.group(1))
+            if path not in seen:
+                seen.add(path)
+                found.append(path)
+    for name in _CRASH_LOG_NAMES:
+        for path in (Path("/tmp") / name, Path.cwd() / name):
+            if path not in seen:
+                seen.add(path)
+                found.append(path)
+    return found
+
+
+def collect_crash_log(
+    stdout: str,
+    stderr: str,
+    *,
+    started_at: float,
+    returncode: int,
+) -> str:
+    """Return crash-log text when a suite crashed or wrote a crash file.
+
+    ``returncode < 0`` means the test process itself died from a signal.
+    Blinder crashes usually surface as a positive failure after the child
+    prints ``Writing: /tmp/blender.crash.txt``.
+    """
+    announced = {
+        Path(match.group(1))
+        for text in (stdout, stderr)
+        for match in _CRASH_WRITE_RE.finditer(text or "")
+    }
+    chunks: list[str] = []
+    for path in _crash_log_paths(stdout, stderr):
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        fresh = stat.st_mtime >= started_at - 1.0
+        if path not in announced and not fresh:
+            continue
+        if path not in announced and returncode == 0:
+            continue
+        try:
+            body = path.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            chunks.append(f"----- {path} (unreadable: {exc}) -----")
+            continue
+        chunks.append(f"----- {path} -----\n{body.rstrip()}\n")
+    if not chunks and returncode < 0 and not announced:
+        chunks.append(
+            f"----- no crash log found after signal exit {returncode} -----\n"
+        )
+    return "\n".join(chunks)
+
+
 def run_one(spec: SuiteSpec, blinder: str | None) -> SuiteResult:
     command = build_command(spec, blinder)
+    started_at = time.time()
     started = time.perf_counter()
     proc = subprocess.run(command, capture_output=True, text=True)
     elapsed = time.perf_counter() - started
+    crash_log = ""
+    if proc.returncode != 0:
+        crash_log = collect_crash_log(
+            proc.stdout,
+            proc.stderr,
+            started_at=started_at,
+            returncode=proc.returncode,
+        )
     return SuiteResult(
         spec=spec,
         command=command,
@@ -293,6 +370,7 @@ def run_one(spec: SuiteSpec, blinder: str | None) -> SuiteResult:
         elapsed=elapsed,
         stdout=proc.stdout,
         stderr=proc.stderr,
+        crash_log=crash_log,
     )
 
 
@@ -312,6 +390,10 @@ def _dump_failure(result: SuiteResult) -> None:
     if result.stderr:
         print("--- stderr ---", flush=True)
         print(result.stderr, end="" if result.stderr.endswith("\n") else "\n", flush=True)
+    if result.crash_log:
+        print("--- crash log ---", flush=True)
+        print(result.crash_log, end="" if result.crash_log.endswith("\n") else "\n", flush=True)
+        print(result.crash_log, end="" if result.crash_log.endswith("\n") else "\n", file=sys.stderr, flush=True)
 
 
 def _print_summary(results: list[SuiteResult], wall: float) -> None:
