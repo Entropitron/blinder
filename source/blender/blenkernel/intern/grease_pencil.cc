@@ -2630,134 +2630,6 @@ void BLK_grease_pencil_vgroup_name_update(Object *ob, const char *old_name, cons
   }
 }
 
-static void grease_pencil_evaluate_modifiers(Depsgraph *depsgraph,
-                                             Scene *scene,
-                                             Object *object,
-                                             bke::GeometrySet &geometry_set)
-{
-  /* Modifier evaluation modes. */
-  const bool use_render = DEG_get_mode(depsgraph) == DAG_EVAL_RENDER;
-  ModifierMode required_mode = use_render ? eModifierMode_Render : eModifierMode_Realtime;
-  if (BLK_object_is_in_editmode(object)) {
-    required_mode |= eModifierMode_Editmode;
-  }
-  ModifierApplyFlag apply_flag = use_render ? MOD_APPLY_RENDER : MOD_APPLY_USECACHE;
-  const ModifierEvalContext mectx = {depsgraph, object, apply_flag};
-
-  BLK_modifiers_clear_errors(object);
-
-  /* Get effective list of modifiers to execute. Some effects like shape keys
-   * are added as virtual modifiers before the user created modifiers. */
-  VirtualModifierData virtualModifierData;
-  ModifierData *md = BLK_modifiers_get_virtual_modifierlist(object, &virtualModifierData);
-
-  /* Evaluate time modifiers.
-   * The time offset modifier can change what drawings are shown on the current frame. But it
-   * doesn't affect the drawings data. Modifiers that modify the drawings data are only evaluated
-   * for the current frame, so we run the time offset modifiers before all the other ones. */
-  ModifierData *tmd = md;
-  for (; tmd; tmd = tmd->next) {
-    const ModifierTypeInfo *mti = BLK_modifier_get_info(tmd->type);
-
-    if (mti == nullptr || !BLK_modifier_is_enabled(scene, tmd, required_mode) ||
-        tmd->type != eModifierType_GreasePencilTime)
-    {
-      continue;
-    }
-
-    bke::ScopedModifierTimer modifier_timer{*md};
-
-    if (mti->modify_geometry_set != nullptr) {
-      mti->modify_geometry_set(tmd, &mectx, &geometry_set);
-    }
-  }
-
-  /* Evaluate drawing modifiers. */
-  for (; md; md = md->next) {
-    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
-
-    if (mti == nullptr || !BLK_modifier_is_enabled(scene, md, required_mode) ||
-        md->type == eModifierType_GreasePencilTime)
-    {
-      continue;
-    }
-
-    bke::ScopedModifierTimer modifier_timer{*md};
-
-    if (mti->modify_geometry_set != nullptr) {
-      mti->modify_geometry_set(md, &mectx, &geometry_set);
-    }
-  }
-}
-
-static void grease_pencil_do_layer_adjustments(GreasePencil &grease_pencil)
-{
-  using namespace bke::greasepencil;
-
-  const bke::AttributeAccessor layer_attributes = grease_pencil.attributes();
-
-  struct LayerDrawingInfo {
-    Drawing *drawing;
-    const int layer_index;
-  };
-
-  Set<Drawing *> all_drawings;
-  Vector<LayerDrawingInfo> drawing_infos;
-  for (const int layer_i : grease_pencil.layers().index_range()) {
-    const Layer &layer = grease_pencil.layer(layer_i);
-    /* Set of owned drawings, ignore drawing references to other data blocks. */
-    if (Drawing *drawing = grease_pencil.get_eval_drawing(layer)) {
-      if (all_drawings.add(drawing)) {
-        drawing_infos.append({drawing, layer_i});
-      }
-    }
-  }
-
-  if (layer_attributes.contains("radius_offset")) {
-    const VArray<float> radius_offsets = *layer_attributes.lookup_or_default<float>(
-        "radius_offset", bke::AttrDomain::Layer, 0.0f);
-    threading::parallel_for_each(drawing_infos, [&](LayerDrawingInfo &info) {
-      if (radius_offsets[info.layer_index] == 0.0f) {
-        return;
-      }
-      MutableSpan<float> radii = info.drawing->radii_for_write();
-      threading::parallel_for(radii.index_range(), 4096, [&](const IndexRange range) {
-        for (const int i : range) {
-          radii[i] += radius_offsets[info.layer_index];
-        }
-      });
-    });
-  }
-
-  if (layer_attributes.contains("tint_color")) {
-    auto mix_tint = [](const float4 base, const float4 tint) -> float4 {
-      return base * (1.0 - tint.w) + tint * tint.w;
-    };
-    const VArray<ColorGeometry4f> tint_colors =
-        *layer_attributes.lookup_or_default<ColorGeometry4f>(
-            "tint_color", bke::AttrDomain::Layer, ColorGeometry4f(0.0f, 0.0f, 0.0f, 0.0f));
-    threading::parallel_for_each(drawing_infos, [&](LayerDrawingInfo &info) {
-      if (tint_colors[info.layer_index].a == 0.0f) {
-        return;
-      }
-      MutableSpan<ColorGeometry4f> vertex_colors = info.drawing->vertex_colors_for_write();
-      threading::parallel_for(vertex_colors.index_range(), 4096, [&](const IndexRange range) {
-        for (const int i : range) {
-          vertex_colors[i] = ColorGeometry4f(
-              mix_tint(float4(vertex_colors[i]), float4(tint_colors[info.layer_index])));
-        }
-      });
-      MutableSpan<ColorGeometry4f> fill_colors = info.drawing->fill_colors_for_write();
-      threading::parallel_for(fill_colors.index_range(), 4096, [&](const IndexRange range) {
-        for (const int i : range) {
-          fill_colors[i] = ColorGeometry4f(
-              mix_tint(float4(fill_colors[i]), float4(tint_colors[info.layer_index])));
-        }
-      });
-    });
-  }
-}
-
 static void grease_pencil_evaluate_layers(GreasePencil &grease_pencil)
 {
   using namespace blinder::bke::greasepencil;
@@ -2802,24 +2674,9 @@ void BLK_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *o
   /* The layer adjustments for tinting and radii offsets are applied before modifier evaluation.
    * This ensures that the evaluated geometry contains the modifications. In the future, it would
    * be better to move these into modifiers. For now, these are hardcoded. */
-  const bke::AttributeAccessor layer_attributes = grease_pencil->attributes();
-  if (layer_attributes.contains("tint_color") || layer_attributes.contains("radius_offset")) {
-    grease_pencil_do_layer_adjustments(*geometry_set.get_grease_pencil_for_write());
-  }
-  /* Only add the edit hint component in modes where users can potentially interact with deformed
-   * drawings. */
-  if (ELEM(object->mode,
-           OB_MODE_EDIT,
-           OB_MODE_SCULPT_GREASE_PENCIL,
-           OB_MODE_VERTEX_GREASE_PENCIL,
-           OB_MODE_WEIGHT_GREASE_PENCIL))
-  {
-    GeometryComponentEditData &edit_component =
-        geometry_set.get_component_for_write<GeometryComponentEditData>();
-    edit_component.grease_pencil_edit_hints_ = std::make_unique<GreasePencilEditHints>(
-        *id_cast<const GreasePencil *>(DEG_get_original(object)->data));
-  }
-  grease_pencil_evaluate_modifiers(depsgraph, scene, object, geometry_set);
+  /* Headless Blinder keeps Grease Pencil ID lifecycle and blend I/O.
+   * Modifier evaluation and layer tint/radius adjustments are unused. */
+  UNUSED_VARS(scene);
 
   if (geometry_set.has_grease_pencil()) {
     /* Output geometry set may be different from the input,
