@@ -65,7 +65,8 @@ print("[PASS] mesh_edit_and_uv_transforms")
 bpy.ops.object.select_all(action='DESELECT')
 cube.select_set(True)
 bpy.context.view_layer.objects.active = cube
-bpy.ops.transform.create_orientation(name="W3TestOrient", use=True, overwrite=True)
+bpy.ops.transform.create_orientation(name="W3TestOrient", use=False, overwrite=True)
+bpy.ops.transform.select_orientation(orientation='W3TestOrient')
 slot = scene.transform_orientation_slots[0]
 assert slot.custom_orientation is not None and slot.custom_orientation.name == "W3TestOrient", (
     f"Custom orientation not active: {slot.custom_orientation}"
@@ -117,9 +118,9 @@ tree.interface.new_socket(name="Image", in_out='OUTPUT', socket_type='NodeSocket
 
 n_mask = tree.nodes.new('CompositorNodeMask')
 n_mask.mask = mask
-n_mask.size_source = 'FIXED'
-n_mask.size_x = 64
-n_mask.size_y = 64
+n_mask.inputs['Size Source'].default_value = 'Fixed'
+n_mask.inputs['Size X'].default_value = 64
+n_mask.inputs['Size Y'].default_value = 64
 
 n_out = tree.nodes.new('NodeGroupOutput')
 tree.links.new(n_mask.outputs['Mask'], n_out.inputs['Image'])
