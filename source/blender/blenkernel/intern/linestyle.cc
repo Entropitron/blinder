@@ -862,7 +862,7 @@ static LineStyleModifier *modifier_new(const char *name, eLineStyleModifier_Type
   if (size == 0) {
     return nullptr;
   }
-  LineStyleModifier *m = static_cast<LineStyleModifier *>(MEM_callocN(size, "line style modifier"));
+  LineStyleModifier *m = static_cast<LineStyleModifier *>(MEM_new_zeroed(size, "line style modifier"));
   m->type = type;
   m->influence = 1.0f;
   if (name) {
@@ -997,8 +997,9 @@ static LineStyleModifier *modifier_copy(const LineStyleModifier *src, size_t siz
   if (src == nullptr || size == 0) {
     return nullptr;
   }
-  LineStyleModifier *dst = static_cast<LineStyleModifier *>(MEM_mallocN(size, "line style modifier copy"));
-  memcpy(dst, src, size);
+  LineStyleModifier *dst = static_cast<LineStyleModifier *>(
+      MEM_new_uninitialized(size, "line style modifier copy"));
+  memcpy(static_cast<void *>(dst), static_cast<const void *>(src), size);
   dst->next = dst->prev = nullptr;
   return dst;
 }
@@ -1009,7 +1010,7 @@ static int modifier_remove(ListBaseT<LineStyleModifier> *list, LineStyleModifier
     return 0;
   }
   BLD_remlink(list, modifier);
-  MEM_freeN(modifier);
+  MEM_delete_void(static_cast<void *>(modifier));
   return 1;
 }
 
