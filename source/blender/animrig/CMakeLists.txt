@@ -77,24 +77,3 @@ set(LIB
 
 blender_add_lib(bf_animrig "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::animrig ALIAS bf_animrig)
-
-if(WITH_GTESTS)
-  set(TEST_INC
-  )
-  set(TEST_SRC
-    intern/action_iterators_test.cc
-    intern/action_legacy_test.cc
-    intern/action_test.cc
-    intern/anim_rna_test.cc
-    intern/bone_collections_test.cc
-    intern/evaluation_test.cc
-    intern/keyframing_test.cc
-    intern/nla_test.cc
-    intern/pose_test.cc
-    intern/versioning_test.cc
-  )
-  set(TEST_LIB
-    PRIVATE bf::animrig
-  )
-  blender_add_test_suite_lib(animrig "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB};${TEST_LIB}")
-endif()

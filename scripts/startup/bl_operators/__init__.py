@@ -13,28 +13,17 @@ if "blinder" in locals():
 _modules = [
     "add_mesh_torus",
     "anim",
-    "bone_selection_sets",
-    "connect_to_output",
     "constraint",
-    "copy_global_transform",
-    "file",
     "geometry_nodes",
-    "image",
     "image_as_planes",
-    "mesh",
     "node",
     "object",
     "object_align",
-    "object_quick_effects",
-    "object_randomize_transform",
     "presets",
-    "render",
     "rigidbody",
     "uvcalc_follow_active",
     "uvcalc_lightmap",
     "uvcalc_transform",
-    "vertexpaint_dirt",
-    "world",
     "wm",
 ]
 
@@ -46,29 +35,13 @@ del _namespace
 
 def register():
     from blinder.utils import register_class
-    from . import (
-        bone_selection_sets,
-        copy_global_transform,
-    )
-
     for mod in _modules_loaded:
         for cls in mod.classes:
             register_class(cls)
 
-    bone_selection_sets.register()
-    copy_global_transform.register()
-
 
 def unregister():
     from blinder.utils import unregister_class
-    from . import (
-        bone_selection_sets,
-        copy_global_transform,
-    )
-
-    bone_selection_sets.unregister()
-    copy_global_transform.unregister()
-
     for mod in reversed(_modules_loaded):
         for cls in reversed(mod.classes):
             if cls.is_registered:

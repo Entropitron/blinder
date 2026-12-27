@@ -214,9 +214,6 @@ static eSpace_Type rna_Space_refine_reverse(StructRNA *srna)
   if (srna == BLR_SpaceView3D) {
     return SPACE_VIEW3D;
   }
-  if (srna == BLR_SpaceGraphEditor) {
-    return SPACE_GRAPH;
-  }
   if (srna == BLR_SpaceOutliner) {
     return SPACE_OUTLINER;
   }
@@ -229,38 +226,8 @@ static eSpace_Type rna_Space_refine_reverse(StructRNA *srna)
   if (srna == BLR_SpaceImageEditor) {
     return SPACE_IMAGE;
   }
-  if (srna == BLR_SpaceInfo) {
-    return SPACE_INFO;
-  }
-  if (srna == BLR_SpaceSequenceEditor) {
-    return SPACE_SEQ;
-  }
-  if (srna == BLR_SpaceTextEditor) {
-    return SPACE_TEXT;
-  }
-  if (srna == BLR_SpaceDopeSheetEditor) {
-    return SPACE_ACTION;
-  }
-  if (srna == BLR_SpaceNLA) {
-    return SPACE_NLA;
-  }
-  if (srna == BLR_SpaceNodeEditor) {
-    return SPACE_NODE;
-  }
-  if (srna == BLR_SpaceConsole) {
-    return SPACE_CONSOLE;
-  }
   if (srna == BLR_SpacePreferences) {
     return SPACE_USERPREF;
-  }
-  if (srna == BLR_SpaceClipEditor) {
-    return SPACE_CLIP;
-  }
-  if (srna == BLR_SpaceSpreadsheet) {
-    return SPACE_SPREADSHEET;
-  }
-  if (srna == BLR_SpaceProject) {
-    return SPACE_PROJECT;
   }
   return SPACE_EMPTY;
 }
