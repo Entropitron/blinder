@@ -214,6 +214,96 @@ SCRIPT = textwrap.dedent(
     if outer["matched_edges"] != 4 or inner["matched_edges"] != 2:
         raise SystemExit({"outer": outer["matched_edges"], "inner": inner["matched_edges"]})
 
+    # --- V7-3 #6b: skip_failed_edges=True returns cleanly when ALL matched edges fail/skip ---
+    import importlib
+    from blinder import solid
+    solid_boolean = importlib.import_module("blinder.solid.boolean")
+    solid_finish = importlib.import_module("blinder.solid.finish")
+    from blinder.solid import store as solid_store
+
+    solid.create("StrutCyl", "cylinder", radius_mm=3.0, height_mm=10.0)
+    solid.create("StrutCap", "box", size_mm=[8.0, 8.0, 2.0], origin_mm=[-4.0, -4.0, 0.0])
+    strut = solid.boolean("union", name="StrutCyl", tool="StrutCap", output_name="UnionedStrut")
+    orig_vol = strut["volume_mm3"]
+
+    # Oversized chamfer on all matched edges: every matched edge fails, skip_failed_edges=True must return cleanly
+    all_skip_chamfer = solid.finish(
+        "chamfer",
+        name="UnionedStrut",
+        selector="top",
+        distance_mm=20.0,
+        skip_failed_edges=True,
+        output_name="UnionedStrutChamferSkipped",
+    )
+    solid_ok(all_skip_chamfer, "all-skipped chamfer")
+    if all_skip_chamfer["applied_edges"] != [] or all_skip_chamfer["applied_count"] != 0:
+        raise SystemExit(f"expected 0 applied edges when all fail: {all_skip_chamfer}")
+    if all_skip_chamfer["skipped_count"] != all_skip_chamfer["matched_edges"]:
+        raise SystemExit(f"expected all matched edges skipped: {all_skip_chamfer}")
+    close(all_skip_chamfer["volume_mm3"], orig_vol, 1e-4, "solid intact after all-skipped chamfer")
+
+    # Oversized fillet on all matched edges with skip_failed_edges=True must also return cleanly
+    all_skip_fillet = solid.finish(
+        "fillet",
+        name="Box",
+        selector="top",
+        radius_mm=20.0,
+        skip_failed_edges=True,
+        output_name="BoxFilletSkipped",
+    )
+    solid_ok(all_skip_fillet, "all-skipped fillet")
+    if all_skip_fillet["applied_edges"] != [] or all_skip_fillet["applied_count"] != 0:
+        raise SystemExit(f"expected 0 applied edges on all-skipped fillet: {all_skip_fillet}")
+    close(all_skip_fillet["volume_mm3"], 1000.0, 1e-4, "box intact after all-skipped fillet")
+
+    # --- V7-3 #7: Non-watertight finish rejection & boolean union refusing silent geometry drop ---
+    from nanocct.BRepBuilderAPI import BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing
+    from nanocct.TopoDS import Shell
+
+    box_faces = solid_store.indexed_shapes(solid_store.get("Box").shape, "face")
+    sew = BRepBuilderAPI_Sewing(1e-6)
+    for face in box_faces[:-1]:
+        sew.Add(face)
+    sew.Perform()
+    open_solid = BRepBuilderAPI_MakeSolid(Shell(sew.SewedShape())).Solid()
+
+    # 7a. finish._require_solid rejects a non-watertight solid with clear diagnostics
+    finish_rejected = False
+    try:
+        solid_finish._require_solid(open_solid, "fillet")
+    except ValueError as exc:
+        finish_rejected = (
+            "non-watertight" in str(exc) or "invalid" in str(exc) or "boundary" in str(exc)
+        )
+    if not finish_rejected:
+        raise SystemExit("finish._require_solid failed to reject non-watertight solid")
+
+    # 7b. boolean("union") refuses a non-watertight input instead of silently dropping it
+    solid_store.put(solid_store.SolidRecord(name="BrokenBow", shape=open_solid, kind="fillet", recipe={}))
+    solid.create("GoodStrut", "box", size_mm=[4.0, 4.0, 10.0], origin_mm=[8.0, 3.0, 0.0])
+    union_rejected = False
+    try:
+        solid.boolean("union", name="BrokenBow", tool="GoodStrut", output_name="BrokenUnion")
+    except ValueError as exc:
+        union_rejected = "watertight" in str(exc) or "boundary" in str(exc) or "valid" in str(exc)
+    if not union_rejected:
+        raise SystemExit("boolean('union') failed to reject non-watertight input")
+
+    # 7c. _verify_union_not_dropped catches a union result that silently dropped a larger input
+    drop_caught = False
+    try:
+        solid_boolean._verify_union_not_dropped(
+            solid_store.get("GoodStrut").shape,
+            [
+                ("BigBow", 5000.0, [0.0, 0.0, 0.0, 50.0, 20.0, 11.0]),
+                ("GoodStrut", 160.0, [8.0, 3.0, 0.0, 12.0, 7.0, 10.0]),
+            ],
+        )
+    except ValueError as exc:
+        drop_caught = "silently dropped" in str(exc)
+    if not drop_caught:
+        raise SystemExit("_verify_union_not_dropped failed to catch silently dropped input solid")
+
     print("BLINDER_SOLID_BOOLEAN_FINISH_JSON:" + json.dumps({
         "union_volume": union["volume_mm3"],
         "cut_volume": cut["volume_mm3"],
