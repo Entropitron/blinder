@@ -20,12 +20,10 @@ set(SRC
   area_utils.cc
   glutil.cc
   screen_context.cc
-  screen_draw.cc
   screen_edit.cc
   screen_geometry.cc
+  screen_headless_stubs.cc
   screen_ops.cc
-  screen_user_menu.cc
-  screendump.cc
   workspace_edit.cc
   workspace_layout_edit.cc
   workspace_listen.cc
