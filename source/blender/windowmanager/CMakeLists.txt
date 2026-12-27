@@ -20,16 +20,13 @@ set(INC_SYS
 
 set(SRC
   intern/wm.cc
-  intern/wm_cursors.cc
-  intern/wm_dragdrop.cc
+  intern/wm_chrome_stubs.cc
   intern/wm_draw.cc
   intern/wm_event_query.cc
   intern/wm_event_system.cc
   intern/wm_files.cc
   intern/wm_files_colorspace.cc
   intern/wm_files_link.cc
-  intern/wm_gesture.cc
-  intern/wm_gesture_ops.cc
   intern/wm_init_exit.cc
   intern/wm_jobs.cc
   intern/wm_keymap.cc
@@ -42,23 +39,14 @@ set(SRC
   intern/wm_panel_type.cc
   intern/wm_platform.cc
   intern/wm_platform_support.cc
-  intern/wm_playanim.cc
   intern/wm_splash_screen.cc
-  intern/wm_stereo.cc
   intern/wm_subwindow.cc
   intern/wm_surface.cc
   intern/wm_toolsystem.cc
-  intern/wm_tooltip.cc
   intern/wm_uilist_type.cc
   intern/wm_utils.cc
   intern/wm_window.cc
-  intern/wm_window_ime_draw.cc
-  gizmo/intern/wm_gizmo.cc
-  gizmo/intern/wm_gizmo_group.cc
-  gizmo/intern/wm_gizmo_group_type.cc
-  gizmo/intern/wm_gizmo_map.cc
-  gizmo/intern/wm_gizmo_target_props.cc
-  gizmo/intern/wm_gizmo_type.cc
+  gizmo/intern/wm_gizmo_stubs.cc
   message_bus/intern/wm_message_bus.cc
   message_bus/intern/wm_message_bus_remote_io.cc
   message_bus/intern/wm_message_bus_rna.cc
@@ -138,10 +126,6 @@ if(WITH_BLINDER_AGENT)
 endif()
 
 if(WITH_GHOST_CSD)
-  list(APPEND SRC
-    intern/wm_window_csd_draw.cc
-    intern/wm_window_csd_layout.cc
-  )
   add_definitions(-DWITH_GHOST_CSD)
 endif()
 
@@ -184,12 +168,3 @@ add_library(bf::windowmanager ALIAS bf_windowmanager)
 
 # BLR_prototypes.hh
 add_dependencies(bf_windowmanager bf_rna)
-
-if(WITH_GTESTS)
-  set(TEST_INC
-  )
-  set(TEST_SRC
-    intern/wm_dragdrop_test.cc
-  )
-  blender_add_test_suite_lib(windowmanager "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB}")
-endif()

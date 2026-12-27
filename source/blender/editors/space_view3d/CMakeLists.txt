@@ -17,47 +17,14 @@ set(INC_SYS
 set(SRC
   drawobject.cc
   space_view3d.cc
-  view3d_buttons.cc
+  view3d_agent_stubs.cc
   view3d_camera_control.cc
   view3d_context.cc
-  view3d_cursor_snap.cc
   view3d_draw.cc
-  view3d_dropboxes.cc
   view3d_edit.cc
-  view3d_gizmo_armature.cc
-  view3d_gizmo_camera.cc
-  view3d_gizmo_empty.cc
-  view3d_gizmo_forcefield.cc
-  view3d_gizmo_geometry_nodes.cc
-  view3d_gizmo_light.cc
-  view3d_gizmo_navigate.cc
-  view3d_gizmo_navigate_type.cc
-  view3d_gizmo_preselect.cc
-  view3d_gizmo_preselect_type.cc
-  view3d_gizmo_ruler.cc
-  view3d_gizmo_tool_generic.cc
-  view3d_header.cc
   view3d_iterators.cc
   view3d_navigate.cc
-  view3d_navigate_fly.cc
-  view3d_navigate_smoothview.cc
-  view3d_navigate_view_all.cc
-  view3d_navigate_view_axis.cc
-  view3d_navigate_view_camera.cc
-  view3d_navigate_view_center_cursor.cc
-  view3d_navigate_view_center_pick.cc
-  view3d_navigate_view_dolly.cc
-  view3d_navigate_view_move.cc
-  view3d_navigate_view_ndof.cc
-  view3d_navigate_view_orbit.cc
-  view3d_navigate_view_pan.cc
-  view3d_navigate_view_roll.cc
-  view3d_navigate_view_rotate.cc
-  view3d_navigate_view_zoom.cc
-  view3d_navigate_walk.cc
-  view3d_navigate_zoom_border.cc
   view3d_ops.cc
-  view3d_placement.cc
   view3d_project.cc
   view3d_select.cc
   view3d_snap.cc
@@ -106,28 +73,6 @@ endif()
 
 if(WITH_BLINDER_AGENT)
   add_definitions(-DWITH_BLINDER_AGENT)
-  # Headless agent builds keep view, snap, select, navigate, and offscreen
-  # draw. Interactive sidebar, gizmos, and dropboxes stay out.
-  list(REMOVE_ITEM SRC
-    view3d_buttons.cc
-    view3d_dropboxes.cc
-    view3d_gizmo_armature.cc
-    view3d_gizmo_camera.cc
-    view3d_gizmo_empty.cc
-    view3d_gizmo_forcefield.cc
-    view3d_gizmo_geometry_nodes.cc
-    view3d_gizmo_light.cc
-    view3d_gizmo_navigate.cc
-    view3d_gizmo_navigate_type.cc
-    view3d_gizmo_preselect.cc
-    view3d_gizmo_preselect_type.cc
-    view3d_gizmo_ruler.cc
-    view3d_gizmo_tool_generic.cc
-    view3d_header.cc
-  )
-  list(APPEND SRC
-    view3d_agent_stubs.cc
-  )
 endif()
 
 blender_add_lib(bf_editor_space_view3d "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

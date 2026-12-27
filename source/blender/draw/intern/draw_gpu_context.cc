@@ -8,6 +8,11 @@
 
 #include "BLK_global.hh"
 
+#include "BLD_threads.hh"
+#include "BLD_utildefines.hh"
+
+#include "MEM_guardedalloc.h"
+
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"
 #include "GPU_state.hh"
