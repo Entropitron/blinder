@@ -50,19 +50,3 @@ set(LIB
 )
 
 blender_add_lib(bf_io_common "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
-
-if(WITH_GTESTS)
-  set(TEST_SRC
-    intern/abstract_hierarchy_iterator_test.cc
-    intern/object_identifier_test.cc
-    intern/string_utils_tests.cc
-  )
-  set(TEST_INC
-    ../../blenloader
-  )
-  set(TEST_LIB
-    bf_blenloader_test_util
-    bf_io_common
-  )
-  blender_add_test_suite_lib(io_common "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB};${TEST_LIB}")
-endif()

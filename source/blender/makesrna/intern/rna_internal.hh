@@ -212,7 +212,6 @@ void BLR_def_sequencer(BlenderRNA *brna);
 void BLR_def_fluid(BlenderRNA *brna);
 void BLR_def_space(BlenderRNA *brna);
 void BLR_def_speaker(BlenderRNA *brna);
-void BLR_def_test(BlenderRNA *brna);
 void BLR_def_text(BlenderRNA *brna);
 void BLR_def_texture(BlenderRNA *brna);
 void BLR_def_timeline_marker(BlenderRNA *brna);

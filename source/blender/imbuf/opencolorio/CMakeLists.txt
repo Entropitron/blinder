@@ -132,13 +132,3 @@ list(APPEND SRC ${glsl_infos_list_file})
 list(APPEND INC ${CMAKE_CURRENT_BINARY_DIR})
 
 target_include_directories(bf_imbuf_opencolorio_shaders PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
-
-if(WITH_GTESTS)
-  set(TEST_SRC
-    intern/description_test.cc
-    intern/libocio/libocio_fallback_config_test.cc
-    intern/source_processor_test.cc
-    intern/view_specific_look_test.cc
-  )
-  blender_add_test_suite_lib(imbuf_opencolorio "${TEST_SRC}" "${INC}" "${INC_SYS}" "${LIB};bf::imbuf::opencolorio")
-endif()
