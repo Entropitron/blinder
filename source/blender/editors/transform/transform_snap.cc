@@ -36,10 +36,6 @@
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_sequencer.hh"
-#endif
-
 #include "transform.hh"
 #include "transform_constraints.hh"
 #include "transform_convert.hh"
@@ -58,9 +54,6 @@ static void setSnappingCallback(TransInfo *t);
 
 static void snap_target_view3d_fn(TransInfo *t, float *vec);
 static void snap_target_uv_fn(TransInfo *t, float *vec);
-#ifdef WITH_SEQUENCER
-static void snap_target_sequencer_fn(TransInfo *t, float *vec);
-#endif
 static void snap_target_nla_fn(TransInfo *t, float *vec);
 
 static void snap_source_median_fn(TransInfo *t);
@@ -370,11 +363,7 @@ void drawSnapping(TransInfo *t)
       }
     }
     else {
-#ifdef WITH_SEQUENCER
-      const short snap_flag = seq::tool_settings_snap_flag_get(t->scene);
-#else
       const short snap_flag = 0;
-#endif
       if ((snap_flag & SEQ_SNAP_TO_ALL_CHANNEL_STRIPS) || target_y == 0) {
         draw_vline(region->v2d.cur.ymin, region->v2d.cur.ymax, col[3]);
       }
@@ -737,11 +726,7 @@ static eSnapMode snap_mode_from_spacetype(TransInfo *t)
   }
 
   if (t->spacetype == SPACE_SEQ) {
-#ifdef WITH_SEQUENCER
-    return eSnapMode(seq::tool_settings_snap_mode_get(t->scene));
-#else
     return SCE_SNAP_TO_NONE;
-#endif
   }
 
   if (t->spacetype == SPACE_VIEW3D) {
@@ -1036,13 +1021,6 @@ void initSnapping(TransInfo *t, wmOperator *op)
       snap_object_context_init(t);
     }
   }
-  else if (t->spacetype == SPACE_SEQ) {
-#ifdef WITH_SEQUENCER
-    if (t->tsnap.seq_context == nullptr) {
-      t->tsnap.seq_context = snap_sequencer_data_build(t);
-    }
-#endif
-  }
 
   /* Default increment values. */
   t->increment = float3(1.0f);
@@ -1051,13 +1029,6 @@ void initSnapping(TransInfo *t, wmOperator *op)
 
 void freeSnapping(TransInfo *t)
 {
-#ifdef WITH_SEQUENCER
-  if ((t->spacetype == SPACE_SEQ) && t->tsnap.seq_context) {
-    snap_sequencer_data_free(t->tsnap.seq_context);
-    t->tsnap.seq_context = nullptr;
-  }
-  else
-#endif
   if (t->tsnap.object_context) {
     ed::transform::snap_object_context_destroy(t->tsnap.object_context);
     t->tsnap.object_context = nullptr;
@@ -1115,13 +1086,7 @@ static void setSnappingCallback(TransInfo *t)
     /* Pass. */
   }
   else if (t->spacetype == SPACE_SEQ) {
-#ifdef WITH_SEQUENCER
-    t->tsnap.snap_target_fn = snap_target_sequencer_fn;
-    /* The target is calculated along with the snap point. */
     return;
-#else
-    return;
-#endif
   }
   else if (t->spacetype == SPACE_NLA) {
     t->tsnap.snap_target_fn = snap_target_nla_fn;
@@ -1396,19 +1361,6 @@ static void snap_target_uv_fn(TransInfo *t, float * /*vec*/)
 
   SET_FLAG_FROM_TEST(t->tsnap.status, found, SNAP_TARGET_FOUND);
 }
-
-#ifdef WITH_SEQUENCER
-static void snap_target_sequencer_fn(TransInfo *t, float * /*vec*/)
-{
-  BLD_assert(t->spacetype == SPACE_SEQ);
-  if (snap_sequencer_calc(t)) {
-    t->tsnap.status |= (SNAP_TARGET_FOUND | SNAP_SOURCE_FOUND);
-  }
-  else {
-    t->tsnap.status &= ~(SNAP_TARGET_FOUND | SNAP_SOURCE_FOUND);
-  }
-}
-#endif
 
 static void snap_target_nla_fn(TransInfo *t, float *vec)
 {

@@ -165,10 +165,6 @@ void recalc_data(TransInfo *t);
 
 void transform_convert_mesh_customdatacorrect_init(TransInfo *t);
 
-/* `transform_convert_sequencer.cc` */
-
-bool transform_convert_sequencer_clamp(const TransInfo *t, float r_val[2]);
-
 /********************* intern **********************/
 
 /* `transform_convert.cc` */
@@ -286,19 +282,9 @@ extern TransConvertTypeInfo TransConvertType_PointCloud;
 
 extern TransConvertTypeInfo TransConvertType_Graph;
 
-/* `transform_convert_greasepencil.cc` */
-
-namespace greasepencil {
-extern TransConvertTypeInfo TransConvertType_GreasePencil;
-}
-
 /* `transform_convert_lattice.cc` */
 
 extern TransConvertTypeInfo TransConvertType_Lattice;
-
-/* `transform_convert_mask.cc` */
-
-extern TransConvertTypeInfo TransConvertType_Mask;
 
 /* `transform_convert_mball.cc` */
 
@@ -400,10 +386,6 @@ extern TransConvertTypeInfo TransConvertType_MeshVertCData;
 
 extern TransConvertTypeInfo TransConvertType_NLA;
 
-/* `transform_convert_node.cc` */
-
-extern TransConvertTypeInfo TransConvertType_Node;
-
 /* `transform_convert_object.cc` */
 
 extern TransConvertTypeInfo TransConvertType_Object;
@@ -412,58 +394,9 @@ extern TransConvertTypeInfo TransConvertType_Object;
 
 extern TransConvertTypeInfo TransConvertType_ObjectTexSpace;
 
-/* `transform_convert_paintcurve.cc` */
-
-extern TransConvertTypeInfo TransConvertType_PaintCurve;
-
 /* `transform_convert_sculpt.cc` */
 
 extern TransConvertTypeInfo TransConvertType_Sculpt;
-
-/* `transform_convert_sequencer.cc` */
-
-extern TransConvertTypeInfo TransConvertType_Sequencer;
-
-/**
- * Sequencer transform customdata (stored in #TransCustomDataContainer).
- */
-struct TransSeq {
-  /* An array of TransDataSeq for either retiming or normal transform. */
-  void *tdseq;
-  /* Maximum delta allowed along x and y before clamping selected strips/handles. Always active. */
-  rcti offset_clamp;
-  /* Maximum delta before clamping handles to the bounds of underlying content. May be disabled. */
-  int hold_clamp_min = INT_MIN;
-  int hold_clamp_max = INT_MAX;
-
-  /* Initial rect of the view2d, used for computing offset during edge panning. */
-  rctf initial_v2d_cur;
-  ui::View2DEdgePanData edge_pan;
-
-  /* Strips that aren't selected, but their position entirely depends on transformed strips. */
-  VectorSet<Strip *> time_dependent_strips;
-
-  /* Overlap mode when the transform started, restored if the transform is canceled. */
-  eSeqOverlapMode overlap_mode_orig = SEQ_OVERLAP_OVERWRITE;
-};
-
-bool seq_transform_check_overlap(Span<Strip *> transformed_strips);
-
-/* `transform_convert_sequencer_image.cc` */
-
-extern TransConvertTypeInfo TransConvertType_SequencerImage;
-
-/* `transform_convert_sequencer_retiming.cc` */
-
-extern TransConvertTypeInfo TransConvertType_SequencerRetiming;
-
-/* `transform_convert_tracking.cc` */
-
-extern TransConvertTypeInfo TransConvertType_Tracking;
-
-/* `transform_convert_tracking_curves.cc` */
-
-extern TransConvertTypeInfo TransConvertType_TrackingCurves;
 
 }  // namespace ed::transform
 }  // namespace blinder

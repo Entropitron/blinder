@@ -720,16 +720,13 @@ static void init_proportional_edit(TransInfo *t)
              &TransConvertType_Curve,
              &curves::TransConvertType_Curves,
              &TransConvertType_Graph,
-             &greasepencil::TransConvertType_GreasePencil,
              &TransConvertType_Lattice,
-             &TransConvertType_Mask,
              &TransConvertType_MBall,
              &TransConvertType_Mesh,
              &TransConvertType_MeshEdge,
              &TransConvertType_MeshSkin,
              &TransConvertType_MeshUV,
              &TransConvertType_MeshVertCData,
-             &TransConvertType_Node,
              &TransConvertType_Object,
              &pointcloud::TransConvertType_PointCloud)))
   {
@@ -774,22 +771,11 @@ static void init_proportional_edit(TransInfo *t)
         set_prop_dist(t, false);
       }
     }
-    else if (ELEM(t->data_type,
-                  &curves::TransConvertType_Curves,
-                  &greasepencil::TransConvertType_GreasePencil))
-    {
-      BLD_assert(t->obedit_type == OB_CURVES || t->obedit_type == OB_GREASE_PENCIL);
+    else if (t->data_type == &curves::TransConvertType_Curves) {
+      BLD_assert(t->obedit_type == OB_CURVES);
       if (t->flag & T_PROP_CONNECTED) {
         /* Already calculated by #curve_connected_point_distances /
          * #cyclic_curve_connected_point_distances. */
-      }
-      else {
-        set_prop_dist(t, false);
-      }
-    }
-    else if (t->data_type == &TransConvertType_Mask) {
-      if (t->flag & T_PROP_CONNECTED) {
-        /* Already calculated by #calc_distanceCurveVerts in #createTransMaskingData. */
       }
       else {
         set_prop_dist(t, false);
@@ -816,7 +802,6 @@ static void init_TransDataContainers(TransInfo *t, Object *obact, Span<Object *>
             &TransConvertType_EditArmature,
             &TransConvertType_Curve,
             &curves::TransConvertType_Curves,
-            &greasepencil::TransConvertType_GreasePencil,
             &pointcloud::TransConvertType_PointCloud,
             &TransConvertType_Lattice,
             &TransConvertType_MBall,
@@ -834,7 +819,6 @@ static void init_TransDataContainers(TransInfo *t, Object *obact, Span<Object *>
   const short object_type = obact ? obact->type : -1;
 
   if ((object_mode & OB_MODE_EDIT) ||
-      (t->data_type == &greasepencil::TransConvertType_GreasePencil) ||
       ((object_mode & OB_MODE_POSE) && (object_type == OB_ARMATURE)))
   {
     if (t->data_container) {
@@ -879,9 +863,6 @@ static void init_TransDataContainers(TransInfo *t, Object *obact, Span<Object *>
       }
       else if (object_mode & OB_MODE_POSE) {
         tc->poseobj = objects[i];
-        tc->use_local_mat = true;
-      }
-      else if (t->data_type == &greasepencil::TransConvertType_GreasePencil) {
         tc->use_local_mat = true;
       }
 
@@ -930,21 +911,13 @@ static TransConvertTypeInfo *convert_type_get(const TransInfo *t, Object **r_obj
     return &TransConvertType_MeshEdge;
   }
   if (t->options & CTX_GPENCIL_STROKES) {
-    if (t->obedit_type == OB_GREASE_PENCIL) {
-      return &greasepencil::TransConvertType_GreasePencil;
-    }
     return nullptr;
   }
   if (t->spacetype == SPACE_IMAGE) {
-    if (t->options & CTX_MASK) {
-      return &TransConvertType_Mask;
+    if (t->options & (CTX_MASK | CTX_PAINT_CURVE)) {
+      return nullptr;
     }
-    if (t->options & CTX_PAINT_CURVE) {
-      if (!ELEM(t->mode, TFM_SHEAR, TFM_SHRINKFATTEN)) {
-        return &TransConvertType_PaintCurve;
-      }
-    }
-    else if (t->obedit_type == OB_MESH) {
+    if (t->obedit_type == OB_MESH) {
       return &TransConvertType_MeshUV;
     }
     return nullptr;
@@ -956,34 +929,15 @@ static TransConvertTypeInfo *convert_type_get(const TransInfo *t, Object **r_obj
     return &TransConvertType_NLA;
   }
   if (t->spacetype == SPACE_SEQ) {
-#ifdef WITH_SEQUENCER
-    if (t->options & CTX_SEQUENCER_IMAGE) {
-      return &TransConvertType_SequencerImage;
-    }
-    if (seq::retiming_keys_are_selected(t->scene)) {
-      return &TransConvertType_SequencerRetiming;
-    }
-    return &TransConvertType_Sequencer;
-#else
     return nullptr;
-#endif
   }
   if (t->spacetype == SPACE_GRAPH) {
     return &TransConvertType_Graph;
   }
   if (t->spacetype == SPACE_NODE) {
-    return &TransConvertType_Node;
+    return nullptr;
   }
   if (t->spacetype == SPACE_CLIP) {
-    if (t->options & CTX_MOVIECLIP) {
-      if (t->region && (t->region->regiontype == RGN_TYPE_PREVIEW)) {
-        return &TransConvertType_TrackingCurves;
-      }
-      return &TransConvertType_Tracking;
-    }
-    if (t->options & CTX_MASK) {
-      return &TransConvertType_Mask;
-    }
     return nullptr;
   }
   if (t->obedit_type != -1) {
@@ -1028,9 +982,6 @@ static TransConvertTypeInfo *convert_type_get(const TransInfo *t, Object **r_obj
     return nullptr;
   }
   if (ob && ((ob->mode & OB_MODE_ALL_PAINT_MESH) || (ob->mode & OB_MODE_SCULPT_CURVES))) {
-    if ((t->options & CTX_PAINT_CURVE) && !ELEM(t->mode, TFM_SHEAR, TFM_SHRINKFATTEN)) {
-      return &TransConvertType_PaintCurve;
-    }
     return nullptr;
   }
   if (ob && ELEM(ob->mode,
@@ -1101,15 +1052,6 @@ void create_trans_data(bContext *C, TransInfo *t)
     if (t->data_type == &TransConvertType_Pose) {
       t->options |= CTX_POSE_BONE;
     }
-#ifdef WITH_SEQUENCER
-    else if (t->data_type == &TransConvertType_Sequencer) {
-      /* Sequencer has no use for floating point transform. */
-      t->num.flag |= NUM_NO_FRACTION;
-    }
-    else if (t->data_type == &TransConvertType_SequencerImage) {
-      t->obedit_type = -1;
-    }
-#endif
     else if (t->data_type == &TransConvertType_NLA) {
       t->obedit_type = -1;
     }
