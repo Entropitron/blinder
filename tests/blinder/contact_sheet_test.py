@@ -386,34 +386,36 @@ result = {"size": 1.0}
 """)
         ortho_dir = os.path.join(tmp, "ortho")
         os.makedirs(ortho_dir, exist_ok=True)
-        near = client.tool("blinder_render_multiview", {
-            "output_dir": os.path.join(ortho_dir, "near"),
+        # Lock the camera. Auto-framing would hide a perspective size change.
+        locked = {
             "targets": ["Cube"],
             "views": ["front"],
-            "projection": "orthographic",
             "resolution": [64, 64],
             "samples": 4,
             "contact_sheet": False,
             "transparent": True,
             "inline_image": False,
+            "look_at": [0.0, 0.0, 0.0],
+            "distance": 6.0,
+        }
+        near = client.tool("blinder_render_multiview", {
+            **locked,
+            "output_dir": os.path.join(ortho_dir, "near"),
+            "projection": "orthographic",
+            "ortho_scale": 2.5,
         })
         assert near["views"][0]["ortho"] is True, near
         assert near["views"][0]["scale_m_per_px"] > 0.0, near
         client.python(r"""
 import blinder
-blinder.data.objects["Cube"].location = (0.0, 2.5, 0.0)
+blinder.data.objects["Cube"].location = (0.0, 1.5, 0.0)
 result = [float(v) for v in blinder.data.objects["Cube"].location]
 """)
         far = client.tool("blinder_render_multiview", {
+            **locked,
             "output_dir": os.path.join(ortho_dir, "far"),
-            "targets": ["Cube"],
-            "views": ["front"],
             "projection": "orthographic",
-            "resolution": [64, 64],
-            "samples": 4,
-            "contact_sheet": False,
-            "transparent": True,
-            "inline_image": False,
+            "ortho_scale": 2.5,
         })
         widths = client.python(r"""
 import numpy as np
@@ -441,6 +443,51 @@ result = {
         print(f"ortho depth widths near={widths['near']} far={widths['far']}")
         assert widths["near"] > 8, widths
         assert widths["near"] == widths["far"], widths
+        client.python(r"""
+import blinder
+blinder.data.objects["Cube"].location = (0.0, 0.0, 0.0)
+result = True
+""")
+        persp_near = client.tool("blinder_render_multiview", {
+            **locked,
+            "output_dir": os.path.join(ortho_dir, "persp_near"),
+            "projection": "perspective",
+        })
+        client.python(r"""
+import blinder
+blinder.data.objects["Cube"].location = (0.0, 1.5, 0.0)
+result = True
+""")
+        persp_far = client.tool("blinder_render_multiview", {
+            **locked,
+            "output_dir": os.path.join(ortho_dir, "persp_far"),
+            "projection": "perspective",
+        })
+        persp_widths = client.python(r"""
+import numpy as np
+import blinder
+
+def silhouette_width(path):
+    img = blinder.data.images.load(path, check_existing=False)
+    try:
+        w, h = img.size[0], img.size[1]
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(buf)
+        alpha = buf.reshape((h, w, 4))[:, :, 3]
+        cols = np.where(alpha.max(axis=0) > 0.1)[0]
+        if cols.size == 0:
+            return 0
+        return int(cols[-1] - cols[0] + 1)
+    finally:
+        blinder.data.images.remove(img)
+
+result = {
+    "near": silhouette_width(NEAR),
+    "far": silhouette_width(FAR),
+}
+""".replace("NEAR", repr(persp_near["views"][0]["filepath"])).replace("FAR", repr(persp_far["views"][0]["filepath"])))
+        print(f"perspective depth widths near={persp_widths['near']} far={persp_widths['far']}")
+        assert persp_widths["near"] != persp_widths["far"], persp_widths
 
         pair = client.tool("blinder_render_multiview", {
             "output_dir": os.path.join(ortho_dir, "pair"),
