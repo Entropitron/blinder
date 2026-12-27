@@ -51,10 +51,6 @@ if(WITH_TBB)
   list(INSERT LIB 0 bf_blenkernel)
 endif()
 
-if(WIN32)
-  list(APPEND INC ../../intern/utfconv)
-endif()
-
 if(WITH_CYCLES)
   add_definitions(-DWITH_CYCLES)
   list(APPEND INC ../../intern/cycles/blender)
