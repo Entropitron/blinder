@@ -5,11 +5,7 @@
 #include <cstring>
 
 /* For #close function. */
-#ifndef WIN32
 #  include <unistd.h>
-#else
-#  include <io.h>
-#endif
 
 #include "BLD_fileops.hh"
 #include "BLD_filereader.hh"

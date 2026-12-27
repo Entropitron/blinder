@@ -20,17 +20,11 @@
 #include "BLD_system.hh"
 
 /* for backtrace and gethostname/GetComputerName */
-#if defined(WIN32)
-#  include <intrin.h>
-
-#  include "BLD_winstuff.hh"
-#else
 #  if defined(HAVE_EXECINFO_H)
 #    include <execinfo.h>
 #  endif
 #  include <sys/resource.h>
 #  include <unistd.h>
-#endif
 
 namespace blinder {
 
@@ -191,18 +185,11 @@ int BLD_cpu_support_sse42()
 
 void BLD_hostname_get(char *buffer, size_t buffer_maxncpy)
 {
-#ifndef WIN32
   if (gethostname(buffer, buffer_maxncpy - 1) < 0) {
     BLD_strncpy(buffer, "-unknown-", buffer_maxncpy);
   }
   /* When `gethostname()` truncates, it doesn't guarantee the trailing `\0`. */
   buffer[buffer_maxncpy - 1] = '\0';
-#else
-  DWORD buffer_size_in_out = buffer_maxncpy;
-  if (!GetComputerName(buffer, &buffer_size_in_out)) {
-    BLD_strncpy(buffer, "-unknown-", buffer_maxncpy);
-  }
-#endif
 }
 
 size_t BLD_system_memory_max_in_megabytes()
@@ -228,18 +215,12 @@ void BLD_system_max_open_files_ensure()
   constexpr int max_open_files = 8192;
   bool ok = true;
 
-#if defined(WIN32)
-  if (_getmaxstdio() < max_open_files) {
-    ok = _setmaxstdio(max_open_files) == max_open_files;
-  }
-#else
   rlimit limit;
   ok = getrlimit(RLIMIT_NOFILE, &limit) == 0;
   if (ok && limit.rlim_cur < rlim_t(max_open_files)) {
     limit.rlim_cur = std::min(rlim_t(max_open_files), limit.rlim_max);
     ok = setrlimit(RLIMIT_NOFILE, &limit) == 0;
   }
-#endif
 
   if (!ok) {
     CLOG_DEBUG(&LOG,

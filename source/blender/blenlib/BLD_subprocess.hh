@@ -29,11 +29,7 @@
 #  include "BLD_utility_mixins.hh"
 #  include <string>
 
-#  ifdef _WIN32
-typedef void *HANDLE;
-#  else
 #    include <semaphore.h>
-#  endif
 
 namespace blinder {
 
@@ -45,11 +41,7 @@ namespace blinder {
  */
 class BlenderSubprocess : NonCopyable {
  private:
-#  ifdef _WIN32
-  HANDLE handle_ = nullptr;
-#  else
   pid_t pid_ = 0;
-#  endif
  public:
   ~BlenderSubprocess();
 
@@ -78,11 +70,7 @@ class BlenderSubprocess : NonCopyable {
 class SharedMemory : NonCopyable {
  private:
   std::string name_;
-#  ifdef _WIN32
-  HANDLE handle_;
-#  else
   int handle_;
-#  endif
   void *data_;
   size_t data_size_;
   [[maybe_unused]] bool is_owner_;
@@ -121,11 +109,7 @@ class SharedMemory : NonCopyable {
 class SharedSemaphore : NonCopyable {
  private:
   std::string name_;
-#  if defined(_WIN32)
-  HANDLE handle_;
-#  else
   sem_t *handle_;
-#  endif
   [[maybe_unused]] bool is_owner_;
 
  public:

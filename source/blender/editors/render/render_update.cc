@@ -44,18 +44,9 @@
 #include "RE_engine.h"
 #include "RE_pipeline.h"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_animation.hh"
-#  include "SEQ_prefetch.hh"
-#  include "SEQ_relations.hh"
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "ED_node.hh"
 #include "ED_node_preview.hh"
-#ifdef WITH_SCULPT_PAINT
-#  include "ED_paint.hh"
-#endif
 #include "ED_render.hh"
 #include "ED_screen.hh"
 #include "ED_view3d.hh"
@@ -358,56 +349,16 @@ static void scene_changed(Main *bmain, Scene *scene)
   for (ob = bmain->objects.first(); ob; ob = static_cast<Object *>(ob->id.next)) {
     if (ob->mode & OB_MODE_TEXTURE_PAINT) {
       BLK_texpaint_slots_refresh_object(scene, ob);
-#  ifdef WITH_SCULPT_PAINT
-      ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
-#  endif
     }
   }
 }
 
 static void update_sequencer(const DEGEditorUpdateContext *update_ctx, Main *bmain, ID *id)
 {
-#ifndef WITH_SEQUENCER
   (void)update_ctx;
   (void)bmain;
   (void)id;
   return;
-#else
-  const uint ignored = ID_RECALC_SELECT | ID_RECALC_FRAME_CHANGE | ID_RECALC_AUDIO_FPS |
-                       ID_RECALC_AUDIO_VOLUME | ID_RECALC_AUDIO_MUTE | ID_RECALC_AUDIO_LISTENER |
-                       ID_RECALC_AUDIO;
-  if ((id->recalc & ~ignored) == 0) {
-    return;
-  }
-  Scene *changed_scene = update_ctx->scene;
-
-  /* Changed datablocks invalidate camera-input scene strips.
-   * Changed strips invalidate sequencer-input scene strips. */
-  if (id->id_type() != ID_SCE || id->recalc & ID_RECALC_SEQUENCER_STRIPS) {
-    seq::relations_invalidate_scene_strips(bmain, changed_scene);
-  }
-
-  /* Invalidate rendered VSE caches in `changed_scene`, because strip animation may have been
-   * updated. */
-  if (id->id_type() == ID_AC) {
-    Editing *ed = seq::editing_get(changed_scene);
-    if (ed != nullptr && seq::animation_keyframes_exist(changed_scene) &&
-        &changed_scene->adt->action->id == id)
-    {
-      seq::prefetch_stop(changed_scene);
-      seq::cache_cleanup(changed_scene, seq::CacheCleanup::FinalAndIntra);
-      seq::relations_invalidate_generator_strips(changed_scene);
-    }
-  }
-
-  /* Invalidate cache for strips that use this compositing tree. */
-  if (id->id_type() == ID_NT) {
-    const bNodeTree *node_tree = reinterpret_cast<const bNodeTree *>(id);
-    if (node_tree->type == NTREE_COMPOSIT) {
-      seq::relations_invalidate_compositor_users(bmain, node_tree);
-    }
-  }
-#endif
 }
 
 void ED_render_id_flush_update(const DEGEditorUpdateContext *update_ctx, ID *id)

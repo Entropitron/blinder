@@ -93,9 +93,6 @@
 #  include "BPY_extern.hh"
 #endif
 
-#ifdef WITH_ALEMBIC
-#  include "ABC_alembic.h"
-#endif
 
 #ifdef WITH_USD
 #  include "usd_api_modifier.hh"
@@ -5467,9 +5464,6 @@ static void transformcache_evaluate(bConstraint *con,
 
   switch (cache_file->type) {
     case CACHEFILE_TYPE_ALEMBIC:
-#  ifdef WITH_ALEMBIC
-      ABC_get_transform(data->reader, cob->matrix, time, cache_file->scale);
-#  endif
       break;
     case CACHEFILE_TYPE_USD:
 #  ifdef WITH_USD

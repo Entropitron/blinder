@@ -90,15 +90,6 @@ void BLR_api_text(StructRNA *srna)
   parm = BLR_def_string(func, "text", "Text", 0, "", "");
   BLR_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
 
-#ifdef WITH_UI_EDITORS
-  func = BLR_def_function(
-      srna, "is_syntax_highlight_supported", "ED_text_is_syntax_highlight_supported");
-  BLR_def_function_return(func,
-                          BLR_def_boolean(func, "is_syntax_highlight_supported", false, "", ""));
-  BLR_def_function_ui_description(func,
-                                  "Returns True if the editor supports syntax highlighting "
-                                  "for the current text data-block");
-#endif
 
   func = BLR_def_function(srna, "select_set", "rna_Text_select_set");
   BLR_def_function_ui_description(func, "Set selection range by line and character index");

@@ -74,9 +74,6 @@ struct wmOperatorType;
 struct wmPaintCursor;
 struct wmTabletData;
 
-#ifdef WITH_INPUT_NDOF
-struct wmNDOFMotionData;
-#endif
 
 namespace bke {
 enum class wmIMEOwnerType : int8_t;
@@ -372,55 +369,6 @@ bool WM_window_is_main_top_level(const wmWindow *win);
 bool WM_window_is_fullscreen(const wmWindow *win);
 bool WM_window_is_maximized(const wmWindow *win);
 
-#ifdef WITH_INPUT_IME
-/**
- * Start an IME session, placing the candidate window a `x`, `y` (window coordinates).
- * A zero size is fine when only the corner is meaningful.
- *
- * \param owner: Stored as #bke::WindowRuntime::ime_owner.
- */
-void WM_window_IME_begin(wmWindow *win, int x, int y, int w, int h, bke::wmIMEOwnerType owner);
-/**
- * Move the candidate window, keeping the session, its owner and any composition.
- * Callers must only use this on a session they know exists.
- */
-void WM_window_IME_reposition(wmWindow *win, int x, int y, int w, int h);
-void WM_window_IME_end(wmWindow *win);
-
-/**
- * Re-evaluate the IME status for regions with IME positioning (a `cursor_ime` callback).
- * Ensures:
- * - IME is enabled for regions that accept it.
- * - IME is disabled if the region no longer accepts it.
- *
- * \param keep_composing: Reposition instead of restarting the session, as restarting cancels
- * the composition. Only true for the draw-time refresh of the region which owns it,
- * elsewhere canceling is intended, e.g. when the active region changes.
- * \param r_cursor: Optionally receives the cursor evaluated here, so a caller which needs it too
- * doesn't run `cursor_ime` twice.
- * \return true when `r_cursor` was assigned, false when no position was reported.
- */
-bool WM_window_IME_region_refresh(wmWindow *win,
-                                  const ScrArea *area,
-                                  const ARegion *region,
-                                  bool keep_composing = false,
-                                  ARegionIMECursor *r_cursor = nullptr);
-
-/**
- * Return the IME data `region` should preview, null when there is nothing to draw:
- * - Nothing is being composed (or the composite string is empty).
- * - A text button owns the session, which may be in a popup over this region.
- * - `region` isn't active, else every editor showing the same data would draw a preview.
- */
-const wmIMEData *WM_window_IME_data_get(const wmWindow *win, const ARegion *region);
-
-/**
- * Return #wmIMEData::sel_start to #wmIMEData::sel_end as a byte range in the composite string,
- * clamped to it, drawn with a thick underline. None when the input method doesn't report a
- * selection, in practice only Windows does.
- */
-std::optional<IndexRange> WM_window_IME_composite_select_range(const wmIMEData *ime_data);
-#endif
 
 /**
  * Support for wide gamut and HDR colors.
@@ -887,10 +835,6 @@ wmEventHandler_Dropbox *WM_event_add_dropbox_handler(ListBaseT<wmEventHandler> *
 /* Mouse. */
 void WM_event_add_mousemove(wmWindow *win);
 
-#ifdef WITH_INPUT_NDOF
-/* 3D mouse. */
-void WM_ndof_deadzone_set(float deadzone);
-#endif
 
 /**
  * Mark the current event queue to break its current processing, and delay handling of remaining
@@ -1037,34 +981,6 @@ wmOperatorStatus WM_enum_search_invoke(bContext *C, wmOperator *op, const wmEven
 wmOperatorStatus WM_operator_confirm(bContext *C, wmOperator *op, const wmEvent *event);
 wmOperatorStatus WM_operator_confirm_or_exec(bContext *C, wmOperator *op, const wmEvent *event);
 
-#ifdef WITH_INPUT_IME
-/**
- * IME support for the invoke function of text insertion operators.
- *
- * A null return means the event is not IME related,
- * the caller must handle the event as usual.
- * Otherwise the caller must return the resulting status:
- * - The result of the operators `exec` function when the IME text is committed
- *   (set as the operators string property \a prop_id).
- * - #OPERATOR_CANCELLED for other IME events while composing,
- *   see #bke::WindowRuntime::ime_data_is_composing for details.
- *
- * The region is tagged for redraw on every IME event so the editor's composition preview
- * stays current (including erasing it when composition ends).
- */
-std::optional<wmOperatorStatus> WM_operator_IME_insert_maybe(bContext *C,
-                                                             wmOperator *op,
-                                                             const wmEvent *event,
-                                                             const char *prop_id);
-/**
- * Prevent text editing operators (delete... etc) from running while IME composing,
- * see #bke::WindowRuntime::ime_data_is_composing for details.
- *
- * A null return means the operator may run as usual,
- * otherwise the caller must return the resulting status (#OPERATOR_CANCELLED).
- */
-std::optional<wmOperatorStatus> WM_operator_IME_edit_maybe(const bContext *C);
-#endif
 
 /**
  * Like WM_operator_confirm, but with more options and can't be used as an invoke directly.
@@ -2337,20 +2253,6 @@ int WM_userdef_event_map(int kmitype);
  */
 int WM_userdef_event_type_from_keymap_type(int kmitype);
 
-#ifdef WITH_INPUT_NDOF
-float3 WM_event_ndof_translation_get_for_navigation(const wmNDOFMotionData &ndof);
-float3 WM_event_ndof_rotation_get_for_navigation(const wmNDOFMotionData &ndof);
-float WM_event_ndof_rotation_get_axis_angle_for_navigation(const wmNDOFMotionData &ndof,
-                                                           float axis[3]);
-
-float3 WM_event_ndof_translation_get(const wmNDOFMotionData &ndof);
-float3 WM_event_ndof_rotation_get(const wmNDOFMotionData &ndof);
-float WM_event_ndof_rotation_get_axis_angle(const wmNDOFMotionData &ndof, float axis[3]);
-
-bool WM_event_ndof_translation_has_pan(const wmNDOFMotionData &ndof);
-bool WM_event_ndof_translation_has_zoom(const wmNDOFMotionData &ndof);
-
-#endif /* WITH_INPUT_NDOF */
 
 /**
  * If this is a tablet event, return tablet pressure and set `*pen_flip`
@@ -2362,9 +2264,6 @@ bool WM_event_is_tablet(const wmEvent *event);
 int WM_event_absolute_delta_x(const wmEvent *event);
 int WM_event_absolute_delta_y(const wmEvent *event);
 
-#ifdef WITH_INPUT_IME
-bool WM_event_is_ime_switch(const wmEvent *event);
-#endif
 
 /* `wm_tooltip.cc` */
 

@@ -33,9 +33,6 @@
 
 #  include "BLK_scene.hh"
 
-#  ifdef WITH_SEQUENCER
-#    include "SEQ_relations.hh"
-#  endif
 
 namespace blinder {
 
@@ -64,20 +61,14 @@ static void rna_MovieClip_use_proxy_update(Main *bmain, Scene * /*scene*/, Point
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
   BLK_movieclip_clear_cache(clip);
-#  ifdef WITH_SEQUENCER
-  seq::relations_invalidate_movieclip_strips(bmain, clip);
-#  else
   (void)bmain;
-#  endif
 }
 
 static void rna_MovieClipUser_proxy_render_settings_update(Main *bmain,
                                                            Scene * /*scene*/,
                                                            PointerRNA *ptr)
 {
-#  ifndef WITH_SEQUENCER
   (void)bmain;
-#  endif
   ID *id = ptr->owner_id;
   MovieClipUser *user = static_cast<MovieClipUser *>(ptr->data);
 
@@ -100,9 +91,6 @@ static void rna_MovieClipUser_proxy_render_settings_update(Main *bmain,
 
             if (clip && (clip->flag & MCLIP_USE_PROXY)) {
               BLK_movieclip_clear_cache(clip);
-#  ifdef WITH_SEQUENCER
-              seq::relations_invalidate_movieclip_strips(bmain, clip);
-#  endif
             }
 
             break;

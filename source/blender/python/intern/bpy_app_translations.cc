@@ -29,11 +29,6 @@
 
 #include "BLR_types.hh"
 
-#ifdef WITH_INTERNATIONAL
-#  include "BLD_map.hh"
-#  include "BLD_string_ref.hh"
-#  include "BLD_string_utf8.hh"
-#endif
 
 namespace blinder {
 
@@ -65,236 +60,6 @@ static BlenderAppTranslations *_translations = nullptr;
 /** \name Helpers for hash
  * \{ */
 
-#ifdef WITH_INTERNATIONAL
-
-struct MessageKeyRef {
-  StringRef context;
-  StringRef str;
-
-  uint64_t hash() const
-  {
-    BLD_assert(this->context == BLDT_I18NCONTEXT_DEFAULT_BPYRNA ||
-               !BLDT_is_default_context(this->context));
-    return get_default_hash(this->context, this->str);
-  }
-};
-
-struct MessageKey {
-  std::string context;
-  std::string str;
-
-  uint64_t hash() const
-  {
-    return get_default_hash(this->context, this->str);
-  }
-
-  static uint64_t hash_as(const MessageKeyRef &key)
-  {
-    return key.hash();
-  }
-};
-
-inline bool operator==(const MessageKey &a, const MessageKey &b)
-{
-  return a.context == b.context && a.str == b.str;
-}
-
-inline bool operator==(const MessageKeyRef &a, const MessageKey &b)
-{
-  return a.context == b.context && a.str == b.str;
-}
-
-/** \} */
-
-/* ------------------------------------------------------------------- */
-/** \name Python'S Messages Cache
- * \{ */
-
-/**
- * We cache all messages available for a given locale
- * from all Python dictionaries into a single #Map.
- * Changing of locale is not so common, while looking for a message translation is,
- * so let's try to optimize the latter as much as we can!
- * Note changing of locale, as well as (un)registering a message dict, invalidate that cache.
- */
-static std::unique_ptr<Map<MessageKey, std::string>> &get_translations_cache()
-{
-  static std::unique_ptr<Map<MessageKey, std::string>> translations;
-  return translations;
-}
-
-static void _clear_translations_cache()
-{
-  get_translations_cache().reset();
-}
-
-static void _build_translations_cache(PyObject *py_messages, const char *locale)
-{
-  PyObject *uuid, *uuid_dict;
-  Py_ssize_t pos = 0;
-  char *language = nullptr, *language_country = nullptr, *language_variant = nullptr;
-
-  /* For each py dict, we'll search for full locale, then language+country, then language+variant,
-   * then only language keys... */
-  BLDT_lang_locale_explode(
-      locale, &language, nullptr, nullptr, &language_country, &language_variant);
-
-  /* Clear the cached #Map if needed, and create a new one. */
-  _clear_translations_cache();
-  get_translations_cache() = std::make_unique<Map<MessageKey, std::string>>();
-
-  /* Iterate over all Python dictionaries. */
-  while (PyDict_Next(py_messages, &pos, &uuid, &uuid_dict)) {
-    PyObject *lang_dict;
-
-#  if 0
-    PyObject_Print(uuid_dict, stdout, 0);
-    printf("\n");
-#  endif
-
-    /* Try to get first complete locale, then language+country,
-     * then language+variant, then only language. */
-    lang_dict = PyDict_GetItemString(uuid_dict, locale);
-    if (!lang_dict && language_country) {
-      lang_dict = PyDict_GetItemString(uuid_dict, language_country);
-      locale = language_country;
-    }
-    if (!lang_dict && language_variant) {
-      lang_dict = PyDict_GetItemString(uuid_dict, language_variant);
-      locale = language_variant;
-    }
-    if (!lang_dict && language) {
-      lang_dict = PyDict_GetItemString(uuid_dict, language);
-      locale = language;
-    }
-
-    if (lang_dict) {
-      PyObject *pykey, *trans;
-      Py_ssize_t ppos = 0;
-
-      if (!PyDict_Check(lang_dict)) {
-        printf("WARNING! In translations' dict of \"");
-        PyObject_Print(uuid, stdout, Py_PRINT_RAW);
-        printf("\":\n");
-        printf(
-            "    Each language key must have a dictionary as value, \"%s\" is not valid, "
-            "skipping: ",
-            locale);
-        PyObject_Print(lang_dict, stdout, Py_PRINT_RAW);
-        printf("\n");
-        continue;
-      }
-
-      /* Iterate over all translations of the found language dict and populate our cache. */
-      while (PyDict_Next(lang_dict, &ppos, &pykey, &trans)) {
-        const char *msgctxt = nullptr, *msgid = nullptr;
-        bool invalid_key = false;
-
-        if ((PyTuple_CheckExact(pykey) == false) || (PyTuple_GET_SIZE(pykey) != 2)) {
-          invalid_key = true;
-        }
-        else {
-          PyObject *tmp = PyTuple_GET_ITEM(pykey, 0);
-          if (tmp == Py_None) {
-            msgctxt = BLDT_I18NCONTEXT_DEFAULT_BPYRNA;
-          }
-          else if (PyUnicode_Check(tmp)) {
-            msgctxt = PyUnicode_AsUTF8(tmp);
-          }
-          else {
-            invalid_key = true;
-          }
-
-          tmp = PyTuple_GET_ITEM(pykey, 1);
-          if (PyUnicode_Check(tmp)) {
-            msgid = PyUnicode_AsUTF8(tmp);
-          }
-          else {
-            invalid_key = true;
-          }
-        }
-
-        if (invalid_key) {
-          printf("WARNING! In translations' dict of \"");
-          PyObject_Print(uuid, stdout, Py_PRINT_RAW);
-          printf("\", %s language:\n", locale);
-          printf(
-              "    Keys must be tuples of (msgctxt [string or None], msgid [string]), "
-              "this one is not valid, skipping: ");
-          PyObject_Print(pykey, stdout, Py_PRINT_RAW);
-          printf("\n");
-          continue;
-        }
-        if (PyUnicode_Check(trans) == false) {
-          printf("WARNING! In translations' dict of \"");
-          PyObject_Print(uuid, stdout, Py_PRINT_RAW);
-          printf("\":\n");
-          printf("    Values must be strings, this one is not valid, skipping: ");
-          PyObject_Print(trans, stdout, Py_PRINT_RAW);
-          printf("\n");
-          continue;
-        }
-
-        /* Do not overwrite existing keys! */
-        if (!BPY_app_translations_py_pgettext(msgctxt, msgid).has_value()) {
-          MessageKey key;
-          key.context = BLDT_is_default_context(msgctxt) ? BLDT_I18NCONTEXT_DEFAULT_BPYRNA : msgctxt;
-          key.str = msgid;
-          Py_ssize_t trans_str_len;
-          const char *trans_str = PyUnicode_AsUTF8AndSize(trans, &trans_str_len);
-          get_translations_cache()->add(key, std::string(trans_str, trans_str_len));
-        }
-      }
-    }
-  }
-
-  /* Clean up! */
-  MEM_SAFE_DELETE(language);
-  MEM_SAFE_DELETE(language_country);
-  MEM_SAFE_DELETE(language_variant);
-}
-
-std::optional<StringRefNull> BPY_app_translations_py_pgettext(const StringRef msgctxt,
-                                                              const StringRef msgid)
-{
-#  define STATIC_LOCALE_SIZE 32 /* Should be more than enough! */
-
-  static char locale[STATIC_LOCALE_SIZE] = "";
-  const char *tmp;
-
-  /* Just in case, should never happen! */
-  if (!_translations) {
-    return std::nullopt;
-  }
-
-  tmp = BLDT_lang_get();
-  if (!STREQ(tmp, locale) || !get_translations_cache()) {
-    /* This function may be called from C (i.e. outside of python interpreter 'context'). */
-    PyGILState_STATE _py_state = PyGILState_Ensure();
-
-    STRNCPY_UTF8(locale, tmp);
-
-    /* Locale changed or cache does not exist, refresh the whole cache! */
-    _build_translations_cache(_translations->py_messages, locale);
-
-    PyGILState_Release(_py_state);
-  }
-
-  /* And now, simply create the key (context, messageid) and find it in the cached dict! */
-  MessageKeyRef key;
-  key.context = BLDT_is_default_context(msgctxt) ? BLDT_I18NCONTEXT_DEFAULT_BPYRNA : msgctxt;
-  key.str = msgid;
-
-  const std::string *result = get_translations_cache()->lookup_ptr_as(key);
-  if (!result) {
-    return std::nullopt;
-  }
-  return *result;
-
-#  undef STATIC_LOCALE_SIZE
-}
-
-#endif /* WITH_INTERNATIONAL */
 
 PyDoc_STRVAR(
     /* Wrap. */
@@ -316,42 +81,9 @@ static PyObject *app_translations_py_messages_register(BlenderAppTranslations *s
                                                        PyObject *args,
                                                        PyObject *kw)
 {
-#ifdef WITH_INTERNATIONAL
-  static const char *kwlist[] = {"module_name", "translations_dict", nullptr};
-  PyObject *module_name, *uuid_dict;
-
-  if (!PyArg_ParseTupleAndKeywords(args,
-                                   kw,
-                                   "O!" /* `module_name` */
-                                   "O!" /* `translations_dict` */
-                                   ":blinder.app.translations.register",
-                                   (char **)kwlist,
-                                   &PyUnicode_Type,
-                                   &module_name,
-                                   &PyDict_Type,
-                                   &uuid_dict))
-  {
-    return nullptr;
-  }
-
-  if (PyDict_Contains(self->py_messages, module_name)) {
-    PyErr_Format(
-        PyExc_ValueError,
-        "blinder.app.translations.register: translations message cache already contains some data for "
-        "addon '%s'",
-        PyUnicode_AsUTF8(module_name));
-    return nullptr;
-  }
-
-  PyDict_SetItem(self->py_messages, module_name, uuid_dict);
-
-  /* Clear cached messages dict! */
-  _clear_translations_cache();
-#else
   (void)self;
   (void)args;
   (void)kw;
-#endif
 
   /* And we are done! */
   Py_RETURN_NONE;
@@ -374,31 +106,9 @@ static PyObject *app_translations_py_messages_unregister(BlenderAppTranslations 
                                                          PyObject *args,
                                                          PyObject *kw)
 {
-#ifdef WITH_INTERNATIONAL
-  static const char *kwlist[] = {"module_name", nullptr};
-  PyObject *module_name;
-
-  if (!PyArg_ParseTupleAndKeywords(args,
-                                   kw,
-                                   "O!" /* `module_name` */
-                                   ":blinder.app.translations.unregister",
-                                   (char **)kwlist,
-                                   &PyUnicode_Type,
-                                   &module_name))
-  {
-    return nullptr;
-  }
-
-  if (PyDict_Contains(self->py_messages, module_name)) {
-    PyDict_DelItem(self->py_messages, module_name);
-    /* Clear cached messages map. */
-    _clear_translations_cache();
-  }
-#else
   (void)self;
   (void)args;
   (void)kw;
-#endif
 
   /* And we are done! */
   Py_RETURN_NONE;
@@ -577,15 +287,6 @@ static PyObject *_py_pgettext(PyObject *args,
 {
   static const char *kwlist[] = {"msgid", "msgctxt", nullptr};
 
-#ifdef WITH_INTERNATIONAL
-  char *msgid, *msgctxt = nullptr;
-
-  if (!PyArg_ParseTupleAndKeywords(args, kw, format, (char **)kwlist, &msgid, &msgctxt)) {
-    return nullptr;
-  }
-
-  return PyUnicode_FromString((*_pgettext)(msgctxt ? msgctxt : BLDT_I18NCONTEXT_DEFAULT, msgid));
-#else
   PyObject *msgid, *msgctxt;
   (void)_pgettext;
 
@@ -596,7 +297,6 @@ static PyObject *_py_pgettext(PyObject *args,
   }
 
   return Py_NewRef(msgid);
-#endif
 }
 
 PyDoc_STRVAR(
@@ -936,9 +636,6 @@ static void app_translations_free(void *self_v)
   Py_DECREF(self->py_messages);
 
   PyObject_Del(self);
-#ifdef WITH_INTERNATIONAL
-  _clear_translations_cache();
-#endif
 }
 
 PyDoc_STRVAR(
@@ -1039,9 +736,6 @@ PyObject *BPY_app_translations_struct()
 void BPY_app_translations_end()
 {
 /* In case the object remains in a module's name-space, see #44127. */
-#ifdef WITH_INTERNATIONAL
-  _clear_translations_cache();
-#endif
 }
 
 /** \} */

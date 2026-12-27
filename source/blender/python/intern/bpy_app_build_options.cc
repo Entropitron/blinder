@@ -128,17 +128,9 @@ static PyObject *make_builtopts_info()
   SetObjIncref(Py_False);
 #endif
 
-#ifdef WITH_FREESTYLE
-  SetObjIncref(Py_True);
-#else
   SetObjIncref(Py_False);
-#endif
 
-#ifdef WITH_IMAGE_CINEON
-  SetObjIncref(Py_True);
-#else
   SetObjIncref(Py_False);
-#endif
 
   /* DDS */
   SetObjIncref(Py_True);
@@ -149,11 +141,7 @@ static PyObject *make_builtopts_info()
   /* OpenEXR */
   SetObjIncref(Py_True);
 
-#ifdef WITH_IMAGE_OPENJPEG
-  SetObjIncref(Py_True);
-#else
   SetObjIncref(Py_False);
-#endif
 
   /* TIFF */
   SetObjIncref(Py_True);
@@ -164,11 +152,7 @@ static PyObject *make_builtopts_info()
   SetObjIncref(Py_False);
 #endif
 
-#ifdef WITH_INPUT_NDOF
-  SetObjIncref(Py_True);
-#else
   SetObjIncref(Py_False);
-#endif
 
 #ifdef WITH_AUDASPACE
   SetObjIncref(Py_True);
@@ -176,11 +160,7 @@ static PyObject *make_builtopts_info()
   SetObjIncref(Py_False);
 #endif
 
-#ifdef WITH_INTERNATIONAL
-  SetObjIncref(Py_True);
-#else
   SetObjIncref(Py_False);
-#endif
 
 #ifdef WITH_OPENAL
   SetObjIncref(Py_True);
@@ -290,11 +270,7 @@ static PyObject *make_builtopts_info()
   SetObjIncref(Py_False);
 #endif
 
-#ifdef WITH_ALEMBIC
-  SetObjIncref(Py_True);
-#else
   SetObjIncref(Py_False);
-#endif
 
 #ifdef WITH_USD
   SetObjIncref(Py_True);

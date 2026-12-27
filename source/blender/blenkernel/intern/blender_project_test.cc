@@ -102,11 +102,7 @@ TEST_F(BlenderProjectTest, blender_project_name_and_path_test)
 /* Test making paths inside the project relative, in path template form. */
 TEST_F(BlenderProjectTest, blender_project_path_make_relative_test)
 {
-#ifdef WIN32
-  const std::string root = "C:\\path\\to\\my\\project";
-#else
   const std::string root = "/path/to/my/project";
-#endif
 
   /* Trailing separator on the root path should make no difference. */
   for (const char *root_suffix : {"", SEP_STR}) {

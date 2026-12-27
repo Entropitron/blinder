@@ -41,9 +41,6 @@
 #include "ED_outliner.hh"
 #include "ED_render.hh"
 #include "ED_screen.hh"
-#ifdef WITH_SCULPT_PAINT
-#  include "ED_sculpt.hh"
-#endif
 #include "ED_undo.hh"
 
 #include "WM_api.hh"
@@ -1173,12 +1170,6 @@ size_t ED_undosys_total_memory_calc(UndoStack *ustack)
   size_t total_memory = 0;
 
   for (UndoStep *us = ustack->steps.first(); us != nullptr; us = us->next) {
-#  ifdef WITH_SCULPT_PAINT
-    if (us->type == BLK_UNDOSYS_TYPE_SCULPT) {
-      total_memory += ed::sculpt_paint::undo::step_memory_size_get(us);
-    }
-    else
-#  endif
     if (us->data_size > 0) {
       total_memory += us->data_size;
     }

@@ -68,9 +68,6 @@
 #include "BLK_object.hh"
 #include "BLK_pointcache.h"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_relations.hh"
-#endif
 
 #include "intern/builder/deg_builder.h"
 #include "intern/builder/deg_builder_nodes.h"
@@ -288,11 +285,6 @@ bool id_copy_inplace_no_main(const ID *id, ID *newid)
 bool scene_copy_inplace_no_main(const Scene *scene, Scene *new_scene)
 {
 
-#ifdef WITH_SEQUENCER
-  if (G.debug & G_DEBUG_DEPSGRAPH_UID) {
-    seq::relations_check_uids_unique_and_report(scene);
-  }
-#endif
 
 #ifdef NESTED_ID_NASTY_WORKAROUND
   uint8_t id_hack_storage[NestedIDHackTempStorage];

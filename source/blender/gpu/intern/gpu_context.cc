@@ -35,15 +35,9 @@
 #include "gpu_private.hh"
 #include "gpu_shader_private.hh"
 
-#ifdef WITH_VULKAN_BACKEND
-#  include "vk_backend.hh"
-#endif
 #ifdef WITH_OPENGL_BACKEND
 #  include "gl_backend.hh"
 #  include "gl_context.hh"
-#endif
-#ifdef WITH_METAL_BACKEND
-#  include "mtl_backend.hh"
 #endif
 #include "dummy_backend.hh"
 
@@ -469,12 +463,6 @@ static const char *gpu_backend_type_name(const GPUBackendType backend_type)
   return "Unknown";
 }
 
-#ifdef WITH_VULKAN_BACKEND
-void GPU_vulkan_supported_devices_print(FILE *fp)
-{
-  blinder::gpu::VKBackend::supported_devices_print(fp);
-}
-#endif
 
 bool GPU_backend_type_selection_detect()
 {
@@ -491,13 +479,8 @@ bool GPU_backend_type_selection_detect()
   }
 #if defined(WITH_OPENGL_BACKEND)
   backends_to_check.add(GPU_BACKEND_OPENGL);
-#elif defined(WITH_METAL_BACKEND)
-  backends_to_check.add(GPU_BACKEND_METAL);
 #endif
 
-#if defined(WITH_VULKAN_BACKEND)
-  backends_to_check.add(GPU_BACKEND_VULKAN);
-#endif
 
   for (const GPUBackendType backend_type : backends_to_check) {
     GPU_backend_type_selection_set(backend_type);
@@ -534,17 +517,9 @@ static bool gpu_backend_supported()
       return false;
 #endif
     case GPU_BACKEND_VULKAN:
-#ifdef WITH_VULKAN_BACKEND
-      return VKBackend::is_supported();
-#else
       return false;
-#endif
     case GPU_BACKEND_METAL:
-#ifdef WITH_METAL_BACKEND
-      return MTLBackend::metal_is_supported();
-#else
       return false;
-#endif
     case GPU_BACKEND_NONE:
       return true;
     default:
@@ -570,16 +545,6 @@ static void gpu_backend_create()
 #ifdef WITH_OPENGL_BACKEND
     case GPU_BACKEND_OPENGL:
       g_backend = MEM_new<GLBackend>(__func__);
-      break;
-#endif
-#ifdef WITH_VULKAN_BACKEND
-    case GPU_BACKEND_VULKAN:
-      g_backend = MEM_new<VKBackend>(__func__);
-      break;
-#endif
-#ifdef WITH_METAL_BACKEND
-    case GPU_BACKEND_METAL:
-      g_backend = MEM_new<MTLBackend>(__func__);
       break;
 #endif
     case GPU_BACKEND_NONE:
@@ -619,17 +584,7 @@ GPUBackendType GPU_backend_get_type()
   }
 #endif
 
-#ifdef WITH_METAL_BACKEND
-  if (g_backend && dynamic_cast<MTLBackend *>(g_backend) != nullptr) {
-    return GPU_BACKEND_METAL;
-  }
-#endif
 
-#ifdef WITH_VULKAN_BACKEND
-  if (g_backend && dynamic_cast<VKBackend *>(g_backend) != nullptr) {
-    return GPU_BACKEND_VULKAN;
-  }
-#endif
 
   return GPU_BACKEND_NONE;
 }
@@ -658,14 +613,6 @@ static GHOST_TDrawingContextType ghost_context_type()
 #ifdef WITH_OPENGL_BACKEND
     case GPU_BACKEND_OPENGL:
       return GHOST_kDrawingContextTypeOpenGL;
-#endif
-#ifdef WITH_VULKAN_BACKEND
-    case GPU_BACKEND_VULKAN:
-      return GHOST_kDrawingContextTypeVulkan;
-#endif
-#ifdef WITH_METAL_BACKEND
-    case GPU_BACKEND_METAL:
-      return GHOST_kDrawingContextTypeMetal;
 #endif
     default:
       BLD_assert_unreachable();

@@ -24,11 +24,6 @@
 
 #include "UI_resources.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_modifier.hh"
-#  include "SEQ_select.hh"
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "node_common.h"
 
@@ -52,32 +47,6 @@ static void composite_get_from_context(const bContext *C,
     if (!sequencer_scene) {
       return;
     }
-#ifdef WITH_SEQUENCER
-    Strip *strip = seq::select_active_get(sequencer_scene);
-    if (!strip) {
-      return;
-    }
-
-    bNodeTree *node_group = nullptr;
-    if (strip->type == STRIP_TYPE_COMPOSITOR && strip->effectdata) {
-      CompositorEffectVars *comp_data = static_cast<CompositorEffectVars *>(strip->effectdata);
-      node_group = comp_data->node_group;
-    }
-    else {
-      StripModifierData *smd = seq::modifier_get_active(strip);
-      if (smd && smd->type == eSeqModifierType_Compositor) {
-        SequencerCompositorModifierData *scmd =
-            reinterpret_cast<SequencerCompositorModifierData *>(smd);
-        node_group = scmd->node_group;
-      }
-    }
-
-    if (node_group) {
-      *r_from = nullptr;
-      *r_id = &sequencer_scene->id;
-      *r_ntree = node_group;
-    }
-#endif
     return;
   }
 

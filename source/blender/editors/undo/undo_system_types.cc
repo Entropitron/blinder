@@ -10,14 +10,8 @@
 
 #include "ED_armature.hh"
 #include "ED_curves.hh"
-#ifdef WITH_GREASE_PENCIL_EDITOR
-#  include "ED_grease_pencil.hh"
-#endif
 #include "ED_mesh.hh"
 #include "ED_paint.hh"
-#ifdef WITH_SCULPT_PAINT
-#  include "ED_sculpt.hh"
-#endif
 #include "ED_text.hh"
 #include "ED_undo.hh"
 
@@ -35,26 +29,14 @@ void ED_undosys_type_init()
   BLK_undosys_type_append(ED_armature_undosys_type);
   BLK_undosys_type_append(ED_mesh_undosys_type);
   BLK_undosys_type_append(curves::undosys_type_register);
-#  ifdef WITH_GREASE_PENCIL_EDITOR
-  BLK_undosys_type_append(ED_undosys_type_grease_pencil);
-#  endif
 
   /* Paint Modes */
   BLK_UNDOSYS_TYPE_IMAGE = BLK_undosys_type_append(ED_image_undosys_type);
 
-#  ifdef WITH_SCULPT_PAINT
-  BLK_UNDOSYS_TYPE_SCULPT = BLK_undosys_type_append(ed::sculpt_paint::undo::register_type);
-#  endif
 
 
-#  ifdef WITH_SCULPT_PAINT
-  BLK_UNDOSYS_TYPE_PAINTCURVE = BLK_undosys_type_append(ED_paintcurve_undosys_type);
-#  endif
 
   /* Text editor */
-#ifdef WITH_UI_EDITORS
-  BLK_UNDOSYS_TYPE_TEXT = BLK_undosys_type_append(ED_text_undosys_type);
-#endif
 
   /* Keep global undo last (as a fallback). */
   BLK_UNDOSYS_TYPE_MEMFILE = BLK_undosys_type_append(ED_memfile_undosys_type);

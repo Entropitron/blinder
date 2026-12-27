@@ -43,9 +43,6 @@
 
 #include "BLR_define.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_modifier.hh"
-#endif
 
 namespace blinder::bke {
 
@@ -57,9 +54,6 @@ void gtest_setup()
   fn::multi_function::register_common_functions();
   BLK_idtype_init();
   BLK_modifier_init();
-#ifdef WITH_SEQUENCER
-  seq::modifiers_init();
-#endif
   BLK_shaderfx_init();
   BLK_volumes_init();
   DEG_register_node_types();

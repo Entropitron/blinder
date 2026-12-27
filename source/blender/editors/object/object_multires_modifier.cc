@@ -28,9 +28,6 @@
 #include "DEG_depsgraph.hh"
 
 #include "ED_object.hh"
-#ifdef WITH_SCULPT_PAINT
-#  include "ED_sculpt.hh"
-#endif
 
 #include "BLR_access.hh"
 #include "BLR_define.hh"
@@ -404,15 +401,9 @@ static wmOperatorStatus multires_base_apply_exec(bContext *C, wmOperator *op)
                                  ApplyBaseMode::ForSubdivision :
                                  ApplyBaseMode::Base;
 
-#  ifdef WITH_SCULPT_PAINT
-  ed::sculpt_paint::undo::push_multires_mesh_begin(C, op->type->name);
-#  endif
 
   multiresModifier_base_apply(depsgraph, object, mmd, mode);
 
-#  ifdef WITH_SCULPT_PAINT
-  ed::sculpt_paint::undo::push_multires_mesh_end(C, op->type->name);
-#  endif
 
   DEG_id_tag_update(&object->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, object);

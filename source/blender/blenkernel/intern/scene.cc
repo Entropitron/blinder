@@ -104,10 +104,6 @@
 
 #include "BLR_access.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_iterator.hh"
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "BLO_read_write.hh"
 
@@ -277,11 +273,7 @@ static void scene_init_data(ID *id)
   scene->toolsettings->custom_bevel_profile_preset = BLK_curveprofile_add(PROF_PRESET_LINE);
 
   /* Sequencer */
-#ifdef WITH_SEQUENCER
-  scene->toolsettings->sequencer_tool_settings = seq::tool_settings_init();
-#else
   scene->toolsettings->sequencer_tool_settings = nullptr;
-#endif
 
   for (size_t i = 0; i < ARRAY_SIZE(scene->orientation_slots); i++) {
     scene->orientation_slots[i].index_custom = -1;
@@ -368,25 +360,6 @@ static void scene_copy_data(Main *bmain,
   }
 
   /* sequencer data */
-#ifdef WITH_SEQUENCER
-  if (scene_src->ed) {
-    scene_dst->ed = MEM_new<Editing>(__func__);
-    scene_dst->ed->cache_flag = scene_src->ed->cache_flag;
-    scene_dst->ed->show_missing_media_flag = scene_src->ed->show_missing_media_flag;
-    scene_dst->ed->proxy_storage = scene_src->ed->proxy_storage;
-    STRNCPY(scene_dst->ed->proxy_dir, scene_src->ed->proxy_dir);
-    seq::seqbase_duplicate_recursive(bmain,
-                                     scene_src,
-                                     scene_dst,
-                                     &scene_dst->ed->seqbase,
-                                     &scene_src->ed->seqbase,
-                                     /* NOTE: Never use #StripDuplicate::Data here (would generate
-                                      * recursive ID duplication not, supported at all here). */
-                                     seq::StripDuplicate::All,
-                                     flag_subdata);
-    BLD_duplicatelist(&scene_dst->ed->channels, &scene_src->ed->channels);
-  }
-#endif
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
     BLK_previewimg_id_copy(&scene_dst->id, &scene_src->id);
@@ -402,21 +375,15 @@ static void scene_copy_data(Main *bmain,
   scene_dst->runtime = MEM_new<SceneRuntime>(__func__);
 }
 
-#ifndef WITH_SEQUENCER
 static void sequencer_editing_free_file_data(Scene *scene);
-#endif
 
 static void scene_free_data(ID *id)
 {
   Scene *scene = id_cast<Scene *>(id);
 
   const bool do_id_user = false;
-#ifdef WITH_SEQUENCER
-  seq::editing_free(scene, do_id_user);
-#else
   sequencer_editing_free_file_data(scene);
   (void)do_id_user;
-#endif
 
   BLK_keyingsets_free(&scene->keyingsets);
 
@@ -913,12 +880,6 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
     BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, BLK_library_foreach_ID_embedded(data, (ID **)&scene->nodetree));
   }
-#ifdef WITH_SEQUENCER
-  if (scene->ed) {
-    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-        data, seq::foreach_strip(&scene->ed->seqbase, strip_foreach_member_id_cb, data));
-  }
-#endif
 
   BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
                                           BLK_keyingsets_foreach_id(data, &scene->keyingsets));
@@ -1021,59 +982,11 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
   }
 }
 
-#ifdef WITH_SEQUENCER
-static bool strip_foreach_path_callback(Strip *strip, void *user_data)
-{
-  if (STRIP_HAS_PATH(strip)) {
-    StripElem *se = strip->data->stripdata;
-    BPathForeachPathData *bpath_data = static_cast<BPathForeachPathData *>(user_data);
-
-    if (ELEM(strip->type, STRIP_TYPE_MOVIE, STRIP_TYPE_SOUND) && se) {
-      BLK_bpath_foreach_path_dirfile_fixed_process(bpath_data,
-                                                   strip->data->dirpath,
-                                                   sizeof(strip->data->dirpath),
-                                                   se->filename,
-                                                   sizeof(se->filename));
-    }
-    else if ((strip->type == STRIP_TYPE_IMAGE) && se) {
-      /* NOTE: An option not to loop over all strips could be useful? */
-      uint len = uint(strip->data->stripdata_num);
-      uint i;
-
-      if (bpath_data->flag & BLK_BPATH_FOREACH_PATH_SKIP_MULTIFILE) {
-        /* only operate on one path */
-        len = std::min(1u, len);
-      }
-
-      for (i = 0; i < len; i++, se++) {
-        BLK_bpath_foreach_path_dirfile_fixed_process(bpath_data,
-                                                     strip->data->dirpath,
-                                                     sizeof(strip->data->dirpath),
-                                                     se->filename,
-                                                     sizeof(se->filename));
-      }
-    }
-    else {
-      /* simple case */
-      BLK_bpath_foreach_path_fixed_process(
-          bpath_data, strip->data->dirpath, sizeof(strip->data->dirpath));
-    }
-  }
-  return true;
-}
-#endif
 
 
 static void scene_foreach_path(ID *id, BPathForeachPathData *bpath_data)
 {
-#ifdef WITH_SEQUENCER
-  Scene *scene = id_cast<Scene *>(id);
-  if (scene->ed != nullptr) {
-    seq::foreach_strip(&scene->ed->seqbase, strip_foreach_path_callback, bpath_data);
-  }
-#else
   UNUSED_VARS(id, bpath_data);
-#endif
 }
 
 static void scene_foreach_working_space_color(ID *id, const IDTypeForeachColorFunctionCallback &fn)
@@ -1100,18 +1013,7 @@ static void scene_foreach_cache(ID *id,
                                 void *user_data)
 {
   Scene *scene = id_cast<Scene *>(id);
-#ifdef WITH_SEQUENCER
-  if (scene->ed != nullptr) {
-    IDCacheKey key;
-    key.id_session_uid = id->session_uid;
-    /* Preserve VSE thumbnail cache across global undo steps. */
-    key.identifier = offsetof(Editing, runtime) + offsetof(seq::EditingRuntime, thumbnail_cache);
-    function_callback(
-        id, &key, reinterpret_cast<void **>(&scene->ed->runtime->thumbnail_cache), 0, user_data);
-  }
-#else
   UNUSED_VARS(id, function_callback, user_data, scene);
-#endif
 }
 
 static void scene_blend_write_compositor_forward_compat(Scene &scene,
@@ -1316,9 +1218,6 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   if (ed) {
     writer->write_struct(ed);
 
-#ifdef WITH_SEQUENCER
-    seq::blend_write(writer, &ed->seqbase);
-#endif
     for (SeqTimelineChannel &channel : ed->channels) {
       writer->write_struct(&channel);
     }
@@ -1394,7 +1293,6 @@ static void direct_link_paint_helper(BlendDataReader *reader, const Scene *scene
   }
 }
 
-#ifndef WITH_SEQUENCER
 /** Free sequencer DNA the file reader allocated.
  *
  * `seq::editing_free` lives in the sequencer library. When that library is not
@@ -1428,7 +1326,6 @@ static void sequencer_editing_free_file_data(Scene *scene)
   MEM_delete_void(static_cast<void *>(ed));
   scene->ed = nullptr;
 }
-#endif
 
 static void link_recurs_seq(BlendDataReader *reader, ListBaseT<Strip> *lb)
 {
@@ -1436,13 +1333,6 @@ static void link_recurs_seq(BlendDataReader *reader, ListBaseT<Strip> *lb)
 
   for (Strip &strip : lb->items_mutable()) {
     /* Sanity check. */
-#ifdef WITH_SEQUENCER
-    if (!seq::is_valid_strip_channel(&strip)) {
-      BLD_freelinkN(lb, &strip);
-      BLO_read_data_reports(reader)->count.sequence_strips_skipped++;
-      continue;
-    }
-#endif
     if (strip.seqbase.first()) {
       link_recurs_seq(reader, &strip.seqbase);
     }
@@ -1568,19 +1458,12 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
 
     BLO_read_struct_no_us(reader, Strip, &ed->act_strip);
     BLO_read_struct_no_us(reader, Strip, &ed->current_meta_strip);
-#ifdef WITH_SEQUENCER
-    ed->runtime = MEM_new<seq::EditingRuntime>(__func__);
-#else
     ed->runtime = nullptr;
-#endif
 
     /* recursive link sequences, lb will be correctly initialized */
     link_recurs_seq(reader, &ed->seqbase);
 
     /* Read in sequence member data. */
-#ifdef WITH_SEQUENCER
-    seq::blend_read(reader, &ed->seqbase);
-#endif
     BLO_read_struct_list(reader, SeqTimelineChannel, &ed->channels);
 
     /* stack */
@@ -1908,11 +1791,7 @@ ToolSettings *BLK_toolsettings_copy(ToolSettings *toolsettings, const int flag)
   ts->custom_bevel_profile_preset = BLK_curveprofile_copy(
       toolsettings->custom_bevel_profile_preset);
 
-#ifdef WITH_SEQUENCER
-  ts->sequencer_tool_settings = seq::tool_settings_copy(toolsettings->sequencer_tool_settings);
-#else
   ts->sequencer_tool_settings = nullptr;
-#endif
   return ts;
 }
 
@@ -1993,12 +1872,8 @@ void BLK_toolsettings_free(ToolSettings *toolsettings)
   }
 
   if (toolsettings->sequencer_tool_settings) {
-#ifdef WITH_SEQUENCER
-    seq::tool_settings_free(toolsettings->sequencer_tool_settings);
-#else
     MEM_delete_void(static_cast<void *>(toolsettings->sequencer_tool_settings));
     toolsettings->sequencer_tool_settings = nullptr;
-#endif
   }
 
   MEM_delete(toolsettings);
@@ -2201,11 +2076,7 @@ Scene *BLK_scene_duplicate(Main *bmain,
     /* Remove sequencer if not full copy */
     /* XXX Why in Hell? :/ */
     remove_sequencer_fcurves(sce_copy);
-#ifdef WITH_SEQUENCER
-    seq::editing_free(sce_copy, true);
-#else
     sequencer_editing_free_file_data(sce_copy);
-#endif
   }
 
   /* The final step is to ensure that all of the newly duplicated IDs are used by other newly

@@ -65,9 +65,6 @@
 
 #include "BLR_define.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_iterator.hh"
-#endif
 
 #include "DEG_depsgraph.hh"
 
@@ -1154,17 +1151,6 @@ void IMB_colormanagement_check_file_config(Main *bmain)
     }
 
     /* Check sequencer strip input colorspace. */
-#ifdef WITH_SEQUENCER
-    if (scene.ed != nullptr) {
-      seq::foreach_strip(&scene.ed->seqbase, [&](Strip *strip) {
-        if (strip->data) {
-          ok &= colormanage_check_colorspace_settings(
-              &strip->data->colorspace_settings, "sequencer strip", log_level);
-        }
-        return true;
-      });
-    }
-#endif
 
     is_missing_opencolorio_config |= (!ok && !ID_IS_LINKED(&scene.id));
   }

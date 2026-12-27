@@ -92,18 +92,6 @@ CCL_NAMESPACE_BEGIN
 /* Scalar */
 
 #if !defined(__HIP__) && !defined(__KERNEL_ONEAPI__)
-#  ifdef _WIN32
-ccl_device_inline float fmaxf(const float a, const float b)
-{
-  return (a > b) ? a : b;
-}
-
-ccl_device_inline float fminf(const float a, const float b)
-{
-  return (a < b) ? a : b;
-}
-
-#  endif /* _WIN32 */
 #endif   /* __HIP__, __KERNEL_ONEAPI__ */
 
 #if defined(__KERNEL_METAL__)

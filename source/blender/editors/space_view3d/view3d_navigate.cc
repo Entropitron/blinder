@@ -255,24 +255,6 @@ void ViewOpsData::init_navigation(bContext *C,
   }
 
   bool calc_rv3d_dist = true;
-#ifdef WITH_INPUT_NDOF
-  if (ELEM(nav_type,
-           &ViewOpsType_ndof_orbit,
-           &ViewOpsType_ndof_orbit_zoom,
-           &ViewOpsType_ndof_pan,
-           &ViewOpsType_ndof_all))
-  {
-    calc_rv3d_dist = false;
-
-    /* When using "Free" NDOF navigation, ignore "Orbit Around Selected" preference.
-     * Logically it doesn't make sense to use the selection as a pivot when the first-person
-     * navigation pivots from the view-point. This also interferes with zoom-speed,
-     * causing zoom-speed scale based on the distance to the selection center, see: #115253. */
-    if (U.ndof_navigation_mode == NDOF_NAVIGATION_MODE_FLY) {
-      viewops_flag &= ~VIEWOPS_FLAG_ORBIT_SELECT;
-    }
-  }
-#endif
 
   /* Set the view from the camera, if view locking is enabled.
    * we may want to make this optional but for now its needed always. */

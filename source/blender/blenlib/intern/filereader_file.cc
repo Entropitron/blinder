@@ -6,13 +6,7 @@
  * \ingroup bli
  */
 
-#ifndef WIN32
 #  include <unistd.h> /* for read close */
-#else
-#  include "BLD_winstuff.hh"
-#  include "winsock2.h"
-#  include <io.h> /* for open close read */
-#endif
 
 #include "BLD_fileops.hh"
 #include "BLD_filereader.hh"

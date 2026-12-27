@@ -46,11 +46,7 @@ namespace gpu::debug {
  * \{ */
 
 /* Debug callbacks need the same calling convention as OpenGL functions. */
-#if defined(_WIN32)
-#  define APIENTRY __stdcall
-#else
 #  define APIENTRY
-#endif
 
 static void APIENTRY debug_callback(GLenum /*source*/,
                                     GLenum type,

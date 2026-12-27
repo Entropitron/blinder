@@ -13,9 +13,6 @@
 
 #include "BLD_sys_types.hh"
 
-#ifdef WITH_INTERNATIONAL
-#  include "BLD_string_ref.hh"
-#endif
 
 namespace blinder {
 
@@ -155,9 +152,5 @@ void BPY_callback_screen_free(ARegionType *art);
 void BPY_callback_wm_free(wmWindowManager *wm);
 
 /* I18n for addons */
-#ifdef WITH_INTERNATIONAL
-[[nodiscard]] std::optional<StringRefNull> BPY_app_translations_py_pgettext(StringRef msgctxt,
-                                                                            StringRef msgid);
-#endif
 
 }  // namespace blinder

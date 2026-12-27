@@ -14,9 +14,6 @@
 #  include "integrator/denoiser_oidn_gpu.h"  // IWYU pragma: keep
 
 #  include "util/string.h"
-#  ifdef _WIN32
-#    include "util/windows.h"
-#  endif
 #endif /* WITH_CUDA */
 
 CCL_NAMESPACE_BEGIN
@@ -85,20 +82,7 @@ unique_ptr<Device> device_cuda_create(const DeviceInfo &info,
 #ifdef WITH_CUDA
 static CUresult device_cuda_safe_init()
 {
-#  ifdef _WIN32
-  __try {
-    return cuInit(0);
-  }
-  __except (EXCEPTION_EXECUTE_HANDLER) {
-    /* Ignore crashes inside the CUDA driver and hope we can
-     * survive even with corrupted CUDA installs. */
-    fprintf(stderr, "Cycles CUDA: driver crashed, continuing without CUDA.\n");
-  }
-
-  return CUDA_ERROR_NO_DEVICE;
-#  else
   return cuInit(0);
-#  endif
 }
 #endif /* WITH_CUDA */
 
@@ -213,17 +197,6 @@ void device_cuda_info(vector<DeviceInfo> &devices)
     cuDeviceGetAttribute(&timeout_attr, CU_DEVICE_ATTRIBUTE_KERNEL_EXEC_TIMEOUT, num);
     cuDeviceGetAttribute(&preempt_attr, CU_DEVICE_ATTRIBUTE_COMPUTE_PREEMPTION_SUPPORTED, num);
 
-#  ifdef _WIN32
-    int major;
-    cuDeviceGetAttribute(&major, CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR, num);
-    /* The CUDA driver reports compute preemption as not being available on
-     * Windows 10 even when it is, due to an issue in application profiles.
-     * Detect case where we expect it to be available and override. */
-    if (preempt_attr == 0 && (major >= 6) && system_windows_version_at_least(10, 17134)) {
-      LOG_INFO << "Assuming device has compute preemption on Windows 10.";
-      preempt_attr = 1;
-    }
-#  endif
 
     if (timeout_attr && !preempt_attr) {
       LOG_INFO << "Device is recognized as display.";

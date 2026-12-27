@@ -88,9 +88,6 @@
 #include "BLR_prototypes.hh"
 
 #include "ED_armature.hh"
-#ifdef WITH_GREASE_PENCIL_EDITOR
-#  include "ED_grease_pencil.hh"
-#endif
 #include "ED_node.hh"
 #include "ED_object.hh"
 #include "ED_object_vgroup.hh"
@@ -959,21 +956,8 @@ static bool apply_grease_pencil_for_modifier(Depsgraph *depsgraph,
   GreasePencil &grease_pencil_result =
       *eval_geometry_set.get_component_for_write<GreasePencilComponent>().get_for_write();
 
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  ed::greasepencil::apply_eval_grease_pencil_data(grease_pencil_result,
-                                                  eval_frame,
-                                                  grease_pencil_orig.layers().index_range(),
-                                                  grease_pencil_orig);
-
-  Main *bmain = DEG_get_bmain(depsgraph);
-  /* There might be layers with empty names after evaluation. Make sure to rename them. */
-  bke::greasepencil::ensure_non_empty_layer_names(*bmain, grease_pencil_result);
-  BLK_object_material_from_eval_data(bmain, ob, &grease_pencil_result.id);
-  return true;
-#else
   UNUSED_VARS(grease_pencil_result);
   return false;
-#endif
 }
 
 static bool apply_grease_pencil_for_modifier_all_keyframes(Depsgraph *depsgraph,
@@ -982,84 +966,8 @@ static bool apply_grease_pencil_for_modifier_all_keyframes(Depsgraph *depsgraph,
                                                            GreasePencil &grease_pencil_orig,
                                                            ModifierData *md)
 {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  using namespace bke;
-  using namespace bke::greasepencil;
-  Main *bmain = DEG_get_bmain(depsgraph);
-
-  const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
-
-  WM_cursor_wait(true);
-
-  Map<int, Vector<int>> layer_indices_to_apply_per_frame;
-  {
-    for (const int layer_i : grease_pencil_orig.layers().index_range()) {
-      const Layer &layer = grease_pencil_orig.layer(layer_i);
-      for (const auto &[key, value] : layer.frames().items()) {
-        if (value.is_end()) {
-          continue;
-        }
-        layer_indices_to_apply_per_frame.lookup_or_add(key, {}).append(layer_i);
-      }
-    }
-  }
-
-  Array<int> sorted_frame_times(layer_indices_to_apply_per_frame.size());
-  int i = 0;
-  for (const int key : layer_indices_to_apply_per_frame.keys()) {
-    sorted_frame_times[i++] = key;
-  }
-  std::ranges::sort(sorted_frame_times);
-
-  const int prev_frame = int(DEG_get_ctime(depsgraph));
-  bool changed = false;
-  for (const int eval_frame : sorted_frame_times) {
-    const Span<int> layer_indices = layer_indices_to_apply_per_frame.lookup(eval_frame).as_span();
-    scene->r.cfra = eval_frame;
-    BLK_scene_graph_update_for_newframe(depsgraph);
-
-    Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
-    GreasePencil *grease_pencil_for_eval = ob_eval->runtime->data_orig ?
-                                               reinterpret_cast<GreasePencil *>(
-                                                   ob_eval->runtime->data_orig) :
-                                               &grease_pencil_orig;
-
-    GreasePencil *grease_pencil_temp = reinterpret_cast<GreasePencil *>(
-        BLK_id_copy_ex(nullptr, &grease_pencil_for_eval->id, nullptr, LIB_ID_COPY_LOCALIZE));
-    grease_pencil_temp->runtime->eval_frame = eval_frame;
-    GeometrySet eval_geometry_set = GeometrySet::from_grease_pencil(grease_pencil_temp,
-                                                                    GeometryOwnershipType::Owned);
-
-    ModifierData *md_eval = BLK_modifier_get_evaluated(depsgraph, ob, md);
-    ModifierEvalContext mectx = {depsgraph, ob_eval, MOD_APPLY_TO_ORIGINAL};
-    mti->modify_geometry_set(md_eval, &mectx, &eval_geometry_set);
-    if (!eval_geometry_set.has_grease_pencil()) {
-      continue;
-    }
-    GreasePencil &grease_pencil_result =
-        *eval_geometry_set.get_component_for_write<GreasePencilComponent>().get_for_write();
-
-    IndexMaskMemory memory;
-    const IndexMask orig_layers_to_apply = IndexMask::from_indices(layer_indices, memory);
-    ed::greasepencil::apply_eval_grease_pencil_data(
-        grease_pencil_result, eval_frame, orig_layers_to_apply, grease_pencil_orig);
-
-    BLK_object_material_from_eval_data(bmain, ob, &grease_pencil_result.id);
-    changed = true;
-  }
-
-  scene->r.cfra = prev_frame;
-  BLK_scene_graph_update_for_newframe(depsgraph);
-
-  /* There might be layers with empty names after evaluation. Make sure to rename them. */
-  bke::greasepencil::ensure_non_empty_layer_names(*bmain, grease_pencil_orig);
-
-  WM_cursor_wait(false);
-  return changed;
-#else
   UNUSED_VARS(depsgraph, scene, ob, grease_pencil_orig, md);
   return false;
-#endif
 }
 
 static bool modifier_apply_obdata(ReportList *reports,

@@ -50,9 +50,6 @@
 #include "DEG_depsgraph.hh"
 
 #include "ED_screen.hh"
-#ifdef WITH_SCULPT_PAINT
-#  include "ED_sculpt.hh"
-#endif
 #include "ED_space_api.hh"
 #include "ED_view3d.hh"
 
@@ -142,10 +139,6 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
   }
 
   if (ob->mode == OB_MODE_SCULPT) {
-#  ifdef WITH_SCULPT_PAINT
-    const Scene &scene = *CTX_data_scene(C);
-    sculpt_paint::undo::geometry_begin(scene, *ob, op);
-#  endif
   }
 
   if (mesh->flag & ME_REMESH_FIX_POLES && mesh->remesh_voxel_adaptivity <= 0.0f) {
@@ -172,9 +165,6 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
   bke::mesh_apply_spatial_organization(*mesh);
 
   if (ob->mode == OB_MODE_SCULPT) {
-#  ifdef WITH_SCULPT_PAINT
-    sculpt_paint::undo::geometry_end(*ob);
-#  endif
     BLK_sculptsession_free_pbvh(*ob);
   }
   BLK_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BLK_MESH_BATCH_DIRTY_ALL);
@@ -1000,10 +990,6 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
   new_mesh = remesh_symmetry_mirror(qj->owner, new_mesh, qj->symmetry_axes);
 
   if (ob->mode == OB_MODE_SCULPT) {
-#  ifdef WITH_SCULPT_PAINT
-    Scene &scene = *qj->scene;
-    sculpt_paint::undo::geometry_begin(scene, *ob, qj->op);
-#  endif
   }
 
   if (qj->preserve_attributes) {
@@ -1015,9 +1001,6 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
   bke::mesh_smooth_set(*id_cast<Mesh *>(ob->data), qj->smooth_normals);
 
   if (ob->mode == OB_MODE_SCULPT) {
-#  ifdef WITH_SCULPT_PAINT
-    sculpt_paint::undo::geometry_end(*ob);
-#  endif
     BLK_sculptsession_free_pbvh(*ob);
   }
   BLK_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BLK_MESH_BATCH_DIRTY_ALL);

@@ -21,9 +21,6 @@
 #  include "util/types.h"
 #  include "util/types_image.h"
 
-#  ifdef _WIN32
-#    include "util/windows.h"
-#  endif
 
 #  include "kernel/device/cuda/globals.h"
 
@@ -241,9 +238,6 @@ string CUDADevice::compile_kernel_get_common_cflags(const uint64_t kernel_featur
     cflags += string(" ") + string(extra_cflags);
   }
 
-#  ifdef WITH_NANOVDB
-  cflags += " -DWITH_NANOVDB";
-#  endif
 
 #  ifdef WITH_CYCLES_DEBUG
   cflags += " -DWITH_CYCLES_DEBUG";
@@ -324,25 +318,6 @@ string CUDADevice::compile_kernel(const string &common_cflags, const char *name,
     return cubin;
   }
 
-#  ifdef _WIN32
-  if (!use_adaptive_compilation() && have_precompiled_kernels()) {
-    if (major < 5) {
-      set_error(
-          string_printf("CUDA backend requires compute capability 5.0 or up, but found %d.%d. "
-                        "Your GPU is not supported.",
-                        major,
-                        minor));
-    }
-    else {
-      set_error(
-          string_printf("CUDA binary kernel for this graphics card compute "
-                        "capability (%d.%d) not found.",
-                        major,
-                        minor));
-    }
-    return string();
-  }
-#  endif
 
   /* Compile. */
   const char *const nvcc = cuewCompilerPath();
@@ -392,9 +367,6 @@ string CUDADevice::compile_kernel(const string &common_cflags, const char *name,
                      << "CUDA kernel ...";
   LOG_INFO_IMPORTANT << command;
 
-#  ifdef _WIN32
-  command = "call " + command;
-#  endif
   if (system(command.c_str()) != 0) {
     set_error(
         "Failed to execute compilation command, "

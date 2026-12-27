@@ -26,9 +26,6 @@
 #include "BLK_paint.hh"
 
 #include "ED_object.hh"
-#ifdef WITH_SEQUENCER
-#  include "ED_sequencer.hh"
-#endif
 
 #include "BLR_define.hh"
 #include "BLR_enum_types.hh"
@@ -778,9 +775,6 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #  include "NOD_compositor_file_output.hh"
 #  include "NOD_nodes_srna.hh"
 
-#  ifdef WITH_GREASE_PENCIL_EDITOR
-#    include "ED_grease_pencil.hh"
-#  endif
 #  include "ED_image.hh"
 #  include "ED_info.hh"
 #  include "ED_keyframing.hh"
@@ -788,9 +782,6 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #  include "ED_node.hh"
 #  include "ED_render.hh"
 #  include "ED_scene.hh"
-#  ifdef WITH_SEQUENCER
-#    include "ED_sequencer.hh"
-#  endif
 #  include "ED_uvedit.hh"
 #  include "ED_view3d.hh"
 
@@ -798,20 +789,8 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #  include "DEG_depsgraph_build.hh"
 #  include "DEG_depsgraph_query.hh"
 
-#  ifdef WITH_SEQUENCER
-#    include "SEQ_iterator.hh"
-#    include "SEQ_relations.hh"
-#    include "SEQ_sequencer.hh"
-#    include "SEQ_sound.hh"
-#  endif
 
-#  ifdef WITH_FREESTYLE
-#    include "FRS_freestyle.h"
-#  endif
 
-#  ifdef WITH_ALEMBIC
-#    include "ABC_alembic.h"
-#  endif
 
 #  include "RE_engine.h"
 
@@ -852,11 +831,7 @@ static void rna_Gpencil_mask_point_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-    ed::greasepencil::ensure_selection_domain(ts, ob);
-#else
     /* Selection domain is left unchanged. */
-#endif
   }
 }
 
@@ -869,11 +844,7 @@ static void rna_Gpencil_mask_stroke_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-    ed::greasepencil::ensure_selection_domain(ts, ob);
-#else
     /* Selection domain is left unchanged. */
-#endif
   }
 }
 
@@ -886,11 +857,7 @@ static void rna_Gpencil_mask_segment_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-    ed::greasepencil::ensure_selection_domain(ts, ob);
-#else
     /* Selection domain is left unchanged. */
-#endif
   }
 }
 
@@ -903,11 +870,7 @@ static void rna_Gpencil_vertex_mask_point_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-    ed::greasepencil::ensure_selection_domain(ts, ob);
-#else
     /* Selection domain is left unchanged. */
-#endif
   }
 }
 
@@ -920,11 +883,7 @@ static void rna_Gpencil_vertex_mask_stroke_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-    ed::greasepencil::ensure_selection_domain(ts, ob);
-#else
     /* Selection domain is left unchanged. */
-#endif
   }
 }
 
@@ -937,11 +896,7 @@ static void rna_Gpencil_vertex_mask_segment_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-    ed::greasepencil::ensure_selection_domain(ts, ob);
-#else
     /* Selection domain is left unchanged. */
-#endif
   }
 }
 
@@ -1039,11 +994,7 @@ static void rna_Scene_fps_update(Main *bmain, Scene * /*active_scene*/, PointerR
   /* NOTE: Tag via dependency graph will take care of all the updates ion the evaluated domain,
    * however, changes in FPS actually modifies an original skip length,
    * so this we take care about here. */
-#  ifdef WITH_SEQUENCER
-  seq::sound_update_length(bmain, scene);
-#  else
   (void)bmain;
-#  endif
   /* Reset simulation states because new frame interval doesn't apply anymore. */
   bke::bake::scene_simulation_states_reset(*scene);
 }
@@ -1073,12 +1024,8 @@ static const char *rna_Scene_statistics_string_get(Scene *scene,
     return "";
   }
 
-#ifdef WITH_UI_EDITORS
-  return ED_info_statistics_string(bmain, scene, view_layer);
-#else
   UNUSED_VARS(bmain, scene, view_layer);
   return "";
-#endif
 }
 
 static void rna_Scene_framelen_update(Main * /*bmain*/, Scene * /*active_scene*/, PointerRNA *ptr)
@@ -1206,11 +1153,7 @@ static void rna_Scene_show_subframe_update(Main * /*bmain*/,
 static void rna_Scene_frame_update_context(bContext *C, PointerRNA *ptr)
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
-#  ifdef WITH_SEQUENCER
-  ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
-#  else
   (void)C;
-#  endif
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
   WM_main_add_notifier(NC_SCENE | ND_FRAME, scene);
 }
@@ -1225,11 +1168,7 @@ static void rna_Scene_frame_update(Main * /*bmain*/, Scene * /*current_scene*/, 
 static void rna_Scene_frame_range_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
-#  ifdef WITH_SEQUENCER
-  seq::relations_invalidate_scene_strips(bmain, scene);
-#  else
   (void)bmain;
-#  endif
   WM_main_add_notifier(NC_SCENE | ND_SEQUENCER, scene);
 }
 
@@ -1416,18 +1355,8 @@ Strip *rna_strip_find_by_colorspace_settings(
 {
   Strip *found_strip = nullptr;
 
-#  ifdef WITH_SEQUENCER
-  seq::foreach_strip(&ed->seqbase, [&](Strip *strip) -> bool {
-    if (strip->data && &strip->data->colorspace_settings == colorspace_settings) {
-      found_strip = strip;
-      return false;
-    }
-    return true;
-  });
-#  else
   (void)ed;
   (void)colorspace_settings;
-#  endif
 
   return found_strip;
 }
@@ -1536,20 +1465,6 @@ std::optional<std::string> rna_ColorManagedInputColorspaceSettings_path(const Po
   }
 
   /* Search VSE for ImageStrips/MovieStrips. */
-#ifdef WITH_SEQUENCER
-  if (GS(ptr->owner_id->name) == ID_SCE) {
-    Scene *scene = id_cast<Scene *>(ptr->owner_id);
-    if (scene->ed) {
-      Strip *strip = rna_strip_find_by_colorspace_settings(scene->ed, data);
-
-      if (strip) {
-        char name_esc[(sizeof(strip->name) - 2) * 2];
-        BLD_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
-        return fmt::format("sequence_editor.strips_all[\"{}\"].colorspace_settings", name_esc);
-      }
-    }
-  }
-#endif
 
   return std::nullopt;
 }
@@ -2072,9 +1987,6 @@ void rna_Scene_compositor_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA
 
 void rna_Scene_use_view_map_cache_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
-#  ifdef WITH_FREESTYLE
-  FRS_free_view_map_cache();
-#  endif
 }
 
 void rna_ViewLayer_name_set(PointerRNA *ptr, const char *value)
@@ -2643,12 +2555,6 @@ static std::optional<std::string> rna_CurvePaintSettings_path(const PointerRNA *
   return "tool_settings.curve_paint_settings";
 }
 
-#ifdef WITH_SEQUENCER
-static std::optional<std::string> rna_SequencerToolSettings_path(const PointerRNA * /*ptr*/)
-{
-  return "tool_settings.sequencer_tool_settings";
-}
-#endif
 
 /* generic function to recalc geometry */
 static void rna_EditMesh_update(bContext *C, PointerRNA * /*ptr*/)
@@ -2697,9 +2603,6 @@ static void rna_SceneCamera_update(Main * /*bmain*/, Scene * /*scene*/, PointerR
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   Object *camera = scene->camera;
 
-#  ifdef WITH_SEQUENCER
-  seq::cache_cleanup(scene, seq::CacheCleanup::SourceImage | seq::CacheCleanup::FinalAndIntra);
-#  endif
 
   if (camera && (camera->type == OB_CAMERA)) {
     DEG_id_tag_update(&camera->id, ID_RECALC_GEOMETRY);
@@ -2708,11 +2611,7 @@ static void rna_SceneCamera_update(Main * /*bmain*/, Scene * /*scene*/, PointerR
 
 static void rna_SceneSequencer_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
-#  ifdef WITH_SEQUENCER
-  seq::cache_cleanup(id_cast<Scene *>(ptr->owner_id), seq::CacheCleanup::FinalAndIntra);
-#  else
   (void)ptr;
-#  endif
 }
 
 static std::optional<std::string> rna_ToolSettings_path(const PointerRNA * /*ptr*/)
@@ -2863,25 +2762,8 @@ static void rna_Stereo3dFormat_update(Main *bmain, Scene * /*scene*/, PointerRNA
   }
   else if (id && GS(id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(id);
-#  ifdef WITH_SEQUENCER
-    Editing *ed = seq::editing_get(scene);
-
-    if (ed == nullptr) {
-      return;
-    }
-
-    seq::foreach_strip(&ed->seqbase, [&](Strip *strip) {
-      /* Compare pointers until we find the strip that just changed. */
-      if (strip->stereo3d_format != ptr->data) {
-        return true;
-      }
-      seq::relations_invalidate_cache_raw(scene, strip);
-      return false;
-    });
-#  else
     (void)scene;
     (void)ptr;
-#  endif
   }
 }
 
@@ -4679,153 +4561,8 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   BLR_def_property_struct_type(prop, "CurveProfile");
   BLR_def_property_ui_text(prop, "Curve Profile Widget", "Used for defining a profile's path");
 
-#  ifdef WITH_SEQUENCER
-  /* Sequencer tool settings */
-  prop = BLR_def_property(srna, "sequencer_tool_settings", PROP_POINTER, PROP_NONE);
-  BLR_def_property_flag(prop, PROP_NEVER_NULL);
-  BLR_def_property_struct_type(prop, "SequencerToolSettings");
-  BLR_def_property_ui_text(prop, "Sequencer Tool Settings", nullptr);
-#  endif
 }
 
-#ifdef WITH_SEQUENCER
-static void rna_def_sequencer_tool_settings(BlenderRNA *brna)
-{
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  static const EnumPropertyItem pivot_points[] = {
-      {V3D_AROUND_CENTER_BOUNDS, "CENTER", ICON_PIVOT_BOUNDBOX, "Bounding Box Center", ""},
-      {V3D_AROUND_CENTER_MEDIAN, "MEDIAN", ICON_PIVOT_MEDIAN, "Median Point", ""},
-      {V3D_AROUND_CURSOR, "CURSOR", ICON_PIVOT_CURSOR, "2D Cursor", "Pivot around the 2D cursor"},
-      {V3D_AROUND_LOCAL_ORIGINS,
-       "INDIVIDUAL_ORIGINS",
-       ICON_PIVOT_INDIVIDUAL,
-       "Individual Origins",
-       "Pivot around each selected island's own median point"},
-      {0, nullptr, 0, nullptr, nullptr},
-
-  };
-  srna = BLR_def_struct(brna, "SequencerToolSettings", nullptr);
-  BLR_def_struct_path_func(srna, "rna_SequencerToolSettings_path");
-  BLR_def_struct_ui_text(srna, "Sequencer Tool Settings", "");
-  BLR_def_struct_clear_flag(srna, STRUCT_UNDO);
-
-  /* Add strip settings. */
-  prop = BLR_def_property(srna, "fit_method", PROP_ENUM, PROP_NONE);
-  BLR_def_property_enum_items(prop, rna_enum_strip_scale_method_items);
-  BLR_def_property_ui_text(prop, "Fit Method", "Scale fit method");
-
-  /* Transform snapping. */
-  prop = BLR_def_property(srna, "snap_to_current_frame", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_mode", SEQ_SNAP_TO_CURRENT_FRAME);
-  BLR_def_property_ui_text(prop, "Current Frame", "Snap to current frame");
-  BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
-
-  prop = BLR_def_property(srna, "snap_to_hold_offset", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_mode", SEQ_SNAP_TO_STRIP_HOLD);
-  BLR_def_property_ui_text(prop,
-                           "Holds",
-                           "Snap to underlying strip content start and end in cases where the "
-                           "strip length extends beyond this range, producing holds");
-  BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
-
-  prop = BLR_def_property(srna, "snap_to_markers", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_mode", SEQ_SNAP_TO_MARKERS);
-  BLR_def_property_ui_text(prop, "Markers", "Snap to markers");
-  BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
-
-  prop = BLR_def_property(srna, "snap_to_retiming_keys", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_mode", SEQ_SNAP_TO_RETIMING);
-  BLR_def_property_ui_text(prop, "Retiming Keys", "Snap to retiming keys");
-  BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
-
-  prop = BLR_def_property(srna, "snap_to_frame_range", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_mode", SEQ_SNAP_TO_FRAME_RANGE);
-  BLR_def_property_ui_text(prop, "Frame Range", "Snap to preview or scene start and end frame");
-  BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
-
-  prop = BLR_def_property(srna, "snap_to_borders", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_mode", SEQ_SNAP_TO_PREVIEW_BORDERS);
-  BLR_def_property_ui_text(prop, "Borders", "Snap to preview borders");
-  BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
-
-  prop = BLR_def_property(srna, "snap_to_center", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_mode", SEQ_SNAP_TO_PREVIEW_CENTER);
-  BLR_def_property_ui_text(prop, "Center", "Snap to preview center");
-  BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
-
-  prop = BLR_def_property(srna, "snap_to_strips_preview", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_mode", SEQ_SNAP_TO_STRIPS_PREVIEW);
-  BLR_def_property_ui_text(
-      prop, "Other Strips", "Snap to borders and origins of deselected, visible strips");
-  BLR_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr); /* header redraw */
-
-  prop = BLR_def_property(srna, "snap_ignore_muted", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_flag", SEQ_SNAP_IGNORE_MUTED);
-  BLR_def_property_ui_text(prop, "Ignore Muted Strips", "Don't snap to hidden strips");
-
-  prop = BLR_def_property(srna, "snap_ignore_sound", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_flag", SEQ_SNAP_IGNORE_SOUND);
-  BLR_def_property_ui_text(prop, "Ignore Sound Strips", "Don't snap to sound strips");
-
-  prop = BLR_def_property(srna, "use_snap_current_frame_to_strips", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_flag", SEQ_SNAP_CURRENT_FRAME_TO_STRIPS);
-  BLR_def_property_ui_text(
-      prop, "Snap Current Frame to Strips", "Snap current frame to strip start or end");
-
-  prop = BLR_def_property(srna, "snap_to_all_channels", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "snap_flag", SEQ_SNAP_TO_ALL_CHANNEL_STRIPS);
-  BLR_def_property_ui_text(prop,
-                           "All Channels",
-                           "Allow snapping to any channel. If disabled, only snap to strips "
-                           "currently on the same channel as transformed strips");
-
-  prop = BLR_def_property(srna, "snap_distance", PROP_INT, PROP_PIXEL);
-  BLR_def_property_int_sdna(prop, nullptr, "snap_distance");
-  BLR_def_property_int_default(prop, 15);
-  BLR_def_property_ui_range(prop, 0, 50, 1, 1);
-  BLR_def_property_ui_text(prop, "Snapping Distance", "Maximum distance for snapping in pixels");
-
-  /* Transform overlap handling. */
-  prop = BLR_def_property(srna, "overlap_mode", PROP_ENUM, PROP_NONE);
-  BLR_def_property_enum_items(prop, rna_enum_strip_overlap_mode_items);
-  BLR_def_property_ui_text(prop, "Overlap Mode", "How to resolve overlap after transformation");
-
-  /* Ripple handling. */
-  prop = BLR_def_property(srna, "ripple_all_channels", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ripple_flag", SEQ_RIPPLE_ALL_CHANNELS);
-  BLR_def_property_ui_text(prop,
-                           "All Channels",
-                           "Ripple strips on other channels too, else only strips on the same "
-                           "channels as the edited strips");
-
-  prop = BLR_def_property(srna, "ripple_markers", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ripple_flag", SEQ_RIPPLE_MARKERS);
-  BLR_def_property_ui_text(prop, "Markers", "Ripple markers along with strips");
-
-  prop = BLR_def_property(srna, "ripple_clear_ranges", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ripple_flag", SEQ_RIPPLE_CLEAR_RANGES);
-  BLR_def_property_ui_text(
-      prop,
-      "Clear Ranges",
-      "Delete strip contents inside the removed ranges on rippled channels so later strips "
-      "close the full gap, else ripple later strips only as far as they can");
-
-  prop = BLR_def_property(srna, "ripple_insert", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ripple_flag", SEQ_RIPPLE_INSERT);
-  BLR_def_property_ui_text(prop,
-                           "Insert",
-                           "Split strips at the leftmost edited handle and push the remainder "
-                           "aside, else ripple only as far as needed to resolve the overlap");
-  BLR_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
-
-  prop = BLR_def_property(srna, "pivot_point", PROP_ENUM, PROP_NONE);
-  BLR_def_property_enum_items(prop, pivot_points);
-  BLR_def_property_ui_text(prop, "Pivot Point", "Rotation or scaling pivot point");
-  BLR_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
-}
-#endif
 
 static void rna_def_curve_paint_settings(BlenderRNA *brna)
 {
@@ -6727,13 +6464,6 @@ static void rna_def_image_format_stereo3d_format(BlenderRNA *brna)
 
 static void rna_def_scene_image_format_data(BlenderRNA *brna)
 {
-#  ifdef WITH_IMAGE_OPENJPEG
-  static const EnumPropertyItem jp2_codec_items[] = {
-      {R_IMF_JP2_CODEC_JP2, "JP2", 0, "JP2", ""},
-      {R_IMF_JP2_CODEC_J2K, "J2K", 0, "J2K", ""},
-      {0, nullptr, 0, nullptr, nullptr},
-  };
-#  endif
 
   static const EnumPropertyItem tiff_codec_items[] = {
       {R_IMF_TIFF_CODEC_NONE, "NONE", 0, "None", ""},
@@ -6842,30 +6572,6 @@ static void rna_def_scene_image_format_data(BlenderRNA *brna)
       "applications that do not support more efficient multi-part OpenEXR files.");
   BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
 
-#  ifdef WITH_IMAGE_OPENJPEG
-  /* JPEG 2000 */
-  prop = BLR_def_property(srna, "use_jpeg2k_ycc", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "jp2_flag", R_IMF_JP2_FLAG_YCC);
-  BLR_def_property_ui_text(
-      prop, "YCC", "Save luminance-chrominance-chrominance channels instead of RGB colors");
-  BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
-
-  prop = BLR_def_property(srna, "use_jpeg2k_cinema_preset", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "jp2_flag", R_IMF_JP2_FLAG_CINE_PRESET);
-  BLR_def_property_ui_text(prop, "Cinema", "Use OpenJPEG Cinema Preset");
-  BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
-
-  prop = BLR_def_property(srna, "use_jpeg2k_cinema_48", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "jp2_flag", R_IMF_JP2_FLAG_CINE_48);
-  BLR_def_property_ui_text(prop, "Cinema (48)", "Use OpenJPEG Cinema Preset (48fps)");
-  BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
-
-  prop = BLR_def_property(srna, "jpeg2k_codec", PROP_ENUM, PROP_NONE);
-  BLR_def_property_enum_sdna(prop, nullptr, "jp2_codec");
-  BLR_def_property_enum_items(prop, jp2_codec_items);
-  BLR_def_property_ui_text(prop, "Codec", "Codec settings for JPEG 2000");
-  BLR_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
-#  endif
 
   /* TIFF */
   prop = BLR_def_property(srna, "tiff_codec", PROP_ENUM, PROP_NONE);
@@ -9653,13 +9359,6 @@ void BLR_def_scene(BlenderRNA *brna)
       500,
       600);
 
-#  ifdef WITH_SEQUENCER
-  /* Sequencer */
-  prop = BLR_def_property(srna, "sequence_editor", PROP_POINTER, PROP_NONE);
-  BLR_def_property_pointer_sdna(prop, nullptr, "ed");
-  BLR_def_property_struct_type(prop, "SequenceEditor");
-  BLR_def_property_ui_text(prop, "Sequence Editor", "");
-#  endif
 
   /* Keying Sets */
   prop = BLR_def_property(srna, "keying_sets", PROP_COLLECTION, PROP_NONE);
@@ -9917,9 +9616,6 @@ void BLR_def_scene(BlenderRNA *brna)
   rna_def_tool_settings(brna);
   rna_def_gpencil_interpolate(brna);
   rna_def_curve_paint_settings(brna);
-#ifdef WITH_SEQUENCER
-  rna_def_sequencer_tool_settings(brna);
-#endif
   rna_def_statvis(brna);
   rna_def_unit_settings(brna);
   rna_def_scene_image_format_data(brna);

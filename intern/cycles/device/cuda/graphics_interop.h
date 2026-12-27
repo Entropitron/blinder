@@ -51,9 +51,6 @@ class CUDADeviceGraphicsInterop : public DeviceGraphicsInterop {
   CUdeviceptr cu_external_memory_ptr_ = 0;
 
   /* Vulkan handle to free. */
-#  ifdef _WIN32
-  int64_t vulkan_windows_handle_ = 0;
-#  endif
 
   void free();
 };

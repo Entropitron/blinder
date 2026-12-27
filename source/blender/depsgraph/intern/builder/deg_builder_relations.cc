@@ -85,9 +85,6 @@
 #include "BLR_types.hh"
 
 #include "ANIM_action.hh"
-#ifdef WITH_SEQUENCER
-#  include "SEQ_iterator.hh"
-#endif
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -3493,74 +3490,6 @@ void DepsgraphRelationBuilder::build_sound(bSound *sound)
   add_relation(parameters_key, audio_key, "Parameters -> Audio");
 }
 
-#ifdef WITH_SEQUENCER
-struct Seq_build_prop_cb_data {
-  DepsgraphRelationBuilder *builder;
-  ComponentKey sequencer_key;
-  bool has_audio_strips;
-};
-
-#endif
-#ifdef WITH_SEQUENCER
-static bool strip_build_prop_cb(Strip *strip, void *user_data)
-{
-  Seq_build_prop_cb_data *cd = static_cast<Seq_build_prop_cb_data *>(user_data);
-
-  cd->builder->build_idproperties(strip->prop);
-  cd->builder->build_idproperties(strip->system_properties);
-  if (strip->sound != nullptr) {
-    cd->builder->build_sound(strip->sound);
-    ComponentKey sound_key(&strip->sound->id, NodeType::AUDIO);
-    cd->builder->add_relation(sound_key, cd->sequencer_key, "Sound -> Sequencer");
-    cd->has_audio_strips = true;
-  }
-  if (strip->scene != nullptr) {
-    cd->builder->build_scene_parameters(strip->scene);
-    /* This is to support 3D audio. */
-    cd->has_audio_strips = true;
-  }
-  if (strip->type == STRIP_TYPE_SCENE && strip->scene != nullptr) {
-    BLD_assert(strip->scene_view_layer_name != nullptr);
-    if (strip->flag & SEQ_SCENE_STRIPS) {
-      cd->builder->build_scene_sequencer(strip->scene);
-      ComponentKey sequence_scene_audio_key(&strip->scene->id, NodeType::AUDIO);
-      cd->builder->add_relation(
-          sequence_scene_audio_key, cd->sequencer_key, "Sequence Scene Audio -> Sequencer");
-      ComponentKey sequence_scene_key(&strip->scene->id, NodeType::SEQUENCER);
-      cd->builder->add_relation(
-          sequence_scene_key, cd->sequencer_key, "Sequence Scene -> Sequencer");
-    }
-    ViewLayer *strip_view_layer = BLK_view_layer_find(strip->scene, strip->scene_view_layer_name);
-    cd->builder->build_scene_speakers(strip->scene, strip_view_layer);
-  }
-  if (strip->type == STRIP_TYPE_COMPOSITOR && strip->effectdata) {
-    const CompositorEffectVars *comp_data = static_cast<CompositorEffectVars *>(strip->effectdata);
-    if (comp_data->node_group) {
-      cd->builder->build_nodetree(comp_data->node_group);
-      OperationKey node_tree_key(
-          &comp_data->node_group->id, NodeType::NTREE_OUTPUT, OperationCode::NTREE_OUTPUT);
-      cd->builder->add_relation(node_tree_key, cd->sequencer_key, "Effect's Node Group");
-    }
-  }
-  for (StripModifierData &modifier : strip->modifiers) {
-    if (modifier.type != eSeqModifierType_Compositor) {
-      continue;
-    }
-
-    const SequencerCompositorModifierData *modifier_data =
-        reinterpret_cast<SequencerCompositorModifierData *>(&modifier);
-    if (!modifier_data->node_group) {
-      continue;
-    }
-    cd->builder->build_nodetree(modifier_data->node_group);
-    OperationKey node_tree_key(
-        &modifier_data->node_group->id, NodeType::NTREE_OUTPUT, OperationCode::NTREE_OUTPUT);
-    cd->builder->add_relation(node_tree_key, cd->sequencer_key, "Modifier's Node Group");
-  }
-  /* TODO(sergey): Movie clip, camera, mask. */
-  return true;
-}
-#endif
 
 
 void DepsgraphRelationBuilder::build_scene_sequencer(Scene *scene)
@@ -3575,18 +3504,6 @@ void DepsgraphRelationBuilder::build_scene_sequencer(Scene *scene)
   /* TODO(sergey): Trace as a scene sequencer. */
 
   build_scene_audio(scene);
-#ifdef WITH_SEQUENCER
-  ComponentKey scene_audio_key(&scene->id, NodeType::AUDIO);
-  /* Make sure dependencies from sequences data goes to the sequencer evaluation. */
-  ComponentKey sequencer_key(&scene->id, NodeType::SEQUENCER);
-
-  Seq_build_prop_cb_data cb_data = {this, sequencer_key, false};
-
-  seq::foreach_strip(&scene->ed->seqbase, strip_build_prop_cb, &cb_data);
-  if (cb_data.has_audio_strips) {
-    add_relation(sequencer_key, scene_audio_key, "Sequencer -> Audio");
-  }
-#endif
 }
 
 void DepsgraphRelationBuilder::build_scene_audio(Scene *scene)

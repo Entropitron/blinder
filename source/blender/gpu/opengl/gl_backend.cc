@@ -12,9 +12,6 @@
 #include <string>
 
 #include "BLK_global.hh"
-#if defined(WIN32)
-#  include "BLD_winstuff.hh"
-#endif
 #include "BLD_array.hh"
 #include "BLD_span.hh"
 #include "BLD_string_ref.hh"
@@ -137,11 +134,7 @@ void GLBackend::platform_init()
   GPUDriverType driver = GPU_DRIVER_ANY;
   GPUSupportLevel support_level = GPU_SUPPORT_LEVEL_SUPPORTED;
 
-#ifdef _WIN32
-  os = GPU_OS_WIN;
-#else
   os = GPU_OS_UNIX;
-#endif
 
   if (!vendor) {
     printf("Warning: No OpenGL vendor detected.\n");
@@ -224,48 +217,6 @@ void GLBackend::platform_init()
     support_level = GPU_SUPPORT_LEVEL_UNSUPPORTED;
   }
   else {
-#if defined(WIN32)
-    long long driverVersion = 0;
-    if (device & GPU_DEVICE_QUALCOMM) {
-      if (BLD_windows_get_directx_driver_version(L"Qualcomm(R) Adreno(TM)", &driverVersion)) {
-        /* Parse out the driver version in format x.x.x.x */
-        WORD ver0 = (driverVersion >> 48) & 0xffff;
-        WORD ver1 = (driverVersion >> 32) & 0xffff;
-        WORD ver2 = (driverVersion >> 16) & 0xffff;
-
-        /* Any Qualcomm driver older than 30.x.x.x will never capable of running blender >= 4.0
-         * As due to an issue in D3D typed UAV load capabilities, Compute Shaders are not available
-         * 30.0.3820.x and above are capable of running blender >=4.0, but these drivers
-         * are only available on 8cx gen3 devices or newer */
-        if (ver0 < 30 || (ver0 == 30 && ver1 == 0 && ver2 < 3820)) {
-          std::cout
-              << "=====================================\n"
-              << "Qualcomm drivers older than 30.0.3820.x cannot run Blender 4.0 or later.\n"
-              << "If your device is older than an 8cx Gen3, you must use a 3.x LTS release.\n"
-              << "If you have an 8cx Gen3 or newer device, a driver update may be available.\n"
-              << "=====================================\n";
-          support_level = GPU_SUPPORT_LEVEL_UNSUPPORTED;
-        }
-      }
-    }
-    if (device & GPU_DEVICE_NVIDIA) {
-      if (BLD_windows_get_directx_driver_version(L"NVIDIA", &driverVersion)) {
-        /* The driver version is packed as four 16bit values, most significant first, matching the
-         * `x.x.x.x` versioning scheme used by Windows. */
-        constexpr long long last_unsupported_version = (23LL << 48) | (21LL << 32) | (13LL << 16) |
-                                                       9135LL;
-        /* Drivers 23.21.13.9135 (391.35) and older are the last of the 391 branch. They are known
-         * to be broken and are no longer updated, so they cannot run Blinder. */
-        if (driverVersion <= last_unsupported_version) {
-          std::cout << "=====================================\n"
-                    << "NVIDIA drivers 23.21.13.9135 (391.35) and older are not supported.\n"
-                    << "Please update to a newer driver.\n"
-                    << "=====================================\n";
-          support_level = GPU_SUPPORT_LEVEL_UNSUPPORTED;
-        }
-      }
-    }
-#endif
     if ((device & GPU_DEVICE_INTEL) && (os & GPU_OS_WIN)) {
       /* Old Intel drivers with known bugs that cause material properties to crash.
        * Version Build 10.18.14.5067 is the latest available and appears to be working
@@ -537,30 +488,6 @@ static void detect_workarounds()
 /* Snapdragon X Elite devices currently have a driver bug that results in
  * eevee rendering a black cube with anything except an emission shader
  * if shader draw parameters are enabled (#122837) */
-#if defined(WIN32)
-  long long driverVersion = 0;
-  if (GPU_type_matches(GPU_DEVICE_QUALCOMM, GPU_OS_WIN, GPU_DRIVER_ANY)) {
-    if (BLD_windows_get_directx_driver_version(L"Qualcomm(R) Adreno(TM)", &driverVersion)) {
-      /* Parse out the driver version */
-      WORD ver0 = (driverVersion >> 48) & 0xffff;
-
-      /* X Elite devices have GPU driver version 31, and currently no known release version of the
-       * GPU driver renders the cube correctly. This will be changed when a working driver version
-       * is released to commercial devices to only enable this flags on older drivers. */
-      if (ver0 == 31) {
-        GCaps.stencil_classify_buffer_workaround = true;
-      }
-
-      /* Disable OpenGL texture pool on Snapdragon 8cx Gen 3 devices. See #142229. We assume that
-       * these devices use driver 30.x.x.x */
-      if (ver0 == 30) {
-        GCaps.texture_pool_workaround = true;
-        /* sRGB texture writes through non-sRGB texture view fails on these devices. */
-        GCaps.srgb_write_view_support = false;
-      }
-    }
-  }
-#endif
 
   /* Enable our own incomplete debug layer if no other is available. */
   if (GLContext::debug_layer_support == false) {
@@ -577,40 +504,6 @@ static void detect_workarounds()
     GCaps.texture_pool_workaround = true;
   }
 
-#ifdef _WIN32
-  if ((GPU_type_matches(GPU_DEVICE_INTEL, GPU_OS_ANY, GPU_DRIVER_ANY) ||
-       GPU_type_matches(GPU_DEVICE_INTEL_UHD, GPU_OS_ANY, GPU_DRIVER_ANY)))
-  {
-    int driver_version_minor = 0, driver_version_major = 0;
-    GPUIntelGpuArch gpu_arch = GPUIntelGpuArch::Gen9AndOlder;
-    if (epoxy_has_gl_extension("GL_EXT_memory_object_win32")) {
-      uint64_t device_luid = 0;
-      glGetUnsignedBytevEXT(GL_DEVICE_LUID_EXT, reinterpret_cast<GLubyte *>(&device_luid));
-      uint32_t device_id = 0;
-      if (BLD_windows_get_directx_intel_driver_info(
-              device_luid, &driver_version_minor, &driver_version_major, &device_id))
-      {
-        gpu_arch = GPU_platform_get_intel_arch(device_id);
-      }
-    }
-
-    /* #107642, #120273 The legacy Intel 7-10th Gen Processor iGPU driver incorrectly reports that
-     * image binding is supported. But when used it results in `GL_INVALID_OPERATION` with
-     * `internal format of texture N is not supported`. 101.5972 is the oldest checked driver where
-     * it was manually confirmed that this issue is no longer present on newer driver versions. */
-    if (driver_version_major < 101 || (driver_version_major == 101 && driver_version_minor < 5972))
-    {
-      GLContext::multi_bind_image_support = false;
-    }
-
-    /* glTextureView was fixed for Intel Xe2+ with driver version 101.8801. */
-    if (gpu_arch <= GPUIntelGpuArch::Gen12 || driver_version_major < 101 ||
-        (driver_version_major == 101 && driver_version_minor < 8801))
-    {
-      GCaps.texture_pool_workaround = true;
-    }
-  }
-#endif
 
   /* Disable texture pool on closed source AMD driver; glTextureView
    * breaks frame-buffers for several formats. This is not an issue on Mesa. */

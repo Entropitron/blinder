@@ -6,9 +6,6 @@
 
 #include "opensubdiv_evaluator_capi.hh"
 
-#ifdef WITH_METAL_BACKEND
-#  include <opensubdiv/osd/mtlPatchShaderSource.h>
-#endif
 #if defined(WITH_VULKAN_BACKEND) || defined(WITH_OPENGL_BACKEND)
 #  include <opensubdiv/osd/glslPatchShaderSource.h>
 #endif
@@ -46,9 +43,6 @@ const char *openSubdiv_getGLSLPatchBasisSource()
         "#define OsdPatchArray_host_shared_ OsdPatchArray\n"
         "#define OsdPatchCoord_host_shared_ OsdPatchCoord\n";
 
-#ifdef WITH_METAL_BACKEND
-    patch_basis_source += OpenSubdiv::Osd::MTLPatchShaderSource::GetPatchBasisShaderSource();
-#endif
 #if defined(WITH_OPENGL_BACKEND) || defined(WITH_VULKAN_BACKEND)
     patch_basis_source += OpenSubdiv::Osd::GLSLPatchShaderSource::GetPatchBasisShaderSource();
 #endif

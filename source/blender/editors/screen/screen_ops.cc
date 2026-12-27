@@ -74,12 +74,6 @@
 #include "ED_scene.hh"
 #include "ED_screen.hh"
 #include "ED_screen_types.hh"
-#ifdef WITH_SEQUENCER
-#  include "ED_sequencer.hh"
-#endif
-#ifdef WITH_UI_EDITORS
-#include "ED_space_graph.hh"
-#endif
 #include "ED_undo.hh"
 #include "ED_view3d.hh"
 
@@ -3921,9 +3915,6 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
 
   ED_areas_do_frame_follow(C, false);
 
-  #ifdef WITH_SEQUENCER
-ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
-#endif
 
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -3991,9 +3982,6 @@ static wmOperatorStatus frame_jump_exec(bContext *C, wmOperator *op)
 
     ED_areas_do_frame_follow(C, true);
 
-    #ifdef WITH_SEQUENCER
-ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
-#endif
 
     DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -4076,9 +4064,6 @@ static wmOperatorStatus frame_jump_delta_exec(bContext *C, wmOperator *op)
   }
 
   ED_areas_do_frame_follow(C, true);
-  #ifdef WITH_SEQUENCER
-ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
-#endif
 
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -4128,11 +4113,7 @@ static void keylist_from_graph_editor(bContext &C, AnimKeylist &keylist)
     return;
   }
 
-#ifdef WITH_UI_EDITORS
-  ListBaseT<bAnimListElem> anim_data = ed::graph::get_editable_fcurves(ac);
-#else
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
-#endif
 
   for (bAnimListElem &ale : anim_data) {
     FCurve *fcu = static_cast<FCurve *>(ale.key_data);
@@ -4315,9 +4296,6 @@ static wmOperatorStatus keyframe_jump_exec(bContext *C, wmOperator *op)
   }
 
   ED_areas_do_frame_follow(C, true);
-  #ifdef WITH_SEQUENCER
-ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
-#endif
 
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -4440,9 +4418,6 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
 
   ED_areas_do_frame_follow(C, true);
 
-  #ifdef WITH_SEQUENCER
-ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
-#endif
 
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -6565,11 +6540,6 @@ static void screen_animation_region_tag_redraw(
     }
 
     if (area->spacetype == SPACE_SEQ) {
-#ifdef WITH_SEQUENCER
-      if (!ed::vse::has_playback_animation(scene)) {
-        return;
-      }
-#endif
     }
   }
   ED_region_tag_redraw(region);
@@ -6754,9 +6724,6 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
 
   WM_event_add_notifier(C, NC_SCREEN | ND_ANIMATION_PLAYBACK, screen);
 
-  #ifdef WITH_SEQUENCER
-ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
-#endif
 
   /* Since we follow draw-flags, we can't send notifier but tag regions ourselves. */
   if (depsgraph != nullptr) {
@@ -7220,9 +7187,6 @@ static wmOperatorStatus screen_animation_cancel_exec(bContext *C, wmOperator *op
     if (restore_start_frame) {
       /* reset current frame and just send a notifier to deal with the rest */
       scene->r.cfra = frame;
-      #ifdef WITH_SEQUENCER
-ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
-#endif
       WM_event_add_notifier(C, NC_SCENE | ND_FRAME, scene);
     }
   }
@@ -7507,9 +7471,6 @@ static wmOperatorStatus drivers_editor_show_exec(bContext *C, wmOperator *op)
 
   /* changes context! */
   if (WM_window_open_temp(C, IFACE_("Blinder Drivers Editor"), SPACE_GRAPH, false)) {
-#ifdef WITH_UI_EDITORS
-    ED_drivers_editor_init(C, CTX_wm_area(C));
-#endif
 
     /* activate driver F-Curve for the property under the cursor */
     if (but) {

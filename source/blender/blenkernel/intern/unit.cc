@@ -22,9 +22,6 @@
 
 #include "BLK_unit.hh" /* own include */
 
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#endif
 
 namespace blinder {
 

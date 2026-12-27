@@ -108,10 +108,6 @@ namespace blinder {
  */
 #define USE_GIZMO_MOUSE_PRIORITY_HACK
 
-#ifdef WITH_INPUT_IME
-BLD_STATIC_ASSERT(sizeof(GHOST_TEventImeData) == sizeof(wmIMEData),
-                  "These structs must match exactly!");
-#endif
 
 /**
  * Return value of handler-operator call.
@@ -714,10 +710,6 @@ void wm_event_do_notifiers(bContext *C)
 
     if (clear_info_stats) {
       /* Only do once since adding notifiers is slow when there are many. */
-#ifdef WITH_UI_EDITORS
-      ViewLayer *view_layer = CTX_data_view_layer(C);
-      ED_info_stats_clear(wm, view_layer);
-#endif
       wm_event_add_notifier_intern(wm, CTX_wm_window(C), NC_SPACE | ND_SPACE_INFO, nullptr);
     }
 
@@ -1028,13 +1020,6 @@ void WM_report_banners_cancel(Main *bmain)
   WM_event_timer_remove(wm, nullptr, wm->runtime->reports.reporttimer);
 }
 
-#ifdef WITH_INPUT_NDOF
-void WM_ndof_deadzone_set(float deadzone)
-{
-  GHOST_ISystem *ghost_system = GHOST_ISystem::getSystem();
-  ghost_system->setNDOFDeadZone(deadzone);
-}
-#endif
 
 void WM_reports_from_reports_move(wmWindowManager *wm, ReportList *reports)
 {
@@ -2408,11 +2393,6 @@ BLD_INLINE bool wm_eventmatch(const wmEvent *winevent, const wmKeyMapItem *kmi)
 
   /* The matching rules. */
   if (kmitype == KM_TEXTINPUT) {
-#ifdef WITH_INPUT_IME
-    if (IS_EVENT_IME_ANY(winevent->type)) {
-      return true;
-    }
-#endif
     if (winevent->val == KM_PRESS) { /* Prevent double clicks. */
       if (ISKEYBOARD(winevent->type) && winevent->utf8_buf[0]) {
         return true;
@@ -4270,11 +4250,6 @@ void wm_event_do_handlers(bContext *C)
            * e.g. blade tool in the sequencer. */
           wm_paintcursor_test(C, event);
         }
-#ifdef WITH_INPUT_NDOF
-        else if (event->type == NDOF_MOTION) {
-          win.addmousemove = true;
-        }
-#endif
 
         ED_screen_areas_iter (&win, screen, area) {
           /* After restoring a screen from SCREENMAXIMIZED we have to wait
@@ -5536,12 +5511,7 @@ static void wm_eventemulation(wmEvent *event, bool test_only)
 
     if (event->type == LEFTMOUSE) {
       const wmEventModifierFlag mod_test = (
-#if !defined(WIN32)
           (U.mouse_emulate_3_button_modifier == USER_EMU_MMB_MOD_OSKEY) ? KM_OSKEY : KM_ALT
-#else
-          /* Disable for WIN32 for now because it accesses the start menu. */
-          KM_ALT
-#endif
       );
 
       if (event->val == KM_PRESS) {
@@ -5648,27 +5618,6 @@ void wm_tablet_data_from_ghost(const GHOST_TabletData *tablet_data, wmTabletData
   }
 }
 
-#ifdef WITH_INPUT_NDOF
-/* Adds custom-data to event. */
-static void attach_ndof_data(wmEvent *event, const GHOST_TEventNDOFMotionData *ghost)
-{
-  wmNDOFMotionData *data = MEM_new<wmNDOFMotionData>("Custom-data NDOF");
-
-  const float ts = U.ndof_translation_sensitivity;
-  const float rs = U.ndof_rotation_sensitivity;
-
-  mul_v3_v3fl(data->tvec, &ghost->tx, ts);
-  mul_v3_v3fl(data->rvec, &ghost->rx, rs);
-
-  data->time_delta = ghost->dt;
-
-  data->progress = (wmProgress)ghost->progress;
-
-  event->custom = EVT_DATA_NDOF_MOTION;
-  event->customdata = data;
-  event->customdata_free = true;
-}
-#endif /* WITH_INPUT_NDOF */
 
 /* Imperfect but probably usable... draw/enable drags to other windows. */
 static wmWindow *wm_event_cursor_other_windows(wmWindowManager *wm, wmWindow *win, wmEvent *event)
@@ -6367,47 +6316,6 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
       break;
     }
 
-#ifdef WITH_INPUT_NDOF
-    case GHOST_kEventNDOFMotion: {
-      event.type = NDOF_MOTION;
-      event.val = KM_NOTHING;
-      attach_ndof_data(&event, static_cast<const GHOST_TEventNDOFMotionData *>(customdata));
-      wm_event_add_intern(win, &event);
-
-      CLOG_INFO(WM_LOG_EVENTS, "sending NDOF_MOTION, prev = %d %d", event.xy[0], event.xy[1]);
-      break;
-    }
-
-    case GHOST_kEventNDOFButton: {
-      const GHOST_TEventNDOFButtonData *e = static_cast<const GHOST_TEventNDOFButtonData *>(
-          customdata);
-      event.type = wm_event_type_from_ndof_button(static_cast<GHOST_NDOF_ButtonT>(e->button));
-
-      switch (e->action) {
-        case GHOST_kPress:
-          event.val = KM_PRESS;
-          break;
-        case GHOST_kRelease:
-          event.val = KM_RELEASE;
-          break;
-        default:
-          BLD_assert_unreachable();
-      }
-
-      event.custom = 0;
-      event.customdata = nullptr;
-
-      wm_event_state_update_and_click_set(&event,
-                                          event_time_ms,
-                                          event_state,
-                                          event_state_prev_press_time_ms_p,
-                                          (GHOST_TEventType)type);
-
-      wm_event_add_intern(win, &event);
-
-      break;
-    }
-#endif /* WITH_INPUT_NDOF */
 
     case GHOST_kEventUnknown:
     case GHOST_kNumEventTypes:
@@ -6420,44 +6328,6 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
       break;
     }
 
-#ifdef WITH_INPUT_IME
-    case GHOST_kEventImeCompositionStart: {
-      event.val = KM_PRESS;
-      BLD_assert(customdata != nullptr);
-      /* We need to free the previously allocated data (if any). */
-      MEM_delete(win->runtime->ime_data);
-
-      /* We make a copy of the ghost custom data as it is not certain that the pointer
-       * will be valid after the event itself gets freed.
-       */
-      const wmIMEData *ghost_event_data = static_cast<const wmIMEData *>(customdata);
-      win->runtime->ime_data = MEM_new<wmIMEData>(__func__, *ghost_event_data);
-
-      win->runtime->ime_data_is_composing = true;
-      event.type = WM_IME_COMPOSITE_START;
-      wm_event_add_intern(win, &event);
-      break;
-    }
-    case GHOST_kEventImeComposition: {
-      event.val = KM_PRESS;
-      event.type = WM_IME_COMPOSITE_EVENT;
-
-      /* Update our copy of the ghost custom data. */
-      MEM_delete(win->runtime->ime_data);
-      const wmIMEData *ghost_event_data = static_cast<const wmIMEData *>(customdata);
-      win->runtime->ime_data = MEM_new<wmIMEData>(__func__, *ghost_event_data);
-
-      wm_event_add_intern(win, &event);
-      break;
-    }
-    case GHOST_kEventImeCompositionEnd: {
-      event.val = KM_PRESS;
-      win->runtime->ime_data_is_composing = false;
-      event.type = WM_IME_COMPOSITE_END;
-      wm_event_add_intern(win, &event);
-      break;
-    }
-#endif /* WITH_INPUT_IME */
   }
 
 #if 0

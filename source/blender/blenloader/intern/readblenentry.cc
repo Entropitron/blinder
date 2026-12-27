@@ -35,9 +35,6 @@
 
 namespace blinder {
 
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#endif
 
 /* Access routines used by file-selector. */
 

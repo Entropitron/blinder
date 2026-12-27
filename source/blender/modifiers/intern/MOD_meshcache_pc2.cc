@@ -15,9 +15,6 @@
 
 #include "BLD_fileops.hh"
 
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#endif
 
 #include "BLDT_translation.hh"
 

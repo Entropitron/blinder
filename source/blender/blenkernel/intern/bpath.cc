@@ -18,13 +18,8 @@
 #include <cstring>
 
 /* path/file handling stuff */
-#ifndef WIN32
 #  include <dirent.h>
 #  include <unistd.h>
-#else
-#  include "BLD_winstuff.hh"
-#  include <io.h>
-#endif
 
 #include "MEM_guardedalloc.h"
 

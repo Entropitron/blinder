@@ -199,11 +199,6 @@ void ShaderCreateInfo::finalize(const bool recursive)
 
     /* API-specific parameters.
      * We will only copy API-specific parameters if they are otherwise unassigned. */
-#ifdef WITH_METAL_BACKEND
-    if (mtl_max_threads_per_threadgroup_ == 0) {
-      mtl_max_threads_per_threadgroup_ = info.mtl_max_threads_per_threadgroup_;
-    }
-#endif
 
     if (info.early_fragment_test_) {
       early_fragment_test_ = true;

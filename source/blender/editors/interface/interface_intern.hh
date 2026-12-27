@@ -1428,10 +1428,6 @@ Button *button_find_new(Block *block_new, const Button *but_old);
 /** Scaled text padding within the but widget box. */
 int button_text_padding(const Button *but);
 
-#ifdef WITH_INPUT_IME
-void button_ime_reposition(Button *but, int x, int y);
-const wmIMEData *button_ime_data_get(Button *but);
-#endif
 
 /* `interface_widgets.cc` */
 

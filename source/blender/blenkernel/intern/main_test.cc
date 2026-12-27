@@ -231,11 +231,7 @@ TEST_F(BMainMergeTest, basics)
 
 TEST_F(BMainMergeTest, linked_data)
 {
-#ifdef WIN32
-#  define ABS_ROOT "C:" SEP_STR
-#else
 #  define ABS_ROOT SEP_STR
-#endif
   constexpr char DST_PATH[] = ABS_ROOT "tmp" SEP_STR "dst" SEP_STR "dst.blend";
   constexpr char SRC_PATH[] = ABS_ROOT "tmp" SEP_STR "src" SEP_STR "src.blend";
   constexpr char LIB_PATH[] = ABS_ROOT "tmp" SEP_STR "lib" SEP_STR "lib.blend";

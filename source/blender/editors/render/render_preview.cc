@@ -14,11 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#ifndef WIN32
 #  include <unistd.h>
-#else
-#  include <io.h>
-#endif
 #include "MEM_guardedalloc.h"
 
 #include "BLD_math_matrix_c.hh"

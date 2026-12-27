@@ -32,12 +32,6 @@
 #  include "BLD_screen_types.h"
 #  include "BLD_space_types.h"
 
-#  ifdef WITH_SCULPT_PAINT
-#    include "ED_paint.hh"
-#  endif
-#  ifdef WITH_SEQUENCER
-#    include "ED_sequencer.hh"
-#  endif
 
 #  include "BLR_access.hh"
 
@@ -180,13 +174,8 @@ const EnumPropertyItem *rna_WorkSpace_tools_mode_itemf(bContext * /*C*/,
 
 static bool rna_WorkSpaceTool_use_paint_canvas_get(PointerRNA *ptr)
 {
-#  ifdef WITH_SCULPT_PAINT
-  bToolRef *tref = static_cast<bToolRef *>(ptr->data);
-  return ED_paint_brush_type_use_canvas(nullptr, tref);
-#  else
   (void)ptr;
   return false;
-#  endif
 }
 
 static int rna_WorkSpaceTool_index_get(PointerRNA *ptr)
@@ -259,11 +248,7 @@ static int rna_WorkSpaceTool_widget_length(PointerRNA *ptr)
 
 static void rna_workspace_sync_scene_time_update(bContext *C, PointerRNA * /*ptr*/)
 {
-#  ifdef WITH_SEQUENCER
-  ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
-#  else
   (void)C;
-#  endif
 }
 
 }  // namespace blinder

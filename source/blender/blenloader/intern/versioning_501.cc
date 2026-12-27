@@ -37,10 +37,6 @@
 #include "BLK_node_runtime.hh"
 #include "BLK_tracking.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_iterator.hh"
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "readfile.hh"
 
@@ -319,27 +315,6 @@ static void version_mesh_uv_map_strings(Main &bmain)
   }
 }
 
-#ifdef WITH_SEQUENCER
-static void version_clear_unused_strip_flags(Main &bmain)
-{
-  for (Scene &scene : bmain.scenes) {
-    Editing *ed = seq::editing_get(&scene);
-    if (ed != nullptr) {
-      seq::foreach_strip(&ed->seqbase, [&](Strip *strip) {
-        constexpr int flag_overlap = 1 << 3;
-        constexpr int flag_ipo_frame_locked = 1 << 8;
-        constexpr int flag_effect_not_loaded = 1 << 9;
-        constexpr int flag_delete = 1 << 10;
-        constexpr int flag_ignore_channel_lock = 1 << 16;
-        constexpr int flag_show_offsets = 1 << 20;
-        strip->flag &= ~eStripFlag(flag_overlap | flag_ipo_frame_locked | flag_effect_not_loaded |
-                                   flag_delete | flag_ignore_channel_lock | flag_show_offsets);
-        return true;
-      });
-    }
-  }
-}
-#endif
 
 
 static void version_string_to_curves_node_inputs(bNodeTree &tree, bNode &node)
@@ -641,11 +616,6 @@ void do_versions_after_linking_501(FileData *fd, Main *bmain)
     }
   }
 
-#ifdef WITH_SEQUENCER
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 501, 0)) {
-    version_clear_unused_strip_flags(*bmain);
-  }
-#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 501, 24)) {
     /* Set the stroke mode for all brushes. */
@@ -856,18 +826,6 @@ void blo_do_versions_501(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 501, 20)) {
-#ifdef WITH_SEQUENCER
-    for (Scene &scene : bmain->scenes) {
-      SequencerToolSettings *seq_ts = seq::tool_settings_ensure(&scene);
-      constexpr eSequencerSnapMode SEQ_SNAP_TO_FRAME_RANGE_OLD = eSequencerSnapMode(1 << 8);
-      /* Snap to frame range was bit 8, now bit 9, to make room for snap to increment in bit 8.
-       */
-      if (seq_ts->snap_mode & SEQ_SNAP_TO_FRAME_RANGE_OLD) {
-        seq_ts->snap_mode &= ~SEQ_SNAP_TO_FRAME_RANGE_OLD;
-        seq_ts->snap_mode |= SEQ_SNAP_TO_FRAME_RANGE;
-      }
-    }
-#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 501, 21)) {

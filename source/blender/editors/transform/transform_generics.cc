@@ -31,9 +31,6 @@
 #include "BLK_paint.hh"
 #include "BLK_screen.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_transform.hh"
-#endif
 
 #include "ED_clip.hh"
 #include "ED_image.hh"
@@ -46,9 +43,6 @@
 
 #include "UI_view2d.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "transform.hh"
 #include "transform_convert.hh"
@@ -111,11 +105,6 @@ static int t_around_get(TransInfo *t)
       return sclip->around;
     }
     case SPACE_SEQ: {
-#ifdef WITH_SEQUENCER
-      if (t->region->regiontype == RGN_TYPE_PREVIEW) {
-        return seq::tool_settings_pivot_point_get(t->scene);
-      }
-#endif
       break;
     }
     default:
@@ -973,12 +962,6 @@ void calculateCenterCursor2D(TransInfo *t, float r_center[2])
     cursor = sima->cursor;
   }
   if (t->spacetype == SPACE_SEQ) {
-#ifdef WITH_SEQUENCER
-    SpaceSeq *sseq = t->area->spacedata.first_as<SpaceSeq>();
-    const float2 cursor_pixel = seq::image_preview_unit_to_px(t->scene, sseq->cursor);
-    copy_v2_v2(cursor_local_buf, cursor_pixel);
-    cursor = cursor_local_buf;
-#endif
   }
   else if (t->spacetype == SPACE_CLIP) {
     SpaceClip *space_clip = t->area->spacedata.first_as<SpaceClip>();

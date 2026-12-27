@@ -127,15 +127,7 @@ int BLD_create_symlink(const char *path, const char *path_dst) ATTR_NONNULL();
 #endif
 
 /* Keep in sync with the definition of struct `direntry` in `BLD_fileops_types.hh`. */
-#ifdef WIN32
-#  if defined(_MSC_VER)
-typedef struct _stat64 BLD_stat_t;
-#  else
-typedef struct _stat BLD_stat_t;
-#  endif
-#else
 typedef struct stat BLD_stat_t;
-#endif
 
 int BLD_fstat(int fd, BLD_stat_t *buffer) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 int BLD_stat(const char *path, BLD_stat_t *buffer) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
@@ -143,9 +135,6 @@ int64_t BLD_ftell(FILE *stream) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 int BLD_fseek(FILE *stream, int64_t offset, int whence);
 int64_t BLD_lseek(int fd, int64_t offset, int whence);
 
-#ifdef WIN32
-int BLD_wstat(const wchar_t *path, BLD_stat_t *buffer);
-#endif
 
 enum eFileAttributes {
   FILE_ATTR_READONLY = 1 << 0,        /* Read-only or Immutable. */
@@ -450,13 +439,9 @@ void *BLD_file_read_binary_as_mem(const char *filepath, size_t pad_bytes, size_t
 void BLD_file_free_lines(struct LinkNode *lines);
 
 /* This weirdo pops up in two places. */
-#if !defined(WIN32)
 #  ifndef O_BINARY
 #    define O_BINARY 0
 #  endif
-#else
-void BLD_get_short_name(char short_name[256], const char *filepath);
-#endif
 
 /** \} */
 

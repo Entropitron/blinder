@@ -38,9 +38,6 @@
 #include "BLR_types.hh"
 #include "rna_internal.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -760,9 +757,6 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "ED_node.hh"
 #  include "ED_render.hh"
 #  include "ED_screen.hh"
-#  ifdef WITH_SEQUENCER
-#    include "ED_sequencer.hh"
-#  endif
 #  include "ED_spreadsheet.hh"
 #  include "ED_text.hh"
 #  include "ED_transform.hh"
@@ -775,10 +769,6 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "UI_interface.hh"
 #  include "UI_view2d.hh"
 
-#  ifdef WITH_SEQUENCER
-#    include "SEQ_proxy.hh"
-#    include "SEQ_relations.hh"
-#  endif
 
 #  include "RE_engine.h"
 
@@ -2005,11 +1995,7 @@ static PointerRNA rna_SpaceImageEditor_uvedit_get(PointerRNA *ptr)
 static void rna_SpaceImageEditor_mode_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   if (scene != nullptr) {
-#  ifdef WITH_SCULPT_PAINT
-    ED_space_image_paint_update(bmain, bmain->wm.first(), scene);
-#  else
     (void)bmain;
-#  endif
   }
 
   /* The mode defines the tool. */
@@ -2355,21 +2341,14 @@ static void rna_SpaceTextEditor_text_set(PointerRNA *ptr,
   if (area) {
     ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
     if (region) {
-#ifdef WITH_UI_EDITORS
-      ED_space_text_scroll_to_cursor(st, region, true);
-#endif
     }
   }
 }
 
 static bool rna_SpaceTextEditor_text_is_syntax_highlight_supported(SpaceText *space)
 {
-#ifdef WITH_UI_EDITORS
-  return ED_text_is_syntax_highlight_supported(space->text);
-#else
   UNUSED_VARS(space);
   return false;
-#endif
 }
 
 static void rna_SpaceTextEditor_updateEdited(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -2384,12 +2363,8 @@ static void rna_SpaceTextEditor_updateEdited(Main * /*bmain*/, Scene * /*scene*/
 static int rna_SpaceTextEditor_visible_lines_get(PointerRNA *ptr)
 {
   const SpaceText *st = static_cast<SpaceText *>(ptr->data);
-#ifdef WITH_UI_EDITORS
-  return ED_space_text_visible_lines_get(st);
-#else
   UNUSED_VARS(st);
   return 0;
-#endif
 }
 
 /* Space Properties */
@@ -2682,9 +2657,6 @@ static void rna_SpaceGraphEditor_display_mode_update(bContext *C, PointerRNA *pt
 
   /* for "Drivers" mode, enable all the necessary bits and pieces */
   if (sipo->mode == SIPO_MODE_DRIVERS) {
-#ifdef WITH_UI_EDITORS
-    ED_drivers_editor_init(C, area);
-#endif
     ED_area_tag_redraw(area);
   }
 
@@ -2736,56 +2708,13 @@ static void rna_SpaceConsole_rect_update(Main * /*bmain*/, Scene * /*scene*/, Po
 
 static void rna_SequenceEditor_update_cache(bContext *C, PointerRNA * /*ptr*/)
 {
-#  ifdef WITH_SEQUENCER
-  Scene *scene = CTX_data_sequencer_scene(C);
-  if (scene == nullptr) {
-    return;
-  }
-
-  seq::cache_cleanup(scene, seq::CacheCleanup::FinalAndIntra);
-#  else
   (void)C;
-#  endif
 }
 
 static void seq_build_proxy(bContext *C, PointerRNA *ptr)
 {
-#ifdef WITH_SEQUENCER
-  if (U.sequencer_proxy_setup != USER_SEQ_PROXY_SETUP_AUTOMATIC) {
-    return;
-  }
-
-  SpaceSeq *sseq = static_cast<SpaceSeq *>(ptr->data);
-  Scene *scene = CTX_data_sequencer_scene(C);
-  ListBaseT<Strip> *seqbase = seq::active_seqbase_get(seq::editing_get(scene));
-
-  Set<std::string> processed_paths;
-  wmJob *wm_job = seq::ED_seq_proxy_wm_job_get(C);
-  seq::ProxyJob *pj = seq::ED_seq_proxy_job_get(C, wm_job);
-
-  for (Strip &strip : *seqbase) {
-    if (strip.type != STRIP_TYPE_MOVIE || strip.data == nullptr || strip.data->proxy == nullptr) {
-      continue;
-    }
-
-    /* Add new proxy size. */
-    strip.data->proxy->build_size_flags |= eStripProxyBuildSize(
-        seq::rendersize_to_proxysize(eSpaceSeq_Proxy_RenderSize(sseq->render_size)));
-
-    /* Build proxy. */
-    seq::proxy_build_start(pj->main, pj->scene, &strip, &processed_paths, true, pj->queue);
-  }
-
-  if (!WM_jobs_is_running(wm_job)) {
-    G.is_break = false;
-    WM_jobs_start(CTX_wm_manager(C), wm_job);
-  }
-
-  ED_area_tag_redraw(CTX_wm_area(C));
-#else
   (void)C;
   (void)ptr;
-#endif
 }
 
 static void rna_SequenceEditor_render_size_update(bContext *C, PointerRNA *ptr)
@@ -2796,9 +2725,6 @@ static void rna_SequenceEditor_render_size_update(bContext *C, PointerRNA *ptr)
   }
 
   seq_build_proxy(C, ptr);
-#  ifdef WITH_SEQUENCER
-  seq::cache_cleanup(scene, seq::CacheCleanup::All);
-#  endif
 }
 
 static bool rna_SequenceEditor_clamp_view_get(PointerRNA *ptr)
@@ -2839,12 +2765,8 @@ static void rna_Sequencer_view_type_update(Main * /*bmain*/, Scene * /*scene*/, 
 
 static PointerRNA rna_SpaceSequenceEditor_preview_overlay_get(PointerRNA *ptr)
 {
-#ifdef WITH_SEQUENCER
-  return BLR_pointer_create_with_parent(*ptr, BLR_SequencerPreviewOverlay, ptr->data);
-#else
   (void)ptr;
   return {};
-#endif
 }
 
 static std::optional<std::string> rna_SpaceSequencerPreviewOverlay_path(const PointerRNA *ptr)
@@ -2856,12 +2778,8 @@ static std::optional<std::string> rna_SpaceSequencerPreviewOverlay_path(const Po
 
 static PointerRNA rna_SpaceSequenceEditor_timeline_overlay_get(PointerRNA *ptr)
 {
-#ifdef WITH_SEQUENCER
-  return BLR_pointer_create_with_parent(*ptr, BLR_SequencerTimelineOverlay, ptr->data);
-#else
   (void)ptr;
   return {};
-#endif
 }
 
 static std::optional<std::string> rna_SpaceSequencerTimelineOverlay_path(const PointerRNA *ptr)
@@ -2873,12 +2791,8 @@ static std::optional<std::string> rna_SpaceSequencerTimelineOverlay_path(const P
 
 static PointerRNA rna_SpaceSequenceEditor_cache_overlay_get(PointerRNA *ptr)
 {
-#ifdef WITH_SEQUENCER
-  return BLR_pointer_create_with_parent(*ptr, BLR_SequencerCacheOverlay, ptr->data);
-#else
   (void)ptr;
   return {};
-#endif
 }
 
 static std::optional<std::string> rna_SpaceSequencerCacheOverlay_path(const PointerRNA *ptr)
@@ -3928,11 +3842,7 @@ const EnumPropertyItem *rna_SpaceSpreadsheet_attribute_domain_itemf(bContext * /
   auto component_type = bke::GeometryComponent::Type(
       sspreadsheet->geometry_id.geometry_component_type);
   if (sspreadsheet->geometry_id.object_eval_state == SPREADSHEET_OBJECT_EVAL_STATE_ORIGINAL) {
-#ifdef WITH_UI_EDITORS
-    ID *used_id = ed::spreadsheet::get_current_id(sspreadsheet);
-#else
     ID *used_id = nullptr;
-#endif
     if (used_id != nullptr) {
       if (GS(used_id->name) == ID_OB) {
         Object *used_object = id_cast<Object *>(used_id);
@@ -4035,11 +3945,7 @@ static int rna_iterator_SpaceSpreadsheet_tables_length(PointerRNA *ptr)
 static PointerRNA rna_SpreadsheetTables_active_get(PointerRNA *ptr)
 {
   SpaceSpreadsheet *sspreadsheet = ptr->data_as<SpaceSpreadsheet>();
-#ifdef WITH_UI_EDITORS
-  SpreadsheetTable *table = ed::spreadsheet::get_active_table(*sspreadsheet);
-#else
   SpreadsheetTable *table = nullptr;
-#endif
   return BLR_pointer_create_discrete(ptr->owner_id, BLR_SpreadsheetTable, table);
 }
 
@@ -7132,12 +7038,8 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
       "Display Channel",
       "Preview all channels less than or equal to this value. 0 shows every channel, and negative "
       "values climb that many meta-strip levels if applicable, showing every channel there.");
-#ifdef WITH_SEQUENCER
-  BLR_def_property_range(prop, -5, seq::MAX_CHANNELS);
-#else
   /* Matches `seq::MAX_CHANNELS` in SEQ_sequencer.hh. */
   BLR_def_property_range(prop, -5, 128);
-#endif
   BLR_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   BLR_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
 
@@ -8757,26 +8659,12 @@ static void rna_def_space_node(BlenderRNA *brna)
   static const EnumPropertyItem texture_id_type_items[] = {
       {SNODE_TEX_WORLD, "WORLD", ICON_WORLD_DATA, "World", "Edit texture nodes from World"},
       {SNODE_TEX_BRUSH, "BRUSH", ICON_BRUSH_DATA, "Brush", "Edit texture nodes from Brush"},
-#  ifdef WITH_FREESTYLE
-      {SNODE_TEX_LINESTYLE,
-       "LINESTYLE",
-       ICON_LINE_DATA,
-       "Line Style",
-       "Edit texture nodes from Line Style"},
-#  endif
       {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem shader_type_items[] = {
       {SNODE_SHADER_OBJECT, "OBJECT", ICON_OBJECT_DATA, "Object", "Edit shader nodes from Object"},
       {SNODE_SHADER_WORLD, "WORLD", ICON_WORLD_DATA, "World", "Edit shader nodes from World"},
-#  ifdef WITH_FREESTYLE
-      {SNODE_SHADER_LINESTYLE,
-       "LINESTYLE",
-       ICON_LINE_DATA,
-       "Line Style",
-       "Edit shader nodes from Line Style"},
-#  endif
       {0, nullptr, 0, nullptr, nullptr},
   };
 

@@ -67,10 +67,6 @@ class VDBImageLoader : public ImageLoader {
   openvdb::GridBase::ConstPtr grid;
   openvdb::CoordBBox bbox;
 #endif
-#ifdef WITH_NANOVDB
-  nanovdb::GridHandle<> nanogrid;
-  int precision = 16;
-#endif
 };
 
 CCL_NAMESPACE_END

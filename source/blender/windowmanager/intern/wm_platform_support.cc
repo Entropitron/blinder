@@ -74,9 +74,7 @@ static void wm_platform_support_create_link(char *link)
   DynStr *ds = BLD_dynstr_new();
 
   BLD_dynstr_append(ds, "https://docs.blender.org/manual/en/dev/troubleshooting/gpu/");
-#if defined(_WIN32)
-  BLD_dynstr_append(ds, "windows/");
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
   BLD_dynstr_append(ds, "apple/");
 #else /* UNIX. */
   BLD_dynstr_append(ds, "linux/");

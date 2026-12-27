@@ -9,9 +9,7 @@
 #ifndef __UTF_WINFUNC_H__
 #define __UTF_WINFUNC_H__
 
-#ifndef WIN32
 #  error "This file can only compile on windows"
-#endif
 
 #include <cstdio>
 

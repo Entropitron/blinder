@@ -25,11 +25,7 @@ struct PathStore;
 
 namespace bke::tests {
 
-#ifdef WIN32
-#  define ABSOLUTE_ROOT "C:" SEP_STR
-#else
 #  define ABSOLUTE_ROOT SEP_STR
-#endif
 
 #define RELATIVE_ROOT "//"
 #define BASE_DIR ABSOLUTE_ROOT "blendfiles" SEP_STR

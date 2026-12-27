@@ -95,10 +95,6 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_iterator.hh"
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "intern/builder/deg_builder.h"
 #include "intern/builder/deg_builder_key.h"
@@ -2381,49 +2377,6 @@ void DepsgraphNodeBuilder::build_vfont(VFont *vfont)
   build_idproperties(vfont->id.system_properties);
 }
 
-#ifdef WITH_SEQUENCER
-static bool strip_node_build_cb(Strip *strip, void *user_data)
-{
-  DepsgraphNodeBuilder *nb = static_cast<DepsgraphNodeBuilder *>(user_data);
-  nb->build_idproperties(strip->prop);
-  nb->build_idproperties(strip->system_properties);
-  if (strip->sound != nullptr) {
-    nb->build_sound(strip->sound);
-  }
-  if (strip->scene != nullptr) {
-    nb->build_scene_parameters(strip->scene);
-  }
-  if (strip->type == STRIP_TYPE_SCENE && strip->scene != nullptr) {
-    BLD_assert(strip->scene_view_layer_name != nullptr);
-    if (strip->flag & SEQ_SCENE_STRIPS) {
-      nb->build_scene_sequencer(strip->scene);
-    }
-    ViewLayer *strip_view_layer = BLK_view_layer_find(strip->scene, strip->scene_view_layer_name);
-    nb->build_scene_speakers(strip->scene, strip_view_layer);
-  }
-
-  if (strip->type == STRIP_TYPE_COMPOSITOR && strip->effectdata) {
-    CompositorEffectVars *comp_data = static_cast<CompositorEffectVars *>(strip->effectdata);
-    if (comp_data->node_group) {
-      nb->build_nodetree(comp_data->node_group);
-    }
-  }
-  for (StripModifierData &modifier : strip->modifiers) {
-    if (modifier.type != eSeqModifierType_Compositor) {
-      continue;
-    }
-
-    const SequencerCompositorModifierData *modifier_data =
-        reinterpret_cast<SequencerCompositorModifierData *>(&modifier);
-    if (!modifier_data->node_group) {
-      continue;
-    }
-    nb->build_nodetree(modifier_data->node_group);
-  }
-  /* TODO(sergey): Movie clip, scene, camera, mask. */
-  return true;
-}
-#endif
 
 
 void DepsgraphNodeBuilder::build_scene_sequencer(Scene *scene)
@@ -2435,17 +2388,6 @@ void DepsgraphNodeBuilder::build_scene_sequencer(Scene *scene)
     return;
   }
   build_scene_audio(scene);
-#ifdef WITH_SEQUENCER
-  Scene *scene_cow = get_cow_datablock(scene);
-  add_operation_node(&scene->id,
-                     NodeType::SEQUENCER,
-                     OperationCode::SEQUENCES_EVAL,
-                     [scene_cow](blinder::Depsgraph *depsgraph) {
-                       seq::eval_strips(depsgraph, scene_cow, &scene_cow->ed->seqbase);
-                     });
-  /* Make sure data for sequences is in the graph. */
-  seq::foreach_strip(&scene->ed->seqbase, strip_node_build_cb, this);
-#endif
 }
 
 void DepsgraphNodeBuilder::build_scene_audio(Scene *scene)

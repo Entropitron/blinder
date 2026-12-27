@@ -289,9 +289,6 @@ static const EnumPropertyItem euler_order_items[] = {
 #  include "BLK_global.hh"
 #  include "BLK_lib_id.hh"
 
-#  ifdef WITH_ALEMBIC
-#    include "ABC_alembic.h"
-#  endif
 
 #  include "ANIM_action.hh"
 

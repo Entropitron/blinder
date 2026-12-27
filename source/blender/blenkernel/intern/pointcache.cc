@@ -15,11 +15,7 @@
 #include <sys/types.h>
 
 /* needed for directory lookup */
-#ifndef WIN32
 #  include <dirent.h>
-#else
-#  include "BLD_winstuff.hh"
-#endif
 
 #include "CLG_log.h"
 

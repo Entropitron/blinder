@@ -49,10 +49,6 @@
 
 namespace blinder {
 
-#ifdef WIN32
-#  define popen _popen
-#  define pclose _pclose
-#endif
 
 using namespace blinder::gpu;
 using namespace blinder::gpu::shader;

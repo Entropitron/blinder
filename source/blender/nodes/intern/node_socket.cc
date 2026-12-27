@@ -61,12 +61,6 @@
 #include "NOD_node_declaration.hh"
 #include "NOD_socket.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_iterator.hh"
-#  include "SEQ_modifier.hh"
-#  include "SEQ_relations.hh"
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "WM_types.hh"
 
@@ -859,67 +853,11 @@ static void make_common_type_prop(StructRNA &srna,
 
 /* Find the strip that owns the compositor properties an input value belongs to. Works both
  * for strip modifiers and compositor effects. */
-#ifdef WITH_SEQUENCER
-static Strip *find_compositor_properties_strip(PointerRNA *ptr, Editing *ed)
-{
-  if (const std::optional<AncestorPointerRNA> strip = BLR_struct_search_closest_ancestor_by_type(
-          ptr, BLR_Strip))
-  {
-    return static_cast<Strip *>(strip->data);
-  }
-
-  /* Modifier fallback for properties pointers created without a strip ancestor. */
-  if (const std::optional<AncestorPointerRNA> ancestor =
-          BLR_struct_search_closest_ancestor_by_type(ptr,
-                                                     BLR_SequencerCompositorModifierProperties))
-  {
-    auto *cmd = static_cast<SequencerCompositorModifierData *>(ancestor->data);
-    Strip *found_strip = nullptr;
-    seq::foreach_strip(&ed->seqbase, [&](Strip *strip) {
-      if (BLD_findindex(&strip->modifiers, cmd) != -1) {
-        found_strip = strip;
-        return false;
-      }
-      return true;
-    });
-    return found_strip;
-  }
-
-  /* Effect fallback for properties pointers created without a strip ancestor. */
-  if (const std::optional<AncestorPointerRNA> ancestor =
-          BLR_struct_search_closest_ancestor_by_type(ptr, BLR_SequencerCompositorEffectProperties))
-  {
-    const void *effectdata = ancestor->data;
-    Strip *found_strip = nullptr;
-    seq::foreach_strip(&ed->seqbase, [&](Strip *strip) {
-      if (strip->effectdata == effectdata) {
-        found_strip = strip;
-        return false;
-      }
-      return true;
-    });
-    return found_strip;
-  }
-  return nullptr;
-}
-#endif
 
 static void set_common_sequencer_update_function(PropertyRNA *prop)
 {
   BLR_def_property_update_runtime(prop, [](Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr) {
-#ifdef WITH_SEQUENCER
-    Scene *sequencer_scene = reinterpret_cast<Scene *>(ptr->owner_id);
-    Editing *ed = seq::editing_get(sequencer_scene);
-    if (!ed) {
-      return;
-    }
-    Strip *properties_strip = find_compositor_properties_strip(ptr, ed);
-    if (properties_strip) {
-      seq::relations_invalidate_cache(sequencer_scene, properties_strip);
-    }
-#else
     UNUSED_VARS(ptr);
-#endif
   });
   BLR_def_property_update_notifier(prop, NC_SCENE | ND_SEQUENCER);
 }

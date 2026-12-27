@@ -14,11 +14,7 @@
 #include <ctime>
 #include <fcntl.h>
 #include <optional>
-#ifndef WIN32
 #  include <unistd.h>
-#else
-#  include <io.h>
-#endif
 
 #include <regex>
 #include <string>
@@ -99,9 +95,6 @@
 
 #include "RE_pipeline.h"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_utils.hh" /* SEQ_get_topmost_sequence() */
-#endif
 
 #include "GPU_material.hh"
 
@@ -2121,18 +2114,7 @@ static void stampdata(
   }
 
   if (use_dynamic && scene->r.stamp & R_STAMP_SEQSTRIP) {
-#ifdef WITH_SEQUENCER
-    const Strip *strip = seq::strip_topmost_get(scene, scene->r.cfra);
-
-    if (strip) {
-      STRNCPY_UTF8(text, strip->name + 2);
-    }
-    else {
-      STRNCPY_UTF8(text, "<none>");
-    }
-#else
     STRNCPY_UTF8(text, "<none>");
-#endif
 
     SNPRINTF_UTF8(stamp_data->strip, do_prefix ? "Strip %s" : "%s", text);
   }

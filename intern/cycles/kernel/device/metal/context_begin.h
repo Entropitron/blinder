@@ -4,9 +4,6 @@
 
 // clang-format off
 
-#ifdef WITH_NANOVDB
-#  include "kernel/util/nanovdb.h"
-#endif
 
 /* Open the Metal kernel context class
  * Necessary to access resource bindings */

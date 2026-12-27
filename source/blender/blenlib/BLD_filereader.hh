@@ -9,11 +9,7 @@
 
 #pragma once
 
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#else
 #  include <sys/types.h>
-#endif
 
 #include "BLD_compiler_attrs.hh"
 #include "BLD_utildefines.hh"

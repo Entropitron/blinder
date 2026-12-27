@@ -1869,62 +1869,6 @@ void BLR_property_enum_items(bContext *C,
   BLR_property_enum_items_ex(C, ptr, prop, false, r_item, r_totitem, r_free);
 }
 
-#ifdef WITH_INTERNATIONAL
-static void property_enum_translate(PropertyRNA *prop,
-                                    EnumPropertyItem **r_item,
-                                    const int *totitem,
-                                    bool *r_free)
-{
-  if (!(BLR_property_flag(prop) & PROP_ENUM_NO_TRANSLATE)) {
-    int i;
-
-    /* NOTE: Only do those tests once, and then use BLDT_pgettext. */
-    bool do_iface = BLDT_translate_iface();
-    bool do_tooltip = BLDT_translate_tooltips();
-    EnumPropertyItem *nitem;
-
-    if (!(do_iface || do_tooltip)) {
-      return;
-    }
-
-    if (*r_free) {
-      nitem = *r_item;
-    }
-    else {
-      const EnumPropertyItem *item = *r_item;
-      int tot;
-
-      if (totitem) {
-        tot = *totitem;
-      }
-      else {
-        /* count */
-        for (tot = 0; item[tot].identifier; tot++) {
-          /* pass */
-        }
-      }
-
-      nitem = MEM_new_array_uninitialized<EnumPropertyItem>(size_t(tot) + 1, __func__);
-      memcpy(nitem, item, sizeof(EnumPropertyItem) * (tot + 1));
-
-      *r_free = true;
-    }
-
-    const char *translation_context = BLR_property_translation_context(prop);
-
-    for (i = 0; nitem[i].identifier; i++) {
-      if (nitem[i].name && do_iface) {
-        nitem[i].name = BLDT_pgettext(translation_context, nitem[i].name);
-      }
-      if (nitem[i].description && do_tooltip) {
-        nitem[i].description = BLDT_pgettext(nullptr, nitem[i].description);
-      }
-    }
-
-    *r_item = nitem;
-  }
-}
-#endif
 
 void BLR_property_enum_items_gettexted(bContext *C,
                                        PointerRNA *ptr,
@@ -1935,11 +1879,6 @@ void BLR_property_enum_items_gettexted(bContext *C,
 {
   BLR_property_enum_items(C, ptr, prop, r_item, r_totitem, r_free);
 
-#ifdef WITH_INTERNATIONAL
-  /* Normally dropping 'const' is _not_ ok, in this case it's only modified if we own the memory
-   * so allow the exception (callers are creating new arrays in this case). */
-  property_enum_translate(prop, (EnumPropertyItem **)r_item, r_totitem, r_free);
-#endif
 }
 
 void BLR_property_enum_items_gettexted_all(bContext *C,
@@ -2007,9 +1946,6 @@ void BLR_property_enum_items_gettexted_all(bContext *C,
     }
   }
 
-#ifdef WITH_INTERNATIONAL
-  property_enum_translate(prop, &item_array, r_totitem, r_free);
-#endif
   *r_item = item_array;
 }
 

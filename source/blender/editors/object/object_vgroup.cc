@@ -1123,71 +1123,7 @@ static void vgroup_grease_pencil_select_verts(const Scene &scene,
                                               const bool select,
                                               Object &object)
 {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  using namespace bke;
-  using namespace ed::greasepencil;
-  const bke::AttrDomain selection_domain = ED_grease_pencil_edit_selection_domain_get(
-      &tool_settings);
-  GreasePencil *grease_pencil = id_cast<GreasePencil *>(object.data);
-
-  Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, *grease_pencil);
-  for (MutableDrawingInfo &info : drawings) {
-    bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
-    ListBaseT<bDeformGroup> &vertex_group_names = curves.vertex_group_names;
-
-    const int def_nr = BLK_defgroup_name_index(&vertex_group_names, def_group->name);
-    if (def_nr < 0) {
-      /* No vertices assigned to the group in this drawing. */
-      continue;
-    }
-
-    const Span<MDeformVert> dverts = curves.deform_verts();
-    if (dverts.is_empty()) {
-      continue;
-    }
-
-    GSpanAttributeWriter selection = ed::curves::ensure_selection_attribute(
-        curves, selection_domain, bke::AttrType::Bool);
-    switch (selection_domain) {
-      case AttrDomain::Point:
-        threading::parallel_for(curves.points_range(), 4096, [&](const IndexRange range) {
-          for (const int point_i : range) {
-            if (BLK_defvert_find_index(&dverts[point_i], def_nr)) {
-              selection.span.typed<bool>()[point_i] = select;
-            }
-          }
-        });
-        break;
-      case AttrDomain::Curve: {
-        const OffsetIndices<int> points_by_curve = curves.points_by_curve();
-        threading::parallel_for(curves.curves_range(), 1024, [&](const IndexRange range) {
-          for (const int curve_i : range) {
-            const IndexRange points = points_by_curve[curve_i];
-            bool any_point_in_group = false;
-            for (const int point_i : points) {
-              if (BLK_defvert_find_index(&dverts[point_i], def_nr)) {
-                any_point_in_group = true;
-                break;
-              }
-            }
-            if (any_point_in_group) {
-              selection.span.typed<bool>()[curve_i] = select;
-            }
-          }
-        });
-        break;
-      }
-      default:
-        BLD_assert_unreachable();
-        break;
-    }
-    selection.finish();
-  }
-
-  DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
-#else
   UNUSED_VARS(scene, tool_settings, def_group, select, object);
-#endif
 }
 
 /* only in editmode */
@@ -2528,12 +2464,8 @@ static void vgroup_assign_verts(Object *ob, Scene &scene, const int def_nr, cons
 
     {
       using namespace ed::greasepencil;
-#ifdef WITH_GREASE_PENCIL_EDITOR
-      Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, *grease_pencil);
-#else
       Vector<MutableDrawingInfo> drawings;
       UNUSED_VARS(scene);
-#endif
       for (MutableDrawingInfo info : drawings) {
         bke::greasepencil::assign_to_vertex_group(info.drawing, defgroup->name, weight);
       }
@@ -2765,12 +2697,8 @@ static void grease_pencil_clear_from_vgroup(Scene &scene,
     BLK_object_defgroup_remove(&ob, dg);
   }
   else {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-    Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, grease_pencil);
-#else
     Vector<MutableDrawingInfo> drawings;
     UNUSED_VARS(scene);
-#endif
     for (const MutableDrawingInfo &info : drawings) {
       bke::greasepencil::remove_from_vertex_group(info.drawing, dg->name, use_selection);
     }

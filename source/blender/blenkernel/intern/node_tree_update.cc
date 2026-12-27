@@ -60,12 +60,6 @@
 #include "BLR_access.hh"
 #include "BLR_define.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_effects.hh"
-#  include "SEQ_iterator.hh"
-#  include "SEQ_modifier.hh"
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "PRF_profile.hh"
 
@@ -321,39 +315,6 @@ struct NodeTreeRelations {
     }
     strip_modifier_users_.emplace();
     strip_effect_users_.emplace();
-#ifdef WITH_SEQUENCER
-    if (bmain_ == nullptr) {
-      return;
-    }
-
-    for (Scene &scene : bmain_->scenes) {
-      Editing *ed = seq::editing_get(&scene);
-      if (!ed) {
-        continue;
-      }
-      for (Strip *strip : seq::query_all_strips_recursive(&ed->seqbase)) {
-        /* Compositor effects. */
-        if (strip->type == STRIP_TYPE_COMPOSITOR && strip->effectdata != nullptr) {
-          const auto *comp = static_cast<const CompositorEffectVars *>(strip->effectdata);
-          if (comp->node_group != nullptr && !ID_MISSING(comp->node_group)) {
-            strip_effect_users_->add(comp->node_group, {&scene, strip});
-          }
-        }
-
-        /* Compositor modifiers. */
-        for (StripModifierData &modifier : strip->modifiers) {
-          if (modifier.type != eSeqModifierType_Compositor) {
-            continue;
-          }
-          const SequencerCompositorModifierData *modifier_data =
-              reinterpret_cast<SequencerCompositorModifierData *>(&modifier);
-          if (modifier_data->node_group != nullptr && !ID_MISSING(modifier_data->node_group)) {
-            strip_modifier_users_->add(modifier_data->node_group, {&scene, &modifier});
-          }
-        }
-      }
-    }
-#endif
   }
 
   void ensure_scene_compositor_effects_users()
@@ -520,22 +481,6 @@ class NodeTreeMainUpdater {
           }
         }
         if (ntree->type == NTREE_COMPOSIT) {
-#ifdef WITH_SEQUENCER
-          relations_.ensure_strip_users();
-          for (const StripModifierPair &pair : relations_.get_strip_modifier_users(ntree)) {
-            Scene *scene = pair.first;
-            StripModifierData *md = pair.second;
-
-            if (md->type == eSeqModifierType_Compositor) {
-              seq::compositor_modifier_nodes_update_interface(
-                  *bmain_, *scene, *reinterpret_cast<SequencerCompositorModifierData *>(md));
-            }
-          }
-
-          for (const StripEffectPair &pair : relations_.get_compositor_effect_users(ntree)) {
-            seq::compositor_effect_nodes_update_interface(*bmain_, *pair.first, *pair.second);
-          }
-#endif
 
           relations_.ensure_scene_compositor_effects_users();
           for (const SceneCompositorEffectPair &pair :

@@ -2754,12 +2754,6 @@ void BLR_api_ui_layout(StructRNA *srna)
   BLR_def_function_ui_description(func, "Show current project's asset library tree");
   BLR_def_function_flag(func, FUNC_USE_CONTEXT);
 
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  func = BLR_def_function(
-      srna, "template_grease_pencil_layer_tree", "template_grease_pencil_layer_tree");
-  BLR_def_function_ui_description(func, "View of the active Grease Pencil layer tree");
-  BLR_def_function_flag(func, FUNC_USE_CONTEXT);
-#endif
 
   func = BLR_def_function(srna, "template_node_tree_interface", "template_tree_interface");
   BLR_def_function_ui_description(func, "Show a node tree interface");
@@ -2777,15 +2771,6 @@ void BLR_api_ui_layout(StructRNA *srna)
   parm = BLR_def_pointer(func, "node", "Node", "Node", "Display inputs of this node");
   BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
 
-#ifdef WITH_SEQUENCER
-  func = BLR_def_function(
-      srna, "template_compositor_strip_inputs", "template_compositor_strip_inputs");
-  BLR_def_function_ui_description(
-      func, "Show the compositor node group input values for a compositor effect strip");
-  BLR_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = BLR_def_pointer(func, "strip", "Strip", "Strip", "Compositor effect strip");
-  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-#endif
 
   func = BLR_def_function(srna, "template_asset_shelf_popover", "rna_uiTemplateAssetShelfPopover");
   BLR_def_function_ui_description(func, "Create a button to open an asset shelf in a popover");

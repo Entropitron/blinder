@@ -71,15 +71,6 @@
 
 #include "BLO_read_write.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_edit.hh"
-#  include "SEQ_effects.hh"
-#  include "SEQ_iterator.hh"
-#  include "SEQ_modifier.hh"
-#  include "SEQ_relations.hh"
-#  include "SEQ_sequencer.hh"
-#  include "SEQ_utils.hh"
-#endif
 
 #include "WM_api.hh"
 
@@ -117,14 +108,6 @@ void version_system_idprops_generate(Main *bmain)
       idprops_process(view_layer.id_properties, &view_layer.system_properties);
     }
 
-#ifdef WITH_SEQUENCER
-    if (scene.ed != nullptr) {
-      seq::foreach_strip(&scene.ed->seqbase, [](Strip *strip) -> bool {
-        idprops_process(strip->prop, &strip->system_properties);
-        return true;
-      });
-    }
-#endif
   }
 
   for (Object &object : bmain->objects) {
@@ -866,25 +849,6 @@ static void do_version_uv_unwrap_options_to_inputs(bNodeTree &ntree, bNode &node
   socket.default_value_typed<bNodeSocketValueMenu>()->value = storage.method;
 }
 
-#ifdef WITH_SEQUENCER
-static void version_seq_text_from_legacy(Main *bmain)
-{
-  for (Scene &scene : bmain->scenes) {
-    if (scene.ed != nullptr) {
-      seq::foreach_strip(&scene.ed->seqbase, [&](Strip *strip) -> bool {
-        if (strip->type == STRIP_TYPE_TEXT && strip->effectdata != nullptr) {
-          TextVars *data = static_cast<TextVars *>(strip->effectdata);
-          if (data->text_ptr == nullptr) {
-            data->text_ptr = BLD_strdup(data->text_legacy);
-            data->text_len_bytes = strlen(data->text_ptr);
-          }
-        }
-        return true;
-      });
-    }
-  }
-}
-#endif
 
 
 static void for_each_mode_paint_settings(Scene &scene,
@@ -2610,35 +2574,6 @@ static bool window_has_sequence_editor_open(const wmWindow *win)
 
 /* Merge transform effect properties with strip transform. Because this effect could use modifiers,
  * change its type to gaussian blur with 0 radius. */
-#ifdef WITH_SEQUENCER
-static void sequencer_substitute_transform_effects(Scene *scene, const DriverMap &driver_map)
-{
-  seq::foreach_strip(&scene->ed->seqbase, [&](Strip *strip) -> bool {
-    if (strip->type == STRIP_TYPE_TRANSFORM_LEGACY && strip->effectdata != nullptr) {
-      TransformVarsLegacy *tv = static_cast<TransformVarsLegacy *>(strip->effectdata);
-      StripTransform *transform = strip->data->transform;
-      float2 offset(tv->xIni, tv->yIni);
-      if (tv->percent == 1) {
-        float2 scene_resolution(scene->r.xsch, scene->r.ysch);
-        offset *= scene_resolution / 100;
-      }
-      transform->xofs += offset.x;
-      transform->yofs += offset.y;
-      transform->scale_x *= tv->ScalexIni;
-      transform->scale_y *= tv->ScaleyIni;
-      transform->rotation += DEG2RADF(tv->rotIni);
-      seq::effect_free(strip);
-      strip->type = STRIP_TYPE_GAUSSIAN_BLUR;
-      seq::effect_ensure_initialized(strip);
-      GaussianBlurVars *gv = static_cast<GaussianBlurVars *>(strip->effectdata);
-      gv->size_x = gv->size_y = 0.0f;
-      seq::edit_strip_name_set(scene, strip, "Transform Placeholder (Migrated)");
-      seq::ensure_unique_name(strip, scene, driver_map);
-    }
-    return true;
-  });
-}
-#endif
 
 
 /* The LGG mode of the Color Balance node was being done in sRGB space, while now it is done in
@@ -2882,16 +2817,6 @@ void do_versions_after_linking_500(FileData *fd, Main *bmain)
     version_node_socket_index_animdata(bmain, NTREE_COMPOSIT, CMP_NODE_TONEMAP, 1, 1, 9);
   }
 
-#ifdef WITH_SEQUENCER
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 97)) {
-    const DriverMap driver_map = BLK_animdata_build_driver_target_map(*bmain);
-    for (Scene &scene : bmain->scenes) {
-      if (scene.ed != nullptr) {
-        sequencer_substitute_transform_effects(&scene, driver_map);
-      }
-    }
-  }
-#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 101)) {
     const uint8_t default_flags = ToolSettings().fix_to_cam_flag;
@@ -3035,21 +2960,6 @@ static void repair_node_link_node_pointers(FileData &fd, bNodeTree &node_tree)
   }
 }
 
-#ifdef WITH_SEQUENCER
-static void sequencer_remove_listbase_pointers(Scene &scene)
-{
-  Editing *ed = scene.ed;
-  if (!ed) {
-    return;
-  }
-  const MetaStack *last_meta_stack = seq::meta_stack_active_get(ed);
-  if (!last_meta_stack) {
-    return;
-  }
-  ed->current_meta_strip = last_meta_stack->parent_strip;
-  seq::meta_stack_set(&scene, last_meta_stack->parent_strip);
-}
-#endif
 
 
 static void do_version_adaptive_subdivision(Main *bmain)
@@ -3450,11 +3360,6 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
     FOREACH_NODETREE_END;
   }
 
-#ifdef WITH_SEQUENCER
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 25)) {
-    version_seq_text_from_legacy(bmain);
-  }
-#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 26)) {
     for (Scene &scene : bmain->scenes) {
@@ -3645,22 +3550,6 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
     FOREACH_NODETREE_END;
   }
 
-#ifdef WITH_SEQUENCER
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 39)) {
-    for (Scene &scene : bmain->scenes) {
-      Editing *ed = seq::editing_get(&scene);
-
-      if (ed != nullptr) {
-        seq::foreach_strip(&ed->seqbase, [](Strip *strip) -> bool {
-          for (StripModifierData &smd : strip->modifiers) {
-            seq::modifier_persistent_uid_init(*strip, smd);
-          }
-          return true;
-        });
-      }
-    }
-  }
-#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 40)) {
     for (Brush &brush : bmain->brushes) {
@@ -4058,13 +3947,6 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
     FOREACH_NODETREE_END;
   }
 
-#ifdef WITH_SEQUENCER
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 68)) {
-    for (Scene &scene : bmain->scenes) {
-      sequencer_remove_listbase_pointers(scene);
-    }
-  }
-#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 71)) {
     for (Scene &scene : bmain->scenes) {
@@ -4095,22 +3977,6 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
     }
   }
 
-#ifdef WITH_SEQUENCER
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 74)) {
-    for (Scene &scene : bmain->scenes) {
-      if (scene.ed != nullptr) {
-        /* Set the first strip modifier as the active one and uncollapse the root panel. */
-        seq::foreach_strip(&scene.ed->seqbase, [&](Strip *strip) -> bool {
-          seq::modifier_set_active(strip, strip->modifiers.first());
-          for (StripModifierData &smd : strip->modifiers) {
-            smd.layout_panel_open_flag |= UI_PANEL_DATA_EXPAND_ROOT;
-          }
-          return true;
-        });
-      }
-    }
-  }
-#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 75)) {
     FOREACH_NODETREE_BEGIN (bmain, ntree, id) {
@@ -4495,21 +4361,6 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
     }
   }
 
-#ifdef WITH_SEQUENCER
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 114)) {
-    for (Scene &scene : bmain->scenes) {
-      if (!scene.ed) {
-        continue;
-      }
-      seq::foreach_strip(&scene.ed->seqbase, [&](Strip *strip) {
-        for (StripModifierData &md : strip->modifiers) {
-          md.ui_expand_flag = md.layout_panel_open_flag & UI_PANEL_DATA_EXPAND_ROOT;
-        }
-        return true;
-      });
-    }
-  }
-#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 115)) {
     FOREACH_NODETREE_BEGIN (bmain, node_tree, id) {

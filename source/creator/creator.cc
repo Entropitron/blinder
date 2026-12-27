@@ -9,16 +9,6 @@
 #include <cstdlib>
 #include <cstring>
 
-#ifdef WIN32
-#  ifdef WIN32_LEAN_AND_MEAN
-#    undef WIN32_LEAN_AND_MEAN
-#  endif
-#  include "utfconv.hh"
-#  include <windows.h>
-#  ifdef WITH_CPU_CHECK
-#    pragma comment(linker, "/include:cpu_check_win32")
-#  endif
-#endif
 
 #if defined(WITH_TBB_MALLOC) && defined(_MSC_VER) && defined(NDEBUG)
 #  pragma comment(lib, "tbbmalloc_proxy.lib")
@@ -73,9 +63,6 @@
 
 #include "ED_datafiles.h"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_modifier.hh"
-#endif
 
 #ifdef WITH_COMPOSITOR
 #  include "COM_init.hh"
@@ -91,9 +78,6 @@
 #  include "GPU_compilation_subprocess.hh"
 #endif
 
-#ifdef WITH_FREESTYLE
-#  include "FRS_freestyle.h"
-#endif
 
 #include <csignal>
 
@@ -384,25 +368,6 @@ int main(int argc,
    * the environment variable for the use of Open Image Denoise in the compositor. */
   BLD_setenv_if_new("SYCL_UR_USE_LEVEL_ZERO_V2", "1");
 
-#ifdef WIN32
-#  ifdef USE_WIN32_UNICODE_ARGS
-  /* Win32 Unicode Arguments. */
-  {
-    /* NOTE: Can't use `guardedalloc` allocation here, as it's not yet initialized
-     * (it depends on the arguments passed in, which is what we're getting here!). */
-    wchar_t **argv_16 = CommandLineToArgvW(GetCommandLineW(), &argc);
-    app_init_data.argv = static_cast<char **>(malloc(argc * sizeof(char *)));
-    for (int i = 0; i < argc; i++) {
-      app_init_data.argv[i] = alloc_utf_8_from_16(argv_16[i], 0);
-    }
-    LocalFree(argv_16);
-
-    /* Free on early-exit. */
-    app_init_data.argv_num = argc;
-  }
-  const char **argv = const_cast<const char **>(app_init_data.argv);
-#  endif /* USE_WIN32_UNICODE_ARGS */
-#endif   /* WIN32 */
 
 #if defined(WITH_OPENGL_BACKEND) && BLD_SUBPROCESS_SUPPORT
   if (STREQ(argv[0], "--compilation-subprocess")) {
@@ -525,9 +490,6 @@ int main(int argc,
 #endif
   BLK_idtype_init();
   BLK_modifier_init();
-#ifdef WITH_SEQUENCER
-  seq::modifiers_init();
-#endif
   BLK_shaderfx_init();
   BLK_volumes_init();
   DEG_register_node_types();
@@ -649,11 +611,6 @@ int main(int argc,
           "\n");
 #endif
 
-#ifdef WITH_FREESTYLE
-  /* Initialize Freestyle. */
-  FRS_init();
-  FRS_set_context(C);
-#endif
 
 /* OK we are ready for it. */
 #ifndef WITH_PYTHON_MODULE

@@ -66,9 +66,6 @@
 
 #include "ED_armature.hh"
 #include "ED_curves.hh"
-#ifdef WITH_GREASE_PENCIL_EDITOR
-#  include "ED_grease_pencil.hh"
-#endif
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 #include "ED_outliner.hh"
@@ -1194,52 +1191,8 @@ static bool do_lasso_select_grease_pencil(const ViewContext *vc,
                                           const Span<int2> mcoords,
                                           const eSelectOp sel_op)
 {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  Object *object = (vc->obedit ? vc->obedit : vc->obact);
-  const Object *ob_eval = DEG_get_evaluated(vc->depsgraph, object);
-  const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
-  const bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(
-      vc->scene->toolsettings, object);
-
-  return ed::greasepencil::selection_update(
-      vc,
-      sel_op,
-      [&](const ed::greasepencil::MutableDrawingInfo &info,
-          const IndexMask &mask,
-          const StringRef attribute_name,
-          IndexMaskMemory &memory) {
-        bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
-        const bke::greasepencil::Layer &layer = grease_pencil.layer(info.layer_index);
-        const bke::crazyspace::GeometryDeformation deformation =
-            bke::crazyspace::get_evaluated_grease_pencil_drawing_deformation(
-                ob_eval, *object, info.drawing);
-        const IndexMask visible_handle_elements =
-            ed::greasepencil::retrieve_visible_bezier_handle_elements(
-                *object,
-                info.drawing,
-                info.layer_index,
-                selection_domain,
-                vc->v3d->overlay.handle_display,
-                memory);
-        const float4x4 layer_to_world = layer.to_world_space(*ob_eval);
-        const float4x4 projection = ED_view3d_ob_project_mat_get_from_obmat(vc->rv3d,
-                                                                            layer_to_world);
-
-        return ed::curves::select_lasso_mask(*vc,
-                                             curves,
-                                             deformation,
-                                             projection,
-                                             mask,
-                                             visible_handle_elements,
-                                             selection_domain,
-                                             attribute_name,
-                                             mcoords,
-                                             memory);
-      });
-#else
   UNUSED_VARS(vc, mcoords, sel_op);
   return false;
-#endif
 }
 
 static bool curves_select_lasso(const ViewContext &vc,
@@ -3277,161 +3230,8 @@ static bool ed_grease_pencil_select_pick(bContext *C,
                                          const int mval[2],
                                          const SelectPick_Params &params)
 {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  /* Setup view context for argument to callbacks. */
-  const ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
-  Object *object = (vc.obedit ? vc.obedit : vc.obact);
-
-  /* Collect editable drawings. */
-  const Object *ob_eval = DEG_get_evaluated(vc.depsgraph, object);
-  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
-  const Vector<ed::greasepencil::MutableDrawingInfo> drawings =
-      ed::greasepencil::retrieve_editable_drawings(*vc.scene, grease_pencil);
-
-  /* Get selection domain from tool settings. */
-  const bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(
-      vc.scene->toolsettings, object);
-
-  const ClosestGreasePencilDrawing closest = threading::parallel_reduce(
-      drawings.index_range(),
-      1L,
-      ClosestGreasePencilDrawing(),
-      [&](const IndexRange range, const ClosestGreasePencilDrawing &init) {
-        ClosestGreasePencilDrawing new_closest = init;
-        for (const int i : range) {
-          ed::greasepencil::MutableDrawingInfo info = drawings[i];
-          const bke::greasepencil::Layer &layer = grease_pencil.layer(info.layer_index);
-          /* Get deformation by modifiers. */
-          bke::crazyspace::GeometryDeformation deformation =
-              bke::crazyspace::get_evaluated_grease_pencil_drawing_deformation(
-                  ob_eval, *object, info.drawing);
-
-          IndexMaskMemory memory;
-          const IndexMask elements = ed::greasepencil::retrieve_editable_elements(
-              *object, info, selection_domain, memory);
-          if (elements.is_empty()) {
-            continue;
-          }
-          const IndexMask visible_handle_elements =
-              ed::greasepencil::retrieve_visible_bezier_handle_elements(
-                  *object,
-                  info.drawing,
-                  info.layer_index,
-                  selection_domain,
-                  vc.v3d->overlay.handle_display,
-                  memory);
-          const bke::CurvesGeometry &curves = info.drawing.strokes();
-          const float4x4 layer_to_world = layer.to_world_space(*ob_eval);
-          const float4x4 projection = ED_view3d_ob_project_mat_get_from_obmat(vc.rv3d,
-                                                                              layer_to_world);
-          const auto range_consumer = [&](const IndexRange range,
-                                          const Span<float3> positions,
-                                          const StringRef selection_attribute_name) {
-            const IndexMask mask = ((selection_attribute_name == ".selection") ?
-                                        elements :
-                                        visible_handle_elements)
-                                       .slice_content(range);
-
-            std::optional<ed::curves::FindClosestData> new_closest_elem =
-                ed::curves::closest_elem_find_screen_space(vc,
-                                                           curves.points_by_curve(),
-                                                           positions,
-                                                           curves.cyclic(),
-                                                           projection,
-                                                           mask,
-                                                           selection_domain,
-                                                           mval,
-                                                           new_closest.elem);
-            if (new_closest_elem) {
-              new_closest.selection_attribute_name = selection_attribute_name;
-              new_closest.elem = *new_closest_elem;
-              new_closest.info_index = i;
-              new_closest.drawing = &info.drawing;
-            }
-          };
-
-          if (selection_domain == bke::AttrDomain::Point) {
-            ed::curves::foreach_selectable_point_range(
-                curves,
-                deformation,
-                eHandleDisplay(vc.v3d->overlay.handle_display),
-                range_consumer);
-          }
-          else if (selection_domain == bke::AttrDomain::Curve) {
-            ed::curves::foreach_selectable_curve_range(
-                curves, deformation, eHandleDisplay::CURVE_HANDLE_NONE, range_consumer);
-          };
-        }
-        return new_closest;
-      },
-      [](const ClosestGreasePencilDrawing &a, const ClosestGreasePencilDrawing &b) {
-        return (a.elem.distance_sq < b.elem.distance_sq) ? a : b;
-      });
-
-  std::atomic<bool> deselected = false;
-  if (params.deselect_all || params.sel_op == SEL_OP_SET) {
-    threading::parallel_for(drawings.index_range(), 1L, [&](const IndexRange range) {
-      for (const int i : range) {
-        ed::greasepencil::MutableDrawingInfo info = drawings[i];
-        IndexMaskMemory memory;
-        const IndexMask elements = ed::greasepencil::retrieve_editable_elements(
-            *object, info, selection_domain, memory);
-        if (elements.is_empty()) {
-          continue;
-        }
-        bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
-        if (!ed::curves::has_anything_selected(curves, selection_domain, elements)) {
-          continue;
-        }
-
-        ed::curves::foreach_selection_attribute_writer(
-            curves, selection_domain, [](bke::GSpanAttributeWriter &selection) {
-              ed::curves::fill_selection_false(selection.span);
-            });
-
-        deselected = true;
-      }
-    });
-  }
-
-  if (!closest.drawing) {
-    if (deselected) {
-      /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
-       * generic attribute for now. */
-      DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
-      WM_event_add_notifier(C, NC_GEOM | ND_DATA, &grease_pencil);
-    }
-    return deselected;
-  }
-
-  const IndexMask selection_mask = IndexRange::from_single(closest.elem.index);
-
-  ed::greasepencil::selection_update(&vc,
-                                     params.sel_op,
-                                     [&](const ed::greasepencil::MutableDrawingInfo &info,
-                                         const IndexMask & /*universe*/,
-                                         StringRef attribute_name,
-                                         IndexMaskMemory & /*memory*/) -> IndexMask {
-                                       /* Selection update mask is already known, but only applies
-                                        * to a specific drawing. */
-                                       if (&info.drawing == closest.drawing &&
-                                           attribute_name == closest.selection_attribute_name) {
-                                         return selection_mask;
-                                       }
-                                       return {};
-                                     });
-
-  /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
-   * generic attribute for now. */
-  DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
-  WM_event_add_notifier(C, NC_GEOM | ND_DATA, &grease_pencil);
-
-  return true;
-#else
   UNUSED_VARS(C, mval, params);
   return false;
-#endif
 }
 
 static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
@@ -4387,52 +4187,8 @@ static bool do_grease_pencil_box_select(const ViewContext *vc,
                                         const rcti *rect,
                                         const eSelectOp sel_op)
 {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  Object *object = (vc->obedit ? vc->obedit : vc->obact);
-  const Object *ob_eval = DEG_get_evaluated(vc->depsgraph, object);
-  const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
-  const bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(
-      vc->scene->toolsettings, object);
-
-  return ed::greasepencil::selection_update(
-      vc,
-      sel_op,
-      [&](const ed::greasepencil::MutableDrawingInfo &info,
-          const IndexMask &mask,
-          const StringRef attribute_name,
-          IndexMaskMemory &memory) {
-        bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
-        const bke::greasepencil::Layer &layer = grease_pencil.layer(info.layer_index);
-        const bke::crazyspace::GeometryDeformation deformation =
-            bke::crazyspace::get_evaluated_grease_pencil_drawing_deformation(
-                ob_eval, *object, info.drawing);
-        const IndexMask visible_handle_elements =
-            ed::greasepencil::retrieve_visible_bezier_handle_elements(
-                *object,
-                info.drawing,
-                info.layer_index,
-                selection_domain,
-                vc->v3d->overlay.handle_display,
-                memory);
-        const float4x4 layer_to_world = layer.to_world_space(*ob_eval);
-        const float4x4 projection = ED_view3d_ob_project_mat_get_from_obmat(vc->rv3d,
-                                                                            layer_to_world);
-
-        return ed::curves::select_box_mask(*vc,
-                                           curves,
-                                           deformation,
-                                           projection,
-                                           mask,
-                                           visible_handle_elements,
-                                           selection_domain,
-                                           attribute_name,
-                                           *rect,
-                                           memory);
-      });
-#else
   UNUSED_VARS(vc, rect, sel_op);
   return false;
-#endif
 }
 
 static bool do_curves_select_box(const ViewContext &vc,
@@ -5232,53 +4988,8 @@ static bool grease_pencil_circle_select(const ViewContext *vc,
                                         const int mval[2],
                                         const float rad)
 {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  Object *object = (vc->obedit ? vc->obedit : vc->obact);
-  const Object *ob_eval = DEG_get_evaluated(vc->depsgraph, object);
-  const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
-  const bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(
-      vc->scene->toolsettings, object);
-
-  return ed::greasepencil::selection_update(
-      vc,
-      sel_op,
-      [&](const ed::greasepencil::MutableDrawingInfo &info,
-          const IndexMask &mask,
-          const StringRef attribute_name,
-          IndexMaskMemory &memory) {
-        bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
-        const bke::greasepencil::Layer &layer = grease_pencil.layer(info.layer_index);
-        const bke::crazyspace::GeometryDeformation deformation =
-            bke::crazyspace::get_evaluated_grease_pencil_drawing_deformation(
-                ob_eval, *object, info.drawing);
-        const IndexMask visible_handle_elements =
-            ed::greasepencil::retrieve_visible_bezier_handle_elements(
-                *object,
-                info.drawing,
-                info.layer_index,
-                selection_domain,
-                vc->v3d->overlay.handle_display,
-                memory);
-        const float4x4 layer_to_world = layer.to_world_space(*ob_eval);
-        const float4x4 projection = ED_view3d_ob_project_mat_get_from_obmat(vc->rv3d,
-                                                                            layer_to_world);
-
-        return ed::curves::select_circle_mask(*vc,
-                                              curves,
-                                              deformation,
-                                              projection,
-                                              mask,
-                                              visible_handle_elements,
-                                              selection_domain,
-                                              attribute_name,
-                                              int2(mval),
-                                              rad,
-                                              memory);
-      });
-#else
   UNUSED_VARS(vc, sel_op, mval, rad);
   return false;
-#endif
 }
 
 static bool curves_select_circle(const ViewContext &vc,

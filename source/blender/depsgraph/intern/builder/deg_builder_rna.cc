@@ -352,16 +352,6 @@ RNANodeIdentifier RNANodeQuery::construct_node_identifier(const PointerRNA *ptr,
     node_identifier.type = NodeType::GEOMETRY;
     return node_identifier;
   }
-#ifdef WITH_SEQUENCER
-  else if (BLR_struct_is_a(ptr->type, BLR_Strip) ||
-           BLR_struct_is_a(ptr->type, BLR_StripModifier) ||
-           ELEM(ptr->type, BLR_StripTransform, BLR_StripCrop, BLR_StripColorBalanceData))
-  {
-    /* Sequencer strip or related nested data. */
-    node_identifier.type = NodeType::SEQUENCER;
-    return node_identifier;
-  }
-#endif
   else if (BLR_struct_is_a(ptr->type, BLR_NodeSocket)) {
     node_identifier.type = NodeType::NTREE_OUTPUT;
     return node_identifier;

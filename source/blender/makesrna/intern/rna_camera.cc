@@ -38,9 +38,6 @@
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 
-#  ifdef WITH_SEQUENCER
-#    include "SEQ_relations.hh"
-#  endif
 
 #  include "RE_engine.h"
 
@@ -275,11 +272,7 @@ static bool rna_Camera_background_images_override_apply(
 
 static void rna_Camera_dof_update(Main *bmain, Scene *scene, PointerRNA * /*ptr*/)
 {
-#  ifdef WITH_SEQUENCER
-  seq::relations_invalidate_scene_strips(bmain, scene);
-#  else
   (void)bmain;
-#  endif
   WM_main_add_notifier(NC_SCENE | ND_SEQUENCER, scene);
 }
 

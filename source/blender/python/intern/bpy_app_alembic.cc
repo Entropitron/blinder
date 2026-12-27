@@ -15,9 +15,6 @@
 
 #include "../generic/py_capi_utils.hh"
 
-#ifdef WITH_ALEMBIC
-#  include "ABC_alembic.h"
-#endif
 
 namespace blinder {
 
@@ -47,26 +44,13 @@ static PyObject *make_alembic_info()
 
   int pos = 0;
 
-#ifndef WITH_ALEMBIC
 #  define SetStrItem(str) PyStructSequence_SET_ITEM(alembic_info, pos++, PyUnicode_FromString(str))
-#endif
 
 #define SetObjItem(obj) PyStructSequence_SET_ITEM(alembic_info, pos++, obj)
 
-#ifdef WITH_ALEMBIC
-  const int curversion = ABC_get_version();
-  const int major = curversion / 10000;
-  const int minor = (curversion / 100) - (major * 100);
-  const int patch = curversion - ((curversion / 100) * 100);
-
-  SetObjItem(PyBool_FromLong(1));
-  SetObjItem(PyC_Tuple_Pack_I32({major, minor, patch}));
-  SetObjItem(PyUnicode_FromFormat("%2d, %2d, %2d", major, minor, patch));
-#else
   SetObjItem(PyBool_FromLong(0));
   SetObjItem(PyC_Tuple_Pack_I32({0, 0, 0}));
   SetStrItem("Unknown");
-#endif
 
   if (PyErr_Occurred()) [[unlikely]] {
     Py_DECREF(alembic_info);

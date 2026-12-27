@@ -517,17 +517,3 @@ void WM_tooltip_refresh(bContext * /*C*/, wmWindow * /*win*/) {}
 
 }  // namespace blinder
 
-#ifdef WITH_INPUT_IME
-#  include "ED_ime.hh"
-
-namespace blinder::ed::ime {
-
-void region_overlay_draw(wmWindow * /*win*/,
-                         const ARegion * /*region*/,
-                         const float /*pixelsize*/,
-                         const ARegionIMECursor & /*cursor*/)
-{
-}
-
-}  // namespace blinder::ed::ime
-#endif

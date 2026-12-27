@@ -41,21 +41,6 @@ static TransferFunction system_extended_srgb_transfer_function(const LibOCIOView
    */
   UNUSED_VARS(use_hdr_buffer, view);
   return TransferFunction::sRGB;
-#elif defined(_WIN32)
-  /* The Vulkan backend uses either sRGB for SDR, or linear extended sRGB for HDR.
-   *
-   * - Windows HDR mode off: use_hdr_buffer will be false, and we encode with sRGB.
-   *   By default Windows will decode with gamma 2.2.
-   * - Windows HDR mode on: use_hdr_buffer will be true, and we encode with sRGB.
-   *   The Vulkan HDR swapchain blitting will decode with sRGB to cancel this out
-   *   exactly, meaning we effectively pass on linear values unmodified.
-   *
-   * Note this means that both the user interface and SDR content will not be
-   * displayed the same in HDR mode off and on. However it is consistent with other
-   * software. To match, gamma 2.2 would have to be used.
-   */
-  UNUSED_VARS(use_hdr_buffer, view);
-  return TransferFunction::sRGB;
 #else
   /* The Vulkan backend uses either sRGB for SDR, or linear extended sRGB for HDR.
    *

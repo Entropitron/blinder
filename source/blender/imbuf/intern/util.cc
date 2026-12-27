@@ -6,17 +6,11 @@
  * \ingroup imbuf
  */
 
-#ifdef _WIN32
-#  include <io.h>
-#endif
 
 #include <cstdlib>
 
 #include "BLD_fileops.hh"
 #include "BLD_path_utils.hh"
-#ifdef _WIN32
-#  include "BLD_winstuff.hh"
-#endif
 
 #include "IMB_filetype.hh"
 #include "IMB_imbuf.hh"
@@ -52,21 +46,10 @@ const char *imb_ext_image[] = {
     ".tx",
     /* #IMB_FTYPE_AVIF */
     ".avif",
-#ifdef WITH_IMAGE_OPENJPEG
-    /* #IMB_FTYPE_JP2 */
-    ".jp2",
-    ".j2c",
-#endif
     /* #IMB_FTYPE_RADHDR */
     ".hdr",
     /* #IMB_FTYPE_DDS */
     ".dds",
-#ifdef WITH_IMAGE_CINEON
-    /* #IMB_FTYPE_DPX */
-    ".dpx",
-    /* #IMB_FTYPE_CINEON */
-    ".cin",
-#endif
     /* #IMB_FTYPE_EXR */
     ".exr",
     /* #IMB_FTYPE_PSD */

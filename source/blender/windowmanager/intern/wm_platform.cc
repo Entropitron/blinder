@@ -10,9 +10,7 @@
 
 #include "WM_api.hh" /* Own include. */
 
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
 /* Pass. */
 #else
 #  ifdef WITH_PYTHON
@@ -34,26 +32,7 @@ bool WM_platform_associate_set(bool do_register, bool all_users, char **r_error_
 {
   bool result = false;
   *r_error_msg = nullptr;
-#ifdef WIN32
-  {
-    if (all_users) {
-      if (do_register) {
-        result = BLD_windows_execute_self("--register-allusers", true, true, true);
-      }
-      else {
-        result = BLD_windows_execute_self("--unregister-allusers", true, true, true);
-      }
-    }
-    else {
-      if (do_register) {
-        result = BLD_windows_register_blend_extension(false);
-      }
-      else {
-        result = BLD_windows_unregister_blend_extension(false);
-      }
-    }
-  }
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
   /* Pass. */
   UNUSED_VARS(do_register, all_users);
 #else

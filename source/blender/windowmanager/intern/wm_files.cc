@@ -15,18 +15,6 @@
 #include <cstring>
 #include <fcntl.h> /* For open flags (#O_BINARY, #O_RDONLY). */
 
-#ifdef WIN32
-/* Need to include windows.h so _WIN32_IE is defined. */
-#  include <windows.h>
-#  ifndef _WIN32_IE
-/* Minimal requirements for SHGetSpecialFolderPath on MINGW MSVC has this defined already. */
-#    define _WIN32_IE 0x0400
-#  endif
-/* For #SHGetSpecialFolderPath, has to be done before `BLD_winstuff.hh`
- * because 'near' is disabled through `BLD_windstuff.h`. */
-#  include "BLD_winstuff.hh"
-#  include <shlobj.h>
-#endif
 
 #include <fmt/format.h>
 
@@ -129,9 +117,6 @@
 
 #include "GPU_context.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -1048,15 +1033,6 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
                 bf_reports->count.proxies_to_lib_overrides_failures);
   }
 
-#ifdef WITH_SEQUENCER
-  if (bf_reports->count.sequence_strips_skipped != 0) {
-    BLK_reportf(bf_reports->reports,
-                RPT_ERROR,
-                "%d sequence strips were not read because they were in a channel larger than %d",
-                bf_reports->count.sequence_strips_skipped,
-                seq::MAX_CHANNELS);
-  }
-#endif
 
   BLD_linklist_free(bf_reports->resynced_lib_overrides_libraries, nullptr);
   bf_reports->resynced_lib_overrides_libraries = nullptr;
@@ -4001,11 +3977,7 @@ static ui::Block *block_create_save_modified_images_dialog(bContext *C, ARegion 
   layout.separator(2.0f);
 
   /* Buttons. */
-#ifdef _WIN32
-  const bool windows_layout = true;
-#else
   const bool windows_layout = false;
-#endif
 
   if (windows_layout) {
     /* Windows standard layout. */
@@ -5356,11 +5328,7 @@ static ui::Block *block_create__close_file_dialog(bContext *C, ARegion *region, 
   layout.separator(2.0f);
 
   /* Buttons. */
-#ifdef _WIN32
-  const bool windows_layout = true;
-#else
   const bool windows_layout = false;
-#endif
 
   if (windows_layout) {
     /* Windows standard layout. */

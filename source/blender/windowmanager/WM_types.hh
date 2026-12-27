@@ -918,39 +918,6 @@ enum wmProgress {
   P_FINISHED,
 };
 
-#ifdef WITH_INPUT_NDOF
-/**
- * NDOF (3D mouse) motion event data.
- *
- * Awfully similar to #GHOST_TEventNDOFMotionData.
- */
-struct wmNDOFMotionData {
-  /**
-   * Each component normally ranges from -1 to +1, but can exceed that.
-   * These use blender standard view coordinates,
-   * with positive rotations being CCW about the axis.
-   */
-  /** Translation. */
-  float tvec[3];
-  /**
-   * Rotation.
-   * <pre>
-   * axis = (rx,ry,rz).normalized.
-   * amount = (rx,ry,rz).magnitude [in revolutions, 1.0 = 360 deg]
-   * </pre>
-   */
-  float rvec[3];
-  /**
-   * Time since previous NDOF Motion event (in seconds).
-   *
-   * This is reset when motion begins: when progress changes from #P_NOT_STARTED to #P_STARTING.
-   * In this case a dummy value is used, see #GHOST_NDOF_TIME_DELTA_STARTING.
-   */
-  float time_delta;
-  /** Is this the first event, the last, or one of many in between? */
-  wmProgress progress;
-};
-#endif /* WITH_INPUT_NDOF */
 
 /** Timer flags. */
 enum wmTimerFlags {
@@ -1193,26 +1160,6 @@ struct wmOperatorCallParams {
   wm::OpCallContext opcontext;
 };
 
-#ifdef WITH_INPUT_IME
-/* *********** Input Method Editor (IME) *********** */
-/**
- * \warning this is a duplicate of #GHOST_TEventImeData.
- * All members must remain aligned and the struct size match!
- */
-struct wmIMEData {
-  /** UTF8 encoding. */
-  std::string result;
-  /** UTF8 encoding. */
-  std::string composite;
-
-  /** Cursor position in the IME composition. */
-  int cursor_pos;
-  /** Beginning of the selection. */
-  int sel_start;
-  /** End of the selection. */
-  int sel_end;
-};
-#endif
 
 /* **************** Paint Cursor ******************* */
 

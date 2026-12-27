@@ -17,9 +17,6 @@
 
 #include "BLK_appdir.hh"
 
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#endif
 
 namespace blinder {
 

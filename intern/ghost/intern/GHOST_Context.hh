@@ -154,30 +154,6 @@ class GHOST_Context : public GHOST_IContext {
     return 0;
   }
 
-#ifdef WITH_VULKAN_BACKEND
-  /** \copydoc #GHOST_IContext::getVulkanHandles */
-  GHOST_TSuccess getVulkanHandles(GHOST_VulkanHandles & /* r_handles */) override
-  {
-    return GHOST_kFailure;
-  };
-  /** \copydoc #GHOST_IContext::getVulkanSwapChainFormat */
-  GHOST_TSuccess getVulkanSwapChainFormat(
-      GHOST_VulkanSwapChainData * /*r_swap_chain_data*/) override
-  {
-    return GHOST_kFailure;
-  }
-
-  /** \copydoc #GHOST_IContext::setVulkanSwapBuffersCallbacks */
-  GHOST_TSuccess setVulkanSwapBuffersCallbacks(
-      std::function<void(const GHOST_VulkanSwapChainData *, bool)> /*swap_buffer_draw_callback*/,
-      std::function<void(void)> /*swap_buffer_acquired_callback*/,
-      std::function<void(GHOST_VulkanOpenXRData *)> /*openxr_acquire_framebuffer_image_callback*/,
-      std::function<void(GHOST_VulkanOpenXRData *)> /*openxr_release_framebuffer_image_callback*/)
-      override
-  {
-    return GHOST_kFailure;
-  }
-#endif
 
  protected:
   GHOST_ContextParams context_params_;
@@ -192,15 +168,3 @@ class GHOST_Context : public GHOST_IContext {
   MEM_CXX_CLASS_ALLOC_FUNCS("GHOST:GHOST_Context")
 };
 
-#ifdef _WIN32
-bool win32_chk(bool result, const char *file = nullptr, int line = 0, const char *text = nullptr);
-bool win32_silent_chk(bool result);
-
-#  ifndef NDEBUG
-#    define WIN32_CHK(x) win32_chk((x), __FILE__, __LINE__, #x)
-#  else
-#    define WIN32_CHK(x) win32_chk(x)
-#  endif
-
-#  define WIN32_CHK_SILENT(x, silent) ((silent) ? win32_silent_chk(x) : WIN32_CHK(x))
-#endif /* _WIN32 */

@@ -29,9 +29,6 @@
 #elif defined(__APPLE__)
 #  include <malloc/malloc.h>
 #  define malloc_usable_size malloc_size
-#elif defined(WIN32)
-#  include <malloc.h>
-#  define malloc_usable_size _msize
 #elif defined(__HAIKU__)
 #  include <malloc.h>
 size_t malloc_usable_size(void *ptr);

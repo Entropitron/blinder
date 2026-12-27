@@ -61,9 +61,6 @@ string string_remove_gpu_from_cpu_name(const string &s);
 using std::wstring;
 wstring string_to_wstring(const string &str);
 string string_from_wstring(const wstring &str);
-#ifdef _WIN32
-string string_to_ansi(const string &str);
-#endif
 
 /* Make a string from a size in bytes in human readable form. */
 string string_human_readable_size(const size_t size);

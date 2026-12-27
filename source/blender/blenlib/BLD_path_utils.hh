@@ -189,10 +189,6 @@ int BLD_path_normalize_native(char *path) ATTR_NONNULL(1);
  */
 int BLD_path_normalize_dir(char *dir, size_t dir_maxncpy) ATTR_NONNULL(1);
 
-#if defined(WIN32)
-void BLD_path_normalize_unc_16(wchar_t *path_16);
-void BLD_path_normalize_unc(char *path, int path_maxncpy);
-#endif
 
 /** \} */
 
@@ -538,13 +534,8 @@ bool BLD_path_extension_ensure(char *path, size_t path_maxncpy, const char *ext)
  * \{ */
 
 /* Path string comparisons: case-insensitive for Windows, case-sensitive otherwise. */
-#if defined(WIN32)
-#  define BLD_path_cmp BLD_strcasecmp
-#  define BLD_path_ncmp BLD_strncasecmp
-#else
 #  define BLD_path_cmp strcmp
 #  define BLD_path_ncmp strncmp
-#endif
 
 /**
  * Returns the result of #BLD_path_cmp with both paths normalized and slashes made native.
@@ -588,9 +579,6 @@ bool BLD_path_relative_to(const char *path,
 /** \name Program Specific Path Functions
  * \{ */
 
-#ifdef _WIN32
-bool BLD_path_program_extensions_add_win32(char *program_name, size_t program_name_maxncpy);
-#endif
 /**
  * Search for a binary (executable)
  */
@@ -747,17 +735,10 @@ bool BLD_path_abs_from_cwd(char *path, size_t path_maxncpy) ATTR_NONNULL(1);
 /** \name Native Slash Defines & Checks
  * \{ */
 
-#ifdef WIN32
-constexpr char SEP = '\\';
-constexpr char ALTSEP = '/';
-#  define SEP_STR "\\"
-#  define ALTSEP_STR "/"
-#else
 constexpr char SEP = '/';
 constexpr char ALTSEP = '\\';
 #  define SEP_STR "/"
 #  define ALTSEP_STR "\\"
-#endif
 
 /**
  * Return true if the slash can be used as a separator on this platform.
@@ -769,11 +750,6 @@ BLD_INLINE bool BLD_path_slash_is_native_compat(const char ch)
   if (ch == SEP) {
     return true;
   }
-#ifdef WIN32
-  if (ch == ALTSEP) {
-    return true;
-  }
-#endif
   return false;
 }
 

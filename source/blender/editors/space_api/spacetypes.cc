@@ -25,16 +25,9 @@
 #include "ED_anim_api.hh"
 #include "ED_armature.hh"
 #include "ED_curves.hh"
-#ifdef WITH_SCULPT_PAINT
-#  include "ED_curves_sculpt.hh"
-#endif
 #include "ED_fileselect.hh"
 #include "ED_geometry.hh"
 #include "ED_gizmo_library.hh"
-#ifdef WITH_GREASE_PENCIL_EDITOR
-#  include "ED_gpencil_legacy.hh"
-#  include "ED_grease_pencil.hh"
-#endif
 #include "ED_markers.hh"
 #include "ED_mesh.hh"
 #include "ED_node.hh"
@@ -42,16 +35,9 @@
 #ifdef WITH_BULLET
 #  include "ED_physics.hh"
 #endif
-#ifdef WITH_SCULPT_PAINT
-#  include "ED_paint.hh"
-#  include "ED_sculpt.hh"
-#endif
 #include "ED_render.hh"
 #include "ED_scene.hh"
 #include "ED_screen.hh"
-#ifdef WITH_SEQUENCER
-#  include "ED_sequencer.hh"
-#endif
 #include "ED_space_api.hh"
 #include "ED_transform.hh"
 #include "ED_util.hh"
@@ -73,33 +59,9 @@ void ED_spacetypes_init()
   ED_spacetype_buttons();
   ED_spacetype_userpref();
   ED_spacetype_clip();
-#ifdef WITH_UI_EDITORS
-  ED_spacetype_ipo();
-#endif
   ED_spacetype_image();
   ED_spacetype_node();
-#ifdef WITH_UI_EDITORS
-  ED_spacetype_info();
-#endif
   ED_spacetype_file();
-#ifdef WITH_UI_EDITORS
-  ED_spacetype_action();
-  ED_spacetype_nla();
-  ED_spacetype_script();
-  ED_spacetype_text();
-#endif
-#ifdef WITH_SEQUENCER
-  vse::ED_spacetype_sequencer();
-#endif
-#ifdef WITH_UI_EDITORS
-  ED_spacetype_console();
-#endif
-#ifdef WITH_UI_EDITORS
-  ED_spacetype_project();
-  ED_spacetype_statusbar();
-  ED_spacetype_topbar();
-  spreadsheet::register_spacetype();
-#endif
 
   /* Register operator types for screen and all spaces. */
   ED_operatortypes_workspace();
@@ -109,24 +71,13 @@ void ED_spacetypes_init()
   ED_operatortypes_screen();
   ED_operatortypes_anim();
   ED_operatortypes_animchannels();
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  ED_operatortypes_gpencil_legacy();
-  ED_operatortypes_grease_pencil();
-#endif
   object::operatortypes_object();
 #ifdef WITH_BULLET
   ED_operatortypes_rigidbody();
 #endif
   ED_operatortypes_mesh();
   geometry::operatortypes_geometry();
-#ifdef WITH_SCULPT_PAINT
-  sculpt_paint::operatortypes_sculpt();
-  ED_operatortypes_sculpt_curves();
-#endif
   ED_operatortypes_uvedit();
-#ifdef WITH_SCULPT_PAINT
-  ED_operatortypes_paint();
-#endif
   curves::operatortypes_curves();
   ED_operatortypes_armature();
   ED_operatortypes_marker();
@@ -176,23 +127,7 @@ void ED_spacemacros_init()
   ED_operatormacros_node();
   object::operatormacros_object();
   ED_operatormacros_file();
-#ifdef WITH_UI_EDITORS
-  ED_operatormacros_graph();
-  ED_operatormacros_action();
-#endif
   curves::operatormacros_curves();
-#ifdef WITH_SEQUENCER
-  vse::ED_operatormacros_sequencer();
-#endif
-#ifdef WITH_SCULPT_PAINT
-  ED_operatormacros_paint();
-#endif
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  ED_operatormacros_grease_pencil();
-#endif
-#ifdef WITH_UI_EDITORS
-  ED_operatormacros_nla();
-#endif
 
   /* Register dropboxes (can use macros). */
   ui::dropboxes_ui();
@@ -209,22 +144,12 @@ void ED_spacetypes_keymap(wmKeyConfig *keyconf)
   ED_keymap_screen(keyconf);
   ED_keymap_anim(keyconf);
   ED_keymap_animchannels(keyconf);
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  ED_keymap_gpencil_legacy(keyconf);
-  ED_keymap_grease_pencil(keyconf);
-#endif
   object::keymap_object(keyconf);
   ED_keymap_mesh(keyconf);
   ED_keymap_uvedit(keyconf);
   curves::keymap_curves(keyconf);
   ED_keymap_armature(keyconf);
-#ifdef WITH_SCULPT_PAINT
-  ED_keymap_paint(keyconf);
-#endif
   ED_keymap_marker(keyconf);
-#ifdef WITH_SCULPT_PAINT
-  sculpt_paint::keymap_sculpt(keyconf);
-#endif
 
   ui::ED_keymap_view2d(keyconf);
   ui::keymap_ui(keyconf);
