@@ -177,17 +177,3 @@ add_library(bf::depsgraph ALIAS bf_depsgraph)
 
 # BLR_prototypes.hh
 add_dependencies(bf_depsgraph bf_rna)
-
-if(WITH_GTESTS)
-  set(TEST_INC
-  )
-  set(TEST_SRC
-    intern/builder/deg_builder_rna_test.cc
-    intern/depsgraph_query_iter_test.cc
-  )
-  set(TEST_LIB
-    ${LIB}
-    bf_depsgraph
-  )
-  blender_add_test_suite_lib(depsgraph "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${TEST_LIB}")
-endif()

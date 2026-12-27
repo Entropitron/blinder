@@ -353,30 +353,6 @@ target_include_directories(bf_deps_epoxy SYSTEM INTERFACE ${EPOXY_INCLUDE_DIRS})
 target_link_libraries(bf_deps_epoxy INTERFACE ${EPOXY_LIBRARIES})
 
 # -----------------------------------------------------------------------------
-# Configure Gflags
-
-add_library(bf_deps_gflags INTERFACE)
-add_library(bf::dependencies::gflags ALIAS bf_deps_gflags)
-
-if(WITH_GTESTS)
-  target_compile_definitions(bf_deps_gflags INTERFACE ${GFLAGS_DEFINES})
-  target_include_directories(bf_deps_gflags SYSTEM INTERFACE ${GFLAGS_INCLUDE_DIRS})
-  target_link_libraries(bf_deps_gflags INTERFACE ${GFLAGS_LIBRARIES})
-endif()
-
-# -----------------------------------------------------------------------------
-# Configure Glog
-
-add_library(bf_deps_glog INTERFACE)
-add_library(bf::dependencies::glog ALIAS bf_deps_glog)
-
-if(WITH_GTESTS)
-  target_compile_definitions(bf_deps_glog INTERFACE ${GLOG_DEFINES})
-  target_include_directories(bf_deps_glog SYSTEM INTERFACE ${GLOG_INCLUDE_DIRS})
-  target_link_libraries(bf_deps_glog INTERFACE ${GLOG_LIBRARIES})
-endif()
-
-# -----------------------------------------------------------------------------
 # Configure OpenImageDenoise
 
 add_library(bf_deps_optional_openimagedenoise INTERFACE)

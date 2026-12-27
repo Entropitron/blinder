@@ -90,9 +90,6 @@ function(blender_src_gtest_ex)
                           bf_intern_guardedalloc
                           extern_gtest
                           extern_gmock
-                          # Needed for GLOG.
-                          bf::dependencies::glog
-                          bf::dependencies::gflags
                           bf::dependencies::pthreads
                           bf::dependencies::optional::tbb
                           bf::dependencies::optional::gmp)
@@ -201,16 +198,8 @@ function(blender_add_test_suite_lib
       ${CMAKE_SOURCE_DIR}/extern/gtest/include
       ${CMAKE_SOURCE_DIR}/extern/gmock/include
     )
-    list(APPEND library_deps
-      bf::dependencies::gflags
-      bf::dependencies::glog
-    )
-
     blender_add_lib__impl(${name}_tests
       "${sources};${common_sources}" "${includes}" "${includes_sys}" "${library_deps}")
-
-    target_compile_definitions(${name}_tests PRIVATE ${GFLAGS_DEFINES})
-    target_compile_definitions(${name}_tests PRIVATE ${GLOG_DEFINES})
 
     set_property(GLOBAL APPEND PROPERTY BLENDER_TEST_LIBS ${name}_tests)
 

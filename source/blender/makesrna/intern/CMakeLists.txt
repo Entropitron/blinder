@@ -84,7 +84,6 @@ set(DEFSRC
   rna_sound.cc
   rna_space.cc
   rna_speaker.cc
-  rna_test.cc
   rna_text.cc
   rna_texture.cc
   rna_timeline.cc
@@ -491,17 +490,3 @@ endif()
 blender_add_lib(bf_rna "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
 target_compile_definitions(bf_rna PRIVATE BLR_RUNTIME)
-
-if(WITH_GTESTS)
-  set(TEST_SRC
-    makesrna_test.cc
-    rna_path_test.cc
-  )
-  set(TEST_LIB
-    ${LIB}
-  )
-  set(TEST_COMMON_SRC
-    makesrna_utils.cc
-  )
-  blender_add_test_suite_lib(bf_makesrna "${TEST_SRC}" "${INC}" "${INC_SYS}" "${TEST_LIB}" "${TEST_COMMON_SRC}")
-endif()

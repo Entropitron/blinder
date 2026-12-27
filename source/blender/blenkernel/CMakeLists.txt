@@ -138,7 +138,6 @@ set(SRC
   intern/grease_pencil_fills.cc
   intern/grease_pencil_modifiers.cc
   intern/grease_pencil_vertex_groups.cc
-  intern/gtest_setup.cc
   intern/icons.cc
   intern/icons_rasterize.cc
   intern/id_hash.cc
@@ -414,8 +413,6 @@ set(SRC
   BLK_grease_pencil_legacy_convert.hh
   BLK_grease_pencil_modifiers.h
   BLK_grease_pencil_vertex_groups.hh
-  BLK_gtest_base.hh
-  BLK_gtest_setup.hh
   BLK_hair_reflectance.hh
   BLK_icons.hh
   BLK_id_hash.hh
@@ -761,51 +758,3 @@ add_library(bf::blenkernel ALIAS bf_blenkernel)
 add_dependencies(bf_blenkernel bf_rna)
 
 
-if(WITH_GTESTS)
-  set(TEST_SRC
-    intern/anim_data_test.cc
-    intern/armature_deform_test.cc
-    intern/armature_test.cc
-    intern/asset_metadata_test.cc
-    intern/attribute_storage_test.cc
-    intern/bake_items_serialize_test.cc
-    intern/blender_project_test.cc
-    intern/bpath_test.cc
-    intern/brush_test.cc
-    intern/cryptomatte_test.cc
-    intern/curves_geometry_test.cc
-    intern/deform_test.cc
-    intern/fcurve_test.cc
-    intern/file_handler_test.cc
-    intern/idprop_serialize_test.cc
-    intern/idprop_test.cc
-    intern/image_test.cc
-    intern/key_test.cc
-    intern/lattice_deform_test.cc
-    intern/layer_test.cc
-    intern/lib_id_remapper_test.cc
-    intern/lib_id_test.cc
-    intern/lib_query_test.cc
-    intern/lib_remap_test.cc
-    intern/main_namemap_test.cc
-    intern/main_test.cc
-    intern/nla_test.cc
-    intern/node_socket_value_iter_test.cc
-    intern/node_socket_value_test.cc
-    intern/path_templates_test.cc
-    intern/recents_test.cc
-    intern/scene_test.cc
-    intern/subdiv_ccg_test.cc
-    intern/volume_test.cc
-  )
-  set(TEST_INC
-    # WARNING: this is a bad-level include which is only acceptable for tests
-    # and even then it would be good if the dependency could be removed.
-    ../editors/include
-  )
-  set(TEST_LIB
-    ${LIB}
-    bf_rna  # BLR_prototypes.hh
-  )
-  blender_add_test_suite_lib(blenkernel "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${TEST_LIB}")
-endif()

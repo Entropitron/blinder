@@ -4148,7 +4148,6 @@ static RNAProcessItem PROCESS_ITEMS[] = {
     {"rna_sculpt_paint.cc", nullptr, BLR_def_sculpt_paint},
     {"rna_space.cc", "rna_space_api.cc", BLR_def_space},
     {"rna_speaker.cc", nullptr, BLR_def_speaker},
-    {"rna_test.cc", nullptr, BLR_def_test},
     {"rna_text.cc", "rna_text_api.cc", BLR_def_text},
     {"rna_timeline.cc", nullptr, BLR_def_timeline_marker},
     {"rna_sound.cc", "rna_sound_api.cc", BLR_def_sound},

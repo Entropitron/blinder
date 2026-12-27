@@ -531,12 +531,6 @@ if(WITH_LIBMV)
   message(FATAL_ERROR "Libmv was removed from Blinder. Configure with -DWITH_LIBMV=OFF.")
 endif()
 
-# Logging/unit test libraries.
-option(WITH_SYSTEM_GFLAGS "Use system-wide Gflags instead of a bundled one" OFF)
-option(WITH_SYSTEM_GLOG "Use system-wide Glog instead of a bundled one" OFF)
-mark_as_advanced(WITH_SYSTEM_GFLAGS)
-mark_as_advanced(WITH_SYSTEM_GLOG)
-
 # Freestyle
 option(WITH_FREESTYLE "Enable Freestyle (advanced edges rendering)" OFF)
 
@@ -1690,49 +1684,6 @@ endif()
 
 # Not currently supported due to different required Python link flags.
 set_and_warn_incompatible(WITH_PYTHON_MODULE WITH_GTESTS OFF)
-
-
-# -----------------------------------------------------------------------------
-# Configure `GLog/GFlags`
-
-if(WITH_GTESTS)
-  if(WITH_SYSTEM_GFLAGS)
-    find_package(Gflags)
-    if(NOT GFLAGS_FOUND)
-      message(FATAL_ERROR "System wide Gflags is requested but was not found")
-    endif()
-    # `FindGflags` does not define this, and we are not even sure what to use here.
-    set(GFLAGS_DEFINES "")
-  else()
-    set(GFLAGS_DEFINES
-      -DGFLAGS_DLL_DEFINE_FLAG=
-      -DGFLAGS_DLL_DECLARE_FLAG=
-      -DGFLAGS_DLL_DECL=
-    )
-    set(GFLAGS_NAMESPACE "gflags")
-    set(GFLAGS_LIBRARIES extern_gflags)
-    set(GFLAGS_INCLUDE_DIRS "${PROJECT_SOURCE_DIR}/extern/gflags/src")
-  endif()
-
-  if(WITH_SYSTEM_GLOG)
-    find_package(Glog)
-    if(NOT GLOG_FOUND)
-      message(FATAL_ERROR "System wide Glog is requested but was not found")
-    endif()
-    # `FindGlog` does not define this, and we are not even sure what to use here.
-    set(GLOG_DEFINES "")
-  else()
-    set(GLOG_DEFINES
-      -DGOOGLE_GLOG_DLL_DECL=
-    )
-    set(GLOG_LIBRARIES extern_glog)
-    if(WIN32)
-      set(GLOG_INCLUDE_DIRS ${CMAKE_SOURCE_DIR}/extern/glog/src/windows)
-    else()
-      set(GLOG_INCLUDE_DIRS ${CMAKE_SOURCE_DIR}/extern/glog/include)
-    endif()
-  endif()
-endif()
 
 # -----------------------------------------------------------------------------
 # Common dependency targets
