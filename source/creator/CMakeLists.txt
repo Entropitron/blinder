@@ -319,16 +319,9 @@ else()
   add_executable(blinder ${EXETYPE} ${SRC})
   if(WITH_CPU_CHECK)
     # blender_cpu_check *NEEDS* to be linked first, there can be no exceptions
-    # to this, this is to ensure this will be the first code to run once the
+    # to this, this is to ensure this is to ensure this will be the first code to run once the
     # blinder binary has been loaded by the OS.
     target_link_libraries(blinder PRIVATE blender_cpu_check)
-  endif()
-  if(WIN32)
-    add_executable(blinder-launcher WIN32
-      blender_launcher_win32.c
-    )
-    target_compile_definitions(blinder-launcher PRIVATE -D_UNICODE -DUNICODE)
-    target_link_libraries(blinder-launcher Pathcch.lib)
   endif()
   # Blinder: the file people run is `blinder`. The CMake target stays
   # `blinder` so in-tree references keep working. The Python-module

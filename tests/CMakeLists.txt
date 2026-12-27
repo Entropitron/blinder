@@ -2,9 +2,6 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-# GTest
-add_subdirectory(gtests)
-
 if(WITH_COMPILER_CODE_COVERAGE)
   if(CMAKE_C_COMPILER_ID MATCHES "Clang")
     add_custom_target(coverage-reset

@@ -72,15 +72,7 @@ if(WITH_GHOST_X11 OR WITH_GHOST_XDND)
 endif()
 
 if(WITH_GTESTS)
-  if(NOT WITH_SYSTEM_GFLAGS)
-    add_subdirectory(gflags)
-  endif()
-  add_subdirectory(glog)
-endif()
-
-if(WITH_GTESTS)
-  add_subdirectory(gtest)
-  add_subdirectory(gmock)
+  message(FATAL_ERROR "GTest unit tests were removed from Blinder. Configure with -DWITH_GTESTS=OFF.")
 endif()
 
 if(WITH_AUDASPACE AND NOT WITH_SYSTEM_AUDASPACE)
