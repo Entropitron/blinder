@@ -28,7 +28,9 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "buttons/interface_label_markdown.hh"
+namespace blinder::ui {
+struct MarkdownLayoutCache {};
+}  // namespace blinder::ui
 
 struct IconTextOverlay;
 namespace blinder {
