@@ -34,7 +34,8 @@ std::string ComponentNode::OperationIDKey::identifier() const
 }
 
 ComponentNode::ComponentNode()
-    : entry_operation(nullptr),
+    : owner(nullptr),
+      entry_operation(nullptr),
       exit_operation(nullptr),
       possibly_affects_visible_id(false),
       affects_visible_id(false),
@@ -135,12 +136,14 @@ OperationNode *ComponentNode::add_operation(const DepsEvalOperationCb &op,
     DepsNodeFactory *factory = type_get_factory(NodeType::OPERATION);
     op_node = static_cast<OperationNode *>(factory->create_node(this->owner->id_orig, "", name));
 
+    /* Set the back-link before the node is visible to tagging. The constructor
+     * leaves owner null, and a fresh allocation often reads back as null, so a
+     * tag observed before this store crashes the next relations rebuild. */
+    op_node->owner = this;
+
     /* register opnode in this component's operation set */
     OperationIDKey key(opcode, op_node->name, name_tag);
     operations_map->add(key, op_node);
-
-    /* Set back-link. */
-    op_node->owner = this;
   }
   else {
     fprintf(stderr,

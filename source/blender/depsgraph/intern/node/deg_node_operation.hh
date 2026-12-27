@@ -284,8 +284,8 @@ struct OperationNode : public Node {
   void set_as_entry();
   void set_as_exit();
 
-  /* Component that contains the operation. */
-  ComponentNode *owner;
+  /* Component that contains the operation. Set before the node is published. */
+  ComponentNode *owner = nullptr;
 
   /* Callback for operation. */
   DepsEvalOperationCb evaluate;
