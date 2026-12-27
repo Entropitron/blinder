@@ -238,7 +238,6 @@ set(SRC
   intern/object_dupli.cc
   intern/object_update.cc
   intern/ocean.cc
-  intern/ocean_spectrum.cc
   intern/outliner_treehash.cc
   intern/packedFile.cc
   intern/paint.cc
@@ -267,7 +266,6 @@ set(SRC
   intern/shrinkwrap.cc
   intern/softbody.cc
   intern/sound.cc
-  intern/sound_reader_cache.cc
   intern/speaker.cc
   intern/studiolight.cc
   intern/subdiv.cc
@@ -563,12 +561,10 @@ set(SRC
   intern/multires_inline.hh
   intern/multires_reshape.hh
   intern/multires_unsubdivide.hh
-  intern/ocean_intern.h
   intern/pbvh_intern.hh
   intern/pbvh_pixels_copy.hh
   intern/pbvh_pixels_rasterize.hh
   intern/pbvh_uv_islands.hh
-  intern/sound_reader_cache.hh
   intern/subdiv_converter.hh
   intern/subdiv_inline.hh
   intern/tracking_private.hh
@@ -801,7 +797,6 @@ if(WITH_GTESTS)
     intern/path_templates_test.cc
     intern/recents_test.cc
     intern/scene_test.cc
-    intern/sound_reader_cache_test.cc
     intern/subdiv_ccg_test.cc
     intern/volume_test.cc
   )
