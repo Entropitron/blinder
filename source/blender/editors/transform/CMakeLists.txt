@@ -22,9 +22,7 @@ set(SRC
   transform_convert_curve.cc
   transform_convert_curves.cc
   transform_convert_graph.cc
-  transform_convert_grease_pencil.cc
   transform_convert_lattice.cc
-  transform_convert_mask.cc
   transform_convert_mball.cc
   transform_convert_mesh.cc
   transform_convert_mesh_edge.cc
@@ -32,14 +30,10 @@ set(SRC
   transform_convert_mesh_uv.cc
   transform_convert_mesh_vert_cdata.cc
   transform_convert_nla.cc
-  transform_convert_node.cc
   transform_convert_object.cc
   transform_convert_object_texspace.cc
-  transform_convert_paintcurve.cc
   transform_convert_pointcloud.cc
   transform_convert_sculpt.cc
-  transform_convert_tracking.cc
-  transform_convert_tracking_curves.cc
   transform_generics.cc
   transform_gizmo_stubs.cc
   transform_input.cc
@@ -53,8 +47,6 @@ set(SRC
   transform_mode_customdata.cc
   transform_mode_edge_rotate_normal.cc
   transform_mode_edge_slide.cc
-  transform_mode_gpopacity.cc
-  transform_mode_maskshrinkfatten.cc
   transform_mode_mirror.cc
   transform_mode_push_pull.cc
   transform_mode_resize.cc
@@ -113,17 +105,6 @@ set(LIB
   PRIVATE bf::render
   PRIVATE bf::windowmanager
 )
-
-if(WITH_SEQUENCER)
-  list(APPEND SRC
-    transform_convert_sequencer.cc
-    transform_convert_sequencer_image.cc
-    transform_convert_sequencer_retiming.cc
-    transform_mode_edge_seq_slide.cc
-    transform_snap_sequencer.cc
-  )
-  list(APPEND LIB PRIVATE bf::sequencer)
-endif()
 
 blender_add_lib(bf_editor_transform "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 

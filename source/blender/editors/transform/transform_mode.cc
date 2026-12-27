@@ -1144,7 +1144,7 @@ static TransModeInfo *mode_info_get(TransInfo *t, const int mode)
     case TFM_CURVE_SHRINKFATTEN:
       return &TransMode_curveshrinkfatten;
     case TFM_MASK_SHRINKFATTEN:
-      return &TransMode_maskshrinkfatten;
+      return nullptr;
     case TFM_TRACKBALL:
       return &TransMode_trackball;
     case TFM_PUSHPULL:
@@ -1185,15 +1185,11 @@ static TransModeInfo *mode_info_get(TransInfo *t, const int mode)
     case TFM_ALIGN:
       return &TransMode_align;
     case TFM_SEQ_SLIDE:
-#ifdef WITH_SEQUENCER
-      return &TransMode_seqslide;
-#else
       return nullptr;
-#endif
     case TFM_NORMAL_ROTATION:
       return &TransMode_rotatenormal;
     case TFM_GPENCIL_OPACITY:
-      return &TransMode_gpopacity;
+      return nullptr;
   }
   return nullptr;
 }

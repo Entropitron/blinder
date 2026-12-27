@@ -742,17 +742,13 @@ static bool transform_modal_item_poll(const wmOperator *op, int value)
         return false;
       }
       if (value == TFM_MODAL_TRANSLATE && t->mode == TFM_TRANSLATION) {
-        /* The tracking transform in MovieClip has an alternate translate that modifies the offset
-         * of the tracks. */
-        return t->data_type == &TransConvertType_Tracking;
+        return false;
       }
       if (value == TFM_MODAL_ROTATE && t->mode == TFM_ROTATION) {
         return false;
       }
       if (value == TFM_MODAL_RESIZE && t->mode == TFM_RESIZE) {
-        /* The tracking transform in MovieClip has an alternate resize that only affects the
-         * tracker size and not the search area. */
-        return t->data_type == &TransConvertType_Tracking;
+        return false;
       }
       if (value == TFM_MODAL_VERT_EDGE_SLIDE &&
           (!ELEM(t->data_type, &TransConvertType_Mesh, &TransConvertType_MeshUV) ||
@@ -819,23 +815,12 @@ static bool transform_modal_item_poll(const wmOperator *op, int value)
       if (t->spacetype != SPACE_SEQ) {
         return false;
       }
-#ifdef WITH_SEQUENCER
-      if (t->data_type == &TransConvertType_SequencerRetiming) {
-        return false;
-      }
-#endif
       break;
     case TFM_MODAL_STRIP_OVERLAP_SHUFFLE:
     case TFM_MODAL_STRIP_OVERLAP_RIPPLE:
     case TFM_MODAL_STRIP_OVERLAP_OVERWRITE:
     case TFM_MODAL_STRIP_RIPPLE_INSERT: {
-#ifdef WITH_SEQUENCER
-      if (t->spacetype != SPACE_SEQ || t->mode != TFM_SEQ_SLIDE ||
-          t->data_type != &TransConvertType_Sequencer)
-#else
-      if (t->spacetype != SPACE_SEQ || t->mode != TFM_SEQ_SLIDE)
-#endif
-      {
+      if (t->spacetype != SPACE_SEQ || t->mode != TFM_SEQ_SLIDE) {
         return false;
       }
       break;
@@ -1059,26 +1044,6 @@ static bool transform_event_modal_constraint(TransInfo *t, short modal_type)
       return false;
     }
 
-#ifdef WITH_SEQUENCER
-    if (t->data_type == &TransConvertType_SequencerImage) {
-      /* Setup the 2d msg string so it writes out the transform space. */
-      msg_2d = msg_3d;
-
-      short orient_index = 1;
-      if (t->orient_curr == O_DEFAULT || ELEM(constraint_curr, -1, constraint_new)) {
-        /* Successive presses on existing axis, cycle orientation modes. */
-        orient_index = short((t->orient_curr + 1) % int(ARRAY_SIZE(t->orient)));
-      }
-
-      transform_orientations_current_set(t, orient_index);
-      if (orient_index != 0) {
-        /* Make sure that we don't stop the constraint unless we are looped back around to
-         * "no constraint". */
-        constraint_curr = -1;
-      }
-    }
-#endif
-
     if (constraint_curr == constraint_new) {
       stopConstraint(t);
     }
@@ -1184,12 +1149,6 @@ wmOperatorStatus transformEvent(TransInfo *t, wmOperator *op, const wmEvent *eve
         if ((event->val == TFM_MODAL_TRANSLATE && t->mode == TFM_TRANSLATION) ||
             (event->val == TFM_MODAL_RESIZE && t->mode == TFM_RESIZE))
         {
-          if (t->data_type == &TransConvertType_Tracking) {
-            restoreTransObjects(t);
-
-            t->flag ^= T_ALT_TRANSFORM;
-            t->redraw |= TREDRAW_HARD;
-          }
           break;
         }
 
@@ -2230,23 +2189,6 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
             WM_event_modifier_flag_match_kmi_press(event->modifier, &kmi))
         {
           t->modifiers |= MOD_SNAP_INVERT;
-          break;
-        }
-      }
-    }
-    if (t->data_type == &TransConvertType_Node) {
-      /* Set the initial auto-attach flag based on whether the chosen keymap key is pressed at the
-       * start of the operator. */
-      t->modifiers |= MOD_NODE_ATTACH;
-      for (const wmKeyMapItem &kmi : t->keymap->items) {
-        if (kmi.flag & KMI_INACTIVE) {
-          continue;
-        }
-
-        if ((kmi.propvalue == TFM_MODAL_NODE_ATTACH_OFF) &&
-            WM_event_modifier_flag_match_kmi_press(event->modifier, &kmi))
-        {
-          t->modifiers &= ~MOD_NODE_ATTACH;
           break;
         }
       }
