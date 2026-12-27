@@ -732,16 +732,8 @@ static void WORKSPACE_OT_scene_pin_toggle(wmOperatorType *ot)
 
 void ED_operatortypes_workspace()
 {
-  workspace_add_menu_register();
-
-  WM_operatortype_append(WORKSPACE_OT_duplicate);
-  WM_operatortype_append(WORKSPACE_OT_delete);
-  WM_operatortype_append(WORKSPACE_OT_delete_all_others);
-  WM_operatortype_append(WORKSPACE_OT_add);
-  WM_operatortype_append(WORKSPACE_OT_append_activate);
-  WM_operatortype_append(WORKSPACE_OT_reorder_to_back);
-  WM_operatortype_append(WORKSPACE_OT_reorder_to_front);
-  WM_operatortype_append(WORKSPACE_OT_scene_pin_toggle);
+  /* Workspace data still loads from startup.blend. Desktop workspace editing
+   * operators are unused in headless Blinder. */
 }
 
 /** \} Workspace Operators */
