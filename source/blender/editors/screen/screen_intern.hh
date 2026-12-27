@@ -144,10 +144,6 @@ void screen_animate_area_highlight(wmWindow *win,
  * Empty screen, with 1 dummy area without space-data. Uses window size.
  */
 bScreen *screen_add(Main *bmain, const char *name, const rcti *rect);
-/**
- * Prepare a newly created screen for initializing it as active screen.
- */
-void screen_new_activate_prepare(const wmWindow *win, bScreen *screen_new);
 void screen_change_update(bContext *C, wmWindow *win, bScreen *screen);
 /**
  * \return the screen to activate.

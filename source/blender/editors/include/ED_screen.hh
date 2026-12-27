@@ -251,8 +251,6 @@ void ED_area_and_region_types_init(ScrArea *area);
 void ED_area_init(bContext *C, const wmWindow *win, ScrArea *area);
 void ED_area_exit(bContext *C, ScrArea *area);
 StringRefNull ED_area_name(const ScrArea *area);
-int ED_area_icon(const ScrArea *area);
-int ED_screen_area_active(const bContext *C);
 void ED_screen_global_areas_refresh(wmWindow *win);
 void ED_screen_global_areas_sync(wmWindow *win);
 /** Only exported for WM. */
@@ -430,13 +428,6 @@ ScrArea *ED_screen_temp_space_open(bContext *C,
                                    eSpace_Type space_type,
                                    int display_type,
                                    bool dialog) ATTR_NONNULL(1);
-void ED_screens_header_tools_menu_create(bContext *C, ui::Layout *layout, void *arg);
-void ED_screens_footer_tools_menu_create(bContext *C, ui::Layout *layout, void *arg);
-void ED_screens_region_flip_menu_create(bContext *C, ui::Layout *layout, void *arg);
-/**
- * \return true if any active area requires to see in 3D.
- */
-bool ED_screen_stereo3d_required(const bScreen *screen, const Scene *scene);
 Scene *ED_screen_scene_find(const bScreen *screen, const wmWindowManager *wm);
 /**
  * Find the scene displayed in \a screen.
@@ -452,7 +443,6 @@ wmWindow *ED_screen_window_find(const bScreen *screen, const wmWindowManager *wm
 
 /* workspaces */
 
-WorkSpace *ED_workspace_add(Main *bmain, const char *name) ATTR_NONNULL();
 /**
  * \brief Change the active workspace.
  *
@@ -464,11 +454,6 @@ WorkSpace *ED_workspace_add(Main *bmain, const char *name) ATTR_NONNULL();
  */
 bool ED_workspace_change(WorkSpace *workspace_new, bContext *C, wmWindowManager *wm, wmWindow *win)
     ATTR_NONNULL();
-/**
- * Duplicate a workspace including its layouts. Does not activate the workspace, but
- * it stores the screen-layout to be activated (BLK_workspace_temp_layout_store)
- */
-WorkSpace *ED_workspace_duplicate(WorkSpace *workspace_old, Main *bmain, wmWindow *win);
 /**
  * \return if succeeded.
  */
@@ -578,24 +563,6 @@ void ED_update_for_newframe(Main *bmain, Depsgraph *depsgraph);
 void ED_reset_audio_device(bContext *C);
 wmOperatorStatus ED_screen_animation_play(bContext *C, int sync, int mode);
 
-/**
- * Start scrubbing, returns optional playback state.
- * \param C: The current context, which is used to find the screen that is currently managing the
- * animation playback.
- * \param screen: The screen that is currently being used to scrub.
- */
-std::optional<PreScrubbingState> ED_screen_scrubbing_enable(bContext &C, bScreen &screen);
-/**
- * Stop scrubbing, optionally resumes playback.
- * \param C: The current context, which is used to find the screen that is currently managing the
- * animation playback.
- * \param screen: The screen that is currently being used to scrub.
- * \param resume: Optional saved playback data - if it has a value, playback is started with the
- * given settings.
- */
-void ED_screen_scrubbing_disable(bContext &C,
-                                 bScreen &screen,
-                                 const std::optional<PreScrubbingState> &resume);
 
 /**
  * Find window that owns the animation timer.
@@ -633,8 +600,6 @@ bool ED_operator_regionactive(bContext *C);
 
 bool ED_operator_scene(bContext *C);
 bool ED_operator_scene_editable(bContext *C);
-bool ED_operator_sequencer_scene(bContext *C);
-bool ED_operator_sequencer_scene_editable(bContext *C);
 
 bool ED_operator_objectmode(bContext *C);
 /**
@@ -648,11 +613,6 @@ bool ED_operator_view3d_active(bContext *C);
 bool ED_operator_region_view3d_active(bContext *C);
 bool ED_operator_region_gizmo_active(bContext *C);
 
-/**
- * Generic for any view2d which uses anim_ops.
- */
-bool ED_operator_animview_active(bContext *C);
-bool ED_operator_region_animview_active(bContext *C);
 bool ED_operator_outliner_active(bContext *C);
 bool ED_operator_region_outliner_active(bContext *C);
 bool ED_operator_outliner_active_no_editobject(bContext *C);
@@ -670,22 +630,8 @@ bool ED_operator_region_file_active(bContext *C);
  */
 bool ED_operator_file_browsing_active(bContext *C);
 bool ED_operator_asset_browsing_active(bContext *C);
-bool ED_operator_spreadsheet_active(bContext *C);
-bool ED_operator_action_active(bContext *C);
-bool ED_operator_region_action_active(bContext *C);
 bool ED_operator_buttons_active(bContext *C);
-bool ED_operator_node_active(bContext *C);
-bool ED_operator_node_editable(bContext *C);
-bool ED_operator_graphedit_active(bContext *C);
-bool ED_operator_region_graphedit_active(bContext *C);
-bool ED_operator_sequencer_active(bContext *C);
-bool ED_operator_sequencer_active_editable(bContext *C);
 bool ED_operator_image_active(bContext *C);
-bool ED_operator_nla_active(bContext *C);
-bool ED_operator_region_nla_active(bContext *C);
-bool ED_operator_info_active(bContext *C);
-bool ED_operator_region_info_active(bContext *C);
-bool ED_operator_console_active(bContext *C);
 bool ED_operator_preferences_active(bContext *C);
 
 /** Only check there is an active object (no visibility check). */
