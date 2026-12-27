@@ -42,12 +42,35 @@ def boolean(
     fuzzy = 0.0 if fuzzy_mm is None else _finite(fuzzy_mm, "fuzzy_mm")
     if fuzzy < 0.0:
         raise ValueError("fuzzy_mm must be >= 0")
-    shape = base.shape
+
+    base_vol, base_bbox = _validate_input_solid(base.shape, base.name, operation)
+    input_stats: list[tuple[str, float, list[float]]] = [(base.name, base_vol, base_bbox)]
+    tool_shapes: list[tuple[str, Any]] = []
     for tool_name in tool_names:
-        shape = _apply(operation, shape, store.get(tool_name).shape, fuzzy)
+        tool_rec = store.get(tool_name)
+        t_vol, t_bbox = _validate_input_solid(tool_rec.shape, tool_name, operation)
+        input_stats.append((tool_name, t_vol, t_bbox))
+        tool_shapes.append((tool_name, tool_rec.shape))
+
+    shape = base.shape
+    for _, tool_shape in tool_shapes:
+        shape = _apply(operation, shape, tool_shape, fuzzy)
+
+    validated = _require_solid(shape, operation)
+    if operation == "union":
+        _verify_union_not_dropped(validated, input_stats)
+
     if simplify:
-        shape = _unify(shape)
-    shape = _require_solid(shape, operation)
+        try:
+            unified = _unify(validated)
+            unified = _require_solid(unified, operation)
+            if operation == "union":
+                _verify_union_not_dropped(unified, input_stats)
+            shape = unified
+        except ValueError:
+            shape = validated
+    else:
+        shape = validated
     result_name = base.name if output_name is None else _name(output_name)
     record = store.SolidRecord(
         name=result_name,
@@ -72,6 +95,7 @@ def boolean(
     result = store.inspect_record(record)
     result["operation"] = operation
     result["tools"] = tool_names
+    result["watertight"] = True
     if auto_tessellate:
         from .meshing import tessellate_record
 
@@ -155,23 +179,123 @@ def _unify(shape: Any) -> Any:
     return unified
 
 
-def _require_solid(shape: Any, operation: str) -> Any:
-    from nanocct.BRepCheck import BRepCheck_Analyzer
+def _brep_watertight_diagnostics(shape: Any) -> tuple[int, int, int]:
+    from nanocct.BRep import BRep_Tool
+
+    boundary = 0
+    non_manifold = 0
+    for edge, faces in store.edge_faces(shape):
+        if BRep_Tool.Degenerated_s(edge):
+            continue
+        count = len(faces)
+        if count < 2:
+            boundary += 1
+        elif count > 2:
+            non_manifold += 1
+    open_shells = sum(1 for shell in store.indexed_shapes(shape, "shell") if not shell.Closed())
+    return boundary, non_manifold, open_shells
+
+
+def _shape_volume(shape: Any) -> float:
     from nanocct.BRepGProp import BRepGProp
     from nanocct.GProp import GProp_GProps
+
+    props = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape, props)
+    return float(props.Mass())
+
+
+def _validate_input_solid(shape: Any, label: str, operation: str) -> tuple[float, list[float]]:
+    from nanocct.BRepCheck import BRepCheck_Analyzer
+
+    if shape is None or shape.IsNull():
+        raise ValueError(f"{operation} input {label!r} is empty")
+    if not store.indexed_shapes(shape, "solid"):
+        raise ValueError(f"{operation} input {label!r} does not contain a solid")
+    boundary, non_manifold, open_shells = _brep_watertight_diagnostics(shape)
+    if boundary > 0 or non_manifold > 0 or open_shells > 0:
+        raise ValueError(
+            f"{operation} input {label!r} is not watertight "
+            f"({boundary} boundary edge(s), {non_manifold} non-manifold edge(s), "
+            f"{open_shells} open shell(s))"
+        )
+    if not BRepCheck_Analyzer(shape).IsValid():
+        raise ValueError(f"{operation} input {label!r} is not a valid B-Rep solid")
+    volume = abs(_shape_volume(shape))
+    if volume <= 1e-8:
+        raise ValueError(f"{operation} input {label!r} has zero volume")
+    return volume, store._bbox(shape)
+
+
+def _verify_union_not_dropped(
+    shape: Any,
+    input_stats: list[tuple[str, float, list[float]]],
+) -> None:
+    out_vol = abs(_shape_volume(shape))
+    max_name, max_vol, _ = max(input_stats, key=lambda item: item[1])
+    vol_tol = max(1e-3, 1e-3 * max_vol)
+    if out_vol + vol_tol < max_vol:
+        raise ValueError(
+            f"union silently dropped geometry: output volume {out_vol:.4f} mm^3 "
+            f"is smaller than input {max_name!r} ({max_vol:.4f} mm^3)"
+        )
+    out_bbox = store._bbox(shape)
+    for inp_name, _, inp_bbox in input_stats:
+        dx = inp_bbox[3] - inp_bbox[0]
+        dy = inp_bbox[4] - inp_bbox[1]
+        dz = inp_bbox[5] - inp_bbox[2]
+        diag = math.sqrt(dx * dx + dy * dy + dz * dz)
+        tol = max(0.05, 1e-3 * diag)
+        if (
+            out_bbox[0] > inp_bbox[0] + tol
+            or out_bbox[1] > inp_bbox[1] + tol
+            or out_bbox[2] > inp_bbox[2] + tol
+            or out_bbox[3] < inp_bbox[3] - tol
+            or out_bbox[4] < inp_bbox[4] - tol
+            or out_bbox[5] < inp_bbox[5] - tol
+        ):
+            raise ValueError(
+                f"union silently dropped geometry from {inp_name!r}: "
+                f"output bounds {out_bbox} do not enclose input bounds {inp_bbox}"
+            )
+
+
+def _require_solid(shape: Any, operation: str) -> Any:
+    from nanocct.BRepCheck import BRepCheck_Analyzer
     from nanocct.ShapeFix import ShapeFix_Shape
 
     if shape is None or shape.IsNull():
         raise ValueError(f"{operation} produced an empty shape")
+    orig_boundary, orig_non_manifold, orig_open_shells = _brep_watertight_diagnostics(shape)
     if not BRepCheck_Analyzer(shape).IsValid():
         fixer = ShapeFix_Shape(shape)
         fixer.Perform()
         shape = fixer.Shape()
     if not store.indexed_shapes(shape, "solid"):
+        if orig_boundary > 0 or orig_non_manifold > 0 or orig_open_shells > 0:
+            raise ValueError(
+                f"{operation} produced a non-watertight solid "
+                f"({orig_boundary} boundary edge(s), {orig_non_manifold} non-manifold edge(s), "
+                f"{orig_open_shells} open shell(s))"
+            )
         raise ValueError(f"{operation} did not produce a solid")
-    props = GProp_GProps()
-    BRepGProp.VolumeProperties_s(shape, props)
-    volume = float(props.Mass())
+    boundary, non_manifold, open_shells = _brep_watertight_diagnostics(shape)
+    if boundary > 0 or non_manifold > 0 or open_shells > 0:
+        fixer = ShapeFix_Shape(shape)
+        fixer.Perform()
+        fixed = fixer.Shape()
+        if fixed is not None and not fixed.IsNull():
+            b2, nm2, os2 = _brep_watertight_diagnostics(fixed)
+            if b2 == 0 and nm2 == 0 and os2 == 0 and BRepCheck_Analyzer(fixed).IsValid():
+                shape = fixed
+                boundary = non_manifold = open_shells = 0
+        if boundary > 0 or non_manifold > 0 or open_shells > 0:
+            raise ValueError(
+                f"{operation} produced a non-watertight solid "
+                f"({boundary} boundary edge(s), {non_manifold} non-manifold edge(s), "
+                f"{open_shells} open shell(s))"
+            )
+    volume = _shape_volume(shape)
     if abs(volume) <= 1e-8:
         raise ValueError(f"{operation} produced a zero-volume solid")
     if volume < 0.0:

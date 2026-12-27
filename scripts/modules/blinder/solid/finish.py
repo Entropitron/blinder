@@ -103,7 +103,9 @@ def finish(
             "angle_deg": angle_deg,
             "skip_failed_edges": skip_failed_edges,
         }
-    shape = _require_solid(shape, operation)
+    shape = _require_solid(shape, operation, check_mesh=bool(applied_edges))
+    if not applied_edges:
+        shape = store._copy_shape(record.shape)
     result_name = record.name if output_name is None else _name(output_name)
     stored = store.SolidRecord(name=result_name, shape=shape, kind=operation, recipe=recipe)
     store.put(stored)
@@ -112,8 +114,10 @@ def finish(
     result["matched_edges"] = len(matched)
     result["edge_indices"] = [item["index"] for item in matched]
     result["applied_edges"] = applied_edges
+    result["applied_count"] = len(applied_edges)
     result["skipped_edges"] = skipped_edges
     result["skipped_count"] = len(skipped_edges)
+    result["watertight"] = True
     if failed_reasons:
         result["failed_reasons"] = {str(k): v for k, v in failed_reasons.items()}
     if auto_tessellate:
@@ -400,7 +404,7 @@ def _occt_fillet_diagnostics(maker, matched) -> tuple[list[int], str]:
     return failing_indices, "; ".join(reasons)
 
 
-def _try_fillet_once(shape, rows, radius: float) -> tuple[Any | None, list[int], str]:
+def _try_fillet_once(shape, rows, radius: float, *, check_mesh: bool = False) -> tuple[Any | None, list[int], str]:
     from nanocct.BRepFilletAPI import BRepFilletAPI_MakeFillet
 
     maker = BRepFilletAPI_MakeFillet(shape)
@@ -415,13 +419,22 @@ def _try_fillet_once(shape, rows, radius: float) -> tuple[Any | None, list[int],
         reason = diag or "OCCT BRepFilletAPI_MakeFillet.IsDone() returned False (radius may exceed adjacent face/edge bounds)"
         return None, failing, reason
     try:
-        result_shape = _require_solid(maker.Shape(), "fillet")
+        result_shape = _require_solid(maker.Shape(), "fillet", check_mesh=check_mesh)
     except Exception as exc:
         return None, [row["index"] for row in rows], str(exc)
     return result_shape, [], ""
 
 
-def _try_chamfer_once(shape, rows, *, mode: str, d1: float, d2: float, angle: float) -> tuple[Any | None, list[int], str]:
+def _try_chamfer_once(
+    shape,
+    rows,
+    *,
+    mode: str,
+    d1: float,
+    d2: float,
+    angle: float,
+    check_mesh: bool = False,
+) -> tuple[Any | None, list[int], str]:
     from nanocct.BRepFilletAPI import BRepFilletAPI_MakeChamfer
 
     maker = BRepFilletAPI_MakeChamfer(shape)
@@ -445,7 +458,7 @@ def _try_chamfer_once(shape, rows, *, mode: str, d1: float, d2: float, angle: fl
         )
         return None, [], reason
     try:
-        result_shape = _require_solid(maker.Shape(), "chamfer")
+        result_shape = _require_solid(maker.Shape(), "chamfer", check_mesh=check_mesh)
     except Exception as exc:
         return None, [row["index"] for row in rows], str(exc)
     return result_shape, [], ""
@@ -480,7 +493,7 @@ def _format_failure(operation: str, total: int, failing_indices: list[int], reas
 
 def _run_fillet(shape, matched, radius_mm, *, skip_failed_edges: bool) -> tuple[Any, list[int], list[int], dict[int, str]]:
     radius = _positive(radius_mm, "radius_mm")
-    result_shape, failing, reason = _try_fillet_once(shape, matched, radius)
+    result_shape, failing, reason = _try_fillet_once(shape, matched, radius, check_mesh=True)
     if result_shape is not None:
         return result_shape, [row["index"] for row in matched], [], {}
 
@@ -501,10 +514,10 @@ def _run_fillet(shape, matched, radius_mm, *, skip_failed_edges: bool) -> tuple[
         raise ValueError(_format_failure("fillet", len(matched), report_indices, reason, failed_reasons))
 
     if not passing_rows:
-        raise ValueError(_format_failure("fillet", len(matched), skipped, reason, failed_reasons))
+        return shape, [], skipped, failed_reasons
 
     # Try applying all individually-valid edges together first.
-    batch_shape, _, _ = _try_fillet_once(shape, passing_rows, radius)
+    batch_shape, _, _ = _try_fillet_once(shape, passing_rows, radius, check_mesh=True)
     if batch_shape is not None:
         return batch_shape, [row["index"] for row in passing_rows], skipped, failed_reasons
 
@@ -526,7 +539,7 @@ def _run_fillet(shape, matched, radius_mm, *, skip_failed_edges: bool) -> tuple[
             skipped.append(row["index"])
             failed_reasons[row["index"]] = step_reason or reason
     if not applied:
-        raise ValueError(_format_failure("fillet", len(matched), skipped, reason, failed_reasons))
+        return shape, [], skipped, failed_reasons
     return current, applied, skipped, failed_reasons
 
 
@@ -561,7 +574,9 @@ def _run_chamfer(
         mode = "symmetric"
         d1 = _positive(distance_mm, "distance_mm")
 
-    result_shape, failing, reason = _try_chamfer_once(record.shape, matched, mode=mode, d1=d1, d2=d2, angle=angle)
+    result_shape, failing, reason = _try_chamfer_once(
+        record.shape, matched, mode=mode, d1=d1, d2=d2, angle=angle, check_mesh=True
+    )
     if result_shape is not None:
         return result_shape, [row["index"] for row in matched], [], {}
 
@@ -583,9 +598,11 @@ def _run_chamfer(
         raise ValueError(_format_failure("chamfer", len(matched), report_indices, reason, failed_reasons))
 
     if not passing_rows:
-        raise ValueError(_format_failure("chamfer", len(matched), skipped, reason, failed_reasons))
+        return record.shape, [], skipped, failed_reasons
 
-    batch_shape, _, _ = _try_chamfer_once(record.shape, passing_rows, mode=mode, d1=d1, d2=d2, angle=angle)
+    batch_shape, _, _ = _try_chamfer_once(
+        record.shape, passing_rows, mode=mode, d1=d1, d2=d2, angle=angle, check_mesh=True
+    )
     if batch_shape is not None:
         return batch_shape, [row["index"] for row in passing_rows], skipped, failed_reasons
 
@@ -606,7 +623,7 @@ def _run_chamfer(
             skipped.append(row["index"])
             failed_reasons[row["index"]] = step_reason or reason
     if not applied:
-        raise ValueError(_format_failure("chamfer", len(matched), skipped, reason, failed_reasons))
+        return record.shape, [], skipped, failed_reasons
     return current, applied, skipped, failed_reasons
 
 
@@ -624,7 +641,86 @@ def _chamfer_face(row):
     return best
 
 
-def _require_solid(shape: Any, operation: str) -> Any:
+def _brep_watertight_diagnostics(shape: Any) -> tuple[int, int, int]:
+    from nanocct.BRep import BRep_Tool
+
+    boundary = 0
+    non_manifold = 0
+    for edge, faces in store.edge_faces(shape):
+        if BRep_Tool.Degenerated_s(edge):
+            continue
+        count = len(faces)
+        if count < 2:
+            boundary += 1
+        elif count > 2:
+            non_manifold += 1
+    open_shells = sum(1 for shell in store.indexed_shapes(shape, "shell") if not shell.Closed())
+    return boundary, non_manifold, open_shells
+
+
+def _mesh_watertight_diagnostics(shape: Any) -> tuple[int, int]:
+    from nanocct.BRep import BRep_Tool
+    from nanocct.BRepMesh import BRepMesh_IncrementalMesh
+    from nanocct.TopAbs import TopAbs_REVERSED
+    from nanocct.TopLoc import TopLoc_Location
+
+    mesher = BRepMesh_IncrementalMesh(shape, 0.1, False, math.radians(20.0), True)
+    mesher.Perform()
+    if not mesher.IsDone():
+        return 1, 0
+
+    weld: dict[tuple[int, int, int], int] = {}
+    next_vid = 0
+    edge_uses: dict[tuple[int, int], int] = {}
+    seen_tris: set[tuple[int, int, int]] = set()
+    for face in store.indexed_shapes(shape, "face"):
+        location = TopLoc_Location()
+        tri = BRep_Tool.Triangulation_s(face, location)
+        if tri is None:
+            return 1, 0
+        reversed_face = face.Orientation() == TopAbs_REVERSED
+        identity = location.IsIdentity()
+        trsf = None if identity else location.Transformation()
+        local_to_global: dict[int, int] = {}
+        for idx in range(1, tri.NbNodes() + 1):
+            pt = tri.Node(idx)
+            if not identity:
+                pt = pt.Transformed(trsf)
+            key = (
+                int(round(float(pt.X()) * 1_000_000.0)),
+                int(round(float(pt.Y()) * 1_000_000.0)),
+                int(round(float(pt.Z()) * 1_000_000.0)),
+            )
+            vid = weld.get(key)
+            if vid is None:
+                vid = next_vid
+                weld[key] = vid
+                next_vid += 1
+            local_to_global[idx] = vid
+        for tidx in range(1, tri.NbTriangles() + 1):
+            t = tri.Triangle(tidx)
+            i1, i2, i3 = int(t.Value(1)), int(t.Value(2)), int(t.Value(3))
+            if reversed_face:
+                i2, i3 = i3, i2
+            v1, v2, v3 = local_to_global[i1], local_to_global[i2], local_to_global[i3]
+            if v1 == v2 or v2 == v3 or v3 == v1:
+                continue
+            tkey = tuple(sorted((v1, v2, v3)))
+            if tkey in seen_tris:
+                continue
+            seen_tris.add(tkey)
+            for a, b in ((v1, v2), (v2, v3), (v3, v1)):
+                ekey = (a, b) if a < b else (b, a)
+                edge_uses[ekey] = edge_uses.get(ekey, 0) + 1
+
+    if not edge_uses:
+        return 1, 0
+    boundary = sum(1 for c in edge_uses.values() if c < 2)
+    non_manifold = sum(1 for c in edge_uses.values() if c > 2)
+    return boundary, non_manifold
+
+
+def _require_solid(shape: Any, operation: str, *, check_mesh: bool = False) -> Any:
     from nanocct.BRepCheck import BRepCheck_Analyzer
     from nanocct.BRepGProp import BRepGProp
     from nanocct.GProp import GProp_GProps
@@ -632,18 +728,48 @@ def _require_solid(shape: Any, operation: str) -> Any:
 
     if shape is None or shape.IsNull():
         raise ValueError(f"{operation} produced an empty shape")
+    orig_boundary, orig_non_manifold, orig_open_shells = _brep_watertight_diagnostics(shape)
     if not BRepCheck_Analyzer(shape).IsValid():
         fixer = ShapeFix_Shape(shape)
         fixer.Perform()
         shape = fixer.Shape()
     if not store.indexed_shapes(shape, "solid"):
+        if orig_boundary > 0 or orig_non_manifold > 0 or orig_open_shells > 0:
+            raise ValueError(
+                f"{operation} produced a non-watertight solid "
+                f"({orig_boundary} boundary edge(s), {orig_non_manifold} non-manifold edge(s), "
+                f"{orig_open_shells} open shell(s))"
+            )
         raise ValueError(f"{operation} did not produce a solid")
+    boundary, non_manifold, open_shells = _brep_watertight_diagnostics(shape)
+    if boundary > 0 or non_manifold > 0 or open_shells > 0:
+        fixer = ShapeFix_Shape(shape)
+        fixer.Perform()
+        fixed = fixer.Shape()
+        if fixed is not None and not fixed.IsNull():
+            b2, nm2, os2 = _brep_watertight_diagnostics(fixed)
+            if b2 == 0 and nm2 == 0 and os2 == 0 and BRepCheck_Analyzer(fixed).IsValid():
+                shape = fixed
+                boundary = non_manifold = open_shells = 0
+        if boundary > 0 or non_manifold > 0 or open_shells > 0:
+            raise ValueError(
+                f"{operation} produced a non-watertight solid "
+                f"({boundary} boundary edge(s), {non_manifold} non-manifold edge(s), "
+                f"{open_shells} open shell(s))"
+            )
     props = GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, props)
     if float(props.Mass()) <= 1e-8:
         raise ValueError(f"{operation} produced a zero-volume solid")
     if not BRepCheck_Analyzer(shape).IsValid():
         raise ValueError(f"{operation} produced an invalid solid")
+    if check_mesh:
+        mesh_boundary, mesh_non_manifold = _mesh_watertight_diagnostics(shape)
+        if mesh_boundary > 0 or mesh_non_manifold > 0:
+            raise ValueError(
+                f"{operation} produced a non-watertight tessellation "
+                f"({mesh_boundary} boundary edge(s), {mesh_non_manifold} non-manifold edge(s))"
+            )
     return shape
 
 
