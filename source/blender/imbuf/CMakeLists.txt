@@ -110,12 +110,6 @@ if(WITH_IMAGE_WEBP)
   )
 endif()
 
-if(WIN32)
-  list(APPEND INC
-    ../../../intern/utfconv
-  )
-endif()
-
 # no need to compile object files for inline headers.
 set_source_files_properties(
   intern/colormanagement_inline.cc

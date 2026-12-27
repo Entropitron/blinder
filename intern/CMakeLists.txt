@@ -36,14 +36,6 @@ if(WITH_BULLET)
 endif()
 
 
-if(WIN32)
-  # Only windows needs utf16 converter.
-  add_subdirectory(utfconv)
-
-  # Only used for Windows for now.
-  add_subdirectory(uriconvert)
-endif()
-
 if(WITH_MOD_FLUID)
   message(FATAL_ERROR "Mantaflow was removed from Blinder. Configure with -DWITH_MOD_FLUID=OFF.")
 endif()
