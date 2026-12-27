@@ -621,27 +621,11 @@ static const char *wm_context_member_from_ptr(const bContext *C,
               TEST_PTR_DATA_TYPE("space_data.dopesheet", BLR_DopeSheet, ptr, ads);
               break;
             }
-            case SPACE_NODE: {
-              const SpaceNode *snode = reinterpret_cast<SpaceNode *>(space_data);
-              TEST_PTR_DATA_TYPE("space_data.overlay", BLR_SpaceNodeOverlay, ptr, snode);
+            case SPACE_NODE:
+            case SPACE_CLIP:
+            case SPACE_SEQ:
+              /* Overlay RNA for these removed editor spaces is gone. */
               break;
-            }
-            case SPACE_CLIP: {
-              const SpaceClip *sclip = reinterpret_cast<SpaceClip *>(space_data);
-              TEST_PTR_DATA_TYPE("space_data.overlay", BLR_SpaceClipOverlay, ptr, sclip);
-              break;
-            }
-            case SPACE_SEQ: {
-#ifdef WITH_SEQUENCER
-              const SpaceSeq *sseq = reinterpret_cast<SpaceSeq *>(space_data);
-              TEST_PTR_DATA_TYPE(
-                  "space_data.preview_overlay", BLR_SequencerPreviewOverlay, ptr, sseq);
-              TEST_PTR_DATA_TYPE(
-                  "space_data.timeline_overlay", BLR_SequencerTimelineOverlay, ptr, sseq);
-              TEST_PTR_DATA_TYPE("space_data.cache_overlay", BLR_SequencerCacheOverlay, ptr, sseq);
-#endif
-              break;
-            }
           }
         }
 
