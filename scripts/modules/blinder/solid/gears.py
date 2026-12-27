@@ -127,6 +127,11 @@ def meshing_phase_offset_deg(
     gear A's center while gear A is rotated by ``phase_a_deg``:
         ``contact_angle_deg + 180.0 - 180.0 / teeth_b + (contact_angle_deg - phase_a_deg) * (teeth_a / teeth_b)``
     normalized into ``[0.0, 360.0)``.
+
+    Note: ``solid.gear("involute", ...)`` defaults to ``backlash_mm=0.0`` (exact pitch-line
+    contact). For animated or driven meshing assemblies, pass an explicit ``backlash_mm``
+    (for example ``backlash_mm=0.05``) on the mating involute gears to avoid tiny flank-kiss
+    overlaps across full rotation.
     """
     za = build.integer(teeth_a, "teeth_a", 1)
     if teeth_b is None:
@@ -149,7 +154,13 @@ def bind_gear_driver(
     phase_offset_deg: float = 0.0,
     invert: bool = True,
 ) -> dict[str, Any]:
-    """Wire a Blender rotation driver linking ``driven_obj`` to ``driver_obj`` by gear tooth ratio."""
+    """Wire a Blender rotation driver linking ``driven_obj`` to ``driver_obj`` by gear tooth ratio.
+
+    Note: ``solid.gear("involute", ...)`` defaults to ``backlash_mm=0.0``. For animated or
+    driven meshing assemblies, pass an explicit ``backlash_mm`` (for example
+    ``backlash_mm=0.05``) when generating the involute gears to avoid tiny flank-kiss
+    overlaps across full rotation.
+    """
     import blinder
 
     z_driver = build.integer(teeth_driver, "teeth_driver", 1)

@@ -206,6 +206,7 @@ def assembly_check(
     ignore_pairs: list[list[str]] | None = None,
     contact_tolerance_mm: float | None = None,
     min_clearance_mm: float | None = None,
+    min_overlap_volume_mm3: float | None = None,
     use_scene_transforms: bool = False,
     transforms: dict[str, Any] | None = None,
     transform_units: str = "m",
@@ -228,6 +229,12 @@ def assembly_check(
     clearance = None if min_clearance_mm is None else build.finite(min_clearance_mm, "min_clearance_mm")
     if clearance is not None and clearance < 0.0:
         raise ValueError("min_clearance_mm must be >= 0")
+    overlap_threshold = (
+        1e-3 if min_overlap_volume_mm3 is None
+        else build.finite(min_overlap_volume_mm3, "min_overlap_volume_mm3")
+    )
+    if overlap_threshold < 0.0:
+        raise ValueError("min_overlap_volume_mm3 must be >= 0")
 
     shapes: dict[str, Any] = {}
     transformed_names: list[str] = []
@@ -244,6 +251,10 @@ def assembly_check(
         else:
             shapes[item] = base_shape
 
+    bboxes: dict[str, list[float]] = {item: store._bbox(shapes[item]) for item in selected}
+    broadphase_cutoff = tolerance if clearance is None else max(tolerance, clearance) + 1e-6
+    broadphase_pruned_pairs = 0
+
     pair_distances: list[dict[str, Any]] = []
     penetrations: list[dict[str, Any]] = []
     clearance_violations: list[dict[str, Any]] = []
@@ -251,20 +262,32 @@ def assembly_check(
         for name_b in selected[index + 1:]:
             if _pair_key(name_a, name_b) in ignored:
                 continue
+            aabb_dist = _aabb_distance(bboxes[name_a], bboxes[name_b])
+            if aabb_dist > broadphase_cutoff:
+                broadphase_pruned_pairs += 1
+                pair_distances.append({
+                    "a": name_a,
+                    "b": name_b,
+                    "min_distance_mm": aabb_dist,
+                    "overlap_volume_mm3": 0.0,
+                    "broadphase_pruned": True,
+                })
+                continue
             shape_a = shapes[name_a]
             shape_b = shapes[name_b]
             distance = _min_distance(shape_a, shape_b)
             overlap = 0.0
-            if distance <= tolerance and _bboxes_overlap(shape_a, shape_b, tolerance):
+            if distance <= tolerance and aabb_dist <= tolerance:
                 overlap = _overlap_volume(shape_a, shape_b)
             row = {
                 "a": name_a,
                 "b": name_b,
                 "min_distance_mm": distance,
                 "overlap_volume_mm3": overlap,
+                "broadphase_pruned": False,
             }
             pair_distances.append(row)
-            if overlap > 1e-8:
+            if overlap > overlap_threshold:
                 penetrations.append({
                     "a": name_a,
                     "b": name_b,
@@ -292,6 +315,8 @@ def assembly_check(
         "socket_pairs": socket_pairs,
         "contact_tolerance_mm": tolerance,
         "min_clearance_mm": clearance,
+        "min_overlap_volume_mm3": overlap_threshold,
+        "broadphase_pruned_pairs": broadphase_pruned_pairs,
         "checked": selected,
         "use_scene_transforms": use_scene_transforms,
         "transformed": transformed_names,
@@ -941,6 +966,13 @@ def _overlap_volume(shape_a: Any, shape_b: Any) -> float:
     props = GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, props)
     return abs(float(props.Mass()))
+
+
+def _aabb_distance(a: list[float], b: list[float]) -> float:
+    dx = max(0.0, a[0] - b[3], b[0] - a[3])
+    dy = max(0.0, a[1] - b[4], b[1] - a[4])
+    dz = max(0.0, a[2] - b[5], b[2] - a[5])
+    return math.sqrt(dx * dx + dy * dy + dz * dz)
 
 
 def _bboxes_overlap(shape_a: Any, shape_b: Any, tolerance: float) -> bool:

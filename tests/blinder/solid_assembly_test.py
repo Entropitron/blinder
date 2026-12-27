@@ -227,6 +227,113 @@ SCRIPT = textwrap.dedent(
     if not coaxial_bad or coaxial_bad[-1]["satisfied"]:
         raise SystemExit(f"axial offset mismatch must not satisfy coaxial: {mismatched}")
 
+    # --- V7-2 #3: AABB broadphase pruning on 7 spaced involute gears & min_clearance_mm expansion ---
+    import time
+    from blinder import solid
+    from blinder.solid import gears as solid_gears
+
+    solid.clear()
+    gear_names = []
+    for idx in range(7):
+        gname = f"Gear_{idx}"
+        solid.gear(
+            "involute",
+            name=gname,
+            teeth=24,
+            module_mm=0.5,
+            thickness_mm=2.0,
+            bore_radius_mm=1.5,
+            origin_mm=[idx * 35.0, 0.0, 0.0],
+        )
+        gear_names.append(gname)
+    t0 = time.monotonic()
+    gear_check = solid.assembly_check(gear_names)
+    gear_elapsed = time.monotonic() - t0
+    if not gear_check["passed"] or gear_check["penetrations"]:
+        raise SystemExit(f"7 distant gears should pass: {gear_check}")
+    if gear_check["broadphase_pruned_pairs"] != 21:
+        raise SystemExit(f"expected all 21 distant gear pairs pruned: {gear_check}")
+    if gear_elapsed > 5.0:
+        raise SystemExit(f"7-gear broadphase assembly_check too slow: {gear_elapsed:.2f}s")
+
+    # Verify min_clearance_mm expands AABBs and catches clearance violations without false pruning
+    solid.clear()
+    solid.create("ClearA", "box", size_mm=[10.0, 10.0, 10.0], origin_mm=[0.0, 0.0, 0.0])
+    solid.create("ClearB", "box", size_mm=[10.0, 10.0, 10.0], origin_mm=[12.0, 0.0, 0.0])
+    tight_check = solid.assembly_check(["ClearA", "ClearB"], min_clearance_mm=3.0)
+    if tight_check["passed"] or len(tight_check["clearance_violations"]) != 1:
+        raise SystemExit(f"min_clearance_mm=3.0 should catch 2mm gap: {tight_check}")
+    if tight_check["broadphase_pruned_pairs"] != 0:
+        raise SystemExit(f"pair inside min_clearance_mm must not be pruned: {tight_check}")
+    loose_check = solid.assembly_check(["ClearA", "ClearB"], min_clearance_mm=1.0)
+    if not loose_check["passed"] or loose_check["broadphase_pruned_pairs"] != 1:
+        raise SystemExit(f"pair beyond min_clearance_mm=1.0 should prune and pass: {loose_check}")
+
+    # --- V7-2 #4 & #6c: slotted_screw defaults + flush origin="seat" fastener+washer+plate ---
+    solid.clear()
+    solid.create("MountPlate", "box", size_mm=[20.0, 20.0, 4.0], origin_mm=[-10.0, -10.0, -4.0])
+    solid.create("MountHole", "cylinder", radius_mm=1.6, height_mm=10.0, origin_mm=[0.0, 0.0, -6.0])
+    solid.boolean("cut", name="MountPlate", tool="MountHole", output_name="MountPlate", keep_tools=False)
+    solid.fastener("washer", name="MountWasher", size="M3", origin_mm=[0.0, 0.0, 0.0])
+    # Call slotted_screw without slot_width_mm / slot_depth_mm to verify defaults
+    screw_flat = solid.fastener(
+        "slotted_screw",
+        name="MountScrew",
+        head_radius_mm=2.75,
+        head_height_mm=1.8,
+        shank_radius_mm=1.5,
+        shank_length_mm=6.0,
+        origin="seat",
+        origin_mm=[0.0, 0.0, 0.5],
+    )
+    close(screw_flat["slot_width_mm"], 0.25 * 2.75, 1e-6, "default slot_width_mm")
+    close(screw_flat["slot_depth_mm"], 0.45 * 1.8, 1e-6, "default slot_depth_mm")
+    if not screw_flat["valid"] or screw_flat["volume_mm3"] <= 0.0:
+        raise SystemExit(f"default slotted_screw invalid: {screw_flat}")
+
+    screw_domed = solid.fastener(
+        "slotted_screw",
+        name="DomedScrew",
+        head_radius_mm=2.5,
+        head_height_mm=1.5,
+        shank_radius_mm=1.2,
+        shank_length_mm=5.0,
+        head_style="domed",
+        origin="seat",
+        origin_mm=[20.0, 0.0, 0.0],
+    )
+    if not screw_domed["valid"] or screw_domed["volume_mm3"] <= 0.0:
+        raise SystemExit(f"default domed slotted_screw invalid: {screw_domed}")
+
+    flush_check = solid.assembly_check(["MountPlate", "MountWasher", "MountScrew"])
+    if not flush_check["passed"] or flush_check["penetrations"]:
+        raise SystemExit(f"flush origin='seat' plate+washer+screw should pass: {flush_check}")
+
+    # Verify sub-threshold numerical dust (< 1e-3 mm^3) is treated as flush contact,
+    # while explicit stricter min_overlap_volume_mm3 catches it and real penetration always fails
+    solid.clear()
+    solid.create("DustA", "box", size_mm=[1.0, 1.0, 1.0], origin_mm=[0.0, 0.0, 0.0])
+    solid.create("DustB", "box", size_mm=[1.0, 1.0, 1.0], origin_mm=[0.9998, 0.0, 0.0])  # 2e-4 mm^3 overlap
+    dust_default = solid.assembly_check(["DustA", "DustB"])
+    if not dust_default["passed"]:
+        raise SystemExit(f"2e-4 mm^3 dust should be ignored by default 1e-3 mm^3 threshold: {dust_default}")
+    dust_strict = solid.assembly_check(["DustA", "DustB"], min_overlap_volume_mm3=1e-5)
+    if dust_strict["passed"] or len(dust_strict["penetrations"]) != 1:
+        raise SystemExit(f"explicit min_overlap_volume_mm3=1e-5 should flag 2e-4 mm^3 overlap: {dust_strict}")
+    solid.create("RealPenB", "box", size_mm=[1.0, 1.0, 1.0], origin_mm=[0.9, 0.0, 0.0])  # 0.1 mm^3 real penetration
+    real_pen = solid.assembly_check(["DustA", "RealPenB"])
+    if real_pen["passed"] or len(real_pen["penetrations"]) != 1:
+        raise SystemExit(f"0.1 mm^3 real penetration must fail by default: {real_pen}")
+
+    # --- V7-2 #5: involute gear keeps backlash_mm=0.0 default & docstrings document backlash_mm ---
+    solid.clear()
+    g_def = solid.gear("involute", name="DefaultBacklashGear", teeth=20, module_mm=0.5, thickness_mm=2.0)
+    close(g_def["backlash_mm"], 0.0, 1e-12, "default backlash_mm must remain 0.0")
+    if "backlash_mm" not in (solid_gears.meshing_phase_offset_deg.__doc__ or ""):
+        raise SystemExit("meshing_phase_offset_deg docstring must document backlash_mm")
+    if "backlash_mm" not in (solid_gears.bind_gear_driver.__doc__ or ""):
+        raise SystemExit("bind_gear_driver docstring must document backlash_mm")
+
     print("BLINDER_SOLID_ASSEMBLY_JSON:" + json.dumps({
         "center_mm": center,
         "passed": check["passed"],
@@ -234,6 +341,7 @@ SCRIPT = textwrap.dedent(
         "overlap_mm3": hits[0]["overlap_volume_mm3"],
         "clear_pairs": len(check["pair_distances"]),
         "spatial_intersections": len(spatial_report.get("intersections") or []),
+        "gear_broadphase_s": round(gear_elapsed, 4),
     }))
     """
 )
