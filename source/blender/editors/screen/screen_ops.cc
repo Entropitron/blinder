@@ -8033,44 +8033,11 @@ static void SCREEN_OT_workspace_cycle(wmOperatorType *ot)
 
 void ED_operatortypes_screen()
 {
-  /* Generic UI stuff. */
-  WM_operatortype_append(SCREEN_OT_actionzone);
-  WM_operatortype_append(SCREEN_OT_repeat_last);
-  WM_operatortype_append(SCREEN_OT_repeat_history);
-  WM_operatortype_append(SCREEN_OT_redo_last);
-
-  /* Screen tools. */
-  WM_operatortype_append(SCREEN_OT_area_move);
-  WM_operatortype_append(SCREEN_OT_edge_merge);
-  WM_operatortype_append(SCREEN_OT_area_split);
-  WM_operatortype_append(SCREEN_OT_area_join);
-  WM_operatortype_append(SCREEN_OT_area_close);
-  WM_operatortype_append(SCREEN_OT_area_options);
-  WM_operatortype_append(SCREEN_OT_area_dupli);
-  WM_operatortype_append(SCREEN_OT_area_swap);
-  WM_operatortype_append(SCREEN_OT_region_quadview);
-  WM_operatortype_append(SCREEN_OT_region_scale);
-  WM_operatortype_append(SCREEN_OT_region_toggle);
-  WM_operatortype_append(SCREEN_OT_region_flip);
-  WM_operatortype_append(SCREEN_OT_quadview_size);
-  WM_operatortype_append(SCREEN_OT_header_toggle_menus);
-  WM_operatortype_append(SCREEN_OT_region_context_menu);
-  WM_operatortype_append(SCREEN_OT_screen_set);
-  WM_operatortype_append(SCREEN_OT_screen_full_area);
-  WM_operatortype_append(SCREEN_OT_back_to_previous);
+  /* Headless Blinder keeps spacedata cleanup, frame changes, and animation
+   * playback. Desktop area/workspace/screenshot operators stay unregistered.
+   * Undo/redo live in editors/undo/ed_undo.cc. */
   WM_operatortype_append(SCREEN_OT_spacedata_cleanup);
-  WM_operatortype_append(SCREEN_OT_screenshot);
-  WM_operatortype_append(SCREEN_OT_screenshot_area);
-  WM_operatortype_append(SCREEN_OT_userpref_show);
-  WM_operatortype_append(SCREEN_OT_project_settings_show);
-  WM_operatortype_append(SCREEN_OT_drivers_editor_show);
-  WM_operatortype_append(SCREEN_OT_info_log_show);
-  WM_operatortype_append(SCREEN_OT_region_blend);
-  WM_operatortype_append(SCREEN_OT_space_type_set_or_cycle);
-  WM_operatortype_append(SCREEN_OT_space_context_cycle);
-  WM_operatortype_append(SCREEN_OT_workspace_cycle);
 
-  /* Frame changes. */
   WM_operatortype_append(SCREEN_OT_frame_offset);
   WM_operatortype_append(SCREEN_OT_frame_jump);
   WM_operatortype_append(SCREEN_OT_time_jump);
@@ -8081,10 +8048,6 @@ void ED_operatortypes_screen()
   WM_operatortype_append(SCREEN_OT_animation_play);
   WM_operatortype_append(SCREEN_OT_animation_pause);
   WM_operatortype_append(SCREEN_OT_animation_cancel);
-
-  /* New/delete. */
-  WM_operatortype_append(SCREEN_OT_new);
-  WM_operatortype_append(SCREEN_OT_delete);
 }
 
 /** \} */
