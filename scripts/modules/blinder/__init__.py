@@ -424,6 +424,7 @@ __all__ = [
     "set_transform",
     "shade_smooth",
     "snap_to_ground",
+    "solid",
     "sync",
     "triangulate",
     "export_uv_layout",
@@ -441,3 +442,14 @@ __all__ = [
 ]
 
 utils.load_scripts(extensions=False)
+
+
+def __getattr__(name: str):
+    if name == "solid":
+        import importlib
+
+        mod = importlib.import_module(".solid", __name__)
+        globals()["solid"] = mod
+        return mod
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+

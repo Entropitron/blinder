@@ -166,6 +166,75 @@ def test_pivots_caching_and_scene_transforms() -> None:
     _close(pivot_check["pair_distances"][0]["min_distance_mm"], 20.0, 1e-3, "pivot part unmoved clearance mm")
 
 
+def test_solid_package_export_and_tessellate_normals() -> None:
+    import math
+    import blinder
+
+    # 1. `import blinder; blinder.solid` works without `from blinder import solid`
+    assert hasattr(blinder, "solid"), "blinder.solid attribute missing on blinder package"
+    assert "solid" in blinder.__all__, "solid missing from blinder.__all__"
+    solid_mod = blinder.solid
+    assert callable(solid_mod.tessellate), "blinder.solid.tessellate not callable"
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    solid_mod.clear()
+
+    # 2. `solid.finish("fillet", selector="all")` tessellates cleanly without loop/normal mismatch
+    solid_mod.create("FilletBox", "box", size_mm=[10.0, 10.0, 10.0])
+    solid_mod.finish("fillet", name="FilletBox", selector="all", radius_mm=1.0, output_name="FilletBoxAll")
+    res_box = solid_mod.tessellate("FilletBoxAll", linear_deflection_mm=0.05, angular_deflection_deg=15.0)
+    assert res_box["triangles"] > 0, res_box
+    mesh_box = blinder.data.objects["FilletBoxAll"].data
+    assert len(mesh_box.loops) == len(mesh_box.polygons) * 3, (len(mesh_box.loops), len(mesh_box.polygons))
+
+    solid_mod.create("PlateBase", "box", size_mm=[20.0, 20.0, 4.0])
+    solid_mod.create("PlateHole", "cylinder", radius_mm=3.0, height_mm=6.0, origin_mm=[10.0, 10.0, -1.0])
+    solid_mod.boolean("cut", name="PlateBase", tool="PlateHole", output_name="HoledPlate", keep_tools=False)
+    solid_mod.finish("fillet", name="HoledPlate", selector="all", radius_mm=0.5, output_name="HoledPlateAll")
+    res_plate = solid_mod.tessellate("HoledPlateAll", linear_deflection_mm=0.05, angular_deflection_deg=15.0)
+    assert res_plate["triangles"] > 0, res_plate
+
+    # 3. Curved 64-pt polygon extrusion respects crease_angle_deg=30.0:
+    #    - Vertical side edges (dihedral 5.625 deg <= 30 deg) are smoothly shaded (no split flat strips)
+    #    - Top/bottom cap edges (dihedral 90 deg > 30 deg) stay crisp/sharp with pure +/-Z cap normals
+    pts = [[10.0 * math.cos(2.0 * math.pi * i / 64), 10.0 * math.sin(2.0 * math.pi * i / 64)] for i in range(64)]
+    solid_mod.sketch("create", name="CurvedPoly64", plane="XY", profile={"kind": "polygon", "points_mm": pts})
+    solid_mod.feature("extrude", name="CurvedPoly64Solid", sketch="CurvedPoly64", distance_mm=10.0)
+    res_poly = solid_mod.tessellate("CurvedPoly64Solid", crease_angle_deg=30.0)
+    assert res_poly["sharp_edges"] == 128, f"expected 128 cap edges sharp, got {res_poly['sharp_edges']}"
+    poly_mesh = blinder.data.objects["CurvedPoly64Solid"].data
+
+    side_normals_by_vert: dict[int, set[tuple[float, float, float]]] = {}
+    cap_normals: list[tuple[float, float, float]] = []
+    for poly in poly_mesh.polygons:
+        for li in poly.loop_indices:
+            n = poly_mesh.loops[li].normal
+            nt = (round(float(n.x), 4), round(float(n.y), 4), round(float(n.z), 4))
+            if abs(nt[2]) < 0.1:
+                side_normals_by_vert.setdefault(poly_mesh.loops[li].vertex_index, set()).add(nt)
+            else:
+                cap_normals.append(nt)
+
+    split_side_verts = sum(1 for normals in side_normals_by_vert.values() if len(normals) > 1)
+    assert len(side_normals_by_vert) >= 128, f"expected >=128 side vertices, got {len(side_normals_by_vert)}"
+    assert split_side_verts == 0, f"curved polygon side verts still have flat split normals: {split_side_verts}"
+    assert cap_normals and all(abs(abs(n[2]) - 1.0) < 1e-3 for n in cap_normals), "cap normals bled across 90-deg crease"
+
+    # With crease_angle_deg=0.0, all non-coplanar edges stay sharp (flat split normals preserved)
+    res_flat = solid_mod.tessellate("CurvedPoly64Solid", mesh_name="CurvedPoly64Flat", crease_angle_deg=0.0)
+    assert res_flat["sharp_edges"] >= 192, res_flat
+    flat_mesh = blinder.data.objects["CurvedPoly64Flat"].data
+    flat_side_by_vert: dict[int, set[tuple[float, float, float]]] = {}
+    for poly in flat_mesh.polygons:
+        for li in poly.loop_indices:
+            n = flat_mesh.loops[li].normal
+            nt = (round(float(n.x), 4), round(float(n.y), 4), round(float(n.z), 4))
+            if abs(nt[2]) < 0.1:
+                flat_side_by_vert.setdefault(flat_mesh.loops[li].vertex_index, set()).add(nt)
+    flat_splits = sum(1 for normals in flat_side_by_vert.values() if len(normals) > 1)
+    assert flat_splits == len(flat_side_by_vert), f"crease=0 should keep flat split normals: {flat_splits}/{len(flat_side_by_vert)}"
+
+
 def main() -> int:
     binary = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
@@ -180,7 +249,8 @@ def main() -> int:
         _run_under_blinder(binary)
         return 0
     test_pivots_caching_and_scene_transforms()
-    print("solid_tessellate_assembly_test: animation pivots, mesh caching, and scene transforms passed")
+    test_solid_package_export_and_tessellate_normals()
+    print("solid_tessellate_assembly_test: animation pivots, mesh caching, scene transforms, solid export, and tessellate normals passed")
     return 0
 
 
