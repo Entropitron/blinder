@@ -1181,9 +1181,6 @@ struct ShaderCreateInfo {
   Vector<PipelineState, 0> pipelines_;
 
   /* API-specific parameters. */
-#  ifdef WITH_METAL_BACKEND
-  ushort mtl_max_threads_per_threadgroup_ = 0;
-#  endif
 
  public:
   ShaderCreateInfo(const char *name);
@@ -1648,11 +1645,7 @@ struct ShaderCreateInfo {
    */
   Self &mtl_max_total_threads_per_threadgroup(ushort max_total_threads_per_threadgroup)
   {
-#  ifdef WITH_METAL_BACKEND
-    mtl_max_threads_per_threadgroup_ = max_total_threads_per_threadgroup;
-#  else
     UNUSED_VARS(max_total_threads_per_threadgroup);
-#  endif
     return *static_cast<Self *>(this);
   }
 

@@ -48,9 +48,6 @@
 #include "ED_geometry.hh"
 #include "ED_mesh.hh"
 #include "ED_object.hh"
-#ifdef WITH_SCULPT_PAINT
-#  include "ED_sculpt.hh"
-#endif
 
 #include "geometry_intern.hh"
 
@@ -547,9 +544,7 @@ static wmOperatorStatus geometry_color_attribute_add_exec(bContext *C, wmOperato
 
   float color[4];
   BLR_float_get_array(op->ptr, "color", color);
-#  ifndef WITH_SCULPT_PAINT
   (void)color;
-#  endif
 
   AttributeOwner owner = AttributeOwner::from_id(id);
   const std::string unique_name = BLK_attribute_calc_unique_name(owner, name);
@@ -566,9 +561,6 @@ static wmOperatorStatus geometry_color_attribute_add_exec(bContext *C, wmOperato
       {
         BLK_id_attributes_default_color_set(id, unique_name);
       }
-#  ifdef WITH_SCULPT_PAINT
-      sculpt_paint::object_active_color_init(*ob, color);
-#  endif
       DEG_id_tag_update(id, ID_RECALC_GEOMETRY);
       WM_main_add_notifier(NC_GEOM | ND_DATA, id);
       return OPERATOR_FINISHED;
@@ -585,9 +577,6 @@ static wmOperatorStatus geometry_color_attribute_add_exec(bContext *C, wmOperato
   if (!BLK_id_attributes_color_find(id, BLK_id_attributes_default_color_name(id).value_or(""))) {
     BLK_id_attributes_default_color_set(id, unique_name);
   }
-#  ifdef WITH_SCULPT_PAINT
-  sculpt_paint::object_active_color_init(*ob, color);
-#  endif
   DEG_id_tag_update(id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_GEOM | ND_DATA, id);
 

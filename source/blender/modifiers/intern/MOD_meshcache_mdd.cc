@@ -14,9 +14,6 @@
 #include "BLD_endian_switch.hh"
 #include "BLD_fileops.hh"
 #include "BLD_math_base_c.hh"
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#endif
 
 #include "BLDT_translation.hh"
 

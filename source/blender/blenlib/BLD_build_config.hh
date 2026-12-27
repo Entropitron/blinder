@@ -98,8 +98,6 @@
 #  endif
 #elif defined(__sgi)
 #  define OS_IRIX 1
-#elif defined(_WIN32)
-#  define OS_WINDOWS 1
 #elif defined(__Fuchsia__)
 #  define OS_FUCHSIA 1
 #elif defined(__DragonFly__)

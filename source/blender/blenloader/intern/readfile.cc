@@ -20,13 +20,7 @@
 #include <fcntl.h> /* for open flags (O_BINARY, O_RDONLY). */
 #include <queue>
 
-#ifndef WIN32
 #  include <unistd.h> /* for read close */
-#else
-#  include "BLD_winstuff.hh"
-#  include "winsock2.h"
-#  include <io.h> /* for open close read */
-#endif
 
 #include <fmt/format.h>
 
@@ -114,12 +108,6 @@
 #include "BLO_readfile.hh"
 #include "BLO_undofile.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_iterator.hh"
-#  include "SEQ_modifier.hh"
-#  include "SEQ_sequencer.hh"
-#  include "SEQ_utils.hh"
-#endif
 
 #include "IMB_colormanagement.hh"
 

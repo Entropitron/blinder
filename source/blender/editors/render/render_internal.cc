@@ -62,9 +62,6 @@
 #include "BLR_access.hh"
 #include "BLR_define.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_relations.hh"
-#endif
 
 #include "render_intern.hh"
 
@@ -908,11 +905,6 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
 
   /* Reports are done inside check function, and it will return false if there are other strips to
    * render. */
-#ifdef WITH_SEQUENCER
-  if ((scene->r.scemode & R_DOSEQ) && seq::relations_check_scene_recursion(scene, op->reports)) {
-    return OPERATOR_CANCELLED;
-  }
-#endif
 
   /* stop all running jobs, except screen one. currently previews frustrate Render */
   WM_jobs_kill_all_except(CTX_wm_manager(C), CTX_wm_screen(C));

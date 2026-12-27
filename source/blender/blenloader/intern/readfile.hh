@@ -12,9 +12,6 @@
 #include <cstdio> /* IWYU pragma: keep. Include header using off_t before poisoning it below. */
 #include <optional>
 
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#endif
 
 #include "BLD_enum_flags.hh"
 #include "BLD_fileops.hh"

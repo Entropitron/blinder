@@ -327,28 +327,6 @@ extern const ViewOpsType ViewOpsType_move;
 
 /* view3d_navigate_ndof.cc */
 
-#ifdef WITH_INPUT_NDOF
-struct wmNDOFMotionData;
-/**
- * Called from both fly mode and walk mode,
- */
-void view3d_ndof_fly(const wmNDOFMotionData &ndof,
-                     View3D *v3d,
-                     RegionView3D *rv3d,
-                     bool use_precision,
-                     short protectflag,
-                     bool *r_has_translate,
-                     bool *r_has_rotate);
-void VIEW3D_OT_ndof_orbit(wmOperatorType *ot);
-void VIEW3D_OT_ndof_orbit_zoom(wmOperatorType *ot);
-void VIEW3D_OT_ndof_pan(wmOperatorType *ot);
-void VIEW3D_OT_ndof_all(wmOperatorType *ot);
-
-extern const ViewOpsType ViewOpsType_ndof_orbit;
-extern const ViewOpsType ViewOpsType_ndof_orbit_zoom;
-extern const ViewOpsType ViewOpsType_ndof_pan;
-extern const ViewOpsType ViewOpsType_ndof_all;
-#endif /* WITH_INPUT_NDOF */
 
 /* view3d_navigate_roll.cc */
 

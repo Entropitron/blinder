@@ -120,9 +120,6 @@
 
 #include "ED_armature.hh"
 #include "ED_curves.hh"
-#ifdef WITH_GREASE_PENCIL_EDITOR
-#  include "ED_gpencil_legacy.hh"
-#endif
 #include "ED_grease_pencil.hh"
 #include "ED_mesh.hh"
 #include "ED_node.hh"
@@ -1671,11 +1668,7 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
 
   switch (type) {
     case GP_EMPTY: {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-      greasepencil::create_blank(*bmain, *object, scene->r.cfra);
-#else
       UNUSED_VARS(bmain, scene);
-#endif
       break;
     }
     case GP_STROKE: {
@@ -1685,11 +1678,7 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
       float4x4 mat;
       new_primitive_matrix(C, object, loc, rot, scale, mat.ptr());
 
-#ifdef WITH_GREASE_PENCIL_EDITOR
-      greasepencil::create_stroke(*bmain, *object, mat, scene->r.cfra);
-#else
       UNUSED_VARS(mat);
-#endif
       break;
     }
     case GP_MONKEY: {
@@ -1699,11 +1688,7 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
       float4x4 mat;
       new_primitive_matrix(C, object, loc, rot, scale, mat.ptr());
 
-#ifdef WITH_GREASE_PENCIL_EDITOR
-      greasepencil::create_suzanne(*bmain, *object, mat, scene->r.cfra);
-#else
       UNUSED_VARS(mat);
-#endif
       break;
     }
     case GREASE_PENCIL_LINEART_OBJECT:
@@ -1713,11 +1698,7 @@ static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *o
       const int stroke_depth_order = BLR_enum_get(op->ptr, "stroke_depth_order");
       const float stroke_depth_offset = BLR_float_get(op->ptr, "stroke_depth_offset");
 
-#ifdef WITH_GREASE_PENCIL_EDITOR
-      greasepencil::create_blank(*bmain, *object, scene->r.cfra);
-#else
       /* Blank drawing data is not created without the Grease Pencil editor. */
-#endif
 
       auto *grease_pencil = reinterpret_cast<GreasePencil *>(object->data);
       UNUSED_VARS(type, stroke_depth_offset);
@@ -3476,13 +3457,8 @@ static Object *convert_grease_pencil_component_to_curves(Base &base,
       BLK_object_material_from_eval_data(info.bmain, newob, &curves_eval->id);
     }
     else if (const GreasePencil *grease_pencil = geometry.get_grease_pencil()) {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-      const Vector<ed::greasepencil::DrawingInfo> drawings =
-          ed::greasepencil::retrieve_visible_drawings(*info.scene, *grease_pencil, false);
-#else
       const Vector<ed::greasepencil::DrawingInfo> drawings;
       UNUSED_VARS(grease_pencil);
-#endif
       if (drawings.size() > 0) {
         Array<bke::GeometrySet> geometries(drawings.size());
         for (const int i : drawings.index_range()) {
@@ -4036,12 +4012,7 @@ static Object *convert_grease_pencil_to_mesh(Base &base,
       BLK_object_material_from_eval_data(info.bmain, newob, &curves_eval->id);
     }
     else if (const GreasePencil *grease_pencil = geometry.get_grease_pencil()) {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-      const Vector<ed::greasepencil::DrawingInfo> drawings =
-          ed::greasepencil::retrieve_visible_drawings(*info.scene, *grease_pencil, false);
-#else
       const Vector<ed::greasepencil::DrawingInfo> drawings;
-#endif
       Array<bke::GeometrySet> geometries(drawings.size());
       for (const int i : drawings.index_range()) {
         Curves *curves_id = BLK_id_new_nomain<Curves>(nullptr);
@@ -5492,11 +5463,7 @@ static wmOperatorStatus object_join_exec(bContext *C, wmOperator *op)
     ret = curves::join_objects_exec(C, op);
   }
   else if (ob->type == OB_GREASE_PENCIL) {
-#ifdef WITH_GREASE_PENCIL_EDITOR
-    ret = ED_grease_pencil_join_objects_exec(C, op);
-#else
     ret = OPERATOR_CANCELLED;
-#endif
   }
 
   if (ret & OPERATOR_FINISHED) {

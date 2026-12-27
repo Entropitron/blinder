@@ -9,9 +9,6 @@
 /* Allow using deprecated functionality for .blend file I/O. */
 #define BLD_DEPRECATED_ALLOW
 
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#endif
 
 #include <fmt/format.h>
 

@@ -736,9 +736,6 @@ const EnumPropertyItem rna_enum_subdivision_boundary_smooth_items[] = {
 
 #  include "ED_object.hh"
 
-#  ifdef WITH_ALEMBIC
-#    include "ABC_alembic.h"
-#  endif
 
 namespace blinder {
 

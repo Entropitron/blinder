@@ -7,16 +7,11 @@
 #include <chrono>
 #include <cstdlib>
 
-#if !defined(_WIN32)
 #  include <sys/time.h>
 #  include <unistd.h>
-#endif
 
 #include "util/string.h"
 
-#ifdef _WIN32
-#  include "util/windows.h"
-#endif
 
 #if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
 #  ifdef _MSC_VER
@@ -34,12 +29,6 @@ double time_dt()
       .count();
 }
 
-#ifdef _WIN32
-void time_sleep(const double t)
-{
-  Sleep((int)(t * 1000));
-}
-#else
 /* sleep t seconds */
 void time_sleep(double t)
 {
@@ -59,7 +48,6 @@ void time_sleep(double t)
     usleep(us);
   }
 }
-#endif
 
 #if defined(__aarch64__) || defined(_M_ARM64)
 /* Use cntvct_el0/cntfrq_el0 registers on ARM64. */

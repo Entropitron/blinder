@@ -74,14 +74,6 @@ void GPU_backend_preferred_device_set_override(int index, uint32_t vendor_id, ui
  */
 GHOST_GPUDevice GPU_backend_preferred_device_get();
 
-#ifdef WITH_VULKAN_BACKEND
-/**
- * Print one line per Vulkan device that meets minimum requirements, matching the
- * `<vendor-hex>/<device-hex>/<index>` identifier used in user preferences. Used by
- * `--gpu-device help`.
- */
-void GPU_vulkan_supported_devices_print(FILE *fp);
-#endif
 
 /**
  * Get the VSync value (when set).

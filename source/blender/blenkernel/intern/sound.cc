@@ -66,10 +66,6 @@
 
 #include "BLO_read_write.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_sequencer.hh"
-#  include "SEQ_sound.hh"
-#endif
 
 #include "BLD_concurrent_map.hh"
 

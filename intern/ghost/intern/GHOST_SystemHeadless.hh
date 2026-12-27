@@ -16,9 +16,6 @@
 #if defined(WITH_OPENGL_BACKEND) && defined(__linux__)
 #  include "GHOST_ContextEGL.hh"
 #endif
-#ifdef WITH_VULKAN_BACKEND
-#  include "GHOST_ContextVK.hh"
-#endif
 #if defined(WITH_METAL_BACKEND) && defined(__APPLE__)
 class GHOST_Context;
 GHOST_Context *ghost_create_metal_offscreen_context(const GHOST_ContextParams &context_params);
@@ -125,37 +122,6 @@ class GHOST_SystemHeadless : public GHOST_System {
     (void)context_params_offscreen;
 
     switch (gpu_settings.context_type) {
-#ifdef WITH_VULKAN_BACKEND
-      case GHOST_kDrawingContextTypeVulkan: {
-#  if defined(WITH_GHOST_SDL)
-        GHOST_Context *context = new GHOST_ContextVK(
-            context_params_offscreen, nullptr, 1, 1, gpu_settings.preferred_device);
-#  elif defined(_WIN32)
-        GHOST_Context *context = new GHOST_ContextVK(
-            context_params_offscreen, (HWND)0, 1, 1, gpu_settings.preferred_device);
-#  elif defined(__APPLE__)
-        GHOST_Context *context = new GHOST_ContextVK(
-            context_params_offscreen, nullptr, 1, 1, gpu_settings.preferred_device);
-#  else
-        GHOST_Context *context = new GHOST_ContextVK(context_params_offscreen,
-                                                     GHOST_kVulkanPlatformHeadless,
-                                                     0,
-                                                     0,
-                                                     nullptr,
-                                                     nullptr,
-                                                     nullptr,
-                                                     1,
-                                                     1,
-                                                     gpu_settings.preferred_device);
-#  endif
-        if (context->initializeDrawingContext()) {
-          return context;
-        }
-
-        delete context;
-        return nullptr;
-      }
-#endif
 
 #if defined(WITH_OPENGL_BACKEND) && defined(__linux__)
       case GHOST_kDrawingContextTypeOpenGL: {

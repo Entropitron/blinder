@@ -122,19 +122,8 @@ bool VDBImageLoader::load_metadata(ImageMetaData &metadata,
 
 bool VDBImageLoader::load_pixels(const ImageMetaData &metadata, void *pixels)
 {
-#ifdef WITH_NANOVDB
-  if (metadata.type == IMAGE_DATA_TYPE_NANOVDB_EMPTY) {
-    memset(pixels, 0, metadata.nanovdb_byte_size);
-    return true;
-  }
-  if (nanogrid) {
-    memcpy(pixels, nanogrid.data(), metadata.nanovdb_byte_size);
-    return true;
-  }
-#else
   (void)metadata;
   (void)pixels;
-#endif
 
   return false;
 }
@@ -160,9 +149,6 @@ void VDBImageLoader::cleanup()
 #ifdef WITH_OPENVDB
   /* Free OpenVDB grid memory as soon as we can. */
   grid.reset();
-#endif
-#ifdef WITH_NANOVDB
-  nanogrid.reset();
 #endif
 }
 

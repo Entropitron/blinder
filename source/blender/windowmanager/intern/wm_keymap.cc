@@ -1146,8 +1146,6 @@ const char *WM_key_event_string(const short type, const bool compact)
 
 #if defined(__APPLE__)
         MACOS
-#elif defined(_WIN32)
-        MSWIN
 #else
         UNIX
 #endif

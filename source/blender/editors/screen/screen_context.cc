@@ -41,17 +41,8 @@
 #include "ED_anim_api.hh"
 #include "ED_armature.hh"
 #include "ED_clip.hh"
-#ifdef WITH_GREASE_PENCIL_EDITOR
-#  include "ED_gpencil_legacy.hh"
-#endif
 #include "ED_markers.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_channels.hh"
-#  include "SEQ_select.hh"
-#  include "SEQ_sequencer.hh"
-#  include "SEQ_transform.hh"
-#endif
 
 #include "UI_interface.hh"
 #include "WM_api.hh"
@@ -713,27 +704,13 @@ static eContextResult screen_ctx_pose_object(const bContext *C, bContextDataResu
 static eContextResult screen_ctx_active_nla_track(const bContext *C, bContextDataResult *result)
 {
   PointerRNA ptr;
-#ifdef WITH_UI_EDITORS
-  if (ANIM_nla_context_track_ptr(C, &ptr)) {
-    CTX_data_pointer_set_ptr(result, &ptr);
-    return CTX_RESULT_OK;
-  }
-#else
   UNUSED_VARS(C, result, ptr);
-#endif
   return CTX_RESULT_NO_DATA;
 }
 static eContextResult screen_ctx_active_nla_strip(const bContext *C, bContextDataResult *result)
 {
   PointerRNA ptr;
-#ifdef WITH_UI_EDITORS
-  if (ANIM_nla_context_strip_ptr(C, &ptr)) {
-    CTX_data_pointer_set_ptr(result, &ptr);
-    return CTX_RESULT_OK;
-  }
-#else
   UNUSED_VARS(C, result, ptr);
-#endif
   return CTX_RESULT_NO_DATA;
 }
 static eContextResult screen_ctx_selected_nla_strips(const bContext *C, bContextDataResult *result)
@@ -792,12 +769,8 @@ static eContextResult screen_ctx_annotation_data(const bContext *C, bContextData
   bScreen *screen = CTX_wm_screen(C);
   ScrArea *area = CTX_wm_area(C);
   Scene *scene = WM_window_get_active_scene(win);
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  bGPdata *gpd = ED_annotation_data_get_active_direct(id_cast<ID *>(screen), area, scene);
-#else
   bGPdata *gpd = nullptr;
   UNUSED_VARS(win, screen, area, scene);
-#endif
 
   if (gpd) {
     CTX_data_id_pointer_set(result, &gpd->id);
@@ -815,13 +788,8 @@ static eContextResult screen_ctx_annotation_data_owner(const bContext *C,
 
   /* Pointer to which data/datablock owns the reference to the Grease Pencil data being used. */
   PointerRNA ptr;
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  bGPdata **gpd_ptr = ED_annotation_data_get_pointers_direct(
-      id_cast<ID *>(screen), area, scene, &ptr);
-#else
   bGPdata **gpd_ptr = nullptr;
   UNUSED_VARS(win, screen, area, scene, ptr);
-#endif
 
   if (gpd_ptr) {
     CTX_data_pointer_set_ptr(result, &ptr);
@@ -836,12 +804,8 @@ static eContextResult screen_ctx_active_annotation_layer(const bContext *C,
   bScreen *screen = CTX_wm_screen(C);
   ScrArea *area = CTX_wm_area(C);
   Scene *scene = WM_window_get_active_scene(win);
-#ifdef WITH_GREASE_PENCIL_EDITOR
-  bGPdata *gpd = ED_annotation_data_get_active_direct(id_cast<ID *>(screen), area, scene);
-#else
   bGPdata *gpd = nullptr;
   UNUSED_VARS(win, screen, area, scene);
-#endif
 
   if (gpd) {
     bGPDlayer *gpl = BLK_annotations_layer_active_get(gpd);
@@ -1143,95 +1107,28 @@ static eContextResult screen_ctx_ui_list(const bContext *C, bContextDataResult *
 
 static eContextResult screen_ctx_active_strip(const bContext *C, bContextDataResult *result)
 {
-#ifndef WITH_SEQUENCER
   (void)C;
   (void)result;
   return CTX_RESULT_NO_DATA;
-#else
-  Scene *scene = CTX_data_sequencer_scene(C);
-  if (!scene) {
-    return CTX_RESULT_NO_DATA;
-  }
-  Strip *strip = seq::select_active_get(scene);
-  if (strip) {
-    CTX_data_pointer_set(result, &scene->id, BLR_Strip, strip);
-    return CTX_RESULT_OK;
-  }
-  return CTX_RESULT_NO_DATA;
-#endif
 }
 static eContextResult screen_ctx_strips(const bContext *C, bContextDataResult *result)
 {
-#ifndef WITH_SEQUENCER
   (void)C;
   (void)result;
   return CTX_RESULT_NO_DATA;
-#else
-  Scene *scene = CTX_data_sequencer_scene(C);
-  if (!scene) {
-    return CTX_RESULT_NO_DATA;
-  }
-  Editing *ed = seq::editing_get(scene);
-  if (ed) {
-    for (Strip &strip : *ed->current_strips()) {
-      CTX_data_list_add(result, &scene->id, BLR_Strip, &strip);
-    }
-    CTX_data_type_set(result, ContextDataType::Collection);
-    return CTX_RESULT_OK;
-  }
-  return CTX_RESULT_NO_DATA;
-#endif
 }
 static eContextResult screen_ctx_selected_strips(const bContext *C, bContextDataResult *result)
 {
-#ifndef WITH_SEQUENCER
   (void)C;
   (void)result;
   return CTX_RESULT_NO_DATA;
-#else
-  Scene *scene = CTX_data_sequencer_scene(C);
-  if (!scene) {
-    return CTX_RESULT_NO_DATA;
-  }
-  Editing *ed = seq::editing_get(scene);
-  if (ed) {
-    for (Strip &strip : *ed->current_strips()) {
-      if (strip.flag & SEQ_SELECT) {
-        CTX_data_list_add(result, &scene->id, BLR_Strip, &strip);
-      }
-    }
-    CTX_data_type_set(result, ContextDataType::Collection);
-    return CTX_RESULT_OK;
-  }
-  return CTX_RESULT_NO_DATA;
-#endif
 }
 static eContextResult screen_ctx_selected_editable_strips(const bContext *C,
                                                           bContextDataResult *result)
 {
-#ifndef WITH_SEQUENCER
   (void)C;
   (void)result;
   return CTX_RESULT_NO_DATA;
-#else
-  Scene *scene = CTX_data_sequencer_scene(C);
-  if (!scene) {
-    return CTX_RESULT_NO_DATA;
-  }
-  Editing *ed = seq::editing_get(scene);
-  if (ed == nullptr) {
-    return CTX_RESULT_NO_DATA;
-  }
-
-  const ListBaseT<SeqTimelineChannel> *channels = seq::channels_displayed_get(ed);
-  for (Strip &strip : *ed->current_strips()) {
-    if (strip.flag & SEQ_SELECT && !seq::transform_is_locked(channels, &strip)) {
-      CTX_data_list_add(result, &scene->id, BLR_Strip, &strip);
-    }
-  }
-  CTX_data_type_set(result, ContextDataType::Collection);
-  return CTX_RESULT_OK;
-#endif
 }
 static eContextResult screen_ctx_sequencer_scene(const bContext *C, bContextDataResult *result)
 {

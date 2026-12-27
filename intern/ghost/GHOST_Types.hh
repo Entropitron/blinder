@@ -12,11 +12,6 @@
 #include <cstdio>
 #include <string>
 
-#ifdef WITH_VULKAN_BACKEND
-#  define VK_NO_PROTOTYPES
-#  include <vulkan/vulkan_core.h>
-VK_DEFINE_HANDLE(VmaAllocator)
-#endif
 
 #include "MEM_guardedalloc.h"
 
@@ -291,14 +286,8 @@ enum GHOST_TDrawingContextType {
 #if defined(WITH_OPENGL_BACKEND)
   GHOST_kDrawingContextTypeOpenGL,
 #endif
-#ifdef WIN32
-  GHOST_kDrawingContextTypeD3D,
-#endif
 #if defined(__APPLE__) && defined(WITH_METAL_BACKEND)
   GHOST_kDrawingContextTypeMetal,
-#endif
-#ifdef WITH_VULKAN_BACKEND
-  GHOST_kDrawingContextTypeVulkan,
 #endif
 };
 
@@ -342,20 +331,6 @@ enum GHOST_TEventType {
    */
   GHOST_kEventTrackpad,
 
-#ifdef WITH_INPUT_NDOF
-  /**
-   * N degree of freedom device motion event.
-   *
-   * \note #GHOST_GetEventData returns #GHOST_TEventNDOFMotionData.
-   */
-  GHOST_kEventNDOFMotion,
-  /**
-   * N degree of freedom device button event.
-   *
-   * \note #GHOST_GetEventData returns #GHOST_TEventNDOFButtonData.
-   */
-  GHOST_kEventNDOFButton,
-#endif
 
   /**
    * Keyboard up/down events.
@@ -739,32 +714,6 @@ enum GHOST_TProgress {
   GHOST_kFinished
 };
 
-#ifdef WITH_INPUT_NDOF
-struct GHOST_TEventNDOFMotionData {
-  /** N-degree of freedom device data v3 [GSoC 2010] */
-  /* Each component normally ranges from -1 to +1, but can exceed that.
-   * These use blender standard view coordinates,
-   * with positive rotations being CCW about the axis. */
-  /* translation: */
-  float tx, ty, tz;
-  /* rotation:
-   * - `axis = (rx,ry,rz).normalized`
-   * - `amount = (rx,ry,rz).magnitude` [in revolutions, 1.0 = 360 deg]. */
-  float rx, ry, rz;
-  /** Time since previous NDOF Motion event */
-  float dt;
-  /** Starting, #GHOST_kInProgress or #GHOST_kFinishing (for modal handlers) */
-  GHOST_TProgress progress;
-};
-
-enum GHOST_TButtonAction { GHOST_kPress, GHOST_kRelease };
-/* Good for mouse or other buttons too? */
-
-struct GHOST_TEventNDOFButtonData {
-  GHOST_TButtonAction action;
-  short button;
-};
-#endif  // WITH_INPUT_NDOF
 
 struct GHOST_TEventKeyData {
   /** The key code. */
@@ -921,137 +870,6 @@ struct GHOST_WindowHDRInfo {
       /*sdr_white_level*/ 1.0f, \
   }
 
-#ifdef WITH_VULKAN_BACKEND
-struct GHOST_VulkanSwapChainData {
-  /** Image handle to the image that will be presented to the user. */
-  VkImage image;
-  /** Format of the swap-chain. */
-  VkSurfaceFormatKHR surface_format;
-  /** Resolution of the image. */
-  VkExtent2D extent;
-  /** Semaphore to wait before updating the image. */
-  VkSemaphore acquire_semaphore;
-  /** Semaphore to signal after the image has been updated. */
-  VkSemaphore present_semaphore;
-  /** Fence to signal after the image has been updated. */
-  VkFence submission_fence;
-  /* Factor to scale SDR content to HDR. */
-  float sdr_scale;
-};
-
-enum GHOST_TVulkanXRModes {
-  /**
-   * Use RAM to transfer the render result to the XR swapchain.
-   *
-   * Application renders a view, downloads the result to CPU RAM, GHOST_XrGraphicsBindingVulkan
-   * will upload it to a GPU buffer and copy the buffer to the XR swapchain.
-   */
-  GHOST_kVulkanXRModeCPU,
-
-  /**
-   * Use Linux FD to transfer the render result to the XR swapchain.
-   *
-   * Application renders a view, export the memory in an FD handle. GHOST_XrGraphicsBindingVulkan
-   * will import the memory and copy the image to the swapchain.
-   */
-  GHOST_kVulkanXRModeFD,
-
-  /**
-   * Use Win32 handle to transfer the render result to the XR swapchain.
-   *
-   * Application renders a view, export the memory in an win32 handle.
-   * GHOST_XrGraphicsBindingVulkan will import the memory and copy the image to the swapchain.
-   */
-  GHOST_kVulkanXRModeWin32,
-
-  /**
-   * OpenXR and GHOST_ContextVK uses the same vulkan instance. The OpenXR swapchain will be updated
-   * directly via the render graph.
-   */
-  GHOST_kVulkanXRModeRenderGraph,
-};
-
-struct GHOST_VulkanOpenXRData {
-  /**
-   * Mode to use for data transfer between the application rendered result and the OpenXR
-   * swapchain. This is set by the GHOST and should be respected by the application.
-   */
-  GHOST_TVulkanXRModes data_transfer_mode;
-
-  /**
-   * Resolution of view render result.
-   */
-  VkExtent2D extent;
-
-  union {
-    struct {
-
-      /**
-       * Host accessible data containing the image data. Data is stored in the selected swapchain
-       * format. Only used when data_transfer_mode == GHOST_kVulkanXRModeCPU.
-       */
-      void *image_data;
-    } cpu;
-    struct {
-      /**
-       * Vulkan handle of the image. When this is the same as last time the imported memory can be
-       * reused.
-       */
-      VkImage vk_image_blender;
-
-      /**
-       * Did the memory address change and do we need to reimport the memory or can we still reuse
-       * the previous imported memory.
-       */
-      bool new_handle;
-
-      /**
-       * Handle of the exported GPU memory. Depending on the data_transfer_mode the actual handle
-       * type can be different (void-pointer/int/..).
-       */
-      uint64_t image_handle;
-
-      /**
-       * Data format of the image.
-       */
-      VkFormat image_format;
-
-      /**
-       * Allocation size of the exported memory.
-       */
-      VkDeviceSize memory_size;
-
-      /**
-       * Offset of the texture/buffer inside the allocated memory.
-       */
-      VkDeviceSize memory_offset;
-    } gpu;
-  };
-};
-
-/**
- * Return argument passed to #GHOST_IContext::getVulkanHandles.
- *
- * The members of this struct are assigned values.
- */
-struct GHOST_VulkanHandles {
-  /** The instance handle. */
-  VkInstance instance;
-  /** The physics device handle. */
-  VkPhysicalDevice physical_device;
-  /** The device handle. */
-  VkDevice device;
-  /** The graphic queue family id. */
-  uint32_t graphic_queue_family;
-  /** The queue handle. */
-  VkQueue queue;
-  /** The #std::mutex mutex. */
-  void *queue_mutex;
-  /** Vulkan memory allocator of the device. */
-  VmaAllocator vma_allocator;
-};
-
-#endif
 
 enum GHOST_TDebugFlags {
   /** Axis that cursor grab will wrap. */
@@ -1063,15 +881,10 @@ struct GHOST_Debug {
   int flags;
 };
 
-#ifdef _WIN32
-using GHOST_TEmbedderWindowID = void *;
-#endif  // _WIN32
 
-#ifndef _WIN32
 /* I can't use "Window" from `X11/Xlib.h`
  * because it conflicts with Window defined in `winlay.h`. */
 using GHOST_TEmbedderWindowID = int;
-#endif  // _WIN32
 
 /**
  * A timer task callback routine.

@@ -42,9 +42,6 @@
 
 #  include "MOV_write.hh"
 
-#  ifdef WITH_SEQUENCER
-#    include "SEQ_sequencer.hh"
-#  endif
 
 #  include "WM_api.hh"
 #  include "WM_types.hh"
@@ -209,12 +206,6 @@ static void rna_Scene_ray_cast(Scene * /*scene*/,
   }
 }
 
-#  ifdef WITH_SEQUENCER
-static void rna_Scene_sequencer_editing_free(Scene *scene)
-{
-  seq::editing_free(scene, true);
-}
-#  endif
 
 }  // namespace blinder
 
@@ -307,17 +298,6 @@ void BLR_api_scene(StructRNA *srna)
   parm = BLR_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
   BLR_def_function_output(func, parm);
 
-#  ifdef WITH_SEQUENCER
-  /* Sequencer. */
-  func = BLR_def_function(srna, "sequence_editor_create", "seq::editing_ensure");
-  BLR_def_function_ui_description(func, "Ensure sequence editor is valid in this scene");
-  parm = BLR_def_pointer(func, "sequence_editor", "SequenceEditor", "", "Sequence editor data");
-  BLR_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  BLR_def_function_return(func, parm);
-
-  func = BLR_def_function(srna, "sequence_editor_clear", "rna_Scene_sequencer_editing_free");
-  BLR_def_function_ui_description(func, "Clear sequence editor in this scene");
-#  endif
 }
 
 void BLR_api_scene_render(StructRNA *srna)

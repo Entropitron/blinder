@@ -226,11 +226,6 @@ class GHOST_IWindow {
    */
   virtual unsigned int getDefaultFramebuffer() = 0;
 
-#ifdef WITH_VULKAN_BACKEND
-  /** \copydoc #GHOST_GetVulkanSwapChainFormat */
-  virtual GHOST_TSuccess getVulkanSwapChainFormat(
-      GHOST_VulkanSwapChainData *r_swap_chain_data) = 0;
-#endif
 
   /**
    * Invalidates the contents of this window.
@@ -382,26 +377,6 @@ class GHOST_IWindow {
    * */
   virtual GHOST_WindowHDRInfo getHDRInfo() = 0;
 
-#ifdef WITH_INPUT_IME
-  /**
-   * Enable IME attached to the given window, i.e. allows user-input
-   * events to be dispatched to the IME.
-   * \param x: Requested left of the rectangle.
-   * \param y: Requested lower edge of the rectangle.
-   * \param w: Requested width of the rectangle.
-   * \param h: Requested height of the rectangle.
-   * \param completed: Whether or not to complete the ongoing composition.
-   * - true:  Start a new composition
-   * - false: Move the IME windows to the given position without finishing it.
-   */
-  virtual void beginIME(int32_t x, int32_t y, int32_t w, int32_t h, bool completed) = 0;
-
-  /**
-   * Disable the IME attached to the given window, i.e. prohibits any user-input
-   * events from being dispatched to the IME.
-   */
-  virtual void endIME() = 0;
-#endif /* WITH_INPUT_IME */
 
   MEM_CXX_CLASS_ALLOC_FUNCS("GHOST:GHOST_IWindow")
 };

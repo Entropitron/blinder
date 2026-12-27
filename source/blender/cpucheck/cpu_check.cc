@@ -7,17 +7,12 @@
  */
 #include <string>
 
-#if defined(WIN32)
-#  include <Windows.h>
-#  include <intrin.h>
-#endif
 
 namespace blinder {
 
 /* The code below is duplicated from system.c from bf_blenlib. This is on purpose, since bf_blenlib
  * may be build with CPU flags that are not available on the current cpu so we can't link it. */
 
-#if !defined(_WIN32)
 static void __cpuid(
     /* Cannot be const, because it is modified below.
      * NOLINTNEXTLINE: readability-non-const-parameter. */
@@ -31,7 +26,6 @@ static void __cpuid(
   data[0] = data[1] = data[2] = data[3] = 0;
 #  endif
 }
-#endif
 
 static int cpu_supports_sse42()
 {

@@ -61,9 +61,6 @@
 #include "../generic/idprop_py_ui_api.hh"
 #include "bpy_msgbus.hh"
 
-#ifdef WITH_FREESTYLE
-#  include "BLPy_Freestyle.h"
-#endif
 
 namespace blinder {
 
@@ -517,12 +514,6 @@ extern "C" const char *file_context_dir[];
 extern "C" const char *image_context_dir[];
 extern "C" const char *node_context_dir[];
 extern "C" const char *screen_context_dir[];
-#ifdef WITH_SEQUENCER
-extern "C" const char *sequencer_context_dir[];
-#endif
-#ifdef WITH_UI_EDITORS
-extern "C" const char *text_context_dir[];
-#endif
 extern "C" const char *view3d_context_dir[];
 
 /**
@@ -548,12 +539,6 @@ static PyObject *bpy_context_members(PyObject * /*self*/)
       {"image", image_context_dir},
       {"node", node_context_dir},
       {"screen", screen_context_dir},
-#ifdef WITH_SEQUENCER
-      {"sequencer", sequencer_context_dir},
-#endif
-#ifdef WITH_UI_EDITORS
-      {"text", text_context_dir},
-#endif
       {"view3d", view3d_context_dir},
   };
 
@@ -788,9 +773,6 @@ void BLPy_init_modules(bContext *C)
   /* stand alone utility modules not related to blender directly */
   IDProp_Init_Types(); /* not actually a submodule, just types */
   IDPropertyUIData_Init_Types();
-#ifdef WITH_FREESTYLE
-  Freestyle_Init();
-#endif
 
   mod = PyModule_New("_bpy");
 

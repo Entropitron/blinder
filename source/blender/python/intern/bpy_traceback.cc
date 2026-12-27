@@ -14,9 +14,6 @@
 
 #include "BLD_path_utils.hh"
 #include "BLD_utildefines.hh"
-#ifdef WIN32
-#  include "BLD_string.hh" /* BLD_strcasecmp */
-#endif
 
 #include "bpy_traceback.hh"
 

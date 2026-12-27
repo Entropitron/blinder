@@ -208,11 +208,6 @@ class GHOST_Window : public GHOST_IWindow {
   /** \copydoc #GHOST_IWindow::getDefaultFramebuffer */
   unsigned int getDefaultFramebuffer() override;
 
-#ifdef WITH_VULKAN_BACKEND
-  /** \copydoc #GHOST_IContext::getVulkanHandles */
-  virtual GHOST_TSuccess getVulkanSwapChainFormat(
-      GHOST_VulkanSwapChainData *r_swap_chain_data) override;
-#endif
 
   /** \copydoc #GHOST_IWindow::getUserData */
   GHOST_TUserDataPtr getUserData() const override
@@ -247,18 +242,6 @@ class GHOST_Window : public GHOST_IWindow {
     return hdr_info_;
   }
 
-#ifdef WITH_INPUT_IME
-  void beginIME(
-      int32_t /*x*/, int32_t /*y*/, int32_t /*w*/, int32_t /*h*/, bool /*completed*/) override
-  {
-    /* do nothing temporarily if not in windows */
-  }
-
-  void endIME() override
-  {
-    /* do nothing temporarily if not in windows */
-  }
-#endif /* WITH_INPUT_IME */
 
   /**
    * Returns the associated OS object/handle.

@@ -19,13 +19,7 @@
 
 #include "WM_api.hh"
 
-#ifdef _WIN32
-#  include <cstdio>
-
-#  include "BLD_winstuff.hh"
-#else
 #  include <cstdlib>
-#endif
 
 namespace blinder {
 
@@ -68,11 +62,7 @@ static PyObject *bpy_atexit(PyObject * /*self*/, PyObject * /*args*/, PyObject *
     PyC_StdFilesFlush();
     fflush(stdout);
     fflush(stderr);
-#  ifdef _WIN32
-    TerminateProcess(GetCurrentProcess(), exit_code.value_or(0));
-#  else
     std::_Exit(exit_code.value_or(0));
-#  endif
   }
 #endif
 

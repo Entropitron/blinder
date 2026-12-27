@@ -21,10 +21,6 @@
 #include "BLK_idprop.hh"
 #include "BLK_node_runtime.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_iterator.hh"
-#  include "SEQ_sequencer.hh"
-#endif
 
 #include "BLR_access.hh"
 #include "BLR_define.hh"
@@ -55,63 +51,12 @@ struct CompositorNodesSrnaContext {
 static std::pair<const Strip *, const StripModifierData *>
 find_strip_and_modifier_data_from_system_property(const PointerRNA *ptr)
 {
-#ifdef WITH_SEQUENCER
-  if (const auto modifier = BLR_struct_search_closest_ancestor_by_type(ptr, BLR_StripModifier)) {
-    if (const auto strip = BLR_struct_search_closest_ancestor_by_type(ptr, BLR_Strip)) {
-      return {static_cast<const Strip *>(strip->data),
-              static_cast<const StripModifierData *>(modifier->data)};
-    }
-  }
-#endif
-#ifdef WITH_SEQUENCER
-  const Scene *sequencer_scene = id_cast<const Scene *>(ptr->owner_id);
-  const Editing *ed = seq::editing_get(sequencer_scene);
-  BLD_assert(ed);
-  for (Strip *strip : seq::query_all_strips_recursive(&ed->seqbase)) {
-    for (StripModifierData &md : strip->modifiers) {
-      bool found = false;
-      IDP_foreach_property(md.system_properties, 0, [&](IDProperty *id_prop) {
-        if (id_prop == ptr->data) {
-          found = true;
-        }
-      });
-      if (found) {
-        return {strip, &md};
-      }
-    }
-  }
-#endif
   (void)ptr;
   return {};
 }
 
 static const Strip *find_effect_strip_from_system_property(const PointerRNA *ptr)
 {
-#ifdef WITH_SEQUENCER
-  if (const auto strip = BLR_struct_search_closest_ancestor_by_type(ptr, BLR_Strip)) {
-    return static_cast<const Strip *>(strip->data);
-  }
-#endif
-#ifdef WITH_SEQUENCER
-  const Scene *sequencer_scene = id_cast<const Scene *>(ptr->owner_id);
-  const Editing *ed = seq::editing_get(sequencer_scene);
-  BLD_assert(ed);
-  for (Strip *strip : seq::query_all_strips_recursive(&ed->seqbase)) {
-    if (strip->type != STRIP_TYPE_COMPOSITOR || strip->effectdata == nullptr) {
-      continue;
-    }
-    const auto *comp = static_cast<const CompositorEffectVars *>(strip->effectdata);
-    bool found = false;
-    IDP_foreach_property(comp->system_properties, 0, [&](IDProperty *id_prop) {
-      if (id_prop == ptr->data) {
-        found = true;
-      }
-    });
-    if (found) {
-      return strip;
-    }
-  }
-#endif
   (void)ptr;
   return nullptr;
 }
@@ -237,27 +182,15 @@ static std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna(
 std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna_for_strip_modifier(
     const bNodeTree &tree)
 {
-#ifdef WITH_SEQUENCER
-  const CompositorNodesSrnaContext context{BLR_SequencerCompositorModifierProperties,
-                                           rna_CompositorNodesModifierPropertyInput_path};
-  return create_compositor_nodes_rna(tree, context);
-#else
   UNUSED_VARS(tree);
   return nullptr;
-#endif
 }
 
 std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna_for_effect(
     const bNodeTree &tree)
 {
-#ifdef WITH_SEQUENCER
-  const CompositorNodesSrnaContext context{BLR_SequencerCompositorEffectProperties,
-                                           rna_CompositorNodesEffectPropertyInput_path};
-  return create_compositor_nodes_rna(tree, context);
-#else
   UNUSED_VARS(tree);
   return nullptr;
-#endif
 }
 
 }  // namespace blinder::nodes

@@ -47,10 +47,6 @@
 #include "ANIM_armature.hh"
 #include "ANIM_bone_collections.hh"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_select.hh"
-#  include "SEQ_transform.hh"
-#endif
 #include "transform.hh"
 #include "transform_orientations.hh"
 
@@ -783,18 +779,6 @@ short transform_orientation_matrix_get(bContext *C,
     return V3D_ORIENT_CUSTOM_MATRIX;
   }
 
-#ifdef WITH_SEQUENCER
-  if (t->spacetype == SPACE_SEQ && t->options & CTX_SEQUENCER_IMAGE) {
-    Scene *scene = t->scene;
-    Strip *strip = seq::select_active_get(scene);
-    if (strip && strip->data->transform && orient_index == V3D_ORIENT_LOCAL) {
-      const float2 mirror = seq::image_transform_mirror_factor_get(strip);
-      axis_angle_to_mat3_single(
-          r_spacemtx, 'Z', strip->data->transform->rotation * mirror[0] * mirror[1]);
-      return orient_index;
-    }
-  }
-#endif
 
   Object *ob = CTX_data_active_object(C);
   Object *obedit = CTX_data_edit_object(C);

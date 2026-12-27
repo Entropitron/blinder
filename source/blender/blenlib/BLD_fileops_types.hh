@@ -13,9 +13,6 @@
 
 namespace blinder {
 
-#if defined(WIN32)
-typedef unsigned int mode_t;
-#endif
 
 #define FILELIST_DIRENTRY_SIZE_LEN 16
 #define FILELIST_DIRENTRY_MODE_LEN 4
@@ -27,15 +24,7 @@ struct direntry {
   mode_t type;
   const char *relname;
   const char *path;
-#ifdef WIN32 /* keep in sync with the definition of BLD_stat_t in BLD_fileops.hh */
-#  if defined(_MSC_VER)
-  struct _stat64 s;
-#  else
-  struct _stat s;
-#  endif
-#else
   struct stat s;
-#endif
 };
 
 struct dirlink {

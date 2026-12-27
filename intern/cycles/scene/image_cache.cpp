@@ -325,15 +325,6 @@ device_image *ImageCache::load_image_full(Device &device,
     case IMAGE_DATA_TYPE_NANOVDB_FPN:
     case IMAGE_DATA_TYPE_NANOVDB_FP16:
     case IMAGE_DATA_TYPE_NANOVDB_EMPTY: {
-#ifdef WITH_NANOVDB
-      mem = &alloc_full(
-          device, type, interpolation, extension, metadata.nanovdb_byte_size, 0, image_info_id);
-
-      uint8_t *pixels = mem->data<uint8_t>();
-      if (pixels) {
-        loader.load_pixels(metadata, pixels);
-      }
-#endif
       break;
     }
     case IMAGE_DATA_NUM_TYPES:

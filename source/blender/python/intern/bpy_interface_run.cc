@@ -84,11 +84,7 @@ static PyObject *python_compat_wrapper_PyRun_FileExFlags(FILE *fp,
    * object, but as written in the Python/C API Ref Manual, chapter 2,
    * 'FILE structs for different C libraries can be different and incompatible'.
    * So now we load the script file data to a buffer on MS-Windows. */
-#ifdef _WIN32
-  bool use_file_handle_workaround = true;
-#else
   bool use_file_handle_workaround = false;
-#endif
 
   if (!use_file_handle_workaround) {
     return PyRun_FileExFlags(fp, filepath, start, globals, locals, closeit, flags);

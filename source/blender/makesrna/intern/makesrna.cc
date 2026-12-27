@@ -4146,9 +4146,6 @@ static RNAProcessItem PROCESS_ITEMS[] = {
     {"rna_scene.cc", "rna_scene_api.cc", BLR_def_scene},
     {"rna_screen.cc", nullptr, BLR_def_screen},
     {"rna_sculpt_paint.cc", nullptr, BLR_def_sculpt_paint},
-#ifdef WITH_SEQUENCER
-    {"rna_sequencer.cc", "rna_sequencer_api.cc", BLR_def_sequencer},
-#endif
     {"rna_space.cc", "rna_space_api.cc", BLR_def_space},
     {"rna_speaker.cc", nullptr, BLR_def_speaker},
     {"rna_test.cc", nullptr, BLR_def_test},

@@ -39,9 +39,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#ifdef WITH_ALEMBIC
-#  include "ABC_alembic.h"
-#endif
 
 #ifdef WITH_USD
 #  include "usd_api_modifier.hh"
@@ -173,11 +170,6 @@ void BLK_cachefile_reader_open(CacheFile *cache_file,
 
   switch (cache_file->type) {
     case CACHEFILE_TYPE_ALEMBIC:
-#  ifdef WITH_ALEMBIC
-      /* Open Alembic cache reader. */
-      *reader = CacheReader_open_alembic_object(
-          cache_file->handle, *reader, object, object_path, cache_file->is_sequence);
-#  endif
       break;
     case CACHEFILE_TYPE_USD:
 #  ifdef WITH_USD
@@ -220,9 +212,6 @@ void BLK_cachefile_reader_free(CacheFile *cache_file, CacheReader **reader)
 
       switch (cache_file->type) {
         case CACHEFILE_TYPE_ALEMBIC:
-#  ifdef WITH_ALEMBIC
-          ABC_CacheReader_free(*reader);
-#  endif
           break;
         case CACHEFILE_TYPE_USD:
 #  ifdef WITH_USD
@@ -258,9 +247,6 @@ static void cachefile_handle_free(CacheFile *cache_file)
         if (*reader != nullptr) {
           switch (cache_file->type) {
             case CACHEFILE_TYPE_ALEMBIC:
-#  ifdef WITH_ALEMBIC
-              ABC_CacheReader_free(*reader);
-#  endif
               break;
             case CACHEFILE_TYPE_USD:
 #  ifdef WITH_USD
@@ -285,9 +271,6 @@ static void cachefile_handle_free(CacheFile *cache_file)
 
     switch (cache_file->type) {
       case CACHEFILE_TYPE_ALEMBIC:
-#  ifdef WITH_ALEMBIC
-        ABC_free_handle(cache_file->handle);
-#  endif
         break;
       case CACHEFILE_TYPE_USD:
 #  ifdef WITH_USD
@@ -343,14 +326,6 @@ void BLK_cachefile_eval(Main *bmain, Depsgraph *depsgraph, CacheFile *cache_file
   cachefile_handle_free(cache_file);
   cache_file->object_paths.free_no_destruct();
 
-#ifdef WITH_ALEMBIC
-  if (BLD_path_extension_check_glob(filepath, "*.abc")) {
-    cache_file->type = CACHEFILE_TYPE_ALEMBIC;
-    cache_file->handle = ABC_create_handle(
-        bmain, filepath, cache_file->layers.first(), &cache_file->object_paths);
-    STRNCPY(cache_file->handle_filepath, filepath);
-  }
-#endif
 #ifdef WITH_USD
   if (BLD_path_extension_check_glob(filepath, "*.usd;*.usda;*.usdc;*.usdz")) {
     cache_file->type = CACHEFILE_TYPE_USD;

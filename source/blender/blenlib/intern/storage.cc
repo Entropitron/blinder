@@ -34,19 +34,9 @@
 #include <cstring>
 #include <fcntl.h>
 
-#ifdef WIN32
-#  include "BLD_string_utf8.hh"
-#  include "BLD_winstuff.hh"
-#  include "utfconv.hh"
-#  include <ShObjIdl.h>
-#  include <direct.h>
-#  include <io.h>
-#  include <stdbool.h>
-#else
 #  include <pwd.h>
 #  include <sys/ioctl.h>
 #  include <unistd.h>
-#endif
 
 /* lib includes */
 #include "MEM_guardedalloc.h"
@@ -69,30 +59,12 @@ bool BLD_change_working_dir(const char *dir)
   if (!BLD_is_dir(dir)) {
     return false;
   }
-#  if defined(WIN32)
-  wchar_t wdir[FILE_MAX];
-  if (conv_utf_8_to_16(dir, wdir, ARRAY_SIZE(wdir)) != 0) {
-    return false;
-  }
-  return _wchdir(wdir) == 0;
-#  else
   return chdir(dir) == 0;
-#  endif
 }
 
 char *BLD_current_working_dir(char *dir, const size_t maxncpy)
 {
-#  if defined(WIN32)
-  wchar_t path[MAX_PATH];
-  if (_wgetcwd(path, MAX_PATH)) {
-    if (BLD_strncpy_wchar_as_utf8(dir, path, maxncpy) != maxncpy) {
-      return dir;
-    }
-  }
-  return nullptr;
-#  else
   return getcwd(dir, maxncpy);
-#  endif
 }
 #endif /* !defined (__APPLE__) */
 
@@ -100,9 +72,6 @@ const char *BLD_dir_home()
 {
   const char *home_dir;
 
-#ifdef WIN32
-  home_dir = BLD_getenv("userprofile");
-#else
   /* Return the users home directory with a fallback when the environment variable isn't set.
    * Failure to access `$HOME` is rare but possible, see: #2931.
    *
@@ -115,34 +84,12 @@ const char *BLD_dir_home()
       home_dir = pwuser->pw_dir;
     }
   }
-#endif
 
   return home_dir;
 }
 
 double BLD_dir_free_space(const char *dir)
 {
-#ifdef WIN32
-  DWORD sectorspc, bytesps, freec, clusters;
-  char tmp[4];
-
-  tmp[0] = '\\';
-  tmp[1] = 0; /* Just a fail-safe. */
-  if (ELEM(dir[0], '/', '\\')) {
-    tmp[0] = '\\';
-    tmp[1] = 0;
-  }
-  else if (dir[1] == ':') {
-    tmp[0] = dir[0];
-    tmp[1] = ':';
-    tmp[2] = '\\';
-    tmp[3] = 0;
-  }
-
-  GetDiskFreeSpace(tmp, &sectorspc, &bytesps, &freec, &clusters);
-
-  return double(freec * bytesps * sectorspc);
-#else
 
 #  ifdef USE_STATFS_STATVFS
   struct statvfs disk;
@@ -186,34 +133,21 @@ double BLD_dir_free_space(const char *dir)
 #  endif
 
   return double(disk.f_bsize) * double(disk.f_bfree);
-#endif
 }
 
 int64_t BLD_ftell(FILE *stream)
 {
-#ifdef WIN32
-  return _ftelli64(stream);
-#else
   return ftell(stream);
-#endif
 }
 
 int BLD_fseek(FILE *stream, int64_t offset, int whence)
 {
-#ifdef WIN32
-  return _fseeki64(stream, offset, whence);
-#else
   return fseek(stream, offset, whence);
-#endif
 }
 
 int64_t BLD_lseek(int fd, int64_t offset, int whence)
 {
-#ifdef WIN32
-  return _lseeki64(fd, offset, whence);
-#else
   return lseek(fd, offset, whence);
-#endif
 }
 
 size_t BLD_file_descriptor_size(int file)
@@ -240,58 +174,6 @@ eFileAttributes BLD_file_attributes(const char *path)
 {
   int ret = 0;
 
-#  ifdef WIN32
-
-  if (BLD_path_extension_check(path, ".lnk")) {
-    return FILE_ATTR_ALIAS;
-  }
-
-  WCHAR wline[FILE_MAXDIR];
-  if (conv_utf_8_to_16(path, wline, ARRAY_SIZE(wline)) != 0) {
-    return eFileAttributes(ret);
-  }
-
-  DWORD attr = GetFileAttributesW(wline);
-  if (attr == INVALID_FILE_ATTRIBUTES) {
-    BLD_assert_msg(GetLastError() != ERROR_FILE_NOT_FOUND,
-                   "BLD_file_attributes should only be called on existing files.");
-    return eFileAttributes(ret);
-  }
-
-  if (attr & FILE_ATTRIBUTE_READONLY) {
-    ret |= FILE_ATTR_READONLY;
-  }
-  if (attr & FILE_ATTRIBUTE_HIDDEN) {
-    ret |= FILE_ATTR_HIDDEN;
-  }
-  if (attr & FILE_ATTRIBUTE_SYSTEM) {
-    ret |= FILE_ATTR_SYSTEM;
-  }
-  if (attr & FILE_ATTRIBUTE_ARCHIVE) {
-    ret |= FILE_ATTR_ARCHIVE;
-  }
-  if (attr & FILE_ATTRIBUTE_COMPRESSED) {
-    ret |= FILE_ATTR_COMPRESSED;
-  }
-  if (attr & FILE_ATTRIBUTE_ENCRYPTED) {
-    ret |= FILE_ATTR_ENCRYPTED;
-  }
-  if (attr & FILE_ATTRIBUTE_TEMPORARY) {
-    ret |= FILE_ATTR_TEMPORARY;
-  }
-  if (attr & FILE_ATTRIBUTE_SPARSE_FILE) {
-    ret |= FILE_ATTR_SPARSE_FILE;
-  }
-  if (attr & FILE_ATTRIBUTE_OFFLINE || attr & FILE_ATTRIBUTE_RECALL_ON_OPEN ||
-      attr & FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS)
-  {
-    ret |= FILE_ATTR_OFFLINE;
-  }
-  if (attr & FILE_ATTRIBUTE_REPARSE_POINT) {
-    ret |= FILE_ATTR_REPARSE_POINT;
-  }
-
-#  else
 
   UNUSED_VARS(path);
 
@@ -299,7 +181,6 @@ eFileAttributes BLD_file_attributes(const char *path)
    * If Immutable set FILE_ATTR_READONLY
    * If Archived set FILE_ATTR_ARCHIVE
    */
-#  endif
   return eFileAttributes(ret);
 }
 #endif
@@ -311,138 +192,27 @@ bool BLD_file_alias_target(const char *filepath,
                             * NOLINTNEXTLINE: readability-non-const-parameter. */
                            char r_targetpath[FILE_MAXDIR])
 {
-#  ifdef WIN32
-  if (!BLD_path_extension_check(filepath, ".lnk")) {
-    return false;
-  }
-
-  HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-  if (FAILED(hr)) {
-    return false;
-  }
-
-  IShellLinkW *Shortcut = nullptr;
-  hr = CoCreateInstance(
-      CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_IShellLinkW, (LPVOID *)&Shortcut);
-
-  bool success = false;
-  if (SUCCEEDED(hr)) {
-    IPersistFile *PersistFile;
-    hr = Shortcut->QueryInterface(IID_IPersistFile, (LPVOID *)&PersistFile);
-    if (SUCCEEDED(hr)) {
-      WCHAR path_utf16[FILE_MAXDIR] = {0};
-      if (conv_utf_8_to_16(filepath, path_utf16, ARRAY_SIZE(path_utf16)) == 0) {
-        hr = PersistFile->Load(path_utf16, STGM_READ);
-        if (SUCCEEDED(hr)) {
-          hr = Shortcut->Resolve(0, SLR_NO_UI | SLR_UPDATE | SLR_NOSEARCH);
-          if (SUCCEEDED(hr)) {
-            wchar_t target_utf16[FILE_MAXDIR] = {0};
-            hr = Shortcut->GetPath(target_utf16, FILE_MAXDIR, nullptr, 0);
-            if (SUCCEEDED(hr)) {
-              success = (conv_utf_16_to_8(target_utf16, r_targetpath, FILE_MAXDIR) == 0);
-            }
-          }
-          PersistFile->Release();
-        }
-      }
-    }
-    Shortcut->Release();
-  }
-
-  CoUninitialize();
-  return (success && r_targetpath[0]);
-#  else
   UNUSED_VARS(r_targetpath, filepath);
   /* File-based redirection not supported. */
   return false;
-#  endif
 }
 #endif
 
 int BLD_file_stat_mode(const char *path)
 {
-#if defined(WIN32)
-  BLD_stat_t st;
-  wchar_t *tmp_16 = alloc_utf16_from_8(path, 1);
-  int len, res;
-
-  len = wcslen(tmp_16);
-  /* in Windows #stat doesn't recognize dir ending on a slash
-   * so we remove it here */
-  if ((len > 3) && ELEM(tmp_16[len - 1], L'\\', L'/')) {
-    tmp_16[len - 1] = '\0';
-  }
-  /* two special cases where the trailing slash is needed:
-   * 1. after the share part of a UNC path
-   * 2. after the C:\ when the path is the volume only
-   */
-  if ((len >= 3) && (tmp_16[0] == L'\\') && (tmp_16[1] == L'\\')) {
-    BLD_path_normalize_unc_16(tmp_16);
-  }
-
-  if ((tmp_16[1] == L':') && (tmp_16[2] == L'\0')) {
-    tmp_16[2] = L'\\';
-    tmp_16[3] = L'\0';
-  }
-
-  res = BLD_wstat(tmp_16, &st);
-
-  free(tmp_16);
-  if (res == -1) {
-    return 0;
-  }
-#else
   struct stat st;
   BLD_assert(!BLD_path_is_rel(path));
   if (stat(path, &st)) {
     return 0;
   }
-#endif
   return (st.st_mode);
 }
 
 bool BLD_exists(const char *path)
 {
-#ifdef WIN32
-  wchar_t *path_16 = alloc_utf16_from_8(path, 0);
-  const bool exists = (GetFileAttributesW(path_16) != INVALID_FILE_ATTRIBUTES);
-  free(path_16);
-  return exists;
-#else
   return BLD_file_stat_mode(path) != 0;
-#endif
 }
 
-#ifdef WIN32
-int BLD_fstat(int fd, BLD_stat_t *buffer)
-{
-#  if defined(_MSC_VER)
-  return _fstat64(fd, buffer);
-#  else
-  return _fstat(fd, buffer);
-#  endif
-}
-
-int BLD_stat(const char *path, BLD_stat_t *buffer)
-{
-  int r;
-  UTF16_ENCODE(path);
-
-  r = BLD_wstat(path_16, buffer);
-
-  UTF16_UN_ENCODE(path);
-  return r;
-}
-
-int BLD_wstat(const wchar_t *path, BLD_stat_t *buffer)
-{
-#  if defined(_MSC_VER)
-  return _wstat64(path, buffer);
-#  else
-  return _wstat(path, buffer);
-#  endif
-}
-#else
 int BLD_fstat(int fd, struct stat *buffer)
 {
   return fstat(fd, buffer);
@@ -452,31 +222,16 @@ int BLD_stat(const char *path, struct stat *buffer)
 {
   return stat(path, buffer);
 }
-#endif
 
 bool BLD_is_dir(const char *path)
 {
-#ifdef WIN32
-  wchar_t *tmp_16 = alloc_utf16_from_8(path, 1);
-  const DWORD attr = GetFileAttributesW(tmp_16);
-  free(tmp_16);
-  return (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY));
-#else
   return S_ISDIR(BLD_file_stat_mode(path));
-#endif
 }
 
 bool BLD_is_file(const char *path)
 {
-#ifdef WIN32
-  wchar_t *tmp_16 = alloc_utf16_from_8(path, 1);
-  const DWORD attr = GetFileAttributesW(tmp_16);
-  free(tmp_16);
-  return (attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY));
-#else
   const int mode = BLD_file_stat_mode(path);
   return (mode && !S_ISDIR(mode));
-#endif
 }
 
 void *BLD_file_read_data_as_mem_from_handle(FILE *fp,

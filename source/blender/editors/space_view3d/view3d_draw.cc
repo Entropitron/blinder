@@ -823,140 +823,6 @@ static void draw_view_axis(RegionView3D *rv3d, const rcti *rect)
   }
 }
 
-#ifdef WITH_INPUT_NDOF
-/**
- * Draw center and axis of rotation for ongoing 3D mouse navigation.
- */
-static void draw_ndof_guide_orbit_axis(const RegionView3D *rv3d)
-{
-  float o[3];   /* center of rotation */
-  float end[3]; /* endpoints for drawing */
-
-  float color[4] = {0.0f, 0.42f, 1.0f, 1.0f}; /* bright blue so it matches device LEDs */
-
-  negate_v3_v3(o, rv3d->ofs);
-
-  GPU_blend(GPU_BLEND_ALPHA);
-  GPU_depth_mask(false); /* Don't overwrite the Z-buffer. */
-
-  GPUVertFormat *format = immVertexFormat();
-  uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
-  uint col = GPU_vertformat_attr_add(format, "color", gpu::VertAttrType::SFLOAT_32_32_32_32);
-
-  immBindBuiltinProgram(GPU_SHADER_3D_SMOOTH_COLOR);
-
-  if (rv3d->ndof_rot_angle != 0.0f) {
-    /* -- draw rotation axis -- */
-    float scaled_axis[3];
-    const float scale = rv3d->dist;
-    mul_v3_v3fl(scaled_axis, rv3d->ndof_rot_axis, scale);
-
-    immBegin(GPU_PRIM_LINE_STRIP, 3);
-    color[3] = 0; /* more transparent toward the ends */
-    immAttr4fv(col, color);
-    add_v3_v3v3(end, o, scaled_axis);
-    immVertex3fv(pos, end);
-
-#  if 0
-    color[3] = 0.2f + fabsf(rv3d->rot_angle); /* modulate opacity with angle */
-    /* ^^ neat idea, but angle is frame-rate dependent, so it's usually close to 0.2 */
-#  endif
-
-    color[3] = 0.5f; /* more opaque toward the center */
-    immAttr4fv(col, color);
-    immVertex3fv(pos, o);
-
-    color[3] = 0;
-    immAttr4fv(col, color);
-    sub_v3_v3v3(end, o, scaled_axis);
-    immVertex3fv(pos, end);
-    immEnd();
-
-    /* -- draw ring around rotation center -- */
-    {
-#  define ROT_AXIS_DETAIL 13
-
-      const float s = 0.05f * scale;
-      const float step = 2.0f * float(M_PI / ROT_AXIS_DETAIL);
-
-      float q[4]; /* rotate ring so it's perpendicular to axis */
-      const int upright = fabsf(rv3d->ndof_rot_axis[2]) >= 0.95f;
-      if (!upright) {
-        const float up[3] = {0.0f, 0.0f, 1.0f};
-        float vis_angle, vis_axis[3];
-
-        cross_v3_v3v3(vis_axis, up, rv3d->ndof_rot_axis);
-        vis_angle = acosf(dot_v3v3(up, rv3d->ndof_rot_axis));
-        axis_angle_to_quat(q, vis_axis, vis_angle);
-      }
-
-      immBegin(GPU_PRIM_LINE_LOOP, ROT_AXIS_DETAIL);
-      color[3] = 0.25f; /* somewhat faint */
-      immAttr4fv(col, color);
-      float angle = 0.0f;
-      for (int i = 0; i < ROT_AXIS_DETAIL; i++, angle += step) {
-        float p[3] = {s * cosf(angle), s * sinf(angle), 0.0f};
-
-        if (!upright) {
-          mul_qt_v3(q, p);
-        }
-
-        add_v3_v3(p, o);
-        immVertex3fv(pos, p);
-      }
-      immEnd();
-
-#  undef ROT_AXIS_DETAIL
-    }
-
-    color[3] = 1.0f; /* solid dot */
-  }
-  else {
-    color[3] = 0.5f; /* see-through dot */
-  }
-
-  immUnbindProgram();
-
-  /* -- draw rotation center -- */
-  immBindBuiltinProgram(GPU_SHADER_3D_POINT_UNIFORM_SIZE_UNIFORM_COLOR_AA);
-  immUniform1f("size", 7.0f);
-  immUniform4fv("color", float4(color));
-  immBegin(GPU_PRIM_POINTS, 1);
-  immAttr4fv(col, color);
-  immVertex3fv(pos, o);
-  immEnd();
-  immUnbindProgram();
-
-  GPU_blend(GPU_BLEND_NONE);
-  GPU_depth_mask(true);
-}
-
-static void draw_ndof_guide_orbit_center(const RegionView3D *rv3d)
-{
-  uchar color[4] = {0, 108, 255, 255}; /* bright blue so it matches device LEDs */
-  GPU_blend(GPU_BLEND_ALPHA);
-  GPU_depth_mask(false); /* Don't overwrite the Z-buffer. */
-
-  GPUVertFormat *format = immVertexFormat();
-  uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
-  uint col = GPU_vertformat_attr_add(format, "color", gpu::VertAttrType::UNORM_8_8_8_8);
-
-  immBindBuiltinProgram(GPU_SHADER_3D_POINT_UNIFORM_SIZE_UNIFORM_COLOR_AA);
-  immUniform1f("size", 7.0f);
-  immUniform4fv("color", float4(color));
-  immBegin(GPU_PRIM_POINTS, 1);
-  immAttr4ubv(col, color);
-  float center[3];
-  negate_v3_v3(center, rv3d->ndof_ofs);
-  immVertex3fv(pos, center);
-  immEnd();
-  immUnbindProgram();
-
-  GPU_blend(GPU_BLEND_NONE);
-  GPU_depth_mask(true);
-}
-
-#endif /* WITH_INPUT_NDOF */
 
 /**
  * Render and camera border
@@ -1430,32 +1296,6 @@ void view3d_draw_region_info(const bContext *C, ARegion *region)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
 
-#ifdef WITH_INPUT_NDOF
-  if (U.ndof_flag & NDOF_SHOW_GUIDE_ORBIT_AXIS) {
-    if ((RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ROTATION) == 0) {
-      /* It only makes sense to show when orbiting. */
-      if (rv3d->ndof_rot_angle != 0.0f) {
-        /* TODO: draw something else (but not this) during fly mode. */
-        draw_ndof_guide_orbit_axis(rv3d);
-      }
-    }
-  }
-
-  if (U.ndof_flag & NDOF_SHOW_GUIDE_ORBIT_CENTER) {
-    /* Draw this only when orbiting and auto orbit-center is enabled */
-    if (NDOF_IS_ORBIT_AROUND_CENTER_MODE(&U) && (U.ndof_flag & NDOF_ORBIT_CENTER_AUTO)) {
-      if (rv3d->ndof_flag & RV3D_NDOF_OFS_IS_VALID) {
-        /* When the center is locked, the auto-center is not used. */
-        if (!(v3d->ob_center_cursor || v3d->ob_center)) {
-          /* It only makes sense to show when orbiting. */
-          if (rv3d->ndof_rot_angle != 0.0f) {
-            draw_ndof_guide_orbit_center(rv3d);
-          }
-        }
-      }
-    }
-  }
-#endif
 
   /* correct projection matrix */
   ED_region_pixelspace(region);
@@ -1540,11 +1380,6 @@ void view3d_draw_region_info(const bContext *C, ARegion *region)
     }
 
     if (v3d->overlay.flag & V3D_OVERLAY_STATS && region_ok) {
-#ifdef WITH_UI_EDITORS
-      View3D *v3d_local = v3d->localvd ? v3d : nullptr;
-      ED_info_draw_stats(
-          bmain, scene, view_layer, v3d_local, xoffset, &yoffset, VIEW3D_OVERLAY_LINEHEIGHT);
-#endif
     }
 
     /* Set the size back to the default hard-coded size. Otherwise anyone drawing after this,

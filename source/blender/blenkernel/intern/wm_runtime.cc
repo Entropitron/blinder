@@ -61,10 +61,6 @@ WindowManagerRuntime::~WindowManagerRuntime()
 
 WindowRuntime::~WindowRuntime()
 {
-#ifdef WITH_INPUT_IME
-  /* May be null. */
-  MEM_delete(this->ime_data);
-#endif
   /** The event_queue should be freed when the window is freed. */
   BLD_assert(this->event_queue.is_empty());
 }

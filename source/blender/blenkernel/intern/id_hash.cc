@@ -7,11 +7,7 @@
  */
 
 #include <fcntl.h>
-#ifndef WIN32
 #  include <unistd.h>
-#else
-#  include <io.h>
-#endif
 #include <fmt/format.h>
 #include <mutex>
 #include <xxhash.h>

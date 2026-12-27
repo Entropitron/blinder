@@ -42,9 +42,6 @@
 #include "ED_node.hh"
 #include "ED_screen.hh"
 #include "ED_screen_types.hh"
-#ifdef WITH_SEQUENCER
-#  include "ED_sequencer.hh"
-#endif
 
 #include "BLR_access.hh"
 #include "BLR_enum_types.hh"
@@ -1171,11 +1168,6 @@ void ED_screen_set_active_region(bContext *C, wmWindow *win, const int xy[2])
     }
   }
 
-#ifdef WITH_INPUT_IME
-  if (region_prev != screen->active_region) {
-    WM_window_IME_region_refresh(win, area, screen->active_region);
-  }
-#endif
 }
 
 int ED_screen_area_active(const bContext *C)
@@ -1978,11 +1970,7 @@ void ED_screen_animation_timer(
     sad->scene = scene;
     sad->view_layer = view_layer;
 
-#ifdef WITH_SEQUENCER
-    sad->do_scene_syncing = ed::vse::is_scene_time_sync_needed(*C);
-#else
     sad->do_scene_syncing = false;
-#endif
 
     sad->sfra = scene->r.cfra;
     /* Make sure that were are inside the scene or preview frame range. */

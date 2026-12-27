@@ -11,11 +11,7 @@
 
 #  include "session/display_driver.h"
 
-#  ifdef _WIN32
-#    include "util/windows.h"
-#  else
 #    include <unistd.h>
-#  endif
 
 CCL_NAMESPACE_BEGIN
 
@@ -61,27 +57,14 @@ void CUDADeviceGraphicsInterop::set_buffer(GraphicsInteropBuffer &interop_buffer
     }
     case GraphicsInteropDevice::VULKAN: {
       CUDA_EXTERNAL_MEMORY_HANDLE_DESC external_memory_handle_desc = {};
-#  ifdef _WIN32
-      /* cuImportExternalMemory will not take ownership of the handle. */
-      vulkan_windows_handle_ = interop_buffer.take_handle();
-      external_memory_handle_desc.type = CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32;
-      external_memory_handle_desc.handle.win32.handle = reinterpret_cast<void *>(
-          vulkan_windows_handle_);
-#  else
       /* cuImportExternalMemory will take ownership of the handle. */
       external_memory_handle_desc.type = CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD;
       external_memory_handle_desc.handle.fd = interop_buffer.take_handle();
-#  endif
       external_memory_handle_desc.size = interop_buffer.get_size();
 
       CUresult result = cuImportExternalMemory(&cu_external_memory_, &external_memory_handle_desc);
       if (result != CUDA_SUCCESS) {
-#  ifdef _WIN32
-        CloseHandle(HANDLE(vulkan_windows_handle_));
-        vulkan_windows_handle_ = 0;
-#  else
         close(external_memory_handle_desc.handle.fd);
-#  endif
         LOG_ERROR << "Error importing Vulkan memory: " << cuewErrorString(result);
         break;
       }
@@ -169,12 +152,6 @@ void CUDADeviceGraphicsInterop::free()
     cu_external_memory_ = nullptr;
   }
 
-#  ifdef _WIN32
-  if (vulkan_windows_handle_) {
-    CloseHandle(HANDLE(vulkan_windows_handle_));
-    vulkan_windows_handle_ = 0;
-  }
-#  endif
 
   buffer_size_ = 0;
 

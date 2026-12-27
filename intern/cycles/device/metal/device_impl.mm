@@ -363,13 +363,6 @@ string MetalDevice::preprocess_source(MetalPipelineType pso_type,
     /* Use Program Scope Global Built-ins, when available. */
     global_defines += "#define __METAL_GLOBAL_BUILTINS__\n";
   }
-#  ifdef WITH_NANOVDB
-  /* Compiling in NanoVDB results in a marginal drop in render performance,
-   * so disable it for specialized PSOs when no images are using it. */
-  if ((pso_type == PSO_GENERIC || using_nanovdb) && DebugFlags().metal.use_nanovdb) {
-    global_defines += "#define WITH_NANOVDB\n";
-  }
-#  endif
 
 #  if TARGET_CPU_ARM64
   global_defines += "#define __KERNEL_METAL_TARGET_CPU_ARM64__\n";

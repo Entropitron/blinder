@@ -281,22 +281,7 @@ class BlenderVolumeLoader : public VDBImageLoader {
       }
     }
 #endif
-#ifdef WITH_NANOVDB
-    switch (precision_) {
-      case blinder::VOLUME_PRECISION_FULL:
-        precision = 32;
-        break;
-      case blinder::VOLUME_PRECISION_HALF:
-        precision = 16;
-        break;
-      default:
-      case blinder::VOLUME_PRECISION_VARIABLE:
-        precision = 0;
-        break;
-    }
-#else
     (void)precision_;
-#endif
   }
 
   blinder::Volume &b_volume;

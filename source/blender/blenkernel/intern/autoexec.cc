@@ -69,11 +69,7 @@ bool BLK_autoexec_match_unchecked(const char *path,
   const char *dirpath = autoexec_dirpath_resolve(
       path, canonicalize, strip_filename, dirpath_buf, sizeof(dirpath_buf));
 
-#ifdef WIN32
-  const int fnmatch_flags = FNM_CASEFOLD;
-#else
   const int fnmatch_flags = 0;
-#endif
 
   for (path_cmp = U.autoexec_paths.first(); path_cmp; path_cmp = path_cmp->next) {
     if (path_cmp->path[0] == '\0') {

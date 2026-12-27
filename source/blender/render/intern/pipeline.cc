@@ -85,18 +85,11 @@
 #include "RE_engine.h"
 #include "RE_pipeline.h"
 
-#ifdef WITH_SEQUENCER
-#  include "SEQ_relations.hh"
-#  include "SEQ_render.hh"
-#endif
 
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"
 #include "WM_api.hh"
 
-#ifdef WITH_FREESTYLE
-#  include "FRS_freestyle.h"
-#endif
 
 /* internal */
 #include "pipeline.hh"
@@ -569,10 +562,6 @@ void RE_FreeAllRender()
 
   RE_FreeInteractiveCompositorRenders();
 
-#ifdef WITH_FREESTYLE
-  /* finalize Freestyle */
-  FRS_exit();
-#endif
 }
 
 void RE_FreeInteractiveCompositorRenders()
@@ -1445,13 +1434,6 @@ bool RE_seq_render_active(Scene *scene, const RenderData *rd)
     return false;
   }
 
-#ifdef WITH_SEQUENCER
-  for (Strip &strip : ed->seqbase) {
-    if (strip.type != STRIP_TYPE_SOUND && !seq::render_is_muted(&ed->channels, &strip)) {
-      return true;
-    }
-  }
-#endif
 
   return false;
 }
@@ -1464,113 +1446,7 @@ static bool seq_result_needs_float(const ImageFormatData &im_format)
 /* Render sequencer strips into render result. */
 static void do_render_sequencer(Render *re)
 {
-#ifdef WITH_SEQUENCER
-  static int recurs_depth = 0;
-  RenderResult *rr; /* don't assign re->result here as it might change during give_ibuf_seq */
-  int cfra = re->r.cfra;
-  seq::RenderData context;
-  int view_id, tot_views;
-  int re_x, re_y;
-
-  CLOG_STR_INFO(&LOG, "Executing sequencer");
-
-  re->i.cfra = cfra;
-
-  recurs_depth++;
-
-  if ((re->r.mode & R_BORDER) && (re->r.mode & R_CROP) == 0) {
-    /* if border rendering is used and cropping is disabled, final buffer should
-     * be as large as the whole frame */
-    re_x = re->winx;
-    re_y = re->winy;
-  }
-  else {
-    re_x = re->result->rectx;
-    re_y = re->result->recty;
-  }
-
-  tot_views = BLK_scene_multiview_num_views_get(&re->r);
-  Vector<ImBuf *> ibuf_arr(tot_views);
-
-  render_new_render_data(re->main,
-                         re->pipeline_depsgraph,
-                         re->scene,
-                         re_x,
-                         re_y,
-                         SEQ_RENDER_SIZE_SCENE,
-                         re,
-                         &context);
-
-  /* The render-result gets destroyed during the rendering, so we first collect all ibufs
-   * and then we populate the final render-result. */
-
-  for (view_id = 0; view_id < tot_views; view_id++) {
-    context.view_id = view_id;
-    ImBuf *out = render_give_ibuf(&context, cfra, 0);
-    if (out != nullptr) {
-      bool make_float = seq_result_needs_float(re->r.im_format);
-      out = IMB_makeSingleUser(out);
-      seq::ensure_ibuf_is_linear_space(out, make_float);
-    }
-    ibuf_arr[view_id] = out;
-  }
-
-  rr = re->result;
-
-  BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
-  render_result_views_new(rr, &re->r);
-  BLD_rw_mutex_unlock(&re->resultmutex);
-
-  for (view_id = 0; view_id < tot_views; view_id++) {
-    RenderView *rv = RE_RenderViewGetById(rr, view_id);
-    BLD_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
-
-    if (ibuf_arr[view_id]) {
-      /* copy ibuf into combined pixel rect */
-      RE_render_result_rect_from_ibuf(rr, ibuf_arr[view_id], view_id);
-
-      if (ibuf_arr[view_id]->metadata() && (re->scene->r.stamp & R_STAMP_STRIPMETA)) {
-        /* ensure render stamp info first */
-        BLK_render_result_stamp_info(nullptr, nullptr, rr, true);
-        BLK_stamp_info_from_imbuf(rr, ibuf_arr[view_id]);
-      }
-
-      if (recurs_depth == 0) { /* With nested scenes, only free on top-level. */
-        Editing *ed = re->pipeline_scene_eval->ed;
-        if (ed) {
-          seq::relations_free_imbuf(re->pipeline_scene_eval, &ed->seqbase, true);
-          seq::cache_cleanup(re->pipeline_scene_eval, seq::CacheCleanup::FinalAndIntra);
-        }
-      }
-      IMB_freeImBuf(ibuf_arr[view_id]);
-    }
-    else {
-      /* render result is delivered empty in most cases, nevertheless we handle all cases */
-      render_result_rect_fill_zero(rr, view_id);
-    }
-
-    BLD_rw_mutex_unlock(&re->resultmutex);
-
-    /* would mark display buffers as invalid */
-    RE_SetActiveRenderView(re, rv->name);
-    re->display->display_update(re->result);
-  }
-
-  recurs_depth--;
-
-  /* just in case this flag went missing at some point */
-  re->r.scemode |= R_DOSEQ;
-
-  /* set overall progress of sequence rendering */
-  if (re->r.efra != re->r.sfra) {
-    re->display->progress(float(cfra - re->r.sfra) / (re->r.efra - re->r.sfra));
-  }
-  else {
-    re->display->progress(1.0f);
-  }
-#else
   UNUSED_VARS(re);
-#endif
 }
 
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
@@ -2117,70 +1993,6 @@ void RE_RenderFrame(Render *re,
   G.is_rendering = false;
 }
 
-#ifdef WITH_FREESTYLE
-
-/* Not freestyle specific, currently only used by free-style. */
-static void change_renderdata_engine(Render *re, const char *new_engine)
-{
-  if (!STREQ(re->r.engine, new_engine)) {
-    if (re->engine) {
-      RE_engine_free(re->engine);
-      re->engine = nullptr;
-    }
-    STRNCPY(re->r.engine, new_engine);
-  }
-}
-
-static bool use_eevee_for_freestyle_render(Render *re)
-{
-  RenderEngineType *type = RE_engines_find(re->r.engine);
-  return !(type->flag & RE_USE_CUSTOM_FREESTYLE);
-}
-
-void RE_RenderFreestyleStrokes(Render *re, Main *bmain, Scene *scene, const bool render)
-{
-  if (render_init_from_main(re, &scene->r, bmain, scene, nullptr, nullptr, false, false)) {
-    if (render) {
-      char scene_engine[32];
-      STRNCPY(scene_engine, re->r.engine);
-      if (use_eevee_for_freestyle_render(re)) {
-        change_renderdata_engine(re, RE_engine_id_BLENDER_EEVEE);
-      }
-
-      RE_engine_render(re, false);
-
-      change_renderdata_engine(re, scene_engine);
-    }
-  }
-}
-
-void RE_RenderFreestyleExternal(Render *re)
-{
-  if (re->display->test_break()) {
-    return;
-  }
-
-  FRS_init_stroke_renderer(re);
-
-  for (RenderView &rv : re->result->views) {
-    RE_SetActiveRenderView(re, rv.name);
-
-    FRS_begin_stroke_rendering(re);
-
-    for (ViewLayer &view_layer : re->scene->view_layers) {
-      if ((re->r.scemode & R_SINGLE_LAYER) && !STREQ(view_layer.name, re->single_view_layer)) {
-        continue;
-      }
-
-      if (FRS_is_freestyle_enabled(&view_layer)) {
-        FRS_do_stroke_rendering(re, &view_layer);
-      }
-    }
-
-    FRS_end_stroke_rendering(re);
-  }
-}
-#endif
 
 /** \} */
 

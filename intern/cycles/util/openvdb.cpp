@@ -72,8 +72,6 @@ int openvdb_num_channels(const openvdb::GridBase::ConstPtr &grid)
 }
 
 /* Convert OpenVDB to NanoVDB. */
-#  ifdef WITH_NANOVDB
-#  endif
 
 CCL_NAMESPACE_END
 

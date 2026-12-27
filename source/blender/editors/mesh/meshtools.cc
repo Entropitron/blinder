@@ -51,9 +51,6 @@
 
 #include "ED_mesh.hh"
 #include "ED_object.hh"
-#ifdef WITH_SCULPT_PAINT
-#  include "ED_sculpt.hh"
-#endif
 #include "ED_view3d.hh"
 
 #include "WM_api.hh"
@@ -949,18 +946,11 @@ static wmOperatorStatus mesh_reorder_vertices_spatial_exec(bContext *C, wmOperat
   }
 
   if (ob->mode == OB_MODE_SCULPT) {
-#  ifdef WITH_SCULPT_PAINT
-    Scene *scene = CTX_data_scene(C);
-    ed::sculpt_paint::undo::geometry_begin(*scene, *ob, op);
-#  endif
   }
 
   bke::mesh_apply_spatial_organization(*mesh);
 
   if (ob->mode == OB_MODE_SCULPT) {
-#  ifdef WITH_SCULPT_PAINT
-    ed::sculpt_paint::undo::geometry_end(*ob);
-#  endif
   }
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);

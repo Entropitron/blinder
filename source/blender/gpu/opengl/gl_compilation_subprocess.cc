@@ -25,11 +25,7 @@
 #  include <iostream>
 #  include <string>
 
-#  ifndef _WIN32
 #    include <unistd.h>
-#  else
-#    include "BLD_winstuff.hh"
-#  endif
 
 /* Include after `BLD_winstuff.hh` to avoid APIENTRY redefinition. */
 #  include <epoxy/gl.h>
@@ -156,10 +152,8 @@ void GPU_compilation_subprocess_run(const char *subprocess_name)
 {
   using namespace blinder::gpu;
 
-#  ifndef _WIN32
   /** NOTE: Technically, the parent process could have crashed before this. */
   pid_t ppid = getppid();
-#  endif
 
   CLG_init();
   BLD_threadapi_init();
@@ -202,9 +196,6 @@ void GPU_compilation_subprocess_run(const char *subprocess_name)
      * See https://bugreports.qt.io/browse/QTBUG-81504 */
     ghost_system->processEvents(false);
 
-#  ifdef _WIN32
-    start_semaphore.decrement();
-#  else
     bool lost_parent = false;
     while (!lost_parent && !start_semaphore.try_decrement(1000)) {
       lost_parent = getppid() != ppid;
@@ -213,7 +204,6 @@ void GPU_compilation_subprocess_run(const char *subprocess_name)
       std::cerr << "Compilation Subprocess: Lost parent process\n";
       break;
     }
-#  endif
 
     if (close_semaphore.try_decrement()) {
       break;

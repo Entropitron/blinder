@@ -29,9 +29,6 @@
 #  include "BLD_string_utf8.hh"
 #endif
 
-#ifdef _WIN32
-#  include "BLD_math_base_c.hh" /* isfinite() */
-#endif
 
 namespace blinder {
 

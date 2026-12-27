@@ -35,9 +35,6 @@
 #include "view3d_intern.hh"
 #include "view3d_navigate.hh"
 
-#ifdef WIN32
-#  include "BLD_math_base_c.hh" /* M_PI */
-#endif
 
 namespace blinder {
 
@@ -216,12 +213,6 @@ void view3d_operatortypes()
   WM_operatortype_append(VIEW3D_OT_view_roll_set);
   WM_operatortype_append(VIEW3D_OT_view_flip);
   WM_operatortype_append(VIEW3D_OT_dolly);
-#ifdef WITH_INPUT_NDOF
-  WM_operatortype_append(VIEW3D_OT_ndof_orbit_zoom);
-  WM_operatortype_append(VIEW3D_OT_ndof_orbit);
-  WM_operatortype_append(VIEW3D_OT_ndof_pan);
-  WM_operatortype_append(VIEW3D_OT_ndof_all);
-#endif /* WITH_INPUT_NDOF */
   WM_operatortype_append(VIEW3D_OT_view_all);
   WM_operatortype_append(VIEW3D_OT_view_axis);
   WM_operatortype_append(VIEW3D_OT_view_camera);

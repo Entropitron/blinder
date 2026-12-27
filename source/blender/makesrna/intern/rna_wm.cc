@@ -823,59 +823,31 @@ static void rna_Event_tilt_get(PointerRNA *ptr, float *values)
 
 static void rna_NDOFMotionEventData_translation_get(PointerRNA *ptr, float *values)
 {
-#  ifdef WITH_INPUT_NDOF
-  const wmNDOFMotionData &ndof = *static_cast<const wmNDOFMotionData *>(ptr->data);
-  copy_v3_v3(values, WM_event_ndof_translation_get(ndof));
-#  else
   UNUSED_VARS(ptr);
   ARRAY_SET_ITEMS(values, 0, 0, 0);
-#  endif
 }
 
 static void rna_NDOFMotionEventData_rotation_get(PointerRNA *ptr, float *values)
 {
-#  ifdef WITH_INPUT_NDOF
-  const wmNDOFMotionData &ndof = *static_cast<const wmNDOFMotionData *>(ptr->data);
-  copy_v3_v3(values, WM_event_ndof_rotation_get(ndof));
-#  else
   UNUSED_VARS(ptr);
   ARRAY_SET_ITEMS(values, 0, 0, 0);
-#  endif
 }
 
 static float rna_NDOFMotionEventData_time_delta_get(PointerRNA *ptr)
 {
-#  ifdef WITH_INPUT_NDOF
-  const wmNDOFMotionData &ndof = *static_cast<const wmNDOFMotionData *>(ptr->data);
-  return ndof.time_delta;
-#  else
   UNUSED_VARS(ptr);
   return 0.0f;
-#  endif
 }
 
 static int rna_NDOFMotionEventData_progress_get(PointerRNA *ptr)
 {
-#  ifdef WITH_INPUT_NDOF
-  const wmNDOFMotionData &ndof = *static_cast<const wmNDOFMotionData *>(ptr->data);
-  return int(ndof.progress);
-#  else
   UNUSED_VARS(ptr);
   return 0;
-#  endif
 }
 
 static PointerRNA rna_Event_ndof_motion_get(PointerRNA *ptr)
 {
-#  ifdef WITH_INPUT_NDOF
-  wmEvent *event = static_cast<wmEvent *>(ptr->data);
-  if (event->custom == EVT_DATA_NDOF_MOTION) {
-    wmNDOFMotionData *ndof = static_cast<wmNDOFMotionData *>(event->customdata);
-    return BLR_pointer_create_with_parent(*ptr, BLR_NDOFMotionEventData, ndof);
-  }
-#  else
   UNUSED_VARS(ptr);
-#  endif
   return {};
 }
 

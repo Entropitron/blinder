@@ -7,9 +7,6 @@
 #if defined(__APPLE__) || defined(__linux__) && !defined(__GLIBC__)
 #else
 #  include "util/system.h"
-#  ifdef _WIN32
-#    include "util/windows.h"
-#  endif
 
 #  include <system_error>
 #endif

@@ -70,9 +70,6 @@ static const EnumPropertyItem prop_similar_types[] = {
     {SIMEDGE_BEVEL, "EDGE_BEVEL", 0, "Bevel", ""},
     {SIMEDGE_SEAM, "EDGE_SEAM", 0, "Seam", ""},
     {SIMEDGE_SHARP, "EDGE_SHARP", 0, "Sharpness", ""},
-#ifdef WITH_FREESTYLE
-    {SIMEDGE_FREESTYLE, "EDGE_FREESTYLE", 0, "Freestyle Edge Marks", ""},
-#endif
 
     {SIMFACE_MATERIAL, "FACE_MATERIAL", 0, "Material", ""},
     {SIMFACE_AREA, "FACE_AREA", 0, "Area", ""},
@@ -81,9 +78,6 @@ static const EnumPropertyItem prop_similar_types[] = {
     {SIMFACE_NORMAL, "FACE_NORMAL", 0, "Normal", ""},
     {SIMFACE_COPLANAR, "FACE_COPLANAR", 0, "Coplanar", ""},
     {SIMFACE_SMOOTH, "FACE_SMOOTH", 0, "Flat/Smooth", ""},
-#ifdef WITH_FREESTYLE
-    {SIMFACE_FREESTYLE, "FACE_FREESTYLE", 0, "Freestyle Face Marks", ""},
-#endif
 
     {0, nullptr, 0, nullptr, nullptr},
 };
@@ -1326,11 +1320,7 @@ static const EnumPropertyItem *select_similar_type_itemf(bContext *C,
       }
     }
     else if (em->selectmode & SCE_SELECT_FACE) {
-#ifdef WITH_FREESTYLE
-      const int a_end = SIMFACE_FREESTYLE;
-#else
       const int a_end = SIMFACE_SMOOTH;
-#endif
       for (a = SIMFACE_MATERIAL; a <= a_end; a++) {
         BLR_enum_items_add_value(&item, &totitem, prop_similar_types, a);
       }

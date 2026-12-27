@@ -10,31 +10,3 @@
 
 #pragma once
 
-#ifdef WITH_INPUT_IME
-
-namespace blinder {
-
-struct ARegion;
-struct ARegionIMECursor;
-struct ScrArea;
-struct wmWindow;
-
-namespace ed::ime {
-
-/**
- * Draw the composition preview for a region, when it's composing.
- * The editor keeps drawing its own cursor, this only draws the pre-edit text on the RHS.
- * The box is axis-aligned.
- *
- * \param cursor: As reported by `cursor_ime` on #ARegionIMECursorState::PositionSet.
- */
-void region_overlay_draw(wmWindow *win,
-                         const ARegion *region,
-                         float pixelsize,
-                         const ARegionIMECursor &cursor);
-
-}  // namespace ed::ime
-
-}  // namespace blinder
-
-#endif /* WITH_INPUT_IME */

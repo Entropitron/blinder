@@ -16,9 +16,6 @@
 #include "BLD_math_base_c.hh"
 #include "BLD_math_rotation_c.hh"
 #include "BLD_string_utf8_symbols.hh"
-#ifdef WIN32
-#  include "BLD_winstuff.hh"
-#endif
 
 #include "BLDT_date_string.hh"
 #include "BLDT_lang.hh"
@@ -1005,14 +1002,6 @@ static void rna_userdef_input_devices(Main * /*bmain*/, Scene * /*scene*/, Point
   USERDEF_TAG_DIRTY;
 }
 
-#  ifdef WITH_INPUT_NDOF
-static void rna_userdef_ndof_deadzone_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
-{
-  UserDef *userdef = static_cast<UserDef *>(ptr->data);
-  WM_ndof_deadzone_set(userdef->ndof_deadzone);
-  USERDEF_TAG_DIRTY;
-}
-#  endif
 
 static void rna_userdef_keyconfig_reload_update(bContext *C,
                                                 Main * /*bmain*/,
@@ -1059,13 +1048,8 @@ static void rna_userdef_timecode_style_set(PointerRNA *ptr, int value)
 
 static int rna_UserDef_mouse_emulate_3_button_modifier_get(PointerRNA *ptr)
 {
-#  if !defined(WIN32)
   UserDef *userdef = static_cast<UserDef *>(ptr->data);
   return userdef->mouse_emulate_3_button_modifier;
-#  else
-  UNUSED_VARS(ptr);
-  return USER_EMU_MMB_MOD_ALT;
-#  endif
 }
 
 static const EnumPropertyItem *rna_UseDef_active_section_itemf(bContext * /*C*/,
@@ -1180,9 +1164,6 @@ static void rna_UserDef_viewport_lights_update(Main *bmain, Scene *scene, Pointe
 
 static bool rna_userdef_is_microsoft_store_install_get(PointerRNA * /*ptr*/)
 {
-#  ifdef WIN32
-  return BLD_windows_is_store_install();
-#  endif
   return false;
 }
 
@@ -1311,26 +1292,12 @@ static const EnumPropertyItem *rna_userdef_audio_device_itemf(bContext * /*C*/,
   return item;
 }
 
-#  ifdef WITH_INTERNATIONAL
-static const EnumPropertyItem *rna_lang_enum_properties_itemf(bContext * /*C*/,
-                                                              PointerRNA * /*ptr*/,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool * /*r_free*/)
-{
-  const EnumPropertyItem *items = BLDT_lang_RNA_enum_properties();
-  if (items == nullptr) {
-    items = rna_enum_language_default_items;
-  }
-  return items;
-}
-#  else
 static int rna_lang_enum_properties_get_no_international(PointerRNA * /*ptr*/)
 {
   /* This simply prevents warnings when accessing language
    * (since the actual value wont be in the enum, unless already `DEFAULT`). */
   return 0;
 }
-#  endif
 
 static void rna_Theme_name_set(PointerRNA *ptr, const char *value)
 {
@@ -1661,16 +1628,12 @@ static const EnumPropertyItem *rna_preference_gpu_backend_itemf(bContext * /*C*/
       continue;
     }
 #  endif
-#  ifndef WITH_METAL_BACKEND
     if (item->value == GPU_BACKEND_METAL) {
       continue;
     }
-#  endif
-#  ifndef WITH_VULKAN_BACKEND
     if (item->value == GPU_BACKEND_VULKAN) {
       continue;
     }
-#  endif
     BLR_enum_item_add(&result, &totitem, item);
   }
 
@@ -1694,10 +1657,6 @@ static const EnumPropertyItem *rna_preference_video_decoding_device_itemf(bConte
              USER_VIDEO_DECODING_DEVICE_CUDA,
              USER_VIDEO_DECODING_DEVICE_VULKAN))
     {
-      continue;
-    }
-#  elif defined(_WIN32)
-    if (item->value == USER_VIDEO_DECODING_DEVICE_VIDEOTOOLBOX) {
       continue;
     }
 #  else
@@ -5685,12 +5644,8 @@ static void rna_def_userdef_view(BlenderRNA *brna)
   /* Set this flag so scripts can access language information at run-time via `enum_items`. */
   BLR_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
   BLR_def_property_enum_items(prop, rna_enum_language_default_items);
-#  ifdef WITH_INTERNATIONAL
-  BLR_def_property_enum_funcs(prop, nullptr, nullptr, "rna_lang_enum_properties_itemf");
-#  else
   BLR_def_property_enum_funcs(
       prop, "rna_lang_enum_properties_get_no_international", nullptr, nullptr);
-#  endif
   BLR_def_property_ui_text(prop, "Language", "Language used for translation");
   BLR_def_property_update(prop, NC_WINDOW, "rna_userdef_language_update");
 
@@ -6715,46 +6670,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-#  ifdef WITH_INPUT_NDOF
-  static const EnumPropertyItem ndof_view_navigation_items[] = {
-      {NDOF_NAVIGATION_MODE_OBJECT,
-       "OBJECT",
-       0,
-       "Object",
-       "This mode is like reaching into the screen and holding the model in your hand. "
-       "Push the 3D Mouse cap left, and the model moves left. Push right and the model "
-       "moves right"},
-      {NDOF_NAVIGATION_MODE_FLY,
-       "FLY",
-       0,
-       "Fly",
-       "Enables using the 3D Mouse as if it is a camera. "
-       "Push into the scene and the camera moves forward into the scene. "
-       "You are entering the scene as if flying around in it. "
-       "This also inverts pan & zoom for 2D views"},
-      {NDOF_NAVIGATION_MODE_DRONE,
-       "DRONE",
-       0,
-       "Drone",
-       "Enables a Fly Mode navigation but pushing the cap forward "
-       "while looking down will not change the altitude of the camera."},
-      {0, nullptr, 0, nullptr, nullptr},
-  };
-
-  static const EnumPropertyItem ndof_zoom_direction_items[] = {
-      {0,
-       "NDOF_ZOOM_FORWARD",
-       0,
-       "Forward/Backward",
-       "Zoom by pulling the 3D Mouse cap upwards or pushing the cap downwards"},
-      {NDOF_SWAP_YZ_AXIS,
-       "NDOF_ZOOM_UP",
-       0,
-       "Up/Down",
-       "Zoom by pulling the 3D Mouse cap upwards or pushing the cap downwards"},
-      {0, nullptr, 0, nullptr, nullptr},
-  };
-#  endif /* WITH_INPUT_NDOF */
 
   static const EnumPropertyItem tablet_api[] = {
       {USER_TABLET_AUTOMATIC,
@@ -6981,127 +6896,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
   BLR_def_property_struct_type(prop, "XrNavigation");
   BLR_def_property_ui_text(prop, "XR Navigation", "Settings for navigation in XR");
 
-#  ifdef WITH_INPUT_NDOF
-  /* 3D mouse settings */
-  /* global options */
-  prop = BLR_def_property(srna, "ndof_translation_sensitivity", PROP_FLOAT, PROP_NONE);
-  BLR_def_property_range(prop, 0.01f, 40.0f);
-  BLR_def_property_ui_text(
-      prop, "Pan Sensitivity", "Overall sensitivity of the 3D Mouse for translation");
-
-  prop = BLR_def_property(srna, "ndof_rotation_sensitivity", PROP_FLOAT, PROP_NONE);
-  BLR_def_property_range(prop, 0.01f, 40.0f);
-  BLR_def_property_ui_text(
-      prop, "Orbit Sensitivity", "Overall sensitivity of the 3D Mouse for rotation");
-
-  prop = BLR_def_property(srna, "ndof_deadzone", PROP_FLOAT, PROP_FACTOR);
-  BLR_def_property_range(prop, 0.0f, 1.0f);
-  BLR_def_property_ui_text(
-      prop, "Deadzone", "Threshold of initial movement needed from the device's rest position");
-  BLR_def_property_update(prop, 0, "rna_userdef_ndof_deadzone_update");
-
-  prop = BLR_def_property(srna, "ndof_zoom_direction", PROP_ENUM, PROP_NONE);
-  BLR_def_property_enum_bitflag_sdna(prop, nullptr, "ndof_flag");
-  BLR_def_property_enum_items(prop, ndof_zoom_direction_items);
-  BLR_def_property_ui_text(
-      prop, "Zoom direction", "Which axis of the 3D Mouse cap zooms the view");
-
-  /* 3D view */
-  prop = BLR_def_property(srna, "ndof_show_guide_orbit_axis", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_SHOW_GUIDE_ORBIT_AXIS);
-
-  /* TODO: update description when fly-mode visuals are in place
-   * ("projected position in fly mode"). */
-  BLR_def_property_ui_text(
-      prop, "Show Orbit Axis Guide", "Display the center and axis during rotation");
-
-  prop = BLR_def_property(srna, "ndof_show_guide_orbit_center", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_SHOW_GUIDE_ORBIT_CENTER);
-  BLR_def_property_ui_text(
-      prop, "Show Orbit Center Guide", "Display the orbit center during rotation");
-
-  /* 3D view */
-  prop = BLR_def_property(srna, "ndof_navigation_mode", PROP_ENUM, PROP_NONE);
-  BLR_def_property_enum_items(prop, ndof_view_navigation_items);
-  BLR_def_property_ui_text(prop, "NDOF View Navigate", "3D Mouse Navigation Mode");
-
-  prop = BLR_def_property(srna, "ndof_lock_horizon", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_LOCK_HORIZON);
-  BLR_def_property_ui_text(
-      prop,
-      "NDOF Lock Horizon",
-      "Lock Horizon forces the horizon to be kept leveled as it currently is");
-
-  prop = BLR_def_property(srna, "ndof_fly_speed_auto", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_FLY_SPEED_AUTO);
-  BLR_def_property_ui_text(prop,
-                           "Auto Fly Speed",
-                           "Automatically adjusts fly navigation speed "
-                           "based on the distance of objects near the center of the viewport, "
-                           "making it easier to navigate complex scenes. "
-                           "Speed is recalculated each time movement starts.");
-
-  prop = BLR_def_property(srna, "ndof_orbit_center_auto", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_ORBIT_CENTER_AUTO);
-  BLR_def_property_ui_text(prop,
-                           "Auto",
-                           "Auto sets the orbit center dynamically. "
-                           "When the complete model is in view, the center of "
-                           "volume of the whole model is used as the rotation point. "
-                           "When you move closer, the orbit center will be set "
-                           "on an object close to your center of the view.");
-
-  prop = BLR_def_property(srna, "ndof_orbit_center_selected", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_ORBIT_CENTER_SELECTED);
-  BLR_def_property_ui_text(prop,
-                           "Selected Items",
-                           "Selected Item forces the orbit center "
-                           "to only take the currently selected objects into account.");
-
-  /* 3D view: yaw */
-  prop = BLR_def_property(srna, "ndof_rotx_invert_axis", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_ROTX_INVERT_AXIS);
-  BLR_def_property_ui_text(prop, "Invert Pitch (X) Axis", "");
-
-  /* 3D view: pitch */
-  prop = BLR_def_property(srna, "ndof_roty_invert_axis", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_ROTY_INVERT_AXIS);
-  BLR_def_property_ui_text(prop, "Invert Yaw (Y) Axis", "");
-
-  /* 3D view: roll */
-  prop = BLR_def_property(srna, "ndof_rotz_invert_axis", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_ROTZ_INVERT_AXIS);
-  BLR_def_property_ui_text(prop, "Invert Roll (Z) Axis", "");
-
-  /* 3D view: pan x */
-  prop = BLR_def_property(srna, "ndof_panx_invert_axis", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_PANX_INVERT_AXIS);
-  BLR_def_property_ui_text(prop, "Invert X Axis", "");
-
-  /* 3D view: pan y */
-  prop = BLR_def_property(srna, "ndof_pany_invert_axis", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_PANY_INVERT_AXIS);
-  BLR_def_property_ui_text(prop, "Invert Y Axis", "");
-
-  /* 3D view: pan z */
-  prop = BLR_def_property(srna, "ndof_panz_invert_axis", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_PANZ_INVERT_AXIS);
-  BLR_def_property_ui_text(prop, "Invert Z Axis", "");
-
-  /* 3D view: fly */
-  prop = BLR_def_property(srna, "ndof_fly_helicopter", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_FLY_HELICOPTER);
-  BLR_def_property_ui_text(prop,
-                           "Helicopter Mode",
-                           "Device up/down directly controls the Z position of the 3D viewport");
-
-  prop = BLR_def_property(srna, "ndof_lock_camera_pan_zoom", PROP_BOOLEAN, PROP_NONE);
-  BLR_def_property_boolean_sdna(prop, nullptr, "ndof_flag", NDOF_CAMERA_PAN_ZOOM);
-  BLR_def_property_ui_text(
-      prop,
-      "Pan / Zoom Camera View",
-      "Pan/zoom the camera view instead of leaving the camera view when orbiting");
-#  endif /* WITH_INPUT_NDOF */
 
   prop = BLR_def_property(srna, "mouse_double_click_time", PROP_INT, PROP_NONE);
   BLR_def_property_int_sdna(prop, nullptr, "dbl_click_time");

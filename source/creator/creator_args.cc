@@ -18,9 +18,6 @@
 
 #  include "CLG_log.h"
 
-#  ifdef WIN32
-#    include "BLD_winstuff.hh"
-#  endif
 
 #  include "BLD_args.hh"
 #  include "BLD_dynstr.hh"
@@ -115,26 +112,14 @@ static void build_defs_init(BuildDefs *build_defs, bool force_all)
 #  ifdef __APPLE__
   build_defs->apple = true;
 #  endif
-#  ifdef WIN32
-  build_defs->win32 = true;
-#  endif
 #  ifdef WITH_CYCLES
   build_defs->with_cycles = true;
 #  endif
 #  ifdef WITH_FFMPEG
   build_defs->with_ffmpeg = true;
 #  endif
-#  ifdef WITH_FREESTYLE
-  build_defs->with_freestyle = true;
-#  endif
 #  ifdef WITH_OPENGL_BACKEND
   build_defs->with_opengl_backend = true;
-#  endif
-#  ifdef WITH_INPUT_NDOF
-  build_defs->with_input_ndof = true;
-#  endif
-#  ifdef WITH_VULKAN_BACKEND
-  build_defs->with_vulkan_backend = true;
 #  endif
 }
 
@@ -435,24 +420,6 @@ fail:
 /* When the deferred argument is handled on Windows the `argv` will have been freed,
  * see `USE_WIN32_UNICODE_ARGS` in `creator.cc`. */
 
-#  ifdef WIN32
-static char **argv_duplicate(const char **argv, int argc)
-{
-  char **argv_copy = MEM_new_array_uninitialized<char *>(size_t(argc), __func__);
-  for (int i = 0; i < argc; i++) {
-    argv_copy[i] = BLD_strdup(argv[i]);
-  }
-  return argv_copy;
-}
-
-static void argv_free(char **argv, int argc)
-{
-  for (int i = 0; i < argc; i++) {
-    MEM_delete(argv[i]);
-  }
-  MEM_delete(argv);
-}
-#  endif /* !WIN32 */
 
 struct BA_ArgCallback_Deferred {
   BA_ArgCallback func;
@@ -477,9 +444,6 @@ static void main_arg_deferred_setup(BA_ArgCallback func, int argc, const char **
   d->argv = argv;
   d->data = data;
   d->exit_code = 0;
-#  ifdef WIN32
-  d->argv = const_cast<const char **>(argv_duplicate(d->argv, d->argc));
-#  endif
   app_state.main_arg_deferred = d;
 }
 
@@ -487,9 +451,6 @@ void main_arg_deferred_free()
 {
   BA_ArgCallback_Deferred *d = app_state.main_arg_deferred;
   app_state.main_arg_deferred = nullptr;
-#  ifdef WIN32
-  argv_free(const_cast<char **>(d->argv), d->argc);
-#  endif
   MEM_delete(d);
 }
 
@@ -1632,15 +1593,6 @@ static const char arg_handle_gpu_backend_set_doc[] =
 #  ifdef WITH_OPENGL_BACKEND
     "'opengl'"
 #  endif
-#  ifdef WITH_METAL_BACKEND
-    "'metal'"
-#  endif
-#  ifdef WITH_VULKAN_BACKEND
-#    if defined(WITH_OPENGL_BACKEND) || defined(WITH_METAL_BACKEND)
-    " or "
-#    endif
-    "'vulkan'"
-#  endif
     ".";
 static int arg_handle_gpu_backend_set(int argc, const char **argv, void * /*data*/)
 {
@@ -1660,16 +1612,6 @@ static int arg_handle_gpu_backend_set(int argc, const char **argv, void * /*data
 #  ifdef WITH_OPENGL_BACKEND
   else if (STREQ(argv[1], (backends_supported[backends_supported_num++] = "opengl"))) {
     gpu_backend = GPU_BACKEND_OPENGL;
-  }
-#  endif
-#  ifdef WITH_VULKAN_BACKEND
-  else if (STREQ(argv[1], (backends_supported[backends_supported_num++] = "vulkan"))) {
-    gpu_backend = GPU_BACKEND_VULKAN;
-  }
-#  endif
-#  ifdef WITH_METAL_BACKEND
-  else if (STREQ(argv[1], (backends_supported[backends_supported_num++] = "metal"))) {
-    gpu_backend = GPU_BACKEND_METAL;
   }
 #  endif
   else {
@@ -1722,11 +1664,7 @@ static int arg_handle_gpu_device_set(int argc, const char **argv, void * /*data*
   if (STREQ(spec, "help")) {
     printf("Blinder GPU Device Listing (Vulkan):\n");
     printf("Pass an Index or Device-ID to '--gpu-device'.\n");
-#  ifdef WITH_VULKAN_BACKEND
-    GPU_vulkan_supported_devices_print(stdout);
-#  else
     printf("  (Vulkan backend not built)\n");
-#  endif
     arg_handle_gpu_device_exit(EXIT_SUCCESS);
   }
 
@@ -2073,18 +2011,6 @@ static int arg_handle_start_with_console(int /*argc*/, const char ** /*argv*/, v
 static bool arg_handle_extension_registration(const bool do_register, const bool all_users)
 {
   /* Logic runs in #main_args_handle_registration. */
-#  ifdef WIN32
-  /* This process has been launched with the permissions needed
-   * to register or unregister, so just do it now and then exit. */
-  if (do_register) {
-    BLD_windows_register_blend_extension(all_users);
-  }
-  else {
-    BLD_windows_unregister_blend_extension(all_users);
-  }
-  TerminateProcess(GetCurrentProcess(), 0);
-  return true;
-#  else
   char *error_msg = nullptr;
   bool result = WM_platform_associate_set(do_register, all_users, &error_msg);
   if (error_msg) {
@@ -2092,7 +2018,6 @@ static bool arg_handle_extension_registration(const bool do_register, const bool
     MEM_delete(error_msg);
   }
   return result;
-#  endif
 }
 
 static const char arg_handle_register_extension_doc[] =
@@ -2186,26 +2111,8 @@ static int arg_handle_qos_set(int argc, const char **argv, void * /*data*/)
 {
   const char *arg_id = "--qos";
   if (argc > 1) {
-#  ifdef _WIN32
-    QoSMode qos_mode;
-    if (STRCASEEQ(argv[1], "default")) {
-      qos_mode = QoSMode::DEFAULT;
-    }
-    else if (STRCASEEQ(argv[1], "high")) {
-      qos_mode = QoSMode::HIGH;
-    }
-    else if (STRCASEEQ(argv[1], "eco")) {
-      qos_mode = QoSMode::ECO;
-    }
-    else {
-      fprintf(stderr, "\nError: Invalid QoS level '%s %s'.\n", arg_id, argv[1]);
-      return 1;
-    }
-    BLD_windows_process_set_qos(qos_mode, QoSPrecedence::CMDLINE_ARG);
-#  else
     UNUSED_VARS(argv);
     fprintf(stderr, "\nError: '%s' is Windows only.\n", arg_id);
-#  endif
     return 1;
   }
   fprintf(stderr, "\nError: '%s' no args given.\n", arg_id);

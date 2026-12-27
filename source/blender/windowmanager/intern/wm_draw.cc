@@ -1698,24 +1698,8 @@ void wm_draw_update(bContext *C)
   GPU_render_begin();
   GPU_render_step();
 
-#ifdef WITH_METAL_BACKEND
-  /* Reset drawable to ensure GPU context activation happens at least once per frame if only a
-   * single context exists. This is required to ensure the default framebuffer is updated
-   * to be the latest backbuffer. */
-  wm_window_clear_drawable(wm);
-#endif
 
   for (wmWindow &win : wm->windows) {
-#ifdef WIN32
-    const GHOST_IWindow *ghost_window = static_cast<GHOST_IWindow *>(win.runtime->ghostwin);
-    const GHOST_TWindowState state = ghost_window->getState();
-
-    if (state == GHOST_kWindowStateMinimized) {
-      /* Do not update minimized windows, gives issues on Intel (see #33223)
-       * and AMD (see #50856). it seems logical to skip update for invisible window anyway. */
-      continue;
-    }
-#endif
 
     CTX_wm_window_set(C, &win);
 

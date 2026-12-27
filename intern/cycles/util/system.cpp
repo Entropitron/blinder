@@ -9,13 +9,7 @@
 #include <algorithm>
 #include <cstring>
 
-#ifdef _WIN32
-#  include <cstdio>
-#  if (!defined(FREE_WINDOWS))
-#    include <intrin.h>
-#  endif
-#  include "util/windows.h"
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
 #  include <cstdint>
 #  include <sys/ioctl.h>
 #  include <sys/resource.h>
@@ -35,17 +29,10 @@ int system_console_width()
 {
   int columns = 0;
 
-#ifdef _WIN32
-  CONSOLE_SCREEN_BUFFER_INFO csbi;
-  if (GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi)) {
-    columns = csbi.dwSize.X;
-  }
-#else
   struct winsize w;
   if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == 0) {
     columns = w.ws_col;
   }
-#endif
 
   return (columns > 0) ? columns : 80;
 }
@@ -246,12 +233,7 @@ bool system_cpu_support_avx2()
 
 size_t system_physical_ram()
 {
-#ifdef _WIN32
-  MEMORYSTATUSEX ram;
-  ram.dwLength = sizeof(ram);
-  GlobalMemoryStatusEx(&ram);
-  return ram.ullTotalPhys;
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
   uint64_t ram = 0;
   size_t len = sizeof(ram);
   if (sysctlbyname("hw.memsize", &ram, &len, nullptr, 0) == 0) {
@@ -267,21 +249,13 @@ size_t system_physical_ram()
 
 uint64_t system_self_process_id()
 {
-#ifdef _WIN32
-  return GetCurrentProcessId();
-#else
   return getpid();
-#endif
 }
 
 size_t system_max_open_files()
 {
-#if defined(_WIN32)
-  return _getmaxstdio();
-#else
   struct rlimit limit = {};
   return (getrlimit(RLIMIT_NOFILE, &limit) == 0) ? limit.rlim_cur : SIZE_MAX;
-#endif
 }
 
 void system_max_open_files_ensure()
@@ -290,18 +264,12 @@ void system_max_open_files_ensure()
   constexpr int max_open_files = 8192;
   bool ok = true;
 
-#if defined(_WIN32)
-  if (_getmaxstdio() < max_open_files) {
-    ok = _setmaxstdio(max_open_files) == max_open_files;
-  }
-#else
   struct rlimit limit = {};
   ok = getrlimit(RLIMIT_NOFILE, &limit) == 0;
   if (ok && limit.rlim_cur < rlim_t(max_open_files)) {
     limit.rlim_cur = std::min(rlim_t(max_open_files), limit.rlim_max);
     ok = setrlimit(RLIMIT_NOFILE, &limit) == 0;
   }
-#endif
 
   if (!ok) {
     LOG_DEBUG << "Failed to ensure max open files is at least " << max_open_files << ": "

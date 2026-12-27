@@ -48,9 +48,6 @@
 #  include "BLK_lib_id.hh"
 #endif
 
-#ifdef WITH_ALEMBIC
-#  include "ABC_alembic.h"
-#endif
 
 #ifdef WITH_USD
 #  include "usd_api_modifier.hh"
@@ -116,13 +113,7 @@ static bool can_use_mesh_for_orco_evaluation(MeshSeqCacheModifierData *mcmd,
 
   switch (cache_file->type) {
     case CACHEFILE_TYPE_ALEMBIC:
-#  ifdef WITH_ALEMBIC
-      if (!ABC_mesh_topology_changed(mcmd->reader, ctx->object, mesh, time_offset, r_err_str)) {
-        return true;
-      }
-#  else
       UNUSED_VARS(time_offset);
-#  endif
       break;
     case CACHEFILE_TYPE_USD:
 #  ifdef WITH_USD
@@ -177,23 +168,9 @@ static void modify_geometry_set(ModifierData *md,
 
   /* Time (in frames or seconds) between two velocity samples. Automatically computed to
    * scale the velocity vectors at render time for generating proper motion blur data. */
-#  ifdef WITH_ALEMBIC
-  float velocity_scale = mcmd->velocity_scale;
-  if (mcmd->cache_file->velocity_unit == CACHEFILE_VELOCITY_UNIT_FRAME) {
-    velocity_scale *= scene->frames_per_second();
-  }
-#  endif
 
   switch (cache_file->type) {
     case CACHEFILE_TYPE_ALEMBIC: {
-#  ifdef WITH_ALEMBIC
-      ABCReadParams params;
-      params.time = time_offset;
-      params.read_flags = mcmd->read_flag;
-      params.velocity_name = mcmd->cache_file->velocity_name;
-      params.velocity_scale = velocity_scale;
-      ABC_read_geometry(mcmd->reader, ctx->object, *geometry_set, &params, &err_str);
-#  endif
       break;
     }
     case CACHEFILE_TYPE_USD: {

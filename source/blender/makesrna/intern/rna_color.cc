@@ -75,10 +75,6 @@ const EnumPropertyItem rna_enum_color_space_interop_id_default_items[] = {
 
 #  include "MOV_read.hh"
 
-#  ifdef WITH_SEQUENCER
-#    include "SEQ_iterator.hh"
-#    include "SEQ_relations.hh"
-#  endif
 
 namespace blinder {
 
@@ -89,40 +85,15 @@ struct SeqCurveMappingUpdateData {
 
 static bool seq_update_modifier_curve(Strip *strip, void *user_data)
 {
-#  ifdef WITH_SEQUENCER
-  /* Invalidate cache of any strips that have modifiers using this
-   * curve mapping. */
-  SeqCurveMappingUpdateData *data = static_cast<SeqCurveMappingUpdateData *>(user_data);
-  for (StripModifierData &smd : strip->modifiers) {
-    if (smd.type == eSeqModifierType_Curves) {
-      CurvesModifierData *cmd = reinterpret_cast<CurvesModifierData *>(&smd);
-      if (&cmd->curve_mapping == data->curve) {
-        seq::relations_invalidate_cache(data->scene, strip);
-      }
-    }
-  }
-  return true;
-#  else
   (void)strip;
   (void)user_data;
   return true;
-#  endif
 }
 
 static void seq_notify_curve_update(CurveMapping *curve, ID *id)
 {
-#  ifdef WITH_SEQUENCER
-  if (id && GS(id->name) == ID_SCE) {
-    Scene *scene = id_cast<Scene *>(id);
-    if (scene->ed) {
-      SeqCurveMappingUpdateData data{scene, curve};
-      seq::foreach_strip(&scene->ed->seqbase, seq_update_modifier_curve, &data);
-    }
-  }
-#  else
   (void)curve;
   (void)id;
-#  endif
 }
 
 static int rna_CurveMapping_curves_length(PointerRNA *ptr)
@@ -848,45 +819,13 @@ static void rna_ColorManagedColorspaceSettings_reload_update(Main *bmain,
     MovieClip *clip = id_cast<MovieClip *>(id);
 
     DEG_id_tag_update(&clip->id, ID_RECALC_SOURCE);
-#  ifdef WITH_SEQUENCER
-    seq::relations_invalidate_movieclip_strips(bmain, clip);
-#  endif
 
     WM_main_add_notifier(NC_MOVIECLIP | ND_DISPLAY, &clip->id);
     WM_main_add_notifier(NC_MOVIECLIP | NA_EDITED, &clip->id);
   }
   else if (GS(id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(id);
-#  ifdef WITH_SEQUENCER
-    seq::relations_invalidate_scene_strips(bmain, scene);
-
-    if (scene->ed) {
-      ColorManagedColorspaceSettings *colorspace_settings =
-          static_cast<ColorManagedColorspaceSettings *>(ptr->data);
-
-      if (&scene->sequencer_colorspace_settings == colorspace_settings) {
-        /* Scene colorspace was changed. */
-        seq::cache_cleanup(scene, seq::CacheCleanup::All);
-      }
-      else {
-        /* Strip colorspace was likely changed. */
-        Strip *strip = rna_strip_find_by_colorspace_settings(scene->ed, colorspace_settings);
-
-        if (strip) {
-          if (strip->data->proxy && strip->data->proxy->anim) {
-            MOV_close(strip->data->proxy->anim);
-            strip->data->proxy->anim = nullptr;
-          }
-
-          seq::relations_invalidate_cache_raw(scene, strip);
-        }
-      }
-
-      WM_main_add_notifier(NC_SCENE | ND_SEQUENCER, nullptr);
-    }
-#  else
     (void)scene;
-#  endif
   }
 }
 

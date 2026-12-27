@@ -212,20 +212,6 @@ eImbFileType BLK_imtype_to_ftype(const char imtype, ImbFormatOptions *r_options)
   if (ELEM(imtype, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER)) {
     return IMB_FTYPE_OPENEXR;
   }
-#ifdef WITH_IMAGE_CINEON
-  if (imtype == R_IMF_IMTYPE_CINEON) {
-    return IMB_FTYPE_CINEON;
-  }
-  if (imtype == R_IMF_IMTYPE_DPX) {
-    return IMB_FTYPE_DPX;
-  }
-#endif
-#ifdef WITH_IMAGE_OPENJPEG
-  if (imtype == R_IMF_IMTYPE_JP2) {
-    r_options->flag |= JP2_JP2;
-    return IMB_FTYPE_JP2;
-  }
-#endif
 #ifdef WITH_IMAGE_WEBP
   if (imtype == R_IMF_IMTYPE_WEBP) {
     return IMB_FTYPE_WEBP;
@@ -265,14 +251,6 @@ char BLK_ftype_to_imtype(const eImbFileType ftype, const ImbFormatOptions *optio
   if (ftype == IMB_FTYPE_OPENEXR) {
     return R_IMF_IMTYPE_OPENEXR;
   }
-#ifdef WITH_IMAGE_CINEON
-  if (ftype == IMB_FTYPE_CINEON) {
-    return R_IMF_IMTYPE_CINEON;
-  }
-  if (ftype == IMB_FTYPE_DPX) {
-    return R_IMF_IMTYPE_DPX;
-  }
-#endif
   if (ftype == IMB_FTYPE_TGA) {
     if (options && (options->flag & RAWTGA)) {
       return R_IMF_IMTYPE_RAWTGA;
@@ -280,11 +258,6 @@ char BLK_ftype_to_imtype(const eImbFileType ftype, const ImbFormatOptions *optio
 
     return R_IMF_IMTYPE_TARGA;
   }
-#ifdef WITH_IMAGE_OPENJPEG
-  if (ftype == IMB_FTYPE_JP2) {
-    return R_IMF_IMTYPE_JP2;
-  }
-#endif
 #ifdef WITH_IMAGE_WEBP
   if (ftype == IMB_FTYPE_WEBP) {
     return R_IMF_IMTYPE_WEBP;
@@ -494,19 +467,6 @@ char BLK_imtype_from_arg(const char *imtype_arg)
     return R_IMF_IMTYPE_FFMPEG;
   }
 #endif
-#ifdef WITH_IMAGE_CINEON
-  if (STREQ(imtype_arg, "CINEON")) {
-    return R_IMF_IMTYPE_CINEON;
-  }
-  if (STREQ(imtype_arg, "DPX")) {
-    return R_IMF_IMTYPE_DPX;
-  }
-#endif
-#ifdef WITH_IMAGE_OPENJPEG
-  if (STREQ(imtype_arg, "JP2")) {
-    return R_IMF_IMTYPE_JP2;
-  }
-#endif
 #ifdef WITH_IMAGE_WEBP
   if (STREQ(imtype_arg, "WEBP")) {
     return R_IMF_IMTYPE_WEBP;
@@ -559,32 +519,6 @@ static int image_path_ext_from_imformat_impl(const char imtype,
   else if (ELEM(imtype, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER)) {
     r_ext[ext_num++] = ".exr";
   }
-#ifdef WITH_IMAGE_CINEON
-  else if (imtype == R_IMF_IMTYPE_CINEON) {
-    r_ext[ext_num++] = ".cin";
-  }
-  else if (imtype == R_IMF_IMTYPE_DPX) {
-    r_ext[ext_num++] = ".dpx";
-  }
-#endif
-#ifdef WITH_IMAGE_OPENJPEG
-  else if (imtype == R_IMF_IMTYPE_JP2) {
-    if (im_format) {
-      if (im_format->jp2_codec == R_IMF_JP2_CODEC_JP2) {
-        r_ext[ext_num++] = ".jp2";
-      }
-      else if (im_format->jp2_codec == R_IMF_JP2_CODEC_J2K) {
-        r_ext[ext_num++] = ".j2c";
-      }
-      else {
-        BLD_assert_msg(0, "Unsupported jp2 codec was specified in im_format->jp2_codec");
-      }
-    }
-    else {
-      r_ext[ext_num++] = ".jp2";
-    }
-  }
-#endif
 #ifdef WITH_IMAGE_WEBP
   else if (imtype == R_IMF_IMTYPE_WEBP) {
     r_ext[ext_num++] = ".webp";
@@ -808,38 +742,6 @@ void BLK_image_format_to_imbuf(ImBuf *ibuf, const ImageFormatData *imf)
       ibuf->foptions.flag |= OPENEXR_MULTIPART;
     }
   }
-#ifdef WITH_IMAGE_CINEON
-  else if (imtype == R_IMF_IMTYPE_CINEON) {
-    ibuf->ftype = IMB_FTYPE_CINEON;
-    if (imf->cineon_flag & R_IMF_CINEON_FLAG_LOG) {
-      ibuf->foptions.flag |= CINEON_LOG;
-    }
-    if (imf->depth == R_IMF_CHAN_DEPTH_16) {
-      ibuf->foptions.flag |= CINEON_16BIT;
-    }
-    else if (imf->depth == R_IMF_CHAN_DEPTH_12) {
-      ibuf->foptions.flag |= CINEON_12BIT;
-    }
-    else if (imf->depth == R_IMF_CHAN_DEPTH_10) {
-      ibuf->foptions.flag |= CINEON_10BIT;
-    }
-  }
-  else if (imtype == R_IMF_IMTYPE_DPX) {
-    ibuf->ftype = IMB_FTYPE_DPX;
-    if (imf->cineon_flag & R_IMF_CINEON_FLAG_LOG) {
-      ibuf->foptions.flag |= CINEON_LOG;
-    }
-    if (imf->depth == R_IMF_CHAN_DEPTH_16) {
-      ibuf->foptions.flag |= CINEON_16BIT;
-    }
-    else if (imf->depth == R_IMF_CHAN_DEPTH_12) {
-      ibuf->foptions.flag |= CINEON_12BIT;
-    }
-    else if (imf->depth == R_IMF_CHAN_DEPTH_10) {
-      ibuf->foptions.flag |= CINEON_10BIT;
-    }
-  }
-#endif
   else if (imtype == R_IMF_IMTYPE_TARGA) {
     ibuf->ftype = IMB_FTYPE_TGA;
   }
@@ -847,43 +749,6 @@ void BLK_image_format_to_imbuf(ImBuf *ibuf, const ImageFormatData *imf)
     ibuf->ftype = IMB_FTYPE_TGA;
     ibuf->foptions.flag = RAWTGA;
   }
-#ifdef WITH_IMAGE_OPENJPEG
-  else if (imtype == R_IMF_IMTYPE_JP2) {
-    if (quality < 10) {
-      quality = 90;
-    }
-    ibuf->ftype = IMB_FTYPE_JP2;
-    ibuf->foptions.quality = quality;
-
-    if (imf->depth == R_IMF_CHAN_DEPTH_16) {
-      ibuf->foptions.flag |= JP2_16BIT;
-    }
-    else if (imf->depth == R_IMF_CHAN_DEPTH_12) {
-      ibuf->foptions.flag |= JP2_12BIT;
-    }
-
-    if (imf->jp2_flag & R_IMF_JP2_FLAG_YCC) {
-      ibuf->foptions.flag |= JP2_YCC;
-    }
-
-    if (imf->jp2_flag & R_IMF_JP2_FLAG_CINE_PRESET) {
-      ibuf->foptions.flag |= JP2_CINE;
-      if (imf->jp2_flag & R_IMF_JP2_FLAG_CINE_48) {
-        ibuf->foptions.flag |= JP2_CINE_48FPS;
-      }
-    }
-
-    if (imf->jp2_codec == R_IMF_JP2_CODEC_JP2) {
-      ibuf->foptions.flag |= JP2_JP2;
-    }
-    else if (imf->jp2_codec == R_IMF_JP2_CODEC_J2K) {
-      ibuf->foptions.flag |= JP2_J2K;
-    }
-    else {
-      BLD_assert_msg(0, "Unsupported jp2 codec was specified in im_format->jp2_codec");
-    }
-  }
-#endif
 #ifdef WITH_IMAGE_WEBP
   else if (imtype == R_IMF_IMTYPE_WEBP) {
     ibuf->ftype = IMB_FTYPE_WEBP;
@@ -1017,14 +882,6 @@ void BLK_image_format_from_imbuf(ImageFormatData *im_format, const ImBuf *imbuf)
     }
   }
 
-#ifdef WITH_IMAGE_CINEON
-  else if (ftype == IMB_FTYPE_CINEON) {
-    im_format->imtype = R_IMF_IMTYPE_CINEON;
-  }
-  else if (ftype == IMB_FTYPE_DPX) {
-    im_format->imtype = R_IMF_IMTYPE_DPX;
-  }
-#endif
   else if (ftype == IMB_FTYPE_TGA) {
     if (custom_flags & RAWTGA) {
       im_format->imtype = R_IMF_IMTYPE_RAWTGA;
@@ -1033,42 +890,6 @@ void BLK_image_format_from_imbuf(ImageFormatData *im_format, const ImBuf *imbuf)
       im_format->imtype = R_IMF_IMTYPE_TARGA;
     }
   }
-#ifdef WITH_IMAGE_OPENJPEG
-  else if (ftype == IMB_FTYPE_JP2) {
-    im_format->imtype = R_IMF_IMTYPE_JP2;
-    im_format->quality = quality;
-
-    if (custom_flags & JP2_16BIT) {
-      im_format->depth = R_IMF_CHAN_DEPTH_16;
-      is_depth_set = true;
-    }
-    else if (custom_flags & JP2_12BIT) {
-      im_format->depth = R_IMF_CHAN_DEPTH_12;
-      is_depth_set = true;
-    }
-
-    if (custom_flags & JP2_YCC) {
-      im_format->jp2_flag |= R_IMF_JP2_FLAG_YCC;
-    }
-
-    if (custom_flags & JP2_CINE) {
-      im_format->jp2_flag |= R_IMF_JP2_FLAG_CINE_PRESET;
-      if (custom_flags & JP2_CINE_48FPS) {
-        im_format->jp2_flag |= R_IMF_JP2_FLAG_CINE_48;
-      }
-    }
-
-    if (custom_flags & JP2_JP2) {
-      im_format->jp2_codec = R_IMF_JP2_CODEC_JP2;
-    }
-    else if (custom_flags & JP2_J2K) {
-      im_format->jp2_codec = R_IMF_JP2_CODEC_J2K;
-    }
-    else {
-      BLD_assert_msg(0, "Unsupported jp2 codec was specified in file type");
-    }
-  }
-#endif
 #ifdef WITH_IMAGE_WEBP
   else if (ftype == IMB_FTYPE_WEBP) {
     im_format->imtype = R_IMF_IMTYPE_WEBP;
