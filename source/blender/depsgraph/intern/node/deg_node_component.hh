@@ -114,7 +114,7 @@ struct ComponentNode : public Node {
 
   void finalize_build(Depsgraph *graph);
 
-  IDNode *owner;
+  IDNode *owner = nullptr;
 
   /* ** Inner nodes for this component ** */
 

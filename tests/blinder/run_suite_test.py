@@ -5,6 +5,7 @@
 """Selection checks for run_suite.py. Does not launch Blinder."""
 
 import io
+import sys
 import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -50,6 +51,41 @@ def main() -> int:
         assert run_suite.main(["--include-all", str(root / "missing_test.py")]) == 2
     text = stderr.getvalue()
     assert "--include-all" in text and "not found" in text
+
+    with tempfile.TemporaryDirectory() as tmp:
+        crash = Path(tmp) / "blender.crash.txt"
+        crash.write_text("# backtrace\noptimize_crash_marker\n", encoding="utf-8")
+        suite = Path(tmp) / "crash_probe_test.py"
+        suite.write_text(
+            "import sys\n"
+            f"print('Writing: {crash}')\n"
+            "raise SystemExit(1)\n",
+            encoding="utf-8",
+        )
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = run_suite.main(["--jobs", "1", "--blinder", sys.executable, str(suite)])
+        assert code == 1
+        dumped = out.getvalue() + err.getvalue()
+        assert "--- crash log ---" in dumped
+        assert "optimize_crash_marker" in dumped
+        assert str(crash) in dumped
+
+        signal_suite = Path(tmp) / "signal_probe_test.py"
+        signal_suite.write_text(
+            "import os, signal\n"
+            "os.kill(os.getpid(), signal.SIGSEGV)\n",
+            encoding="utf-8",
+        )
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = run_suite.main(["--jobs", "1", "--blinder", sys.executable, str(signal_suite)])
+        assert code == 1
+        dumped = out.getvalue() + err.getvalue()
+        assert "exit -11" in dumped or "signal exit -11" in dumped
+
     print("run_suite_test: ok")
     return 0
 

@@ -228,6 +228,12 @@ void Depsgraph::add_entry_tag(OperationNode *node)
   if (node == nullptr) {
     return;
   }
+  /* A node without an owner cannot be saved across a relations rebuild.
+   * PersistentOperationKey dereferences owner, and a null owner is exactly the
+   * pointer that crashed begin_build. */
+  if (node->owner == nullptr || node->owner->owner == nullptr) {
+    return;
+  }
   /* Add to graph-level set of directly modified nodes to start searching
    * from.
    * NOTE: this is necessary since we have several thousand nodes to play
@@ -240,6 +246,9 @@ void Depsgraph::clear_all_nodes()
   clear_id_nodes();
   delete time_source;
   time_source = nullptr;
+  /* Nodes are gone. Drop tags and operation pointers before anything can walk them. */
+  entry_tags.clear();
+  operations.clear();
   /* Memory used by the build allocator is now unused. Rebuild it from scratch. */
   std::destroy_at(&this->build_allocator);
   new (&this->build_allocator) LinearAllocator<>();
