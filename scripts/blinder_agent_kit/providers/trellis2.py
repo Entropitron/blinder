@@ -563,10 +563,16 @@ def _run_real(settings: dict, image: Path, output: Path, seed: int) -> None:
 
 
 def _publish_output(resolved: dict, artifact: Path, work: Path) -> list[str]:
+    """Copy to output_path when asked. Do not record the job cwd.
+
+    The host renames the job directory into the provider cache after the
+    adapter exits. Status then attaches absolute_path from the artifact's
+    relative path. An absolute path written here would point at the deleted
+    temporary directory.
+    """
     destination = resolved.get("output_path")
-    written = [str(artifact.resolve())]
     if destination is None:
-        return written
+        return []
     dest = Path(destination)
     try:
         dest.resolve().relative_to(work.resolve())
@@ -583,8 +589,7 @@ def _publish_output(resolved: dict, artifact: Path, work: Path) -> list[str]:
     if not dest.parent.is_dir():
         fail("output_path parent directory does not exist")
     dest.write_bytes(artifact.read_bytes())
-    written.append(str(dest.resolve()))
-    return written
+    return [str(dest.resolve())]
 
 
 def run_job(settings: dict) -> None:
@@ -601,16 +606,18 @@ def run_job(settings: dict) -> None:
         _run_real(settings, image, output, resolved["seed"])
     artifacts = [{"type": "mesh", "path": output.name}]
     output_paths = _publish_output(resolved, output, work)
+    metadata = {
+        "adapter": "trellis2",
+        "seed": resolved["seed"],
+        "import_mesh": resolved["import_mesh"],
+        "stub": bool(settings.get("stub")),
+    }
+    if output_paths:
+        metadata["output_paths"] = output_paths
     result = {
         "version": 1,
         "artifacts": artifacts,
-        "metadata": {
-            "adapter": "trellis2",
-            "seed": resolved["seed"],
-            "import_mesh": resolved["import_mesh"],
-            "stub": bool(settings.get("stub")),
-            "output_paths": output_paths,
-        },
+        "metadata": metadata,
     }
     Path("result.json").write_text(json.dumps(result), encoding="utf-8")
     _write_progress(1.0, "done")

@@ -63,8 +63,9 @@ printed document in `BLINDER_PROVIDERS`, or leave discovery to find
 
 `generate_mesh` accepts one reference image (`.png`, `.jpg`, `.jpeg`, or
 `.webp`). Parameters may include `seed` and `import_mesh` (default true).
-The adapter writes `output.glb` and `result.json` with `artifacts` and
-`metadata.output_paths`.
+The adapter writes `output.glb` and `result.json` with a relative artifact
+path. `metadata.output_paths` is set only when `output_path` copies the GLB
+outside the job directory. The host attaches the cache path on status.
 
 Stub mode writes a small GLB with a Principled material, a base-color
 texture, and opacity below 1. It does not import torch.

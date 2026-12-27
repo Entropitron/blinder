@@ -119,7 +119,7 @@ def generate_stub(image: Path, job: Path) -> Path:
     assert result["artifacts"] == [{"type": "mesh", "path": "output.glb"}]
     mesh = job / "output.glb"
     assert mesh.read_bytes().startswith(b"glTF")
-    assert result["metadata"]["output_paths"]
+    assert "output_paths" not in result["metadata"]
     assert result["metadata"]["seed"] == 7
     assert result["metadata"]["import_mesh"] is True
     print(f"stub wrote {mesh} bytes {mesh.stat().st_size}")
@@ -184,6 +184,84 @@ def inspect_import(binary: str, mesh: Path) -> dict:
         client.close()
 
 
+def auto_import(binary: str, image: Path) -> dict:
+    """Submit a stub job and import it on the first completed status."""
+    os.environ["BLINDER_TRELLIS2_STUB"] = "1"
+    client = McpClient(binary)
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        catalog, _content = client.tool("blinder_providers", {})
+        names = catalog.get("providers") or catalog
+        assert "trellis2" in json.dumps(names), catalog
+        submitted, _content = client.tool(
+            "blinder_submit_job",
+            {
+                "provider": "trellis2",
+                "task": "generate_mesh",
+                "parameters": {"seed": 3, "import_mesh": True},
+                "inputs": [str(image)],
+            },
+        )
+        job_id = submitted["job_id"]
+        status = {}
+        for _ in range(40):
+            status, _content = client.tool("blinder_job_status", {"job_id": job_id})
+            if status.get("state") in {"completed", "failed", "cancelled"}:
+                break
+            import time
+            time.sleep(0.25)
+        assert status.get("state") == "completed", status
+        imported = status.get("imported_objects") or []
+        assert imported, status
+        name = imported[0]["name"] if isinstance(imported[0], dict) else imported[0]
+        inspected, _content = client.tool(
+            "blinder_run_python",
+            {
+                "code": textwrap.dedent(
+                    f"""
+                    import blinder
+                    obj = blinder.data.objects[{name!r}]
+                    material = obj.data.materials[0] if obj.data.materials else None
+                    image_texture = False
+                    alpha = None
+                    image_alpha = None
+                    principled = None
+                    if material is not None and material.node_tree is not None:
+                        for node in material.node_tree.nodes:
+                            if node.type == "TEX_IMAGE" and node.image is not None:
+                                image_texture = True
+                                pixels = list(node.image.pixels)
+                                if pixels:
+                                    image_alpha = min(pixels[3::4])
+                            if node.type == "BSDF_PRINCIPLED":
+                                principled = node
+                    if principled is not None:
+                        alpha_socket = principled.inputs["Alpha"]
+                        alpha = float(alpha_socket.default_value)
+                        if alpha_socket.is_linked and image_alpha is not None:
+                            alpha = min(alpha, float(image_alpha))
+                    if (alpha is None or alpha >= 1) and image_alpha is not None:
+                        alpha = float(image_alpha)
+                    result = {{
+                        "name": obj.name,
+                        "generator": obj.get("blinder_generator"),
+                        "material": material.name if material is not None else "",
+                        "image_texture": image_texture,
+                        "alpha": alpha,
+                        "clay": material.name == "Direct3DClay" if material is not None else False,
+                    }}
+                    """
+                )
+            },
+        )
+        assert inspected["ok"] is True, inspected
+        again, _content = client.tool("blinder_job_status", {"job_id": job_id})
+        assert again.get("imported_objects") == imported, again
+        return inspected["result"]
+    finally:
+        client.close()
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit("usage: python3 tests/blinder/trellis2_provider_test.py /path/to/blinder")
@@ -206,6 +284,16 @@ def main() -> None:
         print(
             f"imported {live['name']} material {live['material']} "
             f"texture {live['image_texture']} alpha {live['alpha']}"
+        )
+        auto = auto_import(binary, image)
+        assert auto["generator"] == "trellis2", auto
+        assert auto["material"], auto
+        assert auto["image_texture"] is True, auto
+        assert auto["clay"] is False, auto
+        assert isinstance(auto["alpha"], (int, float)) and auto["alpha"] < 1, auto
+        print(
+            f"auto-imported {auto['name']} material {auto['material']} "
+            f"texture {auto['image_texture']} alpha {auto['alpha']}"
         )
     print("[PASS] trellis2_provider_test")
 
