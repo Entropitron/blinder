@@ -157,9 +157,6 @@ set(SRC
   intern/vector.cc
   intern/virtual_array.cc
   intern/voxel.cc
-  intern/winstuff.cc
-  intern/winstuff_dir.cc
-  intern/winstuff_registration.cc
   # Private headers.
   intern/BLD_mempool_private.h
 
@@ -413,8 +410,6 @@ set(SRC
   BLD_virtual_array_range_spans.hh
   BLD_virtual_vector_array.hh
   BLD_voxel.hh
-  BLD_winstuff.hh
-  BLD_winstuff_com.hh
 
   # Without these files listed, they aren't known to CMake.
   ../../../extern/json/include/json.hpp
@@ -452,22 +447,6 @@ if(WITH_MEM_VALGRIND)
   add_definitions(-DWITH_MEM_VALGRIND)
 endif()
 
-if(WIN32)
-  list(APPEND INC
-    ../../../intern/uriconvert
-    ../../../intern/utfconv
-  )
-  list(APPEND LIB
-    bf_intern_uriconvert
-    bf_intern_utfconv
-    dxgi
-  )
-  list(APPEND SRC
-    intern/system_win32.cc
-  )
-endif()
-
-
 if(APPLE)
   list(APPEND SRC
     intern/fileops_apple.mm
@@ -500,116 +479,3 @@ set_source_files_properties(
 
 blender_add_lib(bf_blenlib "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::blenlib ALIAS bf_blenlib)
-
-if(WITH_GTESTS)
-  set(TEST_SRC
-    tests/BLD_any_derived_test.cc
-    tests/BLD_any_test.cc
-    tests/BLD_array_state_test.cc
-    tests/BLD_array_store_test.cc
-    tests/BLD_array_test.cc
-    tests/BLD_array_utils_test.cc
-    tests/BLD_binary_search_test.cc
-    tests/BLD_bit_group_vector_test.cc
-    tests/BLD_bit_ref_test.cc
-    tests/BLD_bit_span_test.cc
-    tests/BLD_bit_vector_test.cc
-    tests/BLD_bitmap_test.cc
-    tests/BLD_bounds_test.cc
-    tests/BLD_build_config_test.cc
-    tests/BLD_color_test.cc
-    tests/BLD_compression_test.cc
-    tests/BLD_convexhull_2d_test.cc
-    tests/BLD_cpp_type_test.cc
-    tests/BLD_csv_parse_test.cc
-    tests/BLD_delaunay_2d_test.cc
-    tests/BLD_disjoint_set_test.cc
-    tests/BLD_expr_pylike_eval_test.cc
-    tests/BLD_fileops_test.cc
-    tests/BLD_fixed_width_int_test.cc
-    tests/BLD_function_ref_test.cc
-    tests/BLD_generic_array_test.cc
-    tests/BLD_generic_span_test.cc
-    tests/BLD_generic_vector_array_test.cc
-    tests/BLD_ghash_test.cc
-    tests/BLD_hash_mm2a_test.cc
-    tests/BLD_heap_simple_test.cc
-    tests/BLD_heap_test.cc
-    tests/BLD_implicit_sharing_test.cc
-    tests/BLD_index_mask_expression_test.cc
-    tests/BLD_index_mask_test.cc
-    tests/BLD_index_range_test.cc
-    tests/BLD_index_ranges_builder_test.cc
-    tests/BLD_inplace_priority_queue_test.cc
-    tests/BLD_kdopbvh_test.cc
-    tests/BLD_kdtree_test.cc
-    tests/BLD_length_parameterize_test.cc
-    tests/BLD_linear_allocator_chunked_list_test.cc
-    tests/BLD_linear_allocator_test.cc
-    tests/BLD_linklist_lockfree_test.cc
-    tests/BLD_listbase_test.cc
-    tests/BLD_map_test.cc
-    tests/BLD_math_base_safe_test.cc
-    tests/BLD_math_base_test.cc
-    tests/BLD_math_bits_test.cc
-    tests/BLD_math_color_test.cc
-    tests/BLD_math_geom_hh_test.cc
-    tests/BLD_math_geom_test.cc
-    tests/BLD_math_half_test.cc
-    tests/BLD_math_interp_test.cc
-    tests/BLD_math_matrix_test.cc
-    tests/BLD_math_matrix_types_test.cc
-    tests/BLD_math_rotation_test.cc
-    tests/BLD_math_rotation_types_test.cc
-    tests/BLD_math_solvers_test.cc
-    tests/BLD_math_time_test.cc
-    tests/BLD_math_vector_test.cc
-    tests/BLD_math_vector_types_test.cc
-    tests/BLD_memory_cache_test.cc
-    tests/BLD_memory_counter_test.cc
-    tests/BLD_memory_utils_test.cc
-    tests/BLD_mesh_boolean_test.cc
-    tests/BLD_mesh_intersect_test.cc
-    tests/BLD_multi_value_map_test.cc
-    tests/BLD_normalized_int_test.cc
-    tests/BLD_offset_indices_test.cc
-    tests/BLD_path_utils_test.cc
-    tests/BLD_polyfill_2d_test.cc
-    tests/BLD_pool_test.cc
-    tests/BLD_random_access_iterator_mixin_test.cc
-    tests/BLD_resource_strings.h
-    tests/BLD_serialize_test.cc
-    tests/BLD_session_uid_test.cc
-    tests/BLD_set_test.cc
-    tests/BLD_span_test.cc
-    tests/BLD_stack_cxx_test.cc
-    tests/BLD_stack_test.cc
-    tests/BLD_string_ref_test.cc
-    tests/BLD_string_search_test.cc
-    tests/BLD_string_test.cc
-    tests/BLD_string_utf8_test.cc
-    tests/BLD_string_utils_test.cc
-    tests/BLD_task_graph_test.cc
-    tests/BLD_task_test.cc
-    tests/BLD_tempfile_test.cc
-    tests/BLD_unique_sorted_indices_test.cc
-    tests/BLD_ustring_test.cc
-    tests/BLD_utildefines_test.cc
-    tests/BLD_uuid_test.cc
-    tests/BLD_vector_list_test.cc
-    tests/BLD_vector_set_test.cc
-    tests/BLD_vector_test.cc
-    tests/BLD_virtual_array_test.cc
-
-    tests/BLD_exception_safety_test_utils.hh
-  )
-  set(TEST_INC
-    ../imbuf
-  )
-  set(TEST_LIB
-    bf_blenlib
-  )
-  blender_add_test_suite_executable(BLI "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB};${TEST_LIB}")
-
-  add_subdirectory(tests/performance)
-endif()

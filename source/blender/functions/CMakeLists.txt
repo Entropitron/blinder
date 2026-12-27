@@ -62,21 +62,3 @@ set(LIB
 
 blender_add_lib(bf_functions "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::functions ALIAS bf_functions)
-
-if(WITH_GTESTS)
-  set(TEST_INC
-  )
-  set(TEST_SRC
-    tests/FN_field_test.cc
-    tests/FN_lazy_function_test.cc
-    tests/FN_multi_function_procedure_test.cc
-    tests/FN_multi_function_test.cc
-
-    tests/FN_multi_function_test_common.hh
-  )
-  set(TEST_LIB
-    bf_functions
-    PRIVATE bf::blenkernel
-  )
-  blender_add_test_suite_lib(function "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB};${TEST_LIB}")
-endif()

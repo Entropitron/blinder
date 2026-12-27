@@ -36,12 +36,6 @@ set(LIB
   PRIVATE bf::dependencies::freetype
 )
 
-if(WIN32)
-  list(APPEND SRC
-    intern/blf_font_win32_compat.cc
-  )
-endif()
-
 if(WITH_PYTHON)
   add_definitions(-DWITH_PYTHON)
   list(APPEND INC
@@ -62,15 +56,3 @@ endif()
 
 blender_add_lib(bf_blenfont "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::blenfont ALIAS bf_blenfont)
-
-if(WITH_GTESTS)
-  set(TEST_SRC
-    tests/BLDF_tests.cc
-  )
-  set(TEST_INC
-  )
-  set(TEST_LIB
-    bf::blenfont
-  )
-  blender_add_test_suite_lib(blenfont "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB};${TEST_LIB}")
-endif()

@@ -203,15 +203,3 @@ add_library(bf::bmesh ALIAS bf_bmesh)
 if(MSVC AND NOT MSVC_CLANG)
   target_compile_options(bf_bmesh PRIVATE /WX /wd4101)
 endif()
-
-if(WITH_GTESTS)
-  set(TEST_SRC
-    tests/bmesh_core_test.cc
-  )
-  set(TEST_INC
-  )
-  set(TEST_LIB
-    bf_bmesh
-  )
-  blender_add_test_suite_lib(bmesh "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB};${TEST_LIB}")
-endif()

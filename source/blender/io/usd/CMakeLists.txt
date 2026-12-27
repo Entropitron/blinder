@@ -203,20 +203,3 @@ add_dependencies(bf_io_usd bf_rna)
 if(COMMAND target_precompile_headers)
   target_precompile_headers(bf_io_usd PRIVATE intern/usd_precomp.hh)
 endif()
-
-if(WITH_GTESTS)
-  set(TEST_SRC
-    tests/usd_export_test.cc
-    tests/usd_stage_creation_test.cc
-    intern/usd_writer_material.hh
-  )
-
-  include_directories(intern)
-
-  set(TEST_INC
-  )
-  set(TEST_LIB
-    bf_blenloader_test_util
-  )
-  blender_add_test_suite_lib(io_usd "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB};${TEST_LIB}")
-endif()

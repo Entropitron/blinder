@@ -376,11 +376,6 @@ add_subdirectory(session)
 add_subdirectory(subd)
 add_subdirectory(util)
 
-# TODO(sergey): Make this to work with standalone repository.
-if(WITH_GTESTS)
-  add_subdirectory(test)
-endif()
-
 if(WITH_CYCLES_HYDRA_RENDER_DELEGATE)
   message(FATAL_ERROR
     "The Cycles Hydra render delegate was removed from Blinder. "

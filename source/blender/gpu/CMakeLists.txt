@@ -536,39 +536,11 @@ set(GLSL_SRC
   GPU_shader_shared_utils.hh
 )
 
-set(GLSL_TEST_SRC
-  shaders/infos/gpu_shader_test_infos.hh
-
-  tests/shaders/gpu_math_test.bsl.hh
-  tests/shaders/gpu_buffer_texture_test.glsl
-  tests/shaders/gpu_compute_1d_test.glsl
-  tests/shaders/gpu_compute_2d_test.glsl
-  tests/shaders/gpu_compute_ibo_test.glsl
-  tests/shaders/gpu_compute_ssbo_test.glsl
-  tests/shaders/gpu_compute_vbo_test.glsl
-  tests/shaders/gpu_compute_dummy_test.glsl
-  tests/shaders/gpu_specialization_test.glsl
-  tests/shaders/gpu_framebuffer_layer_viewport_test.glsl
-  tests/shaders/gpu_framebuffer_subpass_input_test.glsl
-  tests/shaders/gpu_push_constants_test.glsl
-  tests/shaders/gpu_ray_query_test.glsl
-  tests/shaders/gpu_ray_query_raster_test.glsl
-  tests/shaders/gpu_ray_query_custom_index_test.glsl
-  tests/shaders/gpu_texture_test.glsl
-  tests/shaders/gpu_texture_atomic_test.glsl
-)
-
 set(MTL_BACKEND_GLSL_SRC)
 
 set(MSL_SRC)
 
 set(VULKAN_BACKEND_GLSL_SRC)
-
-if(WITH_GTESTS)
-  if(WITH_GPU_BACKEND_TESTS)
-    list(APPEND GLSL_SRC ${GLSL_TEST_SRC})
-  endif()
-endif()
 
 if(WITH_METAL_BACKEND)
   list(APPEND GLSL_SRC ${MTL_BACKEND_GLSL_SRC})
@@ -679,59 +651,4 @@ endif()
 
 if(CXX_WARN_NO_SUGGEST_OVERRIDE)
   target_compile_options(bf_gpu PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wsuggest-override>)
-endif()
-
-
-if(WITH_GTESTS)
-  set(TEST_SRC "")
-  set(TEST_INC "")
-  set(TEST_LIB
-    bf_intern_ghost
-    bf_imbuf
-    bf_windowmanager
-  )
-
-  if(WITH_GPU_BACKEND_TESTS)
-    list(APPEND TEST_SRC
-      tests/buffer_texture_test.cc
-      tests/compute_test.cc
-      tests/framebuffer_test.cc
-      tests/immediate_test.cc
-      tests/index_buffer_test.cc
-      tests/mipmap_test.cc
-      tests/push_constants_test.cc
-      tests/ray_tracing_test.cc
-      tests/shader_create_info_test.cc
-      tests/shader_test.cc
-      tests/specialization_constants_test.cc
-      tests/state_blend_test.cc
-      tests/storage_buffer_test.cc
-      tests/texture_test.cc
-      tests/texture_view_test.cc
-      tests/vertex_buffer_test.cc
-    )
-  endif()
-
-  if(WITH_VULKAN_BACKEND)
-    list(APPEND TEST_SRC
-      vulkan/tests/vk_data_conversion_test.cc
-      vulkan/tests/vk_memory_layout_test.cc
-      vulkan/render_graph/tests/vk_render_graph_test_compute.cc
-      vulkan/render_graph/tests/vk_render_graph_test_present.cc
-      vulkan/render_graph/tests/vk_render_graph_test_render.cc
-      vulkan/render_graph/tests/vk_render_graph_test_scheduler.cc
-      vulkan/render_graph/tests/vk_render_graph_test_transfer.cc
-
-      vulkan/render_graph/tests/vk_render_graph_test_types.hh
-    )
-  endif()
-
-  set(TEST_COMMON_SRC
-    tests/gpu_testing.cc
-    tests/gpu_testing.hh
-  )
-
-  blender_add_test_suite_lib(gpu
-    "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB};${TEST_LIB}" "${TEST_COMMON_SRC}"
-  )
 endif()

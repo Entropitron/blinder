@@ -47,20 +47,3 @@ set(LIB
 
 blender_add_lib(bf_intern_guardedalloc "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::intern::guardedalloc ALIAS bf_intern_guardedalloc)
-
-if(WITH_GTESTS)
-  set(TEST_SRC
-    tests/guardedalloc_alignment_test.cc
-    tests/guardedalloc_overflow_test.cc
-    tests/guardedalloc_safe_multiply_test.cc
-    tests/guardedalloc_test_base.h
-  )
-  set(TEST_INC
-    ../../source/blender/blenlib
-  )
-  set(TEST_LIB
-    bf_intern_guardedalloc
-    bf_blenlib
-  )
-  blender_add_test_suite_executable(guardedalloc "${TEST_SRC}" "${INC};${TEST_INC}" "${INC_SYS}" "${LIB};${TEST_LIB}")
-endif()

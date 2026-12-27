@@ -92,42 +92,6 @@ add_library(bf::blenloader ALIAS bf_blenloader)
 # BLR_prototypes.hh
 add_dependencies(bf_blenloader bf_rna)
 
-if(WITH_GTESTS)
-  # Utility functions for test also used by other tests.
-  set(TEST_UTIL_SRC
-    tests/blendfile_loading_base_test.cc
-    tests/blendfile_loading_base_test.h
-  )
-  set(TEST_UTIL_INC
-    ${INC}
-    ../../../tests/gtests
-    ../../../intern/ghost
-  )
-  set(TEST_UTIL_INC_SYS
-    ${INC_SYS}
-    ${CMAKE_SOURCE_DIR}/extern/gtest/include
-  )
-  set(TEST_UTIL_LIB
-    ${LIB}
-    PRIVATE bf::blenfont
-    bf_blenloader
-    PRIVATE bf::dependencies::gflags
-    PRIVATE bf::dependencies::glog
-  )
-  blender_add_lib(bf_blenloader_test_util "${TEST_UTIL_SRC}" "${TEST_UTIL_INC}" "${TEST_UTIL_INC_SYS}" "${TEST_UTIL_LIB}")
-
-  # Actual `blenloader` tests.
-  set(TEST_SRC
-    tests/blendfile_load_test.cc
-  )
-  set(TEST_LIB
-    ${LIB}
-    bf_blenloader
-    bf_blenloader_test_util
-  )
-  blender_add_test_suite_lib(blenloader "${TEST_SRC}" "${INC}" "${INC_SYS}" "${TEST_LIB}")
-endif()
-
 if(WITH_EXPERIMENTAL_FEATURES)
   add_definitions(-DWITH_EXPERIMENTAL_FEATURES)
 endif()

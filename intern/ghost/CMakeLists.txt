@@ -141,16 +141,6 @@ elseif(UNIX)
     endif()
   endif()
 
-elseif(WIN32)
-  list(APPEND SRC
-    intern/GHOST_SystemPathsWin32.cc
-    intern/GHOST_SystemPathsWin32.hh
-  )
-
-  list(APPEND INC
-    ../utfconv
-  )
-
 endif()
 
 blender_add_lib(bf_intern_ghost "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
