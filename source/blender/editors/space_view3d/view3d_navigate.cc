@@ -1203,30 +1203,8 @@ float view3d_horizon_correct_quat_ease_out(float quat[4],
 
 /* Detect the navigation operation, by the name of the navigation operator (obtained by
  * `wmKeyMapItem::idname`) */
-static const ViewOpsType *view3d_navigation_type_from_idname(const char *idname)
+static const ViewOpsType *view3d_navigation_type_from_idname(const char * /*idname*/)
 {
-  const Array<const ViewOpsType *> nav_types = {
-      &ViewOpsType_zoom,
-      &ViewOpsType_rotate,
-      &ViewOpsType_move,
-      &ViewOpsType_pan,
-//    &ViewOpsType_orbit,
-//    &ViewOpsType_roll,
-//    &ViewOpsType_dolly,
-#ifdef WITH_INPUT_NDOF
-      &ViewOpsType_ndof_orbit,
-      &ViewOpsType_ndof_orbit_zoom,
-      &ViewOpsType_ndof_pan,
-      &ViewOpsType_ndof_all,
-#endif
-  };
-
-  const char *op_name = idname + sizeof("VIEW3D_OT_");
-  for (const ViewOpsType *nav_type : nav_types) {
-    if (STREQ(op_name, nav_type->idname + sizeof("VIEW3D_OT_"))) {
-      return nav_type;
-    }
-  }
   return nullptr;
 }
 

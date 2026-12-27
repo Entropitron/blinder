@@ -82,38 +82,6 @@ if(WITH_OPENGL_BACKEND)
   add_definitions(-DWITH_OPENGL_BACKEND)
 endif()
 
-if(WITH_GHOST_DEBUG)
-  list(APPEND SRC
-    intern/GHOST_EventPrinter.cc
-
-    intern/GHOST_EventPrinter.hh
-  )
-  add_definitions(-DWITH_GHOST_DEBUG)
-endif()
-
-if(WITH_INPUT_NDOF)
-  add_definitions(-DWITH_INPUT_NDOF)
-
-  list(APPEND SRC
-    intern/GHOST_NDOFManager.cc
-
-    intern/GHOST_EventNDOF.hh
-    intern/GHOST_NDOFManager.hh
-  )
-
-  # Only some platforms define this.
-  if(DEFINED NDOF_INCLUDE_DIRS)
-    list(APPEND INC_SYS
-      ${NDOF_INCLUDE_DIRS}
-    )
-  endif()
-  if(DEFINED NDOF_LIBRARIES)
-    list(APPEND LIB
-      ${NDOF_LIBRARIES}
-    )
-  endif()
-endif()
-
 list(APPEND SRC
   intern/GHOST_SystemHeadless.hh
   intern/GHOST_WindowNULL.hh

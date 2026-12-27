@@ -13,10 +13,6 @@
 #include "GHOST_TimerTask.hh"
 #include "GHOST_WindowManager.hh"
 
-#ifdef WITH_INPUT_NDOF
-#  include "GHOST_NDOFManager.hh"
-#endif
-
 GHOST_System::GHOST_System()
     : native_pixel_(false),
       window_focus_(true),
@@ -26,9 +22,6 @@ GHOST_System::GHOST_System()
       timer_manager_(nullptr),
       window_manager_(nullptr),
       event_manager_(nullptr),
-#ifdef WITH_INPUT_NDOF
-      ndof_manager_(nullptr),
-#endif
       multitouch_gestures_(true),
       tablet_api_(GHOST_kTabletAutomatic),
       is_debug_enabled_(false)
@@ -167,13 +160,6 @@ GHOST_IWindow *GHOST_System::getWindowUnderCursor(int32_t x, int32_t y)
 
 void GHOST_System::dispatchEvents()
 {
-#ifdef WITH_INPUT_NDOF
-  /* NDOF Motion event is sent only once per dispatch, so do it now: */
-  if (ndof_manager_) {
-    ndof_manager_->sendMotionEvent();
-  }
-#endif
-
   if (event_manager_) {
     event_manager_->dispatchEvents();
   }
@@ -294,12 +280,7 @@ GHOST_TSuccess GHOST_System::getPixelAtCursor(float /*r_color*/[3]) const
 }
 
 #ifdef WITH_INPUT_NDOF
-void GHOST_System::setNDOFDeadZone(float deadzone)
-{
-  if (this->ndof_manager_) {
-    this->ndof_manager_->setDeadZone(deadzone);
-  }
-}
+void GHOST_System::setNDOFDeadZone(float /*deadzone*/) {}
 #endif
 
 GHOST_TSuccess GHOST_System::init()
@@ -307,13 +288,6 @@ GHOST_TSuccess GHOST_System::init()
   timer_manager_ = new GHOST_TimerManager();
   window_manager_ = new GHOST_WindowManager();
   event_manager_ = new GHOST_EventManager();
-
-#ifdef WITH_GHOST_DEBUG
-  if (event_manager_) {
-    event_printer_ = new GHOST_EventPrinter();
-    event_manager_->addConsumer(event_printer_);
-  }
-#endif /* WITH_GHOST_DEBUG */
 
   if (timer_manager_ && window_manager_ && event_manager_) {
     return GHOST_kSuccess;
@@ -334,11 +308,6 @@ GHOST_TSuccess GHOST_System::exit()
 
   delete event_manager_;
   event_manager_ = nullptr;
-
-#ifdef WITH_INPUT_NDOF
-  delete ndof_manager_;
-  ndof_manager_ = nullptr;
-#endif
 
   return GHOST_kSuccess;
 }
