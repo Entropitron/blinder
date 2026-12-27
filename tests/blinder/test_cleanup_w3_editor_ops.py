@@ -89,7 +89,7 @@ bpy.ops.mesh.primitive_cube_add(size=2.0, location=(0.0, 0.0, 0.0))
 cube = bpy.context.active_object
 orig_verts = len(cube.data.vertices)
 bpy.ops.object.mode_set(mode='EDIT')
-res = bpy.ops.mesh.loopcut(number_cuts=2, smoothness=0.0, edge_index=0)
+res = bpy.ops.mesh.loopcut(number_cuts=2, smoothness=0.0, object_index=0, edge_index=0)
 assert 'FINISHED' in res, f"mesh.loopcut failed: {res}"
 bpy.ops.object.mode_set(mode='OBJECT')
 assert len(cube.data.vertices) > orig_verts, (
