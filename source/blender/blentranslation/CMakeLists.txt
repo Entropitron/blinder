@@ -20,19 +20,6 @@ set(SRC
   BLDT_translation.hh
 )
 
-if(WITH_INTERNATIONAL)
-  list(APPEND SRC
-    intern/messages.cc
-    intern/messages.hh
-  )
-
-  if(APPLE)
-    list(APPEND SRC
-      intern/messages_apple.mm
-    )
-  endif()
-endif()
-
 set(LIB
   PRIVATE bf::blenkernel
   PRIVATE bf::blenlib
@@ -41,10 +28,6 @@ set(LIB
   PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
 )
-
-if(WITH_INTERNATIONAL)
-  add_definitions(-DWITH_INTERNATIONAL)
-endif()
 
 if(WITH_PYTHON)
   add_definitions(-DWITH_PYTHON)
@@ -59,7 +42,3 @@ endif()
 
 blender_add_lib(bf_blentranslation "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::blentranslation ALIAS bf_blentranslation)
-
-if(WITH_INTERNATIONAL)
-  add_subdirectory(msgfmt)
-endif()
