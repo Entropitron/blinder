@@ -411,30 +411,6 @@ void EDBM_preselect_edgering_update_from_edge(EditMesh_PreSelEdgeRing *psel,
                                               int previewlines,
                                               Span<float3> vert_positions);
 
-/* `editmesh_preselect_elem.cc` */
-
-struct EditMesh_PreSelElem;
-enum eEditMesh_PreSelPreviewAction {
-  PRESELECT_ACTION_TRANSFORM = 1,
-  PRESELECT_ACTION_CREATE = 2,
-  PRESELECT_ACTION_DELETE = 3,
-};
-
-EditMesh_PreSelElem *EDBM_preselect_elem_create();
-void EDBM_preselect_elem_destroy(EditMesh_PreSelElem *psel);
-void EDBM_preselect_elem_clear(EditMesh_PreSelElem *psel);
-void EDBM_preselect_preview_clear(EditMesh_PreSelElem *psel);
-void EDBM_preselect_elem_draw(EditMesh_PreSelElem *psel, const float matrix[4][4]);
-void EDBM_preselect_elem_update_from_single(EditMesh_PreSelElem *psel,
-                                            BMesh *bm,
-                                            BMElem *ele,
-                                            Span<float3> vert_positions);
-
-void EDBM_preselect_elem_update_preview(
-    EditMesh_PreSelElem *psel, ViewContext *vc, BMesh *bm, BMElem *ele, const int mval[2]);
-void EDBM_preselect_action_set(EditMesh_PreSelElem *psel, eEditMesh_PreSelPreviewAction action);
-eEditMesh_PreSelPreviewAction EDBM_preselect_action_get(EditMesh_PreSelElem *psel);
-
 /**
  * Extrudes individual edges.
  */

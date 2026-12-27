@@ -103,8 +103,4 @@ ScrArea *render_view_open(bContext *C, int mx, int my, ReportList *reports);
 void RENDER_OT_view_show(wmOperatorType *ot);
 void RENDER_OT_view_cancel(wmOperatorType *ot);
 
-/* `render_opengl.cc` */
-
-void RENDER_OT_opengl(wmOperatorType *ot);
-
 }  // namespace blinder

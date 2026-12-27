@@ -56,8 +56,6 @@ void ED_operatortypes_mesh()
   WM_operatortype_append(MESH_OT_primitive_ico_sphere_add);
   WM_operatortype_append(MESH_OT_primitive_quad_sphere_add);
 
-  WM_operatortype_append(MESH_OT_primitive_cube_add_gizmo);
-
   WM_operatortype_append(MESH_OT_attribute_set);
 
   WM_operatortype_append(MESH_OT_duplicate);
@@ -135,13 +133,6 @@ void ED_operatortypes_mesh()
   WM_operatortype_append(MESH_OT_blend_from_shape);
   WM_operatortype_append(MESH_OT_shape_propagate_to_all);
 
-  /* editmesh_polybuild */
-  WM_operatortype_append(MESH_OT_polybuild_face_at_cursor);
-  WM_operatortype_append(MESH_OT_polybuild_split_at_cursor);
-  WM_operatortype_append(MESH_OT_polybuild_dissolve_at_cursor);
-  WM_operatortype_append(MESH_OT_polybuild_transform_at_cursor);
-  WM_operatortype_append(MESH_OT_polybuild_delete_at_cursor);
-
   WM_operatortype_append(MESH_OT_uv_texture_add);
   WM_operatortype_append(MESH_OT_uv_texture_remove);
   WM_operatortype_append(MESH_OT_customdata_mask_clear);
@@ -200,7 +191,6 @@ void ED_operatortypes_mesh()
   WM_operatortype_append(MESH_OT_space_edge_loops_evenly);
   WM_operatortype_append(MESH_OT_relax_edge_loops);
   WM_operatortype_append(MESH_OT_curve_edge_loops_between_selected);
-  WM_operatortype_append(MESH_OT_fit_edge_loops_to_annotation);
 }
 
 #if 0 /* UNUSED, remove? */
@@ -326,43 +316,6 @@ void ED_operatormacros_mesh()
                                     "Extrude vertices and move result",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
   otmacro = WM_operatortype_macro_define(ot, "MESH_OT_extrude_verts_indiv");
-  otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-  BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
-  BLR_boolean_set(otmacro->ptr, "mirror", false);
-
-  ot = WM_operatortype_append_macro("MESH_OT_polybuild_face_at_cursor_move",
-                                    "Face at Cursor Move",
-                                    nullptr,
-                                    OPTYPE_UNDO | OPTYPE_REGISTER);
-  WM_operatortype_macro_define(ot, "MESH_OT_polybuild_face_at_cursor");
-  otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-  BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
-  BLR_boolean_set(otmacro->ptr, "mirror", false);
-
-  ot = WM_operatortype_append_macro("MESH_OT_polybuild_split_at_cursor_move",
-                                    "Split at Cursor Move",
-                                    nullptr,
-                                    OPTYPE_UNDO | OPTYPE_REGISTER);
-  WM_operatortype_macro_define(ot, "MESH_OT_polybuild_split_at_cursor");
-  otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-  BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
-  BLR_boolean_set(otmacro->ptr, "mirror", false);
-
-  ot = WM_operatortype_append_macro("MESH_OT_polybuild_transform_at_cursor_move",
-                                    "Transform at Cursor Move",
-                                    nullptr,
-                                    OPTYPE_UNDO | OPTYPE_REGISTER);
-  WM_operatortype_macro_define(ot, "MESH_OT_polybuild_transform_at_cursor");
-  otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
-  BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
-  BLR_boolean_set(otmacro->ptr, "mirror", false);
-
-  ot = WM_operatortype_append_macro("MESH_OT_polybuild_extrude_at_cursor_move",
-                                    "Extrude at Cursor Move",
-                                    nullptr,
-                                    OPTYPE_UNDO | OPTYPE_REGISTER);
-  WM_operatortype_macro_define(ot, "MESH_OT_polybuild_transform_at_cursor");
-  otmacro = WM_operatortype_macro_define(ot, "MESH_OT_extrude_edges_indiv");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
   BLR_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   BLR_boolean_set(otmacro->ptr, "mirror", false);

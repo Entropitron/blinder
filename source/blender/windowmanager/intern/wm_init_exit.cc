@@ -452,19 +452,7 @@ static void wm_exit_project_data_store(Main *bmain)
   recents::Section("project").set("last", root_path);
 }
 
-void WM_init_splash(bContext *C)
-{
-  wmWindowManager *wm = CTX_wm_manager(C);
-  /* NOTE(@ideasman42): this should practically never happen. */
-  if (wm->windows.is_empty()) [[unlikely]] {
-    return;
-  }
-
-  wmWindow *prevwin = CTX_wm_window(C);
-  CTX_wm_window_set(C, wm->windows.first());
-  WM_operator_name_call(C, "WM_OT_splash", wm::OpCallContext::InvokeDefault, nullptr, nullptr);
-  CTX_wm_window_set(C, prevwin);
-}
+void WM_init_splash(bContext * /*C*/) {}
 
 /** Load add-ons & app-templates once on startup. */
 static void wm_init_scripts_extensions_once(bContext *C)

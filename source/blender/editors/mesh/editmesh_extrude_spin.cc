@@ -31,8 +31,6 @@
 
 namespace blinder {
 
-#define USE_GIZMO
-
 /* -------------------------------------------------------------------- */
 /** \name Spin Operator
  * \{ */
@@ -109,7 +107,6 @@ static wmOperatorStatus edbm_spin_exec(bContext *C, wmOperator *op)
 static wmOperatorStatus edbm_spin_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
 {
   Scene *scene = CTX_data_scene(C);
-  View3D *v3d = CTX_wm_view3d(C);
   RegionView3D *rv3d = ED_view3d_context_rv3d(C);
 
   PropertyRNA *prop;
@@ -124,30 +121,7 @@ static wmOperatorStatus edbm_spin_invoke(bContext *C, wmOperator *op, const wmEv
     }
   }
 
-#ifdef USE_GIZMO
-  /* Start with zero angle, drag out the value. */
-  prop = BLR_struct_find_property(op->ptr, "angle");
-  if (!BLR_property_is_set(op->ptr, prop)) {
-    BLR_property_float_set(op->ptr, prop, 0.0f);
-  }
-#endif
-
-  wmOperatorStatus ret = edbm_spin_exec(C, op);
-
-#ifdef USE_GIZMO
-  if (ret & OPERATOR_FINISHED) {
-    /* Setup gizmos */
-    if (v3d && ((v3d->gizmo_flag & V3D_GIZMO_HIDE) == 0)) {
-      wmGizmoGroupType *gzgt = WM_gizmogrouptype_find("MESH_GGT_spin_redo", false);
-      if (!WM_gizmo_group_type_ensure_ptr(gzgt)) {
-        Main *bmain = CTX_data_main(C);
-        WM_gizmo_group_type_reinit_ptr(bmain, gzgt);
-      }
-    }
-  }
-#endif
-
-  return ret;
+  return edbm_spin_exec(C, op);
 }
 
 static bool edbm_spin_poll_property(const bContext * /*C*/,
@@ -219,11 +193,6 @@ void MESH_OT_spin(wmOperatorType *ot)
                            1e4f);
   BLR_def_float_vector(
       ot->srna, "axis", 3, nullptr, -1.0f, 1.0f, "Axis", "Axis in global view space", -1.0f, 1.0f);
-
-  WM_gizmogrouptype_append(MESH_GGT_spin);
-#ifdef USE_GIZMO
-  WM_gizmogrouptype_append(MESH_GGT_spin_redo);
-#endif
 }
 
 /** \} */

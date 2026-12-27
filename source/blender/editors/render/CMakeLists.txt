@@ -14,7 +14,6 @@ set(INC_SYS
 
 set(SRC
   render_internal.cc
-  render_opengl.cc
   render_ops.cc
   render_preview.cc
   render_shading.cc
