@@ -14,6 +14,9 @@ _CONTACT_SHEET_DESCRIPTION = (
     "Render N objects under one camera lens, light rig, material mode, resolution, and sample count, "
     "and compose one labeled grid PNG. Omitted views are front, three_quarter, and side, one row per item. "
     "A sheet with more than one view labels each cell with the view name, then the item. "
+    "views may use preset front_side_back for front, side, and back. "
+    "framing.projection orthographic uses a shared ortho_scale (computed from bounds and margin when omitted) "
+    "and reports ortho true plus scale_m_per_px per view. "
     "Labels are drawn with an in-repo numpy bitmap font under each cell. "
     "annotate scale_bar draws a solid scale bar of a known world width (scale_bar_m) below the grid, outside the cells, "
     "and returns scale_m_per_px; bar length in px is round(scale_bar_m / scale_m_per_px). "
@@ -311,7 +314,7 @@ TOOLS = {
                 "type": "array",
                 "minItems": 1,
                 "items": {"type": "object"},
-                "description": "Default front, three_quarter, and side. {preset: front|side|three_quarter}, {azimuth_deg, elevation_deg}, or {turntable: {frames, elevation_deg, start_azimuth_deg}}.",
+                "description": "Default front, three_quarter, and side. {preset: front|side|back|three_quarter|front_side_back}, {azimuth_deg, elevation_deg}, or {turntable: {frames, elevation_deg, start_azimuth_deg}}.",
             },
             "layout": {
                 "type": "object",
@@ -319,7 +322,7 @@ TOOLS = {
             },
             "framing": {
                 "type": "object",
-                "description": "{scale: common|fit_each, margin: 0.08}.",
+                "description": "{scale: common|fit_each, margin: 0.08, projection: perspective|orthographic, ortho_scale, ortho}. Default projection is perspective. Orthographic framing reports ortho true and scale_m_per_px per view.",
             },
             "shading": {
                 "type": "object",

@@ -713,6 +713,95 @@ def _compute_camera_pose(
     return cam_loc, rot_mat.to_euler("XYZ"), req_dist
 
 
+_PROJECTION_MODES = ("perspective", "orthographic")
+_VIEW_GROUP_PRESETS: dict[str, tuple[str, ...]] = {
+    "front_side_back": ("front", "right", "back"),
+}
+
+
+def _normalize_projection(projection: Any) -> str:
+    if projection is None:
+        return "perspective"
+    if not isinstance(projection, str):
+        raise ValueError('projection must be "perspective" or "orthographic"')
+    key = projection.strip().lower()
+    if key not in _PROJECTION_MODES:
+        raise ValueError(f'projection must be "perspective" or "orthographic", got {projection!r}')
+    return key
+
+
+def _normalize_ortho_scale(ortho_scale: Any) -> float | None:
+    if ortho_scale is None:
+        return None
+    if isinstance(ortho_scale, bool) or not isinstance(ortho_scale, (int, float)):
+        raise ValueError(f"ortho_scale must be a positive finite number, got {ortho_scale!r}")
+    value = float(ortho_scale)
+    if not math.isfinite(value) or value <= 0.0:
+        raise ValueError(f"ortho_scale must be a positive finite number, got {ortho_scale!r}")
+    return value
+
+
+def _ortho_pixel_span(width: int, height: int, sensor_fit: str = "AUTO") -> int:
+    """Resolution axis that Blender's ortho_scale maps to under sensor_fit."""
+    fit = str(sensor_fit or "AUTO").upper()
+    aspect = float(width) / float(max(int(height), 1))
+    if fit == "VERTICAL" or (fit == "AUTO" and aspect < 1.0):
+        return int(height)
+    return int(width)
+
+
+def _ortho_scale_m_per_px(
+    ortho_scale: float,
+    width: int,
+    height: int,
+    sensor_fit: str = "AUTO",
+) -> float:
+    # scale_m_per_px = ortho_scale / pixel_span, where pixel_span is the
+    # resolution dimension Blender's ortho_scale maps to (sensor fit).
+    span = _ortho_pixel_span(width, height, sensor_fit)
+    if span <= 0:
+        raise ValueError("resolution must be positive")
+    return float(ortho_scale) / float(span)
+
+
+def _compute_ortho_scale(
+    corners: Sequence[Vector],
+    aim: Vector,
+    *,
+    azimuth_deg: float,
+    elevation_deg: float,
+    width: int,
+    height: int,
+    margin: float,
+    sensor_fit: str = "AUTO",
+) -> float:
+    """World size of the fitted camera axis that frames corners with margin."""
+    _cam_dir, right, up, _forward = _camera_basis(azimuth_deg, elevation_deg)
+    max_x = 0.0
+    max_y = 0.0
+    for corner in corners:
+        rel = corner - aim
+        max_x = max(max_x, abs(float(rel.dot(right))))
+        max_y = max(max_y, abs(float(rel.dot(up))))
+    need_w = 2.0 * max_x * float(margin)
+    need_h = 2.0 * max_y * float(margin)
+    pixel_span = _ortho_pixel_span(width, height, sensor_fit)
+    m_per_px = max(need_w / float(max(width, 1)), need_h / float(max(height, 1)))
+    return max(m_per_px * float(pixel_span), 1e-6)
+
+
+def _expand_multiview_specs(
+    views: Sequence[str | dict[str, Any]],
+) -> list[str | dict[str, Any]]:
+    expanded: list[str | dict[str, Any]] = []
+    for spec in views:
+        if isinstance(spec, str) and spec.strip().lower() == "front_side_back":
+            expanded.extend(_VIEW_GROUP_PRESETS["front_side_back"])
+        else:
+            expanded.append(spec)
+    return expanded
+
+
 def _create_studio_rig(
     scene: blinder.types.Scene,
     center: Vector,
@@ -1496,11 +1585,15 @@ def _apply_wire_pixel_size(
     lens: float,
     width: int,
     height: int,
+    m_per_px: float | None = None,
 ) -> float:
     """Set the override wireframe width from the median edge at this distance."""
     import blinder
 
-    px = _wire_pixel_size(_median_edge_world_m(targets), _sheet_m_per_px(distance, lens, width, height))
+    px = _wire_pixel_size(
+        _median_edge_world_m(targets),
+        m_per_px if m_per_px is not None else _sheet_m_per_px(distance, lens, width, height),
+    )
     view_layer = blinder.context.view_layer
     mat = view_layer.material_override if view_layer is not None else None
     tree = mat.node_tree if mat is not None else None
@@ -2479,6 +2572,8 @@ def render_multiview(
     passes: Sequence[str] | None = None,
     multilayer_exr: bool | str | None = None,
     aov_format: str = "exr",
+    projection: str = "perspective",
+    ortho_scale: float | None = None,
 ) -> dict[str, Any]:
     """Render one or more Cycles diagnostic views cleanly without mutating scene state.
 
@@ -2486,6 +2581,11 @@ def render_multiview(
     both set, or ``camera`` names an existing camera. ``look_at`` is the point
     the view aims at. ``distance`` is how far the camera sits from that point
     along the view direction. An existing camera is used as-is and is not deleted.
+
+    ``projection`` is ``perspective`` (default) or ``orthographic``. In
+    orthographic mode a shared ``ortho_scale`` frames every view; when it is
+    omitted the scale is computed from the target bounds and ``margin``.
+    ``views`` may include the preset ``front_side_back`` (front, side/right, back).
 
     An existing ``BlinderLightingRig`` (or any light tagged ``blinder_lighting_rig``) is left
     in place instead of adding the flat fallback studio rig. ``lighting_preset`` temporarily
@@ -2503,6 +2603,12 @@ def render_multiview(
         raise RuntimeError("No active scene available")
     if not views:
         raise ValueError("views must contain at least one viewpoint")
+    views = _expand_multiview_specs(views)
+    if not views:
+        raise ValueError("views must contain at least one viewpoint")
+    projection_key = _normalize_projection(projection)
+    ortho_scale_value = _normalize_ortho_scale(ortho_scale)
+    orthographic = projection_key == "orthographic"
     mode_key = str(mode).strip().lower()
     if mode_key not in RENDER_MODES:
         raise ValueError(f"Unknown render mode {mode!r}; supported modes: {list(RENDER_MODES)}")
@@ -2691,6 +2797,33 @@ def render_multiview(
         w, h = int(resolution[0]), int(resolution[1])
         rendered_views: list[dict[str, Any]] = []
         image_paths: list[str] = []
+        shared_ortho_scale: float | None = None
+        if owns_camera:
+            cam_data.type = "ORTHO" if orthographic else "PERSP"
+            if orthographic:
+                if ortho_scale_value is not None:
+                    shared_ortho_scale = ortho_scale_value
+                else:
+                    aim_point = aim if aim is not None else center
+                    sensor_fit = str(getattr(cam_data, "sensor_fit", "AUTO") or "AUTO")
+                    needed = 0.0
+                    for spec in views:
+                        _vname, az, el = _resolve_view_spec(spec)
+                        needed = max(
+                            needed,
+                            _compute_ortho_scale(
+                                corners,
+                                aim_point,
+                                azimuth_deg=az,
+                                elevation_deg=el,
+                                width=w,
+                                height=h,
+                                margin=float(margin),
+                                sensor_fit=sensor_fit,
+                            ),
+                        )
+                    shared_ortho_scale = needed
+                cam_data.ortho_scale = float(shared_ortho_scale)
 
         with _diagnostic_render_override(scene, mode_key, targets, attribute_shade) as legend:
             for idx, spec in enumerate(views):
@@ -2715,8 +2848,16 @@ def render_multiview(
                     cam_loc = Vector(cam_obj.location)
                     dist = (cam_loc - (aim if aim is not None else center)).length
                 if mode_key == "wireframe":
+                    wire_m_per_px = None
+                    if orthographic and shared_ortho_scale is not None:
+                        wire_m_per_px = _ortho_scale_m_per_px(
+                            float(shared_ortho_scale),
+                            w,
+                            h,
+                            str(getattr(cam_data, "sensor_fit", "AUTO") or "AUTO"),
+                        )
                     _apply_wire_pixel_size(
-                        targets, float(dist), float(cam_data.lens), w, h,
+                        targets, float(dist), float(cam_data.lens), w, h, m_per_px=wire_m_per_px,
                     )
                 _apply_dof(cam_obj, dof_spec)
                 lighting_mod.orient_cyclorama_to_camera(az)
@@ -2761,6 +2902,17 @@ def render_multiview(
                     "bytes": os.path.getsize(out_path),
                     "format": still_format,
                 }
+                if orthographic and owns_camera and shared_ortho_scale is not None:
+                    view_record["ortho"] = True
+                    view_record["scale_m_per_px"] = round(
+                        _ortho_scale_m_per_px(
+                            float(shared_ortho_scale),
+                            w,
+                            h,
+                            str(getattr(cam_data, "sensor_fit", "AUTO") or "AUTO"),
+                        ),
+                        9,
+                    )
                 if pass_report is not None:
                     view_record["aovs"] = pass_report
                 rendered_views.append(view_record)
@@ -3031,13 +3183,16 @@ def render_view(
     passes: Sequence[str] | None = None,
     multilayer_exr: bool | str | None = None,
     aov_format: str = "exr",
+    projection: str = "perspective",
+    ortho_scale: float | None = None,
 ) -> dict[str, Any]:
     """Render a single diagnostic still directly to `filepath`.
 
     The camera frames the targets unless ``look_at`` and ``distance`` are both
     set, or ``camera`` names an existing camera. ``format`` is ``png``,
     ``jpeg``, or ``exr``. Color management, bloom, post, and AOV passes apply to
-    beauty renders and are restored afterwards.
+    beauty renders and are restored afterwards. ``projection`` and
+    ``ortho_scale`` match ``render_multiview``.
     """
     abs_path = os.path.abspath(filepath)
     out_dir = os.path.dirname(abs_path) or "."
@@ -3084,6 +3239,8 @@ def render_view(
             passes=passes,
             multilayer_exr=multilayer_exr,
             aov_format=aov_format,
+            projection=projection,
+            ortho_scale=ortho_scale,
         )
         rendered = res["views"][0]
         rendered_tmp = rendered["filepath"]
@@ -4775,7 +4932,11 @@ _SHEET_SENSOR_MM = 36.0  # sensor_width of the camera render_multiview creates
 _SHEET_VIEW_PRESETS = {
     "front": (0.0, 0.0),
     "side": (90.0, 0.0),
+    "back": (180.0, 0.0),
     "three_quarter": (38.0, 20.0),
+}
+_SHEET_VIEW_GROUPS = {
+    "front_side_back": ("front", "side", "back"),
 }
 _SHEET_DEFAULT_VIEWS = (
     {"preset": "front"},
@@ -4990,8 +5151,17 @@ def _sheet_parse(
             continue
         if "preset" in view:
             preset = view["preset"]
+            if preset in _SHEET_VIEW_GROUPS:
+                extra = sorted(set(view) - {"preset"})
+                if extra:
+                    raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}.", f"{path}.{extra[0]}")
+                for group_name in _SHEET_VIEW_GROUPS[preset]:
+                    az, el = _SHEET_VIEW_PRESETS[group_name]
+                    parsed_views.append({"name": group_name, "azimuth_deg": az, "elevation_deg": el})
+                continue
             if preset not in _SHEET_VIEW_PRESETS:
-                raise _SheetError("INVALID_PARAM", f"Unknown preset {preset!r}; supported: {sorted(_SHEET_VIEW_PRESETS)}.", f"{path}.preset")
+                supported = sorted(set(_SHEET_VIEW_PRESETS) | set(_SHEET_VIEW_GROUPS))
+                raise _SheetError("INVALID_PARAM", f"Unknown preset {preset!r}; supported: {supported}.", f"{path}.preset")
             az, el = _SHEET_VIEW_PRESETS[preset]
             name = preset
         elif "azimuth_deg" in view or "elevation_deg" in view:
@@ -5033,15 +5203,49 @@ def _sheet_parse(
     framing = framing if framing is not None else {}
     if not isinstance(framing, dict):
         raise _SheetError("INVALID_PARAM", "framing must be an object.", "framing")
-    extra = sorted(set(framing) - {"scale", "margin"})
+    extra = sorted(set(framing) - {"scale", "margin", "projection", "ortho_scale", "ortho"})
     if extra:
-        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}; fixed_m, pivot, fov_deg, and ortho are later.", f"framing.{extra[0]}")
+        raise _SheetError("INVALID_PARAM", f"Unknown key {extra[0]!r}; fixed_m, pivot, and fov_deg are later.", f"framing.{extra[0]}")
     scale_mode = framing.get("scale", "common")
     if scale_mode not in ("common", "fit_each"):
         raise _SheetError("INVALID_PARAM", "framing.scale must be common or fit_each; fixed_m is later.", "framing.scale")
     frame_margin = framing.get("margin", 0.08)
     if isinstance(frame_margin, bool) or not isinstance(frame_margin, (int, float)) or not 0.0 <= frame_margin < 1.0:
         raise _SheetError("INVALID_PARAM", "framing.margin must be in [0, 1).", "framing.margin")
+    projection = framing.get("projection", "perspective")
+    if projection is None:
+        projection = "perspective"
+    if not isinstance(projection, str) or projection.strip().lower() not in _PROJECTION_MODES:
+        raise _SheetError(
+            "INVALID_PARAM",
+            'framing.projection must be "perspective" or "orthographic".',
+            "framing.projection",
+        )
+    projection = projection.strip().lower()
+    ortho_flag = framing.get("ortho")
+    if ortho_flag is not None:
+        if not isinstance(ortho_flag, bool):
+            raise _SheetError("INVALID_PARAM", "framing.ortho must be a boolean.", "framing.ortho")
+        if ortho_flag and projection == "perspective" and "projection" in framing:
+            raise _SheetError(
+                "INVALID_PARAM",
+                "framing.ortho true conflicts with framing.projection perspective.",
+                "framing.ortho",
+            )
+        if (not ortho_flag) and projection == "orthographic":
+            raise _SheetError(
+                "INVALID_PARAM",
+                "framing.ortho false conflicts with framing.projection orthographic.",
+                "framing.ortho",
+            )
+        projection = "orthographic" if ortho_flag else "perspective"
+    ortho_scale = framing.get("ortho_scale")
+    if ortho_scale is not None:
+        if isinstance(ortho_scale, bool) or not isinstance(ortho_scale, (int, float)) or not math.isfinite(float(ortho_scale)) or float(ortho_scale) <= 0.0:
+            raise _SheetError("INVALID_PARAM", "framing.ortho_scale must be a positive finite number.", "framing.ortho_scale")
+        ortho_scale = float(ortho_scale)
+        if projection == "perspective" and "projection" not in framing and ortho_flag is None:
+            projection = "orthographic"
 
     shading = shading if shading is not None else {}
     if not isinstance(shading, dict):
@@ -5124,7 +5328,7 @@ def _sheet_parse(
         "gap": gap, "margin": margin, "background": background, "scale_mode": scale_mode,
         "frame_margin": float(frame_margin), "mode": mode, "show_labels": show, "font_px": font_px,
         "want_bar": want_bar, "scale_bar_m": scale_bar_m, "output_path": out_path, "samples": samples,
-        "heatmap": heatmap_spec,
+        "heatmap": heatmap_spec, "projection": projection, "ortho_scale": ortho_scale,
     }
 
 
@@ -5428,16 +5632,40 @@ def contact_sheet(
 
         cell_plan = []
         view_scales: list[float] = []
+        orthographic = spec["projection"] == "orthographic"
         for v_index, view in enumerate(spec["views"]):
             each = [
                 _sheet_view_distance(i["corners"], Vector(i["bounds"]["center"]), view, lens, cw, ch, factor)
                 for i in item_info
             ]
             common = max(each)
-            for i_index in range(len(item_info)):
-                d = common if spec["scale_mode"] == "common" else each[i_index]
-                cell_plan.append((i_index, v_index, d))
-            view_scales.append(_sheet_m_per_px(common, lens, cw, ch))
+            if orthographic:
+                if spec["ortho_scale"] is not None:
+                    each_scale = [float(spec["ortho_scale"])] * len(item_info)
+                else:
+                    each_scale = [
+                        _compute_ortho_scale(
+                            i["corners"],
+                            Vector(i["bounds"]["center"]),
+                            azimuth_deg=view["azimuth_deg"],
+                            elevation_deg=view["elevation_deg"],
+                            width=cw,
+                            height=ch,
+                            margin=factor,
+                        )
+                        for i in item_info
+                    ]
+                common_scale = max(each_scale)
+                for i_index in range(len(item_info)):
+                    d = common if spec["scale_mode"] == "common" else each[i_index]
+                    scale = common_scale if spec["scale_mode"] == "common" else each_scale[i_index]
+                    cell_plan.append((i_index, v_index, d, scale))
+                view_scales.append(_ortho_scale_m_per_px(common_scale, cw, ch))
+            else:
+                for i_index in range(len(item_info)):
+                    d = common if spec["scale_mode"] == "common" else each[i_index]
+                    cell_plan.append((i_index, v_index, d, None))
+                view_scales.append(_sheet_m_per_px(common, lens, cw, ch))
         cell_plan.sort(key=lambda t: (t[0], t[1]))
 
         bar: dict[str, Any] | None = None
@@ -5477,11 +5705,22 @@ def contact_sheet(
             "sensor_mm": _SHEET_SENSOR_MM,
             "framing": {"scale": spec["scale_mode"], "margin": spec["frame_margin"]},
             "cameras": [
-                {"view": i, "azimuth_deg": v["azimuth_deg"], "elevation_deg": v["elevation_deg"], "name": v["name"],
-                 "ortho": False, "fov_deg": round(2 * math.degrees(math.atan(_SHEET_SENSOR_MM * 0.5 / lens)), 6)}
+                {
+                    "view": i,
+                    "azimuth_deg": v["azimuth_deg"],
+                    "elevation_deg": v["elevation_deg"],
+                    "name": v["name"],
+                    "ortho": orthographic,
+                    "fov_deg": round(2 * math.degrees(math.atan(_SHEET_SENSOR_MM * 0.5 / lens)), 6),
+                    **(
+                        {"scale_m_per_px": round(view_scales[i], 9)}
+                        if orthographic
+                        else {}
+                    ),
+                }
                 for i, v in enumerate(spec["views"])
             ],
-            "distance_m": [round(d, 6) for (_i, _v, d) in cell_plan],
+            "distance_m": [round(d, 6) for (_i, _v, d, _s) in cell_plan],
             "scale_m_per_px": [round(s, 9) for s in view_scales],
             "background": list(spec["background"]),
             "light": "studio rig of blinder_render_view",
@@ -5522,6 +5761,16 @@ def contact_sheet(
             "paths": {},
             "warnings": [],
         }
+        if orthographic:
+            payload["ortho"] = True
+            payload["views"] = [
+                {
+                    "name": v["name"],
+                    "ortho": True,
+                    "scale_m_per_px": view_scales[i],
+                }
+                for i, v in enumerate(spec["views"])
+            ]
         if bar is not None:
             payload["scale_bar"] = bar
         if dry_run:
@@ -5541,7 +5790,7 @@ def contact_sheet(
         try:
             if spec["heatmap"] is not None:
                 heatmap_saved = _sheet_install_heatmaps(item_info, spec["heatmap"])
-            for slot, (i_index, v_index, dist) in enumerate(cell_plan):
+            for slot, (i_index, v_index, dist, cell_ortho_scale) in enumerate(cell_plan):
                 info = item_info[i_index]
                 view = spec["views"][v_index]
                 cell_path = os.path.join(tmp_dir, f"cell_{slot:03d}.png")
@@ -5563,6 +5812,9 @@ def contact_sheet(
                         "look_at": info["bounds"]["center"],
                         "distance": dist,
                     }
+                    if orthographic:
+                        view_kwargs["projection"] = "orthographic"
+                        view_kwargs["ortho_scale"] = cell_ortho_scale
                     if spec["heatmap"] is not None:
                         heat = spec["heatmap"]
                         view_kwargs["attribute"] = _SHEET_HEATMAP_ATTR

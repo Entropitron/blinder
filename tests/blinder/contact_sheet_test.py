@@ -373,6 +373,191 @@ result = {"coarse": coarse, "dense": dense, "edge": edge}
         assert later["error"]["code"] == "INVALID_PARAM"
         assert "later" in later["error"]["message"]
         assert client.python(_STATE) == before
+
+        # Orthographic cube: front-face pixel width is independent of depth,
+        # front and back silhouettes match when one is mirrored, and reports
+        # include ortho true plus a positive scale_m_per_px.
+        client.python(r"""
+import blinder
+blinder.clear_scene()
+cube = blinder.create_cube("Cube", size=1.0, calc_uvs=False)
+cube.location = (0.0, 0.0, 0.0)
+result = {"size": 1.0}
+""")
+        ortho_dir = os.path.join(tmp, "ortho")
+        os.makedirs(ortho_dir, exist_ok=True)
+        # Lock the camera. Auto-framing would hide a perspective size change.
+        locked = {
+            "targets": ["Cube"],
+            "views": ["front"],
+            "resolution": [64, 64],
+            "samples": 4,
+            "contact_sheet": False,
+            "transparent": True,
+            "inline_image": False,
+            "look_at": [0.0, 0.0, 0.0],
+            "distance": 6.0,
+        }
+        near = client.tool("blinder_render_multiview", {
+            **locked,
+            "output_dir": os.path.join(ortho_dir, "near"),
+            "projection": "orthographic",
+            "ortho_scale": 2.5,
+        })
+        assert near["views"][0]["ortho"] is True, near
+        assert near["views"][0]["scale_m_per_px"] > 0.0, near
+        client.python(r"""
+import blinder
+blinder.data.objects["Cube"].location = (0.0, 1.5, 0.0)
+result = [float(v) for v in blinder.data.objects["Cube"].location]
+""")
+        far = client.tool("blinder_render_multiview", {
+            **locked,
+            "output_dir": os.path.join(ortho_dir, "far"),
+            "projection": "orthographic",
+            "ortho_scale": 2.5,
+        })
+        widths = client.python(r"""
+import numpy as np
+import blinder
+
+def silhouette_width(path):
+    img = blinder.data.images.load(path, check_existing=False)
+    try:
+        w, h = img.size[0], img.size[1]
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(buf)
+        alpha = buf.reshape((h, w, 4))[:, :, 3]
+        cols = np.where(alpha.max(axis=0) > 0.1)[0]
+        if cols.size == 0:
+            return 0
+        return int(cols[-1] - cols[0] + 1)
+    finally:
+        blinder.data.images.remove(img)
+
+result = {
+    "near": silhouette_width(NEAR),
+    "far": silhouette_width(FAR),
+}
+""".replace("NEAR", repr(near["views"][0]["filepath"])).replace("FAR", repr(far["views"][0]["filepath"])))
+        print(f"ortho depth widths near={widths['near']} far={widths['far']}")
+        assert widths["near"] > 8, widths
+        assert widths["near"] == widths["far"], widths
+        client.python(r"""
+import blinder
+blinder.data.objects["Cube"].location = (0.0, 0.0, 0.0)
+result = True
+""")
+        persp_near = client.tool("blinder_render_multiview", {
+            **locked,
+            "output_dir": os.path.join(ortho_dir, "persp_near"),
+            "projection": "perspective",
+        })
+        client.python(r"""
+import blinder
+blinder.data.objects["Cube"].location = (0.0, 1.5, 0.0)
+result = True
+""")
+        persp_far = client.tool("blinder_render_multiview", {
+            **locked,
+            "output_dir": os.path.join(ortho_dir, "persp_far"),
+            "projection": "perspective",
+        })
+        persp_widths = client.python(r"""
+import numpy as np
+import blinder
+
+def silhouette_width(path):
+    img = blinder.data.images.load(path, check_existing=False)
+    try:
+        w, h = img.size[0], img.size[1]
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(buf)
+        alpha = buf.reshape((h, w, 4))[:, :, 3]
+        cols = np.where(alpha.max(axis=0) > 0.1)[0]
+        if cols.size == 0:
+            return 0
+        return int(cols[-1] - cols[0] + 1)
+    finally:
+        blinder.data.images.remove(img)
+
+result = {
+    "near": silhouette_width(NEAR),
+    "far": silhouette_width(FAR),
+}
+""".replace("NEAR", repr(persp_near["views"][0]["filepath"])).replace("FAR", repr(persp_far["views"][0]["filepath"])))
+        print(f"perspective depth widths near={persp_widths['near']} far={persp_widths['far']}")
+        assert persp_widths["near"] != persp_widths["far"], persp_widths
+
+        pair = client.tool("blinder_render_multiview", {
+            "output_dir": os.path.join(ortho_dir, "pair"),
+            "targets": ["Cube"],
+            "views": ["front", "back"],
+            "projection": "orthographic",
+            "resolution": [64, 64],
+            "samples": 4,
+            "contact_sheet": False,
+            "transparent": True,
+            "inline_image": False,
+        })
+        assert all(view["ortho"] is True and view["scale_m_per_px"] > 0.0 for view in pair["views"]), pair
+        mirrored = client.python(r"""
+import numpy as np
+import blinder
+
+def mask(path):
+    img = blinder.data.images.load(path, check_existing=False)
+    try:
+        w, h = img.size[0], img.size[1]
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(buf)
+        return buf.reshape((h, w, 4))[:, :, 3] > 0.1
+    finally:
+        blinder.data.images.remove(img)
+
+front = mask(FRONT)
+back = mask(BACK)
+flipped = np.fliplr(back)
+inter = np.logical_and(front, flipped).sum()
+union = np.logical_or(front, flipped).sum()
+result = {
+    "iou": float(inter) / float(union) if union else 0.0,
+    "front_px": int(front.sum()),
+    "back_px": int(back.sum()),
+}
+""".replace("FRONT", repr(pair["views"][0]["filepath"])).replace("BACK", repr(pair["views"][1]["filepath"])))
+        print(f"front/back mirror iou={mirrored['iou']}")
+        assert mirrored["front_px"] > 16 and mirrored["back_px"] > 16, mirrored
+        assert mirrored["iou"] >= 0.95, mirrored
+
+        grouped = client.tool("blinder_render_multiview", {
+            "output_dir": os.path.join(ortho_dir, "group"),
+            "targets": ["Cube"],
+            "views": ["front_side_back"],
+            "projection": "orthographic",
+            "resolution": [32, 32],
+            "samples": 2,
+            "contact_sheet": False,
+            "inline_image": False,
+        })
+        assert [view["name"] for view in grouped["views"]] == ["front", "right", "back"], grouped
+        assert all(view.get("ortho") is True and view.get("scale_m_per_px", 0) > 0 for view in grouped["views"]), grouped
+
+        sheet = client.tool("blinder_contact_sheet", {
+            "items": ["Cube"],
+            "views": [{"preset": "front_side_back"}],
+            "layout": {"columns": 3, "cell_px": [48, 48]},
+            "framing": {"projection": "orthographic"},
+            "samples": 2,
+            "labels": {"show": False},
+            "output": {"path": os.path.join(ortho_dir, "sheet.png")},
+        })
+        assert sheet["ok"] is True, sheet
+        assert sheet["ortho"] is True, sheet
+        assert all(cam["ortho"] is True for cam in sheet["setup"]["cameras"]), sheet
+        assert [cam["name"] for cam in sheet["setup"]["cameras"]] == ["front", "side", "back"], sheet
+        assert all(scale > 0.0 for scale in sheet["scale_m_per_px"]), sheet
+        assert all(view["ortho"] is True and view["scale_m_per_px"] > 0.0 for view in sheet["views"]), sheet
     finally:
         client.close()
         shutil.rmtree(tmp, ignore_errors=True)
