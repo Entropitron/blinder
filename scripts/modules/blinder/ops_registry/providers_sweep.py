@@ -111,7 +111,11 @@ TOOLS = {
         "import_mesh is false, and a later status returns the same imported_objects. "
         "A unimate, kimodo, emage, or mocap_anything job retargets onto parameters.target when "
         "import_motion is true. A skintokens job binds parameters.mesh when import_rig is true. "
-        "An audio2face job bakes curves onto parameters.target when import_curves is true.",
+        "An audio2face job bakes curves onto parameters.target when import_curves is true. "
+        "A pbr_maps job writes albedo, normal, roughness, metallic, and optional ao or height maps. "
+        "Unless import_material is false, the first completed status builds a Principled BSDF "
+        "material with sRGB base color and Non-Color data maps, assigns it when assign_to names "
+        "a mesh, and returns material. A later status returns the same material.",
         {"job_id": _STRING}, ("job_id",), read_only=True,
     ),
     "blinder_cancel_job": Operation(
