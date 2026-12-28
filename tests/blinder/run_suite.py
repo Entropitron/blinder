@@ -94,6 +94,7 @@ FAST_EXCLUDE = frozenset(
     {
         "benchmark_suite.py",
         "gnm_predict_live_test.py",
+        "hero_asset_stress_test.py",
         "retopo_bake_test.py",
         "retopo_test.py",
         "solid_assembly_test.py",
