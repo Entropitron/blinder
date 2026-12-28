@@ -41,6 +41,52 @@ class WeftFailed(WeftError):
         super().__init__("WEFT_FAILED", message)
 
 
+_SOLVE_LOG_LIMIT = 400
+_SOLVE_LOG_TAIL = 24
+
+
+class _SolveLog:
+    """Bounded collector for lcqremesh log lines."""
+
+    def __init__(self):
+        self.lines: list[str] = []
+        self.seen = 0
+
+    def __call__(self, message) -> None:
+        self.seen += 1
+        self.lines.append(str(message))
+        if len(self.lines) > _SOLVE_LOG_LIMIT:
+            self.lines = self.lines[-_SOLVE_LOG_LIMIT:]
+
+    def tail(self, count: int = _SOLVE_LOG_TAIL) -> list[str]:
+        return self.lines[-count:]
+
+    def qex_failure(self) -> str | None:
+        for line in reversed(self.lines):
+            lowered = line.lower()
+            if "qex_extract" in lowered or "libqex" in lowered:
+                return line
+        return None
+
+    def summary(self) -> dict:
+        return {
+            "lines": int(self.seen),
+            "qex_extract": self.qex_failure(),
+            "tail": self.tail(),
+        }
+
+
+def _solve_failure(prefix: str, log: _SolveLog) -> WeftFailed:
+    parts = [prefix]
+    qex = log.qex_failure()
+    if qex:
+        parts.append(qex)
+    tail = log.tail()
+    if tail:
+        parts.append("solver log: " + " | ".join(tail))
+    return WeftFailed(" ".join(parts))
+
+
 def _ensure_lcqremesh() -> None:
     try:
         import lcqremesh  # noqa: F401
@@ -525,24 +571,26 @@ def _solve(
         more_overrides=more_overrides,
     )
     params = load_config(overrides=tuple(overrides))
+    log = _SolveLog()
     try:
-        report = remesh_mesh(obj, work / "field.npz", work / "out", params, log=lambda _m: None)
+        report = remesh_mesh(obj, work / "field.npz", work / "out", params, log=log)
     except (Exception, SystemExit) as exc:
-        raise WeftFailed(f"Weft remesh failed ({exc}).") from exc
+        raise _solve_failure(f"Weft remesh failed ({exc}).", log) from exc
     quads = work / "out" / "quads.obj"
     if not quads.is_file():
         detail = report.get("error") if isinstance(report, dict) else None
         starts = report.get("starts") if isinstance(report, dict) else None
         if starts:
             detail = f"{detail}; {starts}"
-        raise WeftFailed(f"Weft produced no quad mesh ({detail}).")
+        raise _solve_failure(f"Weft produced no quad mesh ({detail}).", log)
     out_v, out_f = _read_obj(quads)
     if not out_f:
-        raise WeftFailed("Weft wrote an empty mesh.")
+        raise _solve_failure("Weft wrote an empty mesh.", log)
     summary = {
         "target_quads": int(max(12, target)),
         "faces": int(len(out_f)),
         "sharp_edges_locked": 0,
+        "log": log.summary(),
     }
     if isinstance(report, dict):
         summary["sharp_edges_locked"] = int((report.get("sharp_lock") or {}).get("sharp_edges_locked") or 0)

@@ -73,7 +73,7 @@ def _interior_components(graph, vertices):
 
 
 def split_compound_singularities(field, weight=0.05):
-    """Break vertices whose index is not ±1 into that many unit cones.
+    """Break vertices whose index is a full turn or more into unit cones.
 
     The MIQ parameterizer stores edge rotations mod 4, so an index of ±4 (a full
     turn, typical of a smooth field at a sphere's pole) is invisible to it and the
@@ -86,7 +86,9 @@ def split_compound_singularities(field, weight=0.05):
     from lcqremesh.mesh.topology import TriangleField
 
     index = field.index()
-    compound = np.flatnonzero(np.abs(index) >= 2)
+    # Ordinary cones are index ±1. Index ±2 and ±3 are left alone: only a full
+    # turn (|index| >= 4) is invisible to the parameterizer's mod-4 matching.
+    compound = np.flatnonzero(np.abs(index) >= 4)
     if len(compound) == 0:
         return field
     vertices, faces = field.vertices, field.faces
@@ -149,7 +151,7 @@ def split_compound_singularities(field, weight=0.05):
     rebuilt = TriangleField(vertices, faces, field.directions(theta))
     # A refit that failed to place unit cones is worse than the field we had.
     rebuilt_index = rebuilt.index()
-    if np.any(np.abs(rebuilt_index) >= 2):
+    if np.any(np.abs(rebuilt_index) >= 4):
         return field
     for name in ("_density_scale", "_sym_pairs", "_rosy_text"):
         if hasattr(field, name):

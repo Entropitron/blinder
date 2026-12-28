@@ -28,20 +28,9 @@ import numpy as np
 import scipy.sparse as sp
 
 from lcqremesh.field import singularities as fieldclean
+from lcqremesh.mesh.geodesic import distance_solver
 from lcqremesh.mesh.linalg import spd_solve
 from lcqremesh.mesh import topology as quadtopo
-
-
-def _graph_distance(vertices, triangles, sources):
-    """Shortest path along mesh edges from `sources`. Replaces the heat method so the
-    runtime does not need potpourri3d."""
-    edges = np.concatenate([triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]])
-    length = np.linalg.norm(vertices[edges[:, 0]] - vertices[edges[:, 1]], axis=1)
-    both = np.concatenate([edges, edges[:, ::-1]])
-    weight = np.concatenate([length, length])
-    graph = sp.csr_matrix((weight, (both[:, 0], both[:, 1])), shape=(len(vertices),) * 2)
-    sources = np.atleast_1d(np.asarray(list(sources), dtype=np.int64))
-    return sp.csgraph.dijkstra(graph, directed=False, indices=sources, min_only=True)
 
 
 def refit_angles(field, matching, theta0, weight):
@@ -158,7 +147,7 @@ def collar_reach(field, rim, local, max_levels, agreement=15.0):
     rings the field does not have round it; so a collar reaches only as far as the field agrees.
     """
     V, T = field.vertices, field.faces
-    distance = _graph_distance(V, T, sorted(map(int, rim)))
+    distance = distance_solver(V, T).compute_distance_multisource(sorted(map(int, rim)))
     level = distance[T].mean(1) / local[T].mean(1)
     points = V[T]
     gradient = sum(distance[T[:, i]][:, None] * np.cross(field.normals, points[:, (i + 2) % 3] - points[:, (i + 1) % 3])
@@ -246,8 +235,9 @@ def protrusions(field, h, samples=40, spread=12, max_levels=30, growth=np.pi, mi
     """
     from lcqremesh.loops.level_sets import isolines
     V, T = field.vertices, field.faces
+    solver = distance_solver(V, T)
     rng = np.random.default_rng(seed)
-    mean = np.mean([_graph_distance(V, T, [int(v)]) for v in rng.choice(len(V), min(samples, len(V)), replace=False)],
+    mean = np.mean([solver.compute_distance(int(v)) for v in rng.choice(len(V), min(samples, len(V)), replace=False)],
                    axis=0)
     edges = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     both = np.concatenate([edges, edges[:, ::-1]])
@@ -261,7 +251,7 @@ def protrusions(field, h, samples=40, spread=12, max_levels=30, growth=np.pi, mi
     rim = np.array(sorted({v for hole in _holes(field) for v in hole}), dtype=np.int64)
     found = []
     for tip in np.flatnonzero((mean >= highest) & (mean > np.median(mean))):
-        distance = _graph_distance(V, T, [int(tip)])
+        distance = solver.compute_distance(int(tip))
         lengths, roundness = [], []
         for level in range(1, max_levels + 1):
             curves = isolines(V, T, distance, level * h)
@@ -294,7 +284,7 @@ def _collar(field, collars, local, smoothing=1.0):
     levels, start, unit, inside) leaves the `inside` faces (a mask) out altogether, to the field they
     are held to: a collar on one side of its source only."""
     V, T = field.vertices, field.faces
-    del smoothing
+    solver = distance_solver(V, T, t_coef=smoothing)
     points = V[T]
     doubled = np.linalg.norm(np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0]), axis=1)
     reach = local[T].mean(1)
@@ -304,7 +294,7 @@ def _collar(field, collars, local, smoothing=1.0):
     gradient = np.zeros((len(T), 3))
     for sources, levels, *extra in collars:
         start, unit = (list(extra) + [0.0, None])[:2] if len(extra) < 2 else extra[:2]
-        distance = _graph_distance(V, T, sorted({int(v) for group in sources for v in group}))
+        distance = solver.compute_distance_multisource(sorted({int(v) for group in sources for v in group}))
         level = distance[T].mean(1) / (levels * (reach if unit is None else unit))
         if len(extra) > 2:
             level[extra[2]] = np.inf
@@ -313,8 +303,12 @@ def _collar(field, collars, local, smoothing=1.0):
         width[closer] = levels
         # (The heat method can come out a hair below zero at a source: no inner edge there.)
         inner[closer] = start / levels if start > 0 else -np.inf
-        gradient[closer] = (sum(distance[T[:, i]][:, None] * np.cross(field.normals, points[:, (i + 2) % 3] - points[:, (i + 1) % 3])
-                                for i in range(3)) / doubled[:, None])[closer]
+        raw = sum(distance[T[:, i]][:, None] * np.cross(field.normals, points[:, (i + 2) % 3] - points[:, (i + 1) % 3])
+                  for i in range(3))
+        face_gradient = np.zeros_like(raw)
+        finite = doubled > 0.0
+        face_gradient[finite] = raw[finite] / doubled[finite, None]
+        gradient[closer] = face_gradient[closer]
     band = np.flatnonzero((best >= inner) & (best < 1.0) & (np.linalg.norm(gradient, axis=1) > 0.5))
     along = np.cross(field.normals[band], gradient[band])
     direction = np.arctan2(np.einsum("ij,ij->i", along, field.e2[band]), np.einsum("ij,ij->i", along, field.e1[band]))
