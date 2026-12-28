@@ -235,6 +235,10 @@ def predict_mesh(vertices, triangles, *, smooth_iters: int = 5, sem_feats=None, 
     have already decided the DINOv2 tier is on.
     """
     feats = compute_triangle_features(vertices, triangles, smooth_iters=smooth_iters)
-    result = predict_features(feats, sem_feats=sem_feats, has_sem=has_sem, model_file=model_file)
+    # Existing callers and test doubles still use the pre-model_file signature.
+    if model_file is None:
+        result = predict_features(feats, sem_feats=sem_feats, has_sem=has_sem)
+    else:
+        result = predict_features(feats, sem_feats=sem_feats, has_sem=has_sem, model_file=model_file)
     result["features"] = feats
     return result

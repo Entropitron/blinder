@@ -2632,10 +2632,14 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         from ..weft.pipeline import weft_available
 
         model_path = None if weft_options["weft_model"] is None else weft_options["weft_model"]["path"]
-        available, reason = weft_available(
-            model_file=model_path,
-            require_model=weft_options["weft_field"] is None,
-        )
+        # Default availability checks keep the previous zero-argument call.
+        if model_path is None and weft_options["weft_field"] is None:
+            available, reason = weft_available()
+        else:
+            available, reason = weft_available(
+                model_file=model_path,
+                require_model=weft_options["weft_field"] is None,
+            )
         if not available:
             # A requested DINOv2 tier must not silently become QuadriFlow or --no-dino.
             if dino_name != "off" or backend_explicit or weft_only or not _quadriflow_ready():
