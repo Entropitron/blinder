@@ -417,7 +417,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         {
             "output_dir": {"type": "string", "description": "Optional output directory. If omitted, uses a managed session directory."},
             "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to frame."},
-            "views": {"type": "array", "description": "List of named views (e.g. ['front','right','back','iso']) or {name, azimuth_deg, elevation_deg} dicts."},
+            "views": {"type": "array", "description": "List of named views (e.g. ['front','right','back','iso']), the preset 'front_side_back' (front, side/right, back), or {name, azimuth_deg, elevation_deg} dicts."},
             "resolution": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2, "default": [384, 384], "description": "Per-view [width, height] in pixels."},
             "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 16},
             "lens": {"type": "number", "default": 50.0},
@@ -450,6 +450,17 @@ MCP_TOOLS: list[dict[str, Any]] = [
             },
             "max_obstructed_fraction": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.05},
             "obstruction_grid": {"type": "integer", "minimum": 1, "maximum": 64, "default": 8},
+            "projection": {
+                "type": "string",
+                "enum": ["perspective", "orthographic"],
+                "default": "perspective",
+                "description": "Camera projection. Default perspective. Orthographic views share one ortho_scale.",
+            },
+            "ortho_scale": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Orthographic camera scale in metres. When omitted in orthographic mode, frames the targets with margin.",
+            },
             "timeout_s": {"type": "number", "minimum": 0},
         },
         read_only=True,

@@ -251,9 +251,12 @@ TOOLS = {
             },
             "bake": {
                 "description": (
-                    "false or omitted: do not bake. Otherwise, after UVs exist, call blinder_sculpt_transfer bake "
-                    "(bake_transfer_maps) from the untouched source onto the new object. "
-                    "maps: normal_tangent, displacement, ao, curvature. "
+                    "false or omitted: do not bake. Otherwise, after UVs exist, bake from the untouched source onto the new object. "
+                    "maps: normal_tangent, displacement, ao, and curvature go through blinder_sculpt_transfer bake "
+                    "(bake_transfer_maps). base_color, metallic, roughness, and opacity go through blinder.bake.bake_pbr "
+                    "with source_objects set to the untouched source. The low mesh is the bake target and must already have UVs. "
+                    "pack may be orm, mrao, or unity_mask. ORM packing writes R=AO, G=roughness, B=metallic and bakes any of "
+                    "those channels that the request omitted. "
                     "resolution is a number or [width, height]. "
                     "cage is {extrusion, max_ray_distance} in metres. "
                     "Omitted cage uses extrusion 1% of the new object's world bounding-box diagonal and max_ray_distance 2%. "
@@ -271,7 +274,16 @@ TOOLS = {
                                 "minItems": 1,
                                 "items": {
                                     "type": "string",
-                                    "enum": ["normal_tangent", "displacement", "ao", "curvature"],
+                                    "enum": [
+                                        "normal_tangent",
+                                        "displacement",
+                                        "ao",
+                                        "curvature",
+                                        "base_color",
+                                        "metallic",
+                                        "roughness",
+                                        "opacity",
+                                    ],
                                 },
                             },
                             "resolution": {
@@ -291,6 +303,15 @@ TOOLS = {
                             "output_dir": {"type": "string", "minLength": 1},
                             "format": {"type": "string", "enum": ["png"]},
                             "normal_green": {"type": "string", "enum": ["+y", "-y"]},
+                            "pack": {
+                                "type": "string",
+                                "enum": ["orm", "mrao", "unity_mask"],
+                                "description": (
+                                    "Optional packed texture. orm is R=AO, G=roughness, B=metallic. "
+                                    "mrao and unity_mask use the same bake_pbr presets. "
+                                    "Missing ao, roughness, or metallic channels are baked so the packed file can be written."
+                                ),
+                            },
                         },
                     },
                 ],
@@ -369,7 +390,10 @@ TOOLS = {
         "Finish a quad cage against a high-res source. "
         "Outward normals are repaired without changing faces. "
         "The cage is shrinkwrapped onto the source and surface distance is reported. "
-        "Missing UVs are packed, then normal, displacement, AO, and curvature maps are baked onto a Principled material. "
+        "Missing UVs are packed, then maps are baked onto a Principled material. "
+        "normal, displacement, ao, and curvature go through sculpt transfer. "
+        "base_color, metallic, roughness, and opacity go through bake_pbr from the untouched source. "
+        "pack may be orm, mrao, or unity_mask. "
         "glTF and USDZ are written, and a 4-view contact sheet is optional.",
         {
             "cage": {**_STRING, "description": "Quad cage mesh object name."},
@@ -377,8 +401,31 @@ TOOLS = {
             "output_dir": {**_STRING, "description": "Directory for maps and exports."},
             "maps": {
                 "type": "array",
-                "items": {"type": "string", "enum": ["normal", "displacement", "ao", "curvature"]},
-                "description": "Maps to bake. Default is all four.",
+                "items": {
+                    "type": "string",
+                    "enum": [
+                        "normal",
+                        "displacement",
+                        "ao",
+                        "curvature",
+                        "base_color",
+                        "metallic",
+                        "roughness",
+                        "opacity",
+                    ],
+                },
+                "description": (
+                    "Maps to bake. Default is normal, displacement, ao, and curvature. "
+                    "base_color, metallic, roughness, and opacity are baked with bake_pbr."
+                ),
+            },
+            "pack": {
+                "type": "string",
+                "enum": ["orm", "mrao", "unity_mask"],
+                "description": (
+                    "Optional packed texture. orm is R=AO, G=roughness, B=metallic. "
+                    "Missing ao, roughness, or metallic channels are baked so the packed file can be written."
+                ),
             },
             "width": {"type": "integer", "minimum": 4, "description": "Bake width. Default 64."},
             "height": {"type": "integer", "minimum": 4, "description": "Bake height. Default 64."},

@@ -3264,6 +3264,8 @@ def import_asset(
     mesh as Direct3D-V3 output: outward normals, smooth shading, a clay material
     when the file has none, and a sibling ``.mp4`` recorded when that file
     exists. A missing preview does not fail the import.
+    ``generator="trellis2"`` imports a TRELLIS.2 GLB through the glTF importer
+    and keeps PBR textures and opacity. Direct3D clay cleanup is not applied.
 
     ``preserve_normals`` keeps incoming custom/split normals on a Direct3D
     import: cleanup does not recalculate face normals, and ``shade_smooth`` is
@@ -3309,12 +3311,22 @@ def import_asset(
                 f"supported extensions: {sorted(_IMPORT_EXT_MAP)}"
             )
 
-    from .generator_import import apply_direct3d_cleanup, load_mesh_file, normalize_generator
+    from .generator_import import (
+        apply_direct3d_cleanup,
+        apply_trellis2_mark,
+        load_mesh_file,
+        normalize_generator,
+    )
 
     generator_id = normalize_generator(generator) if generator else None
     if generator_id == "direct3d-v3" and fmt not in {"GLTF", "OBJ", "PLY"}:
         raise ValueError(
             "Direct3D-V3 import accepts .glb, .gltf, .obj, or .ply. "
+            f"Got format {fmt!r}."
+        )
+    if generator_id == "trellis2" and fmt != "GLTF":
+        raise ValueError(
+            "TRELLIS.2 import accepts .glb or .gltf. "
             f"Got format {fmt!r}."
         )
 
@@ -3393,6 +3405,8 @@ def import_asset(
             for obj in imported:
                 if getattr(obj, "type", None) == "MESH" and obj.data is not None:
                     obj["blinder_stage_metrics"] = encoded
+    elif generator_id == "trellis2":
+        apply_trellis2_mark(imported, abs_path)
 
     if collection is not None and imported:
         target_col = _resolve_collection(collection)

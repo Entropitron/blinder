@@ -59,6 +59,7 @@ class Operation:
                     note(report.get("job_id"))
             if function == "status":
                 report = _import_direct3d_meshes(report)
+                report = _import_trellis2_meshes(report)
                 report = _import_gnm_predictions(report)
                 report = _import_actionmesh_meshes(report)
                 report = _import_animation_jobs(report)
@@ -176,6 +177,63 @@ def _import_direct3d_meshes(report):
     names = []
     for path in paths:
         for obj in import_asset(path, generator="direct3d"):
+            names.append(obj.name)
+    temporary = marker.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps({"objects": names}), encoding="utf-8")
+    temporary.replace(marker)
+    report["imported_objects"] = names
+    return report
+
+
+def _import_trellis2_meshes(report):
+    """Import a finished TRELLIS.2 mesh once, when the request asked for it.
+
+    The provider process only writes files. This runs on the status call, which
+    is the same thread as the other scene tools. A second status call reads
+    scene_import.json and does not import again.
+    """
+    if not isinstance(report, dict) or report.get("state") != "completed":
+        return report
+    directory = report.get("directory")
+    if not isinstance(directory, str) or not directory:
+        return report
+    root = Path(directory)
+    request_path = root / "request.json"
+    if not request_path.is_file():
+        return report
+    try:
+        request = json.loads(request_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return report
+    if not isinstance(request, dict) or request.get("provider") != "trellis2":
+        return report
+    parameters = request.get("parameters") if isinstance(request.get("parameters"), dict) else {}
+    if parameters.get("import_mesh", True) is not True:
+        return report
+    marker = root / "scene_import.json"
+    if marker.is_file():
+        try:
+            saved = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            saved = None
+        if isinstance(saved, dict) and isinstance(saved.get("objects"), list):
+            report["imported_objects"] = saved["objects"]
+            return report
+    result = report.get("result") if isinstance(report.get("result"), dict) else {}
+    metadata = result.get("metadata") if isinstance(result.get("metadata"), dict) else {}
+    paths = metadata.get("output_paths")
+    if not isinstance(paths, list) or not paths:
+        paths = []
+        for item in result.get("artifacts") or []:
+            if isinstance(item, dict) and isinstance(item.get("absolute_path"), str):
+                paths.append(item["absolute_path"])
+    if not paths or not all(isinstance(path, str) and path for path in paths):
+        return report
+    from ..api import import_asset
+
+    names = []
+    for path in paths:
+        for obj in import_asset(path, generator="trellis2"):
             names.append(obj.name)
     temporary = marker.with_suffix(".json.tmp")
     temporary.write_text(json.dumps({"objects": names}), encoding="utf-8")

@@ -1390,6 +1390,8 @@ class BlinderWorker:
             "passes",
             "multilayer_exr",
             "aov_format",
+            "projection",
+            "ortho_scale",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
@@ -1556,6 +1558,8 @@ class BlinderWorker:
             "attribute",
             "attribute_range",
             "attribute_palette",
+            "projection",
+            "ortho_scale",
         }
         unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
         if unknown:
