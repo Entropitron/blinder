@@ -128,6 +128,10 @@ DESCRIPTION = (
     "mesh has at most 3000 triangles, and the full mesh when the mesh is denser. "
     "sharp_edges locks artist edges; sharp_angle (default 90) and min_crease (default 2) feed "
     "the parameterizer. sharp_edges false disables automatic crease locking. "
+    "flow.guides locks sharp edges, creases, or caller-supplied edge pairs and polylines "
+    "through the same Weft sharp-edge file. "
+    "weft_model is {path, sha256?} for a per-call Weft ONNX model verified against MODEL_SPEC.json. "
+    "weft_field is a precomputed direction-field .npz with direction_u. "
     "quad_cleanup defaults true and keeps vertex valence at most 6. "
     "planar_simplify is off (default), quads, or ngons, with planar_angle_deg (default 1.5) "
     "and planar_min_quads (default 25). "
@@ -222,6 +226,8 @@ _TOP_KEYS = (
     "dino_tier",
     "weft_checkpoint",
     "dino_cache_dir",
+    "weft_model",
+    "weft_field",
     "max_hausdorff_m",
     "max_hausdorff_rel",
 )
@@ -260,7 +266,7 @@ _PREP_STEPS = (
     {"op": "fill_holes"},
     {"op": "fix_normals"},
 )
-# Preset geometry defaults. Guides and projection are not applied.
+# Preset geometry defaults. Projection is not applied.
 # uv runs meshtools.uv_pipeline on the new object. bake calls sculpt transfer.
 # game_lod uses the same remesh defaults as generic_quad, then builds the LOD chain.
 _PRESET_ADAPTIVE = {
@@ -696,15 +702,10 @@ def _parse_flow(flow, preset: str) -> dict:
             "ignored_preserve": [],
             "symmetry_unsupported": None,
             "symmetry_requested": "auto" if preset in _SYMMETRY_AUTO else None,
+            "guides": None,
         }
     block = _keys(flow, "flow", _FLOW_KEYS)
-    if "guides" in block:
-        _fail(
-            "INVALID_PARAM",
-            "flow.guides is not part of this geometry unit.",
-            "flow.guides",
-            {},
-        )
+    guides = _parse_guides(block["guides"]) if "guides" in block else None
     if "pole_policy" in block or "pole_avoid" in block:
         key = "pole_policy" if "pole_policy" in block else "pole_avoid"
         _fail(
@@ -776,7 +777,111 @@ def _parse_flow(flow, preset: str) -> dict:
         "ignored_preserve": [item for item in preserve if item not in ("boundary", "sharp")],
         "symmetry_unsupported": block.get("_symmetry_unsupported"),
         "symmetry_requested": block.get("symmetry", "auto" if preset in _SYMMETRY_AUTO else None),
+        "guides": guides,
     }
+
+
+_GUIDE_KEYS = ("sharp", "creases", "angle", "edges", "polylines")
+
+
+def _guide_point(value, path: str) -> list[float]:
+    if not isinstance(value, (list, tuple)) or len(value) != 3:
+        _fail("INVALID_PARAM", f"{path} must be [x, y, z].", path, {})
+    point = []
+    for axis, item in enumerate(value):
+        point.append(_number(item, f"{path}[{axis}]"))
+    return point
+
+
+def _guide_polyline(value, path: str) -> list[list[float]]:
+    if not isinstance(value, (list, tuple)) or len(value) < 2:
+        _fail("INVALID_PARAM", f"{path} must be a polyline of at least two [x, y, z] points.", path, {})
+    return [_guide_point(point, f"{path}[{index}]") for index, point in enumerate(value)]
+
+
+def _guide_edge(value, path: str) -> list[int]:
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        _fail("INVALID_PARAM", f"{path} must be an [i, j] edge pair.", path, {})
+    if any(isinstance(item, bool) or not isinstance(item, int) for item in value):
+        _fail("INVALID_PARAM", f"{path} indices must be integers.", path, {})
+    return [int(value[0]), int(value[1])]
+
+
+def _parse_guides(guides):
+    """Normalize flow.guides into sharp/crease locks plus edge pairs and polylines."""
+    if guides is None or guides is False:
+        return None
+    spec = {"sharp": False, "creases": False, "angle": None, "edges": [], "polylines": []}
+    if guides is True:
+        spec["sharp"] = True
+        spec["creases"] = True
+        return spec
+    if isinstance(guides, dict):
+        block = _keys(guides, "flow.guides", _GUIDE_KEYS)
+        if "sharp" in block:
+            spec["sharp"] = _bool(block["sharp"], "flow.guides.sharp")
+        if "creases" in block:
+            spec["creases"] = _bool(block["creases"], "flow.guides.creases")
+        if "angle" in block:
+            spec["angle"] = _number(block["angle"], "flow.guides.angle", low=0.0, high=180.0)
+        if "edges" in block:
+            raw = block["edges"]
+            if not isinstance(raw, (list, tuple)):
+                _fail("INVALID_PARAM", "flow.guides.edges must be a list of [i, j] pairs.", "flow.guides.edges", {})
+            spec["edges"] = [_guide_edge(item, f"flow.guides.edges[{index}]") for index, item in enumerate(raw)]
+        if "polylines" in block:
+            raw = block["polylines"]
+            if not isinstance(raw, (list, tuple)):
+                _fail("INVALID_PARAM", "flow.guides.polylines must be a list of polylines.", "flow.guides.polylines", {})
+            spec["polylines"] = [
+                _guide_polyline(item, f"flow.guides.polylines[{index}]") for index, item in enumerate(raw)
+            ]
+        if not (spec["sharp"] or spec["creases"] or spec["edges"] or spec["polylines"] or spec["angle"] is not None):
+            _fail(
+                "INVALID_PARAM",
+                "flow.guides needs sharp, creases, edges, polylines, or angle.",
+                "flow.guides",
+                {"valid_keys": list(_GUIDE_KEYS)},
+            )
+        if spec["angle"] is not None and not (spec["sharp"] or spec["creases"]):
+            spec["sharp"] = True
+            spec["creases"] = True
+        return spec
+    if isinstance(guides, (list, tuple)):
+        if not guides:
+            _fail("INVALID_PARAM", "flow.guides list must not be empty.", "flow.guides", {})
+        for index, item in enumerate(guides):
+            path = f"flow.guides[{index}]"
+            if isinstance(item, (list, tuple)) and len(item) == 2 and all(
+                isinstance(v, int) and not isinstance(v, bool) for v in item
+            ):
+                spec["edges"].append(_guide_edge(item, path))
+            elif isinstance(item, (list, tuple)):
+                spec["polylines"].append(_guide_polyline(item, path))
+            elif isinstance(item, dict):
+                nested = _parse_guides(item)
+                if nested is None:
+                    continue
+                spec["sharp"] = spec["sharp"] or nested["sharp"]
+                spec["creases"] = spec["creases"] or nested["creases"]
+                if nested["angle"] is not None:
+                    spec["angle"] = nested["angle"]
+                spec["edges"].extend(nested["edges"])
+                spec["polylines"].extend(nested["polylines"])
+            else:
+                _fail(
+                    "INVALID_PARAM",
+                    "flow.guides entries must be [i, j] edges, polylines, or guide objects.",
+                    path,
+                    {},
+                )
+        return spec
+    _fail(
+        "INVALID_PARAM",
+        "flow.guides must be a boolean, a guide object, or a list of edges and polylines.",
+        "flow.guides",
+        {},
+    )
 
 
 def _region_density(obj, regions: list) -> np.ndarray:
@@ -2195,6 +2300,48 @@ def _build_lod_chain(kept, specs: list, names: list[str], collection: str | None
         raise
 
 
+def _parse_weft_model(weft_model):
+    if weft_model is None:
+        return None
+    if not isinstance(weft_model, dict):
+        _fail("INVALID_PARAM", "weft_model must be an object with path and optional sha256.", "weft_model", {})
+    unknown = sorted(set(weft_model) - {"path", "sha256"})
+    if unknown:
+        _fail(
+            "INVALID_PARAM",
+            f"Unknown key {unknown[0]!r}. Valid keys: ['path', 'sha256'].",
+            f"weft_model.{unknown[0]}",
+            {"valid_keys": ["path", "sha256"]},
+        )
+    path = weft_model.get("path")
+    if not isinstance(path, str) or not path.strip():
+        _fail("INVALID_PARAM", "weft_model.path must be a non-empty path.", "weft_model.path", {})
+    sha256 = weft_model.get("sha256")
+    if sha256 is not None and (not isinstance(sha256, str) or not sha256.strip()):
+        _fail("INVALID_PARAM", "weft_model.sha256 must be a hex digest string.", "weft_model.sha256", {})
+    from ..weft.onnx_predict import ModelError, verify_model
+
+    try:
+        resolved = verify_model(path, sha256)
+    except ModelError as exc:
+        _fail("INVALID_PARAM", str(exc), "weft_model", exc.details)
+    return {"path": str(resolved), "sha256": sha256}
+
+
+def _parse_weft_field(weft_field):
+    if weft_field is None:
+        return None
+    if not isinstance(weft_field, str) or not weft_field.strip():
+        _fail("INVALID_PARAM", "weft_field must be a non-empty .npz path.", "weft_field", {})
+    from ..weft.pipeline import WeftError, load_direction_field
+
+    try:
+        load_direction_field(weft_field)
+    except WeftError as exc:
+        _fail(exc.code, str(exc), "weft_field", {})
+    return weft_field
+
+
 def _parse_dino(dino_tier, weft_checkpoint, dino_cache_dir):
     from ..weft.semantic import DINO_TIERS, SemanticError, normalize_tier
 
@@ -2253,6 +2400,9 @@ def _remesh_weft(obj, *, target_faces, vertex_density, seed, flow, options):
         dino_tier=options["dino_tier"],
         weft_checkpoint=options["weft_checkpoint"],
         dino_cache_dir=options["dino_cache_dir"],
+        weft_model=options.get("weft_model"),
+        weft_field=options.get("weft_field"),
+        guides=flow.get("guides"),
     )
     _install_faces(obj, result["vertices"], result["faces"])
     info = result["info"]
@@ -2303,6 +2453,8 @@ def retopo(
     dino_tier: str | None = None,
     weft_checkpoint: str | None = None,
     dino_cache_dir: str | None = None,
+    weft_model=None,
+    weft_field: str | None = None,
     max_hausdorff_m=None,
     max_hausdorff_rel=None,
     **extra,
@@ -2344,6 +2496,8 @@ def retopo(
             dino_tier=dino_tier,
             weft_checkpoint=weft_checkpoint,
             dino_cache_dir=dino_cache_dir,
+            weft_model=weft_model,
+            weft_field=weft_field,
             max_hausdorff_m=max_hausdorff_m,
             max_hausdorff_rel=max_hausdorff_rel,
             extra=extra,
@@ -2352,7 +2506,7 @@ def retopo(
         return exc.as_dict(rid)
 
 
-def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, lod_mode, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, dino_tier, weft_checkpoint, dino_cache_dir, max_hausdorff_m, max_hausdorff_rel, extra):
+def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, lod_mode, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, dino_tier, weft_checkpoint, dino_cache_dir, weft_model, weft_field, max_hausdorff_m, max_hausdorff_rel, extra):
     from ..api import duplicate
     from ..remesh import remesh_quadriflow
     from ..weft.pipeline import WeftError
@@ -2428,6 +2582,8 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     weft_options["dino_tier"] = dino_name
     weft_options["weft_checkpoint"] = dino_checkpoint
     weft_options["dino_cache_dir"] = dino_cache
+    weft_options["weft_model"] = _parse_weft_model(weft_model)
+    weft_options["weft_field"] = _parse_weft_field(weft_field)
     if preset is None:
         preset = "generic_quad"
     if preset not in _PRESETS:
@@ -2444,6 +2600,20 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     # align_to fails before any remesh and before the lite-preset check.
     parsed_flow = _parse_flow(flow, preset)
     weft_fallback = None
+    weft_only = []
+    if weft_options["weft_model"] is not None:
+        weft_only.append("weft_model")
+    if weft_options["weft_field"] is not None:
+        weft_only.append("weft_field")
+    if parsed_flow.get("guides") is not None:
+        weft_only.append("flow.guides")
+    if weft_only and backend != "weft":
+        _fail(
+            "INVALID_PARAM",
+            f"{weft_only[0]} requires backend weft. QuadriFlow does not use Weft models, fields, or guides.",
+            weft_only[0],
+            {"backend": backend, "keys": weft_only},
+        )
     if dino_name != "off" and backend != "weft":
         _fail(
             "INVALID_PARAM",
@@ -2461,10 +2631,18 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     if backend == "weft":
         from ..weft.pipeline import weft_available
 
-        available, reason = weft_available()
+        model_path = None if weft_options["weft_model"] is None else weft_options["weft_model"]["path"]
+        # Default availability checks keep the previous zero-argument call.
+        if model_path is None and weft_options["weft_field"] is None:
+            available, reason = weft_available()
+        else:
+            available, reason = weft_available(
+                model_file=model_path,
+                require_model=weft_options["weft_field"] is None,
+            )
         if not available:
             # A requested DINOv2 tier must not silently become QuadriFlow or --no-dino.
-            if dino_name != "off" or backend_explicit or not _quadriflow_ready():
+            if dino_name != "off" or backend_explicit or weft_only or not _quadriflow_ready():
                 message = reason if _quadriflow_ready() else f"{reason} {_LITE_MESSAGE}"
                 _fail("DEPENDENCY_MISSING", message, "backend", {"weft": reason, "dino_tier": dino_name})
             weft_fallback = reason

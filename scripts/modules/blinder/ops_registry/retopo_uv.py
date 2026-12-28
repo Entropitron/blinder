@@ -176,6 +176,36 @@ TOOLS = {
                     "or an already-installed torch, never from the base Blinder prefix."
                 ),
             },
+            "weft_model": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["path"],
+                "description": (
+                    "Per-call Weft ONNX model. path is the model file. Optional sha256 is checked against "
+                    "the file bytes. The model I/O is verified against MODEL_SPEC.json. A missing, invalid, "
+                    "or mismatched model returns INVALID_PARAM. This is not weft_checkpoint, which is the "
+                    "optional DINOv2 .pt file."
+                ),
+                "properties": {
+                    "path": {"type": "string", "minLength": 1, "description": "Path to a Weft ONNX model."},
+                    "sha256": {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 71,
+                        "description": "Optional SHA-256 hex digest of the model file. A mismatch returns INVALID_PARAM.",
+                    },
+                },
+            },
+            "weft_field": {
+                "type": "string",
+                "minLength": 1,
+                "description": (
+                    "Path to a precomputed Weft direction-field .npz. Required key direction_u is (faces, 3) "
+                    "in the prepared mesh loop-triangle order. Optional confidence and density_scale are length faces. "
+                    "When set, Weft skips ONNX inference and remeshes from this field. A missing or invalid file "
+                    "returns INVALID_PARAM."
+                ),
+            },
             "target": {
                 "type": "object",
                 "description": "Exactly one of faces, edge_length, ratio, tris. faces is the QuadriFlow face count. tris is a triangle budget (face target is tris/2).",
@@ -193,7 +223,10 @@ TOOLS = {
                 "description": (
                     "align_to other than none returns UNSUPPORTED_IN_V1 and does not remesh. "
                     "preserve can include boundary and sharp. symmetry true sets use_mesh_symmetry. "
-                    "guides and pole_policy return INVALID_PARAM."
+                    "guides locks sharp edges, creases, or caller-supplied edge pairs and polylines "
+                    "through the Weft sharp-edge file. true locks automatic creases. An object may set "
+                    "sharp, creases, angle, edges ([[i, j], ...]), and polylines ([[[x, y, z], ...], ...]). "
+                    "A list may mix [i, j] pairs and polylines. pole_policy returns INVALID_PARAM."
                 ),
             },
             "prep": {

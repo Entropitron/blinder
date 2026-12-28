@@ -623,9 +623,9 @@ else:
     seen = []
     real_predict = onnx_predict.predict_features
 
-    def _record_predict(feats, sem_feats=None, has_sem=None):
+    def _record_predict(feats, sem_feats=None, has_sem=None, model_file=None):
         seen.append((None if sem_feats is None else np.asarray(sem_feats), None if has_sem is None else np.asarray(has_sem)))
-        return real_predict(feats, sem_feats=sem_feats, has_sem=has_sem)
+        return real_predict(feats, sem_feats=sem_feats, has_sem=has_sem, model_file=model_file)
 
     def _provider(vertices, triangles, tier, checkpoint, cache_dir):
         count = len(triangles)
@@ -657,7 +657,7 @@ else:
 
     import blinder.weft.pipeline as weft_pipeline
     real_available = weft_pipeline.weft_available
-    weft_pipeline.weft_available = lambda: (False, "weft native missing for test")
+    weft_pipeline.weft_available = lambda *args, **kwargs: (False, "weft native missing for test")
     try:
         fallback = retopo(
             None,

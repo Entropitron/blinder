@@ -26,6 +26,8 @@ _RETOPO_KEYS = (
     "dino_tier",
     "weft_checkpoint",
     "dino_cache_dir",
+    "weft_model",
+    "weft_field",
     "preset",
     "method",
     "sharp_edges",
