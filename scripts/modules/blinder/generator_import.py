@@ -29,6 +29,7 @@ from typing import Any
 from . import api
 
 GENERATOR_ID = "direct3d-v3"
+TRELLIS2_ID = "trellis2"
 _MESH_EXTENSIONS = {".glb": "GLTF", ".gltf": "GLTF", ".obj": "OBJ", ".ply": "PLY"}
 _PLY_SCALARS = {
     "char": ("b", 1),
@@ -55,9 +56,12 @@ def normalize_generator(value: str) -> str:
     name = str(value).strip().lower().replace("_", "-")
     if name in {"direct3d", "direct3d-v3"}:
         return GENERATOR_ID
+    if name in {"trellis2", "trellis-2"}:
+        return TRELLIS2_ID
     raise ValueError(
         f"Unknown generator {value!r}. Supported generators: 'direct3d' "
-        "(Direct3D-V3 OBJ, GLB, or PLY, plus an optional sibling MP4)."
+        "(Direct3D-V3 OBJ, GLB, or PLY, plus an optional sibling MP4) and "
+        "'trellis2' (TRELLIS.2 GLB with PBR textures and opacity)."
     )
 
 
@@ -299,6 +303,19 @@ def apply_direct3d_cleanup(
         obj["blinder_generator_preview"] = preview or ""
     api.sync()
     return preview
+
+
+def apply_trellis2_mark(objects: list[Any], mesh_path: str) -> None:
+    """Keep glTF materials, textures, and opacity. Record the TRELLIS.2 generator.
+
+    Direct3D clay cleanup is not applied. Existing materials stay on the mesh.
+    """
+    meshes = [obj for obj in objects if getattr(obj, "type", None) == "MESH"]
+    if not meshes:
+        raise ValueError(f"TRELLIS.2 import produced no mesh: {mesh_path!r}")
+    for obj in meshes:
+        obj["blinder_generator"] = TRELLIS2_ID
+    api.sync()
 
 
 def _ply_scalar(name: str) -> tuple[str, int]:
