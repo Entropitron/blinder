@@ -15,6 +15,7 @@ from . import (
     character_gnm,
     core,
     groom_cloth,
+    intake,
     lookdev_video,
     materials,
     materials_presets,
@@ -85,6 +86,7 @@ DOMAIN_MODULES = (
     providers_sweep,
     qa_diff,
     pipeline,
+    intake,
 )
 
 _DOMAIN_TOOL_MODULES = (
@@ -103,6 +105,7 @@ _DOMAIN_TOOL_MODULES = (
     providers_sweep,
     qa_diff,
     pipeline,
+    intake,
 )
 
 # Original production.TOOLS insertion order. mcp.py extends MCP_TOOLS from this mapping.
@@ -310,6 +313,7 @@ TOOL_ORDER = (
     "blinder_visual_qa",
     "blinder_run_pipeline",
     "blinder_session_jobs",
+    "blinder_intake_asset",
 )
 
 
@@ -344,7 +348,12 @@ def handle(tool_name: str, arguments: dict[str, Any] | None = None, worker: Any 
             {"tool": tool_name},
             hint="Use a registered production.TOOLS name or production.METHODS method.",
         )
-    return operation.invoke(arguments or {}, worker)
+    args = arguments or {}
+    if tool_name == "blinder_intake_asset" or operation.method == "intake.intake_asset":
+        validate_arguments(operation, args)
+        from ..intake import intake_asset
+        return intake_asset(worker, **args)
+    return operation.invoke(args, worker)
 
 
 # Importing the pose submodule binds ``autorig.pose`` to the module. The tool
