@@ -73,15 +73,20 @@ def _bind_drivers() -> None:
         module.QEX = build / "qex_extract"
 
 
-def weft_available() -> tuple[bool, str]:
+def weft_available(*, model_file=None, require_model: bool = True) -> tuple[bool, str]:
     """True when the ONNX model, native drivers, and Python runtime all import."""
     try:
         from .paths import driver_path, model_path
 
         driver_path("ring_parameterizer")
         driver_path("qex_extract")
-        model_path()
-        import onnxruntime  # noqa: F401
+        if require_model:
+            if model_file:
+                if not Path(model_file).expanduser().is_file():
+                    raise FileNotFoundError(f"Weft ONNX model {model_file} not found.")
+            else:
+                model_path()
+            import onnxruntime  # noqa: F401
         import scipy  # noqa: F401
         import yaml  # noqa: F401
         import trimesh  # noqa: F401
@@ -99,7 +104,7 @@ def _prepare_runtime() -> None:
     _ensure_lcqremesh()
 
 
-def _canonical_triangles(vertices, triangles):
+def _canonical_triangles_with_order(vertices, triangles):
     """Order triangles by vertex index, keeping winding.
 
     BMesh face iteration follows mempool slots. Building a UV sphere leaves that
@@ -111,14 +116,19 @@ def _canonical_triangles(vertices, triangles):
     verts = np.asarray(vertices, dtype=np.float64)
     tris = np.asarray(triangles, dtype=np.int64)
     if len(tris) == 0:
-        return verts, tris
+        return verts, tris, np.zeros((0,), dtype=np.int64)
     start = np.argmin(tris, axis=1)
     rolled = np.empty_like(tris)
     rows = np.arange(len(tris))
     for corner in range(3):
         rolled[:, corner] = tris[rows, (start + corner) % 3]
     order = np.lexsort((rolled[:, 2], rolled[:, 1], rolled[:, 0]))
-    return verts, rolled[order]
+    return verts, rolled[order], order
+
+
+def _canonical_triangles(vertices, triangles):
+    verts, tris, _order = _canonical_triangles_with_order(vertices, triangles)
+    return verts, tris
 
 
 def _write_obj(path: Path, vertices, faces) -> None:
@@ -279,26 +289,139 @@ def math_radians(degrees: float) -> float:
     return math.radians(float(degrees))
 
 
-def _sharp_file(path: Path, vertices, sharp_edges) -> str | None:
-    if sharp_edges is None:
-        return None
-    pairs = np.asarray(sharp_edges, dtype=np.float64)
-    if pairs.size == 0:
-        return None
+def _sharp_file(path: Path, vertices, sharp_edges, segments=None) -> str | None:
     lines = []
-    if pairs.ndim == 2 and pairs.shape[1] == 2:
-        idx = pairs.astype(np.int64)
-        if idx.min() < 0 or idx.max() >= len(vertices):
-            raise WeftError("INVALID_PARAM", "sharp_edges vertex index is out of range.")
-        for a, b in idx:
-            p, q = vertices[int(a)], vertices[int(b)]
+    if sharp_edges is not None:
+        pairs = np.asarray(sharp_edges, dtype=np.float64)
+        if pairs.size:
+            if pairs.ndim == 2 and pairs.shape[1] == 2:
+                idx = pairs.astype(np.int64)
+                if idx.min() < 0 or idx.max() >= len(vertices):
+                    raise WeftError("INVALID_PARAM", "sharp_edges vertex index is out of range.")
+                for a, b in idx:
+                    p, q = vertices[int(a)], vertices[int(b)]
+                    lines.append(
+                        f"{p[0]:.8g} {p[1]:.8g} {p[2]:.8g} {q[0]:.8g} {q[1]:.8g} {q[2]:.8g}"
+                    )
+            else:
+                raise WeftError("INVALID_PARAM", "sharp_edges must be a list of [i, j] pairs.")
+    if segments is not None:
+        for item in segments:
+            pts = np.asarray(item, dtype=np.float64)
+            if pts.shape != (2, 3) or not np.isfinite(pts).all():
+                raise WeftError("INVALID_PARAM", "guide segments must be two finite [x, y, z] points.")
+            p, q = pts
             lines.append(
                 f"{p[0]:.8g} {p[1]:.8g} {p[2]:.8g} {q[0]:.8g} {q[1]:.8g} {q[2]:.8g}"
             )
-    else:
-        raise WeftError("INVALID_PARAM", "sharp_edges must be a list of [i, j] pairs.")
+    if not lines:
+        return None
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return str(path)
+
+
+def load_direction_field(path, *, face_count: int | None = None) -> dict:
+    """Load a precomputed Weft direction-field .npz.
+
+    Required key: ``direction_u`` with shape ``(faces, 3)``. Optional
+    ``confidence`` and ``density_scale`` are length ``faces``. Extra keys used
+    by the remesher (symmetry centroids) are kept when present.
+    """
+    field_path = Path(path).expanduser()
+    if not field_path.is_file():
+        raise WeftError("INVALID_PARAM", f"weft_field {field_path} is missing or is not a file.")
+    if field_path.suffix.lower() != ".npz":
+        raise WeftError("INVALID_PARAM", f"weft_field must be a .npz file, got {field_path.name!r}.")
+    try:
+        blob = np.load(field_path, allow_pickle=False)
+    except Exception as exc:
+        raise WeftError("INVALID_PARAM", f"weft_field {field_path} could not be read as .npz ({exc}).") from exc
+    try:
+        keys = set(blob.files)
+        if "direction_u" not in keys:
+            raise WeftError(
+                "INVALID_PARAM",
+                f"weft_field {field_path} is missing direction_u. Keys: {sorted(keys)}.",
+            )
+        direction = np.asarray(blob["direction_u"], dtype=np.float64)
+        if direction.ndim != 2 or direction.shape[1] != 3:
+            raise WeftError(
+                "INVALID_PARAM",
+                f"weft_field direction_u must have shape (faces, 3), got {tuple(direction.shape)}.",
+            )
+        if not np.isfinite(direction).all():
+            raise WeftError("INVALID_PARAM", "weft_field direction_u contains non-finite values.")
+        faces = int(direction.shape[0])
+        if faces < 1:
+            raise WeftError("INVALID_PARAM", "weft_field direction_u has no faces.")
+        if face_count is not None and faces != int(face_count):
+            raise WeftError(
+                "INVALID_PARAM",
+                f"weft_field direction_u has {faces} faces but the prepared mesh has {int(face_count)} triangles.",
+            )
+        confidence = np.ones(faces, dtype=np.float32)
+        if "confidence" in keys:
+            confidence = np.asarray(blob["confidence"], dtype=np.float32).reshape(-1)
+            if confidence.shape != (faces,):
+                raise WeftError(
+                    "INVALID_PARAM",
+                    f"weft_field confidence must have shape ({faces},), got {tuple(np.asarray(blob['confidence']).shape)}.",
+                )
+            if not np.isfinite(confidence).all():
+                raise WeftError("INVALID_PARAM", "weft_field confidence contains non-finite values.")
+        density = np.ones(faces, dtype=np.float32)
+        if "density_scale" in keys:
+            density = np.asarray(blob["density_scale"], dtype=np.float32).reshape(-1)
+            if density.shape != (faces,):
+                raise WeftError(
+                    "INVALID_PARAM",
+                    f"weft_field density_scale must have shape ({faces},), got {tuple(np.asarray(blob['density_scale']).shape)}.",
+                )
+            if not np.isfinite(density).all() or float(np.min(density)) <= 0.0:
+                raise WeftError("INVALID_PARAM", "weft_field density_scale must be finite and positive.")
+        extra = {}
+        for key in ("sym_src_centroid", "sym_twin_centroid", "sym_weight"):
+            if key in keys:
+                extra[key] = np.asarray(blob[key])
+        return {
+            "direction": direction.astype(np.float32),
+            "confidence": confidence,
+            "density_scale": density,
+            "extra": extra,
+            "faces": faces,
+            "path": str(field_path),
+        }
+    finally:
+        blob.close()
+
+
+def _permute_field(field: dict, order) -> dict:
+    order = np.asarray(order, dtype=np.int64)
+    extra = {}
+    for key, value in (field.get("extra") or {}).items():
+        array = np.asarray(value)
+        extra[key] = array[order] if array.shape[:1] == (len(order),) else array
+    return {
+        "direction": np.asarray(field["direction"], dtype=np.float32)[order],
+        "confidence": np.asarray(field["confidence"], dtype=np.float32)[order],
+        "density_scale": np.asarray(field["density_scale"], dtype=np.float32)[order],
+        "extra": extra,
+        "faces": int(len(order)),
+        "path": field.get("path"),
+    }
+
+
+def _guide_segments(polylines) -> list:
+    segments = []
+    for poly in polylines or ():
+        points = np.asarray(poly, dtype=np.float64)
+        if points.ndim != 2 or points.shape[1] != 3 or len(points) < 2:
+            raise WeftError("INVALID_PARAM", "flow.guides polylines must be lists of at least two [x, y, z] points.")
+        if not np.isfinite(points).all():
+            raise WeftError("INVALID_PARAM", "flow.guides polyline points must be finite.")
+        for start, end in zip(points[:-1], points[1:]):
+            segments.append(np.stack([start, end]))
+    return segments
 
 
 def _make_tangent(direction, vertices, triangles):
@@ -459,6 +582,9 @@ def remesh_triangles(
     dino_tier: str = "off",
     weft_checkpoint: str | None = None,
     dino_cache_dir: str | None = None,
+    weft_model=None,
+    weft_field: str | None = None,
+    guides=None,
 ) -> dict:
     """Remesh one triangle mesh. Returns vertices, faces, and a JSON-safe report."""
     if symmetry not in SYMMETRY_MODES:
@@ -471,7 +597,21 @@ def remesh_triangles(
         validate_semantics(dino_tier, weft_checkpoint, dino_cache_dir)
     except SemanticError as exc:
         raise WeftError(exc.code, str(exc)) from exc
-    ok, reason = weft_available()
+    model_file = None
+    if weft_model is not None:
+        from .onnx_predict import ModelError, verify_model
+
+        try:
+            if isinstance(weft_model, dict):
+                model_file = str(verify_model(weft_model.get("path"), weft_model.get("sha256")))
+            else:
+                model_file = str(verify_model(weft_model))
+        except ModelError as exc:
+            raise WeftError("INVALID_PARAM", str(exc)) from exc
+    field_blob = None
+    if weft_field is not None:
+        field_blob = load_direction_field(weft_field)
+    ok, reason = weft_available(model_file=model_file, require_model=field_blob is None)
     if not ok:
         raise WeftUnavailable(reason)
     from .onnx_predict import predict_mesh
@@ -484,9 +624,16 @@ def remesh_triangles(
         transfer_field_to_half,
     )
 
-    V, T = _canonical_triangles(vertices, triangles)
+    V, T, tri_order = _canonical_triangles_with_order(vertices, triangles)
     if len(T) == 0:
         raise WeftFailed("Weft input has no triangles.")
+    if field_blob is not None:
+        if int(field_blob["faces"]) != int(len(T)):
+            raise WeftError(
+                "INVALID_PARAM",
+                f"weft_field direction_u has {field_blob['faces']} faces but the prepared mesh has {len(T)} triangles.",
+            )
+        field_blob = _permute_field(field_blob, tri_order)
     pose = None
     pose_info = None
     if symmetry == "force":
@@ -502,16 +649,28 @@ def remesh_triangles(
         # that those quads stay inside the same chordal budget as a uniform remesh.
         if lo > 1e-8 and hi / lo > 1.05:
             target_quads = int(round(int(target_quads) * ((hi / lo) ** 0.5) * 1.5))
-    try:
-        sem = resolve_semantics(V, T, dino_tier, weft_checkpoint, dino_cache_dir)
-    except SemanticError as exc:
-        raise WeftError(exc.code, str(exc)) from exc
-    pred = predict_mesh(V, T, sem_feats=sem["sem_feats"], has_sem=sem["has_sem"])
-    direction, density, confidence, extra, sym_stats = _couple(
-        pred, V, T, symmetry != "off", sem["sem_feats"], sem["prototype_prior"],
-    )
+    if field_blob is not None:
+        direction = np.asarray(field_blob["direction"], dtype=np.float32)
+        density = np.asarray(field_blob["density_scale"], dtype=np.float32)
+        confidence = np.asarray(field_blob["confidence"], dtype=np.float32)
+        extra = dict(field_blob.get("extra") or {})
+        sym_stats = {"enabled": False}
+        sem = {"tier": "off", "used": False, "sem_feats": None, "has_sem": None, "prototype_prior": None}
+    else:
+        try:
+            sem = resolve_semantics(V, T, dino_tier, weft_checkpoint, dino_cache_dir)
+        except SemanticError as exc:
+            raise WeftError(exc.code, str(exc)) from exc
+        pred = predict_mesh(V, T, sem_feats=sem["sem_feats"], has_sem=sem["has_sem"], model_file=model_file)
+        direction, density, confidence, extra, sym_stats = _couple(
+            pred, V, T, symmetry != "off", sem["sem_feats"], sem["prototype_prior"],
+        )
     density = _apply_vertex_density(density, T, vertex_density)
-    angle = 180.0 if sharp_edges is False else float(sharp_angle)
+    guide_spec = guides if isinstance(guides, dict) else None
+    lock_guides = bool(guide_spec and (guide_spec.get("sharp") or guide_spec.get("creases")))
+    if guide_spec and guide_spec.get("angle") is not None:
+        sharp_angle = float(guide_spec["angle"])
+    angle = 180.0 if sharp_edges is False and not lock_guides else float(sharp_angle)
     info = {
         "symmetry": symmetry,
         "partial_symmetry": bool(sym_stats.get("enabled")),
@@ -521,6 +680,9 @@ def remesh_triangles(
         "planar_simplify": planar_simplify,
         "dino_tier": sem["tier"],
         "semantic_features_used": bool(sem["used"]),
+        "weft_model": model_file,
+        "weft_field": None if field_blob is None else field_blob.get("path"),
+        "guides": bool(guide_spec),
     }
     if pose is not None:
         info["auto_center"] = pose_info
@@ -549,15 +711,20 @@ def remesh_triangles(
         work = Path(folder)
         sharp_path = None
         locked_pairs = None
-        if sharp_edges is True:
+        guide_segments = _guide_segments((guide_spec or {}).get("polylines"))
+        if sharp_edges is True or lock_guides:
             locked_pairs = extract_sharp_pairs(V, T, angle)
         elif sharp_edges not in (None, False, True):
-            locked_pairs = sharp_edges
-        if locked_pairs:
-            sharp_path = _sharp_file(work / "sharp.txt", V, locked_pairs)
-            info["sharp_edges_written"] = int(len(locked_pairs))
+            locked_pairs = list(sharp_edges)
+        if guide_spec and guide_spec.get("edges"):
+            extra_edges = [list(map(int, pair)) for pair in guide_spec["edges"]]
+            locked_pairs = list(locked_pairs or []) + extra_edges
+        if locked_pairs or guide_segments:
+            sharp_path = _sharp_file(work / "sharp.txt", V, locked_pairs, guide_segments)
+            info["sharp_edges_written"] = int(len(locked_pairs or []) + len(guide_segments))
         else:
             info["sharp_edges_written"] = 0
+        info["guide_segments"] = int(len(guide_segments))
         solved_half = False
         if use_half:
             try:
@@ -567,19 +734,22 @@ def remesh_triangles(
                 info["half_clean"] = clean_stats
                 # Predicting on the open half keeps a field the parameterizer can cover.
                 # Density still comes from the full mesh so region weights survive the cut.
-                try:
-                    half_sem = resolve_semantics(Vh, Th, dino_tier, weft_checkpoint, dino_cache_dir)
-                except SemanticError as exc:
-                    raise WeftError(exc.code, str(exc)) from exc
-                half_pred = predict_mesh(Vh, Th, sem_feats=half_sem["sem_feats"], has_sem=half_sem["has_sem"])
-                _hd, hden, hconf = transfer_field_to_half(
+                hd, hden, hconf = transfer_field_to_half(
                     V, T, direction, density, confidence, Vh, Th,
                 )
-                hd = np.asarray(half_pred["direction"], dtype=np.float32)
+                if field_blob is None:
+                    try:
+                        half_sem = resolve_semantics(Vh, Th, dino_tier, weft_checkpoint, dino_cache_dir)
+                    except SemanticError as exc:
+                        raise WeftError(exc.code, str(exc)) from exc
+                    half_pred = predict_mesh(
+                        Vh, Th, sem_feats=half_sem["sem_feats"], has_sem=half_sem["has_sem"], model_file=model_file,
+                    )
+                    hd = np.asarray(half_pred["direction"], dtype=np.float32)
                 half_sharp = sharp_path
-                if sharp_edges is True:
+                if sharp_edges is True or lock_guides:
                     half_pairs = extract_sharp_pairs(Vh, Th, angle)
-                    half_sharp = _sharp_file(work / "sharp_half.txt", Vh, half_pairs) if half_pairs else None
+                    half_sharp = _sharp_file(work / "sharp_half.txt", Vh, half_pairs, guide_segments) if (half_pairs or guide_segments) else None
                 out_v, out_f, summary = _solve(
                     Vh, Th, hd, hden, hconf, {}, max(12, int(target_quads) // 2),
                     half_sharp, angle, min_crease, work / "half", time_limit,

@@ -12,8 +12,8 @@ _RETOPO = {
     "type": "object",
     "additionalProperties": True,
     "description": (
-        "blinder_retopo options. target, symmetry, sharp_angle, and Weft options "
-        "backend, dino_tier, weft_checkpoint, dino_cache_dir."
+        "blinder_retopo options. target, symmetry, sharp_angle, flow, and Weft options "
+        "backend, dino_tier, weft_checkpoint, dino_cache_dir, weft_model, weft_field."
     ),
     "properties": {
         "target": {"type": "object", "description": "Exactly one of faces, edge_length, ratio, tris."},
@@ -26,6 +26,17 @@ _RETOPO = {
         },
         "weft_checkpoint": {**_STRING},
         "dino_cache_dir": {**_STRING},
+        "weft_model": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["path"],
+            "properties": {
+                "path": {**_STRING},
+                "sha256": {**_STRING},
+            },
+        },
+        "weft_field": {**_STRING},
+        "flow": {"type": "object", "additionalProperties": True},
     },
 }
 
