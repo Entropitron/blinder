@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from typing import Any
 
 
@@ -123,6 +124,11 @@ loose_a = bm.verts.new((1.4, 0.0, 0.0))
 loose_b = bm.verts.new((1.5, 0.0, 0.0))
 bm.edges.new((loose_a, loose_b))
 bm.verts.new((1.6, 0.2, 0.0))
+bm.edges.ensure_lookup_table()
+bm.verts.ensure_lookup_table()
+boundary_edges = sum(1 for edge in bm.edges if edge.is_boundary)
+non_manifold_edges = sum(1 for edge in bm.edges if len(edge.link_faces) > 2)
+loose_bits = sum(1 for vert in bm.verts if not vert.link_faces)
 bm.to_mesh(mesh)
 bm.free()
 mesh.update()
@@ -161,6 +167,9 @@ result = {
     "verts": count,
     "digest": hashlib.sha256(coords.tobytes()).hexdigest(),
     "faces": len(mesh.polygons),
+    "boundary_edges": boundary_edges,
+    "non_manifold_edges": non_manifold_edges,
+    "loose_bits": loose_bits,
 }
 """
 
@@ -253,6 +262,9 @@ def test_intake_asset(blinder_bin: str) -> None:
         built = client.python(_code(_BUILD, PATH=glb_path, COLOR=list(SOURCE_COLOR)))
         assert os.path.isfile(glb_path), built
         assert built["verts"] > 100, built
+        assert built["boundary_edges"] > 0, built
+        assert built["non_manifold_edges"] > 0, built
+        assert built["loose_bits"] > 0, built
 
         client.python("import blinder\nblinder.clear_scene()\nresult = {'cleared': True}\n")
 
@@ -264,7 +276,7 @@ def test_intake_asset(blinder_bin: str) -> None:
             "generator": "direct3d",
             "keep_source": True,
             "retopo": {
-                "target": {"faces": 400},
+                "target": {"faces": 1200},
                 "backend": "weft",
                 "symmetry": "off",
                 "max_hausdorff_rel": 0.05,
@@ -297,6 +309,19 @@ def test_intake_asset(blinder_bin: str) -> None:
         assert low["quad_fraction"] >= 0.5, low
         assert low["has_uvs"] is True, low
 
+        repair_stage = _stage(payload, "repair")
+        assert repair_stage["status"] == "ok", repair_stage
+        repair_report = (repair_stage.get("outputs") or {}).get("report") or {}
+        repair_ops = [
+            step.get("op")
+            for step in ((repair_report.get("pipeline") or {}).get("resolved") or [])
+        ]
+        follow_ops = [
+            step.get("op")
+            for step in (((repair_report.get("self_intersections") or {}).get("pipeline") or {}).get("resolved") or [])
+        ]
+        assert "fix_self_intersections" in repair_ops or "fix_self_intersections" in follow_ops, repair_stage
+
         bake_stage = _stage(payload, "bake")
         assert bake_stage["status"] == "ok", bake_stage
         maps = (bake_stage.get("outputs") or {}).get("maps") or payload.get("outputs", {}).get("bake") or {}
@@ -312,10 +337,17 @@ def test_intake_asset(blinder_bin: str) -> None:
 
         assert os.path.isfile(glb_out), payload
         assert os.path.isfile(usdz_out), payload
+        assert _stage(payload, "export")["status"] == "ok", payload
+        qa_stage = _stage(payload, "qa")
+        assert qa_stage["status"] == "ok", qa_stage
+        assert (qa_stage.get("metrics") or {}).get("passed") is True, qa_stage
         qa = client.tool("blinder_qa_validate", {"targets": [low_name], "preset": "web_gltf", "timeout_s": 60})
         assert qa.get("passed") is True, qa
         audit = client.tool("blinder_audit_gltf", {"filepath": glb_out, "timeout_s": 60})
         assert audit.get("ok", True) is not False, audit
+        with zipfile.ZipFile(usdz_out) as archive:
+            names = archive.namelist()
+        assert any(name.lower().endswith((".usd", ".usda", ".usdc")) for name in names), names
 
         stop = client.tool("blinder_intake_asset", {
             "object": source_name,
@@ -332,7 +364,7 @@ def test_intake_asset(blinder_bin: str) -> None:
         rigged = client.tool("blinder_intake_asset", {
             "object": source_name,
             "retopo": {
-                "target": {"faces": 400},
+                "target": {"faces": 800},
                 "backend": "quadriflow",
                 "symmetry": "off",
                 "max_hausdorff_rel": 0.05,

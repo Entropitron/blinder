@@ -44,7 +44,8 @@ _RETOPO_KEYS = (
     "max_hausdorff_rel",
 )
 _UV_KEYS = ("preset", "seams", "unwrap", "scale", "pack", "layer", "verify", "request_id")
-_DEFAULT_RETOPO_TARGET = {"faces": 400}
+# 400 faces leaves poles_per_1k above the retopo gate on a repaired dense sphere.
+_DEFAULT_RETOPO_TARGET = {"faces": 1200}
 
 
 def intake_asset(worker: Any = None, **arguments: Any) -> dict[str, Any]:
@@ -455,9 +456,15 @@ def _repair_default(worker: Any, object_name: str) -> dict[str, Any]:
         dry_run=False,
         checkpoint=False,
     )
-    if _repair_ok(follow) and _repair_committed(follow):
+    if not _repair_ok(follow):
+        _raise_repair(follow)
+    if _repair_committed(follow):
         return follow
-    return report
+    # The no-worse guard can refuse the write after the op runs. Keep the prep
+    # mesh and let the cleanup pass close whatever the refused write left open.
+    kept = dict(report)
+    kept["self_intersections"] = follow
+    return kept
 
 
 def _repair_ok(report: Any) -> bool:
