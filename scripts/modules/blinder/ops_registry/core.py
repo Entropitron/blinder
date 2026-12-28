@@ -63,6 +63,7 @@ class Operation:
                 report = _import_gnm_predictions(report)
                 report = _import_actionmesh_meshes(report)
                 report = _import_animation_jobs(report)
+                report = _import_pbr_maps(report)
                 report = _finalize_import_status(report)
             return report
         target = import_module("." + module, _BLINDER_PACKAGE)
@@ -361,6 +362,17 @@ def _import_actionmesh_meshes(report):
 _MOTION_ADAPTERS = frozenset({"unimate", "kimodo", "emage", "mocap_anything"})
 _RIG_ADAPTERS = frozenset({"skintokens"})
 _CURVE_ADAPTERS = frozenset({"audio2face"})
+_PBR_REQUIRED_MAPS = ("base_color", "normal", "roughness", "metallic")
+_PBR_OPTIONAL_MAPS = ("ao", "height")
+_PBR_MAP_ALIASES = {
+    "base_color": "base_color",
+    "albedo": "base_color",
+    "normal": "normal",
+    "roughness": "roughness",
+    "metallic": "metallic",
+    "ao": "ao",
+    "height": "height",
+}
 
 
 def _completed_job(report):
@@ -563,6 +575,113 @@ def _import_curve_job(report, root, parameters, result):
     objects = [baked["name"]]
     _write_import_marker(root, {"objects": objects})
     report["imported_objects"] = objects
+    return report
+
+
+def _pbr_map_paths(root: Path, result: dict, metadata: dict) -> dict[str, str]:
+    """Resolve written PBR maps from job metadata and artifacts."""
+    found: dict[str, str] = {}
+
+    def take(name: str, path: Path) -> None:
+        canonical = _PBR_MAP_ALIASES.get(name)
+        if canonical is None or canonical in found or not path.is_file():
+            return
+        found[canonical] = str(path)
+
+    maps = metadata.get("maps") if isinstance(metadata.get("maps"), dict) else {}
+    for name, value in maps.items():
+        if not isinstance(name, str) or not isinstance(value, str) or not value:
+            continue
+        path = Path(value)
+        if not path.is_absolute():
+            path = root / value
+        take(name, path)
+    for item in result.get("artifacts") or []:
+        if not isinstance(item, dict):
+            continue
+        absolute = item.get("absolute_path")
+        relative = item.get("path")
+        if isinstance(absolute, str) and absolute:
+            path = Path(absolute)
+        elif isinstance(relative, str) and relative:
+            path = root / relative
+        else:
+            continue
+        take(path.stem, path)
+    for name in _PBR_REQUIRED_MAPS + _PBR_OPTIONAL_MAPS:
+        for suffix in (".png", ".jpg", ".jpeg"):
+            take(name, root / f"{name}{suffix}")
+    return found
+
+
+def _import_pbr_maps(report):
+    """Build a Principled BSDF from a finished pbr_maps job.
+
+    The provider writes map files and does not touch the scene. The first
+    completed status loads those maps, sets sRGB on base color and Non-Color
+    on the data maps, and assigns the material when assign_to names a mesh.
+    A later status reads scene_import.json and does not rebuild.
+    """
+    loaded = _completed_job(report)
+    if loaded is None:
+        return report
+    root, request, parameters, result, metadata = loaded
+    adapter = metadata.get("adapter") if isinstance(metadata.get("adapter"), str) else request.get("provider")
+    if request.get("provider") != "pbr_maps" and adapter != "pbr_maps":
+        return report
+    if parameters.get("import_material", True) is not True:
+        return report
+    saved = _saved_import(root)
+    if saved is not None:
+        report["imported_objects"] = saved["objects"]
+        if isinstance(saved.get("material"), str):
+            report["material"] = saved["material"]
+        if isinstance(saved.get("assigned_to"), str):
+            report["assigned_to"] = saved["assigned_to"]
+        if isinstance(saved.get("maps"), dict):
+            report["maps"] = saved["maps"]
+        return report
+    maps = _pbr_map_paths(root, result, metadata)
+    missing = [name for name in _PBR_REQUIRED_MAPS if name not in maps]
+    if missing:
+        return _record_import_failure(
+            report,
+            "PBR maps job is missing required maps: " + ", ".join(missing),
+        )
+    material_name = parameters.get("material")
+    if not isinstance(material_name, str) or not material_name.strip():
+        material_name = metadata.get("material") if isinstance(metadata.get("material"), str) else "PBRMaps"
+    assign_to = parameters.get("assign_to")
+    try:
+        from ..api import assign_material, create_pbr_material
+
+        material = create_pbr_material(
+            str(material_name).strip() or "PBRMaps",
+            replace=True,
+            base_color_image=maps["base_color"],
+            normal_image=maps["normal"],
+            roughness_image=maps["roughness"],
+            metallic_image=maps["metallic"],
+            ao_image=maps.get("ao"),
+            height_image=maps.get("height"),
+        )
+        objects: list[str] = []
+        assigned = None
+        if isinstance(assign_to, str) and assign_to.strip():
+            assigned_objs = assign_material(assign_to.strip(), material)
+            objects = [obj.name for obj in assigned_objs]
+            assigned = assign_to.strip()
+    except Exception as exc:
+        return _record_import_failure(report, exc)
+    payload = {"objects": objects, "material": material.name, "maps": maps}
+    if assigned:
+        payload["assigned_to"] = assigned
+    _write_import_marker(root, payload)
+    report["imported_objects"] = objects
+    report["material"] = material.name
+    report["maps"] = maps
+    if assigned:
+        report["assigned_to"] = assigned
     return report
 
 

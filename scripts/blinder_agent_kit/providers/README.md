@@ -131,6 +131,22 @@ the executable or script bytes change.
 
 The HTTP endpoint may return OpenAI `data[].b64_json`, a local JSON object with `image_base64` or `b64_json`, or raw PNG or JPEG bytes. `blinder_generate_image` uses the same settings and can attach the image to the current scene. The provider job only writes the image file.
 
+## PBR maps
+
+[`pbr_maps.py`](pbr_maps.py) turns one reference or albedo image into PBR maps by calling a host HTTP endpoint or a ComfyUI-compatible server. It does not vendor a model or download weights. `--print-registry` works when no generator is configured. A job with no backend writes `error.json` and names `BLINDER_PBR_MAPS_URL`. CI sets `BLINDER_PBR_MAPS_STUB=1`.
+
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| `BLINDER_PBR_MAPS_URL` | yes, unless stub | HTTP endpoint. A bare host posts to `/v1/pbr`. A path ending in `/prompt` uses the ComfyUI upload, queue, history, and view routes. |
+| `BLINDER_PBR_MAPS_TIMEOUT` | no | Seconds to wait. Default 120. |
+| `BLINDER_PBR_MAPS_API_KEY` | no | Bearer token for the HTTP endpoint. |
+| `BLINDER_PBR_MAPS_PROTOCOL` | no | `auto` (default), `http`, or `comfyui`. |
+| `BLINDER_PBR_MAPS_WORKFLOW` | no | ComfyUI workflow JSON. `{{image}}` is replaced with the uploaded filename. |
+| `BLINDER_PBR_MAPS_STUB` | no | Write offline PNG maps and skip the backend. |
+| `BLINDER_PBR_MAPS_CONFIG` | no | JSON file with `url`, `timeout_s`, `api_key`, `protocol`, `workflow`, and `stub`. Environment variables override the file. |
+
+The HTTP endpoint returns JSON maps named `base_color` or `albedo`, `normal`, `roughness`, `metallic`, and optional `ao` or `height`. Each value may be base64, a same-origin URL, or an object with those fields. Required maps are `base_color`, `normal`, `roughness`, and `metallic`. Submit with `blinder_submit_job`, provider `pbr_maps`, task `generate_pbr`, and one image input. The provider writes the map files only. Unless `import_material` is false, the first completed `blinder_job_status` builds a Principled BSDF material: sRGB for base color, Non-Color for normal, roughness, metallic, ao, and height. `assign_to` assigns that material to a scene mesh. A later status returns the same `material`.
+
 ## Direct3D-V3
 
 [`direct3d_v3.py`](direct3d_v3.py) runs `infer.py` from a host clone of
