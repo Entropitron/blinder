@@ -71,13 +71,14 @@ import tempfile
 import numpy as np
 
 import blinder
-from blinder.api import create_cube
+from blinder.api import create_cube, create_uv_sphere
 from blinder.meshtools.retopo import retopo
 from blinder.production import TOOLS
 from blinder.weft.onnx_predict import ModelError, sha256_file, verify_model
 from blinder.weft.paths import model_path
 from blinder.weft.onnx_predict import predict_mesh
-from blinder.weft.pipeline import WeftError, load_direction_field, remesh_triangles
+from blinder.meshtools.retopo import _guides_in_object_space
+from blinder.weft.pipeline import WeftError, _prepare_runtime, load_direction_field, remesh_triangles, solver_overrides
 
 MARKER = __MARKER__
 
@@ -85,7 +86,13 @@ assert "blinder_retopo" in TOOLS
 schema = TOOLS["blinder_retopo"].schema()
 assert "weft_model" in schema["properties"], schema["properties"].keys()
 assert "weft_field" in schema["properties"], schema["properties"].keys()
-assert "guides" in TOOLS["blinder_retopo"].properties["flow"]["description"]
+for key in ("time_limit", "workers", "collar_sizes", "protrusion_collars", "solver_symmetry"):
+    assert key in schema["properties"], schema["properties"].keys()
+assert schema["properties"]["time_limit"]["default"] == 1200
+assert schema["properties"]["workers"]["default"] == 2
+flow_doc = TOOLS["blinder_retopo"].properties["flow"]["description"]
+assert "guides" in flow_doc
+assert "object-local" in flow_doc and "matrix_world" in flow_doc, flow_doc
 
 blinder.ops.wm.read_factory_settings(use_empty=True)
 
@@ -325,6 +332,126 @@ polyline_remesh = remesh_triangles(
 )
 assert int(polyline_remesh["info"]["guide_segments"]) == 2, polyline_remesh["info"]
 assert int(polyline_remesh["info"]["sharp_edges_written"]) >= 2, polyline_remesh["info"]
+
+# --- manifold gate, dry_run parity, weft_field prep ---
+open_cube = create_cube("OpenCube", size=2.0)
+import bmesh
+bm = bmesh.new()
+bm.from_mesh(open_cube.data)
+bm.faces.ensure_lookup_table()
+bm.faces.remove(bm.faces[0])
+bm.to_mesh(open_cube.data)
+bm.free()
+open_cube.data.update()
+
+weft_open = retopo(None, source=open_cube.name, dry_run=True, target={"faces": 24}, backend="weft")
+assert weft_open["ok"] is True, weft_open
+qf_open = retopo(
+    None, source=open_cube.name, dry_run=True, target={"faces": 24},
+    backend="quadriflow", prep={"repair": False},
+)
+assert qf_open["ok"] is False and qf_open["error"]["code"] == "SOURCE_NOT_CLEAN", qf_open
+assert "QuadriFlow" in qf_open["error"]["message"], qf_open
+weft_open_real = retopo(
+    None, source=open_cube.name, target={"faces": 24}, backend="weft",
+    prep={"repair": False}, symmetry="off", output={"name": "OpenWeft"},
+)
+assert weft_open_real.get("error", {}).get("code") != "SOURCE_NOT_CLEAN", weft_open_real
+assert "QuadriFlow" not in str(weft_open_real.get("error") or {}), weft_open_real
+
+empty = blinder.data.meshes.new("EmptyMesh")
+empty_obj = blinder.data.objects.new("EmptyObj", empty)
+blinder.context.scene.collection.objects.link(empty_obj)
+empty_fail = retopo(None, source=empty_obj.name, dry_run=True, target={"faces": 24}, backend="weft")
+assert empty_fail["ok"] is False, empty_fail
+assert empty_fail["error"]["code"] in ("SOURCE_NOT_CLEAN", "INVALID_PARAM"), empty_fail
+assert "no faces" in empty_fail["error"]["message"] or "triangles" in empty_fail["error"]["message"], empty_fail
+assert "QuadriFlow" not in empty_fail["error"]["message"], empty_fail
+
+field_plan = retopo(None, source=cube.name, dry_run=True, target={"faces": 24}, weft_field=field_path)
+assert field_plan["ok"] is True, field_plan
+assert field_plan["plan"]["repair"] is False, field_plan
+repair_plan = retopo(
+    None, source=cube.name, dry_run=True, target={"faces": 24},
+    weft_field=field_path, prep={"repair": True},
+)
+assert repair_plan["ok"] is True and repair_plan["plan"]["repair"] is True, repair_plan
+short_field = os.path.join(work, "short_field.npz")
+np.savez(short_field, direction_u=np.tile(np.array([[1.0, 0.0, 0.0]], dtype=np.float32), (3, 1)))
+count_fail = retopo(None, source=cube.name, dry_run=True, target={"faces": 24}, weft_field=short_field)
+assert count_fail["ok"] is False and count_fail["error"]["code"] == "INVALID_PARAM", count_fail
+assert "faces" in count_fail["error"]["message"] and "triangles" in count_fail["error"]["message"], count_fail
+
+# --- backend-accurate UV_LOST ---
+uv_sphere = create_uv_sphere("UvSphere", radius=1.0, segments=16, rings=8, calc_uvs=True)
+assert uv_sphere.data.uv_layers, "sphere should start with UVs"
+uv_retopo = retopo(
+    None, source=uv_sphere.name, target={"faces": 2000}, backend="weft",
+    max_hausdorff_m=0.05, output={"name": "UvWeft"},
+)
+assert uv_retopo["ok"] is True, uv_retopo
+uv_lost = [item for item in uv_retopo["warnings"] if item["code"] == "UV_LOST"]
+assert uv_lost, uv_retopo["warnings"]
+assert "Weft" in uv_lost[0]["message"] and "QuadriFlow" not in uv_lost[0]["message"], uv_lost
+
+# --- solver defaults and overrides ---
+_prepare_runtime()
+from lcqremesh.cli import load_config
+defaults = solver_overrides(
+    target=24, sharp_path=None, sharp_angle=90.0, min_crease=2.0, time_limit=1200.0,
+)
+assert "workers=2" in defaults, defaults
+assert "time_limit=1200" in defaults, defaults
+assert not any(item.startswith("collar_sizes=") for item in defaults), defaults
+assert not any(item.startswith("protrusion_collars=") for item in defaults), defaults
+assert not any(item.startswith("symmetry.enabled=") for item in defaults), defaults
+native = load_config(overrides=tuple(defaults))
+assert native["workers"] == 2, native["workers"]
+assert native["time_limit"] == 1200, native["time_limit"]
+assert native["collar_sizes"] == [0, 4, 8, 12], native["collar_sizes"]
+assert native["protrusion_collars"] is True, native["protrusion_collars"]
+assert native["symmetry"]["enabled"] is True, native["symmetry"]
+explicit = solver_overrides(
+    target=24, sharp_path=None, sharp_angle=90.0, min_crease=2.0, time_limit=30.0,
+    workers=4, collar_sizes=[0], protrusion_collars=False, solver_symmetry=False,
+)
+tuned = load_config(overrides=tuple(explicit))
+assert tuned["workers"] == 4 and tuned["time_limit"] == 30, tuned
+assert tuned["collar_sizes"] == [0], tuned["collar_sizes"]
+assert tuned["protrusion_collars"] is False, tuned["protrusion_collars"]
+assert tuned["symmetry"]["enabled"] is False, tuned["symmetry"]
+solver_plan = retopo(
+    None, source=cube.name, dry_run=True, target={"faces": 24},
+    time_limit=90, workers=3, collar_sizes=[0, 4], protrusion_collars=False, solver_symmetry=False,
+)
+assert solver_plan["ok"] is True, solver_plan
+qf_solver = retopo(None, source=cube.name, dry_run=True, target={"faces": 24}, backend="quadriflow", workers=2)
+assert qf_solver["ok"] is False and qf_solver["error"]["code"] == "INVALID_PARAM", qf_solver
+
+# --- flow.guides.space ---
+bad_space = retopo(
+    None, source=cube.name, dry_run=True, target={"faces": 24},
+    flow={"guides": {"polylines": [[[0, 0, 0], [1, 0, 0]]], "space": "camera"}},
+)
+assert bad_space["ok"] is False and bad_space["error"]["code"] == "INVALID_PARAM", bad_space
+moved = create_cube("MovedCube", size=2.0)
+moved.location = (10.0, 0.0, 0.0)
+blinder.context.view_layer.update()
+world_guides = {
+    "sharp": False, "creases": False, "angle": None, "edges": [],
+    "polylines": [[[9.0, -1.0, -1.0], [11.0, -1.0, -1.0]]],
+    "space": "world",
+}
+local_guides = _guides_in_object_space(moved, world_guides)
+assert local_guides["space"] == "local", local_guides
+got = local_guides["polylines"][0]
+assert abs(got[0][0] + 1.0) < 1e-5 and abs(got[1][0] - 1.0) < 1e-5, got
+assert abs(got[0][1] + 1.0) < 1e-5 and abs(got[0][2] + 1.0) < 1e-5, got
+world_plan = retopo(
+    None, source=moved.name, dry_run=True, target={"faces": 24},
+    flow={"guides": {"space": "world", "polylines": [[[9.0, -1.0, -1.0], [11.0, -1.0, -1.0]]]}},
+)
+assert world_plan["ok"] is True, world_plan
 
 print(MARKER + json.dumps({
     "model_ok": True,

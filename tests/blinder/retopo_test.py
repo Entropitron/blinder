@@ -496,6 +496,11 @@ else:
                 "scale": 2,
             }],
         },
+        # Native collar and solver-symmetry defaults can flatten a regional density field.
+        workers=1,
+        collar_sizes=[0],
+        protrusion_collars=False,
+        solver_symmetry=False,
         output={"name": "HemiRetopo"},
     )
     assert dense["ok"] is True, dense

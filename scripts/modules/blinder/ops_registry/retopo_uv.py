@@ -203,7 +203,46 @@ TOOLS = {
                     "Path to a precomputed Weft direction-field .npz. Required key direction_u is (faces, 3) "
                     "in the prepared mesh loop-triangle order. Optional confidence and density_scale are length faces. "
                     "When set, Weft skips ONNX inference and remeshes from this field. A missing or invalid file "
-                    "returns INVALID_PARAM."
+                    "returns INVALID_PARAM. prep.repair then defaults off, and automatic presimplify is skipped "
+                    "unless prep.presimplify_tris is set, so the field stays aligned to the source triangles. "
+                    "dry_run checks that direction_u face count matches the mesh when repair is off and "
+                    "presimplify_tris is omitted."
+                ),
+            },
+            "time_limit": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "default": 1200,
+                "description": "Weft solver time limit in seconds. Default 1200. QuadriFlow rejects this key.",
+            },
+            "workers": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 2,
+                "description": "Weft solver worker count passed to lcqremesh. Default 2. QuadriFlow rejects this key.",
+            },
+            "collar_sizes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "integer", "minimum": 0},
+                "description": (
+                    "Optional lcqremesh collar_sizes override. Omitted leaves the native default [0, 4, 8, 12]. "
+                    "QuadriFlow rejects this key."
+                ),
+            },
+            "protrusion_collars": {
+                **_BOOL,
+                "description": (
+                    "Optional lcqremesh protrusion_collars override. Omitted leaves the native default true. "
+                    "QuadriFlow rejects this key."
+                ),
+            },
+            "solver_symmetry": {
+                **_BOOL,
+                "description": (
+                    "Optional lcqremesh symmetry.enabled override. This is the solver's own mirror symmetry, "
+                    "not the Weft half-mesh symmetry mode. Omitted leaves the native default true. "
+                    "QuadriFlow rejects this key."
                 ),
             },
             "target": {
@@ -225,15 +264,20 @@ TOOLS = {
                     "preserve can include boundary and sharp. symmetry true sets use_mesh_symmetry. "
                     "guides locks sharp edges, creases, or caller-supplied edge pairs and polylines "
                     "through the Weft sharp-edge file. true locks automatic creases. An object may set "
-                    "sharp, creases, angle, edges ([[i, j], ...]), and polylines ([[[x, y, z], ...], ...]). "
-                    "A list may mix [i, j] pairs and polylines. pole_policy returns INVALID_PARAM."
+                    "sharp, creases, angle, edges ([[i, j], ...]), polylines ([[[x, y, z], ...], ...]), "
+                    "and space (local or world). Polyline points are object-local by default. "
+                    "space world transforms those points through the inverse of the source matrix_world "
+                    "before Weft locks them. A list may mix [i, j] pairs and polylines. "
+                    "pole_policy returns INVALID_PARAM."
                 ),
             },
             "prep": {
                 "type": "object",
                 "description": (
                     "repair defaults to true (weld, degenerate edges under 0.0001 m, floaters, non-manifold, holes, normals) on a copy. "
-                    "presmooth is {iterations}. presimplify_tris decimates the copy when it is denser than that."
+                    "When weft_field is set, repair defaults off unless prep.repair is passed. "
+                    "presmooth is {iterations}. presimplify_tris decimates the copy when it is denser than that. "
+                    "Automatic presimplify is skipped when weft_field is set and presimplify_tris is omitted."
                 ),
             },
             "output": {
@@ -264,7 +308,7 @@ TOOLS = {
                 "description": (
                     "false or omitted: do not unwrap. A source UV layer then adds a UV_LOST warning. "
                     "An object is blinder_uv_pipeline params (preset, seams, unwrap, scale, pack, layer, verify) "
-                    "run on the new object after QuadriFlow. There is no second unwrap."
+                    "run on the new object after the remesh. There is no second unwrap."
                 ),
                 "anyOf": [
                     {"const": False},

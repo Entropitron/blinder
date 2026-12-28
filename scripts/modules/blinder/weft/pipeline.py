@@ -445,7 +445,58 @@ def _make_tangent(direction, vertices, triangles):
     return (tangent / length).astype(np.float32)
 
 
-def _solve(vertices, triangles, direction, density, confidence, extra, target, sharp_path, sharp_angle, min_crease, work: Path, time_limit: float, more_overrides=()):
+def solver_overrides(
+    *,
+    target,
+    sharp_path,
+    sharp_angle,
+    min_crease,
+    time_limit: float,
+    workers: int = 2,
+    collar_sizes=None,
+    protrusion_collars=None,
+    solver_symmetry=None,
+    more_overrides=(),
+) -> list[str]:
+    """lcqremesh --set overrides. Collar, protrusion, and solver symmetry stay at native defaults unless set."""
+    overrides = [
+        f"workers={int(workers)}",
+        f"time_limit={int(time_limit)}",
+        f"target_quads={int(max(12, target))}",
+        f"hard_edge_degrees={float(sharp_angle)}",
+        f"min_crease={float(min_crease)}",
+        "sharp_edges=null" if not sharp_path else f"sharp_edges={sharp_path}",
+    ]
+    if collar_sizes is not None:
+        overrides.append("collar_sizes=[" + ",".join(str(int(item)) for item in collar_sizes) + "]")
+    if protrusion_collars is not None:
+        overrides.append("protrusion_collars=" + ("true" if protrusion_collars else "false"))
+    if solver_symmetry is not None:
+        overrides.append("symmetry.enabled=" + ("true" if solver_symmetry else "false"))
+    overrides.extend(more_overrides)
+    return overrides
+
+
+def _solve(
+    vertices,
+    triangles,
+    direction,
+    density,
+    confidence,
+    extra,
+    target,
+    sharp_path,
+    sharp_angle,
+    min_crease,
+    work: Path,
+    time_limit: float,
+    more_overrides=(),
+    *,
+    workers: int = 2,
+    collar_sizes=None,
+    protrusion_collars=None,
+    solver_symmetry=None,
+):
     _prepare_runtime()
     from lcqremesh.cli import load_config
     from lcqremesh.remesher import remesh_mesh
@@ -461,18 +512,18 @@ def _solve(vertices, triangles, direction, density, confidence, extra, target, s
     }
     payload.update(extra)
     np.savez(work / "field.npz", **payload)
-    overrides = [
-        "workers=1",
-        f"time_limit={int(time_limit)}",
-        "collar_sizes=[0]",
-        f"target_quads={int(max(12, target))}",
-        "symmetry.enabled=false",
-        "protrusion_collars=false",
-        f"hard_edge_degrees={float(sharp_angle)}",
-        f"min_crease={float(min_crease)}",
-        "sharp_edges=null" if not sharp_path else f"sharp_edges={sharp_path}",
-        *more_overrides,
-    ]
+    overrides = solver_overrides(
+        target=target,
+        sharp_path=sharp_path,
+        sharp_angle=sharp_angle,
+        min_crease=min_crease,
+        time_limit=time_limit,
+        workers=workers,
+        collar_sizes=collar_sizes,
+        protrusion_collars=protrusion_collars,
+        solver_symmetry=solver_symmetry,
+        more_overrides=more_overrides,
+    )
     params = load_config(overrides=tuple(overrides))
     try:
         report = remesh_mesh(obj, work / "field.npz", work / "out", params, log=lambda _m: None)
@@ -578,7 +629,11 @@ def remesh_triangles(
     planar_angle_deg: float = 1.5,
     planar_min_quads: int = 25,
     vertex_density=None,
-    time_limit: float = 120.0,
+    time_limit: float = 1200.0,
+    workers: int = 2,
+    collar_sizes=None,
+    protrusion_collars=None,
+    solver_symmetry=None,
     dino_tier: str = "off",
     weft_checkpoint: str | None = None,
     dino_cache_dir: str | None = None,
@@ -591,6 +646,19 @@ def remesh_triangles(
         raise WeftError("INVALID_PARAM", f"symmetry must be one of {list(SYMMETRY_MODES)}.")
     if planar_simplify not in PLANAR_MODES:
         raise WeftError("INVALID_PARAM", f"planar_simplify must be one of {list(PLANAR_MODES)}.")
+    if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
+        raise WeftError("INVALID_PARAM", "workers must be an integer >= 1.")
+    if isinstance(time_limit, bool) or not isinstance(time_limit, (int, float)) or float(time_limit) <= 0.0:
+        raise WeftError("INVALID_PARAM", "time_limit must be a number > 0.")
+    if collar_sizes is not None:
+        if not isinstance(collar_sizes, (list, tuple)) or not collar_sizes:
+            raise WeftError("INVALID_PARAM", "collar_sizes must be a non-empty list of integers >= 0.")
+        if any(isinstance(item, bool) or not isinstance(item, int) or item < 0 for item in collar_sizes):
+            raise WeftError("INVALID_PARAM", "collar_sizes must be a non-empty list of integers >= 0.")
+    if protrusion_collars is not None and not isinstance(protrusion_collars, bool):
+        raise WeftError("INVALID_PARAM", "protrusion_collars must be a boolean.")
+    if solver_symmetry is not None and not isinstance(solver_symmetry, bool):
+        raise WeftError("INVALID_PARAM", "solver_symmetry must be a boolean.")
     from .semantic import SemanticError, resolve as resolve_semantics, validate as validate_semantics
 
     try:
@@ -683,6 +751,11 @@ def remesh_triangles(
         "weft_model": model_file,
         "weft_field": None if field_blob is None else field_blob.get("path"),
         "guides": bool(guide_spec),
+        "time_limit": float(time_limit),
+        "workers": int(workers),
+        "collar_sizes": None if collar_sizes is None else [int(item) for item in collar_sizes],
+        "protrusion_collars": protrusion_collars,
+        "solver_symmetry": solver_symmetry,
     }
     if pose is not None:
         info["auto_center"] = pose_info
@@ -753,6 +826,10 @@ def remesh_triangles(
                 out_v, out_f, summary = _solve(
                     Vh, Th, hd, hden, hconf, {}, max(12, int(target_quads) // 2),
                     half_sharp, angle, min_crease, work / "half", time_limit,
+                    workers=workers,
+                    collar_sizes=collar_sizes,
+                    protrusion_collars=protrusion_collars,
+                    solver_symmetry=solver_symmetry,
                 )
                 out_v, out_f, cleanup_stats, planar_stats, mirror = _finish_half(
                     out_v, out_f, Vh, Th, diag, quad_cleanup, planar_simplify,
@@ -781,6 +858,10 @@ def remesh_triangles(
             out_v, out_f, summary = _solve(
                 V, T, direction, density, confidence, extra, int(target_quads),
                 sharp_path, angle, min_crease, work / "full", time_limit,
+                workers=workers,
+                collar_sizes=collar_sizes,
+                protrusion_collars=protrusion_collars,
+                solver_symmetry=solver_symmetry,
             )
             out_v, out_f, cleanup_stats = _cleanup(out_v, out_f, V, T, quad_cleanup)
             out_v, out_f, planar_stats = _planar(

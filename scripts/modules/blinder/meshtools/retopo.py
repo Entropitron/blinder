@@ -64,7 +64,7 @@ and linked into its material, which is what QA beauty renders. Clay renders
 read the same map.
 
 ``uv`` false or omitted does not unwrap. A source that had a UV layer then
-gets a ``UV_LOST`` warning, because QuadriFlow replaces the mesh datablock.
+gets a ``UV_LOST`` warning, because the remesh replaces the mesh datablock.
 ``uv`` as an object runs ``meshtools.uv_pipeline`` on the new object after
 QuadriFlow. This module does not unwrap on its own.
 
@@ -130,8 +130,16 @@ DESCRIPTION = (
     "the parameterizer. sharp_edges false disables automatic crease locking. "
     "flow.guides locks sharp edges, creases, or caller-supplied edge pairs and polylines "
     "through the same Weft sharp-edge file. "
+    "flow.guides.polylines are object-local coordinates by default. "
+    "flow.guides.space world transforms those points through the inverse of the source matrix_world. "
     "weft_model is {path, sha256?} for a per-call Weft ONNX model verified against MODEL_SPEC.json. "
     "weft_field is a precomputed direction-field .npz with direction_u. "
+    "When weft_field is set, prep.repair defaults off and automatic presimplify is skipped "
+    "unless prep.presimplify_tris is set, so the field stays aligned to the source triangles. "
+    "Weft accepts an open or non-manifold proxy and fails only when the mesh has no triangles. "
+    "QuadriFlow still requires a closed manifold. "
+    "time_limit defaults to 1200 seconds and workers defaults to 2. "
+    "collar_sizes, protrusion_collars, and solver_symmetry override lcqremesh only when set. "
     "quad_cleanup defaults true and keeps vertex valence at most 6. "
     "planar_simplify is off (default), quads, or ngons, with planar_angle_deg (default 1.5) "
     "and planar_min_quads (default 25). "
@@ -172,7 +180,7 @@ DESCRIPTION = (
     "A baked normal_tangent map is linked into the result material for QA beauty renders, "
     "and clay renders sample that same map. "
     "uv false or omitted does not unwrap. A source that had a UV layer then gets a UV_LOST warning, "
-    "because QuadriFlow replaces the mesh datablock. "
+    "because the remesh replaces the mesh datablock. "
     "uv as an object runs meshtools.uv_pipeline on the new object after QuadriFlow and does not add a second unwrap. "
     "bake, after those UVs, writes maps from the untouched source onto the new object. "
     "normal_tangent, displacement, ao, and curvature call sculpt bake_transfer_maps "
@@ -228,6 +236,11 @@ _TOP_KEYS = (
     "dino_cache_dir",
     "weft_model",
     "weft_field",
+    "time_limit",
+    "workers",
+    "collar_sizes",
+    "protrusion_collars",
+    "solver_symmetry",
     "max_hausdorff_m",
     "max_hausdorff_rel",
 )
@@ -781,7 +794,8 @@ def _parse_flow(flow, preset: str) -> dict:
     }
 
 
-_GUIDE_KEYS = ("sharp", "creases", "angle", "edges", "polylines")
+_GUIDE_KEYS = ("sharp", "creases", "angle", "edges", "polylines", "space")
+_GUIDE_SPACES = ("local", "world")
 
 
 def _guide_point(value, path: str) -> list[float]:
@@ -811,7 +825,7 @@ def _parse_guides(guides):
     """Normalize flow.guides into sharp/crease locks plus edge pairs and polylines."""
     if guides is None or guides is False:
         return None
-    spec = {"sharp": False, "creases": False, "angle": None, "edges": [], "polylines": []}
+    spec = {"sharp": False, "creases": False, "angle": None, "edges": [], "polylines": [], "space": "local"}
     if guides is True:
         spec["sharp"] = True
         spec["creases"] = True
@@ -824,6 +838,16 @@ def _parse_guides(guides):
             spec["creases"] = _bool(block["creases"], "flow.guides.creases")
         if "angle" in block:
             spec["angle"] = _number(block["angle"], "flow.guides.angle", low=0.0, high=180.0)
+        if "space" in block:
+            space = block["space"]
+            if space not in _GUIDE_SPACES:
+                _fail(
+                    "INVALID_PARAM",
+                    "flow.guides.space must be local or world.",
+                    "flow.guides.space",
+                    {"valid_values": list(_GUIDE_SPACES)},
+                )
+            spec["space"] = space
         if "edges" in block:
             raw = block["edges"]
             if not isinstance(raw, (list, tuple)):
@@ -868,6 +892,8 @@ def _parse_guides(guides):
                     spec["angle"] = nested["angle"]
                 spec["edges"].extend(nested["edges"])
                 spec["polylines"].extend(nested["polylines"])
+                if nested.get("space") == "world":
+                    spec["space"] = "world"
             else:
                 _fail(
                     "INVALID_PARAM",
@@ -1931,6 +1957,58 @@ def _parse_weft_options(sharp_edges, sharp_angle, min_crease, symmetry, quad_cle
     }
 
 
+def _parse_solver_options(time_limit, workers, collar_sizes, protrusion_collars, solver_symmetry):
+    if time_limit is None:
+        time_limit = 1200.0
+    else:
+        time_limit = _number(time_limit, "time_limit", low=0.0)
+        if time_limit <= 0.0:
+            _fail("INVALID_PARAM", "time_limit must be > 0.", "time_limit", {})
+    if workers is None:
+        workers = 2
+    elif isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
+        _fail("INVALID_PARAM", "workers must be an integer >= 1.", "workers", {})
+    if collar_sizes is not None:
+        if not isinstance(collar_sizes, (list, tuple)) or not collar_sizes:
+            _fail("INVALID_PARAM", "collar_sizes must be a non-empty list of integers >= 0.", "collar_sizes", {})
+        parsed = []
+        for index, item in enumerate(collar_sizes):
+            if isinstance(item, bool) or not isinstance(item, int) or item < 0:
+                _fail("INVALID_PARAM", "collar_sizes entries must be integers >= 0.", f"collar_sizes[{index}]", {})
+            parsed.append(int(item))
+        collar_sizes = parsed
+    if protrusion_collars is not None:
+        protrusion_collars = _bool(protrusion_collars, "protrusion_collars")
+    if solver_symmetry is not None:
+        solver_symmetry = _bool(solver_symmetry, "solver_symmetry")
+    return {
+        "time_limit": float(time_limit),
+        "workers": int(workers),
+        "collar_sizes": collar_sizes,
+        "protrusion_collars": protrusion_collars,
+        "solver_symmetry": solver_symmetry,
+    }
+
+
+def _guides_in_object_space(obj, guides):
+    """Return guides with world polylines converted into the object's local frame."""
+    if not guides or guides.get("space", "local") != "world" or not guides.get("polylines"):
+        return guides
+    from mathutils import Vector
+
+    inverse = obj.matrix_world.inverted()
+    local = dict(guides)
+    local["polylines"] = []
+    for poly in guides["polylines"]:
+        points = []
+        for point in poly:
+            mapped = inverse @ Vector((float(point[0]), float(point[1]), float(point[2])))
+            points.append([float(mapped.x), float(mapped.y), float(mapped.z)])
+        local["polylines"].append(points)
+    local["space"] = "local"
+    return local
+
+
 def _lod_int(value, path: str) -> int:
     if isinstance(value, float) and value.is_integer():
         value = int(value)
@@ -2328,6 +2406,47 @@ def _parse_weft_model(weft_model):
     return {"path": str(resolved), "sha256": sha256}
 
 
+def _require_source_mesh(manifold, backend, obj) -> None:
+    if backend == "weft":
+        if int(manifold["faces"]) < 1 or _triangle_count(obj.data) < 1:
+            _fail(
+                "SOURCE_NOT_CLEAN",
+                "Weft needs a mesh with triangles.",
+                "source",
+                {"faces": manifold["faces"], "hint": "Provide a mesh that has at least one triangle."},
+            )
+        return
+    if not manifold["closed_manifold"]:
+        _fail(
+            "SOURCE_NOT_CLEAN",
+            "Prep could not produce a closed manifold for QuadriFlow.",
+            "prep",
+            {
+                "boundary_edges": manifold["boundary_edges"],
+                "non_manifold_edges": manifold["non_manifold_edges"],
+                "faces": manifold["faces"],
+                "hint": "Run blinder_mesh_repair with stronger steps on a copy, then retopo.",
+            },
+        )
+
+
+def _validate_dry_run(obj, *, backend, repair_steps, explicit_cap, weft_field) -> None:
+    """Match the checks real execution can make without mutating a prep copy."""
+    manifold = _topology(obj)
+    if backend == "weft":
+        _require_source_mesh(manifold, backend, obj)
+    elif repair_steps is None:
+        _require_source_mesh(manifold, backend, obj)
+    if weft_field is None or repair_steps is not None or explicit_cap is not None:
+        return
+    from ..weft.pipeline import WeftError, load_direction_field
+
+    try:
+        load_direction_field(weft_field, face_count=_triangle_count(obj.data))
+    except WeftError as exc:
+        _fail(exc.code, str(exc), "weft_field", {})
+
+
 def _parse_weft_field(weft_field):
     if weft_field is None:
         return None
@@ -2396,13 +2515,17 @@ def _remesh_weft(obj, *, target_faces, vertex_density, seed, flow, options):
         planar_angle_deg=options["planar_angle_deg"],
         planar_min_quads=options["planar_min_quads"],
         vertex_density=vertex_density,
-        time_limit=180.0,
+        time_limit=options["time_limit"],
+        workers=options["workers"],
+        collar_sizes=options.get("collar_sizes"),
+        protrusion_collars=options.get("protrusion_collars"),
+        solver_symmetry=options.get("solver_symmetry"),
         dino_tier=options["dino_tier"],
         weft_checkpoint=options["weft_checkpoint"],
         dino_cache_dir=options["dino_cache_dir"],
         weft_model=options.get("weft_model"),
         weft_field=options.get("weft_field"),
-        guides=flow.get("guides"),
+        guides=_guides_in_object_space(obj, flow.get("guides")),
     )
     _install_faces(obj, result["vertices"], result["faces"])
     info = result["info"]
@@ -2455,6 +2578,11 @@ def retopo(
     dino_cache_dir: str | None = None,
     weft_model=None,
     weft_field: str | None = None,
+    time_limit=None,
+    workers=None,
+    collar_sizes=None,
+    protrusion_collars=None,
+    solver_symmetry=None,
     max_hausdorff_m=None,
     max_hausdorff_rel=None,
     **extra,
@@ -2498,6 +2626,11 @@ def retopo(
             dino_cache_dir=dino_cache_dir,
             weft_model=weft_model,
             weft_field=weft_field,
+            time_limit=time_limit,
+            workers=workers,
+            collar_sizes=collar_sizes,
+            protrusion_collars=protrusion_collars,
+            solver_symmetry=solver_symmetry,
             max_hausdorff_m=max_hausdorff_m,
             max_hausdorff_rel=max_hausdorff_rel,
             extra=extra,
@@ -2506,7 +2639,7 @@ def retopo(
         return exc.as_dict(rid)
 
 
-def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, lod_mode, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, dino_tier, weft_checkpoint, dino_cache_dir, weft_model, weft_field, max_hausdorff_m, max_hausdorff_rel, extra):
+def _retopo(worker, *, source, preset, method, target, density, flow, prep, output, uv, bake, lods, lod_mode, project, focus, transfer, transfer_normals, verify, dry_run, seed, request_id, backend, sharp_edges, sharp_angle, min_crease, symmetry, quad_cleanup, planar_simplify, planar_angle_deg, planar_min_quads, dino_tier, weft_checkpoint, dino_cache_dir, weft_model, weft_field, time_limit, workers, collar_sizes, protrusion_collars, solver_symmetry, max_hausdorff_m, max_hausdorff_rel, extra):
     from ..api import duplicate
     from ..remesh import remesh_quadriflow
     from ..weft.pipeline import WeftError
@@ -2584,6 +2717,7 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     weft_options["dino_cache_dir"] = dino_cache
     weft_options["weft_model"] = _parse_weft_model(weft_model)
     weft_options["weft_field"] = _parse_weft_field(weft_field)
+    weft_options.update(_parse_solver_options(time_limit, workers, collar_sizes, protrusion_collars, solver_symmetry))
     if preset is None:
         preset = "generic_quad"
     if preset not in _PRESETS:
@@ -2607,10 +2741,19 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         weft_only.append("weft_field")
     if parsed_flow.get("guides") is not None:
         weft_only.append("flow.guides")
+    for key, value in (
+        ("time_limit", time_limit),
+        ("workers", workers),
+        ("collar_sizes", collar_sizes),
+        ("protrusion_collars", protrusion_collars),
+        ("solver_symmetry", solver_symmetry),
+    ):
+        if value is not None:
+            weft_only.append(key)
     if weft_only and backend != "weft":
         _fail(
             "INVALID_PARAM",
-            f"{weft_only[0]} requires backend weft. QuadriFlow does not use Weft models, fields, or guides.",
+            f"{weft_only[0]} requires backend weft. QuadriFlow does not use Weft models, fields, guides, or solver settings.",
             weft_only[0],
             {"backend": backend, "keys": weft_only},
         )
@@ -2724,7 +2867,8 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         })
 
     prep_block = _keys(prep, "prep", _PREP_KEYS) if prep is not None else {}
-    repair_steps = _default_repair()
+    # A precomputed field is indexed by the source triangles. Leave repair off unless asked.
+    repair_steps = None if weft_options["weft_field"] is not None else _default_repair()
     if "repair" in prep_block:
         repair_flag = prep_block["repair"]
         if isinstance(repair_flag, bool):
@@ -2774,6 +2918,13 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
     hausdorff_limit = _hausdorff_limit(radius, max_hausdorff_m, max_hausdorff_rel)
 
     if dry_run:
+        _validate_dry_run(
+            obj,
+            backend=backend,
+            repair_steps=repair_steps,
+            explicit_cap=explicit_cap,
+            weft_field=weft_options["weft_field"],
+        )
         if _fingerprint(obj) != before:
             _fail("SOURCE_MUTATED", "The source object changed during retopo.", "source", {})
         return {
@@ -2838,20 +2989,18 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
         # Target faces that depend on the mesh are measured after prep.
         parsed_target = _parse_target(target, prep_obj)
         target_faces = int(parsed_target["target_faces"])
-        simplify_report = _presimplify(prep_obj, target_faces, explicit_cap, warnings)
+        if weft_options["weft_field"] is not None and explicit_cap is None:
+            tris = _triangle_count(prep_obj.data)
+            simplify_report = {
+                "applied": False,
+                "triangles_before": tris,
+                "cap": None,
+                "reason": "weft_field keeps the prepared triangle order, so automatic presimplify is skipped.",
+            }
+        else:
+            simplify_report = _presimplify(prep_obj, target_faces, explicit_cap, warnings)
         manifold = _topology(prep_obj)
-        if not manifold["closed_manifold"]:
-            _fail(
-                "SOURCE_NOT_CLEAN",
-                "Prep could not produce a closed manifold for QuadriFlow.",
-                "prep",
-                {
-                    "boundary_edges": manifold["boundary_edges"],
-                    "non_manifold_edges": manifold["non_manifold_edges"],
-                    "faces": manifold["faces"],
-                    "hint": "Run blinder_mesh_repair with stronger steps on a copy, then retopo.",
-                },
-            )
+        _require_source_mesh(manifold, backend, prep_obj)
         density_values = _region_density(prep_obj, regions) if regions else None
         attempts = []
         faces_now = target_faces
@@ -2990,7 +3139,10 @@ def _retopo(worker, *, source, preset, method, target, density, flow, prep, outp
             elif source_uvs:
                 warnings.append({
                     "code": "UV_LOST",
-                    "message": "QuadriFlow replaces the mesh datablock, so UV layers on the source are not on the result.",
+                    "message": (
+                        f"{'Weft' if backend == 'weft' else 'QuadriFlow'} replaces the mesh datablock, "
+                        "so UV layers on the source are not on the result."
+                    ),
                     "path": "uv",
                 })
             if bake_spec is not None:
