@@ -885,6 +885,7 @@ def remesh(field, h, *, ring_options=None, floor=None, mirror=None, log=print):
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OverflowError) as error:
         # libQEx gives up on a strongly folded parameterization. Only then run the C++
         # fallback, on the exact 17-digit parameterization and singular-vertex ordering.
+        log(f"remesh: qex_extract failed ({type(error).__name__}: {error})")
         fallback = None if own is None else _own_extraction(field, h, own)
         if fallback is None:
             stats.update(valid=False, runaway_extraction=type(error).__name__, seconds=round(time.time() - started, 1))
@@ -1056,33 +1057,24 @@ def quality(vertices, quads, reference_field, nearest_face):
     return {**q, **a}
 
 
-def _vertex_graph_distance(vertices, triangles, sources):
-    """Shortest path along mesh edges from `sources`, in model units."""
-    edges = np.concatenate([triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]])
-    length = np.linalg.norm(vertices[edges[:, 0]] - vertices[edges[:, 1]], axis=1)
-    both = np.concatenate([edges, edges[:, ::-1]])
-    weight = np.concatenate([length, length])
-    graph = sp.csr_matrix((weight, (both[:, 0], both[:, 1])), shape=(len(vertices),) * 2)
-    return sp.csgraph.dijkstra(graph, directed=False, indices=list(sources), min_only=True)
-
-
 def rings_round(vertices, triangles, rims, quad_vertices, quads, h, reach=6.0):
     """Per rim (input vertex lists, a hole's or a pocket mouth's): the closed edge loops that run round
     it -- every vertex within `reach` h of the rim, and circling its centre with no gap over 30 degrees,
     in the loop's own plane. (A pocket's mouth is not a flat loop: it can spread as deep as it is wide,
     and in the rim's own flattest plane the rings round it would count as none.)"""
     from trimesh import Trimesh
+    from lcqremesh.mesh.geodesic import distance_solver
     from lcqremesh.mesh.proximity import surface_query
     if not len(rims) or not len(quads):
         return [0] * len(rims)
+    solver = distance_solver(vertices, triangles)
     _, _, face = surface_query(Trimesh(vertices, triangles, process=False)).on_surface(quad_vertices)
     loops = [list(c["vertices"]) for c in quadtopo.QuadTopology(quad_vertices, quads).chains()
              if c["closed"] and not c["boundary"]]
     planes = [np.linalg.svd(quad_vertices[members] - quad_vertices[members].mean(axis=0))[2] for members in loops]
     counts = []
     for rim in rims:
-        distance = _vertex_graph_distance(vertices, triangles, sorted(map(int, rim)))
-        distance = distance[triangles[face]].mean(axis=1)
+        distance = solver.compute_distance_multisource(sorted(map(int, rim)))[triangles[face]].mean(axis=1)
         centre = vertices[list(rim)].mean(axis=0)
         count = 0
         for members, axes in zip(loops, planes):

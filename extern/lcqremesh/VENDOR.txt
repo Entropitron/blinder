@@ -9,6 +9,17 @@ Applied, in order:
 3. lcqremesh/sharp_edges.py
 4. lcqremesh_libQEx_submodule_diff.patch inside cpp/third_party/libQEx
 
+Python kept for Blinder's embedded runtime, which ships neither potpourri3d,
+scikit-sparse, nor rtree:
+- mesh/geodesic.py restores the Crane heat-method distance. potpourri3d is used
+  when it imports; otherwise a SciPy cotangent-Laplacian fallback runs.
+- mesh/linalg.py uses CHOLMOD when scikit-sparse imports, and SciPy otherwise.
+- mesh/proximity.py keeps the AABB nearest-face query and a k-d tree fallback
+  in place of Trimesh's rtree tie break.
+- candidates.py and param/remesh.py ignore a refused address-space limit.
+- field/singularities.py splits only |index| >= 4 poles before parameterization.
+- param/remesh.py logs a qex_extract failure before the extract-only fallback.
+
 Submodules pinned at the upstream commit:
 - OpenMesh db8c0608830ae7324b2b2e1d91e4db565b2d3eae (Core only)
 - libQEx 517dcaa0cc87646baa89e52cfc8e23766776f6d5 plus the Weft patch
