@@ -100,6 +100,8 @@ def snapshot(obj):
     mats = tuple(None if mat is None else mat.name for mat in mesh.materials)
     return (count, len(mesh.polygons), co.tobytes(), index.tobytes(), tuple(uv_blob), mats)
 
+SOURCE_COLOR = (0.82, 0.18, 0.34, 1.0)
+
 def bake_args(directory):
     return {
         "maps": ["normal_tangent"],
@@ -110,6 +112,40 @@ def bake_args(directory):
         "format": "png",
         "normal_green": "+y",
     }
+
+def write_solid_texture(path, color):
+    img = blinder.data.images.new("SrcColor", width=16, height=16, alpha=True)
+    img.colorspace_settings.name = "sRGB"
+    pixels = np.tile(np.asarray(color, dtype=np.float32), 16 * 16)
+    img.pixels.foreach_set(pixels)
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    blinder.data.images.remove(img)
+    return path
+
+def assign_textured_material(obj, image_path):
+    mat = blinder.create_pbr_material(
+        obj.name + "_SrcPBR",
+        base_color=SOURCE_COLOR,
+        roughness=0.35,
+        metallic=0.15,
+        base_color_image=image_path,
+        replace=True,
+    )
+    blinder.assign_material(obj, mat)
+    return mat
+
+def mean_covered_rgb(path):
+    img = blinder.data.images.load(path, check_existing=False)
+    width, height = int(img.size[0]), int(img.size[1])
+    buf = np.empty(width * height * 4, dtype=np.float32)
+    img.pixels.foreach_get(buf)
+    blinder.data.images.remove(img)
+    rgb = buf.reshape(height, width, 4)[:, :, :3].astype(np.float64)
+    covered = np.max(rgb, axis=2) > 0.02
+    assert int(covered.sum()) > 0, path
+    return rgb[covered].mean(axis=0)
 
 def show_only(name):
     for obj in blinder.data.objects:
@@ -276,6 +312,15 @@ bad_format = retopo(
 )
 assert bad_format["ok"] is False and bad_format["error"]["code"] == "INVALID_PARAM", bad_format
 assert bad_format["error"]["path"] == "bake.format", bad_format
+assert "base_color" in bad_map["error"]["details"]["valid"], bad_map
+bad_pack = retopo(
+    None,
+    source=cube.name,
+    target={"faces": 50},
+    bake={"maps": ["base_color"], "resolution": 32, "output_dir": OUT, "pack": "nope"},
+)
+assert bad_pack["ok"] is False and bad_pack["error"]["code"] == "INVALID_PARAM", bad_pack
+assert bad_pack["error"]["path"] == "bake.pack", bad_pack
 assert snapshot(cube) == before
 assert names() == before_names
 
@@ -336,6 +381,8 @@ else:
 
     sphere = create_uv_sphere("BakeSphere", radius=1.0, segments=128, rings=64, calc_uvs=True)
     blinder.shade_smooth([sphere])
+    tex_path = write_solid_texture(os.path.join(OUT, "source_color.png"), SOURCE_COLOR)
+    assign_textured_material(sphere, tex_path)
     source_faces = len(sphere.data.polygons)
     assert source_faces > 200, source_faces
     assert len(sphere.data.uv_layers) >= 1
@@ -489,6 +536,58 @@ else:
     })
     assert maps, node_types
     assert maps[0]["w"] > 0 and maps[0]["h"] > 0, maps
+
+    # Recreate the textured source after the GLB round trip cleared the scene.
+    sphere = create_uv_sphere("BakeSpherePBR", radius=1.0, segments=128, rings=64, calc_uvs=True)
+    blinder.shade_smooth([sphere])
+    tex_path = write_solid_texture(os.path.join(OUT, "source_color_pbr.png"), SOURCE_COLOR)
+    assign_textured_material(sphere, tex_path)
+    pbr_dir = os.path.join(OUT, "pbr")
+    pbr_payload = None
+    for seed in (1, 7, 13, 21):
+        pbr_payload = retopo(
+            None,
+            source=sphere.name,
+            preset="generic_quad",
+            target={"faces": 2000},
+            seed=seed,
+            uv={
+                "preset": "angle",
+                "scale": {"mode": "uniform"},
+                "pack": {"margin_px": 4, "rotate": False, "to_bounds": True},
+            },
+            bake={
+                "maps": ["base_color", "ao", "metallic", "roughness"],
+                "resolution": 32,
+                "samples": 1,
+                "margin_px": 2,
+                "output_dir": pbr_dir,
+                "format": "png",
+                "pack": "orm",
+            },
+            output={"name": "BakeRetopoPBR"},
+        )
+        if pbr_payload.get("ok") is True:
+            break
+    assert pbr_payload["ok"] is True, pbr_payload
+    pbr_maps = {item["name"]: item for item in pbr_payload["bake"]["maps"]}
+    assert "base_color" in pbr_maps, pbr_payload["bake"]
+    assert os.path.isfile(pbr_maps["base_color"]["path"]), pbr_maps["base_color"]
+    baked_mean = mean_covered_rgb(pbr_maps["base_color"]["path"])
+    color_err = float(np.max(np.abs(baked_mean - np.asarray(SOURCE_COLOR[:3], dtype=np.float64))))
+    assert color_err < 0.12, (baked_mean.tolist(), SOURCE_COLOR, color_err)
+    orm_info = pbr_payload["bake"].get("orm") or pbr_payload["bake"].get("packed") or {}
+    orm_path = orm_info.get("filepath") if isinstance(orm_info, dict) else ""
+    if not orm_path:
+        candidates = [
+            os.path.join(pbr_dir, name)
+            for name in os.listdir(pbr_dir)
+            if name.endswith("_orm.png") or name.endswith("orm.png")
+        ]
+        orm_path = candidates[0] if candidates else ""
+    assert orm_path and os.path.isfile(orm_path), (orm_info, os.listdir(pbr_dir) if os.path.isdir(pbr_dir) else [])
+    assert os.path.getsize(orm_path) > 32, orm_path
+
     print(MARKER + json.dumps({
         "lite": False,
         "source_faces": source_faces,
@@ -506,6 +605,9 @@ else:
         "glb_uv_layers": span_after["layers"],
         "glb_normal": maps[0],
         "source_unchanged": True,
+        "base_color_mean": [float(v) for v in baked_mean],
+        "base_color_err": color_err,
+        "orm_path": orm_path,
     }))
 """
 
@@ -532,6 +634,8 @@ def test_retopo_bake(blinder_bin: str) -> None:
     assert result["coverage"] >= 0.15, result
     assert result["glb_uv_layers"], result
     assert result["glb_normal"]["w"] > 0 and result["glb_normal"]["h"] > 0, result
+    assert result["base_color_err"] < 0.12, result
+    assert result["orm_path"], result
     diagonal = result["bbox_diagonal_m"]
     assert abs(result["cage_extrusion_m"] - 0.01 * diagonal) < 1e-6, result
     assert abs(result["cage_ray_m"] - 0.02 * diagonal) < 1e-6, result
