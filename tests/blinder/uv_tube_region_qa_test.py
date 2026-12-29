@@ -799,6 +799,32 @@ SCRIPT = textwrap.dedent(
         else:
             raise AssertionError("non-positive pattern_repeat should be rejected")
 
+    def reverse_mesh(name, source):
+        coords = [tuple(vert.co) for vert in source.data.vertices]
+        faces = [tuple(poly.vertices) for poly in source.data.polygons]
+        count = len(coords)
+        mesh = blinder.data.meshes.new(name)
+        mesh.from_pydata(
+            list(reversed(coords)),
+            [],
+            [tuple(count - 1 - index for index in reversed(face)) for face in faces],
+        )
+        mesh.update()
+        obj = blinder.data.objects.new(name, mesh)
+        blinder.context.scene.collection.objects.link(obj)
+        return obj
+
+    # Folded lip, both walk starts. Reversing vertex order makes the walk start
+    # at the inner lip. The kept line is the long outer run in both orders.
+    folded_rev = reverse_mesh("FoldedLipRev", folded)
+    for fold_obj in (folded, folded_rev):
+        world, loop_verts, loop_start, loop_total = mesh_world(fold_obj)
+        line, info = extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start)))
+        span = float(np.sum(np.linalg.norm(np.diff(line, axis=0), axis=1)))
+        assert info["turnaround_cut"] is True, (fold_obj.name, info)
+        assert len(line) <= 13, (fold_obj.name, len(line))
+        assert span < 0.22, (fold_obj.name, span)
+
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]
     print(

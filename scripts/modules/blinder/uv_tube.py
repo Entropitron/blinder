@@ -8,7 +8,7 @@ U is angle times the local radius and V is arc length along the centerline,
 both in world metres, then scaled so texel density is
 `texture_size * sqrt(uv_area / world_area)`. The seam sits on the side the
 caller names. Nested shells follow the outer shell. A folded lip is cut at
-the turnaround. A branch, or a region that is not tube-like, raises ``ValueError``.
+the turnaround from either end. A branch, or a region that is not tube-like, raises ``ValueError``.
 """
 
 from __future__ import annotations
@@ -29,7 +29,8 @@ DESCRIPTION = (
     "seam is a world direction naming the seam side. "
     "centerline is optional; omitted, the centerline is extracted from the region. "
     "Nested shells, joined or separate, follow the outer shell. "
-    "A folded lip that runs back down the inside is cut at the turnaround. "
+    "A folded lip that runs back down the inside is cut at the turnaround, "
+    "whether the walk starts at the lip or at the root. "
     "A branch or junction, or a region that is not tube-like, returns an error. "
     "pattern_repeat is optional, in world metres, and off by default. "
     "When set, U around the tube spans one whole number of repeats, chosen from "
@@ -296,8 +297,28 @@ def _outer_sheet_faces(world, loop_verts, loop_start, loop_total, faces: np.ndar
     return np.asarray(sorted(outer), dtype=np.int32)
 
 
+def _polyline_span(line: np.ndarray) -> float:
+    if len(line) < 2:
+        return 0.0
+    return float(np.sum(np.linalg.norm(np.diff(line, axis=0), axis=1)))
+
+
+def _near_count(points: np.ndarray, reference: np.ndarray, radius: float) -> int:
+    near = 0
+    limit = radius * 1.35
+    for point in points:
+        if float(np.min(np.linalg.norm(reference - point, axis=1))) <= limit:
+            near += 1
+    return near
+
+
 def _cut_turnaround(line: np.ndarray, radius: float) -> tuple[np.ndarray, bool]:
-    """Drop a centerline tail that doubles back along the tube, as at a folded lip."""
+    """Drop the short fold at a lip, whether it sits before or after the long run.
+
+    The walk can start at either open end. A short prefix that doubles back is
+    the inner lip when the walk starts inside; a short tail is the same fold
+    when the walk starts at the root. The long outer run is kept.
+    """
     if len(line) < 6 or radius <= _EPS:
         return line, False
     deltas = np.diff(line, axis=0)
@@ -309,17 +330,22 @@ def _cut_turnaround(line: np.ndarray, radius: float) -> tuple[np.ndarray, bool]:
         current = deltas[index] / lengths[index]
         if float(np.dot(previous, current)) > -0.15:
             continue
-        tail = line[index + 1 :]
-        if len(tail) < 2:
-            continue
         prefix = line[: index + 1]
-        near = 0
-        for point in tail:
-            dist = float(np.min(np.linalg.norm(prefix - point, axis=1)))
-            if dist <= radius * 1.35:
-                near += 1
-        if near >= max(2, int(math.ceil(0.7 * len(tail)))):
-            return line[: index + 1], True
+        tail = line[index + 1 :]
+        if len(tail) < 2 or len(prefix) < 2:
+            continue
+        prefix_len = _polyline_span(prefix)
+        tail_len = _polyline_span(line[index:])
+        # Tail fold: the walk reached the lip and then ran back down the inside.
+        if tail_len < prefix_len:
+            near = _near_count(tail, prefix, radius)
+            if near >= max(2, int(math.ceil(0.7 * len(tail)))):
+                return prefix, True
+        # Prefix fold: the walk started inside the lip and then ran out to the root.
+        if prefix_len < tail_len:
+            near = _near_count(prefix, line[index:], radius)
+            if near >= max(2, int(math.ceil(0.7 * len(prefix)))):
+                return line[index:], True
     return line, False
 
 
@@ -333,7 +359,8 @@ def extract_centerline(
     """Walk a tube from one end, or around a closed tube, and return centerline samples.
 
     Nested shells, joined or disconnected, follow the outer shell. A folded lip
-    that runs back down the inside is cut at the turnaround. A branch or junction
+    that runs back down the inside is cut at the turnaround, from either end.
+    A branch or junction
     is rejected.
     """
     faces = np.asarray(faces, dtype=np.int32)
