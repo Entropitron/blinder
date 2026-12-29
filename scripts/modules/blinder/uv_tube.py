@@ -795,7 +795,7 @@ def unwrap_tube_object(
     _mark_tube_seams(obj, chosen, loop_verts, loop_start, loop_total, uvs)
     from .uv_metric import measure_metric_density
 
-    measured = measure_metric_density(obj, texture_size=size, uv_layer=layer_name)
+    measured = measure_metric_density(obj, texture_size=size, uv_layer=layer_name, faces=chosen)
     report = {
         "object": obj.name,
         "faces_unwrapped": written,

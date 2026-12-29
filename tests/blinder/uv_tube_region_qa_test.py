@@ -948,6 +948,49 @@ SCRIPT = textwrap.dedent(
     assert fold_collapsed == 0, fold_collapsed
     assert fold_qa["angle_distortion_deg"]["p95"] < 30.0, fold_qa["angle_distortion_deg"]
 
+    # A small tube on a much larger mixed mesh. Density must cover only the
+    # unwrapped faces, and the unwrap must not spend its time on the rest.
+    bm = bmesh.new()
+    grid_n = 180
+    grid = []
+    for i in range(grid_n):
+        row = []
+        for j in range(grid_n):
+            row.append(bm.verts.new((2.0 + i * 0.01, j * 0.01, 0.0)))
+        grid.append(row)
+    bm.verts.ensure_lookup_table()
+    for i in range(grid_n - 1):
+        for j in range(grid_n - 1):
+            if (i + j) % 5 == 0:
+                bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1]))
+                bm.faces.new((grid[i][j], grid[i + 1][j + 1], grid[i][j + 1]))
+            else:
+                bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+    tube_centers_small = tube_centers(8, 0.4, 0.12)
+    tube_rings = add_shell(bm, tube_centers_small, 0.02, 10)
+    tube_faces = []
+    # The tube faces are the ones created after the grid.
+    grid_faces = (grid_n - 1) * (grid_n - 1) + sum(1 for i in range(grid_n - 1) for j in range(grid_n - 1) if (i + j) % 5 == 0)
+    for index in range(len(tube_rings) - 1):
+        for k in range(10):
+            tube_faces.append(grid_faces + index * 10 + k)
+    mixed = add_mesh("TubeInMixed", bm)
+    from blinder.uv_metric import unwrap_metric_object, measure_metric_density
+    unwrap_metric_object(mixed, TARGET, texture_size=TEXTURE)
+    whole = measure_metric_density(mixed, texture_size=TEXTURE)
+    assert whole["faces"] == len(mixed.data.polygons), whole
+    mixed_started = time.perf_counter()
+    mixed_report = unwrap_tube_object(
+        mixed, faces=tube_faces, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0]
+    )
+    mixed_elapsed = time.perf_counter() - mixed_started
+    assert mixed_report["faces_unwrapped"] == len(tube_faces), mixed_report["faces_unwrapped"]
+    assert mixed_report["density"]["faces"] == len(tube_faces), mixed_report["density"]
+    assert mixed_elapsed < 8.0, mixed_elapsed
+    assert len(mixed.data.polygons) > len(tube_faces) * 20
+    subset = measure_metric_density(mixed, texture_size=TEXTURE, faces=tube_faces)
+    assert subset["faces"] == len(tube_faces), subset
+
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]
     print(

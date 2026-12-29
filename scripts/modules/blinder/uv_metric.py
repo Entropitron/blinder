@@ -251,8 +251,51 @@ def _world_face_area(points: np.ndarray) -> float:
     return abs(_polygon_area(_project(points)))
 
 
-def measure_metric_density(obj, *, texture_size: float = 1024.0, uv_layer: str | None = None) -> dict[str, Any]:
-    """Return min, median, and max world-space texel density for one mesh."""
+def _density_values(
+    world: np.ndarray,
+    uvs: np.ndarray,
+    loop_verts: np.ndarray,
+    loop_start: np.ndarray,
+    loop_total: np.ndarray,
+    size: float,
+) -> np.ndarray:
+    """Texel density for each face with positive world and UV area.
+
+    Faces are grouped by corner count so a mixed mesh stays vectorized.
+    The projection matches the scalar face frame.
+    """
+    chunks: list[np.ndarray] = []
+    if loop_total.size == 0:
+        return np.zeros(0, dtype=np.float64)
+    for count in np.unique(loop_total):
+        corners = int(count)
+        if corners < 3:
+            continue
+        pick = loop_total == corners
+        starts = loop_start[pick]
+        index = starts[:, None] + np.arange(corners, dtype=np.int32)
+        world_area = _areas_uniform(_project_uniform(world[loop_verts[index]]))
+        uv_area = _areas_uniform(uvs[index])
+        valid = (world_area > _EPS) & (uv_area > _EPS)
+        if np.any(valid):
+            chunks.append(size * np.sqrt(uv_area[valid] / world_area[valid]))
+    if not chunks:
+        return np.zeros(0, dtype=np.float64)
+    return np.concatenate(chunks)
+
+
+def measure_metric_density(
+    obj,
+    *,
+    texture_size: float = 1024.0,
+    uv_layer: str | None = None,
+    faces: Iterable[int] | None = None,
+) -> dict[str, Any]:
+    """Return min, median, and max world-space texel density for one mesh.
+
+    ``faces`` limits the measurement to those face indices. Omitted, every face
+    is measured, and the result matches the previous whole-mesh report.
+    """
     size = _require_positive("texture_size", texture_size)
     mesh = obj.data
     layer = mesh.uv_layers.get(uv_layer) if uv_layer else mesh.uv_layers.active
@@ -261,26 +304,23 @@ def measure_metric_density(obj, *, texture_size: float = 1024.0, uv_layer: str |
     local, loop_verts, loop_start, loop_total = _mesh_arrays(mesh)
     world = _world_vertices(obj, local)
     uvs = _uv_array(layer, len(mesh.loops))
-    uniform = _uniform_loop_count(loop_total)
-    if uniform is not None:
-        index = loop_start[:, None] + np.arange(uniform, dtype=np.int32)
-        world_area = _areas_uniform(_project_uniform(world[loop_verts[index]]))
-        uv_area = _areas_uniform(uvs[index])
-        valid = (world_area > _EPS) & (uv_area > _EPS)
-        values = size * np.sqrt(uv_area[valid] / world_area[valid])
-    else:
-        densities: list[float] = []
-        for face_index, start in enumerate(loop_start):
-            count = int(loop_total[face_index])
-            if count < 3:
-                continue
-            loops = slice(int(start), int(start) + count)
-            world_area = _world_face_area(world[loop_verts[loops]])
-            uv_area = abs(_polygon_area(uvs[loops]))
-            if world_area <= _EPS or uv_area <= _EPS:
-                continue
-            densities.append(size * math.sqrt(uv_area / world_area))
-        values = np.asarray(densities, dtype=np.float64)
+    if faces is not None:
+        chosen = []
+        seen = set()
+        face_count = len(loop_start)
+        for item in faces:
+            index = int(item)
+            if index < 0 or index >= face_count:
+                raise ValueError(f"face index {index} is outside the mesh")
+            if index not in seen:
+                seen.add(index)
+                chosen.append(index)
+        if not chosen:
+            raise ValueError("faces must name at least one face")
+        selected = np.asarray(chosen, dtype=np.int32)
+        loop_start = loop_start[selected]
+        loop_total = loop_total[selected]
+    values = _density_values(world, uvs, loop_verts, loop_start, loop_total, size)
     if values.size == 0:
         return {"min": 0.0, "median": 0.0, "max": 0.0, "faces": 0}
     return {
