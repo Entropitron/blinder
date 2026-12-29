@@ -225,8 +225,7 @@ def _material(albedo_path: str, rough_path: str):
     material = blinder.data.materials.new("UndercoatBleed")
     tree = material.node_tree
     if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
+        raise RuntimeError("Material 'UndercoatBleed' has no node tree")
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")

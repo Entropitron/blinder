@@ -26,4 +26,20 @@ void RIGIDBODY_OT_world_add(wmOperatorType *ot);
 void RIGIDBODY_OT_world_remove(wmOperatorType *ot);
 void RIGIDBODY_OT_world_export(wmOperatorType *ot);
 
+#ifdef WITH_FLUID
+void FLUID_OT_bake_all(wmOperatorType *ot);
+void FLUID_OT_free_all(wmOperatorType *ot);
+void FLUID_OT_bake_data(wmOperatorType *ot);
+void FLUID_OT_free_data(wmOperatorType *ot);
+void FLUID_OT_bake_noise(wmOperatorType *ot);
+void FLUID_OT_free_noise(wmOperatorType *ot);
+void FLUID_OT_bake_mesh(wmOperatorType *ot);
+void FLUID_OT_free_mesh(wmOperatorType *ot);
+void FLUID_OT_bake_particles(wmOperatorType *ot);
+void FLUID_OT_free_particles(wmOperatorType *ot);
+void FLUID_OT_bake_guides(wmOperatorType *ot);
+void FLUID_OT_free_guides(wmOperatorType *ot);
+void FLUID_OT_pause_bake(wmOperatorType *ot);
+#endif
+
 }  // namespace blinder

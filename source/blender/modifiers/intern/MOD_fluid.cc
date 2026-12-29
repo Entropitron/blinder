@@ -91,11 +91,48 @@ struct FluidIsolationData {
   Mesh *result;
 };
 
+#ifdef WITH_FLUID
+static void fluid_modifier_do_isolated(void *userdata)
+{
+  FluidIsolationData *isolation_data = (FluidIsolationData *)userdata;
+
+  Scene *scene = DEG_get_evaluated_scene(isolation_data->depsgraph);
+
+  Mesh *result = BLK_fluid_modifier_do(isolation_data->fmd,
+                                       isolation_data->depsgraph,
+                                       scene,
+                                       isolation_data->object,
+                                       isolation_data->mesh);
+  isolation_data->result = result ? result : isolation_data->mesh;
+}
+#endif /* WITH_FLUID */
 
 static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mesh)
 {
+#ifndef WITH_FLUID
   UNUSED_VARS(md, ctx);
   return mesh;
+#else
+  FluidModifierData *fmd = (FluidModifierData *)md;
+
+  if (ctx->flag & MOD_APPLY_ORCO) {
+    return mesh;
+  }
+
+  /* Isolate execution of Mantaflow when running from dependency graph. The reason for this is
+   * because Mantaflow uses TBB to parallel its own computation which without isolation will start
+   * stealing tasks from dependency graph. Stealing tasks from the dependency graph might cause
+   * a recursive lock when Python drivers are used (because Mantaflow is interfaced via Python as
+   * well). */
+  FluidIsolationData isolation_data;
+  isolation_data.depsgraph = ctx->depsgraph;
+  isolation_data.object = ctx->object;
+  isolation_data.mesh = mesh;
+  isolation_data.fmd = fmd;
+  BLD_task_isolate(fluid_modifier_do_isolated, &isolation_data);
+
+  return isolation_data.result;
+#endif /* WITH_FLUID */
 }
 
 static bool depends_on_time(Scene * /*scene*/, ModifierData * /*md*/)

@@ -30,7 +30,7 @@ Scene IR v1.1 lookdev and CAD persistence, `blinder_diff_scene` and
 `blinder_visual_qa`, five opt-in delivery verification profiles, XPBD
 cloth, sampled sweeps, turntable and heatmap contact sheets, sculpt
 symmetry ops, and host image generation through `blinder_generate_image`.
-The live catalog is **270 MCP tools** (**208** production tools plus
+The live catalog is **274 MCP tools** (**212** production tools plus
 **62** core tools).
 
 Blinder is built from Blender 5.3.0 source, with its own API and build. There
@@ -242,6 +242,7 @@ repository root.
   DOF, `motion_blur`, CAD `solids` with datums, face tags, and mates, plus
   `metadata` and `simulation`. Version `"1.0"` files still compile.
   `blinder_cloth_sim` runs a vectorized XPBD cloth solver.
+  `blinder_fluid_bake` bakes a Mantaflow liquid or gas domain.
   `blinder_sweep` expands `grid`, `random`, `lhs`, and `sobol` designs.
   `blinder_contact_sheet` can write `turntable` and `heatmap` sheets.
   Sculpt symmetry accepts `radial`, `tiled`, and `combo`, plus

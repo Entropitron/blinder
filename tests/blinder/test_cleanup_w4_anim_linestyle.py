@@ -51,7 +51,6 @@ print(f"[PASS] animation_keyframe_fcurve_action_nla (x={cube.location.x:.3f})")
 
 # 2. Shader node tree
 mat = bpy.data.materials.new("W4Shader")
-mat.use_nodes = True
 nt = mat.node_tree
 assert nt.nodes.get("Principled BSDF") is not None
 assert nt.nodes.get("Material Output") is not None
@@ -60,7 +59,6 @@ print("[PASS] shader_node_tree")
 
 # 3. Cycles render
 world = bpy.data.worlds.new("W4World")
-world.use_nodes = True
 bg = world.node_tree.nodes.get("Background")
 if bg:
     bg.inputs["Color"].default_value = (0.2, 0.2, 0.25, 1.0)

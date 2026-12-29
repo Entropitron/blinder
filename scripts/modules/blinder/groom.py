@@ -847,7 +847,6 @@ def _assign_hair_material(groom: blinder.types.Object, material: str | None) -> 
 
 def _principled_hair_material(name: str) -> blinder.types.Material:
     mat = blinder.data.materials.new(name)
-    mat.use_nodes = True
     tree = mat.node_tree
     if tree is None:
         raise RuntimeError(f"Material {name!r} has no node tree")
@@ -1711,7 +1710,6 @@ def _strand_material(name: str, atlas_path: str) -> blinder.types.Material:
     image = blinder.data.images.load(atlas_path, check_existing=True)
     image.colorspace_settings.name = "sRGB"
     mat = blinder.data.materials.new(name=name)
-    mat.use_nodes = True
     if hasattr(mat, "surface_render_method"):
         mat.surface_render_method = "BLENDED"
     tree = mat.node_tree

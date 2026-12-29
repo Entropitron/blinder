@@ -32,7 +32,7 @@
 #include "ED_mesh.hh"
 #include "ED_node.hh"
 #include "ED_object.hh"
-#ifdef WITH_BULLET
+#if defined(WITH_BULLET) || defined(WITH_FLUID)
 #  include "ED_physics.hh"
 #endif
 #include "ED_render.hh"
@@ -74,6 +74,9 @@ void ED_spacetypes_init()
   object::operatortypes_object();
 #ifdef WITH_BULLET
   ED_operatortypes_rigidbody();
+#endif
+#ifdef WITH_FLUID
+  ED_operatortypes_fluid();
 #endif
   ED_operatortypes_mesh();
   geometry::operatortypes_geometry();

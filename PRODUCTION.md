@@ -732,6 +732,10 @@ Omit the option to keep transmission.
   Silhouettes cannot recover hidden concavities or determine physical scale.
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
+  `blinder.duplicate` matches `Object.copy()` and keeps the source action.
+  Keyed values such as `hide_render` are evaluated again on frame change, so
+  set `animation="clear"` when the duplicate must keep a later assignment.
+  The catalog has no MCP duplicate tool.
   On a raw mesh, use `uvs` for one `UVMap` or `uv_layers` for up to eight
   ordered sets. For example, on a single triangle:
 
@@ -2114,8 +2118,8 @@ explicitly, or bump the provider version when they change.
 
 ## Connect, inspect, and persist 2.0 scenes
 
-The development catalog advertises **270** MCP tools: **62** core tools
-and **208** production tools registered from
+The development catalog advertises **274** MCP tools: **62** core tools
+and **212** production tools registered from
 `scripts/modules/blinder/ops_registry/`. Shared material writers live in
 `material_common.py`. Compact stdio remains the default client snippet.
 `--profile`, `--strict-profile`, `--compact`, and `--compact-schemas`
@@ -2155,7 +2159,10 @@ Scene IR `schema_version` `"1.1"` keeps `"1.0"` files valid and adds
 `cad_bracket_lookdev.blinder.json` and `product_turntable_v1_1.blinder.json`.
 
 `blinder_cloth_sim` uses a vectorized NumPy XPBD solver with pins, wind,
-and capsule collision. `blinder_sweep` designs are `grid`, `random`,
+and capsule collision. `blinder_fluid_domain`, `blinder_fluid_flow`,
+`blinder_fluid_effector`, and `blinder_fluid_bake` run Mantaflow liquid
+and gas. Liquid exports a mesh sequence to USD and GLB. Gas exports
+OpenVDB grids to USD. GLB gas returns an error because glTF has no grids. `blinder_sweep` designs are `grid`, `random`,
 `lhs`, and `sobol`. `blinder_contact_sheet` accepts `turntable` and
 `heatmap`. `blinder_sculpt` symmetry accepts `radial`, `tiled`, and
 `combo`; ops include `mirror_copy` and `break_symmetry`.

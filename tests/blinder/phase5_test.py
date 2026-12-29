@@ -193,7 +193,6 @@ def test_qa_presets_and_defect_detection(blinder_bin: str) -> None:
 
     # 5. Non-Principled shader fails web_gltf (error) and warns in game_realtime.
     non_pbr_mat = blinder.data.materials.new("DiffuseOnly")
-    non_pbr_mat.use_nodes = True
     nt = non_pbr_mat.node_tree
     nt.nodes.clear()
     diff = nt.nodes.new("ShaderNodeBsdfDiffuse")

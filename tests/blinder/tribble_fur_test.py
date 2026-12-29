@@ -115,7 +115,6 @@ def test_tribble(blinder_bin: str) -> dict[str, Any]:
             body.data.name = "TribbleMesh"
             body.data.shade_smooth()
             body_mat = blinder.data.materials.new("TribbleBody")
-            body_mat.use_nodes = True
             bsdf = body_mat.node_tree.nodes.get("Principled BSDF")
             bsdf.inputs["Base Color"].default_value = (0.45, 0.28, 0.16, 1.0)
             bsdf.inputs["Roughness"].default_value = 0.72

@@ -275,6 +275,7 @@ set(INC
   ../../render
   ../../../../intern/clog
   ../../../../intern/cycles/blender
+  ../../../../intern/mantaflow/extern
   ../../../../intern/memutil
   # BLR_prototypes.hh
   ${CMAKE_CURRENT_BINARY_DIR}/../../makesrna/
@@ -478,6 +479,11 @@ if(WITH_BULLET)
   list(APPEND LIB
     bf_editor_physics
     bf_intern_rigidbody
+  )
+endif()
+if(WITH_MOD_FLUID)
+  list(APPEND LIB
+    bf_intern_mantaflow
   )
 endif()
 if(WITH_GREASE_PENCIL_EDITOR)
