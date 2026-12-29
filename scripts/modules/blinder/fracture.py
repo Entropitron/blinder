@@ -545,6 +545,15 @@ def _faces_volume(faces: list[bmesh.types.BMFace]) -> float:
     return volume / 6.0
 
 
+def _shell_point(faces: list[bmesh.types.BMFace]) -> Vector:
+    """A point on the shell: the centre of its first face."""
+    face = faces[0]
+    total = Vector((0.0, 0.0, 0.0))
+    for vert in face.verts:
+        total += vert.co
+    return total / max(len(face.verts), 1)
+
+
 def _faces_centroid(faces: list[bmesh.types.BMFace]) -> Vector:
     coords = [vert.co for face in faces for vert in face.verts]
     total = Vector((0.0, 0.0, 0.0))
@@ -589,7 +598,11 @@ def _group_closed_shells(shells: list[list[bmesh.types.BMFace]]) -> list[set[int
         else:
             solids.append(item)
     for cavity in cavities:
-        hosts = [solid for solid in solids if _centroid_inside(solid["faces"], cavity["centroid"])]
+        # The cavity centroid can sit inside a loose solid that happens to
+        # occupy the void. A point on the cavity shell itself lies on the
+        # wall of the solid that owns the cavity, not in that loose solid.
+        probe = _shell_point(cavity["faces"])
+        hosts = [solid for solid in solids if _centroid_inside(solid["faces"], probe)]
         if hosts:
             host = min(hosts, key=lambda solid: abs(solid["volume"]))
             host["faces"] = list(host["faces"]) + list(cavity["faces"])
