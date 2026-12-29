@@ -470,7 +470,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_session_jobs",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
-        assert len(tools) == 270, f"Expected 270 MCP tools, got {len(tools)}"
+        assert len(tools) == 269, f"Expected 269 MCP tools, got {len(tools)}"
         assert len(tools) == len(tool_names), "Duplicate MCP tool names"
         cards_tool = next(tool for tool in tools if tool["name"] == "blinder_hair_cards")
         assert "lod_levels" in cards_tool["inputSchema"]["properties"]
