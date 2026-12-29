@@ -732,6 +732,10 @@ Omit the option to keep transmission.
   Silhouettes cannot recover hidden concavities or determine physical scale.
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
+  `blinder.duplicate` matches `Object.copy()` and keeps the source action.
+  Keyed values such as `hide_render` are evaluated again on frame change, so
+  set `animation="clear"` when the duplicate must keep a later assignment.
+  The catalog has no MCP duplicate tool.
   On a raw mesh, use `uvs` for one `UVMap` or `uv_layers` for up to eight
   ordered sets. For example, on a single triangle:
 

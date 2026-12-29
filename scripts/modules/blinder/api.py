@@ -350,12 +350,24 @@ def duplicate(
     linked: bool = False,
     location: Vec3 | None = None,
     collection: CollectionRef | None = None,
+    animation: str = "keep",
 ) -> blinder.types.Object:
-    """Duplicate an object directly via `blinder.data` without altering global selection."""
+    """Duplicate an object directly via `blinder.data` without altering global selection.
+
+    `animation` defaults to `keep`, which matches `Object.copy()`: the duplicate
+    shares the source action. A later assignment such as `dup.hide_render = True`
+    is overwritten when the frame changes and that property is keyed. Pass
+    `animation="clear"` to drop the duplicate's animation data so those
+    assignments stay in effect. The source action is left unchanged.
+    """
+    if animation not in {"keep", "clear"}:
+        raise ValueError(f"animation must be 'keep' or 'clear', got {animation!r}")
     src = get_object(target)
     dup = src.copy()
     if not linked and src.data is not None:
         dup.data = src.data.copy()
+    if animation == "clear" and dup.animation_data is not None:
+        dup.animation_data_clear()
     _unshare_groom_node_group(dup)
     if name is not None:
         dup.name = name
