@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from ..meshtools.retopo import DESCRIPTION as _RETOPO_DESCRIPTION
 from ..meshtools.uvpipe import DESCRIPTION as _UV_PIPELINE_DESCRIPTION
+from ..uv_metric import DESCRIPTION as _UV_METRIC_DESCRIPTION
 from ..meshtools.refmaps import DESCRIPTION as _REF_MAPS_DESCRIPTION
 from ..refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .core import (
@@ -511,6 +512,37 @@ TOOLS = {
             "export": {**_BOOL, "description": "Write GLB and USDZ. Default true."},
         },
         ("cage", "source", "output_dir"),
+    ),
+    "blinder_uv_metric": Operation(
+        "meshtools.uv_metric",
+        _UV_METRIC_DESCRIPTION,
+        {
+            "objects": {
+                "type": "array",
+                "minItems": 1,
+                "items": _STRING,
+                "description": "Mesh object names. unwrap and normalize edit each mesh in place.",
+            },
+            "action": {
+                "type": "string",
+                "enum": ["unwrap", "normalize"],
+                "description": (
+                    "unwrap writes one planar island per face at the target density. "
+                    "normalize scales existing UV islands to that density. Default unwrap."
+                ),
+            },
+            "density": {
+                **_NUMBER,
+                "description": "Target texels per world metre. Default 512.",
+            },
+            "texture_size": {
+                **_NUMBER,
+                "description": "Square texture size used by density = texture_size * sqrt(uv_area / world_area). Default 1024.",
+            },
+            "uv_layer": {**_STRING, "description": "UV map to write or scale. Omitted uses the active map, or creates UVMap."},
+            "request_id": {**_STRING, "description": "Echoed."},
+        },
+        ("objects",),
     ),
     "blinder_uv_pipeline": Operation(
         "meshtools.uv_pipeline",
