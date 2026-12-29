@@ -7,7 +7,8 @@
 U is angle times the local radius and V is arc length along the centerline,
 both in world metres, then scaled so texel density is
 `texture_size * sqrt(uv_area / world_area)`. The seam sits on the side the
-caller names. A region that is not tube-like raises ``ValueError``.
+caller names. Nested shells follow the outer shell. A folded lip is cut at
+the turnaround. A branch, or a region that is not tube-like, raises ``ValueError``.
 """
 
 from __future__ import annotations
@@ -27,7 +28,9 @@ DESCRIPTION = (
     "U is angle times local radius and V is arc length, both at metric texel density. "
     "seam is a world direction naming the seam side. "
     "centerline is optional; omitted, the centerline is extracted from the region. "
-    "A region that is not tube-like returns an error."
+    "Nested shells, joined or separate, follow the outer shell. "
+    "A folded lip that runs back down the inside is cut at the turnaround. "
+    "A branch or junction, or a region that is not tube-like, returns an error."
 )
 
 
@@ -134,6 +137,179 @@ def _centroid(points: np.ndarray) -> np.ndarray:
     return points.mean(axis=0)
 
 
+def _face_components(loop_verts, loop_start, loop_total, faces: np.ndarray) -> list[np.ndarray]:
+    """Split a face region into edge-connected components."""
+    parent = {int(face): int(face) for face in faces}
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    edge_face: dict[tuple[int, int], int] = {}
+    for face_index in faces:
+        face_index = int(face_index)
+        verts = face_vertices(loop_verts, loop_start, loop_total, face_index)
+        count = len(verts)
+        for offset in range(count):
+            a = int(verts[offset])
+            b = int(verts[(offset + 1) % count])
+            key = (a, b) if a < b else (b, a)
+            other = edge_face.get(key)
+            if other is None:
+                edge_face[key] = face_index
+            else:
+                ra, rb = find(face_index), find(other)
+                if ra != rb:
+                    parent[rb] = ra
+    groups: dict[int, list[int]] = {}
+    for face_index in faces:
+        groups.setdefault(find(int(face_index)), []).append(int(face_index))
+    return [np.asarray(group, dtype=np.int32) for group in groups.values()]
+
+
+def _loop_radius(world: np.ndarray, loop: list[int]) -> float:
+    points = world[np.asarray(loop, dtype=np.int32)]
+    center = points.mean(axis=0)
+    return float(np.median(np.linalg.norm(points - center, axis=1)))
+
+
+def _component_shell(world, loop_verts, loop_start, loop_total, faces, vert_count) -> dict[str, Any]:
+    used, adjacency, boundary = _region_graph(loop_verts, loop_start, loop_total, faces, vert_count)
+    loops = _boundary_loops(boundary)
+    indices = np.flatnonzero(used)
+    radius = 0.0
+    if loops:
+        radius = float(np.median([_loop_radius(world, loop) for loop in loops]))
+    elif indices.size:
+        points = world[indices]
+        radius = float(np.median(np.linalg.norm(points - points.mean(axis=0), axis=1)))
+    return {
+        "faces": faces,
+        "used": used,
+        "adjacency": adjacency,
+        "loops": loops,
+        "indices": indices,
+        "radius": radius,
+    }
+
+
+def _shells_are_nested(world: np.ndarray, line: np.ndarray, outer_radius: float, inner: dict[str, Any]) -> bool:
+    """True when the smaller shell lies inside the outer centerline."""
+    if inner["indices"].size < 8 or outer_radius <= _EPS:
+        return False
+    if float(inner["radius"]) >= outer_radius * 0.98:
+        return False
+    _s, _closest, _tangent, dist = _closest_on_polyline_many(world[inner["indices"]], line)
+    return float(np.median(dist)) < outer_radius * 0.92
+
+
+def _face_normal(world, loop_verts, loop_start, loop_total, face_index: int) -> np.ndarray:
+    verts = face_vertices(loop_verts, loop_start, loop_total, face_index)
+    points = world[verts]
+    normal = np.cross(points[1] - points[0], points[2] - points[0])
+    length = float(np.linalg.norm(normal))
+    if length <= _EPS:
+        return np.zeros(3)
+    return normal / length
+
+
+def _face_area(world, loop_verts, loop_start, loop_total, face_index: int) -> float:
+    verts = face_vertices(loop_verts, loop_start, loop_total, face_index)
+    points = world[verts]
+    area = 0.0
+    for offset in range(1, len(points) - 1):
+        area += 0.5 * float(np.linalg.norm(np.cross(points[offset] - points[0], points[offset + 1] - points[0])))
+    return area
+
+
+def _outer_sheet_faces(world, loop_verts, loop_start, loop_total, faces: np.ndarray) -> np.ndarray | None:
+    """Outer wall of a joined hollow tube.
+
+    Faces stay in one sheet while neighboring normals agree. End annuli meet the
+    walls at a sharp angle, so each wall is its own sheet. The outer wall is the
+    sheet with the larger area. A single-wall tube is one sheet and is left alone.
+    """
+    faces = np.asarray(faces, dtype=np.int32)
+    if faces.size < 16:
+        return None
+    normals = {
+        int(face): _face_normal(world, loop_verts, loop_start, loop_total, int(face))
+        for face in faces
+    }
+    edge_faces: dict[tuple[int, int], list[int]] = {}
+    for face in faces:
+        face = int(face)
+        verts = face_vertices(loop_verts, loop_start, loop_total, face)
+        for offset in range(len(verts)):
+            a = int(verts[offset])
+            b = int(verts[(offset + 1) % len(verts)])
+            key = (a, b) if a < b else (b, a)
+            edge_faces.setdefault(key, []).append(face)
+    unused = {int(face) for face in faces}
+    sheets: list[tuple[float, list[int]]] = []
+    while unused:
+        seed = unused.pop()
+        sheet = [seed]
+        stack = [seed]
+        while stack:
+            current = stack.pop()
+            verts = face_vertices(loop_verts, loop_start, loop_total, current)
+            for offset in range(len(verts)):
+                a = int(verts[offset])
+                b = int(verts[(offset + 1) % len(verts)])
+                key = (a, b) if a < b else (b, a)
+                for other in edge_faces.get(key, []):
+                    if other not in unused:
+                        continue
+                    if float(np.dot(normals[current], normals[other])) < 0.25:
+                        continue
+                    unused.remove(other)
+                    sheet.append(other)
+                    stack.append(other)
+        area = sum(_face_area(world, loop_verts, loop_start, loop_total, face) for face in sheet)
+        sheets.append((area, sheet))
+    if len(sheets) < 2:
+        return None
+    sheets.sort(key=lambda item: item[0], reverse=True)
+    outer_area, outer = sheets[0]
+    inner_area, inner = sheets[1]
+    # The second wall must be a real shell, not a small cap or a fold.
+    if len(outer) < 8 or len(inner) < 8:
+        return None
+    if inner_area < outer_area * 0.2 or len(outer) > int(faces.size * 0.85):
+        return None
+    return np.asarray(sorted(outer), dtype=np.int32)
+
+
+def _cut_turnaround(line: np.ndarray, radius: float) -> tuple[np.ndarray, bool]:
+    """Drop a centerline tail that doubles back along the tube, as at a folded lip."""
+    if len(line) < 6 or radius <= _EPS:
+        return line, False
+    deltas = np.diff(line, axis=0)
+    lengths = np.linalg.norm(deltas, axis=1)
+    for index in range(1, len(deltas)):
+        if lengths[index - 1] <= _EPS or lengths[index] <= _EPS:
+            continue
+        previous = deltas[index - 1] / lengths[index - 1]
+        current = deltas[index] / lengths[index]
+        if float(np.dot(previous, current)) > -0.15:
+            continue
+        tail = line[index + 1 :]
+        if len(tail) < 2:
+            continue
+        prefix = line[: index + 1]
+        near = 0
+        for point in tail:
+            dist = float(np.min(np.linalg.norm(prefix - point, axis=1)))
+            if dist <= radius * 1.35:
+                near += 1
+        if near >= max(2, int(math.ceil(0.7 * len(tail)))):
+            return line[: index + 1], True
+    return line, False
+
+
 def extract_centerline(
     world: np.ndarray,
     loop_verts,
@@ -141,48 +317,111 @@ def extract_centerline(
     loop_total,
     faces: np.ndarray,
 ) -> tuple[np.ndarray, dict[str, Any]]:
-    """Walk a tube from one end, or around a closed tube, and return centerline samples."""
-    used, adjacency, boundary = _region_graph(loop_verts, loop_start, loop_total, faces, len(world))
-    indices = np.flatnonzero(used)
-    if indices.size < 8:
+    """Walk a tube from one end, or around a closed tube, and return centerline samples.
+
+    Nested shells, joined or disconnected, follow the outer shell. A folded lip
+    that runs back down the inside is cut at the turnaround. A branch or junction
+    is rejected.
+    """
+    faces = np.asarray(faces, dtype=np.int32)
+    components = _face_components(loop_verts, loop_start, loop_total, faces)
+    shells = [
+        _component_shell(world, loop_verts, loop_start, loop_total, component, len(world))
+        for component in components
+    ]
+    shells = [shell for shell in shells if shell["indices"].size >= 8]
+    if not shells:
         raise ValueError("region is not tube-like: too few vertices")
-    loops = _boundary_loops(boundary)
-    if len(loops) not in (0, 2):
+
+    for shell in shells:
+        ends = len(shell["loops"])
+        if ends in (0, 2, 4):
+            continue
+        if ends >= 3:
+            raise ValueError(
+                f"region is not tube-like: branch or junction, found {ends} open ends"
+            )
         raise ValueError(
-            f"region is not tube-like: expected 0 or 2 open ends, found {len(loops)}"
+            f"region is not tube-like: expected 0 or 2 open ends, found {ends}"
         )
-    points = world[indices]
+
+    shells.sort(key=lambda shell: shell["radius"], reverse=True)
+    outer = shells[0]
+    joined_hollow = False
+    if len(shells) == 1 and len(outer["loops"]) in (0, 4):
+        sheet = _outer_sheet_faces(world, loop_verts, loop_start, loop_total, outer["faces"])
+        if sheet is not None:
+            outer = _component_shell(world, loop_verts, loop_start, loop_total, sheet, len(world))
+            joined_hollow = True
+            shells = [outer]
+    walk = outer
+    walk_used = outer["used"]
+    loops = outer["loops"]
+    if joined_hollow and len(loops) == 4:
+        ranked = sorted(loops, key=lambda loop: _loop_radius(world, loop), reverse=True)
+        loops = ranked[:2]
+
+    points = world[outer["indices"]]
     span = float(np.linalg.norm(points.max(axis=0) - points.min(axis=0)))
     if span <= _EPS:
         raise ValueError("region is not tube-like: degenerate bounds")
 
     if len(loops) == 2:
-        rings = _rings_from_seeds(loops[0], adjacency, used)
+        rings = _rings_from_seeds(loops[0], walk["adjacency"], walk_used)
         closed = False
+    elif len(outer["loops"]) == 0:
+        if joined_hollow and len(loops) == 2:
+            rings = _rings_from_seeds(loops[0], walk["adjacency"], walk_used)
+            closed = False
+        else:
+            seed_ring = _closed_seed_ring(outer["indices"], walk["adjacency"], world)
+            rings = _rings_from_seeds(seed_ring, walk["adjacency"], walk_used)
+            closed = True
     else:
-        seed_ring = _closed_seed_ring(indices, adjacency, world)
-        rings = _rings_from_seeds(seed_ring, adjacency, used)
-        closed = True
+        raise ValueError(
+            f"region is not tube-like: expected 0 or 2 open ends, found {len(outer['loops'])}"
+        )
     samples = []
+    ring_radii = []
     for ring in rings:
         if len(ring) < 3:
             continue
-        samples.append(_centroid(world[np.asarray(ring, dtype=np.int32)]))
+        ring_points = world[np.asarray(ring, dtype=np.int32)]
+        center = _centroid(ring_points)
+        samples.append(center)
+        ring_radii.append(float(np.median(np.linalg.norm(ring_points - center, axis=1))))
     if len(samples) < 2:
         raise ValueError("region is not tube-like: centerline could not be extracted")
     line = np.asarray(samples, dtype=np.float64)
     kept = [line[0]]
-    for sample in line[1:]:
+    kept_radii = [ring_radii[0]]
+    for sample, radius in zip(line[1:], ring_radii[1:]):
         if float(np.linalg.norm(sample - kept[-1])) > span * 1e-4:
             kept.append(sample)
+            kept_radii.append(radius)
     line = np.asarray(kept, dtype=np.float64)
     if len(line) < 2:
         raise ValueError("region is not tube-like: centerline is too short")
-    _assert_tube_like(world[indices], line)
+    median_radius = float(np.median(kept_radii)) if kept_radii else 0.0
+    line, cut = _cut_turnaround(line, median_radius)
+    if len(line) < 2:
+        raise ValueError("region is not tube-like: centerline is too short")
+    nested = 2 if joined_hollow else 1
+    if len(shells) > 1:
+        for inner in shells[1:]:
+            if not _shells_are_nested(world, line, median_radius, inner):
+                raise ValueError(
+                    "region is not tube-like: separate shells are not nested"
+                )
+            nested += 1
+    check = world[np.flatnonzero(walk_used)]
+    _assert_tube_like(check, line)
     return line, {
         "samples": int(len(line)),
         "closed": closed,
-        "ends": len(loops),
+        "ends": len(outer["loops"]),
+        "shells": nested,
+        "turnaround_cut": cut,
         "extracted": True,
     }
 
@@ -236,10 +475,25 @@ def _assert_tube_like(points: np.ndarray, line: np.ndarray) -> None:
     median_r = float(np.median(radii_arr))
     if median_r <= _EPS:
         raise ValueError("region is not tube-like: radius is zero")
+    # Most vertices should sit near the tube wall, not fill the interior or fly off.
+    # An inner shell sits inside that wall, so judge the wall from the outer band
+    # when the plain median falls between the two shells.
+    near = np.abs(radii_arr - median_r) < median_r * 0.85
+    if float(np.mean(near)) < 0.55:
+        outer = radii_arr >= float(np.percentile(radii_arr, 60))
+        if int(np.count_nonzero(outer)) >= 8:
+            outer_r = float(np.median(radii_arr[outer]))
+            outer_near = np.abs(radii_arr[outer] - outer_r) < outer_r * 0.85
+            inside = radii_arr <= outer_r * 1.02
+            if (
+                outer_r > _EPS
+                and float(np.mean(outer_near)) >= 0.55
+                and float(np.mean(inside)) >= 0.80
+            ):
+                median_r = outer_r
+                near = outer_near
     if length < median_r * 1.25:
         raise ValueError("region is not tube-like: length is not greater than the radius")
-    # Most vertices should sit near the tube wall, not fill the interior or fly off.
-    near = np.abs(radii_arr - median_r) < median_r * 0.85
     if float(np.mean(near)) < 0.55:
         raise ValueError("region is not tube-like: vertices do not follow a tube wall")
     if covered < 8:

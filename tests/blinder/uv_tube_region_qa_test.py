@@ -394,6 +394,188 @@ SCRIPT = textwrap.dedent(
     dense_uv = _uv_array(dense.data.uv_layers.active, len(dense.data.loops))
     assert np.all(np.isfinite(dense_uv)), "dense tube UVs must be finite"
 
+    def tube_centers(count, bend, length):
+        centers = []
+        for index in range(count):
+            t = index / (count - 1)
+            angle = t * bend
+            centers.append(np.array((
+                0.07 * math.sin(angle),
+                0.07 * (1.0 - math.cos(angle)),
+                length * t,
+            )))
+        return centers
+
+    def add_shell(bm, centers, radius, sides, flip=False):
+        rings_local = []
+        # Reuse the tube builder's frames by calling rmf_tube on a scratch mesh is heavier.
+        # Build rings with the same rotation-minimizing frames as rmf_tube.
+        tangents = []
+        for index in range(len(centers)):
+            if index == 0:
+                tangent = centers[1] - centers[0]
+            elif index == len(centers) - 1:
+                tangent = centers[-1] - centers[-2]
+            else:
+                tangent = centers[index + 1] - centers[index - 1]
+            tangents.append(tangent / np.linalg.norm(tangent))
+        normal = np.array((1.0, 0.0, 0.0))
+        normal = normal - tangents[0] * np.dot(normal, tangents[0])
+        normal = normal / np.linalg.norm(normal)
+        normals = [normal]
+        for index in range(len(centers) - 1):
+            cross = np.cross(tangents[index], tangents[index + 1])
+            sine = np.linalg.norm(cross)
+            cosine = float(np.clip(np.dot(tangents[index], tangents[index + 1]), -1.0, 1.0))
+            if sine < 1e-10:
+                nxt = normals[-1].copy()
+            else:
+                axis_v = cross / sine
+                ang = math.atan2(sine, cosine)
+                nxt = (
+                    normals[-1] * math.cos(ang)
+                    + np.cross(axis_v, normals[-1]) * math.sin(ang)
+                    + axis_v * np.dot(axis_v, normals[-1]) * (1.0 - math.cos(ang))
+                )
+            nxt = nxt - np.dot(nxt, tangents[index + 1]) * tangents[index + 1]
+            normals.append(nxt / np.linalg.norm(nxt))
+        for index, center in enumerate(centers):
+            tangent = tangents[index]
+            normal = normals[index]
+            binormal = np.cross(tangent, normal)
+            ring = []
+            for k in range(sides):
+                angle = 2.0 * math.pi * k / sides
+                point = center + radius * (math.cos(angle) * normal + math.sin(angle) * binormal)
+                ring.append(bm.verts.new(point.tolist()))
+            rings_local.append(ring)
+        bm.verts.ensure_lookup_table()
+        for index in range(len(rings_local) - 1):
+            for k in range(sides):
+                k2 = (k + 1) % sides
+                if flip:
+                    bm.faces.new((rings_local[index][k], rings_local[index + 1][k], rings_local[index + 1][k2], rings_local[index][k2]))
+                else:
+                    bm.faces.new((rings_local[index][k], rings_local[index][k2], rings_local[index + 1][k2], rings_local[index + 1][k]))
+        return rings_local
+
+    from blinder.uv_tube import extract_centerline, mesh_world
+
+    # Disconnected nested shells: outer and inner each have two boundary loops.
+    centers = tube_centers(14, 1.05, 0.20)
+    bm = bmesh.new()
+    add_shell(bm, centers, 0.020, 12)
+    add_shell(bm, centers, 0.012, 12, flip=True)
+    nested = add_mesh("NestedLoose", bm)
+    world, loop_verts, loop_start, loop_total = mesh_world(nested)
+    line, info = extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start)))
+    assert info["shells"] == 2, info
+    assert info["turnaround_cut"] is False, info
+    nested_report = unwrap_tube_object(nested, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    nested_uv = _uv_array(nested.data.uv_layers.active, len(nested.data.loops))
+    assert np.all(np.isfinite(nested_uv)), "inner shell UVs must be finite"
+    assert nested_report["faces_unwrapped"] == len(nested.data.polygons)
+    # Inner faces are the second half. Their V span should follow the outer centerline.
+    half = len(nested.data.polygons) // 2
+    outer_loops = nested.data.polygons[0].loop_start
+    # Compare V span of the first shell and the second shell.
+    spans = []
+    for start_face, end_face in ((0, half), (half, len(nested.data.polygons))):
+        loops = []
+        for face_index in range(start_face, end_face):
+            poly = nested.data.polygons[face_index]
+            loops.extend(range(poly.loop_start, poly.loop_start + poly.loop_total))
+        spans.append(float(nested_uv[loops, 1].max() - nested_uv[loops, 1].min()))
+    assert spans[1] > spans[0] * 0.85, spans
+
+    # Joined hollow tube: inner and outer walls share end faces, so the boundary is closed.
+    bm = bmesh.new()
+    outer_rings = add_shell(bm, centers, 0.020, 12)
+    inner_rings = add_shell(bm, centers, 0.012, 12, flip=True)
+    for end in (0, -1):
+        for k in range(12):
+            k2 = (k + 1) % 12
+            bm.faces.new((outer_rings[end][k], outer_rings[end][k2], inner_rings[end][k2], inner_rings[end][k]))
+    joined = add_mesh("NestedJoined", bm)
+    world, loop_verts, loop_start, loop_total = mesh_world(joined)
+    line, info = extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start)))
+    assert info["shells"] == 2, info
+    # The extracted line should stay near the shared tube centers, not drift onto a wall.
+    center_arr = np.asarray(centers)
+    drift = []
+    for sample in line:
+        drift.append(float(np.min(np.linalg.norm(center_arr - sample, axis=1))))
+    assert max(drift) < 0.006, max(drift)
+    joined_uv_report = unwrap_tube_object(joined, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    joined_uv = _uv_array(joined.data.uv_layers.active, len(joined.data.loops))
+    assert np.all(np.isfinite(joined_uv)), "joined inner shell UVs must be finite"
+    assert joined_uv_report["centerline_info"]["shells"] == 2
+
+    # Folded lip: rings run past the tip and back down the inside.
+    bm = bmesh.new()
+    lip_centers = tube_centers(12, 0.7, 0.18)
+    lip_rings = add_shell(bm, lip_centers, 0.018, 10)
+    prev = lip_rings[-1]
+    for step in range(1, 6):
+        center = lip_centers[-1 - step]
+        ring = []
+        for k in range(10):
+            angle = 2.0 * math.pi * k / 10
+            # Same frame family as the outer tip, smaller radius, walking back.
+            radial = lip_rings[-1 - step][k].co
+            direction = np.array(radial) - lip_centers[-1 - step]
+            direction = direction / np.linalg.norm(direction)
+            ring.append(bm.verts.new((center + 0.011 * direction).tolist()))
+        bm.verts.ensure_lookup_table()
+        for k in range(10):
+            k2 = (k + 1) % 10
+            bm.faces.new((prev[k], prev[k2], ring[k2], ring[k]))
+        prev = ring
+    folded = add_mesh("FoldedLip", bm)
+    world, loop_verts, loop_start, loop_total = mesh_world(folded)
+    line, info = extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start)))
+    assert info["turnaround_cut"] is True, info
+    assert len(line) <= 13, len(line)
+    folded_report = unwrap_tube_object(folded, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    folded_uv = _uv_array(folded.data.uv_layers.active, len(folded.data.loops))
+    assert np.all(np.isfinite(folded_uv)), "folded lip UVs must be finite"
+    assert folded_report["centerline_info"]["turnaround_cut"] is True
+
+    # A connected T junction has three open ends and must be rejected.
+    bm = bmesh.new()
+    sides = 8
+    def ring_at(center, tangent, radius):
+        tangent = np.asarray(tangent, dtype=np.float64)
+        tangent = tangent / np.linalg.norm(tangent)
+        helper = np.array((1.0, 0.0, 0.0)) if abs(tangent[0]) < 0.9 else np.array((0.0, 1.0, 0.0))
+        normal = np.cross(tangent, helper)
+        normal = normal / np.linalg.norm(normal)
+        binormal = np.cross(tangent, normal)
+        ring = []
+        for k in range(sides):
+            angle = 2.0 * math.pi * k / sides
+            point = np.asarray(center, dtype=np.float64) + radius * (math.cos(angle) * normal + math.sin(angle) * binormal)
+            ring.append(bm.verts.new(point.tolist()))
+        return ring
+    trunk = [ring_at((0.0, 0.0, 0.02 * index), (0.0, 0.0, 1.0), 0.015) for index in range(8)]
+    branch = [ring_at((0.02 + 0.02 * index, 0.0, 0.08), (1.0, 0.0, 0.0), 0.010) for index in range(6)]
+    bm.verts.ensure_lookup_table()
+    for rings in (trunk, branch):
+        for index in range(len(rings) - 1):
+            for k in range(sides):
+                k2 = (k + 1) % sides
+                bm.faces.new((rings[index][k], rings[index][k2], rings[index + 1][k2], rings[index + 1][k]))
+    for k in range(sides):
+        k2 = (k + 1) % sides
+        bm.faces.new((trunk[4][k], trunk[4][k2], branch[0][k2], branch[0][k]))
+    junction = add_mesh("Junction", bm)
+    try:
+        unwrap_tube_object(junction, seam=[0.0, 1.0, 0.0])
+    except ValueError as exc:
+        assert "branch or junction" in str(exc), exc
+    else:
+        raise AssertionError("T junction should be rejected")
+
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]
     print(
