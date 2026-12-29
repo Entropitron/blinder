@@ -1843,7 +1843,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "Pass `seeds` as local-space points to place cuts yourself. The same `seed` repeats generated seeds. "
         "Pieces keep the source materials, UVs, and parent, and the world position stays put. "
         "Cut faces use their own material slot: `cut_material` when given, otherwise the source material. "
-        "A cell that comes apart into loose islands becomes one piece per island. "
+        "A cell that comes apart into separate solids becomes one piece per solid. "
+        "A cavity shell stays with the solid that contains it. "
         "The result reports pieces requested and made, whether they are closed, and volume against the source. "
         "The source object stays.",
         {

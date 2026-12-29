@@ -18,10 +18,14 @@ Seeds land inside a closed mesh, or on the surface of an open mesh. The same
 integer seed repeats the cuts. Callers may pass their own seed points in the
 source object's local space.
 
-A cell that falls into several loose islands becomes one piece per island, so
-each piece is a single connected solid. The source object stays. Pieces keep
-its materials, UVs, and parent, and the world position does not change. Cut
-faces use their own material slot.
+A cell whose faces form several separate solids becomes one piece per solid.
+A cavity shell stays with the solid that contains it, so the void is not
+turned into an extra piece. Pieces are copied from the cut mesh and the other
+shells are deleted, which keeps vertex groups, colour attributes, custom
+normals, seams, sharp edges, and UVs. The source object stays. Pieces keep
+its materials and parent, and the world position does not change. Cut faces
+are tagged on the cell, or on the fill faces of the bisect fallback, and use
+their own material slot.
 """
 
 from __future__ import annotations
@@ -37,8 +41,10 @@ from mathutils.bvhtree import BVHTree
 from . import api
 
 _PROP = "blinder_fracture"
+_CUT = "blinder_cut"
 MAX_PIECES = 1000
-_EPS = 1e-6
+# Cells whose Exact result was empty or open and used bisect plus fill.
+FALLBACK_CELLS = 0
 
 
 def fracture_mesh(
@@ -50,6 +56,8 @@ def fracture_mesh(
     cut_material: str | None = None,
 ) -> dict[str, Any]:
     """Split one mesh into Voronoi pieces. The same seed repeats the cuts."""
+    global FALLBACK_CELLS
+    FALLBACK_CELLS = 0
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("'seed' must be an integer >= 0")
     if cut_material is not None and (not isinstance(cut_material, str) or not cut_material.strip()):
@@ -77,26 +85,29 @@ def fracture_mesh(
 
     closed_source = _mesh_closed(mesh)
     source_materials = list(mesh.materials)
-    source_bvh = None
-    source_bm = None
-    if closed_source:
-        source_bm = bmesh.new()
-        source_bm.from_mesh(mesh)
-        source_bvh = BVHTree.FromBMesh(source_bm)
     base = bmesh.new()
     try:
         base.from_mesh(mesh)
         base.normal_update()
+        if closed_source:
+            _mark_faces(base, 0)
         if points is None:
             rng = random.Random(seed)
             points = _sample_seeds(base, count, rng, closed_source)
-        low, high = _bounds(base)
         pieces: list[dict[str, Any]] = []
         islands_split = 0
         volume = 0.0
         all_closed = True
         for index, own in enumerate(points):
-            cell_bm = _clip_cell(base, points, index, own, fill=closed_source, materials=source_materials)
+            cell_bm = _clip_cell(
+                base,
+                points,
+                index,
+                own,
+                fill=closed_source,
+                materials=source_materials,
+                groups=[group.name for group in source.vertex_groups],
+            )
             try:
                 islands = _split_islands(cell_bm)
             finally:
@@ -109,9 +120,11 @@ def fracture_mesh(
                         continue
                     piece_closed = _bmesh_closed(island)
                     if closed_source and piece_closed:
-                        if island.calc_volume(signed=True) < 0.0:
+                        signed = island.calc_volume(signed=True)
+                        if signed < 0.0:
                             bmesh.ops.reverse_faces(island, faces=list(island.faces))
-                        volume += abs(island.calc_volume(signed=True))
+                            signed = island.calc_volume(signed=True)
+                        volume += signed
                     elif not piece_closed:
                         all_closed = False
                     suffix = f"{index}" if len(islands) == 1 else f"{index}_{island_index}"
@@ -121,7 +134,7 @@ def fracture_mesh(
                         island,
                         closed_source,
                         cut_material,
-                        source_bvh,
+                        [group.name for group in source.vertex_groups],
                     )
                 finally:
                     island.free()
@@ -135,8 +148,6 @@ def fracture_mesh(
                 )
     finally:
         base.free()
-        if source_bm is not None:
-            source_bm.free()
 
     if len(pieces) < 2:
         raise RuntimeError(f"Voronoi fracture of {source.name!r} produced {len(pieces)} piece(s)")
@@ -214,7 +225,12 @@ def _mesh_volume(mesh: blinder.types.Mesh) -> float:
         bm.free()
 
 
-def _inside(bvh: BVHTree, point: Vector) -> bool:
+def _ray_epsilon(bm: bmesh.types.BMesh) -> float:
+    low, high = _bounds(bm)
+    return max((high - low).length * 1e-6, 1e-12)
+
+
+def _inside(bvh: BVHTree, point: Vector, epsilon: float) -> bool:
     direction = Vector((1.0, 0.013, 0.007)).normalized()
     origin = point.copy()
     hits = 0
@@ -223,7 +239,7 @@ def _inside(bvh: BVHTree, point: Vector) -> bool:
         if hit[0] is None:
             break
         hits += 1
-        origin = hit[0] + direction * 1e-5
+        origin = hit[0] + direction * epsilon
     return hits % 2 == 1
 
 
@@ -231,6 +247,7 @@ def _sample_seeds(bm: bmesh.types.BMesh, count: int, rng: random.Random, closed:
     if closed:
         low, high = _bounds(bm)
         bvh = BVHTree.FromBMesh(bm)
+        epsilon = _ray_epsilon(bm)
         points: list[Vector] = []
         attempts = 0
         limit = max(2000, count * 400)
@@ -243,7 +260,7 @@ def _sample_seeds(bm: bmesh.types.BMesh, count: int, rng: random.Random, closed:
                     rng.uniform(low.z, high.z),
                 )
             )
-            if _inside(bvh, point):
+            if _inside(bvh, point, epsilon):
                 points.append(point)
         if len(points) < count:
             raise RuntimeError(f"could not place {count} seeds inside the closed mesh")
@@ -302,10 +319,25 @@ def _clip_cell(
     *,
     fill: bool,
     materials: list,
+    groups: list[str],
 ) -> bmesh.types.BMesh:
     if fill:
-        return _closed_cell(base, seeds, index, own, materials)
+        return _closed_cell(base, seeds, index, own, materials, groups)
     return _open_cell(base, seeds, index, own)
+
+
+def _cut_layer(bm: bmesh.types.BMesh, *, create: bool) -> Any:
+    layer = bm.faces.layers.int.get(_CUT)
+    if layer is None and create:
+        layer = bm.faces.layers.int.new(_CUT)
+    return layer
+
+
+def _mark_faces(bm: bmesh.types.BMesh, value: int) -> None:
+    layer = _cut_layer(bm, create=True)
+    bm.faces.ensure_lookup_table()
+    for face in bm.faces:
+        face[layer] = value
 
 
 def _bisect_fill(bm: bmesh.types.BMesh, plane_co: Vector, plane_no: Vector, fill: bool) -> None:
@@ -324,7 +356,14 @@ def _bisect_fill(bm: bmesh.types.BMesh, plane_co: Vector, plane_no: Vector, fill
     if fill:
         boundary = [edge for edge in bm.edges if edge.is_boundary]
         if boundary:
+            bm.faces.ensure_lookup_table()
+            before = set(bm.faces)
             bmesh.ops.holes_fill(bm, edges=boundary, sides=0)
+            bm.faces.ensure_lookup_table()
+            layer = _cut_layer(bm, create=True)
+            for face in bm.faces:
+                if face not in before:
+                    face[layer] = 1
 
 
 def _open_cell(base: bmesh.types.BMesh, seeds: list[Vector], index: int, own: Vector) -> bmesh.types.BMesh:
@@ -354,7 +393,9 @@ def _closed_cell(
     index: int,
     own: Vector,
     materials: list,
+    groups: list[str],
 ) -> bmesh.types.BMesh:
+    global FALLBACK_CELLS
     low, high = _bounds(base)
     pad = 0.01 * max((high - low).length, 1.0)
     cell = bmesh.new()
@@ -383,11 +424,16 @@ def _closed_cell(
         cell.free()
         return bmesh.new()
     bmesh.ops.recalc_face_normals(cell, faces=list(cell.faces))
+    # Every face of the finished cell is a cut boundary. The Boolean copies
+    # that tag onto the faces it takes from the cell.
+    _mark_faces(cell, 1)
+    _mark_faces(base, 0)
     try:
-        result = _intersect_exact(base, cell, materials)
+        result = _intersect_exact(base, cell, materials, groups)
         if result.faces and _bmesh_closed(result):
             return result
         result.free()
+        FALLBACK_CELLS += 1
         # Exact can return an empty mesh on some closed inputs. Bisect and fill
         # the source itself for that cell so the piece stays closed.
         return _bisect_source(base, seeds, index, own)
@@ -397,6 +443,7 @@ def _closed_cell(
 
 def _bisect_source(base: bmesh.types.BMesh, seeds: list[Vector], index: int, own: Vector) -> bmesh.types.BMesh:
     piece = base.copy()
+    _mark_faces(piece, 0)
     order = sorted(
         (other for other in range(len(seeds)) if other != index),
         key=lambda other: (seeds[other] - own).length_squared,
@@ -416,7 +463,12 @@ def _bisect_source(base: bmesh.types.BMesh, seeds: list[Vector], index: int, own
     return piece
 
 
-def _intersect_exact(base: bmesh.types.BMesh, cell: bmesh.types.BMesh, materials: list) -> bmesh.types.BMesh:
+def _intersect_exact(
+    base: bmesh.types.BMesh,
+    cell: bmesh.types.BMesh,
+    materials: list,
+    groups: list[str],
+) -> bmesh.types.BMesh:
     source_mesh = blinder.data.meshes.new("_blinder_fracture_source")
     cell_mesh = blinder.data.meshes.new("_blinder_fracture_cell")
     base.to_mesh(source_mesh)
@@ -425,6 +477,8 @@ def _intersect_exact(base: bmesh.types.BMesh, cell: bmesh.types.BMesh, materials
         source_mesh.materials.append(material)
     source_obj = blinder.data.objects.new("_blinder_fracture_source", source_mesh)
     cell_obj = blinder.data.objects.new("_blinder_fracture_cell", cell_mesh)
+    for name in groups:
+        source_obj.vertex_groups.new(name=name)
     collection = blinder.context.scene.collection
     collection.objects.link(source_obj)
     collection.objects.link(cell_obj)
@@ -447,10 +501,10 @@ def _intersect_exact(base: bmesh.types.BMesh, cell: bmesh.types.BMesh, materials
                 blinder.data.meshes.remove(mesh)
 
 
-def _split_islands(bm: bmesh.types.BMesh) -> list[bmesh.types.BMesh]:
+def _components(bm: bmesh.types.BMesh) -> list[list[bmesh.types.BMFace]]:
     bm.faces.ensure_lookup_table()
     remaining = set(bm.faces)
-    islands: list[bmesh.types.BMesh] = []
+    groups: list[list[bmesh.types.BMFace]] = []
     while remaining:
         start = remaining.pop()
         stack = [start]
@@ -463,37 +517,118 @@ def _split_islands(bm: bmesh.types.BMesh) -> list[bmesh.types.BMesh]:
                         remaining.remove(other)
                         stack.append(other)
                         faces.append(other)
-        island = bmesh.new()
-        vert_map: dict[bmesh.types.BMVert, bmesh.types.BMVert] = {}
+        groups.append(faces)
+    return groups
+
+
+def _faces_closed(faces: list[bmesh.types.BMFace]) -> bool:
+    owned = set(faces)
+    if not owned:
+        return False
+    for face in faces:
+        for edge in face.edges:
+            linked = [other for other in edge.link_faces if other in owned]
+            if len(linked) != 2:
+                return False
+    return True
+
+
+def _faces_volume(faces: list[bmesh.types.BMFace]) -> float:
+    volume = 0.0
+    for face in faces:
+        verts = face.verts
+        if len(verts) < 3:
+            continue
+        origin = verts[0].co
+        for index in range(1, len(verts) - 1):
+            volume += origin.dot(verts[index].co.cross(verts[index + 1].co))
+    return volume / 6.0
+
+
+def _faces_centroid(faces: list[bmesh.types.BMFace]) -> Vector:
+    coords = [vert.co for face in faces for vert in face.verts]
+    total = Vector((0.0, 0.0, 0.0))
+    for co in coords:
+        total += co
+    return total / max(len(coords), 1)
+
+
+def _centroid_inside(faces: list[bmesh.types.BMFace], point: Vector) -> bool:
+    shell = bmesh.new()
+    try:
+        mapping: dict[bmesh.types.BMVert, bmesh.types.BMVert] = {}
         for face in faces:
             verts = []
             for vert in face.verts:
-                if vert not in vert_map:
-                    copied = island.verts.new(vert.co)
-                    vert_map[vert] = copied
-                verts.append(vert_map[vert])
+                if vert not in mapping:
+                    mapping[vert] = shell.verts.new(vert.co)
+                verts.append(mapping[vert])
             try:
-                new_face = island.faces.new(verts)
+                shell.faces.new(verts)
             except ValueError:
                 continue
-            new_face.material_index = face.material_index
-            new_face.smooth = face.smooth
-        # Copy UV loops when the source bmesh has them.
-        if bm.loops.layers.uv:
-            for layer in bm.loops.layers.uv.values():
-                island.loops.layers.uv.new(layer.name)
-        island.faces.ensure_lookup_table()
-        if bm.loops.layers.uv:
-            src_faces = faces
-            for src_face, dst_face in zip(src_faces, island.faces):
-                for src_loop, dst_loop in zip(src_face.loops, dst_face.loops):
-                    for layer in bm.loops.layers.uv.values():
-                        dst_layer = island.loops.layers.uv.get(layer.name)
-                        if dst_layer is not None:
-                            dst_loop[dst_layer].uv = src_loop[layer].uv
-        island.normal_update()
-        islands.append(island)
-    return islands
+        if not shell.faces:
+            return False
+        bvh = BVHTree.FromBMesh(shell)
+        return _inside(bvh, point, _ray_epsilon(shell))
+    finally:
+        shell.free()
+
+
+def _group_closed_shells(shells: list[list[bmesh.types.BMFace]]) -> list[set[int]]:
+    solids: list[dict[str, Any]] = []
+    cavities: list[dict[str, Any]] = []
+    for faces in shells:
+        item = {
+            "faces": faces,
+            "volume": _faces_volume(faces),
+            "centroid": _faces_centroid(faces),
+        }
+        if item["volume"] < 0.0:
+            cavities.append(item)
+        else:
+            solids.append(item)
+    for cavity in cavities:
+        hosts = [solid for solid in solids if _centroid_inside(solid["faces"], cavity["centroid"])]
+        if hosts:
+            host = min(hosts, key=lambda solid: abs(solid["volume"]))
+            host["faces"] = list(host["faces"]) + list(cavity["faces"])
+        else:
+            solids.append(cavity)
+    groups: list[set[int]] = []
+    for solid in solids:
+        groups.append({face.index for face in solid["faces"]})
+    return groups
+
+
+def _extract_faces(bm: bmesh.types.BMesh, keep: set[int]) -> bmesh.types.BMesh:
+    piece = bm.copy()
+    piece.faces.ensure_lookup_table()
+    piece.faces.index_update()
+    drop = [face for face in piece.faces if face.index not in keep]
+    if drop:
+        bmesh.ops.delete(piece, geom=drop, context="FACES")
+    loose = [vert for vert in piece.verts if not vert.link_faces]
+    if loose:
+        bmesh.ops.delete(piece, geom=loose, context="VERTS")
+    piece.normal_update()
+    return piece
+
+
+def _split_islands(bm: bmesh.types.BMesh) -> list[bmesh.types.BMesh]:
+    bm.faces.ensure_lookup_table()
+    bm.faces.index_update()
+    closed_shells: list[list[bmesh.types.BMFace]] = []
+    groups: list[set[int]] = []
+    for faces in _components(bm):
+        if _faces_closed(faces):
+            closed_shells.append(faces)
+        else:
+            groups.append({face.index for face in faces})
+    groups.extend(_group_closed_shells(closed_shells))
+    if not groups:
+        return []
+    return [_extract_faces(bm, keep) for keep in groups]
 
 
 def _new_piece(
@@ -502,17 +637,18 @@ def _new_piece(
     bm: bmesh.types.BMesh,
     closed_source: bool,
     cut_material: str | None,
-    source_bvh: BVHTree | None,
+    groups: list[str],
 ) -> blinder.types.Object:
     cut_flags: list[int] = []
     if closed_source:
-        _assign_cut_faces(bm, source_bvh)
-        mark = bm.faces.layers.int.get("blinder_cut")
+        layer = _cut_layer(bm, create=False)
         bm.faces.ensure_lookup_table()
-        cut_flags = [face[mark] for face in bm.faces] if mark is not None else []
+        cut_flags = [int(face[layer]) for face in bm.faces] if layer is not None else [0] * len(bm.faces)
     mesh = blinder.data.meshes.new(f"{name}_Mesh")
     bm.to_mesh(mesh)
     mesh.update()
+    if _CUT in mesh.attributes:
+        mesh.attributes.remove(mesh.attributes[_CUT])
     for material in source.data.materials:
         mesh.materials.append(material)
     cut_slot = len(mesh.materials)
@@ -523,6 +659,8 @@ def _new_piece(
             if flag:
                 poly.material_index = cut_slot
     obj = blinder.data.objects.new(name, mesh)
+    for group_name in groups:
+        obj.vertex_groups.new(name=group_name)
     collection = source.users_collection[0] if source.users_collection else blinder.context.scene.collection
     collection.objects.link(obj)
     world = source.matrix_world.copy()
@@ -532,17 +670,6 @@ def _new_piece(
     obj.matrix_world = world
     obj[_PROP] = source.name
     return obj
-
-
-def _assign_cut_faces(bm: bmesh.types.BMesh, bvh: BVHTree | None) -> None:
-    mark = bm.faces.layers.int.new("blinder_cut")
-    bm.faces.ensure_lookup_table()
-    for face in bm.faces:
-        distance = 0.0
-        if bvh is not None:
-            nearest = bvh.find_nearest(face.calc_center_median())
-            distance = nearest[3] if nearest is not None and nearest[3] is not None else 0.0
-        face[mark] = 1 if distance > 1e-4 else 0
 
 
 def _cut_material(source: blinder.types.Object, cut_material: str | None) -> blinder.types.Material | None:

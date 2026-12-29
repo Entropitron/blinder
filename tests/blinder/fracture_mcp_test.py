@@ -410,6 +410,269 @@ def run(binary: str) -> None:
 
         check("seeds inside concave mesh", concave_seeds_inside)
 
+        def enclosed_cavity() -> None:
+            client.python(
+                "import blinder\n"
+                "blinder.ops.wm.read_factory_settings(use_empty=True)\n"
+                "outer = [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]\n"
+                "faces = [(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]\n"
+                "cx, h = 0.45, 0.12\n"
+                "inner = [(cx+x*h, y*h, z*h) for x,y,z in outer]\n"
+                "inner_faces = [tuple(reversed(face)) for face in faces]\n"
+                "mesh = blinder.data.meshes.new('Cavity')\n"
+                "mesh.from_pydata(outer + inner, [], faces + [tuple(i + 8 for i in face) for face in inner_faces])\n"
+                "obj = blinder.data.objects.new('Cavity', mesh)\n"
+                "blinder.context.scene.collection.objects.link(obj)\n"
+                "result = True\n"
+            )
+            made = client.tool(
+                "blinder_fracture",
+                {"name": "Cavity", "seeds": [[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]], "timeout_s": 60},
+            )
+            assert made["closed"] is True, made
+            assert made["made"] == 2, made
+            assert abs(made["volume_delta"]) <= 1e-4 * made["source_volume"], made
+            rows = client.python(
+                "import blinder\n"
+                f"names = {piece_names(made)!r}\n"
+                "rows = []\n"
+                "for name in names:\n"
+                "    obj = blinder.data.objects[name]\n"
+                "    xs = [v.co.x for v in obj.data.vertices]\n"
+                "    ys = [v.co.y for v in obj.data.vertices]\n"
+                "    zs = [v.co.z for v in obj.data.vertices]\n"
+                "    inside_void = bool(xs) and min(xs) >= 0.33 - 1e-4 and max(xs) <= 0.57 + 1e-4 and min(ys) >= -0.12 - 1e-4 and max(ys) <= 0.12 + 1e-4 and min(zs) >= -0.12 - 1e-4 and max(zs) <= 0.12 + 1e-4\n"
+                "    rows.append({'name': name, 'inside_void': inside_void, 'verts': len(obj.data.vertices)})\n"
+                "result = rows\n"
+            )
+            assert not any(row["inside_void"] for row in rows), rows
+            holder = client.python(
+                "import bmesh\n"
+                "import blinder\n"
+                f"names = {piece_names(made)!r}\n"
+                "found = 0\n"
+                "for name in names:\n"
+                "    obj = blinder.data.objects[name]\n"
+                "    if min(v.co.x for v in obj.data.vertices) >= -1e-4:\n"
+                "        bm = bmesh.new()\n"
+                "        bm.from_mesh(obj.data)\n"
+                "        remaining = set(bm.faces)\n"
+                "        shells = 0\n"
+                "        while remaining:\n"
+                "            start = remaining.pop()\n"
+                "            stack = [start]\n"
+                "            shells += 1\n"
+                "            while stack:\n"
+                "                face = stack.pop()\n"
+                "                for edge in face.edges:\n"
+                "                    for other in edge.link_faces:\n"
+                "                        if other in remaining:\n"
+                "                            remaining.remove(other)\n"
+                "                            stack.append(other)\n"
+                "        bm.free()\n"
+                "        found = shells\n"
+                "result = found\n"
+            )
+            assert holder == 2, holder
+
+        check("enclosed cavity stays hollow", enclosed_cavity)
+
+        def custom_data_survives() -> None:
+            client.python(
+                "import blinder\n"
+                "blinder.ops.wm.read_factory_settings(use_empty=True)\n"
+                "verts = [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]\n"
+                "faces = [(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]\n"
+                "mesh = blinder.data.meshes.new('DataCube')\n"
+                "mesh.from_pydata(verts, [], faces)\n"
+                "mesh.uv_layers.new(name='UVMap')\n"
+                "obj = blinder.data.objects.new('DataCube', mesh)\n"
+                "blinder.context.scene.collection.objects.link(obj)\n"
+                "group = obj.vertex_groups.new(name='Group')\n"
+                "group.add(list(range(len(mesh.vertices))), 1.0, 'REPLACE')\n"
+                "color = mesh.color_attributes.new(name='Col', type='FLOAT_COLOR', domain='POINT')\n"
+                "for item in color.data:\n"
+                "    item.color = (0.2, 0.4, 0.6, 1.0)\n"
+                "for edge in mesh.edges:\n"
+                "    edge.use_seam = True\n"
+                "    edge.use_edge_sharp = True\n"
+                "mesh.normals_split_custom_set([(0.0, 0.0, 1.0)] * len(mesh.loops))\n"
+                "mesh.update()\n"
+                "result = True\n"
+            )
+            made = client.tool(
+                "blinder_fracture",
+                {"name": "DataCube", "seeds": [[-0.4, 0.0, 0.0], [0.4, 0.0, 0.0]], "timeout_s": 60},
+            )
+            rows = client.python(
+                "import blinder\n"
+                f"names = {piece_names(made)!r}\n"
+                "rows = []\n"
+                "for name in names:\n"
+                "    obj = blinder.data.objects[name]\n"
+                "    mesh = obj.data\n"
+                "    rows.append({\n"
+                "        'groups': [g.name for g in obj.vertex_groups],\n"
+                "        'colors': [a.name for a in mesh.color_attributes],\n"
+                "        'seams': sum(1 for e in mesh.edges if e.use_seam),\n"
+                "        'sharp': sum(1 for e in mesh.edges if e.use_edge_sharp),\n"
+                "        'custom_normals': bool(mesh.has_custom_normals),\n"
+                "        'uv': [layer.name for layer in mesh.uv_layers],\n"
+                "    })\n"
+                "result = rows\n"
+            )
+            assert all(row["groups"] == ["Group"] for row in rows), rows
+            assert all("Col" in row["colors"] for row in rows), rows
+            assert all(row["seams"] >= 1 for row in rows), rows
+            assert all(row["sharp"] >= 1 for row in rows), rows
+            weights = client.python(
+                "import blinder\n"
+                f"names = {piece_names(made)!r}\n"
+                "rows = []\n"
+                "for name in names:\n"
+                "    obj = blinder.data.objects[name]\n"
+                "    kept = 0\n"
+                "    for vert in obj.data.vertices:\n"
+                "        if abs(vert.co.x) > 0.99:\n"
+                "            kept += 1 if abs(obj.vertex_groups[0].weight(vert.index) - 1.0) < 1e-6 else 0\n"
+                "    rows.append(kept)\n"
+                "result = rows\n"
+            )
+            assert all(count >= 1 for count in weights), weights
+            assert all(row["custom_normals"] for row in rows), rows
+            assert all("UVMap" in row["uv"] for row in rows), rows
+
+        check("custom data survives", custom_data_survives)
+
+        def uv_stays_with_face() -> None:
+            aligned = client.python(
+                "import bmesh\n"
+                "import blinder\n"
+                "from blinder.fracture import _split_islands\n"
+                "blinder.ops.wm.read_factory_settings(use_empty=True)\n"
+                "mesh = blinder.data.meshes.new('Dup')\n"
+                "mesh.from_pydata([(0,0,0),(1,0,0),(1,1,0),(0,1,0),(2,0,0),(2,1,0)], [], [(0,1,2,3),(0,1,2,3),(1,4,5,2)])\n"
+                "mesh.uv_layers.new(name='UVMap')\n"
+                "uv = mesh.uv_layers.active.data\n"
+                "for poly in mesh.polygons:\n"
+                "    for li in poly.loop_indices:\n"
+                "        uv[li].uv = (float(poly.index), 0.0)\n"
+                "bm = bmesh.new()\n"
+                "bm.from_mesh(mesh)\n"
+                "islands = _split_islands(bm)\n"
+                "rows = []\n"
+                "for island in islands:\n"
+                "    layer = island.loops.layers.uv.active\n"
+                "    island.faces.ensure_lookup_table()\n"
+                "    for face in island.faces:\n"
+                "        rows.append({'uv': face.loops[0][layer].uv.x, 'min_x': min(v.co.x for v in face.verts)})\n"
+                "    island.free()\n"
+                "bm.free()\n"
+                "later = [row for row in rows if row['min_x'] >= 1.0 - 1e-6 and row['min_x'] > 0.5]\n"
+                "result = later\n"
+            )
+            assert aligned, aligned
+            assert all(abs(row["uv"] - 2.0) < 1e-6 for row in aligned), aligned
+
+        check("uv stays with its face", uv_stays_with_face)
+
+        def cut_faces_at_scale() -> None:
+            for scale in (0.01, 1.0, 100.0):
+                client.python(
+                    "import blinder\n"
+                    "blinder.ops.wm.read_factory_settings(use_empty=True)\n"
+                    f"scale = {scale}\n"
+                    "verts = [(x*scale, y*scale, z*scale) for x,y,z in [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]]\n"
+                    "faces = [(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]\n"
+                    "mesh = blinder.data.meshes.new('ScaleCube')\n"
+                    "mesh.from_pydata(verts, [], faces)\n"
+                    "obj = blinder.data.objects.new('ScaleCube', mesh)\n"
+                    "blinder.context.scene.collection.objects.link(obj)\n"
+                    "skin = blinder.data.materials.new('Skin')\n"
+                    "mesh.materials.append(skin)\n"
+                    "result = True\n"
+                )
+                made = client.tool(
+                    "blinder_fracture",
+                    {
+                        "name": "ScaleCube",
+                        "seeds": [[-0.4 * scale, 0.0, 0.0], [0.4 * scale, 0.0, 0.0]],
+                        "cut_material": "CutFace",
+                        "timeout_s": 60,
+                    },
+                )
+                rows = client.python(
+                    "import blinder\n"
+                    f"names = {piece_names(made)!r}\n"
+                    "rows = []\n"
+                    "for name in names:\n"
+                    "    obj = blinder.data.objects[name]\n"
+                    "    cut = sum(1 for poly in obj.data.polygons if obj.data.materials[poly.material_index].name == 'CutFace')\n"
+                    "    rows.append(cut)\n"
+                    "result = rows\n"
+                )
+                assert rows and all(cut >= 1 for cut in rows), (scale, rows)
+            client.python(
+                "import blinder\n"
+                "blinder.ops.wm.read_factory_settings(use_empty=True)\n"
+                "verts = [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]\n"
+                "faces = [(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]\n"
+                "mesh = blinder.data.meshes.new('ThinCube')\n"
+                "mesh.from_pydata(verts, [], faces)\n"
+                "obj = blinder.data.objects.new('ThinCube', mesh)\n"
+                "blinder.context.scene.collection.objects.link(obj)\n"
+                "skin = blinder.data.materials.new('Skin')\n"
+                "mesh.materials.append(skin)\n"
+                "result = True\n"
+            )
+            plane = 1.0 - 5e-5
+            thin = client.tool(
+                "blinder_fracture",
+                {
+                    "name": "ThinCube",
+                    "seeds": [[plane - 0.2, 0.0, 0.0], [plane + 0.2, 0.0, 0.0]],
+                    "cut_material": "CutFace",
+                    "timeout_s": 60,
+                },
+            )
+            thin_rows = client.python(
+                "import blinder\n"
+                f"names = {piece_names(thin)!r}\n"
+                "result = [sum(1 for poly in blinder.data.objects[name].data.polygons if blinder.data.objects[name].data.materials[poly.material_index].name == 'CutFace') for name in names]\n"
+            )
+            assert thin_rows and all(cut >= 1 for cut in thin_rows), thin_rows
+
+        check("cut faces at 0.01, 1, and 100", cut_faces_at_scale)
+
+        def inside_small_mesh() -> None:
+            classified = client.python(
+                "import bmesh\n"
+                "import blinder\n"
+                "from mathutils import Vector\n"
+                "from mathutils.bvhtree import BVHTree\n"
+                "import inspect\n"
+                "from blinder.fracture import _inside\n"
+                "scale = 1e-6\n"
+                "verts = [(x*scale, y*scale, z*scale) for x,y,z in [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]]\n"
+                "faces = [(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]\n"
+                "mesh = blinder.data.meshes.new('Tiny')\n"
+                "mesh.from_pydata(verts, [], faces)\n"
+                "bm = bmesh.new()\n"
+                "bm.from_mesh(mesh)\n"
+                "bvh = BVHTree.FromBMesh(bm)\n"
+                "eps = 1e-12\n"
+                "def probe(point):\n"
+                "    if len(inspect.signature(_inside).parameters) == 2:\n"
+                "        return _inside(bvh, point)\n"
+                "    return _inside(bvh, point, eps)\n"
+                "result = {'inside': probe(Vector((0,0,0))), 'outside': probe(Vector((-2*scale, 0, 0)))}\n"
+                "bm.free()\n"
+            )
+            assert classified["inside"] is True, classified
+            assert classified["outside"] is False, classified
+
+        check("inside test on a small mesh", inside_small_mesh)
+
         if FAILURES:
             raise AssertionError("fracture_mcp_test failed:\n" + "\n".join(FAILURES))
         print("fracture_mcp_test: closed pieces, materials, parent, open mesh, CoACD, and 1000 pieces passed")
