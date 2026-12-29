@@ -17,6 +17,8 @@ from .uvpipe import DESCRIPTION as UV_PIPELINE_DESCRIPTION
 from .uvpipe import uv_pipeline
 from ..uv_metric import DESCRIPTION as UV_METRIC_DESCRIPTION
 from ..uv_metric import uv_metric
+from ..uv_tube import DESCRIPTION as UV_TUBE_DESCRIPTION
+from ..uv_tube import uv_tube
 
 __all__ = [
     "DESCRIPTION",
@@ -25,6 +27,7 @@ __all__ = [
     "RETOPO_DESCRIPTION",
     "UV_METRIC_DESCRIPTION",
     "UV_PIPELINE_DESCRIPTION",
+    "UV_TUBE_DESCRIPTION",
     "compare",
     "curvature_report",
     "hero_transfer",
@@ -34,4 +37,5 @@ __all__ = [
     "run",
     "uv_metric",
     "uv_pipeline",
+    "uv_tube",
 ]

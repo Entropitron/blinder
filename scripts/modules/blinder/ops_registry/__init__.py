@@ -274,6 +274,7 @@ TOOL_ORDER = (
     "blinder_retopo",
     "blinder_hero_transfer",
     "blinder_uv_metric",
+    "blinder_uv_tube",
     "blinder_uv_pipeline",
     "blinder_ref_maps",
     "blinder_ref_compare",
