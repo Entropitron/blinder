@@ -575,7 +575,7 @@ TOOLS = {
             "uv_layer": {**_STRING, "description": "UV map to write. Omitted uses the active map, or creates UVMap."},
             "pattern_repeat": {
                 **_NUMBER,
-                "description": "Optional pattern repeat in world metres. Off by default. When set, U is in repeats, centered on zero, and spans one whole number of repeats from the median circumference. V is arc length divided by pattern_repeat, so one UV unit is one repeat. Density varies with taper. Must be positive.",
+                "description": "Optional pattern repeat in world metres. Off by default. When set, U is in repeats, centered on zero, and spans one whole number of repeats from the median circumference. V is arc length divided by pattern_repeat, so one UV unit is one repeat. In that mode V is one value per vertex, including past an open centerline end and on a closed end cap. Density varies with taper. Must be positive.",
             },
             "request_id": {**_STRING, "description": "Echoed."},
         },

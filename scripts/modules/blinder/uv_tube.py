@@ -9,9 +9,14 @@ the centerline, both in world metres, then scaled so texel density is
 `texture_size * sqrt(uv_area / world_area)`. U is centered on zero: angle zero
 is the seam side the caller names. When ``pattern_repeat`` is set, U is in
 repeats and V is arc length divided by that repeat, so one UV unit is one
-repeat. The seam sits on the side the caller names. Nested shells follow the
-outer shell. A folded lip is cut at the turnaround from either end. A branch,
-or a region that is not tube-like, raises ``ValueError``.
+repeat. In that mode V is one value per vertex. Past an open end of the
+centerline, arc length continues along the end tangent. The closed ends of a
+tube are unwrapped as caps: V continues past the rim by the inward distance,
+so the rim meets the wall. With the option off, arc length still continues
+past an open end, and a zero-span end face takes its V extent from the wall
+radius. The seam sits on the side the caller names. Nested shells
+follow the outer shell. A folded lip is cut at the turnaround from either
+end. A branch, or a region that is not tube-like, raises ``ValueError``.
 """
 
 from __future__ import annotations
@@ -41,7 +46,8 @@ DESCRIPTION = (
     "repeats chosen from the median circumference, so a tiled pattern meets at the seam. "
     "V is then arc length divided by pattern_repeat, so one UV unit is one repeat "
     "and a square pattern needs no extra scale. Density varies with taper. "
-    "When pattern_repeat is off, V stays arc length at metric density. "
+    "When pattern_repeat is off, V stays arc length at metric density, continued past an open centerline end. "
+    "When pattern_repeat is set, V is one value per vertex, including past an open centerline end and on a closed end cap. "
     "Zero or negative sizes are rejected."
 )
 
@@ -821,6 +827,198 @@ def unwrap_tube_object(
     return report
 
 
+def _region_is_closed(loop_verts, loop_start, loop_total, faces) -> bool:
+    """True when every edge of the face set has two incident faces."""
+    counts: dict[tuple[int, int], int] = {}
+    for face_index in faces:
+        start = int(loop_start[int(face_index)])
+        count = int(loop_total[int(face_index)])
+        if count < 3:
+            continue
+        ids = [int(loop_verts[start + offset]) for offset in range(count)]
+        for offset, a in enumerate(ids):
+            b = ids[(offset + 1) % count]
+            key = (a, b) if a < b else (b, a)
+            counts[key] = counts.get(key, 0) + 1
+    return bool(counts) and all(value >= 2 for value in counts.values())
+
+
+def _extended_arcs(points: np.ndarray, line: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Closest-point arc, continued past either open end along the end tangent."""
+    arcs, closest, tangents, dist = _closest_on_polyline_many(points, line)
+    if len(line) < 2 or len(points) == 0:
+        return arcs, closest, tangents, dist
+    arcs = np.asarray(arcs, dtype=np.float64).copy()
+    length = _polyline_length(line)
+    start_t = line[1] - line[0]
+    start_n = float(np.linalg.norm(start_t))
+    if start_n > _EPS:
+        behind = np.sum((points - line[0]) * (start_t / start_n), axis=1)
+        # Only a vertex whose closest point is the start may continue past it.
+        # A curved tube puts later stations behind the start plane as well.
+        at_start = arcs <= 1e-8
+        arcs = np.where(at_start & (behind < 0.0), behind, arcs)
+    end_t = line[-1] - line[-2]
+    end_n = float(np.linalg.norm(end_t))
+    if end_n > _EPS:
+        ahead = np.sum((points - line[-1]) * (end_t / end_n), axis=1)
+        at_end = arcs >= length - 1e-8
+        arcs = np.where(at_end & (ahead > 0.0), length + ahead, arcs)
+    return arcs, closest, tangents, dist
+
+
+def _face_adjacency(loop_verts, loop_start, loop_total, faces) -> dict[int, set[int]]:
+    edge_faces: dict[tuple[int, int], list[int]] = {}
+    adjacency = {int(face): set() for face in faces}
+    for face_index in faces:
+        face_index = int(face_index)
+        start = int(loop_start[face_index])
+        count = int(loop_total[face_index])
+        ids = [int(loop_verts[start + offset]) for offset in range(count)]
+        for offset, a in enumerate(ids):
+            b = ids[(offset + 1) % count]
+            key = (a, b) if a < b else (b, a)
+            edge_faces.setdefault(key, []).append(face_index)
+    for owners in edge_faces.values():
+        if len(owners) == 2:
+            adjacency[owners[0]].add(owners[1])
+            adjacency[owners[1]].add(owners[0])
+    return adjacency
+
+
+def _closed_cap_faces(world, loop_verts, loop_start, loop_total, faces, arcs_by_vert, line) -> set[int]:
+    """Faces past the last full ring at each end of a closed tube.
+
+    A wall ring keeps a nearly constant vertex count. The end cap is the
+    region where that ring shrinks toward the pole.
+    """
+    faces = [int(face) for face in faces]
+    if len(faces) < 8 or len(line) < 2:
+        return set()
+    length = _polyline_length(line)
+    if length <= _EPS:
+        return set()
+    adjacency: dict[int, set[int]] = {}
+    face_verts: dict[int, list[int]] = {}
+    for face_index in faces:
+        start = int(loop_start[face_index])
+        count = int(loop_total[face_index])
+        ids = [int(loop_verts[start + offset]) for offset in range(count)]
+        face_verts[face_index] = ids
+        for offset, a in enumerate(ids):
+            b = ids[(offset + 1) % count]
+            adjacency.setdefault(a, set()).add(b)
+            adjacency.setdefault(b, set()).add(a)
+    mid = 0.5 * length
+    band = max(length * 0.01, 1e-4)
+    seeds = [vert for vert in adjacency if abs(float(arcs_by_vert.get(vert, mid)) - mid) <= band]
+    if len(seeds) < 3:
+        return set()
+    dist = {vert: 0 for vert in seeds}
+    queue = list(seeds)
+    head = 0
+    while head < len(queue):
+        current = queue[head]
+        head += 1
+        for nxt in adjacency[current]:
+            if nxt not in dist:
+                dist[nxt] = dist[current] + 1
+                queue.append(nxt)
+    if not dist:
+        return set()
+    max_dist = max(dist.values())
+    caps: set[int] = set()
+    for low in (True, False):
+        front_sizes = []
+        for level in range(max_dist + 1):
+            size = 0
+            for vert, value in dist.items():
+                if value != level:
+                    continue
+                arc = float(arcs_by_vert.get(vert, mid))
+                if low and arc < mid:
+                    size += 1
+                elif (not low) and arc >= mid:
+                    size += 1
+            front_sizes.append(size)
+        wall = [size for size in front_sizes if size > 0]
+        if len(wall) < 4:
+            continue
+        wall_size = float(np.median(wall[: max(4, len(wall) // 2)]))
+        if wall_size < 6:
+            continue
+        shrink = None
+        seen_wall = False
+        for level, size in enumerate(front_sizes):
+            if size >= wall_size * 0.85:
+                seen_wall = True
+            elif seen_wall and size > 0 and size < wall_size * 0.85:
+                shrink = level
+                break
+        if shrink is None:
+            continue
+        for face_index, ids in face_verts.items():
+            if not ids or any(vert not in dist for vert in ids):
+                continue
+            mean_arc = float(np.mean([arcs_by_vert.get(vert, mid) for vert in ids]))
+            if low and mean_arc >= mid:
+                continue
+            if (not low) and mean_arc < mid:
+                continue
+            if min(dist[vert] for vert in ids) >= shrink:
+                caps.add(face_index)
+    return caps
+
+
+def _cap_vertex_v(
+    world: np.ndarray,
+    loop_verts,
+    loop_start,
+    loop_total,
+    faces,
+    cap_faces: set[int],
+    vertex_v: np.ndarray,
+    arcs_by_vert: dict[int, float],
+    line_mid: float,
+) -> None:
+    """Continue V from the cap rim by inward distance. Rim vertices keep wall V."""
+    if not cap_faces:
+        return
+    wall_verts = set()
+    cap_verts = set()
+    for face_index in faces:
+        face_index = int(face_index)
+        start = int(loop_start[face_index])
+        count = int(loop_total[face_index])
+        ids = [int(loop_verts[start + offset]) for offset in range(count)]
+        if face_index in cap_faces:
+            cap_verts.update(ids)
+        else:
+            wall_verts.update(ids)
+    rim = sorted(cap_verts & wall_verts)
+    if len(rim) < 3:
+        return
+    rim_points = world[np.asarray(rim, dtype=np.int32)]
+    rim_v = np.asarray([vertex_v[vert] for vert in rim], dtype=np.float64)
+    # One cap can have two rims only if detection merged both ends. Split by arc.
+    for low in (True, False):
+        side = [vert for vert in cap_verts if (arcs_by_vert.get(vert, line_mid) < line_mid) == low]
+        side_rim = [vert for vert in rim if (arcs_by_vert.get(vert, line_mid) < line_mid) == low]
+        if len(side_rim) < 3 or not side:
+            continue
+        rim_side_points = world[np.asarray(side_rim, dtype=np.int32)]
+        rim_side_v = np.asarray([vertex_v[vert] for vert in side_rim], dtype=np.float64)
+        sign = -1.0 if low else 1.0
+        rim_set = set(side_rim)
+        for vert in side:
+            if vert in rim_set:
+                continue
+            delta = rim_side_points - world[vert]
+            dist2 = np.sum(delta * delta, axis=1)
+            nearest = int(np.argmin(dist2))
+            vertex_v[vert] = float(rim_side_v[nearest] + sign * math.sqrt(float(dist2[nearest])))
+
+
 def _write_tube_uvs(
     uvs,
     world,
@@ -855,8 +1053,21 @@ def _write_tube_uvs(
     vert_ids = loop_verts[loops]
     unique, inverse = np.unique(vert_ids, return_inverse=True)
     inverse = np.asarray(inverse).reshape(-1)
-    arcs, closest, _seg_tangent, radius = _closest_on_polyline_many(world[unique], line)
-    _tangent, normal, binormal = _frames_at_many(line, normals, binormals, tangents, arcs)
+    # Default V stays the previous end-ring rule. One V per vertex on a
+    # zero-span end ring moves the wall vertices those rings share, and that
+    # raised the uneven-handle angle p95 from 9.91 to 16.22, past the existing
+    # limit of 12. An open tube still continues arc length past the line end,
+    # so a lip beyond the cut does not clamp to one V. pattern_repeat also
+    # writes one V per vertex.
+    continuous = pattern_repeat is not None
+    closed = _region_is_closed(loop_verts, loop_start, loop_total, usable)
+    if not closed:
+        arcs, closest, _seg_tangent, radius = _extended_arcs(world[unique], line)
+    else:
+        arcs, closest, _seg_tangent, radius = _closest_on_polyline_many(world[unique], line)
+    line_length = _polyline_length(line)
+    frame_arcs = np.clip(arcs, 0.0, line_length)
+    _tangent, normal, binormal = _frames_at_many(line, normals, binormals, tangents, frame_arcs)
     radial = world[unique] - closest
     angle = np.arctan2(np.sum(radial * binormal, axis=1), np.sum(radial * normal, axis=1))
     corner_angle = angle[inverse]
@@ -874,44 +1085,78 @@ def _write_tube_uvs(
             piece = corner_angle[cursor : cursor + count].tolist()
             corner_angle[cursor : cursor + count] = _unwrap_face_angles(piece)
             cursor += count
+    station = _station_radii(frame_arcs, radius, line)
     if pattern_repeat is None:
         # One radius per station. A per-vertex radius shears U when the section
         # is oval, the line is off center, or the tube bends.
-        station = _station_radii(arcs, radius, line)
         uvs[loops, 0] = corner_angle * station[inverse] * scale
         uvs[loops, 1] = corner_arc * scale
-    else:
-        # One repeat count for the whole tube. U is in repeats and centered on
-        # zero, so every ring spans that count and a tiled pattern meets at the
-        # seam. V is arc length over the repeat, so one UV unit is one repeat.
-        count = _pattern_repeat_count(corner_radius, pattern_repeat)
-        uvs[loops, 0] = corner_angle / (2.0 * math.pi) * count
-        uvs[loops, 1] = corner_arc / pattern_repeat
-    # An end annulus has almost no arc span, so V would collapse. Give those
-    # faces a V extent from the wall radius.
-    v_scale = scale if pattern_repeat is None else (1.0 / pattern_repeat)
-    station_corner = _station_radii(arcs, radius, line)[inverse]
-    if uniform >= 3:
-        face_arc = corner_arc.reshape(-1, uniform)
-        cap = (face_arc.max(axis=1) - face_arc.min(axis=1)) <= 1e-6
-        if np.any(cap):
-            cap_loops = np.flatnonzero(np.repeat(cap, uniform))
-            uvs[loops[cap_loops], 1] = (
-                corner_arc[cap_loops] + (corner_radius[cap_loops] - station_corner[cap_loops])
-            ) * v_scale
-    else:
-        cursor = 0
-        for face_index in usable:
-            count = int(loop_total[int(face_index)])
-            piece = corner_arc[cursor : cursor + count]
-            if float(piece.max() - piece.min()) <= 1e-6:
-                for offset in range(count):
-                    loop = int(loops[cursor + offset])
-                    uvs[loop, 1] = (
-                        corner_arc[cursor + offset]
-                        + (corner_radius[cursor + offset] - station_corner[cursor + offset])
-                    ) * v_scale
-            cursor += count
+        v_scale = scale
+        station_corner = station[inverse]
+        if uniform >= 3:
+            face_arc = corner_arc.reshape(-1, uniform)
+            cap = (face_arc.max(axis=1) - face_arc.min(axis=1)) <= 1e-6
+            if np.any(cap):
+                cap_loops = np.flatnonzero(np.repeat(cap, uniform))
+                uvs[loops[cap_loops], 1] = (
+                    corner_arc[cap_loops] + (corner_radius[cap_loops] - station_corner[cap_loops])
+                ) * v_scale
+        else:
+            cursor = 0
+            for face_index in usable:
+                count = int(loop_total[int(face_index)])
+                piece = corner_arc[cursor : cursor + count]
+                if float(piece.max() - piece.min()) <= 1e-6:
+                    for offset in range(count):
+                        loop = int(loops[cursor + offset])
+                        uvs[loop, 1] = (
+                            corner_arc[cursor + offset]
+                            + (corner_radius[cursor + offset] - station_corner[cursor + offset])
+                        ) * v_scale
+                cursor += count
+        return int(usable.size), corner_radius
+    # One V per vertex. Arc is the wall coordinate. A face with no arc span
+    # still needs a V extent, so those vertices take the radius offset once.
+    vertex_v = np.asarray(arcs, dtype=np.float64).copy()
+    index_of = {int(unique[i]): i for i in range(len(unique))}
+    flat_verts = set()
+    for face_index in usable:
+        start = int(loop_start[int(face_index)])
+        count = int(loop_total[int(face_index)])
+        ids = [int(loop_verts[start + offset]) for offset in range(count)]
+        face_arcs = [float(arcs[index_of[vert]]) for vert in ids]
+        if max(face_arcs) - min(face_arcs) <= 1e-6:
+            flat_verts.update(ids)
+    for vert in flat_verts:
+        slot = index_of[vert]
+        vertex_v[slot] = float(arcs[slot] + (radius[slot] - station[slot]))
+    if closed:
+        arcs_by_vert = {int(unique[i]): float(arcs[i]) for i in range(len(unique))}
+        cap_faces = _closed_cap_faces(
+            world, loop_verts, loop_start, loop_total, usable, arcs_by_vert, line
+        )
+        vertex_v_by_id = np.zeros(len(world), dtype=np.float64)
+        for i, vert in enumerate(unique):
+            vertex_v_by_id[int(vert)] = float(vertex_v[i])
+        _cap_vertex_v(
+            world,
+            loop_verts,
+            loop_start,
+            loop_total,
+            usable,
+            cap_faces,
+            vertex_v_by_id,
+            arcs_by_vert,
+            0.5 * line_length,
+        )
+        for i, vert in enumerate(unique):
+            vertex_v[i] = float(vertex_v_by_id[int(vert)])
+    # One repeat count for the whole tube. U is in repeats and centered on
+    # zero, so every ring spans that count and a tiled pattern meets at the
+    # seam. V is arc length over the repeat, so one UV unit is one repeat.
+    count = _pattern_repeat_count(corner_radius, pattern_repeat)
+    uvs[loops, 0] = corner_angle / (2.0 * math.pi) * count
+    uvs[loops, 1] = vertex_v[inverse] / pattern_repeat
     return int(usable.size), corner_radius
 
 

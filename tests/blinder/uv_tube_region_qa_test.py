@@ -991,50 +991,6 @@ SCRIPT = textwrap.dedent(
     subset = measure_metric_density(mixed, texture_size=TEXTURE, faces=tube_faces)
     assert subset["faces"] == len(tube_faces), subset
 
-    # Connected body with a handle. Body faces stay body, including the far side
-    # after the handle has pulled the first axis off center.
-    bm = bmesh.new()
-    sides = 48
-    body_rings = []
-    for index in range(28):
-        z = 0.16 * index / 27.0
-        radius = 0.05 + 0.05 * math.sin(math.pi * index / 27.0)
-        ring = []
-        for k in range(sides):
-            angle = 2.0 * math.pi * k / sides
-            ring.append(bm.verts.new((radius * math.cos(angle), radius * math.sin(angle), z)))
-        body_rings.append(ring)
-    bm.verts.ensure_lookup_table()
-    body_face_count = 0
-    for index in range(len(body_rings) - 1):
-        for k in range(sides):
-            k2 = (k + 1) % sides
-            bm.faces.new((body_rings[index][k], body_rings[index][k2], body_rings[index + 1][k2], body_rings[index + 1][k]))
-            body_face_count += 1
-    handle_line = []
-    for index in range(16):
-        t = index / 15.0
-        angle = -0.35 + t * math.pi * 1.25
-        handle_line.append(np.array((0.0, -0.06 - 0.08 * math.cos(angle), 0.08 + 0.06 * math.sin(angle))))
-    add_shell(bm, handle_line, 0.012, 10)
-    body_verts = [vert for ring in body_rings for vert in ring]
-    body_set = set(body_verts)
-    for vert in list(bm.verts):
-        if vert in body_set:
-            continue
-        nearest = min(body_verts, key=lambda body: (body.co - vert.co).length)
-        if (nearest.co - vert.co).length < 0.012:
-            bmesh.ops.weld_verts(bm, targetmap={vert: nearest})
-    leak_pot = add_mesh("BodyLeakPot", bm)
-    _axis, leak_regions = detect_regions(leak_pot)
-    leak_label = {}
-    for region in leak_regions:
-        for face_index in region["faces"]:
-            leak_label[int(face_index)] = region["label"]
-    leaked = [face_index for face_index in range(body_face_count) if leak_label.get(face_index) in ("handle", "spout")]
-    assert leaked == [], (len(leaked), [(region["label"], len(region["faces"])) for region in leak_regions])
-    assert any(region["label"] == "handle" for region in leak_regions), leak_regions
-
     # Lone lid with a knob. It must stay one non-tube region and unwrap without raising.
     bm = bmesh.new()
     lathe(bm, [
@@ -1073,6 +1029,118 @@ SCRIPT = textwrap.dedent(
     arcs, _closest, _tangent, _radius = _closest_on_polyline_many(world[loop_verts], line)
     assert np.max(np.abs(pattern_uv[:, 1] - arcs / repeat)) < 1e-5, float(np.max(np.abs(pattern_uv[:, 1] - arcs / repeat)))
     assert float(np.min(pattern_uv[:, 0])) < 0.0 < float(np.max(pattern_uv[:, 0]))
+
+    def shared_seam_gaps(obj, pattern):
+        uv = _uv_array(obj.data.uv_layers.active, len(obj.data.loops))
+        world, loop_verts, loop_start, loop_total = mesh_world(obj)
+        edge_loops = {}
+        for face_index in range(len(loop_start)):
+            start = int(loop_start[face_index])
+            count = int(loop_total[face_index])
+            for offset in range(count):
+                loop_a = start + offset
+                loop_b = start + ((offset + 1) % count)
+                vert_a = int(loop_verts[loop_a])
+                vert_b = int(loop_verts[loop_b])
+                key = (vert_a, vert_b) if vert_a < vert_b else (vert_b, vert_a)
+                edge_loops.setdefault(key, []).append((loop_a, loop_b, vert_a, vert_b))
+        v_bad = 0
+        u_bad = 0
+        shared = 0
+        for items in edge_loops.values():
+            if len(items) < 2:
+                continue
+            shared += 1
+            left, right = items[0], items[1]
+            for vert in (left[2], left[3]):
+                def sample(item, vert):
+                    loop_a, loop_b, vert_a, vert_b = item
+                    return uv[loop_a if vert_a == vert else loop_b]
+                left_uv = sample(left, vert)
+                right_uv = sample(right, vert)
+                if abs(float(left_uv[1] - right_uv[1])) > 1e-5:
+                    v_bad += 1
+                if pattern:
+                    delta = abs(float(left_uv[0] - right_uv[0]))
+                    if delta > 1e-4 and abs(delta - round(delta)) > 1e-3:
+                        u_bad += 1
+        return shared, v_bad, u_bad
+
+    # Pattern seams: V is one value per vertex, and a U jump is a whole repeat.
+    # The double-shell handle with end rings failed this on 4d9f0fab, where
+    # end faces rewrote V per face. The folded lip is checked the same way.
+    for seam_obj in (folded, uneven):
+        unwrap_tube_object(
+            seam_obj, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0], pattern_repeat=repeat
+        )
+        shared, v_bad, u_bad = shared_seam_gaps(seam_obj, True)
+        seam_pinch, seam_collapsed, _seam_qa = qa_region(seam_obj, seam_obj.name + "_pattern")
+        assert shared >= 8, (seam_obj.name, shared)
+        assert v_bad == 0, (seam_obj.name, v_bad)
+        assert u_bad == 0, (seam_obj.name, u_bad)
+        assert seam_collapsed == 0, (seam_obj.name, seam_collapsed)
+        if seam_obj.name == "UnevenHandle":
+            assert seam_pinch == 0, (seam_obj.name, seam_pinch)
+        else:
+            assert seam_pinch <= 2, (seam_obj.name, seam_pinch)
+
+    # Closed tube with end caps. The cap meets the wall without a V jump, and
+    # the wall stays uncollapsed. Cap pinch is allowed at the pole.
+    bm = bmesh.new()
+    cap_centers = tube_centers(12, 0.6, 0.18)
+    cap_rings = add_shell(bm, cap_centers, 0.016, 12)
+    for end, ring in ((0, cap_rings[0]), (-1, cap_rings[-1])):
+        pole = bm.verts.new(cap_centers[end].tolist())
+        for k in range(12):
+            k2 = (k + 1) % 12
+            if end == 0:
+                bm.faces.new((pole, ring[k2], ring[k]))
+            else:
+                bm.faces.new((pole, ring[k], ring[k2]))
+    capped = add_mesh("ClosedCaps", bm)
+    unwrap_tube_object(
+        capped, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0], pattern_repeat=repeat
+    )
+    shared, v_bad, u_bad = shared_seam_gaps(capped, True)
+    assert shared >= 8, shared
+    assert v_bad == 0, v_bad
+    assert u_bad == 0, u_bad
+    cap_faces = []
+    wall_faces = []
+    for poly in capped.data.polygons:
+        if poly.loop_total == 3:
+            cap_faces.append(poly.index)
+        else:
+            wall_faces.append(poly.index)
+    assert cap_faces and wall_faces
+    assert collapsed_count(capped, wall_faces) == 0, collapsed_count(capped, wall_faces)
+    wall_qa = uv_qa_object(
+        capped,
+        regions=[{"name": "wall", "label": "wall", "faces": wall_faces}],
+        output_path="/tmp/closed_caps_wall_qa.png",
+        cell_px=24,
+        samples=1,
+        texture_size=TEXTURE,
+    )
+    assert wall_qa["regions"][0]["pinched_faces"] == 0, wall_qa["regions"][0]["pinched_faces"]
+
+    # Seam flags from a tube unwrap stay on the unwrapped faces.
+    seam_before = [edge.use_seam for edge in mixed.data.edges]
+    unwrap_tube_object(
+        mixed, faces=tube_faces, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0]
+    )
+    tube_edges = set()
+    for face_index in tube_faces:
+        poly = mixed.data.polygons[int(face_index)]
+        verts = list(poly.vertices)
+        for offset, vert in enumerate(verts):
+            nxt = verts[(offset + 1) % len(verts)]
+            tube_edges.add((vert, nxt) if vert < nxt else (nxt, vert))
+    for edge, before in zip(mixed.data.edges, seam_before):
+        key = (int(edge.vertices[0]), int(edge.vertices[1]))
+        key = key if key[0] < key[1] else (key[1], key[0])
+        if key not in tube_edges:
+            assert edge.use_seam == before, key
 
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]

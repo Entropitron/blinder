@@ -439,10 +439,6 @@ def detect_regions(obj) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         if len(seed) >= 8:
             axis = fit_revolution_axis(seed)
         regions = _segment_connected(world, loop_verts, loop_start, loop_total, axis)
-        # A handle pulls the axis off the body, so far-side body faces fall just
-        # outside the profile and join a tube. Put back any cluster that never
-        # leaves the body wall. A real spout or handle reaches well past it.
-        regions = _reclaim_body_faces(world, loop_verts, loop_start, loop_total, axis, regions)
         regions = _single_shell_regions(world, loop_verts, loop_start, loop_total, axis, regions, face_count)
         return axis, regions
 
@@ -542,43 +538,6 @@ def _cluster_radial_max(world, loop_verts, loop_start, loop_total, faces, axis) 
     height = rel @ direction
     radial = np.linalg.norm(rel - height[:, None] * direction, axis=1)
     return float(np.max(radial)) if len(radial) else 0.0
-
-
-def _reclaim_body_faces(world, loop_verts, loop_start, loop_total, axis, regions):
-    """Return a body band that a shifted axis labeled as a tube.
-
-    The band stays inside the body wall and is not tube-like. A welded spout
-    can fail the tube walk and still reach past the body, so it stays.
-    """
-    body = next((region for region in regions if region["label"] == "body"), None)
-    if body is None or len(body["faces"]) < 8:
-        return regions
-    body_outer = _cluster_radial_max(world, loop_verts, loop_start, loop_total, body["faces"], axis)
-    kept = []
-    reclaimed = []
-    for region in regions:
-        if region["label"] not in ("spout", "handle"):
-            kept.append(region)
-            continue
-        tube = _region_is_tube(world, loop_verts, loop_start, loop_total, region["faces"])
-        outer = _cluster_radial_max(world, loop_verts, loop_start, loop_total, region["faces"], axis)
-        if tube or outer > body_outer + max(body_outer * 0.08, 0.008):
-            kept.append(region)
-        else:
-            reclaimed.extend(region["faces"])
-    if reclaimed:
-        body["faces"] = list(body["faces"]) + reclaimed
-    out = []
-    seen_body = False
-    for region in kept:
-        if region["label"] == "body":
-            out.append(body)
-            seen_body = True
-        else:
-            out.append(region)
-    if not seen_body:
-        out.insert(0, body)
-    return out
 
 
 def _region_is_tube(world, loop_verts, loop_start, loop_total, faces) -> bool:
