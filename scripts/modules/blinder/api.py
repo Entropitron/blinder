@@ -1888,6 +1888,46 @@ def uv_average_islands_scale(
     return obj
 
 
+def uv_metric_unwrap(
+    target: ObjectRef,
+    density: float,
+    *,
+    texture_size: float = 1024.0,
+    uv_layer: str | None = None,
+) -> dict[str, Any]:
+    """Write one world-space metric island per face at `density` texels per metre."""
+    from .uv_metric import unwrap_metric_object
+
+    obj = get_object(target)
+    _require_mesh(obj)
+    return unwrap_metric_object(obj, density, texture_size=texture_size, uv_layer=uv_layer)
+
+
+def uv_normalize_metric_density(
+    targets: Sequence[ObjectRef] | ObjectRef,
+    density: float,
+    *,
+    texture_size: float = 1024.0,
+    uv_layer: str | None = None,
+) -> dict[str, Any]:
+    """Scale existing UV islands so every listed mesh matches `density`."""
+    from .uv_metric import normalize_metric_object
+
+    if isinstance(targets, (str, blinder.types.Object)):
+        objects = [get_object(targets)]
+    else:
+        objects = [get_object(item) for item in targets]
+    reports = []
+    for obj in objects:
+        _require_mesh(obj)
+        reports.append(
+            normalize_metric_object(obj, density, texture_size=texture_size, uv_layer=uv_layer)
+        )
+    medians = [item["density"]["median"] for item in reports if item["density"]["faces"]]
+    spread = 0.0 if not medians else float(max(medians) - min(medians))
+    return {"objects": reports, "median_spread": spread, "density": float(density)}
+
+
 def uv_set_texel_density(
     target: ObjectRef,
     density: float,
@@ -3463,6 +3503,8 @@ __all__ = [
     "uv_pack_islands",
     "uv_repair_overlaps",
     "uv_repack_local",
+    "uv_metric_unwrap",
+    "uv_normalize_metric_density",
     "uv_set_material_density",
     "uv_smart_project",
     "uv_unwrap",
