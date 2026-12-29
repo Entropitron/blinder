@@ -350,23 +350,31 @@ TOOLS = {
     ),
     "blinder_fx_destruction": Operation(
         "fx_destruction.destroy",
-        "Fracture a mesh, blast the shards with a radial or directional impulse, "
-        "spin, gravity, and floor bounce, then write shard animation and a VAT pack.",
+        "Fracture a mesh and simulate every shard in one Bullet bake. Pieces collide "
+        "with each other, the floor, and animated colliders. strength and spin may be 0. "
+        "mode gravity releases pieces by height, direction, or explicit frames, then "
+        "writes the baked shard animation and a VAT pack.",
         {
             "name": {**_STRING, "description": "Source mesh name."},
             "output_dir": {**_STRING, "description": "Directory for the VAT pack."},
-            "count": {"type": "integer", "minimum": 2, "maximum": 64},
+            "count": {"type": "integer", "minimum": 2, "maximum": 1000},
             "seed": {"type": "integer", "minimum": 0},
-            "frames": {"type": "integer", "minimum": 2, "maximum": 48},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 100000},
+            "frame_start": {"type": "integer"},
             "fps": {"type": "number", "exclusiveMinimum": 0},
-            "mode": {"type": "string", "enum": ["radial", "directional"]},
+            "mode": {"type": "string", "enum": ["radial", "directional", "gravity"]},
             "origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-            "strength": {"type": "number", "exclusiveMinimum": 0},
+            "strength": {"type": "number", "minimum": 0},
             "spin": {"type": "number", "minimum": 0},
             "gravity": {"type": "number", "minimum": 0},
             "floor": _NUMBER,
             "bounce": {"type": "number", "minimum": 0, "maximum": 1},
+            "release": {"type": "string", "enum": ["height", "direction", "frames"]},
+            "release_frames": {"type": "object", "additionalProperties": {"type": "integer"}},
+            "release_start": {"type": "integer"},
+            "carrier": {**_STRING, "description": "Animated object that carries the shards until release."},
+            "colliders": {"type": "array", "items": _STRING},
         },
         ("name", "output_dir"),
     ),
