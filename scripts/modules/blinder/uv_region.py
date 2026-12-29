@@ -19,6 +19,10 @@ import numpy as np
 
 from .uv_metric import _ensure_uv_layer, _require_positive, _uv_array, normalize_metric_object
 from .uv_tube import (
+    _boundary_loops,
+    _closest_on_polyline_many,
+    _region_graph,
+    extract_centerline,
     face_vertices,
     mesh_world,
     unwrap_tube_object,
@@ -30,8 +34,13 @@ DESCRIPTION = (
     "Split a mesh into regions and unwrap each with its own projection: "
     "cylinder around a detected revolution axis, tube, or radial lid. "
     "The axis origin is fit from the body and is not assumed to pass through the world origin. "
-    "regions overrides detection. Density is matched with the metric normalize path. "
-    "The report includes the detected axis and region labels."
+    "regions overrides detection. A handle is the protrusion that meets the body "
+    "at both ends; a spout meets it at one. Taper is measured along the centerline. "
+    "Density is matched with the metric normalize path. "
+    "The report includes the detected axis and region labels. "
+    "A lone shell with no tube is one non-tube region: lid when the axial span "
+    "is at most 1.25 times the radial extent, otherwise body. A shallow body can "
+    "receive the lid label, because the shell alone does not separate those two."
 )
 
 _PROJECTIONS = ("cylinder", "tube", "radial")
@@ -164,7 +173,38 @@ def _face_centroids(world, loop_verts, loop_start, loop_total, faces) -> np.ndar
     return out
 
 
-def _label_component(name_points: np.ndarray, axis: dict[str, Any], body_radius: float) -> str:
+def _revolution_gap(points: np.ndarray, fit: dict[str, Any]) -> float:
+    """Largest empty angle around the fitted axis. A body fills the circle."""
+    origin = np.asarray(fit["origin"], dtype=np.float64)
+    axis = np.asarray(fit["direction"], dtype=np.float64)
+    rel = points - origin
+    height = rel @ axis
+    radial = rel - height[:, None] * axis
+    helper = np.array((1.0, 0.0, 0.0)) if abs(float(axis[0])) < 0.9 else np.array((0.0, 1.0, 0.0))
+    basis_u = np.cross(axis, helper)
+    basis_u = basis_u / max(float(np.linalg.norm(basis_u)), _EPS)
+    basis_v = np.cross(axis, basis_u)
+    angles = np.sort(np.arctan2(radial @ basis_v, radial @ basis_u))
+    if len(angles) < 2:
+        return math.pi
+    gaps = np.diff(angles)
+    wrap = float(angles[0] + 2.0 * math.pi - angles[-1])
+    return float(max(float(gaps.max()) if len(gaps) else 0.0, wrap))
+
+
+def _component_points(world, loop_verts, loop_start, loop_total, faces) -> np.ndarray:
+    verts = set()
+    for face_index in faces:
+        verts.update(int(v) for v in face_vertices(loop_verts, loop_start, loop_total, int(face_index)))
+    return world[np.asarray(sorted(verts), dtype=np.int32)]
+
+
+def _label_component(
+    name_points: np.ndarray,
+    axis: dict[str, Any],
+    body_radius: float,
+    body_top: float,
+) -> str:
     origin = axis["origin"]
     direction = axis["direction"]
     rel = name_points - origin
@@ -173,22 +213,19 @@ def _label_component(name_points: np.ndarray, axis: dict[str, Any], body_radius:
     median_r = float(np.median(radial))
     median_h = float(np.median(height))
     span = float(height.max() - height.min()) if len(height) else 0.0
-    # Lid sits high and stays near the axis.
-    if median_h > float(np.percentile(height, 50)) and median_r < body_radius * 0.95 and span < body_radius * 1.4:
-        if median_r < body_radius * 0.85:
-            return "lid"
-    # Handle: two height clusters or a loop whose radius from the body center is large
-    # and whose attachment is on one side. Spout is tapered and reaches farther out.
+    # Lid sits above the body and stays near the axis. Compare with the body top,
+    # not with the component's own median height.
+    if median_h > body_top - body_radius * 0.15 and median_r < body_radius * 0.85 and span < body_radius * 1.4:
+        return "lid"
     reach = float(np.max(radial))
     if reach > body_radius * 1.15:
-        # Taper: radius of the tube wall, estimated from spread around the component centroid path.
         return "spout" if _looks_tapered(name_points) else "handle"
     return "body"
 
 
 def _looks_tapered(points: np.ndarray) -> bool:
+    """Fallback taper from end slabs. Prefer ``_centerline_tapered`` when a tube walk exists."""
     center = points.mean(axis=0)
-    # Split along the longest PCA axis and compare end radii.
     centered = points - center
     cov = centered.T @ centered
     _values, vectors = np.linalg.eigh(cov)
@@ -198,9 +235,11 @@ def _looks_tapered(points: np.ndarray) -> bool:
     hi = points[t >= np.percentile(t, 80)]
     if len(lo) < 3 or len(hi) < 3:
         return False
+
     def ring_radius(sample):
         c = sample.mean(axis=0)
         return float(np.median(np.linalg.norm(sample - c, axis=1)))
+
     r0 = ring_radius(lo)
     r1 = ring_radius(hi)
     bigger = max(r0, r1)
@@ -208,6 +247,172 @@ def _looks_tapered(points: np.ndarray) -> bool:
     if bigger <= _EPS:
         return False
     return (bigger - smaller) / bigger > 0.18
+
+
+def _centerline_tapered(world, loop_verts, loop_start, loop_total, faces) -> bool | None:
+    """True when radius measured along the tube centerline changes by more than 18%.
+
+    A straight PCA axis cuts a bent handle on a chord, and a double wall makes
+    those end slabs disagree even when the tube radius is constant.
+    """
+    faces = np.asarray(faces, dtype=np.int32)
+    if faces.size < 8:
+        return None
+    try:
+        line, _info = extract_centerline(world, loop_verts, loop_start, loop_total, faces)
+    except ValueError:
+        faces = _faces_without_patch_loops(loop_verts, loop_start, loop_total, faces, len(world))
+        try:
+            line, _info = extract_centerline(world, loop_verts, loop_start, loop_total, faces)
+        except ValueError:
+            return None
+    verts = set()
+    for face_index in faces:
+        verts.update(int(v) for v in face_vertices(loop_verts, loop_start, loop_total, int(face_index)))
+    points = world[np.asarray(sorted(verts), dtype=np.int32)]
+    arcs, _closest, _tangent, dist = _closest_on_polyline_many(points, line)
+    if len(arcs) < 8:
+        return None
+    lo = float(np.percentile(arcs, 15))
+    hi = float(np.percentile(arcs, 85))
+    start = dist[arcs <= lo]
+    end = dist[arcs >= hi]
+    if len(start) < 3 or len(end) < 3:
+        return None
+    r0 = float(np.median(start))
+    r1 = float(np.median(end))
+    bigger = max(r0, r1)
+    smaller = min(r0, r1)
+    if bigger <= _EPS:
+        return None
+    return (bigger - smaller) / bigger > 0.18
+
+
+def _body_profile(height: np.ndarray, radial: np.ndarray, body_mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Median body radius in height bins."""
+    if not np.any(body_mask):
+        return np.zeros(0), np.zeros(0)
+    h = height[body_mask]
+    r = radial[body_mask]
+    order = np.argsort(h)
+    h = h[order]
+    r = r[order]
+    bins = 12
+    edges = np.linspace(float(h.min()), float(h.max()), bins + 1)
+    centers = []
+    radii = []
+    for index in range(bins):
+        if index == bins - 1:
+            pick = (h >= edges[index]) & (h <= edges[index + 1])
+        else:
+            pick = (h >= edges[index]) & (h < edges[index + 1])
+        if int(np.count_nonzero(pick)) < 3:
+            continue
+        centers.append(0.5 * (edges[index] + edges[index + 1]))
+        radii.append(float(np.median(r[pick])))
+    return np.asarray(centers, dtype=np.float64), np.asarray(radii, dtype=np.float64)
+
+
+def _local_body_radius(height: np.ndarray, profile_h: np.ndarray, profile_r: np.ndarray, fallback: float) -> np.ndarray:
+    if len(profile_h) == 0:
+        return np.full(len(height), fallback, dtype=np.float64)
+    return np.interp(height, profile_h, profile_r)
+
+
+def _faces_without_patch_loops(loop_verts, loop_start, loop_total, faces, vert_count: int):
+    """Drop faces on short boundary loops, such as a body patch at a tube join.
+
+    A tube ring is a long loop. A patch adds a short loop and makes the walk
+    report a branch. Real branch openings stay, because those loops are ring-sized.
+    """
+    face_ids = np.asarray(faces, dtype=np.int32)
+    _used, _adjacency, boundary = _region_graph(loop_verts, loop_start, loop_total, face_ids, vert_count)
+    loops = [loop for loop in _boundary_loops(boundary) if len(loop) >= 3]
+    if len(loops) <= 2:
+        return face_ids
+    longest = max(len(loop) for loop in loops)
+    short = set()
+    for loop in loops:
+        if len(loop) < max(6, int(longest * 0.5)):
+            short.update(int(vert) for vert in loop)
+    if not short:
+        return face_ids
+    keep = []
+    for face_index in face_ids:
+        verts = face_vertices(loop_verts, loop_start, loop_total, int(face_index))
+        if any(int(vert) in short for vert in verts):
+            continue
+        keep.append(int(face_index))
+    if len(keep) >= 8:
+        return np.asarray(keep, dtype=np.int32)
+    return face_ids
+
+
+def _cluster_count(points: list[np.ndarray], span: float) -> int:
+    if not points:
+        return 0
+    parent = list(range(len(points)))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    for i in range(len(points)):
+        for j in range(i + 1, len(points)):
+            if float(np.linalg.norm(points[i] - points[j])) <= span:
+                parent[find(j)] = find(i)
+    return len({find(index) for index in range(len(points))})
+
+
+def _protrusion_label(
+    world,
+    loop_verts,
+    loop_start,
+    loop_total,
+    faces,
+    body_cents: np.ndarray,
+    body_radius: float,
+    axis=None,
+) -> str:
+    """Label a protrusion. A handle meets the body at both ends, a spout at one."""
+    face_ids = np.asarray(faces, dtype=np.int32)
+    try:
+        extract_centerline(world, loop_verts, loop_start, loop_total, face_ids)
+    except ValueError:
+        face_ids = _faces_without_patch_loops(
+            loop_verts, loop_start, loop_total, face_ids, len(world)
+        )
+    cents = _face_centroids(world, loop_verts, loop_start, loop_total, face_ids)
+    tapered = _centerline_tapered(world, loop_verts, loop_start, loop_total, face_ids)
+    if tapered is None:
+        tapered = _looks_tapered(cents)
+    ends = []
+    try:
+        line, _info = extract_centerline(world, loop_verts, loop_start, loop_total, face_ids)
+        ends = [line[0], line[-1]]
+    except ValueError:
+        _used, _adjacency, boundary = _region_graph(
+            loop_verts, loop_start, loop_total, face_ids, len(world)
+        )
+        for loop in _boundary_loops(boundary):
+            if len(loop) >= 3:
+                ends.append(world[np.asarray(loop, dtype=np.int32)].mean(axis=0))
+    attachments = 0
+    if len(body_cents) and ends:
+        limit = max(body_radius * 0.55, 0.03)
+        near = []
+        for end in ends:
+            nearest = float(np.min(np.linalg.norm(body_cents - end, axis=1)))
+            if nearest <= limit:
+                near.append(np.asarray(end, dtype=np.float64))
+        attachments = _cluster_count(near, max(body_radius * 0.45, 0.03))
+    if attachments >= 2:
+        return "handle"
+    if attachments == 1:
+        return "spout"
+    return "spout" if tapered else "handle"
 
 
 def detect_regions(obj) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -220,8 +425,21 @@ def detect_regions(obj) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         body_verts = set()
         for face_index in body_faces:
             body_verts.update(int(v) for v in face_vertices(loop_verts, loop_start, loop_total, face_index))
-        axis = fit_revolution_axis(world[np.asarray(sorted(body_verts), dtype=np.int32)])
+        points = world[np.asarray(sorted(body_verts), dtype=np.int32)]
+        axis = fit_revolution_axis(points)
+        # Refit on vertices near the body radius so a handle or spout does not
+        # pull the axis off the body.
+        origin = np.asarray(axis["origin"], dtype=np.float64)
+        direction = np.asarray(axis["direction"], dtype=np.float64)
+        rel = points - origin
+        height = rel @ direction
+        radial = np.linalg.norm(rel - height[:, None] * direction, axis=1)
+        radius = float(axis["radius_median"])
+        seed = points[(radial > radius * 0.45) & (radial < radius * 1.18)]
+        if len(seed) >= 8:
+            axis = fit_revolution_axis(seed)
         regions = _segment_connected(world, loop_verts, loop_start, loop_total, axis)
+        regions = _single_shell_regions(world, loop_verts, loop_start, loop_total, axis, regions, face_count)
         return axis, regions
 
     # Body is the component whose vertices best match a surface of revolution.
@@ -239,39 +457,39 @@ def detect_regions(obj) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         scored.append((fit["score"], -len(faces), faces, fit))
     if not scored:
         raise ValueError("could not find a body region with a revolution axis")
-    # A lid can fit a revolution axis as well as the body. Among good fits,
-    # the body is the component with the larger radius.
+    # A lid can fit a revolution axis as well as the body. A bent double-wall
+    # handle can also score under the fit cutoff, and its median radius can
+    # beat the body. Keep fits that fill the circle, then take the larger radius.
     fitting = [item for item in scored if item[0] <= 0.08]
-    pool = fitting or scored
+    filled = []
+    for item in fitting:
+        points = _component_points(world, loop_verts, loop_start, loop_total, item[2])
+        if _revolution_gap(points, item[3]) <= 1.2:
+            filled.append(item)
+    pool = filled or fitting or scored
     pool.sort(key=lambda item: (-item[3]["radius_median"], item[0]))
     _score, _neg, body_faces, axis = pool[0]
     body_set = set(body_faces)
     body_radius = float(axis["radius_median"])
     origin = axis["origin"]
     direction = axis["direction"]
-    body_heights = []
-    for face_index in body_faces:
-        verts = face_vertices(loop_verts, loop_start, loop_total, face_index)
-        body_heights.append(float(((world[verts].mean(axis=0) - origin) @ direction)))
-    body_top = max(body_heights) if body_heights else 0.0
+    body_cents = _face_centroids(world, loop_verts, loop_start, loop_total, body_faces)
+    body_heights = (body_cents - origin) @ direction
+    body_top = float(np.max(body_heights)) if len(body_heights) else 0.0
     leftovers = []
     regions.append({"name": "body", "label": "body", "faces": list(body_faces), "projection": "cylinder"})
     for faces in components:
         if set(faces) == body_set:
             continue
         cents = _face_centroids(world, loop_verts, loop_start, loop_total, faces)
-        rel = cents - origin
-        height = rel @ direction
-        radial = np.linalg.norm(rel - height[:, None] * direction, axis=1)
-        if float(np.median(height)) > body_top - body_radius * 0.15 and float(np.median(radial)) < body_radius * 0.8:
-            label = "lid"
-        else:
-            leftovers.append(faces)
+        if _label_component(cents, axis, body_radius, body_top) == "lid":
+            regions.append({"name": "lid", "label": "lid", "faces": list(faces), "projection": "radial"})
             continue
-        regions.append({"name": label, "label": label, "faces": list(faces), "projection": _projection_for(label)})
+        leftovers.append(faces)
     for faces in leftovers:
-        cents = _face_centroids(world, loop_verts, loop_start, loop_total, faces)
-        label = "spout" if _looks_tapered(cents) else "handle"
+        label = _protrusion_label(
+            world, loop_verts, loop_start, loop_total, faces, body_cents, body_radius, axis
+        )
         regions.append({"name": label, "label": label, "faces": list(faces), "projection": "tube"})
     regions = _disambiguate(regions, world, loop_verts, loop_start, loop_total, axis)
     return axis, regions
@@ -292,8 +510,13 @@ def _disambiguate(regions, world, loop_verts, loop_start, loop_total, axis) -> l
         return regions
     scored = []
     for item in extras:
-        cents = _face_centroids(world, loop_verts, loop_start, loop_total, item["faces"])
-        scored.append((_looks_tapered(cents), float(np.max(np.linalg.norm(cents - axis["origin"], axis=1))), item))
+        flag = _centerline_tapered(world, loop_verts, loop_start, loop_total, item["faces"])
+        if flag is None:
+            cents = _face_centroids(world, loop_verts, loop_start, loop_total, item["faces"])
+            flag = _looks_tapered(cents)
+        scored.append((flag, float(np.max(np.linalg.norm(
+            _face_centroids(world, loop_verts, loop_start, loop_total, item["faces"]) - axis["origin"], axis=1
+        ))), item))
     tapered = [item for flag, _reach, item in scored if flag]
     plain = [item for flag, _reach, item in scored if not flag]
     if len(tapered) == 1 and len(plain) >= 1:
@@ -307,19 +530,117 @@ def _disambiguate(regions, world, loop_verts, loop_start, loop_total, axis) -> l
     return regions
 
 
+def _cluster_radial_max(world, loop_verts, loop_start, loop_total, faces, axis) -> float:
+    cents = _face_centroids(world, loop_verts, loop_start, loop_total, faces)
+    origin = np.asarray(axis["origin"], dtype=np.float64)
+    direction = np.asarray(axis["direction"], dtype=np.float64)
+    rel = cents - origin
+    height = rel @ direction
+    radial = np.linalg.norm(rel - height[:, None] * direction, axis=1)
+    return float(np.max(radial)) if len(radial) else 0.0
+
+
+def _region_is_tube(world, loop_verts, loop_start, loop_total, faces) -> bool:
+    try:
+        extract_centerline(world, loop_verts, loop_start, loop_total, np.asarray(faces, dtype=np.int32))
+    except ValueError:
+        return False
+    return True
+
+
+def _single_shell_regions(world, loop_verts, loop_start, loop_total, axis, regions, face_count):
+    """Keep real tubes. A lone lid or shallow body becomes one non-tube region.
+
+    A lid alone and a shallow body alone cannot be told apart from the shell.
+    Both get one label: lid when the axial span is at most 1.25 times the
+    radial extent, otherwise body. Neither is unwrapped as a tube.
+    """
+    kept = []
+    dropped = False
+    body = next((region for region in regions if region["label"] == "body"), None)
+    body_outer = 0.0
+    if body is not None and body["faces"]:
+        body_outer = _cluster_radial_max(world, loop_verts, loop_start, loop_total, body["faces"], axis)
+    for region in regions:
+        if region["label"] in ("spout", "handle"):
+            tube = _region_is_tube(world, loop_verts, loop_start, loop_total, region["faces"])
+            outer = _cluster_radial_max(world, loop_verts, loop_start, loop_total, region["faces"], axis)
+            # A welded spout can fail the walk and still reach past the body.
+            if not tube and outer <= body_outer + max(body_outer * 0.08, 0.008):
+                dropped = True
+                continue
+        kept.append(region)
+    if any(region["label"] in ("spout", "handle") for region in kept):
+        # A short shell can keep a rim labeled spout. If no kept protrusion is
+        # a tube and the shell is short, fall through to one non-tube label.
+        real_tube = any(
+            region["label"] in ("spout", "handle")
+            and _region_is_tube(world, loop_verts, loop_start, loop_total, region["faces"])
+            for region in kept
+        )
+        if real_tube:
+            if not dropped:
+                return regions
+            claimed = set()
+            for region in kept:
+                claimed.update(region["faces"])
+            missing = [index for index in range(face_count) if index not in claimed]
+            if missing:
+                body_region = next((region for region in kept if region["label"] == "body"), None)
+                if body_region is None:
+                    kept.append({
+                        "name": "body",
+                        "label": "body",
+                        "faces": missing,
+                        "projection": "cylinder",
+                    })
+                else:
+                    body_region["faces"] = list(body_region["faces"]) + missing
+            return kept
+        # No real tube. A lone lid or a shallow body gets one non-tube label.
+        regions = kept
+    verts = set()
+    for face_index in range(face_count):
+        verts.update(int(v) for v in face_vertices(loop_verts, loop_start, loop_total, face_index))
+    points = world[np.asarray(sorted(verts), dtype=np.int32)]
+    origin = np.asarray(axis["origin"], dtype=np.float64)
+    direction = np.asarray(axis["direction"], dtype=np.float64)
+    rel = points - origin
+    height = rel @ direction
+    radial = np.linalg.norm(rel - height[:, None] * direction, axis=1)
+    span = float(np.max(height) - np.min(height)) if len(height) else 0.0
+    extent = float(np.max(radial)) if len(radial) else 0.0
+    label = "lid" if extent > _EPS and span <= extent * 1.25 else "body"
+    return [{
+        "name": label,
+        "label": label,
+        "faces": list(range(face_count)),
+        "projection": _projection_for(label),
+    }]
+
+
 def _segment_connected(world, loop_verts, loop_start, loop_total, axis) -> list[dict[str, Any]]:
     face_count = len(loop_start)
-    origin = axis["origin"]
-    direction = axis["direction"]
+    origin = np.asarray(axis["origin"], dtype=np.float64)
+    direction = np.asarray(axis["direction"], dtype=np.float64)
     body_radius = float(axis["radius_median"])
     cents = _face_centroids(world, loop_verts, loop_start, loop_total, range(face_count))
     rel = cents - origin
     height = rel @ direction
     radial = np.linalg.norm(rel - height[:, None] * direction, axis=1)
-    top = float(np.percentile(height, 92))
+    # Seed the body from faces near the fitted radius, then measure the local
+    # profile. A belly wider than 1.12 times the median radius is still body.
+    seed = (radial > body_radius * 0.45) & (radial < body_radius * 1.18)
+    if int(np.count_nonzero(seed)) < 8:
+        seed = radial < float(np.percentile(radial, 70))
+    profile_h, profile_r = _body_profile(height, radial, seed)
+    local = _local_body_radius(height, profile_h, profile_r, body_radius)
+    margin = np.maximum(local * 0.08, 0.008)
+    on_body = np.abs(radial - local) <= margin
+    top = float(np.percentile(height[on_body], 92)) if np.any(on_body) else float(np.percentile(height, 92))
     labels = np.array(["body"] * face_count, dtype=object)
-    labels[(height >= top) & (radial < body_radius * 0.9)] = "lid"
-    protrusion = radial > body_radius * 1.12
+    labels[(height >= top) & (radial < local * 0.9)] = "lid"
+    protrusion = (~on_body) & (radial > local + margin) & (labels != "lid")
     # Cluster protrusion faces by connectivity.
     parent = list(range(face_count))
 
@@ -350,12 +671,13 @@ def _segment_connected(world, loop_verts, loop_start, loop_total, axis) -> list[
         if protrusion[face_index]:
             clusters.setdefault(find(face_index), []).append(face_index)
     ranked = sorted(clusters.values(), key=len, reverse=True)
+    body_cents = cents[labels == "body"]
     for faces in ranked[:2]:
-        sample = cents[np.asarray(faces, dtype=np.int32)]
-        label = "spout" if _looks_tapered(sample) else "handle"
+        label = _protrusion_label(
+            world, loop_verts, loop_start, loop_total, faces, body_cents, body_radius, axis
+        )
         for face_index in faces:
             labels[face_index] = label
-    # If both clusters got the same label, force the tapered one to spout.
     present = {}
     for face_index, label in enumerate(labels):
         present.setdefault(str(label), []).append(face_index)
