@@ -37,7 +37,7 @@ endif()
 
 
 if(WITH_MOD_FLUID)
-  message(FATAL_ERROR "Mantaflow was removed from Blinder. Configure with -DWITH_MOD_FLUID=OFF.")
+  add_subdirectory(mantaflow)
 endif()
 
 if(WITH_UV_SLIM)
