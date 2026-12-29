@@ -134,6 +134,17 @@ class RequestTimeoutError(BaseException):
 
 
 _deadline = ContextVar("blinder_request_deadline", default=None)
+_active_worker = None
+
+
+def set_active_worker(worker) -> None:
+    global _active_worker
+    _active_worker = worker
+
+
+def request_cancelled() -> bool:
+    worker = _active_worker
+    return bool(worker is not None and worker.request_cancelled())
 
 
 def check_request_timeout() -> None:
@@ -193,6 +204,7 @@ class BlinderWorker:
         self._internal_tx_counter = 0
         self._checkpoint_side_states: list[dict[str, Any]] = []
         self.cancel_check = None
+        set_active_worker(self)
         self.note_provider_job = None
         self.reports_truncated = False
 
@@ -3272,18 +3284,25 @@ class BlinderWorker:
         from .rigidbody import rigidbody_bake
 
         name = params.get("name")
-        if not isinstance(name, str) or not name.strip():
+        bodies = params.get("bodies")
+        if bodies is None and (not isinstance(name, str) or not name.strip()):
             raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh name")
-        unknown = set(params.keys()) - {"name", "collider", "frames", "shape", "timeout_s"}
+        if bodies is not None and name:
+            raise RpcError(ERR_INVALID_PARAMS, "pass either 'name' or 'bodies'")
+        unknown = set(params.keys()) - {
+            "name", "collider", "frames", "shape", "bodies", "colliders",
+            "frame_start", "frame_end", "shapes", "releases", "overlap",
+            "keep_floor", "timeout_s",
+        }
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown rigidbody.bake params: {sorted(unknown)}")
         kwargs: dict[str, Any] = {}
-        if "collider" in params:
-            kwargs["collider"] = params["collider"]
-        if "frames" in params:
-            kwargs["frames"] = params["frames"]
-        if "shape" in params:
-            kwargs["shape"] = params["shape"]
+        for key in (
+            "collider", "frames", "shape", "bodies", "colliders", "frame_start",
+            "frame_end", "shapes", "releases", "overlap", "keep_floor",
+        ):
+            if key in params:
+                kwargs[key] = params[key]
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
@@ -3519,7 +3538,9 @@ class BlinderWorker:
             not isinstance(kinds, list) or not kinds or not all(isinstance(item, str) for item in kinds)
         ):
             raise RpcError(ERR_INVALID_PARAMS, "'kinds' must be a non-empty list of strings")
-        unknown = set(params.keys()) - {"name", "kinds", "max_hulls", "threshold", "seed", "timeout_s"}
+        unknown = set(params.keys()) - {
+            "name", "kinds", "max_hulls", "threshold", "seed", "bind", "release_frame", "timeout_s",
+        }
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown collision.proxy params: {sorted(unknown)}")
         kwargs: dict[str, Any] = {}
@@ -3529,6 +3550,10 @@ class BlinderWorker:
             kwargs["threshold"] = params["threshold"]
         if "seed" in params:
             kwargs["seed"] = params["seed"]
+        if "bind" in params:
+            kwargs["bind"] = params["bind"]
+        if "release_frame" in params:
+            kwargs["release_frame"] = params["release_frame"]
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
