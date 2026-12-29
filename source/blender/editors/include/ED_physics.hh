@@ -27,5 +27,6 @@ bool ED_rigidbody_constraint_add(
 void ED_rigidbody_constraint_remove(Main *bmain, Scene *scene, Object *ob);
 
 void ED_operatortypes_rigidbody();
+void ED_operatortypes_fluid();
 
 }  // namespace blinder

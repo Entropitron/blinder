@@ -26,6 +26,13 @@ set(SRC
   physics_intern.hh
 )
 
+if(WITH_MOD_FLUID)
+  list(APPEND SRC
+    physics_fluid.cc
+  )
+  add_definitions(-DWITH_FLUID)
+endif()
+
 set(LIB
   PRIVATE bf::blenkernel
   PRIVATE bf::blenlib
@@ -36,6 +43,12 @@ set(LIB
   PRIVATE bf::windowmanager
   bf_intern_rigidbody
 )
+
+if(WITH_MOD_FLUID)
+  list(APPEND LIB
+    bf_intern_mantaflow
+  )
+endif()
 
 add_definitions(-DWITH_BULLET)
 

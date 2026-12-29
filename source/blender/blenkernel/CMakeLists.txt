@@ -14,6 +14,7 @@ set(INC
   ../../../intern/ghost
   ../../../intern/iksolver/extern
   ../../../intern/memutil
+  ../../../intern/mantaflow/extern
   ../../../intern/mikktspace
   ../../../intern/opensubdiv
 
