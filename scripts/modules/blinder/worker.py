@@ -3369,7 +3369,7 @@ class BlinderWorker:
         name = params.get("name")
         if not isinstance(name, str) or not name.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh name")
-        unknown = set(params.keys()) - {"name", "count", "seed", "timeout_s"}
+        unknown = set(params.keys()) - {"name", "count", "seed", "seeds", "cut_material", "timeout_s"}
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown mesh.fracture params: {sorted(unknown)}")
         kwargs: dict[str, Any] = {}
@@ -3377,11 +3377,17 @@ class BlinderWorker:
             kwargs["count"] = params["count"]
         if "seed" in params:
             kwargs["seed"] = params["seed"]
+        if "seeds" in params:
+            kwargs["seeds"] = params["seeds"]
+        if "cut_material" in params:
+            kwargs["cut_material"] = params["cut_material"]
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
                 result = fracture_mesh(name, **kwargs)
+            # Keep the MCP payload short when a call asks for up to 1,000 pieces.
+            result["pieces"] = [{"name": piece["name"]} for piece in result.get("pieces", [])]
             result["reports"] = self._drain_reports()
             return result
         except RequestTimeoutError as exc:

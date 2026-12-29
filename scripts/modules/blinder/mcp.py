@@ -140,7 +140,7 @@ SERVER_INSTRUCTIONS = (
     "Process images with `blinder_process_texture`: height-to-normal, levels, ORM pack, seamless edges, or resize. "
     "Remesh a mesh to quads with `blinder_remesh` (QuadriFlow: target face count, preserve sharp edges, seed, optional per-vertex density). "
     "Drape a cloth mesh onto a collider with `blinder_cloth_drape` and bake the drop as shape keys. "
-    "Fracture one mesh into separate Voronoi pieces with `blinder_fracture`. "
+    "Fracture one mesh into separate Voronoi pieces with `blinder_fracture`. Closed pieces stay closed, and cut faces get their own material slot. "
     "Grow a curve groom with `blinder_groom`, restyle it with `blinder_groom_update`, and drive it from guide curves with `blinder_groom_guides`. "
     "`blinder_hair_cards` turns those curves into clump or strand cards, a strand atlas, and coarser LOD meshes. "
     "`blinder_fur_shells` bakes concentric shell meshes with a fur mask when cards are not wanted. "
@@ -1836,13 +1836,29 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_fracture",
-        "Split one mesh into separate Voronoi pieces. `count` seeds are placed in the mesh bounds. "
-        "Each piece is the source clipped by the bisector between its seed and every other seed. "
-        "The source object stays. Pieces copy its world matrix. The same `seed` repeats the cuts.",
+        "Split one mesh into separate Voronoi pieces, from 2 to 1000. "
+        "On a closed mesh, seeds fall inside the solid and each piece is the Exact Boolean intersection "
+        "with a convex Voronoi cell, so pieces stay closed and manifold with outward normals. "
+        "On an open mesh, seeds fall on the surface, cuts stay open, and the result says the pieces are open. "
+        "Pass `seeds` as local-space points to place cuts yourself. The same `seed` repeats generated seeds. "
+        "Pieces keep the source materials, UVs, and parent, and the world position stays put. "
+        "Cut faces use their own material slot: `cut_material` when given, otherwise the source material. "
+        "A cell that comes apart into separate solids becomes one piece per solid. "
+        "A cavity shell stays with the solid that contains it. "
+        "The result reports pieces requested and made, whether they are closed, and volume against the source. "
+        "The source object stays.",
         {
             "name": {"type": "string", "description": "Source mesh object."},
-            "count": {"type": "integer", "minimum": 2, "maximum": 64, "default": 6},
+            "count": {"type": "integer", "minimum": 2, "maximum": 1000, "default": 6},
             "seed": {"type": "integer", "minimum": 0, "default": 0},
+            "seeds": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 1000,
+                "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "description": "Optional seed points in the source object's local space.",
+            },
+            "cut_material": {"type": "string", "description": "Material for cut faces. Defaults to the source material."},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["name"],
