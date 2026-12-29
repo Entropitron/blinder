@@ -35,6 +35,53 @@ _GPU_BACKEND_PRIORITY = ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI")
 _DISABLE_GPU_ENV = "BLINDER_DISABLE_GPU"
 
 
+def _wm_report_count() -> int:
+    wm = blinder.context.window_manager
+    if wm is None:
+        return 0
+    return len(wm.reports)
+
+
+def _wm_reports_since(start: int) -> list[tuple[str, str]]:
+    wm = blinder.context.window_manager
+    if wm is None:
+        return []
+    found: list[tuple[str, str]] = []
+    for report in list(wm.reports)[start:]:
+        found.append((str(report.type), str(report.message)))
+    return found
+
+
+def _shader_warnings_since(start: int) -> list[str]:
+    warnings: list[str] = []
+    for kind, message in _wm_reports_since(start):
+        if "WARNING" in kind and "closures exceeded" in message and message not in warnings:
+            warnings.append(message)
+    return warnings
+
+
+def render_still(**kwargs: Any) -> list[str]:
+    """Run a still render and fail if Cycles could not compile a shader.
+
+    A written file is not success by itself: an SVM stack overflow used to save
+    a black frame and return FINISHED. Closure-limit warnings are returned and
+    do not fail the render.
+    """
+    before = _wm_report_count()
+    status = blinder.ops.render.render(**kwargs)
+    reports = _wm_reports_since(before)
+    if "FINISHED" not in status:
+        detail = ""
+        for kind, message in reports:
+            if "ERROR" in kind and message:
+                detail = message
+                break
+        if not detail:
+            detail = "Cycles render did not finish"
+        raise RuntimeError(detail)
+    return _shader_warnings_since(before)
+
+
 def _gpu_disabled_by_env() -> bool:
     return os.environ.get(_DISABLE_GPU_ENV, "").strip().lower() not in ("", "0", "false", "no", "off")
 
@@ -2455,7 +2502,7 @@ def _render_lookdev_frame(
     output_dir: str,
     stem: str,
     post_chain: Sequence[dict[str, Any]] | None = None,
-) -> dict[str, Any] | None:
+) -> tuple[dict[str, Any] | None, list[str]]:
     """Render a linear EXR, apply bloom and post, and write beauty plus optional AOV files."""
     settings = scene.render.image_settings
     previous = (
@@ -2478,7 +2525,7 @@ def _render_lookdev_frame(
         settings.color_mode = "RGBA"
         settings.color_depth = "32"
         scene.render.filepath = raw_path
-        blinder.ops.render.render(write_still=True)
+        lookdev_warnings = render_still(write_still=True)
         written = _rendered_exr_path(raw_path)
         channels = _exr_channels(written)
         rgba = _combined_rgba(channels)
@@ -2488,7 +2535,7 @@ def _render_lookdev_frame(
             rgba = apply_post(rgba, post_chain)
         _write_beauty(out_path, rgba, still_format, scene)
         if not aov_names and not multilayer_exr:
-            return None
+            return None, lookdev_warnings
         report: dict[str, Any] = {"passes": {}, "files": {}}
         for name in aov_names:
             data = _pass_array(channels, name)
@@ -2518,7 +2565,7 @@ def _render_lookdev_frame(
                 os.makedirs(parent, exist_ok=True)
             shutil.copyfile(written, dest)
             report["multilayer_exr"] = dest
-        return report
+        return report, lookdev_warnings
     finally:
         (
             settings.media_type,
@@ -2797,6 +2844,7 @@ def render_multiview(
         w, h = int(resolution[0]), int(resolution[1])
         rendered_views: list[dict[str, Any]] = []
         image_paths: list[str] = []
+        shader_warnings: list[str] = []
         shared_ortho_scale: float | None = None
         if owns_camera:
             cam_data.type = "ORTHO" if orthographic else "PERSP"
@@ -2868,7 +2916,7 @@ def render_multiview(
                 out_path = os.path.abspath(os.path.join(output_dir, filename))
                 pass_report = None
                 if lookdev:
-                    pass_report = _render_lookdev_frame(
+                    pass_report, frame_warnings = _render_lookdev_frame(
                         scene,
                         out_path,
                         still_format=still_format,
@@ -2882,7 +2930,10 @@ def render_multiview(
                     )
                 else:
                     scene.render.filepath = out_path
-                    blinder.ops.render.render(write_still=True)
+                    frame_warnings = render_still(write_still=True)
+                for warning in frame_warnings:
+                    if warning not in shader_warnings:
+                        shader_warnings.append(warning)
 
                 if not os.path.isfile(out_path):
                     raise RuntimeError(f"Render did not write expected output file: {out_path}")
@@ -2941,6 +2992,8 @@ def render_multiview(
             res_payload["attribute_missing"] = list(attribute_shade.missing)
         if obstruction_report is not None:
             res_payload["frame_obstruction"] = obstruction_report
+        if shader_warnings:
+            res_payload["warnings"] = list(shader_warnings)
         if cm_spec is not None:
             res_payload["color_management"] = dict(cm_spec)
         if bloom_spec is not None:
@@ -3295,6 +3348,8 @@ def render_view(
         out["object_id_legend"] = res["object_id_legend"]
     if "attribute_missing" in res:
         out["attribute_missing"] = res["attribute_missing"]
+    if res.get("warnings"):
+        out["warnings"] = list(res["warnings"])
     if compare_to is not None:
         if not isinstance(compare_to, str) or not compare_to.strip():
             raise ValueError("'compare_to' must be the object name of a registered reference")

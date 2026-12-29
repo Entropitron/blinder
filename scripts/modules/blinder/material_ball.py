@@ -544,7 +544,9 @@ def _render(path: str, lighting: str, samples: int, size: int, lookdev: dict) ->
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = path
-    blinder.ops.render.render(write_still=True)
+    from .render import render_still
+
+    render_still(write_still=True)
     return resolved
 
 

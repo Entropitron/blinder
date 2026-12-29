@@ -218,6 +218,11 @@ class Scene : public NodeOwner {
 
   void enable_update_stats();
 
+  /* Set when a shader asks for more closures than the kernel allows. The render
+   * still proceeds; callers surface this as a warning. Cleared and recomputed
+   * on each closure-count query so a later scene does not keep the text. */
+  string shader_warning;
+
   bool update(Progress &progress);
   bool update_camera_resolution(Progress &progress, int width, int height);
 

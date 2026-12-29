@@ -745,23 +745,43 @@ int Scene::get_max_closure_count()
   }
 
   int max_closures = 0;
+  string overflow_names;
   for (int i = 0; i < shaders.size(); i++) {
     Shader *shader = shaders[i];
     if (shader->reference_count()) {
       const int num_closures = shader->graph->get_num_closures();
       max_closures = max(max_closures, num_closures);
+      if (num_closures > MAX_CLOSURE) {
+        if (!overflow_names.empty()) {
+          overflow_names += ", ";
+        }
+        overflow_names += "\"";
+        overflow_names += shader->name.c_str();
+        overflow_names += "\"";
+      }
     }
   }
   max_closure_global = max(max_closure_global, max_closures);
+  shader_warning.clear();
 
-  if (max_closure_global > MAX_CLOSURE) {
+  if (max_closures > MAX_CLOSURE) {
     /* This is usually harmless as more complex shader tend to get many
      * closures discarded due to mixing or low weights. We need to limit
      * to MAX_CLOSURE as this is hardcoded in CPU/mega kernels, and it
      * avoids excessive memory usage for split kernels. */
+    shader_warning = "Maximum number of closures exceeded: " + std::to_string(max_closures) + " > " +
+                     std::to_string(MAX_CLOSURE);
+    if (!overflow_names.empty()) {
+      shader_warning += " (material " + overflow_names + ")";
+    }
+    LOG_WARNING << shader_warning;
+  }
+  else if (max_closure_global > MAX_CLOSURE) {
     LOG_WARNING << "Maximum number of closures exceeded: " << max_closure_global << " > "
                 << MAX_CLOSURE;
+  }
 
+  if (max_closure_global > MAX_CLOSURE) {
     max_closure_global = MAX_CLOSURE;
   }
 

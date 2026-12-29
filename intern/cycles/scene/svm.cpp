@@ -230,8 +230,15 @@ SVMStackOffset SVMCompiler::stack_find_offset(const int size)
 
   if (!compile_failed) {
     compile_failed = true;
-    LOG_ERROR << "Shader graph: out of SVM stack space, shader \"" << current_shader->name
-              << "\" too big.";
+    const string message = string_printf(
+        "Shader graph: out of SVM stack space, shader \"%s\" too big.", current_shader->name.c_str());
+    LOG_ERROR << message;
+    /* Keep the existing log, and also fail the session. Otherwise the shader is
+     * replaced with an empty graph, the frame is saved black, and the caller
+     * treats the render as finished. */
+    if (!progress.get_error()) {
+      progress.set_error(message);
+    }
   }
 
   return 0;
