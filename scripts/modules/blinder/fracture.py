@@ -86,6 +86,8 @@ def fracture_mesh(
     closed_source = _mesh_closed(mesh)
     source_materials = list(mesh.materials)
     base = bmesh.new()
+    created: list[blinder.types.Object] = []
+    finished = False
     try:
         base.from_mesh(mesh)
         base.normal_update()
@@ -136,6 +138,7 @@ def fracture_mesh(
                         cut_material,
                         [group.name for group in source.vertex_groups],
                     )
+                    created.append(obj)
                 finally:
                     island.free()
                 pieces.append(
@@ -146,11 +149,13 @@ def fracture_mesh(
                         "seed": [round(float(v), 6) for v in own],
                     }
                 )
+        if len(pieces) < 2:
+            raise RuntimeError(f"Voronoi fracture of {source.name!r} produced {len(pieces)} piece(s)")
+        finished = True
     finally:
         base.free()
-
-    if len(pieces) < 2:
-        raise RuntimeError(f"Voronoi fracture of {source.name!r} produced {len(pieces)} piece(s)")
+        if not finished:
+            _remove_created_pieces(created)
 
     source_volume = _mesh_volume(mesh) if closed_source else None
     result: dict[str, Any] = {
@@ -642,6 +647,16 @@ def _split_islands(bm: bmesh.types.BMesh) -> list[bmesh.types.BMesh]:
     if not groups:
         return []
     return [_extract_faces(bm, keep) for keep in groups]
+
+
+def _remove_created_pieces(objects: list[blinder.types.Object]) -> None:
+    """Delete pieces a failed or timed-out fracture already linked into the scene."""
+    for obj in objects:
+        mesh = obj.data if obj.name in blinder.data.objects else None
+        if obj.name in blinder.data.objects:
+            blinder.data.objects.remove(obj, do_unlink=True)
+        if mesh is not None and mesh.users == 0:
+            blinder.data.meshes.remove(mesh)
 
 
 def _new_piece(
