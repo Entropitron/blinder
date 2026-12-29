@@ -5,11 +5,13 @@
 """Tube unwrap with a rotation-minimizing frame.
 
 Default U is angle times the station radius and default V is arc length along
-the centerline,
-both in world metres, then scaled so texel density is
-`texture_size * sqrt(uv_area / world_area)`. The seam sits on the side the
-caller names. Nested shells follow the outer shell. A folded lip is cut at
-the turnaround from either end. A branch, or a region that is not tube-like, raises ``ValueError``.
+the centerline, both in world metres, then scaled so texel density is
+`texture_size * sqrt(uv_area / world_area)`. U is centered on zero: angle zero
+is the seam side the caller names. When ``pattern_repeat`` is set, U is in
+repeats and V is arc length divided by that repeat, so one UV unit is one
+repeat. The seam sits on the side the caller names. Nested shells follow the
+outer shell. A folded lip is cut at the turnaround from either end. A branch,
+or a region that is not tube-like, raises ``ValueError``.
 """
 
 from __future__ import annotations
@@ -26,7 +28,8 @@ _EPS = 1e-12
 DESCRIPTION = (
     "Unwrap a tubular mesh or face region along a centerline. "
     "The frame is rotation-minimizing (parallel transport). "
-    "U is angle times the station radius and V is arc length, both at metric texel density. "
+    "U is angle times the station radius and V is arc length, both in world metres "
+    "at metric texel density. U is centered on zero, with angle zero on the seam side. "
     "seam is a world direction naming the seam side. "
     "centerline is optional; omitted, the centerline is extracted from the region. "
     "Nested shells, joined or separate, follow the outer shell. "
@@ -34,9 +37,12 @@ DESCRIPTION = (
     "whether the walk starts at the lip or at the root. "
     "A branch or junction, or a region that is not tube-like, returns an error. "
     "pattern_repeat is optional, in world metres, and off by default. "
-    "When set, U around the tube spans one whole number of repeats, chosen from "
-    "the median circumference, so a tiled pattern meets at the seam. "
-    "Texel density then varies with taper. Zero or negative sizes are rejected."
+    "When set, U is in repeats, centered on zero, and spans one whole number of "
+    "repeats chosen from the median circumference, so a tiled pattern meets at the seam. "
+    "V is then arc length divided by pattern_repeat, so one UV unit is one repeat "
+    "and a square pattern needs no extra scale. Density varies with taper. "
+    "When pattern_repeat is off, V stays arc length at metric density. "
+    "Zero or negative sizes are rejected."
 )
 
 
@@ -361,8 +367,7 @@ def extract_centerline(
 
     Nested shells, joined or disconnected, follow the outer shell. A folded lip
     that runs back down the inside is cut at the turnaround, from either end.
-    A branch or junction
-    is rejected.
+    A branch or junction is rejected.
     """
     faces = np.asarray(faces, dtype=np.int32)
     components = _face_components(loop_verts, loop_start, loop_total, faces)
@@ -874,15 +879,17 @@ def _write_tube_uvs(
         # is oval, the line is off center, or the tube bends.
         station = _station_radii(arcs, radius, line)
         uvs[loops, 0] = corner_angle * station[inverse] * scale
+        uvs[loops, 1] = corner_arc * scale
     else:
-        # One repeat count for the whole tube. U is in repeats, so every ring
-        # spans that count and a tiled pattern meets at the seam. Density then
-        # varies where the circumference differs from the median.
+        # One repeat count for the whole tube. U is in repeats and centered on
+        # zero, so every ring spans that count and a tiled pattern meets at the
+        # seam. V is arc length over the repeat, so one UV unit is one repeat.
         count = _pattern_repeat_count(corner_radius, pattern_repeat)
         uvs[loops, 0] = corner_angle / (2.0 * math.pi) * count
-    uvs[loops, 1] = corner_arc * scale
+        uvs[loops, 1] = corner_arc / pattern_repeat
     # An end annulus has almost no arc span, so V would collapse. Give those
     # faces a V extent from the wall radius.
+    v_scale = scale if pattern_repeat is None else (1.0 / pattern_repeat)
     station_corner = _station_radii(arcs, radius, line)[inverse]
     if uniform >= 3:
         face_arc = corner_arc.reshape(-1, uniform)
@@ -891,7 +898,7 @@ def _write_tube_uvs(
             cap_loops = np.flatnonzero(np.repeat(cap, uniform))
             uvs[loops[cap_loops], 1] = (
                 corner_arc[cap_loops] + (corner_radius[cap_loops] - station_corner[cap_loops])
-            ) * scale
+            ) * v_scale
     else:
         cursor = 0
         for face_index in usable:
@@ -903,7 +910,7 @@ def _write_tube_uvs(
                     uvs[loop, 1] = (
                         corner_arc[cursor + offset]
                         + (corner_radius[cursor + offset] - station_corner[cursor + offset])
-                    ) * scale
+                    ) * v_scale
             cursor += count
     return int(usable.size), corner_radius
 

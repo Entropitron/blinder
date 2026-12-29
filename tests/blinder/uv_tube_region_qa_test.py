@@ -1054,6 +1054,26 @@ SCRIPT = textwrap.dedent(
     lid_report = unwrap_region_object(lone_lid, density=TARGET, texture_size=TEXTURE)
     assert lid_report["labels"] == ["lid"], lid_report["labels"]
 
+    # pattern_repeat V is arc length over the repeat. With the option off, V stays metric.
+    plain_v = tapered_tube("PlainV", 0.030, 0.012, 0.4)
+    unwrap_tube_object(plain_v, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    plain_uv = _uv_array(plain_v.data.uv_layers.active, len(plain_v.data.loops))
+    world, loop_verts, loop_start, loop_total = mesh_world(plain_v)
+    line, _info = extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start)))
+    arcs, _closest, _tangent, _radius = _closest_on_polyline_many(world[loop_verts], line)
+    scale = TARGET / TEXTURE
+    assert np.max(np.abs(plain_uv[:, 1] - arcs * scale)) < 1e-5, float(np.max(np.abs(plain_uv[:, 1] - arcs * scale)))
+    patterned_v = tapered_tube("PatternV", 0.030, 0.012, 0.4)
+    unwrap_tube_object(
+        patterned_v, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0], pattern_repeat=repeat
+    )
+    pattern_uv = _uv_array(patterned_v.data.uv_layers.active, len(patterned_v.data.loops))
+    world, loop_verts, loop_start, loop_total = mesh_world(patterned_v)
+    line, _info = extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start)))
+    arcs, _closest, _tangent, _radius = _closest_on_polyline_many(world[loop_verts], line)
+    assert np.max(np.abs(pattern_uv[:, 1] - arcs / repeat)) < 1e-5, float(np.max(np.abs(pattern_uv[:, 1] - arcs / repeat)))
+    assert float(np.min(pattern_uv[:, 0])) < 0.0 < float(np.max(pattern_uv[:, 0]))
+
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]
     print(
