@@ -242,6 +242,7 @@ repository root.
   DOF, `motion_blur`, CAD `solids` with datums, face tags, and mates, plus
   `metadata` and `simulation`. Version `"1.0"` files still compile.
   `blinder_cloth_sim` runs a vectorized XPBD cloth solver.
+  `blinder_fluid_bake` bakes a Mantaflow liquid or gas domain.
   `blinder_sweep` expands `grid`, `random`, `lhs`, and `sobol` designs.
   `blinder_contact_sheet` can write `turntable` and `heatmap` sheets.
   Sculpt symmetry accepts `radial`, `tiled`, and `combo`, plus
