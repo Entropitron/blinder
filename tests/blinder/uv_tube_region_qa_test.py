@@ -190,6 +190,32 @@ SCRIPT = textwrap.dedent(
             traveled += seg_len
         return normals[-1], binormals[-1]
 
+    def station_radii(arcs, radius, line):
+        # One median radius per centerline station, smoothed, then interpolated.
+        arcs = np.asarray(arcs, dtype=np.float64)
+        radius = np.asarray(radius, dtype=np.float64)
+        seg = np.linalg.norm(np.diff(line, axis=0), axis=1)
+        arc_end = np.concatenate(([0.0], np.cumsum(seg)))
+        station_count = len(line) - 1
+        bins = np.clip(np.searchsorted(arc_end, arcs, side="right") - 1, 0, station_count - 1)
+        rad_bin = np.full(station_count, np.nan, dtype=np.float64)
+        for station in range(station_count):
+            mask = bins == station
+            if int(np.count_nonzero(mask)) >= 3:
+                rad_bin[station] = float(np.median(radius[mask]))
+        good = np.flatnonzero(np.isfinite(rad_bin))
+        if good.size == 0:
+            return radius
+        rad_bin = np.interp(np.arange(station_count), good, rad_bin[good])
+        for _pass in range(3):
+            if station_count < 3:
+                break
+            smoothed = rad_bin.copy()
+            smoothed[1:-1] = 0.25 * rad_bin[:-2] + 0.5 * rad_bin[1:-1] + 0.25 * rad_bin[2:]
+            rad_bin = smoothed
+        mid = 0.5 * (arc_end[:-1] + arc_end[1:])
+        return np.interp(arcs, mid, rad_bin)
+
     def reference_tube_uv(obj, seam, density, texture_size):
         from blinder.uv_tube import extract_centerline, mesh_world, rotation_minimizing_frames
         world, loop_verts, loop_start, loop_total = mesh_world(obj)
@@ -198,6 +224,15 @@ SCRIPT = textwrap.dedent(
         tangents, normals, binormals = rotation_minimizing_frames(line, np.asarray(seam, dtype=np.float64) / np.linalg.norm(seam))
         scale = density / texture_size
         uv = np.zeros((len(loop_verts), 2), dtype=np.float64)
+        vert_arc = np.zeros(len(world), dtype=np.float64)
+        vert_radius = np.zeros(len(world), dtype=np.float64)
+        seen = np.zeros(len(world), dtype=bool)
+        for vert_index in range(len(world)):
+            arc, _closest, _tangent, radius = scalar_closest(world[vert_index], line)
+            vert_arc[vert_index] = arc
+            vert_radius[vert_index] = radius
+            seen[vert_index] = True
+        station = station_radii(vert_arc, vert_radius, line)
         for face_index in faces:
             start = int(loop_start[int(face_index)])
             count = int(loop_total[int(face_index)])
@@ -205,13 +240,15 @@ SCRIPT = textwrap.dedent(
             arcs = []
             radii = []
             for offset in range(count):
-                point = world[int(loop_verts[start + offset])]
-                arc, closest, _tangent, radius = scalar_closest(point, line)
+                vert_index = int(loop_verts[start + offset])
+                point = world[vert_index]
+                arc = float(vert_arc[vert_index])
                 normal, binormal = scalar_frame(line, normals, binormals, tangents, arc)
+                _arc, closest, _tangent, _radius = scalar_closest(point, line)
                 radial = point - closest
                 angles.append(math.atan2(float(np.dot(radial, binormal)), float(np.dot(radial, normal))))
                 arcs.append(arc)
-                radii.append(radius)
+                radii.append(float(station[vert_index]))
             ordered = sorted(angles)
             mid = ordered[len(ordered) // 2]
             fixed = []
@@ -814,6 +851,30 @@ SCRIPT = textwrap.dedent(
         blinder.context.scene.collection.objects.link(obj)
         return obj
 
+    def collapsed_count(obj, faces):
+        uv = _uv_array(obj.data.uv_layers.active, len(obj.data.loops))
+        collapsed = 0
+        for face_index in faces:
+            poly = obj.data.polygons[int(face_index)]
+            pts = uv[poly.loop_start:poly.loop_start + poly.loop_total]
+            area = 0.5 * abs(float(np.dot(pts[:, 0], np.roll(pts[:, 1], -1)) - np.dot(pts[:, 1], np.roll(pts[:, 0], -1))))
+            if area < 1e-12:
+                collapsed += 1
+        return collapsed
+
+    def qa_region(obj, label):
+        faces = list(range(len(obj.data.polygons)))
+        qa = uv_qa_object(
+            obj,
+            regions=[{"name": label, "label": label, "faces": faces}],
+            output_path=f"/tmp/{label}_qa.png",
+            cell_px=24,
+            samples=1,
+            texture_size=TEXTURE,
+        )
+        item = qa["regions"][0]
+        return item["pinched_faces"], collapsed_count(obj, faces), item
+
     # Folded lip, both walk starts. Reversing vertex order makes the walk start
     # at the inner lip. The kept line is the long outer run in both orders.
     folded_rev = reverse_mesh("FoldedLipRev", folded)
@@ -824,6 +885,68 @@ SCRIPT = textwrap.dedent(
         assert info["turnaround_cut"] is True, (fold_obj.name, info)
         assert len(line) <= 13, (fold_obj.name, len(line))
         assert span < 0.22, (fold_obj.name, span)
+
+    # Uneven double-shell bent handle, and the folded spout after the cut.
+    # Pinched and collapsed counts come from blinder_uv_qa, not density alone.
+    bm = bmesh.new()
+    uneven_centers = []
+    for index in range(22):
+        t = index / 21.0
+        angle = -0.25 + t * math.pi * 1.15
+        uneven_centers.append(np.array((
+            0.0,
+            -0.06 - 0.075 * math.cos(angle),
+            0.05 + 0.065 * math.sin(angle),
+        )))
+    def uneven_shell(bm, centers, radius, sides, flip=False):
+        rings = []
+        for index, center in enumerate(centers):
+            if index == 0:
+                tangent = centers[1] - centers[0]
+            elif index == len(centers) - 1:
+                tangent = centers[-1] - centers[-2]
+            else:
+                tangent = centers[index + 1] - centers[index - 1]
+            tangent = tangent / np.linalg.norm(tangent)
+            helper = np.array((1.0, 0.0, 0.0)) if abs(tangent[0]) < 0.9 else np.array((0.0, 1.0, 0.0))
+            normal = np.cross(tangent, helper)
+            normal = normal / np.linalg.norm(normal)
+            binormal = np.cross(tangent, normal)
+            ring = []
+            for k in range(sides):
+                angle = 2.0 * math.pi * k / sides
+                wobble = 1.0 + 0.16 * math.sin(3.0 * angle + 0.35 * index)
+                point = center + radius * wobble * (math.cos(angle) * normal + 0.55 * math.sin(angle) * binormal)
+                ring.append(bm.verts.new(point.tolist()))
+            rings.append(ring)
+        bm.verts.ensure_lookup_table()
+        for index in range(len(rings) - 1):
+            for k in range(sides):
+                k2 = (k + 1) % sides
+                if flip:
+                    bm.faces.new((rings[index][k], rings[index + 1][k], rings[index + 1][k2], rings[index][k2]))
+                else:
+                    bm.faces.new((rings[index][k], rings[index][k2], rings[index + 1][k2], rings[index + 1][k]))
+        return rings
+    outer_rings = uneven_shell(bm, uneven_centers, 0.016, 16)
+    inner_rings = uneven_shell(bm, uneven_centers, 0.009, 16, flip=True)
+    for end in (0, -1):
+        for k in range(16):
+            k2 = (k + 1) % 16
+            bm.faces.new((outer_rings[end][k], outer_rings[end][k2], inner_rings[end][k2], inner_rings[end][k]))
+    uneven = add_mesh("UnevenHandle", bm)
+    unwrap_tube_object(uneven, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    uneven_pinch, uneven_collapsed, uneven_qa = qa_region(uneven, "uneven_handle")
+    assert uneven_pinch == 0, uneven_pinch
+    assert uneven_collapsed == 0, uneven_collapsed
+    assert uneven_qa["angle_distortion_deg"]["p95"] < 12.0, uneven_qa["angle_distortion_deg"]
+
+    fold_qa_obj = reverse_mesh("FoldedLipQA", folded)
+    unwrap_tube_object(fold_qa_obj, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    fold_pinch, fold_collapsed, fold_qa = qa_region(fold_qa_obj, "folded_spout")
+    assert fold_pinch <= 2, fold_pinch
+    assert fold_collapsed == 0, fold_collapsed
+    assert fold_qa["angle_distortion_deg"]["p95"] < 30.0, fold_qa["angle_distortion_deg"]
 
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]

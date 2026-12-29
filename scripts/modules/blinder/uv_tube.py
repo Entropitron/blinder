@@ -4,7 +4,8 @@
 
 """Tube unwrap with a rotation-minimizing frame.
 
-U is angle times the local radius and V is arc length along the centerline,
+Default U is angle times the station radius and default V is arc length along
+the centerline,
 both in world metres, then scaled so texel density is
 `texture_size * sqrt(uv_area / world_area)`. The seam sits on the side the
 caller names. Nested shells follow the outer shell. A folded lip is cut at
@@ -25,7 +26,7 @@ _EPS = 1e-12
 DESCRIPTION = (
     "Unwrap a tubular mesh or face region along a centerline. "
     "The frame is rotation-minimizing (parallel transport). "
-    "U is angle times local radius and V is arc length, both at metric texel density. "
+    "U is angle times the station radius and V is arc length, both at metric texel density. "
     "seam is a world direction naming the seam side. "
     "centerline is optional; omitted, the centerline is extracted from the region. "
     "Nested shells, joined or separate, follow the outer shell. "
@@ -869,7 +870,10 @@ def _write_tube_uvs(
             corner_angle[cursor : cursor + count] = _unwrap_face_angles(piece)
             cursor += count
     if pattern_repeat is None:
-        uvs[loops, 0] = corner_angle * corner_radius * scale
+        # One radius per station. A per-vertex radius shears U when the section
+        # is oval, the line is off center, or the tube bends.
+        station = _station_radii(arcs, radius, line)
+        uvs[loops, 0] = corner_angle * station[inverse] * scale
     else:
         # One repeat count for the whole tube. U is in repeats, so every ring
         # spans that count and a tiled pattern meets at the seam. Density then
@@ -877,7 +881,64 @@ def _write_tube_uvs(
         count = _pattern_repeat_count(corner_radius, pattern_repeat)
         uvs[loops, 0] = corner_angle / (2.0 * math.pi) * count
     uvs[loops, 1] = corner_arc * scale
+    # An end annulus has almost no arc span, so V would collapse. Give those
+    # faces a V extent from the wall radius.
+    station_corner = _station_radii(arcs, radius, line)[inverse]
+    if uniform >= 3:
+        face_arc = corner_arc.reshape(-1, uniform)
+        cap = (face_arc.max(axis=1) - face_arc.min(axis=1)) <= 1e-6
+        if np.any(cap):
+            cap_loops = np.flatnonzero(np.repeat(cap, uniform))
+            uvs[loops[cap_loops], 1] = (
+                corner_arc[cap_loops] + (corner_radius[cap_loops] - station_corner[cap_loops])
+            ) * scale
+    else:
+        cursor = 0
+        for face_index in usable:
+            count = int(loop_total[int(face_index)])
+            piece = corner_arc[cursor : cursor + count]
+            if float(piece.max() - piece.min()) <= 1e-6:
+                for offset in range(count):
+                    loop = int(loops[cursor + offset])
+                    uvs[loop, 1] = (
+                        corner_arc[cursor + offset]
+                        + (corner_radius[cursor + offset] - station_corner[cursor + offset])
+                    ) * scale
+            cursor += count
     return int(usable.size), corner_radius
+
+
+def _station_radii(arcs: np.ndarray, radius: np.ndarray, line: np.ndarray) -> np.ndarray:
+    """Median wall radius at each centerline station, smoothed and interpolated.
+
+    Vertices are binned by the arc of their closest centerline point. Empty
+    stations take the neighboring median. The result is one radius per vertex.
+    """
+    arcs = np.asarray(arcs, dtype=np.float64)
+    radius = np.asarray(radius, dtype=np.float64)
+    if len(line) < 2 or arcs.size == 0:
+        return radius
+    seg = np.linalg.norm(np.diff(line, axis=0), axis=1)
+    arc_end = np.concatenate(([0.0], np.cumsum(seg)))
+    station_count = len(line) - 1
+    bins = np.clip(np.searchsorted(arc_end, arcs, side="right") - 1, 0, station_count - 1)
+    rad_bin = np.full(station_count, np.nan, dtype=np.float64)
+    for station in range(station_count):
+        mask = bins == station
+        if int(np.count_nonzero(mask)) >= 3:
+            rad_bin[station] = float(np.median(radius[mask]))
+    good = np.flatnonzero(np.isfinite(rad_bin))
+    if good.size == 0:
+        return radius
+    rad_bin = np.interp(np.arange(station_count), good, rad_bin[good])
+    for _pass in range(3):
+        if station_count < 3:
+            break
+        smoothed = rad_bin.copy()
+        smoothed[1:-1] = 0.25 * rad_bin[:-2] + 0.5 * rad_bin[1:-1] + 0.25 * rad_bin[2:]
+        rad_bin = smoothed
+    mid = 0.5 * (arc_end[:-1] + arc_end[1:])
+    return np.interp(arcs, mid, rad_bin)
 
 
 def _pattern_repeat_count(radii: np.ndarray, pattern_repeat: float) -> int:
