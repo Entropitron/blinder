@@ -206,9 +206,16 @@ def _shells_are_nested(world: np.ndarray, line: np.ndarray, outer_radius: float,
 
 
 def _face_normal(world, loop_verts, loop_start, loop_total, face_index: int) -> np.ndarray:
+    """Newell normal. A bent quad's first triangle can point the wrong way."""
     verts = face_vertices(loop_verts, loop_start, loop_total, face_index)
     points = world[verts]
-    normal = np.cross(points[1] - points[0], points[2] - points[0])
+    normal = np.zeros(3, dtype=np.float64)
+    for index in range(len(points)):
+        current = points[index]
+        nxt = points[(index + 1) % len(points)]
+        normal[0] += (current[1] - nxt[1]) * (current[2] + nxt[2])
+        normal[1] += (current[2] - nxt[2]) * (current[0] + nxt[0])
+        normal[2] += (current[0] - nxt[0]) * (current[1] + nxt[1])
     length = float(np.linalg.norm(normal))
     if length <= _EPS:
         return np.zeros(3)
@@ -263,7 +270,9 @@ def _outer_sheet_faces(world, loop_verts, loop_start, loop_total, faces: np.ndar
                 for other in edge_faces.get(key, []):
                     if other not in unused:
                         continue
-                    if float(np.dot(normals[current], normals[other])) < 0.25:
+                    # Absolute agreement keeps a wall together when a bent quad flips,
+                    # and still stops at an end annulus, whose normal is perpendicular.
+                    if abs(float(np.dot(normals[current], normals[other]))) < 0.35:
                         continue
                     unused.remove(other)
                     sheet.append(other)

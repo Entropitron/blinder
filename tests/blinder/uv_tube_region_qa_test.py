@@ -576,6 +576,149 @@ SCRIPT = textwrap.dedent(
     else:
         raise AssertionError("T junction should be rejected")
 
+    # Double-walled bent handle with a body patch at each join, plus a separate lid.
+    # A straight PCA taper check calls this constant-radius handle a spout.
+    bm = bmesh.new()
+    lathe(bm, [
+        (0.055, 0.00),
+        (0.078, 0.02),
+        (0.090, 0.05),
+        (0.086, 0.09),
+        (0.070, 0.12),
+        (0.048, 0.145),
+        (0.040, 0.155),
+    ], 16, AXIS)
+    centers = []
+    radii = []
+    for index in range(14):
+        t = index / 13.0
+        angle = t * math.pi * 0.72
+        centers.append(AXIS + np.array((
+            0.0,
+            0.055 + 0.085 * math.sin(angle),
+            0.07 + 0.10 * t + 0.02 * (1.0 - math.cos(angle)),
+        )))
+        radii.append(0.026 * (1.0 - t) + 0.008 * t)
+    rmf_tube(bm, centers, radii, 10)
+    handle_centers = []
+    for index in range(20):
+        t = index / 19.0
+        z = 0.045 + 0.070 * t
+        # Both ends sit on the body. The outward bulge keeps the PCA chord check wrong.
+        body_r = 0.086 + 0.012 * math.sin(math.pi * min(z / 0.09, 1.0))
+        radial = body_r + 0.004 + 0.12 * math.sin(math.pi * t)
+        handle_centers.append(AXIS + np.array((0.0, -radial, z)))
+    outer_rings = add_shell(bm, handle_centers, 0.016, 12)
+    inner_rings = add_shell(bm, handle_centers, 0.010, 12, flip=True)
+    for end in (0, -1):
+        for k in range(12):
+            k2 = (k + 1) % 12
+            bm.faces.new((outer_rings[end][k], outer_rings[end][k2], inner_rings[end][k2], inner_rings[end][k]))
+    for ring in (outer_rings[0], outer_rings[-1]):
+        a, b = ring[0], ring[1]
+        mid = 0.5 * (np.array(a.co) + np.array(b.co))
+        inward = AXIS - mid
+        inward[2] = 0.0
+        inward = inward / max(float(np.linalg.norm(inward)), 1e-8) * 0.012
+        c = bm.verts.new((np.array(b.co) + inward).tolist())
+        d = bm.verts.new((np.array(a.co) + inward).tolist())
+        bm.faces.new((a, b, c, d))
+    lathe(bm, [
+        (0.042, 0.168),
+        (0.046, 0.176),
+        (0.030, 0.188),
+        (0.012, 0.196),
+        (0.000, 0.210),
+    ], 16, AXIS)
+    nested_pot = add_mesh("NestedHandlePot", bm)
+    from blinder.uv_region import _looks_tapered, _face_centroids, _components
+    world, loop_verts, loop_start, loop_total = mesh_world(nested_pot)
+    handle_component = max(_components(loop_verts, loop_start, loop_total, len(loop_start)), key=len)
+    handle_cents = _face_centroids(world, loop_verts, loop_start, loop_total, handle_component)
+    assert _looks_tapered(handle_cents), "the bent double wall must still fool the straight PCA taper check"
+    _axis, nested_regions = detect_regions(nested_pot)
+    nested_labels = [region["label"] for region in nested_regions]
+    assert nested_labels.count("handle") == 1, nested_labels
+    assert nested_labels.count("spout") == 1, nested_labels
+    assert nested_labels.count("lid") == 1, nested_labels
+    assert nested_labels.count("body") == 1, nested_labels
+    handle_faces = next(region["faces"] for region in nested_regions if region["label"] == "handle")
+    assert len(handle_faces) > 400, len(handle_faces)
+
+    # Connected belly: body faces wider than 1.12 times the median radius stay body.
+    bm = bmesh.new()
+    sides = 28
+    body_rings = []
+    body_profile = []
+    for index in range(14):
+        z = 0.14 * index / 13.0
+        radius = 0.05 + 0.045 * math.sin(math.pi * index / 13.0)
+        body_profile.append((radius, z))
+        ring = []
+        for k in range(sides):
+            angle = 2.0 * math.pi * k / sides
+            ring.append(bm.verts.new((
+                AXIS[0] + radius * math.cos(angle),
+                AXIS[1] + radius * math.sin(angle),
+                z,
+            )))
+        body_rings.append(ring)
+    bm.verts.ensure_lookup_table()
+    body_face_count = 0
+    for index in range(len(body_rings) - 1):
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            bm.faces.new((body_rings[index][k], body_rings[index][k2], body_rings[index + 1][k2], body_rings[index + 1][k]))
+            body_face_count += 1
+    spout_centers = []
+    spout_radii = []
+    for index in range(10):
+        t = index / 9.0
+        spout_centers.append(AXIS + np.array((0.0, 0.07 + 0.07 * t, 0.08 + 0.05 * t)))
+        spout_radii.append(0.018 * (1.0 - t) + 0.007 * t)
+    rmf_tube(bm, spout_centers, spout_radii, 8)
+    handle_line = []
+    for index in range(12):
+        t = index / 11.0
+        angle = -0.3 + t * math.pi * 1.2
+        handle_line.append(AXIS + np.array((
+            0.0,
+            -0.055 - 0.07 * math.cos(angle),
+            0.07 + 0.055 * math.sin(angle),
+        )))
+    rmf_tube(bm, handle_line, [0.012] * len(handle_line), 8)
+    body_verts = [vert for ring in body_rings for vert in ring]
+    bm.verts.ensure_lookup_table()
+    body_set = set(body_verts)
+    # Weld tube vertices that already sit on the body so the belly and the tubes share edges.
+    for vert in list(bm.verts):
+        if vert in body_set:
+            continue
+        nearest = min(body_verts, key=lambda body: (body.co - vert.co).length)
+        if (nearest.co - vert.co).length < 0.02:
+            bmesh.ops.weld_verts(bm, targetmap={vert: nearest})
+    connected = add_mesh("ConnectedBelly", bm)
+    world, loop_verts, loop_start, loop_total = mesh_world(connected)
+    from blinder.uv_region import _components
+    assert len(_components(loop_verts, loop_start, loop_total, len(loop_start))) == 1
+    _axis, connected_regions = detect_regions(connected)
+    connected_labels = [region["label"] for region in connected_regions]
+    assert "handle" in connected_labels and "spout" in connected_labels, connected_labels
+    body_region = next(region["faces"] for region in connected_regions if region["label"] == "body")
+    # Most of the original belly faces must stay in the body, not ride along with a tube.
+    cents = []
+    for face_index in body_region:
+        poly = connected.data.polygons[face_index]
+        pts = [connected.data.vertices[connected.data.loops[loop].vertex_index].co for loop in range(poly.loop_start, poly.loop_start + poly.loop_total)]
+        center = np.mean(np.asarray(pts), axis=0)
+        cents.append(center)
+    body_like = 0
+    for center in cents:
+        radial = math.hypot(center[0] - AXIS[0], center[1] - AXIS[1])
+        if radial < 0.11 and 0.0 <= center[2] <= 0.14:
+            body_like += 1
+    assert body_like > body_face_count * 0.75, (body_like, body_face_count, connected_labels)
+
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]
     print(
