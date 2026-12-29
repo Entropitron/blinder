@@ -37,7 +37,10 @@ DESCRIPTION = (
     "regions overrides detection. A handle is the protrusion that meets the body "
     "at both ends; a spout meets it at one. Taper is measured along the centerline. "
     "Density is matched with the metric normalize path. "
-    "The report includes the detected axis and region labels."
+    "The report includes the detected axis and region labels. "
+    "A lone shell with no tube is one non-tube region: lid when the axial span "
+    "is at most 1.25 times the radial extent, otherwise body. A shallow body can "
+    "receive the lid label, because the shell alone does not separate those two."
 )
 
 _PROJECTIONS = ("cylinder", "tube", "radial")
@@ -436,6 +439,11 @@ def detect_regions(obj) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         if len(seed) >= 8:
             axis = fit_revolution_axis(seed)
         regions = _segment_connected(world, loop_verts, loop_start, loop_total, axis)
+        # A handle pulls the axis off the body, so far-side body faces fall just
+        # outside the profile and join a tube. Put back any cluster that never
+        # leaves the body wall. A real spout or handle reaches well past it.
+        regions = _reclaim_body_faces(world, loop_verts, loop_start, loop_total, axis, regions)
+        regions = _single_shell_regions(world, loop_verts, loop_start, loop_total, axis, regions, face_count)
         return axis, regions
 
     # Body is the component whose vertices best match a surface of revolution.
@@ -524,6 +532,132 @@ def _disambiguate(regions, world, loop_verts, loop_start, loop_total, axis) -> l
             item["name"] = "handle"
             item["projection"] = "tube"
     return regions
+
+
+def _cluster_radial_max(world, loop_verts, loop_start, loop_total, faces, axis) -> float:
+    cents = _face_centroids(world, loop_verts, loop_start, loop_total, faces)
+    origin = np.asarray(axis["origin"], dtype=np.float64)
+    direction = np.asarray(axis["direction"], dtype=np.float64)
+    rel = cents - origin
+    height = rel @ direction
+    radial = np.linalg.norm(rel - height[:, None] * direction, axis=1)
+    return float(np.max(radial)) if len(radial) else 0.0
+
+
+def _reclaim_body_faces(world, loop_verts, loop_start, loop_total, axis, regions):
+    """Return a body band that a shifted axis labeled as a tube.
+
+    The band stays inside the body wall and is not tube-like. A welded spout
+    can fail the tube walk and still reach past the body, so it stays.
+    """
+    body = next((region for region in regions if region["label"] == "body"), None)
+    if body is None or len(body["faces"]) < 8:
+        return regions
+    body_outer = _cluster_radial_max(world, loop_verts, loop_start, loop_total, body["faces"], axis)
+    kept = []
+    reclaimed = []
+    for region in regions:
+        if region["label"] not in ("spout", "handle"):
+            kept.append(region)
+            continue
+        tube = _region_is_tube(world, loop_verts, loop_start, loop_total, region["faces"])
+        outer = _cluster_radial_max(world, loop_verts, loop_start, loop_total, region["faces"], axis)
+        if tube or outer > body_outer + max(body_outer * 0.08, 0.008):
+            kept.append(region)
+        else:
+            reclaimed.extend(region["faces"])
+    if reclaimed:
+        body["faces"] = list(body["faces"]) + reclaimed
+    out = []
+    seen_body = False
+    for region in kept:
+        if region["label"] == "body":
+            out.append(body)
+            seen_body = True
+        else:
+            out.append(region)
+    if not seen_body:
+        out.insert(0, body)
+    return out
+
+
+def _region_is_tube(world, loop_verts, loop_start, loop_total, faces) -> bool:
+    try:
+        extract_centerline(world, loop_verts, loop_start, loop_total, np.asarray(faces, dtype=np.int32))
+    except ValueError:
+        return False
+    return True
+
+
+def _single_shell_regions(world, loop_verts, loop_start, loop_total, axis, regions, face_count):
+    """Keep real tubes. A lone lid or shallow body becomes one non-tube region.
+
+    A lid alone and a shallow body alone cannot be told apart from the shell.
+    Both get one label: lid when the axial span is at most 1.25 times the
+    radial extent, otherwise body. Neither is unwrapped as a tube.
+    """
+    kept = []
+    dropped = False
+    body = next((region for region in regions if region["label"] == "body"), None)
+    body_outer = 0.0
+    if body is not None and body["faces"]:
+        body_outer = _cluster_radial_max(world, loop_verts, loop_start, loop_total, body["faces"], axis)
+    for region in regions:
+        if region["label"] in ("spout", "handle"):
+            tube = _region_is_tube(world, loop_verts, loop_start, loop_total, region["faces"])
+            outer = _cluster_radial_max(world, loop_verts, loop_start, loop_total, region["faces"], axis)
+            # A welded spout can fail the walk and still reach past the body.
+            if not tube and outer <= body_outer + max(body_outer * 0.08, 0.008):
+                dropped = True
+                continue
+        kept.append(region)
+    if any(region["label"] in ("spout", "handle") for region in kept):
+        # A short shell can keep a rim labeled spout. If no kept protrusion is
+        # a tube and the shell is short, fall through to one non-tube label.
+        real_tube = any(
+            region["label"] in ("spout", "handle")
+            and _region_is_tube(world, loop_verts, loop_start, loop_total, region["faces"])
+            for region in kept
+        )
+        if real_tube:
+            if not dropped:
+                return regions
+            claimed = set()
+            for region in kept:
+                claimed.update(region["faces"])
+            missing = [index for index in range(face_count) if index not in claimed]
+            if missing:
+                body_region = next((region for region in kept if region["label"] == "body"), None)
+                if body_region is None:
+                    kept.append({
+                        "name": "body",
+                        "label": "body",
+                        "faces": missing,
+                        "projection": "cylinder",
+                    })
+                else:
+                    body_region["faces"] = list(body_region["faces"]) + missing
+            return kept
+        # No real tube. A lone lid or a shallow body gets one non-tube label.
+        regions = kept
+    verts = set()
+    for face_index in range(face_count):
+        verts.update(int(v) for v in face_vertices(loop_verts, loop_start, loop_total, face_index))
+    points = world[np.asarray(sorted(verts), dtype=np.int32)]
+    origin = np.asarray(axis["origin"], dtype=np.float64)
+    direction = np.asarray(axis["direction"], dtype=np.float64)
+    rel = points - origin
+    height = rel @ direction
+    radial = np.linalg.norm(rel - height[:, None] * direction, axis=1)
+    span = float(np.max(height) - np.min(height)) if len(height) else 0.0
+    extent = float(np.max(radial)) if len(radial) else 0.0
+    label = "lid" if extent > _EPS and span <= extent * 1.25 else "body"
+    return [{
+        "name": label,
+        "label": label,
+        "faces": list(range(face_count)),
+        "projection": _projection_for(label),
+    }]
 
 
 def _segment_connected(world, loop_verts, loop_start, loop_total, axis) -> list[dict[str, Any]]:

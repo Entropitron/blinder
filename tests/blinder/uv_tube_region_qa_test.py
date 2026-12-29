@@ -991,6 +991,69 @@ SCRIPT = textwrap.dedent(
     subset = measure_metric_density(mixed, texture_size=TEXTURE, faces=tube_faces)
     assert subset["faces"] == len(tube_faces), subset
 
+    # Connected body with a handle. Body faces stay body, including the far side
+    # after the handle has pulled the first axis off center.
+    bm = bmesh.new()
+    sides = 48
+    body_rings = []
+    for index in range(28):
+        z = 0.16 * index / 27.0
+        radius = 0.05 + 0.05 * math.sin(math.pi * index / 27.0)
+        ring = []
+        for k in range(sides):
+            angle = 2.0 * math.pi * k / sides
+            ring.append(bm.verts.new((radius * math.cos(angle), radius * math.sin(angle), z)))
+        body_rings.append(ring)
+    bm.verts.ensure_lookup_table()
+    body_face_count = 0
+    for index in range(len(body_rings) - 1):
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            bm.faces.new((body_rings[index][k], body_rings[index][k2], body_rings[index + 1][k2], body_rings[index + 1][k]))
+            body_face_count += 1
+    handle_line = []
+    for index in range(16):
+        t = index / 15.0
+        angle = -0.35 + t * math.pi * 1.25
+        handle_line.append(np.array((0.0, -0.06 - 0.08 * math.cos(angle), 0.08 + 0.06 * math.sin(angle))))
+    add_shell(bm, handle_line, 0.012, 10)
+    body_verts = [vert for ring in body_rings for vert in ring]
+    body_set = set(body_verts)
+    for vert in list(bm.verts):
+        if vert in body_set:
+            continue
+        nearest = min(body_verts, key=lambda body: (body.co - vert.co).length)
+        if (nearest.co - vert.co).length < 0.012:
+            bmesh.ops.weld_verts(bm, targetmap={vert: nearest})
+    leak_pot = add_mesh("BodyLeakPot", bm)
+    _axis, leak_regions = detect_regions(leak_pot)
+    leak_label = {}
+    for region in leak_regions:
+        for face_index in region["faces"]:
+            leak_label[int(face_index)] = region["label"]
+    leaked = [face_index for face_index in range(body_face_count) if leak_label.get(face_index) in ("handle", "spout")]
+    assert leaked == [], (len(leaked), [(region["label"], len(region["faces"])) for region in leak_regions])
+    assert any(region["label"] == "handle" for region in leak_regions), leak_regions
+
+    # Lone lid with a knob. It must stay one non-tube region and unwrap without raising.
+    bm = bmesh.new()
+    lathe(bm, [
+        (0.050, 0.000),
+        (0.052, 0.008),
+        (0.040, 0.016),
+        (0.018, 0.028),
+        (0.016, 0.040),
+        (0.008, 0.048),
+        (0.000, 0.052),
+    ], 24, np.array((0.0, 0.0, 0.0)))
+    lone_lid = add_mesh("LoneLid", bm)
+    _axis, lid_regions = detect_regions(lone_lid)
+    lid_labels = [region["label"] for region in lid_regions]
+    assert lid_labels == ["lid"], lid_labels
+    assert lid_regions[0]["projection"] != "tube", lid_regions[0]
+    lid_report = unwrap_region_object(lone_lid, density=TARGET, texture_size=TEXTURE)
+    assert lid_report["labels"] == ["lid"], lid_report["labels"]
+
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]
     print(
