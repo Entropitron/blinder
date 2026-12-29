@@ -39,6 +39,10 @@ if(WITH_BULLET)
   add_definitions(-DWITH_BULLET)
 endif()
 
+if(WITH_MOD_FLUID)
+  add_definitions(-DWITH_FLUID)
+endif()
+
 if(WITH_SEQUENCER)
   list(APPEND LIB bf_editor_space_sequencer)
 endif()

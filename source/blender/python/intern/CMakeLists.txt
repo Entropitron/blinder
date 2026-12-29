@@ -7,6 +7,7 @@ set(INC
   ../../editors/include
   ../../imbuf/intern/oiio
   ../../makesrna
+  ../../../../intern/mantaflow/extern
   # BLR_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
@@ -280,6 +281,9 @@ if(WITH_MOD_REMESH)
 endif()
 
 if(WITH_MOD_FLUID)
+  list(APPEND LIB
+    bf_intern_mantaflow
+  )
   add_definitions(-DWITH_FLUID)
 endif()
 

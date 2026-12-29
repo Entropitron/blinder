@@ -83,6 +83,10 @@ set(WITH_KTX                  ON  CACHE BOOL "" FORCE)
 set(WITH_TBB                  ON  CACHE BOOL "" FORCE)
 set(WITH_OPENVDB              ON  CACHE BOOL "" FORCE)
 set(WITH_OPENVDB_BLOSC        ON  CACHE BOOL "" FORCE)
+# Mantaflow liquid and gas. The lean blinder_agent preset leaves WITH_MOD_FLUID off.
+# TBB and Python are already on. NumPy is required by the Mantaflow option gate.
+set(WITH_MOD_FLUID            ON  CACHE BOOL "" FORCE)
+set(WITH_PYTHON_NUMPY         ON  CACHE BOOL "" FORCE)
 
 # NVIDIA GPU Cycles. The base preset turns these off. CUDA binaries and OptiX
 # are one switch: OptiX PTX is built only when CUDA binaries are on.
