@@ -246,8 +246,7 @@ def _hair_material(
     material = blinder.data.materials.new(f"Hair_{preset}")
     tree = material.node_tree
     if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
+        raise RuntimeError(f"Material {material.name!r} has no node tree")
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
 
@@ -412,8 +411,7 @@ def _card_material(
     material = blinder.data.materials.new(f"HairCard_{preset}")
     tree = material.node_tree
     if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
+        raise RuntimeError(f"Material {material.name!r} has no node tree")
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")

@@ -24,7 +24,6 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 # 1. Compositor CornerPin still evaluates through the preserved homography helper.
-scene.use_nodes = True
 tree = scene.compositing_node_group
 if tree is None:
     tree = bpy.data.node_groups.new("W4Comp", 'CompositorNodeTree')

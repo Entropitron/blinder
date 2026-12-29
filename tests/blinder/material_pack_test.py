@@ -109,8 +109,7 @@ def _material(name, roughness_space):
     material = blinder.data.materials.new(name)
     tree = material.node_tree
     if tree is None:
-        material.use_nodes = True
-        tree = material.node_tree
+        raise RuntimeError(f"Material {name!r} has no node tree")
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")
