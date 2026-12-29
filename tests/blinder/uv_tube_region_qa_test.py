@@ -144,9 +144,96 @@ SCRIPT = textwrap.dedent(
         rmf_tube(bm, centers, radii, 12)
         return add_mesh(name, bm)
 
+    def scalar_closest(point, line):
+        best_d = 1e300
+        best_s = 0.0
+        best_p = line[0]
+        best_t = np.array((0.0, 0.0, 1.0))
+        traveled = 0.0
+        for index in range(len(line) - 1):
+            a = line[index]
+            b = line[index + 1]
+            seg = b - a
+            seg_len = float(np.linalg.norm(seg))
+            if seg_len <= 1e-12:
+                continue
+            tangent = seg / seg_len
+            t = float(np.clip(np.dot(point - a, tangent), 0.0, seg_len))
+            closest = a + tangent * t
+            dist = float(np.linalg.norm(point - closest))
+            if dist < best_d:
+                best_d = dist
+                best_s = traveled + t
+                best_p = closest
+                best_t = tangent
+            traveled += seg_len
+        return best_s, best_p, best_t, best_d
+
+    def scalar_frame(line, normals, binormals, tangents, arc):
+        traveled = 0.0
+        for index in range(len(line) - 1):
+            seg = line[index + 1] - line[index]
+            seg_len = float(np.linalg.norm(seg))
+            if seg_len <= 1e-12:
+                continue
+            if arc <= traveled + seg_len or index == len(line) - 2:
+                t = float(np.clip((arc - traveled) / seg_len, 0.0, 1.0))
+                normal = normals[index] * (1.0 - t) + normals[index + 1] * t
+                tangent = tangents[index]
+                normal = normal - tangent * float(np.dot(normal, tangent))
+                if float(np.linalg.norm(normal)) <= 1e-12:
+                    normal = normals[index]
+                normal = normal / np.linalg.norm(normal)
+                binormal = np.cross(tangent, normal)
+                binormal = binormal / np.linalg.norm(binormal)
+                return normal, binormal
+            traveled += seg_len
+        return normals[-1], binormals[-1]
+
+    def reference_tube_uv(obj, seam, density, texture_size):
+        from blinder.uv_tube import extract_centerline, mesh_world, rotation_minimizing_frames
+        world, loop_verts, loop_start, loop_total = mesh_world(obj)
+        faces = np.arange(len(loop_start), dtype=np.int32)
+        line, _info = extract_centerline(world, loop_verts, loop_start, loop_total, faces)
+        tangents, normals, binormals = rotation_minimizing_frames(line, np.asarray(seam, dtype=np.float64) / np.linalg.norm(seam))
+        scale = density / texture_size
+        uv = np.zeros((len(loop_verts), 2), dtype=np.float64)
+        for face_index in faces:
+            start = int(loop_start[int(face_index)])
+            count = int(loop_total[int(face_index)])
+            angles = []
+            arcs = []
+            radii = []
+            for offset in range(count):
+                point = world[int(loop_verts[start + offset])]
+                arc, closest, _tangent, radius = scalar_closest(point, line)
+                normal, binormal = scalar_frame(line, normals, binormals, tangents, arc)
+                radial = point - closest
+                angles.append(math.atan2(float(np.dot(radial, binormal)), float(np.dot(radial, normal))))
+                arcs.append(arc)
+                radii.append(radius)
+            ordered = sorted(angles)
+            mid = ordered[len(ordered) // 2]
+            fixed = []
+            for angle in angles:
+                while angle - mid > math.pi:
+                    angle -= 2.0 * math.pi
+                while mid - angle > math.pi:
+                    angle += 2.0 * math.pi
+                fixed.append(angle)
+            for offset, angle, arc, radius in zip(range(count), fixed, arcs, radii):
+                uv[start + offset, 0] = angle * radius * scale
+                uv[start + offset, 1] = arc * scale
+        return uv
+
     # Local radius keeps a strong taper near the density target.
     taper = tapered_tube("Taper", 0.030, 0.009, math.pi * 0.75)
     unwrap_tube_object(taper, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    from blinder.uv_metric import _uv_array
+    written = _uv_array(taper.data.uv_layers.active, len(taper.data.loops))
+    reference = reference_tube_uv(taper, [0.0, 1.0, 0.0], TARGET, TEXTURE)
+    uv_delta = float(np.max(np.abs(written - reference)))
+    assert uv_delta < 1e-6, uv_delta
     taper_qa = uv_qa_object(
         taper,
         output_path="/tmp/uv_taper_qa.png",
@@ -281,6 +368,32 @@ SCRIPT = textwrap.dedent(
         assert item["angle_distortion_deg"]["p95"] < 15.0, item["angle_distortion_deg"]
         assert item["stretch"]["max_over_median"] < 1.25, item["stretch"]
 
+    # Dense tube: the previous per-corner Python walk took about 35 minutes
+    # on 100000 faces. The vectorized unwrap has to finish well under this limit.
+    dense_bm = bmesh.new()
+    dense_centers = []
+    dense_radii = []
+    for index in range(401):
+        t = index / 400.0
+        angle = t * 0.6
+        dense_centers.append(np.array((
+            0.08 * math.sin(angle),
+            0.08 * (1.0 - math.cos(angle)),
+            0.40 * t,
+        )))
+        dense_radii.append(0.02)
+    rmf_tube(dense_bm, dense_centers, dense_radii, 250)
+    dense = add_mesh("DenseTube", dense_bm)
+    dense_faces = len(dense.data.polygons)
+    assert dense_faces >= 100000, dense_faces
+    dense_started = time.perf_counter()
+    dense_report = unwrap_tube_object(dense, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    dense_elapsed = time.perf_counter() - dense_started
+    assert dense_report["faces_unwrapped"] == dense_faces, dense_report["faces_unwrapped"]
+    assert dense_elapsed < 90.0, dense_elapsed
+    dense_uv = _uv_array(dense.data.uv_layers.active, len(dense.data.loops))
+    assert np.all(np.isfinite(dense_uv)), "dense tube UVs must be finite"
+
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]
     print(
@@ -291,6 +404,8 @@ SCRIPT = textwrap.dedent(
         f"handle_density={handle['median']:.1f}/{handle['p15']:.1f}/{handle['p85']:.1f} "
         f"body_angle_p95={by_label['body']['angle_distortion_deg']['p95']:.2f} "
         f"lid_pinch={by_label['lid']['pinched_faces']} "
+        f"uv_delta={uv_delta:.3e} "
+        f"dense_faces={dense_faces} dense_s={dense_elapsed:.3f} "
         f"elapsed_s={elapsed:.3f}"
     )
     """

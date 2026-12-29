@@ -231,14 +231,8 @@ def _assert_tube_like(points: np.ndarray, line: np.ndarray) -> None:
     length = _polyline_length(line)
     if length <= _EPS:
         raise ValueError("region is not tube-like: centerline has no length")
-    radii = []
-    covered = 0
-    for point in points:
-        _s, closest, _tangent, radius = _closest_on_polyline(point, line)
-        radii.append(radius)
-        if radius > _EPS:
-            covered += 1
-    radii_arr = np.asarray(radii, dtype=np.float64)
+    _s, _closest, _tangent, radii_arr = _closest_on_polyline_many(points, line)
+    covered = int(np.count_nonzero(radii_arr > _EPS))
     median_r = float(np.median(radii_arr))
     if median_r <= _EPS:
         raise ValueError("region is not tube-like: radius is zero")
@@ -252,30 +246,68 @@ def _assert_tube_like(points: np.ndarray, line: np.ndarray) -> None:
         raise ValueError("region is not tube-like: too few surface samples")
 
 
+def _polyline_samples(line: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Segment starts, deltas, lengths, and arc length at each segment start.
+
+    Zero-length segments are dropped, matching the scalar walk, which skips them
+    and does not add them to arc length.
+    """
+    start = line[:-1]
+    delta = np.diff(line, axis=0)
+    length = np.linalg.norm(delta, axis=1)
+    keep = length > _EPS
+    if not np.any(keep):
+        raise ValueError("region is not tube-like: centerline has no length")
+    start = start[keep]
+    delta = delta[keep]
+    length = length[keep]
+    arc0 = np.concatenate(([0.0], np.cumsum(length)[:-1]))
+    return start, delta, length, arc0
+
+
+def _closest_chunk_size(segment_count: int) -> int:
+    # Bound the points-by-segments temporary. 1e6 pairs is about 24 MB of xyz work arrays.
+    return int(max(64, min(4096, 1_000_000 // max(int(segment_count), 1))))
+
+
+def _closest_on_polyline_many(
+    points: np.ndarray, line: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Closest point on a polyline for many samples, chunked over points.
+
+    Returns arc length, closest point, segment tangent, and distance.
+    Ties keep the earlier segment, matching a strict ``<`` scan.
+    """
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 3)
+    start, delta, length, arc0 = _polyline_samples(np.asarray(line, dtype=np.float64))
+    tangent = delta / length[:, None]
+    length_sq = length * length
+    count = len(pts)
+    arcs = np.empty(count, dtype=np.float64)
+    closest = np.empty((count, 3), dtype=np.float64)
+    tangents = np.empty((count, 3), dtype=np.float64)
+    dist = np.empty(count, dtype=np.float64)
+    chunk = _closest_chunk_size(len(length))
+    for begin in range(0, count, chunk):
+        sample = pts[begin : begin + chunk]
+        offset = sample[:, None, :] - start[None, :, :]
+        param = np.clip(np.sum(offset * delta[None, :, :], axis=2) / length_sq[None, :], 0.0, 1.0)
+        proj = start[None, :, :] + param[:, :, None] * delta[None, :, :]
+        delta_p = sample[:, None, :] - proj
+        dist2 = np.sum(delta_p * delta_p, axis=2)
+        pick = np.argmin(dist2, axis=1)
+        rows = np.arange(len(sample))
+        chosen = param[rows, pick]
+        arcs[begin : begin + len(sample)] = arc0[pick] + chosen * length[pick]
+        closest[begin : begin + len(sample)] = proj[rows, pick]
+        tangents[begin : begin + len(sample)] = tangent[pick]
+        dist[begin : begin + len(sample)] = np.sqrt(dist2[rows, pick])
+    return arcs, closest, tangents, dist
+
+
 def _closest_on_polyline(point: np.ndarray, line: np.ndarray) -> tuple[float, np.ndarray, np.ndarray, float]:
-    best_d = math.inf
-    best_s = 0.0
-    best_p = line[0]
-    best_t = np.array((0.0, 0.0, 1.0))
-    traveled = 0.0
-    for index in range(len(line) - 1):
-        a = line[index]
-        b = line[index + 1]
-        seg = b - a
-        seg_len = float(np.linalg.norm(seg))
-        if seg_len <= _EPS:
-            continue
-        tangent = seg / seg_len
-        t = float(np.clip(np.dot(point - a, tangent), 0.0, seg_len))
-        closest = a + tangent * t
-        dist = float(np.linalg.norm(point - closest))
-        if dist < best_d:
-            best_d = dist
-            best_s = traveled + t
-            best_p = closest
-            best_t = tangent
-        traveled += seg_len
-    return best_s, best_p, best_t, best_d
+    arcs, closest, tangents, dist = _closest_on_polyline_many(np.asarray(point, dtype=np.float64).reshape(1, 3), line)
+    return float(arcs[0]), closest[0], tangents[0], float(dist[0])
 
 
 def rotation_minimizing_frames(line: np.ndarray, seam: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -323,25 +355,50 @@ def rotation_minimizing_frames(line: np.ndarray, seam: np.ndarray) -> tuple[np.n
 
 
 def _frame_at(line: np.ndarray, normals: np.ndarray, binormals: np.ndarray, tangents: np.ndarray, arc: float):
-    traveled = 0.0
-    for index in range(len(line) - 1):
-        seg = line[index + 1] - line[index]
-        seg_len = float(np.linalg.norm(seg))
-        if seg_len <= _EPS:
-            continue
-        if arc <= traveled + seg_len or index == len(line) - 2:
-            t = 0.0 if seg_len <= _EPS else float(np.clip((arc - traveled) / seg_len, 0.0, 1.0))
-            normal = normals[index] * (1.0 - t) + normals[index + 1] * t
-            tangent = tangents[index]
-            normal = normal - tangent * float(np.dot(normal, tangent))
-            if float(np.linalg.norm(normal)) <= _EPS:
-                normal = normals[index]
-            normal = _normalize(normal)
-            binormal = np.cross(tangent, normal)
-            binormal = _normalize(binormal)
-            return tangent, normal, binormal
-        traveled += seg_len
-    return tangents[-1], normals[-1], binormals[-1]
+    tangent, normal, binormal = _frames_at_many(
+        line, normals, binormals, tangents, np.asarray([arc], dtype=np.float64)
+    )
+    return tangent[0], normal[0], binormal[0]
+
+
+def _frames_at_many(
+    line: np.ndarray,
+    normals: np.ndarray,
+    binormals: np.ndarray,
+    tangents: np.ndarray,
+    arcs: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Rotation-minimizing frame at many arc lengths.
+
+    The segment choice matches the scalar walk: stay on a segment while
+    ``arc <= traveled + length``, and use the last segment past the end.
+    ``binormals`` is accepted so callers can keep the previous signature.
+    """
+    del binormals
+    arcs = np.asarray(arcs, dtype=np.float64).reshape(-1)
+    # Map kept segments back to the original sample index so frame arrays stay aligned.
+    raw_delta = np.diff(line, axis=0)
+    raw_length = np.linalg.norm(raw_delta, axis=1)
+    keep = np.flatnonzero(raw_length > _EPS)
+    if keep.size == 0:
+        raise ValueError("region is not tube-like: centerline has no length")
+    length = raw_length[keep]
+    arc_end = np.cumsum(length)
+    index = np.searchsorted(arc_end, arcs, side="left")
+    index = np.clip(index, 0, len(keep) - 1)
+    sample = keep[index]
+    traveled = np.concatenate(([0.0], arc_end[:-1]))
+    frac = np.clip((arcs - traveled[index]) / length[index], 0.0, 1.0)
+    tangent = tangents[sample]
+    normal = normals[sample] * (1.0 - frac)[:, None] + normals[sample + 1] * frac[:, None]
+    normal = normal - tangent * np.sum(normal * tangent, axis=1, keepdims=True)
+    fallback = np.linalg.norm(normal, axis=1) <= _EPS
+    if np.any(fallback):
+        normal[fallback] = normals[sample[fallback]]
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), _EPS)
+    binormal = np.cross(tangent, normal)
+    binormal /= np.maximum(np.linalg.norm(binormal, axis=1, keepdims=True), _EPS)
+    return tangent, normal, binormal
 
 
 def _unwrap_face_angles(angles: list[float]) -> list[float]:
@@ -357,6 +414,22 @@ def _unwrap_face_angles(angles: list[float]) -> list[float]:
         while mid - angle > math.pi:
             angle += 2.0 * math.pi
         fixed.append(angle)
+    return fixed
+
+
+def _unwrap_angles_uniform(angles: np.ndarray) -> np.ndarray:
+    """Same seam shift as ``_unwrap_face_angles``, for faces with one corner count.
+
+    The median is the upper middle sample of the sorted corners, not the average
+    of the two middle samples.
+    """
+    if angles.size == 0:
+        return angles
+    ordered = np.sort(angles, axis=1)
+    mid = ordered[:, ordered.shape[1] // 2]
+    fixed = angles.copy()
+    fixed = np.where(fixed - mid[:, None] > math.pi, fixed - 2.0 * math.pi, fixed)
+    fixed = np.where(mid[:, None] - fixed > math.pi, fixed + 2.0 * math.pi, fixed)
     return fixed
 
 
@@ -401,35 +474,20 @@ def unwrap_tube_object(
     scale = target / size
     layer = _ensure_uv_layer(obj.data, uv_layer)
     uvs = _uv_array(layer, len(obj.data.loops))
-    written = 0
-    radii = []
-    for face_index in chosen:
-        start = int(loop_start[int(face_index)])
-        count = int(loop_total[int(face_index)])
-        if count < 3:
-            continue
-        angles = []
-        arcs = []
-        local_r = []
-        loops = []
-        for offset in range(count):
-            loop = start + offset
-            point = world[int(loop_verts[loop])]
-            arc, closest, _tangent, radius = _closest_on_polyline(point, line)
-            _t, normal, binormal = _frame_at(line, normals, binormals, tangents, arc)
-            radial = point - closest
-            angle = math.atan2(float(np.dot(radial, binormal)), float(np.dot(radial, normal)))
-            angles.append(angle)
-            arcs.append(arc)
-            local_r.append(radius)
-            loops.append(loop)
-            radii.append(radius)
-        # Faces that cross the seam keep a continuous chart.
-        angles = _unwrap_face_angles(angles)
-        for loop, angle, arc, radius in zip(loops, angles, arcs, local_r):
-            uvs[loop, 0] = angle * radius * scale
-            uvs[loop, 1] = arc * scale
-        written += 1
+    written, radii = _write_tube_uvs(
+        uvs,
+        world,
+        loop_verts,
+        loop_start,
+        loop_total,
+        chosen,
+        line,
+        tangents,
+        normals,
+        binormals,
+        scale,
+    )
+    radius_median = float(np.median(radii)) if len(radii) else 0.0
     layer_name = _write_uvs(obj, layer.name, uvs)
     # Mark the seam so a later pack can see the cut. Edges whose loops disagree in U.
     _mark_tube_seams(obj, chosen, loop_verts, loop_start, loop_total, uvs)
@@ -445,9 +503,66 @@ def unwrap_tube_object(
         "centerline": line.tolist(),
         "centerline_info": extracted or {"samples": int(len(line)), "extracted": False},
         "seam": seam_dir.tolist(),
-        "radius_median": float(np.median(radii)) if radii else 0.0,
+        "radius_median": radius_median,
         "density": measured,
     }
+
+
+def _write_tube_uvs(
+    uvs,
+    world,
+    loop_verts,
+    loop_start,
+    loop_total,
+    faces,
+    line,
+    tangents,
+    normals,
+    binormals,
+    scale,
+) -> tuple[int, np.ndarray]:
+    """Write tube UVs. Closest-point and frames are solved once per unique vertex."""
+    face_ids = np.asarray(faces, dtype=np.int32)
+    counts = loop_total[face_ids]
+    usable = face_ids[counts >= 3]
+    if usable.size == 0:
+        return 0, np.zeros(0, dtype=np.float64)
+    usable_counts = loop_total[usable]
+    uniform = int(usable_counts[0]) if np.all(usable_counts == usable_counts[0]) else 0
+    if uniform >= 3:
+        loops = (loop_start[usable][:, None] + np.arange(uniform, dtype=np.int32)).reshape(-1)
+    else:
+        loop_ids = []
+        for face_index in usable:
+            start = int(loop_start[int(face_index)])
+            count = int(loop_total[int(face_index)])
+            loop_ids.append(np.arange(start, start + count, dtype=np.int32))
+        loops = np.concatenate(loop_ids)
+    vert_ids = loop_verts[loops]
+    unique, inverse = np.unique(vert_ids, return_inverse=True)
+    inverse = np.asarray(inverse).reshape(-1)
+    arcs, closest, _seg_tangent, radius = _closest_on_polyline_many(world[unique], line)
+    _tangent, normal, binormal = _frames_at_many(line, normals, binormals, tangents, arcs)
+    radial = world[unique] - closest
+    angle = np.arctan2(np.sum(radial * binormal, axis=1), np.sum(radial * normal, axis=1))
+    corner_angle = angle[inverse]
+    corner_arc = arcs[inverse]
+    corner_radius = radius[inverse]
+    # Faces that cross the seam keep a continuous chart.
+    cursor = 0
+    if uniform >= 3:
+        face_angles = corner_angle.reshape(-1, uniform)
+        face_angles = _unwrap_angles_uniform(face_angles)
+        corner_angle = face_angles.reshape(-1)
+    else:
+        for face_index in usable:
+            count = int(loop_total[int(face_index)])
+            piece = corner_angle[cursor : cursor + count].tolist()
+            corner_angle[cursor : cursor + count] = _unwrap_face_angles(piece)
+            cursor += count
+    uvs[loops, 0] = corner_angle * corner_radius * scale
+    uvs[loops, 1] = corner_arc * scale
+    return int(usable.size), corner_radius
 
 
 def _mark_tube_seams(obj, faces, loop_verts, loop_start, loop_total, uvs) -> None:
