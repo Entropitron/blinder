@@ -2118,8 +2118,8 @@ explicitly, or bump the provider version when they change.
 
 ## Connect, inspect, and persist 2.0 scenes
 
-The development catalog advertises **271** MCP tools: **62** core tools
-and **209** production tools registered from
+The development catalog advertises **274** MCP tools: **62** core tools
+and **212** production tools registered from
 `scripts/modules/blinder/ops_registry/`. Shared material writers live in
 `material_common.py`. Compact stdio remains the default client snippet.
 `--profile`, `--strict-profile`, `--compact`, and `--compact-schemas`

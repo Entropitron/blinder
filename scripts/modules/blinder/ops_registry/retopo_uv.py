@@ -9,6 +9,9 @@ from __future__ import annotations
 from ..meshtools.retopo import DESCRIPTION as _RETOPO_DESCRIPTION
 from ..meshtools.uvpipe import DESCRIPTION as _UV_PIPELINE_DESCRIPTION
 from ..uv_metric import DESCRIPTION as _UV_METRIC_DESCRIPTION
+from ..uv_tube import DESCRIPTION as _UV_TUBE_DESCRIPTION
+from ..uv_region import DESCRIPTION as _UV_REGION_DESCRIPTION
+from ..uv_qa import DESCRIPTION as _UV_QA_DESCRIPTION
 from ..meshtools.refmaps import DESCRIPTION as _REF_MAPS_DESCRIPTION
 from ..refcompare import DESCRIPTION as _REF_COMPARE_DESCRIPTION
 from .core import (
@@ -543,6 +546,98 @@ TOOLS = {
             "request_id": {**_STRING, "description": "Echoed."},
         },
         ("objects",),
+    ),
+    "blinder_uv_tube": Operation(
+        "meshtools.uv_tube",
+        _UV_TUBE_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object. The named faces, or the whole mesh, are edited in place."},
+            "faces": {
+                "type": "array",
+                "items": {**_INT, "minimum": 0},
+                "description": "Optional face indices of the tube region. Omitted uses every face.",
+            },
+            "centerline": {
+                "type": "array",
+                "minItems": 2,
+                "items": _vector(3),
+                "description": "Optional world-space centerline samples. Omitted extracts a centerline from the region.",
+            },
+            "seam": {
+                **_vector(3),
+                "description": "World direction naming the seam side. Default [1, 0, 0].",
+            },
+            "density": {**_NUMBER, "description": "Target texels per world metre. Default 512."},
+            "texture_size": {
+                **_NUMBER,
+                "description": "Square texture size used by density = texture_size * sqrt(uv_area / world_area). Default 1024.",
+            },
+            "uv_layer": {**_STRING, "description": "UV map to write. Omitted uses the active map, or creates UVMap."},
+            "request_id": {**_STRING, "description": "Echoed."},
+        },
+        ("object",),
+    ),
+    "blinder_uv_region": Operation(
+        "meshtools.uv_region",
+        _UV_REGION_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object. Edited in place."},
+            "regions": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["faces", "projection"],
+                    "properties": {
+                        "name": _STRING,
+                        "label": _STRING,
+                        "faces": {"type": "array", "minItems": 1, "items": {**_INT, "minimum": 0}},
+                        "projection": {"type": "string", "enum": ["cylinder", "tube", "radial"]},
+                    },
+                },
+                "description": "Optional caller regions. Omitted detects body, spout, handle, and lid from geometry.",
+            },
+            "density": {**_NUMBER, "description": "Target texels per world metre. Default 512."},
+            "texture_size": {
+                **_NUMBER,
+                "description": "Square texture size used by density = texture_size * sqrt(uv_area / world_area). Default 1024.",
+            },
+            "uv_layer": {**_STRING, "description": "UV map to write. Omitted uses the active map, or creates UVMap."},
+            "seam": {**_vector(3), "description": "World direction naming the seam side. Default [1, 0, 0]."},
+            "request_id": {**_STRING, "description": "Echoed."},
+        },
+        ("object",),
+    ),
+    "blinder_uv_qa": Operation(
+        "meshtools.uv_qa",
+        _UV_QA_DESCRIPTION,
+        {
+            "object": {**_STRING, "description": "Mesh object with a UV map. Materials and render settings are restored."},
+            "regions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["faces"],
+                    "properties": {
+                        "name": _STRING,
+                        "label": _STRING,
+                        "faces": {"type": "array", "minItems": 1, "items": {**_INT, "minimum": 0}},
+                    },
+                },
+                "description": "Optional regions to score. Omitted scores the whole mesh as one region.",
+            },
+            "output_path": {**_STRING, "description": "PNG path for the checker sheet. Default a file under /tmp."},
+            "texture_size": {
+                **_NUMBER,
+                "description": "Square texture size used by density = texture_size * sqrt(uv_area / world_area). Default 1024.",
+            },
+            "cell_px": {"type": "integer", "minimum": 16, "description": "Contact-sheet cell size. Default 96."},
+            "samples": {"type": "integer", "minimum": 1, "description": "Cycles samples per view. Default 2."},
+            "request_id": {**_STRING, "description": "Echoed."},
+        },
+        ("object",),
     ),
     "blinder_uv_pipeline": Operation(
         "meshtools.uv_pipeline",
