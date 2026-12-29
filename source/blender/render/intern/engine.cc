@@ -847,12 +847,14 @@ bool RE_bake_engine(Render *re,
 
   engine->flag &= ~RE_ENGINE_RENDERING;
 
+  const bool bake_failed = (re->reports != nullptr) && BLK_reports_contain(re->reports, RPT_ERROR);
+
   engine_depsgraph_free(engine);
 
   RE_engine_free(engine);
   re->engine = nullptr;
 
-  return true;
+  return !bake_failed;
 }
 
 /* Render */

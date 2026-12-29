@@ -443,6 +443,7 @@ void BlenderSession::render(blinder::Depsgraph &b_depsgraph_)
       scene->enable_update_stats();
     }
 
+    last_shader_warning.clear();
     session->start();
     session->wait();
 
@@ -456,6 +457,9 @@ void BlenderSession::render(blinder::Depsgraph &b_depsgraph_)
       break;
     }
   }
+
+  check_and_report_session_error();
+  report_shader_warning();
 
   /* add metadata */
   stamp_view_layer_metadata(scene, b_rlay_name);
@@ -752,6 +756,7 @@ void BlenderSession::bake(blinder::Depsgraph &b_depsgraph_,
 
   /* Perform bake. Check cancel to avoid crash with incomplete scene data. */
   if (bake_object && !session->progress.get_cancel()) {
+    last_shader_warning.clear();
     session->start();
     session->wait();
   }
@@ -764,6 +769,9 @@ void BlenderSession::bake(blinder::Depsgraph &b_depsgraph_,
   /* Restore the state of denoiser to before it was possibly disabled by the pass, so that the
    * next baking pass can use the original value. */
   integrator->set_use_denoise(was_denoiser_enabled);
+
+  check_and_report_session_error();
+  report_shader_warning();
 }
 
 void BlenderSession::synchronize(blinder::Depsgraph &b_depsgraph_)
@@ -1060,11 +1068,26 @@ bool BlenderSession::check_and_report_session_error()
      *
      * For until then, 1 << 5 means RPT_ERROR. */
     RE_engine_report(&b_engine, 1 << 5, error.c_str());
-    RE_engine_set_error_message(&b_engine, error.c_str());
     last_error = error;
   }
+  /* Always copy the message onto the render result. A repeated failure in the
+   * same session used to skip this, so the operator never saw the error. */
+  RE_engine_set_error_message(&b_engine, error.c_str());
 
   return true;
+}
+
+void BlenderSession::report_shader_warning()
+{
+  if (scene == nullptr || scene->shader_warning.empty()) {
+    return;
+  }
+  if (scene->shader_warning == last_shader_warning) {
+    return;
+  }
+  /* 1 << 4 means RPT_WARNING. The closure limit is not a failed render. */
+  RE_engine_report(&b_engine, 1 << 4, scene->shader_warning.c_str());
+  last_shader_warning = scene->shader_warning;
 }
 
 void BlenderSession::tag_update()

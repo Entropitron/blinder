@@ -429,10 +429,10 @@ def _render_tile(scene, center, scale, azimuth, path):
 
     _place_camera(scene.camera, center, scale, azimuth)
     scene.render.filepath = str(path)
-    status = blinder.ops.render.render(scene=scene.name, write_still=True)
+    from .render import render_still
+
+    render_still(scene=scene.name, write_still=True)
     check_request_timeout()
-    if "FINISHED" not in status:
-        raise RuntimeError(f"Could not render impostor view at {azimuth} degrees")
     # Byte pixels stay encoded. The atlas and its UV rectangles are top-down.
     rgba = np.flipud(render_mod._load_rgba(str(path), linear=False))
     if rgba.shape != (scene.render.resolution_y, scene.render.resolution_x, 4):

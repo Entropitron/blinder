@@ -298,14 +298,18 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   ED_render_view3d_auto_pause(mainp, false);
 
   const bool cancelled = G.is_break;
+  bool engine_error = false;
 
-  if (cancelled) {
+  {
     RenderResult *rr = RE_AcquireResultRead(re);
     if (rr && rr->error) {
       /* NOTE(@ideasman42): Report, otherwise the error is entirely hidden from script authors.
        * This is only done for the #wmOperatorType::exec function because it's assumed users
-       * rendering interactively will view the render and see the error message there. */
+       * rendering interactively will view the render and see the error message there.
+       * Engine errors such as a shader that cannot compile also land here, including when
+       * the frame was still written. */
       BLK_report(op->reports, RPT_ERROR, rr->error);
+      engine_error = true;
     }
     RE_ReleaseResult(re);
   }
@@ -315,7 +319,7 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
 
   WM_event_add_notifier(C, NC_SCENE | ND_RENDER_RESULT, scene);
 
-  if (cancelled) {
+  if (cancelled || engine_error) {
     return OPERATOR_CANCELLED;
   }
   return OPERATOR_FINISHED;
