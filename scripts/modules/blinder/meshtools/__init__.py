@@ -19,6 +19,8 @@ from ..uv_metric import DESCRIPTION as UV_METRIC_DESCRIPTION
 from ..uv_metric import uv_metric
 from ..uv_tube import DESCRIPTION as UV_TUBE_DESCRIPTION
 from ..uv_tube import uv_tube
+from ..uv_region import DESCRIPTION as UV_REGION_DESCRIPTION
+from ..uv_region import uv_region
 
 __all__ = [
     "DESCRIPTION",
@@ -27,6 +29,7 @@ __all__ = [
     "RETOPO_DESCRIPTION",
     "UV_METRIC_DESCRIPTION",
     "UV_PIPELINE_DESCRIPTION",
+    "UV_REGION_DESCRIPTION",
     "UV_TUBE_DESCRIPTION",
     "compare",
     "curvature_report",
@@ -37,5 +40,6 @@ __all__ = [
     "run",
     "uv_metric",
     "uv_pipeline",
+    "uv_region",
     "uv_tube",
 ]
