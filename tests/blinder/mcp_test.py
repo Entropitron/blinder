@@ -403,6 +403,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_mesh_repair",
             "blinder_retopo",
             "blinder_intake_asset",
+            "blinder_uv_metric",
             "blinder_uv_pipeline",
             "blinder_ref_maps",
             "blinder_autorig",
@@ -471,7 +472,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_session_jobs",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
-        assert len(tools) == 270, f"Expected 270 MCP tools, got {len(tools)}"
+        assert len(tools) == 271, f"Expected 271 MCP tools, got {len(tools)}"
         assert len(tools) == len(tool_names), "Duplicate MCP tool names"
         cards_tool = next(tool for tool in tools if tool["name"] == "blinder_hair_cards")
         assert "lod_levels" in cards_tool["inputSchema"]["properties"]

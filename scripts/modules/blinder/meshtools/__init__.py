@@ -15,12 +15,15 @@ from .stats import DESCRIPTION, curvature_report, run
 from .hero_transfer import hero_transfer
 from .uvpipe import DESCRIPTION as UV_PIPELINE_DESCRIPTION
 from .uvpipe import uv_pipeline
+from ..uv_metric import DESCRIPTION as UV_METRIC_DESCRIPTION
+from ..uv_metric import uv_metric
 
 __all__ = [
     "DESCRIPTION",
     "REF_MAPS_DESCRIPTION",
     "REPAIR_DESCRIPTION",
     "RETOPO_DESCRIPTION",
+    "UV_METRIC_DESCRIPTION",
     "UV_PIPELINE_DESCRIPTION",
     "compare",
     "curvature_report",
@@ -29,5 +32,6 @@ __all__ = [
     "repair",
     "retopo",
     "run",
+    "uv_metric",
     "uv_pipeline",
 ]

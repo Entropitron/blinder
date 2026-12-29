@@ -732,6 +732,10 @@ Omit the option to keep transmission.
   Silhouettes cannot recover hidden concavities or determine physical scale.
 - **Geometry and motion:** Author primitives, meshes, node graphs and
   booleans. Remesh, lay out UVs, bake maps, build collision proxies and LODs.
+  `blinder.duplicate` matches `Object.copy()` and keeps the source action.
+  Keyed values such as `hide_render` are evaluated again on frame change, so
+  set `animation="clear"` when the duplicate must keep a later assignment.
+  The catalog has no MCP duplicate tool.
   On a raw mesh, use `uvs` for one `UVMap` or `uv_layers` for up to eight
   ordered sets. For example, on a single triangle:
 
@@ -2114,8 +2118,8 @@ explicitly, or bump the provider version when they change.
 
 ## Connect, inspect, and persist 2.0 scenes
 
-The development catalog advertises **265** MCP tools: **62** core tools
-and **203** production tools registered from
+The development catalog advertises **271** MCP tools: **62** core tools
+and **209** production tools registered from
 `scripts/modules/blinder/ops_registry/`. Shared material writers live in
 `material_common.py`. Compact stdio remains the default client snippet.
 `--profile`, `--strict-profile`, `--compact`, and `--compact-schemas`

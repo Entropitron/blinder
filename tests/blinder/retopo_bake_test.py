@@ -154,7 +154,6 @@ def show_only(name):
 
 def assign_normal_material(obj, image_path, tangent):
     mat = blinder.data.materials.new(obj.name + "_EmitNormal")
-    mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")

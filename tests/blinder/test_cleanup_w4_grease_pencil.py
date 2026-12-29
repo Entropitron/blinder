@@ -81,7 +81,6 @@ for pt, (x, y) in zip(spline.points, coords):
     pt.handle_left = (x, y)
     pt.handle_right = (x, y)
 
-scene.use_nodes = True
 tree = scene.compositing_node_group
 if tree is None:
     tree = bpy.data.node_groups.new("W4Comp", 'CompositorNodeTree')
@@ -121,7 +120,6 @@ with tempfile.TemporaryDirectory() as td:
     print("[PASS] usd_export")
 
 # Cycles mesh render
-scene.use_nodes = False
 scene.compositing_node_group = None
 cube.location = (0.0, 0.0, 0.0)
 scene.cycles.samples = 4

@@ -69,7 +69,6 @@ def run_checks() -> None:
     blinder.ops.mesh.primitive_cube_add(size=1.5, location=(0.5, 0.0, 0.0))
     cube = blinder.context.active_object
     mat = blinder.data.materials.new("W3_5_Mat")
-    mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     assert bsdf is not None
     bsdf.inputs["Base Color"].default_value = (0.2, 0.6, 0.8, 1.0)

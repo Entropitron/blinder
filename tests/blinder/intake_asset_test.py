@@ -148,7 +148,6 @@ image.file_format = "PNG"
 image.save()
 
 mat = blinder.data.materials.new("IntakeTex")
-mat.use_nodes = True
 tree = mat.node_tree
 bsdf = tree.nodes.get("Principled BSDF")
 tex = tree.nodes.new("ShaderNodeTexImage")

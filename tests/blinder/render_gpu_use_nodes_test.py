@@ -220,7 +220,7 @@ def test_enable_gpu_and_use_nodes() -> None:
     import re
 
     blinder_mod_root = Path(__file__).resolve().parents[2] / "scripts" / "modules" / "blinder"
-    allowed_skip = {"groom.py", "groom_undercoat.py", "hair_shader.py"}
+    allowed_skip: set[str] = set()
     offenders: list[str] = []
     for py_file in sorted(blinder_mod_root.rglob("*.py")):
         rel = py_file.relative_to(blinder_mod_root).as_posix()

@@ -350,12 +350,24 @@ def duplicate(
     linked: bool = False,
     location: Vec3 | None = None,
     collection: CollectionRef | None = None,
+    animation: str = "keep",
 ) -> blinder.types.Object:
-    """Duplicate an object directly via `blinder.data` without altering global selection."""
+    """Duplicate an object directly via `blinder.data` without altering global selection.
+
+    `animation` defaults to `keep`, which matches `Object.copy()`: the duplicate
+    shares the source action. A later assignment such as `dup.hide_render = True`
+    is overwritten when the frame changes and that property is keyed. Pass
+    `animation="clear"` to drop the duplicate's animation data so those
+    assignments stay in effect. The source action is left unchanged.
+    """
+    if animation not in {"keep", "clear"}:
+        raise ValueError(f"animation must be 'keep' or 'clear', got {animation!r}")
     src = get_object(target)
     dup = src.copy()
     if not linked and src.data is not None:
         dup.data = src.data.copy()
+    if animation == "clear" and dup.animation_data is not None:
+        dup.animation_data_clear()
     _unshare_groom_node_group(dup)
     if name is not None:
         dup.name = name
@@ -1886,6 +1898,46 @@ def uv_average_islands_scale(
     if "FINISHED" not in res:
         raise RuntimeError(f"uv.average_islands_scale failed: {sorted(res)}")
     return obj
+
+
+def uv_metric_unwrap(
+    target: ObjectRef,
+    density: float,
+    *,
+    texture_size: float = 1024.0,
+    uv_layer: str | None = None,
+) -> dict[str, Any]:
+    """Write one world-space metric island per face at `density` texels per metre."""
+    from .uv_metric import unwrap_metric_object
+
+    obj = get_object(target)
+    _require_mesh(obj)
+    return unwrap_metric_object(obj, density, texture_size=texture_size, uv_layer=uv_layer)
+
+
+def uv_normalize_metric_density(
+    targets: Sequence[ObjectRef] | ObjectRef,
+    density: float,
+    *,
+    texture_size: float = 1024.0,
+    uv_layer: str | None = None,
+) -> dict[str, Any]:
+    """Scale existing UV islands so every listed mesh matches `density`."""
+    from .uv_metric import normalize_metric_object
+
+    if isinstance(targets, (str, blinder.types.Object)):
+        objects = [get_object(targets)]
+    else:
+        objects = [get_object(item) for item in targets]
+    reports = []
+    for obj in objects:
+        _require_mesh(obj)
+        reports.append(
+            normalize_metric_object(obj, density, texture_size=texture_size, uv_layer=uv_layer)
+        )
+    medians = [item["density"]["median"] for item in reports if item["density"]["faces"]]
+    spread = 0.0 if not medians else float(max(medians) - min(medians))
+    return {"objects": reports, "median_spread": spread, "density": float(density)}
 
 
 def uv_set_texel_density(
@@ -3463,6 +3515,8 @@ __all__ = [
     "uv_pack_islands",
     "uv_repair_overlaps",
     "uv_repack_local",
+    "uv_metric_unwrap",
+    "uv_normalize_metric_density",
     "uv_set_material_density",
     "uv_smart_project",
     "uv_unwrap",

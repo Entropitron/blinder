@@ -69,7 +69,6 @@ def capture(root, replay=False, next_view=None):
 
     def paint(obj, rgb):
         mat = blinder.data.materials.new(obj.name)
-        mat.use_nodes = True
         node = mat.node_tree.nodes.new("ShaderNodeEmission")
         node.inputs["Color"].default_value = (*rgb, 1)
         mat.node_tree.links.new(node.outputs[0], mat.node_tree.nodes["Material Output"].inputs["Surface"])

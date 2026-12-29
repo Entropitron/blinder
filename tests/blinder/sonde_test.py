@@ -45,7 +45,6 @@ def capture(root):
 
     def emissive(name, intensity):
         mat = blinder.data.materials.new(name)
-        mat.use_nodes = True
         nodes = mat.node_tree.nodes
         node = nodes.new("ShaderNodeEmission")
         node.inputs["Strength"].default_value = intensity
