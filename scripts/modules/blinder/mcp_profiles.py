@@ -231,6 +231,7 @@ _GAME_EXTRA = frozenset(
         "blinder_uv_metric",
         "blinder_uv_tube",
         "blinder_uv_region",
+        "blinder_uv_qa",
         "blinder_uv_pipeline",
         "blinder_bake_cage",
         "blinder_bake_pbr",
