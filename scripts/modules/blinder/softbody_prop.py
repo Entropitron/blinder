@@ -393,7 +393,9 @@ def _preview(path: str, obj) -> None:
     scene.render.resolution_y = 64
     scene.render.filepath = path
     scene.render.image_settings.file_format = "PNG"
-    blinder.ops.render.render(write_still=True)
+    from .render import render_still
+
+    render_still(write_still=True)
     _ = obj
 
 

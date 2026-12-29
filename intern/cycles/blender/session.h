@@ -109,6 +109,7 @@ class BlenderSession {
 
   string last_status;
   string last_error;
+  string last_shader_warning;
   double last_progress;
   double last_status_time;
 
@@ -139,6 +140,7 @@ class BlenderSession {
    * If so, it is reported to the render engine and true is returned.
    * Otherwise false is returned. */
   bool check_and_report_session_error();
+  void report_shader_warning();
 
   void builtin_images_load();
 
