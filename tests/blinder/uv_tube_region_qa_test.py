@@ -1273,6 +1273,133 @@ SCRIPT = textwrap.dedent(
             assert v_bad == 0, v_bad
             assert u_bad == 0, u_bad
 
+    # Capped tubes that unwrapped before the closed-handle walk, and then
+    # failed with "closed loop has no ends". Built here, not loaded from a file.
+    def capped_tube_mesh(shape, topology, sides, bent_sign, caps):
+        rings = 17
+        radius = 0.025
+        verts = []
+        faces = []
+        for ring in range(rings):
+            t = ring / float(rings - 1)
+            if shape == "cylinder":
+                center = np.array((0.0, 0.0, 0.20 * t))
+                axis_u = np.array((1.0, 0.0, 0.0))
+                axis_v = np.array((0.0, 1.0, 0.0))
+            else:
+                angle = t * math.pi / 2.0
+                center = np.array((0.16 * (1.0 - math.cos(angle)), 0.0, 0.16 * math.sin(angle)))
+                axis_u = np.array((math.cos(angle), 0.0, bent_sign * math.sin(angle)))
+                axis_v = np.array((0.0, 1.0, 0.0))
+            for k in range(sides):
+                theta = 2.0 * math.pi * k / sides
+                verts.append(tuple(center + radius * (math.cos(theta) * axis_u + math.sin(theta) * axis_v)))
+        for ring in range(rings - 1):
+            for k in range(sides):
+                a = ring * sides + k
+                b = ring * sides + (k + 1) % sides
+                c = (ring + 1) * sides + (k + 1) % sides
+                d = (ring + 1) * sides + k
+                if topology == "quads" or caps == "grid":
+                    faces.append((a, b, c, d))
+                else:
+                    faces.extend(((a, b, c), (a, c, d)))
+        wall = len(faces)
+        if caps == "grid" and topology == "quads":
+            n = sides // 4
+            for end in (0, 1):
+                base = 0 if end == 0 else (rings - 1) * sides
+                outer = list(range(base, base + sides))
+                cap_center = np.mean([verts[i] for i in outer], axis=0)
+                axis_u = (np.asarray(verts[outer[0]]) - cap_center) / radius
+                axis_v = (np.asarray(verts[outer[2 * n]]) - cap_center) / radius
+                grid = {}
+                border = []
+                for i in range(n):
+                    border.append((i, 0))
+                for j in range(n):
+                    border.append((n, j))
+                for i in range(n, 0, -1):
+                    border.append((i, n))
+                for j in range(n, 0, -1):
+                    border.append((0, j))
+                for k, (i, j) in enumerate(border):
+                    grid[i, j] = outer[k]
+                for j in range(1, n):
+                    for i in range(1, n):
+                        x = 2.0 * i / n - 1.0
+                        y = 2.0 * j / n - 1.0
+                        xx = x * math.sqrt(max(0.0, 1.0 - y * y / 2.0))
+                        yy = y * math.sqrt(max(0.0, 1.0 - x * x / 2.0))
+                        grid[i, j] = len(verts)
+                        verts.append(tuple(cap_center + radius * (xx * axis_u + yy * axis_v)))
+                for j in range(n):
+                    for i in range(n):
+                        quad = (grid[i, j], grid[i + 1, j], grid[i + 1, j + 1], grid[i, j + 1])
+                        faces.append(tuple(reversed(quad)) if end == 0 else quad)
+        elif topology == "quads":
+            faces.append(tuple(reversed(range(sides))))
+            faces.append(tuple((rings - 1) * sides + k for k in range(sides)))
+        elif caps == "fan":
+            for ring, reverse in ((range(sides), True), (range((rings - 1) * sides, rings * sides), False)):
+                ring = list(ring)
+                pole = len(verts)
+                verts.append(tuple(np.mean([verts[i] for i in ring], axis=0)))
+                for k in range(sides):
+                    a = ring[k]
+                    b = ring[(k + 1) % sides]
+                    faces.append((pole, b, a) if reverse else (pole, a, b))
+        if caps == "grid" and topology == "triangles":
+            plain = capped_tube_mesh(shape, "quads", sides, bent_sign, "plain")
+            verts = [tuple(vert.co) for vert in plain.data.vertices]
+            faces = []
+            for poly in plain.data.polygons:
+                ids = list(poly.vertices)
+                for k in range(1, len(ids) - 1):
+                    faces.append((ids[0], ids[k], ids[k + 1]))
+            plain_mesh = plain.data
+            blinder.data.objects.remove(plain, do_unlink=True)
+            blinder.data.meshes.remove(plain_mesh)
+        mesh = blinder.data.meshes.new("CappedTube")
+        mesh.from_pydata(verts, [], faces)
+        mesh.update()
+        obj = blinder.data.objects.new("CappedTube", mesh)
+        blinder.context.scene.collection.objects.link(obj)
+        return obj
+
+    regressed = (
+        ("cylinder", "quads", 8, 1.0, "plain"),
+        ("cylinder", "quads", 32, 1.0, "plain"),
+        ("cylinder", "triangles", 8, 1.0, "plain"),
+        ("bent", "quads", 8, 1.0, "plain"),
+        ("bent", "quads", 32, 1.0, "plain"),
+        ("bent", "triangles", 8, 1.0, "plain"),
+        ("bent", "quads", 8, -1.0, "plain"),
+        ("bent", "quads", 32, -1.0, "plain"),
+        ("cylinder", "quads", 8, -1.0, "grid"),
+        ("cylinder", "triangles", 8, -1.0, "grid"),
+        ("cylinder", "triangles", 32, -1.0, "grid"),
+        ("bent", "quads", 8, -1.0, "grid"),
+        ("bent", "triangles", 8, -1.0, "grid"),
+        ("bent", "triangles", 32, -1.0, "grid"),
+    )
+    for shape, topology, sides, bent_sign, caps in regressed:
+        tube_obj = capped_tube_mesh(shape, topology, sides, bent_sign, caps)
+        for repeat in (None, 0.02):
+            unwrap_tube_object(
+                tube_obj,
+                density=1024.0 / 0.12,
+                texture_size=TEXTURE,
+                seam=[0.0, 1.0, 0.0],
+                pattern_repeat=repeat,
+            )
+            uv = np.empty(len(tube_obj.data.loops) * 2, dtype=np.float64)
+            tube_obj.data.uv_layers.active.data.foreach_get("uv", uv)
+            assert np.isfinite(uv).all(), (shape, topology, sides, bent_sign, caps, repeat)
+        mesh = tube_obj.data
+        blinder.data.objects.remove(tube_obj, do_unlink=True)
+        blinder.data.meshes.remove(mesh)
+
     # A closed loop with no ends is not a capped tube.
     bm = bmesh.new()
     major, minor, major_sides, minor_sides = 0.04, 0.012, 24, 12
@@ -1305,6 +1432,36 @@ SCRIPT = textwrap.dedent(
     except ValueError as exc:
         torus_error = str(exc)
     assert "closed loop has no ends" in torus_error, torus_error
+    tri_bm = bmesh.new()
+    tri_rings = []
+    for i in range(major_sides):
+        major_angle = 2.0 * math.pi * i / major_sides
+        ring = []
+        for j in range(minor_sides):
+            minor_angle = 2.0 * math.pi * j / minor_sides
+            ring.append(tri_bm.verts.new((
+                (major + minor * math.cos(minor_angle)) * math.cos(major_angle),
+                (major + minor * math.cos(minor_angle)) * math.sin(major_angle),
+                minor * math.sin(minor_angle),
+            )))
+        tri_rings.append(ring)
+    tri_bm.verts.ensure_lookup_table()
+    for i in range(major_sides):
+        for j in range(minor_sides):
+            a = tri_rings[i][j]
+            b = tri_rings[(i + 1) % major_sides][j]
+            c = tri_rings[(i + 1) % major_sides][(j + 1) % minor_sides]
+            d = tri_rings[i][(j + 1) % minor_sides]
+            tri_bm.faces.new((a, b, c))
+            tri_bm.faces.new((a, c, d))
+    torus_tri = add_mesh("ClosedTorusTriangles", tri_bm)
+    world, loop_verts, loop_start, loop_total = mesh_world(torus_tri)
+    torus_tri_error = ""
+    try:
+        extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start), dtype=np.int32))
+    except ValueError as exc:
+        torus_tri_error = str(exc)
+    assert "closed loop has no ends" in torus_tri_error, torus_tri_error
     print(
         "capped_handle_counts wall=%d cap=%d samples=%d shuffle_mm=%.4f"
         % (len(wall_faces), len(cap_faces), capped_info["samples"], shuffle_gap * 1000.0)

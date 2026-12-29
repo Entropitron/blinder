@@ -658,13 +658,89 @@ def _sorted_neighbors(world, adjacency, vert: int) -> list[int]:
     return sorted((int(nb) for nb in adjacency[vert]), key=lambda nb: _geom_key(world, nb))
 
 
-def _next_tube_ring(ring, world, adjacency, axis, previous: set[int] | None) -> list[int] | None:
+def _plane_residual(points: np.ndarray) -> float:
+    center = points.mean(axis=0)
+    centered = points - center
+    _u, _s, basis = np.linalg.svd(centered, full_matrices=False)
+    return float(np.max(np.abs(centered @ basis[-1])))
+
+
+def _planar_circumference_loop(seed: int, first: int, world, adjacency) -> list[int]:
+    """Walk a closed loop that stays in one plane, used when the axis walk misses the ring."""
+    loop = [int(seed), int(first)]
+    prev = int(seed)
+    current = int(first)
+    guard = 0
+    limit = len(adjacency) + 2
+    while current != seed and guard < limit:
+        guard += 1
+        if current in loop[:-1]:
+            return []
+        incoming = world[current] - world[prev]
+        length = float(np.linalg.norm(incoming))
+        if length <= _EPS:
+            return []
+        incoming = incoming / length
+        chosen = None
+        best = None
+        plane_points = world[np.asarray(loop, dtype=np.int32)]
+        for nb in adjacency[current]:
+            nb = int(nb)
+            if nb == prev or (nb in loop and nb != seed):
+                continue
+            delta = world[nb] - world[current]
+            norm = float(np.linalg.norm(delta))
+            if norm <= _EPS:
+                continue
+            straight = float(np.dot(delta / norm, incoming))
+            if len(loop) >= 3:
+                residual = _plane_residual(np.vstack([plane_points, world[nb]]))
+                key = (residual, -straight, _geom_key(world, nb))
+            else:
+                key = (-straight, _geom_key(world, nb))
+            # Prefer closing once the loop is long enough to be a ring.
+            if nb == seed and len(loop) >= 6:
+                key = (-1.0,) + key
+            if best is None or key < best:
+                best = key
+                chosen = nb
+        if chosen is None:
+            return []
+        if chosen == seed:
+            return loop if len(loop) >= 6 else []
+        loop.append(chosen)
+        prev, current = current, chosen
+    return []
+
+
+def _ranked_mid_vertices(world, dist_a, dist_b, diameter: int, blocked: set[int], count: int) -> list[int]:
+    half = 0.5 * float(diameter)
+    scored = []
+    for vert, value in dist_a.items():
+        if vert in blocked or vert not in dist_b:
+            continue
+        score = abs(float(value) - half) + abs(float(dist_b[vert]) - half)
+        scored.append((score, _geom_key(world, int(vert)), int(vert)))
+    scored.sort()
+    return [vert for _score, _key, vert in scored[:count]]
+
+
+def _next_tube_ring(
+    ring, world, adjacency, axis, previous: set[int] | None, dist_tip=None
+) -> list[int] | None:
     """Next ring around the tube, including where a few vertices have valence 5."""
     ring_set = set(int(vert) for vert in ring)
+    tip_limit = None
+    if dist_tip is not None:
+        tip_limit = max(int(dist_tip[int(vert)]) for vert in ring)
     candidates: set[int] = set()
     for vert in ring:
         for nb in _sorted_neighbors(world, adjacency, int(vert)):
             if nb in ring_set or (previous is not None and nb in previous):
+                continue
+            # A chord to the far tip can lean across a coarse ring. Keep the side
+            # that does not move farther from that tip.
+            if tip_limit is not None and int(dist_tip.get(nb, tip_limit + 1)) > tip_limit:
                 continue
             delta = world[nb] - world[int(vert)]
             length = float(np.linalg.norm(delta))
@@ -724,13 +800,15 @@ def _next_tube_ring(ring, world, adjacency, axis, previous: set[int] | None) -> 
     return order
 
 
-def _walk_rings_both_ways(loop, world, adjacency, tip_a: int, tip_b: int, diameter: int) -> tuple[list[list[int]], bool]:
+def _walk_rings_both_ways(
+    loop, world, adjacency, tip_a: int, tip_b: int, diameter: int, dist_a=None, dist_b=None
+) -> tuple[list[list[int]], bool]:
     """Advance a ring toward both diameter ends. The flag is true when the walks meet."""
     start = [int(vert) for vert in loop]
     start_set = set(start)
     center = world[np.asarray(start, dtype=np.int32)].mean(axis=0)
 
-    def walk_toward(tip: int) -> tuple[list[list[int]], bool]:
+    def walk_toward(tip: int, dist_tip) -> tuple[list[list[int]], bool]:
         axis = world[tip] - center
         length = float(np.linalg.norm(axis))
         if length <= _EPS:
@@ -742,7 +820,7 @@ def _walk_rings_both_ways(loop, world, adjacency, tip_a: int, tip_b: int, diamet
         prev_center = center
         seen = {frozenset(start)}
         for _step in range(diameter + 2):
-            advanced = _next_tube_ring(current, world, adjacency, axis, previous)
+            advanced = _next_tube_ring(current, world, adjacency, axis, previous, dist_tip)
             if advanced is None:
                 break
             key = frozenset(advanced)
@@ -761,10 +839,100 @@ def _walk_rings_both_ways(loop, world, adjacency, tip_a: int, tip_b: int, diamet
             prev_center = new_center
         return rings, False
 
-    back, met_back = walk_toward(tip_a)
-    forward, met_forward = walk_toward(tip_b)
+    back, met_back = walk_toward(tip_a, dist_a)
+    forward, met_forward = walk_toward(tip_b, dist_b)
     rings = list(reversed(back)) + [start] + forward
     return rings, bool(met_back or met_forward)
+
+
+def _rings_from_tube_loop(loop, world, adjacency, tip_a, tip_b, dist_a, dist_b, diameter: int):
+    """Rings from a circumference loop, or None when the walk does not reach both ends."""
+    if len(loop) < 6:
+        return None
+    rings, met = _walk_rings_both_ways(loop, world, adjacency, tip_a, tip_b, diameter)
+    if (not met) and _rings_are_capped_tube(rings, dist_a, diameter):
+        return rings
+    # The chord walk can admit the opposite side of a coarse bent ring. Retry
+    # while refusing steps that move away from the tip being approached.
+    rings, met = _walk_rings_both_ways(
+        loop, world, adjacency, tip_a, tip_b, diameter, dist_a, dist_b
+    )
+    if (not met) and _rings_are_capped_tube(rings, dist_a, diameter):
+        return rings
+    return None
+
+
+def _tube_loop_and_rings(world, shell, tip_a, tip_b, dist_a, dist_b, diameter: int, blocked: set[int]):
+    """Find a circumference loop whose walk reaches both tube ends."""
+    adjacency = shell["adjacency"]
+    for seed in _ranked_mid_vertices(world, dist_a, dist_b, diameter, blocked, 16):
+        loop = _circumference_loop(seed, world, adjacency, dist_a)
+        rings = _rings_from_tube_loop(loop, world, adjacency, tip_a, tip_b, dist_a, dist_b, diameter)
+        if rings is not None:
+            return loop, rings
+        seen = set()
+        best = None
+        for nb in adjacency[seed]:
+            candidate = _planar_circumference_loop(seed, int(nb), world, adjacency)
+            key = frozenset(candidate)
+            if len(candidate) < 6 or key in seen:
+                continue
+            seen.add(key)
+            rings = _rings_from_tube_loop(
+                candidate, world, adjacency, tip_a, tip_b, dist_a, dist_b, diameter
+            )
+            if rings is None:
+                continue
+            score = (len(rings), -len(candidate))
+            if best is None or score > best[0]:
+                best = (score, candidate, rings)
+        if best is not None:
+            return best[1], best[2]
+    return [], None
+
+
+def _end_ring_continues(world, rings, adjacency) -> bool:
+    """True when a wall ring still continues past an end, so the ends are not caps.
+
+    A capped end can still step onto a cap ring. That step leaves the wall
+    radius or leans out of the wall plane, so it does not count as the tube
+    continuing. A torus end steps onto another wall ring.
+    """
+    if len(rings) < 2:
+        return True
+    radii = [_ring_radius(world, ring) for ring in rings]
+    axial = [_ring_axial_spread(world, rings, index) for index in range(len(rings))]
+    lo = len(rings) // 4
+    hi = max(lo + 1, (3 * len(rings)) // 4)
+    mid_radii = radii[lo:hi]
+    wall_radius = float(np.median(mid_radii))
+    if wall_radius <= _EPS:
+        return True
+    radius_span = float(max(mid_radii) - min(mid_radii))
+    axial_mid = float(np.median(axial[lo:hi]))
+    axial_span = float(max(axial[lo:hi]) - min(axial[lo:hi]))
+    radius_tol = max(radius_span * 1.5, wall_radius * 0.08)
+    axial_tol = max(axial_span * 1.5, wall_radius * 0.70)
+
+    for index, previous_index in ((0, 1), (-1, -2)):
+        ring = rings[index]
+        previous = set(int(vert) for vert in rings[previous_index])
+        center = world[np.asarray(ring, dtype=np.int32)].mean(axis=0)
+        previous_center = world[np.asarray(rings[previous_index], dtype=np.int32)].mean(axis=0)
+        axis = center - previous_center
+        length = float(np.linalg.norm(axis))
+        if length <= _EPS:
+            continue
+        nxt = _next_tube_ring(ring, world, adjacency, axis / length, previous)
+        if nxt is None or abs(_ring_radius(world, nxt) - wall_radius) > radius_tol:
+            continue
+        # A ring that keeps the wall radius but leans off the wall plane is a cap.
+        probe = list(rings) + [nxt] if index == -1 else [nxt] + list(rings)
+        probe_index = len(probe) - 1 if index == -1 else 0
+        if _ring_axial_spread(world, probe, probe_index) > axial_mid + axial_tol:
+            continue
+        return True
+    return False
 
 
 def _ring_radius(world, ring) -> float:
@@ -894,13 +1062,12 @@ def _capped_tube_layout(world, loop_verts, loop_start, loop_total, shell) -> dic
     diameter = int(dist_a[tip_b])
     if diameter < 4:
         return None
-    seed = _mid_tube_vertex(world, dist_a, dist_b, diameter, set())
-    if seed is None:
+    loop, rings = _tube_loop_and_rings(
+        world, shell, _tip_a, tip_b, dist_a, dist_b, diameter, set()
+    )
+    if rings is None:
         return None
-    loop = _circumference_loop(seed, world, adjacency, dist_a)
-    if len(loop) < 6:
-        return None
-    loops = [loop]
+    loops = [(loop, rings)]
     # The other wall, if any, is far away in the graph: the walls meet only at the caps.
     from_loop = _bfs_vertex_dist(adjacency, used, loop)
     # A second wall is many steps away. A nearby vertex is still the same wall.
@@ -909,16 +1076,25 @@ def _capped_tube_layout(world, loop_verts, loop_start, loop_total, shell) -> dic
     seed_b = _mid_tube_vertex(world, dist_a, dist_b, diameter, blocked)
     if seed_b is not None and from_loop.get(seed_b, 0) >= far_limit:
         other = _circumference_loop(seed_b, world, adjacency, dist_a)
-        if len(other) >= 6 and set(other).isdisjoint(loop):
-            loops.append(other)
+        other_rings = _rings_from_tube_loop(
+            other, world, adjacency, _tip_a, tip_b, dist_a, dist_b, diameter
+        )
+        if other_rings is None:
+            other, other_rings = _tube_loop_and_rings(
+                world, shell, _tip_a, tip_b, dist_a, dist_b, diameter, blocked
+            )
+        if other_rings is not None and set(other).isdisjoint(loop):
+            loops.append((other, other_rings))
     walked = []
-    for index, item in enumerate(loops):
-        rings, met = _walk_rings_both_ways(item, world, adjacency, _tip_a, tip_b, diameter)
-        if met or not _rings_are_capped_tube(rings, dist_a, diameter):
-            if index == 0:
+    for _item, item_rings in loops:
+        trimmed = _trim_cap_rings(world, item_rings)
+        # A torus walk can stop with both ends near the diameter tips. A capped
+        # end does not continue. A ring that still advances is not a cap.
+        if _end_ring_continues(world, trimmed, adjacency):
+            if not walked:
                 return None
             continue
-        walked.append(_trim_cap_rings(world, rings))
+        walked.append(trimmed)
     if not walked:
         return None
     walked.sort(key=lambda rings: _ring_radius(world, rings[len(rings) // 2]), reverse=True)
@@ -927,12 +1103,21 @@ def _capped_tube_layout(world, loop_verts, loop_start, loop_total, shell) -> dic
     if len(walked) > 1:
         wall_rings.append(_orient_rings(world, walked[1]))
     wall_verts = _wall_verts_between_rings(wall_rings, adjacency, used)
+    end_rings = []
+    for item in wall_rings:
+        end_rings.append(set(int(vert) for vert in item[0]))
+        end_rings.append(set(int(vert) for vert in item[-1]))
     caps = set()
     for face_index in shell["faces"]:
         start = int(loop_start[int(face_index)])
         count = int(loop_total[int(face_index)])
         ids = [int(loop_verts[start + offset]) for offset in range(count)]
-        if ids and any(vert not in wall_verts for vert in ids):
+        if not ids:
+            continue
+        # An n-gon cap, or a fan with no center, uses only rim vertices. Those
+        # vertices are on the wall flood, so the face is a cap when it lies on one end ring.
+        on_end = set(ids)
+        if any(vert not in wall_verts for vert in ids) or any(on_end <= end for end in end_rings):
             caps.add(int(face_index))
     if len(caps) < 2 or len(caps) > int(len(shell["faces"]) * 0.35):
         return None
@@ -1467,6 +1652,77 @@ def _cap_vertex_v(
             vertex_v[vert] = float(rim_side_v[nearest] + sign * math.sqrt(float(dist2[nearest])))
 
 
+def _write_rim_cap_disks(
+    uvs,
+    world,
+    loop_verts,
+    loop_start,
+    loop_total,
+    faces,
+    cap_faces: set[int],
+    arcs_by_vert: dict[int, float],
+    line_mid: float,
+    scale: float,
+    pattern_repeat: float | None,
+) -> None:
+    """Give a rim-heavy cap face a disk chart.
+
+    An n-gon cap, or a fan that uses only the rim, has every vertex on the wall.
+    Those vertices share the rim arc, so the cap collapses to a line unless the
+    cap loops get their own chart. A grid-cap corner can also triangulate to
+    three rim vertices. Faces with only two rim vertices, as on a pole fan or
+    the private handle caps, keep the wall chart.
+    """
+    if not cap_faces:
+        return
+    wall_verts: set[int] = set()
+    cap_ids: dict[int, list[int]] = {}
+    for face_index in faces:
+        face_index = int(face_index)
+        start = int(loop_start[face_index])
+        count = int(loop_total[face_index])
+        ids = [int(loop_verts[start + offset]) for offset in range(count)]
+        if face_index in cap_faces:
+            cap_ids[face_index] = ids
+        else:
+            wall_verts.update(ids)
+    rim_faces = []
+    for face_index, ids in cap_ids.items():
+        rim_count = sum(1 for vert in ids if vert in wall_verts)
+        if rim_count >= 3:
+            rim_faces.append((face_index, ids))
+    if not rim_faces:
+        return
+    unit = float(scale) if pattern_repeat is None else 1.0 / float(pattern_repeat)
+    for low in (True, False):
+        group = []
+        for face_index, ids in rim_faces:
+            mean_arc = float(np.mean([arcs_by_vert.get(vert, line_mid) for vert in ids]))
+            if (mean_arc < line_mid) == low:
+                group.append((face_index, ids))
+        if not group:
+            continue
+        rim_verts = sorted({vert for _face, ids in group for vert in ids if vert in wall_verts})
+        if len(rim_verts) < 3:
+            continue
+        points = world[np.asarray(rim_verts, dtype=np.int32)]
+        center = points.mean(axis=0)
+        centered = points - center
+        _u, _s, basis = np.linalg.svd(centered, full_matrices=False)
+        axis_u = basis[0]
+        axis_v = basis[1]
+        radius = float(np.median(np.linalg.norm(centered, axis=1)))
+        rim_v = float(np.mean([arcs_by_vert.get(vert, line_mid) for vert in rim_verts]))
+        sign = -1.0 if low else 1.0
+        v_center = rim_v * unit + sign * radius * unit
+        for face_index, ids in group:
+            start = int(loop_start[face_index])
+            for offset, vert in enumerate(ids):
+                local = world[vert] - center
+                uvs[start + offset, 0] = float(np.dot(local, axis_u)) * unit
+                uvs[start + offset, 1] = v_center + float(np.dot(local, axis_v)) * unit
+
+
 def _write_tube_uvs(
     uvs,
     world,
@@ -1596,6 +1852,19 @@ def _write_tube_uvs(
                     loop = start + offset
                     vert = int(loop_verts[loop])
                     uvs[loop, 1] = vertex_v[vert] * scale
+            _write_rim_cap_disks(
+                uvs,
+                world,
+                loop_verts,
+                loop_start,
+                loop_total,
+                usable,
+                capped["caps"],
+                arcs_by_vert,
+                0.5 * line_length,
+                scale,
+                None,
+            )
         return int(usable.size), corner_radius
     # One V per vertex. Arc is the wall coordinate. A face with no arc span
     # still needs a V extent, so those vertices take the radius offset once.
@@ -1642,6 +1911,20 @@ def _write_tube_uvs(
     count = _pattern_repeat_count(corner_radius, pattern_repeat)
     uvs[loops, 0] = corner_angle / (2.0 * math.pi) * count
     uvs[loops, 1] = vertex_v[inverse] / pattern_repeat
+    if capped is not None:
+        _write_rim_cap_disks(
+            uvs,
+            world,
+            loop_verts,
+            loop_start,
+            loop_total,
+            usable,
+            capped["caps"],
+            {int(unique[i]): float(arcs[i]) for i in range(len(unique))},
+            0.5 * line_length,
+            scale,
+            pattern_repeat,
+        )
     return int(usable.size), corner_radius
 
 
