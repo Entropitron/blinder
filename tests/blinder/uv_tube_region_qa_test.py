@@ -1124,6 +1124,349 @@ SCRIPT = textwrap.dedent(
     )
     assert wall_qa["regions"][0]["pinched_faces"] == 0, wall_qa["regions"][0]["pinched_faces"]
 
+    # Closed double-wall handle with angled, uneven caps. The centerline must
+    # match the same handle with the caps removed, and must not depend on order.
+    from blinder.uv_tube import extract_centerline, mesh_world, _closest_on_polyline_many
+
+    def capped_frame(points, index):
+        if index == 0:
+            tangent = points[1] - points[0]
+        elif index == len(points) - 1:
+            tangent = points[-1] - points[-2]
+        else:
+            tangent = points[index + 1] - points[index - 1]
+        tangent = tangent / np.linalg.norm(tangent)
+        helper = np.array((1.0, 0.0, 0.0)) if abs(float(tangent[0])) < 0.9 else np.array((0.0, 1.0, 0.0))
+        normal = np.cross(tangent, helper)
+        normal = normal / np.linalg.norm(normal)
+        return tangent, normal, np.cross(tangent, normal)
+
+    def add_capped_shell(bm, points, radius, sides, flip=False):
+        rings_local = []
+        for index, center in enumerate(points):
+            _tangent, normal, binormal = capped_frame(points, index)
+            ring = []
+            for k in range(sides):
+                angle = 2.0 * math.pi * k / sides
+                wobble = 1.0 + 0.08 * math.sin(3.0 * angle + 0.2 * index)
+                point = center + radius * wobble * (math.cos(angle) * normal + 0.7 * math.sin(angle) * binormal)
+                ring.append(bm.verts.new(point.tolist()))
+            rings_local.append(ring)
+        bm.verts.ensure_lookup_table()
+        for index in range(len(rings_local) - 1):
+            for k in range(sides):
+                k2 = (k + 1) % sides
+                if flip:
+                    bm.faces.new((rings_local[index][k], rings_local[index + 1][k], rings_local[index + 1][k2], rings_local[index][k2]))
+                else:
+                    bm.faces.new((rings_local[index][k], rings_local[index][k2], rings_local[index + 1][k2], rings_local[index + 1][k]))
+        return rings_local
+
+    def add_angled_cap(bm, outer, inner, points, end, tilt):
+        tangent, normal, _binormal = capped_frame(points, end)
+        sign = -1.0 if end == 0 else 1.0
+        direction = tangent * sign + tilt * normal
+        direction = direction / np.linalg.norm(direction)
+        prev_o, prev_i = outer, inner
+        sides = len(outer)
+        for step, frac in enumerate((0.35, 0.7)):
+            ring_o = []
+            ring_i = []
+            for k in range(sides):
+                po = np.array(outer[k].co)
+                pi = np.array(inner[k].co)
+                mid = 0.5 * (po + pi)
+                ring_o.append(bm.verts.new((po * (1.0 - frac) + mid * frac + direction * (0.004 + 0.002 * step)).tolist()))
+                ring_i.append(bm.verts.new((pi * (1.0 - frac) + mid * frac + direction * (0.003 + 0.002 * step)).tolist()))
+            bm.verts.ensure_lookup_table()
+            for k in range(sides):
+                k2 = (k + 1) % sides
+                bm.faces.new((prev_o[k], prev_o[k2], ring_o[k2], ring_o[k]))
+                bm.faces.new((prev_i[k], ring_i[k], ring_i[k2], prev_i[k2]))
+            prev_o, prev_i = ring_o, ring_i
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            bm.faces.new((prev_o[k], prev_o[k2], prev_i[k2], prev_i[k]))
+
+    def line_gap(left, right):
+        _arc, closest, _tangent, _radius = _closest_on_polyline_many(left, right)
+        forward = float(np.linalg.norm(left - closest, axis=1).max())
+        _arc, closest, _tangent, _radius = _closest_on_polyline_many(right, left)
+        backward = float(np.linalg.norm(right - closest, axis=1).max())
+        return max(forward, backward)
+
+    def shuffled_object(obj, name, seed):
+        rng = np.random.default_rng(seed)
+        src = obj.data
+        verts = [tuple(vert.co) for vert in src.vertices]
+        faces = [tuple(poly.vertices) for poly in src.polygons]
+        order = rng.permutation(len(verts))
+        inverse = np.empty(len(verts), dtype=np.int32)
+        inverse[order] = np.arange(len(verts), dtype=np.int32)
+        new_verts = [verts[int(index)] for index in order]
+        face_order = rng.permutation(len(faces))
+        new_faces = [tuple(int(inverse[vert]) for vert in faces[int(index)]) for index in face_order]
+        mesh = blinder.data.meshes.new(name)
+        mesh.from_pydata(new_verts, [], new_faces)
+        mesh.update()
+        shuffled = blinder.data.objects.new(name, mesh)
+        blinder.context.scene.collection.objects.link(shuffled)
+        return shuffled
+
+    handle_points = []
+    for index in range(16):
+        t = index / 15.0
+        angle = -0.2 + t * math.pi * 1.05
+        handle_points.append(np.array((0.0, -0.05 - 0.07 * math.cos(angle), 0.04 + 0.06 * math.sin(angle))))
+    bm = bmesh.new()
+    outer_rings = add_capped_shell(bm, handle_points, 0.016, 16)
+    inner_rings = add_capped_shell(bm, handle_points, 0.009, 16, flip=True)
+    wall_face_count = len(bm.faces)
+    add_angled_cap(bm, outer_rings[0], inner_rings[0], handle_points, 0, 0.55)
+    add_angled_cap(bm, outer_rings[-1], inner_rings[-1], handle_points, -1, -0.35)
+    capped_handle = add_mesh("CappedHandle", bm)
+    wall_faces = list(range(wall_face_count))
+    cap_faces = list(range(wall_face_count, len(capped_handle.data.polygons)))
+    assert wall_faces and cap_faces
+    world, loop_verts, loop_start, loop_total = mesh_world(capped_handle)
+    capped_line, capped_info = extract_centerline(
+        world, loop_verts, loop_start, loop_total, np.arange(len(loop_start), dtype=np.int32)
+    )
+    wall_line, wall_info = extract_centerline(
+        world, loop_verts, loop_start, loop_total, np.arange(wall_face_count, dtype=np.int32)
+    )
+    assert capped_info["closed"] is True, capped_info
+    assert wall_info["ends"] == 2, wall_info
+    match = line_gap(capped_line, wall_line)
+    assert match < 0.0005, match
+    shuffled = shuffled_object(capped_handle, "CappedHandleShuffle", 7)
+    world_s, lv_s, ls_s, lt_s = mesh_world(shuffled)
+    shuffled_line, shuffled_info = extract_centerline(
+        world_s, lv_s, ls_s, lt_s, np.arange(len(ls_s), dtype=np.int32)
+    )
+    shuffle_gap = line_gap(capped_line, shuffled_line)
+    assert shuffle_gap < 0.0005, shuffle_gap
+    assert shuffled_info["samples"] == capped_info["samples"], (capped_info, shuffled_info)
+
+    for mode, pattern in (("default", None), ("pattern", repeat)):
+        target = capped_handle
+        kwargs = dict(density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+        if pattern is not None:
+            kwargs["pattern_repeat"] = pattern
+        unwrap_tube_object(target, **kwargs)
+        wall_collapsed = collapsed_count(target, wall_faces)
+        cap_collapsed = collapsed_count(target, cap_faces)
+        assert wall_collapsed == 0, (mode, wall_collapsed)
+        assert cap_collapsed == 0, (mode, cap_collapsed)
+        wall_qa = uv_qa_object(
+            target,
+            regions=[{"name": "wall", "label": "wall", "faces": wall_faces}],
+            output_path="/tmp/capped_handle_%s_wall_qa.png" % mode,
+            cell_px=24,
+            samples=1,
+            texture_size=TEXTURE,
+        )
+        assert wall_qa["regions"][0]["pinched_faces"] == 0, (mode, wall_qa["regions"][0]["pinched_faces"])
+        if pattern is not None:
+            shared, v_bad, u_bad = shared_seam_gaps(target, True)
+            assert shared >= 8, shared
+            assert v_bad == 0, v_bad
+            assert u_bad == 0, u_bad
+
+    # Capped tubes that unwrapped before the closed-handle walk, and then
+    # failed with "closed loop has no ends". Built here, not loaded from a file.
+    def capped_tube_mesh(shape, topology, sides, bent_sign, caps):
+        rings = 17
+        radius = 0.025
+        verts = []
+        faces = []
+        for ring in range(rings):
+            t = ring / float(rings - 1)
+            if shape == "cylinder":
+                center = np.array((0.0, 0.0, 0.20 * t))
+                axis_u = np.array((1.0, 0.0, 0.0))
+                axis_v = np.array((0.0, 1.0, 0.0))
+            else:
+                angle = t * math.pi / 2.0
+                center = np.array((0.16 * (1.0 - math.cos(angle)), 0.0, 0.16 * math.sin(angle)))
+                axis_u = np.array((math.cos(angle), 0.0, bent_sign * math.sin(angle)))
+                axis_v = np.array((0.0, 1.0, 0.0))
+            for k in range(sides):
+                theta = 2.0 * math.pi * k / sides
+                verts.append(tuple(center + radius * (math.cos(theta) * axis_u + math.sin(theta) * axis_v)))
+        for ring in range(rings - 1):
+            for k in range(sides):
+                a = ring * sides + k
+                b = ring * sides + (k + 1) % sides
+                c = (ring + 1) * sides + (k + 1) % sides
+                d = (ring + 1) * sides + k
+                if topology == "quads" or caps == "grid":
+                    faces.append((a, b, c, d))
+                else:
+                    faces.extend(((a, b, c), (a, c, d)))
+        wall = len(faces)
+        if caps == "grid" and topology == "quads":
+            n = sides // 4
+            for end in (0, 1):
+                base = 0 if end == 0 else (rings - 1) * sides
+                outer = list(range(base, base + sides))
+                cap_center = np.mean([verts[i] for i in outer], axis=0)
+                axis_u = (np.asarray(verts[outer[0]]) - cap_center) / radius
+                axis_v = (np.asarray(verts[outer[2 * n]]) - cap_center) / radius
+                grid = {}
+                border = []
+                for i in range(n):
+                    border.append((i, 0))
+                for j in range(n):
+                    border.append((n, j))
+                for i in range(n, 0, -1):
+                    border.append((i, n))
+                for j in range(n, 0, -1):
+                    border.append((0, j))
+                for k, (i, j) in enumerate(border):
+                    grid[i, j] = outer[k]
+                for j in range(1, n):
+                    for i in range(1, n):
+                        x = 2.0 * i / n - 1.0
+                        y = 2.0 * j / n - 1.0
+                        xx = x * math.sqrt(max(0.0, 1.0 - y * y / 2.0))
+                        yy = y * math.sqrt(max(0.0, 1.0 - x * x / 2.0))
+                        grid[i, j] = len(verts)
+                        verts.append(tuple(cap_center + radius * (xx * axis_u + yy * axis_v)))
+                for j in range(n):
+                    for i in range(n):
+                        quad = (grid[i, j], grid[i + 1, j], grid[i + 1, j + 1], grid[i, j + 1])
+                        faces.append(tuple(reversed(quad)) if end == 0 else quad)
+        elif topology == "quads":
+            faces.append(tuple(reversed(range(sides))))
+            faces.append(tuple((rings - 1) * sides + k for k in range(sides)))
+        elif caps == "fan":
+            for ring, reverse in ((range(sides), True), (range((rings - 1) * sides, rings * sides), False)):
+                ring = list(ring)
+                pole = len(verts)
+                verts.append(tuple(np.mean([verts[i] for i in ring], axis=0)))
+                for k in range(sides):
+                    a = ring[k]
+                    b = ring[(k + 1) % sides]
+                    faces.append((pole, b, a) if reverse else (pole, a, b))
+        if caps == "grid" and topology == "triangles":
+            plain = capped_tube_mesh(shape, "quads", sides, bent_sign, "plain")
+            verts = [tuple(vert.co) for vert in plain.data.vertices]
+            faces = []
+            for poly in plain.data.polygons:
+                ids = list(poly.vertices)
+                for k in range(1, len(ids) - 1):
+                    faces.append((ids[0], ids[k], ids[k + 1]))
+            plain_mesh = plain.data
+            blinder.data.objects.remove(plain, do_unlink=True)
+            blinder.data.meshes.remove(plain_mesh)
+        mesh = blinder.data.meshes.new("CappedTube")
+        mesh.from_pydata(verts, [], faces)
+        mesh.update()
+        obj = blinder.data.objects.new("CappedTube", mesh)
+        blinder.context.scene.collection.objects.link(obj)
+        return obj
+
+    regressed = (
+        ("cylinder", "quads", 8, 1.0, "plain"),
+        ("cylinder", "quads", 32, 1.0, "plain"),
+        ("cylinder", "triangles", 8, 1.0, "plain"),
+        ("bent", "quads", 8, 1.0, "plain"),
+        ("bent", "quads", 32, 1.0, "plain"),
+        ("bent", "triangles", 8, 1.0, "plain"),
+        ("bent", "quads", 8, -1.0, "plain"),
+        ("bent", "quads", 32, -1.0, "plain"),
+        ("cylinder", "quads", 8, -1.0, "grid"),
+        ("cylinder", "triangles", 8, -1.0, "grid"),
+        ("cylinder", "triangles", 32, -1.0, "grid"),
+        ("bent", "quads", 8, -1.0, "grid"),
+        ("bent", "triangles", 8, -1.0, "grid"),
+        ("bent", "triangles", 32, -1.0, "grid"),
+    )
+    for shape, topology, sides, bent_sign, caps in regressed:
+        tube_obj = capped_tube_mesh(shape, topology, sides, bent_sign, caps)
+        for repeat in (None, 0.02):
+            unwrap_tube_object(
+                tube_obj,
+                density=1024.0 / 0.12,
+                texture_size=TEXTURE,
+                seam=[0.0, 1.0, 0.0],
+                pattern_repeat=repeat,
+            )
+            uv = np.empty(len(tube_obj.data.loops) * 2, dtype=np.float64)
+            tube_obj.data.uv_layers.active.data.foreach_get("uv", uv)
+            assert np.isfinite(uv).all(), (shape, topology, sides, bent_sign, caps, repeat)
+        mesh = tube_obj.data
+        blinder.data.objects.remove(tube_obj, do_unlink=True)
+        blinder.data.meshes.remove(mesh)
+
+    # A closed loop with no ends is not a capped tube.
+    bm = bmesh.new()
+    major, minor, major_sides, minor_sides = 0.04, 0.012, 24, 12
+    torus_rings = []
+    for i in range(major_sides):
+        major_angle = 2.0 * math.pi * i / major_sides
+        ring = []
+        for j in range(minor_sides):
+            minor_angle = 2.0 * math.pi * j / minor_sides
+            ring.append(bm.verts.new((
+                (major + minor * math.cos(minor_angle)) * math.cos(major_angle),
+                (major + minor * math.cos(minor_angle)) * math.sin(major_angle),
+                minor * math.sin(minor_angle),
+            )))
+        torus_rings.append(ring)
+    bm.verts.ensure_lookup_table()
+    for i in range(major_sides):
+        for j in range(minor_sides):
+            bm.faces.new((
+                torus_rings[i][j],
+                torus_rings[(i + 1) % major_sides][j],
+                torus_rings[(i + 1) % major_sides][(j + 1) % minor_sides],
+                torus_rings[i][(j + 1) % minor_sides],
+            ))
+    torus = add_mesh("ClosedTorus", bm)
+    world, loop_verts, loop_start, loop_total = mesh_world(torus)
+    torus_error = ""
+    try:
+        extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start), dtype=np.int32))
+    except ValueError as exc:
+        torus_error = str(exc)
+    assert "closed loop has no ends" in torus_error, torus_error
+    tri_bm = bmesh.new()
+    tri_rings = []
+    for i in range(major_sides):
+        major_angle = 2.0 * math.pi * i / major_sides
+        ring = []
+        for j in range(minor_sides):
+            minor_angle = 2.0 * math.pi * j / minor_sides
+            ring.append(tri_bm.verts.new((
+                (major + minor * math.cos(minor_angle)) * math.cos(major_angle),
+                (major + minor * math.cos(minor_angle)) * math.sin(major_angle),
+                minor * math.sin(minor_angle),
+            )))
+        tri_rings.append(ring)
+    tri_bm.verts.ensure_lookup_table()
+    for i in range(major_sides):
+        for j in range(minor_sides):
+            a = tri_rings[i][j]
+            b = tri_rings[(i + 1) % major_sides][j]
+            c = tri_rings[(i + 1) % major_sides][(j + 1) % minor_sides]
+            d = tri_rings[i][(j + 1) % minor_sides]
+            tri_bm.faces.new((a, b, c))
+            tri_bm.faces.new((a, c, d))
+    torus_tri = add_mesh("ClosedTorusTriangles", tri_bm)
+    world, loop_verts, loop_start, loop_total = mesh_world(torus_tri)
+    torus_tri_error = ""
+    try:
+        extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start), dtype=np.int32))
+    except ValueError as exc:
+        torus_tri_error = str(exc)
+    assert "closed loop has no ends" in torus_tri_error, torus_tri_error
+    print(
+        "capped_handle_counts wall=%d cap=%d samples=%d shuffle_mm=%.4f"
+        % (len(wall_faces), len(cap_faces), capped_info["samples"], shuffle_gap * 1000.0)
+    )
+
     # Seam flags from a tube unwrap stay on the unwrapped faces.
     seam_before = [edge.use_seam for edge in mixed.data.edges]
     unwrap_tube_object(
