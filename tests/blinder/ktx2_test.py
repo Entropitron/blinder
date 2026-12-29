@@ -93,7 +93,6 @@ def test_ktx2_roundtrip(blinder_bin: str) -> None:
             img.save()
 
             mat = blinder.data.materials.new("TeapotClay")
-            mat.use_nodes = True
             tree = mat.node_tree
             bsdf = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")
             tex = tree.nodes.new("ShaderNodeTexImage")

@@ -132,7 +132,6 @@ obj = blinder.data.objects.new(spec["name"], mesh)
 blinder.context.scene.collection.objects.link(obj)
 for mat_name in spec["materials"]:
     mat = blinder.data.materials.new(mat_name)
-    mat.use_nodes = True
     mesh.materials.append(mat)
 bm = bmesh.new()
 uv = bm.loops.layers.uv.new("UVMap")
@@ -711,7 +710,6 @@ obj = blinder.data.objects.new("Budget", mesh)
 blinder.context.scene.collection.objects.link(obj)
 for mat_name in ("Body", "Trim"):
     mat = blinder.data.materials.new(mat_name)
-    mat.use_nodes = True
     mesh.materials.append(mat)
 bm = bmesh.new()
 bmesh.ops.create_cube(bm, size=1.0)

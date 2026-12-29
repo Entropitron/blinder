@@ -52,7 +52,6 @@ with tempfile.TemporaryDirectory() as td:
 
     # Surface + Volume shader material on cube
     mat = bpy.data.materials.new("W3VolumeMat")
-    mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
     out_node = nt.nodes.new("ShaderNodeOutputMaterial")
@@ -83,7 +82,6 @@ with tempfile.TemporaryDirectory() as td:
 
     # 3. Cycles CPU render with surface + volume shader AND Compositor post-process
     world = bpy.data.worlds.new("W3World")
-    world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
     if bg:
         bg.inputs["Color"].default_value = (0.15, 0.2, 0.3, 1.0)

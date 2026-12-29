@@ -19,7 +19,6 @@ import blinder as bpy
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.use_nodes = True
 tree = scene.compositing_node_group
 if tree is None:
     tree = bpy.data.node_groups.new("R3Comp", "CompositorNodeTree")

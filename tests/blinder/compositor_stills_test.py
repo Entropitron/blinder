@@ -81,7 +81,6 @@ def test_compositor_stills(blinder_bin: str) -> None:
             teapot = meshes[0]
 
             mat = blinder.data.materials.new("TeapotEmit")
-            mat.use_nodes = True
             bsdf = next(node for node in mat.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
             bsdf.inputs["Emission Color"].default_value = (1.0, 0.85, 0.4, 1.0)
             bsdf.inputs["Emission Strength"].default_value = 8.0
@@ -93,7 +92,6 @@ def test_compositor_stills(blinder_bin: str) -> None:
             scene = blinder.context.scene
             if scene.world is None:
                 scene.world = blinder.data.worlds.new("Dark")
-            scene.world.use_nodes = True
             background = next(node for node in scene.world.node_tree.nodes if node.type == "BACKGROUND")
             background.inputs["Strength"].default_value = 0.0
 

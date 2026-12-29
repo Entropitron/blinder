@@ -491,7 +491,6 @@ def _assign_bake_material(client: McpClient, name: str, image_path: str, *, tang
         "import blinder\n"
         f"obj = blinder.data.objects[{name!r}]\n"
         "mat = blinder.data.materials.new(obj.name + '_EmitNormal')\n"
-        "mat.use_nodes = True\n"
         "nt = mat.node_tree\n"
         "nt.nodes.clear()\n"
         "out = nt.nodes.new('ShaderNodeOutputMaterial')\n"

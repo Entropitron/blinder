@@ -140,7 +140,6 @@ def test_blinder_helpers() -> None:
             raise AssertionError("missing mesh lookup must fail")
 
         material = blinder.data.materials.new("CommonHelper")
-        material.use_nodes = True
         shader = next(node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeBsdfPrincipled")
         set_shader_input(shader, "Roughness", 0.37)
         assert abs(shader.inputs["Roughness"].default_value - 0.37) < 1e-6
