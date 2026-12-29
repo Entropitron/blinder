@@ -37,11 +37,14 @@ def test_cavity_host() -> None:
                 bmesh.ops.reverse_faces(bm, faces=faces)
             return faces
 
-        add_cube((0.0, 0.0, 0.0), 4.0)
-        add_cube((0.0, 0.0, 0.0), 2.0, reverse=True)
-        add_cube((0.0, 0.0, 0.0), 0.4)
+        outer = add_cube((0.0, 0.0, 0.0), 4.0)
+        cavity = add_cube((0.0, 0.0, 0.0), 2.0, reverse=True)
+        inner = add_cube((0.0, 0.0, 0.0), 0.4)
         bm.faces.ensure_lookup_table()
         bm.faces.index_update()
+        outer_ids = {face.index for face in outer}
+        cavity_ids = {face.index for face in cavity}
+        inner_ids = {face.index for face in inner}
         shells = []
         remaining = set(bm.faces)
         while remaining:
@@ -61,6 +64,11 @@ def test_cavity_host() -> None:
         sizes = sorted(len(group) for group in groups)
         # Outer cube plus its cavity is 12 faces. The loose solid stays 6.
         assert sizes == [6, 12], sizes
+        host = next(group for group in groups if group & cavity_ids)
+        # Size alone cannot tell the hosts apart: attaching the cavity to the
+        # loose inner solid also yields groups of 6 and 12 faces.
+        assert host & outer_ids, groups
+        assert not (host & inner_ids), groups
     finally:
         bm.free()
 
