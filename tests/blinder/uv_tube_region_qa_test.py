@@ -719,6 +719,86 @@ SCRIPT = textwrap.dedent(
             body_like += 1
     assert body_like > body_face_count * 0.75, (body_like, body_face_count, connected_labels)
 
+    # Pattern repeat is off by default. When set, U spans one whole repeat count
+    # at every ring, including on a taper, and a non-positive size is rejected.
+    plain = tapered_tube("PlainRepeat", 0.030, 0.012, 0.4)
+    plain_report = unwrap_tube_object(plain, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    plain_uv = _uv_array(plain.data.uv_layers.active, len(plain.data.loops)).copy()
+    assert "pattern_repeats" not in plain_report
+    again = tapered_tube("PlainRepeatAgain", 0.030, 0.012, 0.4)
+    unwrap_tube_object(again, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0])
+    again_uv = _uv_array(again.data.uv_layers.active, len(again.data.loops))
+    assert np.max(np.abs(plain_uv - again_uv)) < 1e-6
+    repeat = 0.02
+    patterned = tapered_tube("PatternRepeat", 0.030, 0.012, 0.4)
+    pattern_report = unwrap_tube_object(
+        patterned, density=TARGET, texture_size=TEXTURE, seam=[0.0, 1.0, 0.0], pattern_repeat=repeat
+    )
+    expected = max(1, int(round(2.0 * math.pi * pattern_report["radius_median"] / repeat)))
+    assert pattern_report["pattern_repeats"] == expected, pattern_report
+    assert pattern_report["density_spread"]["max_over_min"] > 1.2, pattern_report["density_spread"]
+    pattern_uv = _uv_array(patterned.data.uv_layers.active, len(patterned.data.loops))
+    from blinder.uv_tube import extract_centerline, mesh_world, rotation_minimizing_frames, _closest_on_polyline_many, _frames_at_many
+    world, loop_verts, loop_start, loop_total = mesh_world(patterned)
+    line, _info = extract_centerline(world, loop_verts, loop_start, loop_total, np.arange(len(loop_start)))
+    tangents, normals, binormals = rotation_minimizing_frames(line, np.array((0.0, 1.0, 0.0)))
+    # Group corners by arc station. Each ring's unwrapped U must span the repeat count.
+    arcs, closest, _tangent, _radius = _closest_on_polyline_many(world[loop_verts], line)
+    _t, normal, binormal = _frames_at_many(line, normals, binormals, tangents, arcs)
+    radial = world[loop_verts] - closest
+    angles = np.arctan2(np.sum(radial * binormal, axis=1), np.sum(radial * normal, axis=1))
+    # Each face advances U by the repeat count times the angle step.
+    for face_index in range(len(loop_start)):
+        start = int(loop_start[face_index])
+        count = int(loop_total[face_index])
+        face_angles = [float(angles[start + offset]) for offset in range(count)]
+        mid = sorted(face_angles)[len(face_angles) // 2]
+        fixed = []
+        for angle in face_angles:
+            while angle - mid > math.pi:
+                angle -= 2.0 * math.pi
+            while mid - angle > math.pi:
+                angle += 2.0 * math.pi
+            fixed.append(angle)
+        for offset in range(count):
+            nxt = (offset + 1) % count
+            delta_u = float(pattern_uv[start + nxt, 0] - pattern_uv[start + offset, 0])
+            delta_a = fixed[nxt] - fixed[offset]
+            assert abs(delta_u - expected * delta_a / (2.0 * math.pi)) < 1e-4, (face_index, delta_u, delta_a)
+    # Walking once around each ring covers exactly the repeat count.
+    stations = np.round(arcs, 5)
+    checked = 0
+    for station in np.unique(stations):
+        pick = np.flatnonzero(stations == station)
+        by_vert = {}
+        for loop_index in pick:
+            by_vert.setdefault(int(loop_verts[loop_index]), int(loop_index))
+        if len(by_vert) < 6:
+            continue
+        ring_loops = list(by_vert.values())
+        order = np.argsort(angles[ring_loops])
+        ring_loops = [ring_loops[index] for index in order]
+        span = 0.0
+        for index in range(len(ring_loops)):
+            current = ring_loops[index]
+            nxt = ring_loops[(index + 1) % len(ring_loops)]
+            step_u = float(pattern_uv[nxt, 0] - pattern_uv[current, 0])
+            while step_u <= 1e-8:
+                step_u += expected
+            while step_u > expected + 1e-8:
+                step_u -= expected
+            span += step_u
+        assert abs(span - expected) < 1e-3, (station, span, expected)
+        checked += 1
+    assert checked >= 8, checked
+    for bad in (0.0, -0.02):
+        try:
+            unwrap_tube_object(patterned, pattern_repeat=bad)
+        except ValueError as exc:
+            assert "pattern_repeat" in str(exc), exc
+        else:
+            raise AssertionError("non-positive pattern_repeat should be rejected")
+
     spout = by_label["spout"]["density"]
     handle = by_label["handle"]["density"]
     print(

@@ -30,7 +30,11 @@ DESCRIPTION = (
     "centerline is optional; omitted, the centerline is extracted from the region. "
     "Nested shells, joined or separate, follow the outer shell. "
     "A folded lip that runs back down the inside is cut at the turnaround. "
-    "A branch or junction, or a region that is not tube-like, returns an error."
+    "A branch or junction, or a region that is not tube-like, returns an error. "
+    "pattern_repeat is optional, in world metres, and off by default. "
+    "When set, U around the tube spans one whole number of repeats, chosen from "
+    "the median circumference, so a tiled pattern meets at the seam. "
+    "Texel density then varies with taper. Zero or negative sizes are rejected."
 )
 
 
@@ -712,9 +716,15 @@ def unwrap_tube_object(
     density: float = 512.0,
     texture_size: float = 1024.0,
     uv_layer: str | None = None,
+    pattern_repeat: float | None = None,
 ) -> dict[str, Any]:
     target = _require_positive("density", density)
     size = _require_positive("texture_size", texture_size)
+    repeat = None
+    if pattern_repeat is not None:
+        repeat = float(pattern_repeat)
+        if not math.isfinite(repeat) or repeat <= 0.0:
+            raise ValueError("pattern_repeat must be a positive length in metres")
     world, loop_verts, loop_start, loop_total = mesh_world(obj)
     chosen = region_faces(len(loop_start), faces)
     seam_dir = _as_vec3("seam", seam if seam is not None else (1.0, 0.0, 0.0))
@@ -749,6 +759,7 @@ def unwrap_tube_object(
         normals,
         binormals,
         scale,
+        repeat,
     )
     radius_median = float(np.median(radii)) if len(radii) else 0.0
     layer_name = _write_uvs(obj, layer.name, uvs)
@@ -757,7 +768,7 @@ def unwrap_tube_object(
     from .uv_metric import measure_metric_density
 
     measured = measure_metric_density(obj, texture_size=size, uv_layer=layer_name)
-    return {
+    report = {
         "object": obj.name,
         "faces_unwrapped": written,
         "uv_layer": layer_name,
@@ -769,6 +780,12 @@ def unwrap_tube_object(
         "radius_median": radius_median,
         "density": measured,
     }
+    if repeat is not None:
+        count = _pattern_repeat_count(radii, repeat)
+        report["pattern_repeat"] = repeat
+        report["pattern_repeats"] = count
+        report["density_spread"] = _pattern_density_spread(radii, count, repeat)
+    return report
 
 
 def _write_tube_uvs(
@@ -783,6 +800,7 @@ def _write_tube_uvs(
     normals,
     binormals,
     scale,
+    pattern_repeat: float | None = None,
 ) -> tuple[int, np.ndarray]:
     """Write tube UVs. Closest-point and frames are solved once per unique vertex."""
     face_ids = np.asarray(faces, dtype=np.int32)
@@ -823,9 +841,37 @@ def _write_tube_uvs(
             piece = corner_angle[cursor : cursor + count].tolist()
             corner_angle[cursor : cursor + count] = _unwrap_face_angles(piece)
             cursor += count
-    uvs[loops, 0] = corner_angle * corner_radius * scale
+    if pattern_repeat is None:
+        uvs[loops, 0] = corner_angle * corner_radius * scale
+    else:
+        # One repeat count for the whole tube. U is in repeats, so every ring
+        # spans that count and a tiled pattern meets at the seam. Density then
+        # varies where the circumference differs from the median.
+        count = _pattern_repeat_count(corner_radius, pattern_repeat)
+        uvs[loops, 0] = corner_angle / (2.0 * math.pi) * count
     uvs[loops, 1] = corner_arc * scale
     return int(usable.size), corner_radius
+
+
+def _pattern_repeat_count(radii: np.ndarray, pattern_repeat: float) -> int:
+    if len(radii) == 0:
+        return 1
+    circumference = 2.0 * math.pi * float(np.median(radii))
+    return max(1, int(round(circumference / pattern_repeat)))
+
+
+def _pattern_density_spread(radii: np.ndarray, count: int, pattern_repeat: float) -> dict[str, float]:
+    """How far local circumference sits from the chosen repeat count.
+
+    1 means the ring matches ``count * pattern_repeat``. Taper moves this away from 1.
+    """
+    if len(radii) == 0 or count < 1 or pattern_repeat <= 0.0:
+        return {"min": 1.0, "max": 1.0, "max_over_min": 1.0}
+    local = (2.0 * math.pi * radii) / (count * pattern_repeat)
+    low = float(np.min(local))
+    high = float(np.max(local))
+    ratio = high / low if low > _EPS else high
+    return {"min": low, "max": high, "max_over_min": ratio}
 
 
 def _mark_tube_seams(obj, faces, loop_verts, loop_start, loop_total, uvs) -> None:
@@ -859,6 +905,7 @@ def uv_tube(
     density: float = 512.0,
     texture_size: float = 1024.0,
     uv_layer: str | None = None,
+    pattern_repeat: float | None = None,
     request_id: str | None = None,
 ) -> dict[str, Any]:
     """MCP entry for ``blinder_uv_tube``."""
@@ -875,6 +922,7 @@ def uv_tube(
         density=density,
         texture_size=texture_size,
         uv_layer=uv_layer,
+        pattern_repeat=pattern_repeat,
     )
     result = {"ok": True, **report}
     if request_id is not None:
