@@ -353,7 +353,11 @@ TOOLS = {
         "Fracture a mesh and simulate every shard in one Bullet bake. Pieces collide "
         "with each other, the floor, and animated colliders. strength and spin may be 0. "
         "mode gravity releases pieces by height, direction, or explicit frames, then "
-        "writes the baked shard animation and a VAT pack.",
+        "writes the baked shard animation and a VAT pack. "
+        "Piece names are {source}_fracture_{index}, plus _{island} when one cell splits. "
+        "release_frames may map those names to frames, or list one frame per piece in that order. "
+        "Stdio MCP reads a cancel notification between requests, so a cancel cannot arrive during a bake that is already running. "
+        "A timeout can stop that bake.",
         {
             "name": {**_STRING, "description": "Source mesh name."},
             "output_dir": {**_STRING, "description": "Directory for the VAT pack."},
@@ -371,7 +375,13 @@ TOOLS = {
             "floor": _NUMBER,
             "bounce": {"type": "number", "minimum": 0, "maximum": 1},
             "release": {"type": "string", "enum": ["height", "direction", "frames"]},
-            "release_frames": {"type": "object", "additionalProperties": {"type": "integer"}},
+            "release_frames": {
+                "description": "Piece name to frame, or one frame per piece. Names are {source}_fracture_{index}, plus _{island} if a cell splits.",
+                "oneOf": [
+                    {"type": "object", "additionalProperties": {"type": "integer"}},
+                    {"type": "array", "items": {"type": "integer"}},
+                ],
+            },
             "release_start": {"type": "integer"},
             "carrier": {**_STRING, "description": "Animated object that carries the shards until release."},
             "colliders": {"type": "array", "items": _STRING},

@@ -144,21 +144,22 @@ def rigidbody_bake(
 
     release_of = _release_map(active, releases, start, end)
     saved = _snapshot(scene)
-    created_world = scene.rigidbody_world is None
+    created_world = False
     added: list[blinder.types.Object] = []
     simulated: list[blinder.types.Object] = []
+    touched = active + passive
+    object_state = [_snapshot_object(obj) for obj in touched]
     baked = False
+    overlap_seconds = 0.0
     try:
         scene.frame_set(start)
-        if (
-            not legacy
-            and scene.rigidbody_world is not None
-            and not any(obj.rigid_body is not None for obj in active)
-        ):
-            blinder.ops.rigidbody.world_remove()
-            created_world = True
         if scene.rigidbody_world is None:
             blinder.ops.rigidbody.world_add()
+            created_world = True
+        elif not legacy and _world_is_only(scene, []):
+            blinder.ops.rigidbody.world_remove()
+            blinder.ops.rigidbody.world_add()
+            created_world = True
         world = scene.rigidbody_world
         saved["substeps"] = world.substeps_per_frame
         saved["iterations"] = world.solver_iterations
@@ -182,24 +183,49 @@ def rigidbody_bake(
             obj.rigid_body.kinematic = True
         for obj in active:
             if shape_of[obj.name] == "COMPOUND":
+                for child in obj.children:
+                    if child.type == "MESH" and all(item["name"] != child.name for item in object_state):
+                        object_state.append(_snapshot_object(child))
+                        touched.append(child)
                 _prepare_compound_children(obj, added, hull_margin=None if legacy else _HULL_MARGIN)
 
         overlap_frames = []
+        shape_cache: dict[str, Any] = {}
         if overlap != "off":
-            report = overlap_report([obj.name for obj in active + passive])
+            overlap_started = __import__("time").perf_counter()
+            report = overlap_report(
+                [obj.name for obj in active + passive],
+                shapes=shape_of,
+                cache=shape_cache,
+            )
+            overlap_seconds += __import__("time").perf_counter() - overlap_started
             overlap_frames.append({"frame": start, "pairs": report["pairs"], "tolerance": report["tolerance"]})
             if overlap == "stop" and report["pairs"]:
                 raise RuntimeError(_overlap_message(report))
 
         poses: dict[str, list] = {obj.name: [] for obj in active}
-        release_frames = sorted({frame for frame in release_of.values() if start < frame <= end})
+        parent_poses: list[dict[str, Any]] = []
+        release_frames = sorted({frame for frame in release_of.values() if start <= frame <= end})
         for frame in range(start, end + 1):
             _check_cancel()
-            if frame in release_frames and overlap != "off":
+            releasing = {name for name, release in release_of.items() if release == frame}
+            if releasing:
                 scene.frame_set(frame)
                 api.sync(scene)
-                releasing = {name for name, release in release_of.items() if release == frame}
-                report = overlap_report([obj.name for obj in active + passive], focus=sorted(releasing))
+                for obj in active:
+                    if obj.name in releasing:
+                        _release_from_parent(obj)
+                scene.frame_set(frame)
+                api.sync(scene)
+            if releasing and overlap != "off":
+                overlap_started = __import__("time").perf_counter()
+                report = overlap_report(
+                    [obj.name for obj in active + passive],
+                    focus=sorted(releasing),
+                    shapes=shape_of,
+                    cache=shape_cache,
+                )
+                overlap_seconds += __import__("time").perf_counter() - overlap_started
                 pairs = [
                     pair for pair in report["pairs"]
                     if pair["a"] in releasing or pair["b"] in releasing
@@ -209,8 +235,12 @@ def rigidbody_bake(
                     raise RuntimeError(_overlap_message({"pairs": pairs}))
             scene.frame_set(frame)
             api.sync(scene)
+            parents = {}
             for obj in active:
                 poses[obj.name].append(obj.matrix_world.copy())
+                if obj.parent is not None:
+                    parents[obj.name] = obj.parent.matrix_world.copy()
+            parent_poses.append(parents)
             done = frame - start + 1
             if done == 1 or done == span or done % 10 == 0:
                 print(f"rigidbody_bake progress {done}/{span} frame {frame}")
@@ -220,25 +250,23 @@ def rigidbody_bake(
                 world_matrix = poses[obj.name][-1].copy()
                 obj.parent = None
                 obj.matrix_world = world_matrix
+        _remove_bodies(simulated)
+        for obj in active:
+            if shape_of.get(obj.name) == "COMPOUND":
+                _remove_bodies(list(obj.children))
+        _clear_kinematic_keys(active)
         tracks = {}
         for obj in active:
-            tracks[obj.name] = _write_keys(obj, poses[obj.name], start, legacy=legacy)
+            tracks[obj.name] = _write_keys(obj, poses[obj.name], start, legacy=legacy, parents=parent_poses)
         baked = True
     finally:
-        if baked:
-            _remove_bodies(simulated)
-            for obj in active:
-                if shape_of.get(obj.name) == "COMPOUND":
-                    _remove_bodies(list(obj.children))
-        else:
-            _remove_bodies(added)
         if not baked:
-            _clear_keys(active, start, end)
+            _restore_objects(object_state, added)
             if built_floor and floor is not None:
                 _delete_object(floor)
             if created_world and scene.rigidbody_world is not None:
                 blinder.ops.rigidbody.world_remove()
-        elif built_floor and floor is not None and not keep_floor:
+        if baked and built_floor and floor is not None and not keep_floor:
             _delete_object(floor)
         _restore(scene, saved)
 
@@ -258,6 +286,7 @@ def rigidbody_bake(
             "end_z": round(end_z, 6),
             "drop": round(start_z - end_z, 6),
             "overlap": overlap_frames,
+            "overlap_seconds": round(overlap_seconds, 6),
         }
 
     summary = {}
@@ -280,23 +309,36 @@ def rigidbody_bake(
         "shapes": shape_of,
         "releases": release_of,
         "overlap": overlap_frames,
+        "overlap_seconds": round(overlap_seconds, 6),
         "motion": summary,
         "tracks": tracks,
     }
 
 
-def overlap_report(names: list[str], *, tolerance: float | None = None, focus: list[str] | None = None) -> dict[str, Any]:
+def overlap_report(
+    names: list[str],
+    *,
+    tolerance: float | None = None,
+    focus: list[str] | None = None,
+    shapes: dict | None = None,
+    cache: dict | None = None,
+) -> dict[str, Any]:
     """Return collider pairs whose penetration is deeper than the tolerance."""
     if not isinstance(names, list) or len(names) < 2:
         raise ValueError("'names' must list at least two meshes")
     objects = [_mesh(item) for item in names]
-    shapes = [_shape(obj) for obj in objects]
+    built = [
+        _cached_shape(obj, None if shapes is None else shapes.get(obj.name), cache)
+        for obj in objects
+    ]
     focus_names = set(focus) if focus else None
     pairs = []
     used = []
-    for index, left in enumerate(shapes):
-        for right in shapes[index + 1 :]:
+    for index, left in enumerate(built):
+        for right in built[index + 1 :]:
             if focus_names is not None and left["name"] not in focus_names and right["name"] not in focus_names:
+                continue
+            if not _aabb_overlap(left["low"], left["high"], right["low"], right["high"]):
                 continue
             limit = min(left["margin"], right["margin"]) if tolerance is None else float(tolerance)
             used.append(limit)
@@ -381,6 +423,43 @@ def _prepare_compound_children(parent, added: list, *, hull_margin: float | None
             child.rigid_body.collision_margin = hull_margin
 
 
+def _release_from_parent(obj) -> None:
+    """Drop the parent at release so Bullet simulates the world pose."""
+    if obj.parent is None:
+        return
+    from .animation import _action_fcurves
+
+    world = obj.matrix_world.copy()
+    obj.parent = None
+    for curve in _action_fcurves(obj):
+        if curve.data_path in ("location", "rotation_quaternion", "rotation_euler", "scale"):
+            curve.keyframe_points.clear()
+    obj.matrix_world = world
+
+
+def _pose_stamp(obj) -> tuple:
+    values = []
+    stack = [obj]
+    if obj.rigid_body is not None and obj.rigid_body.collision_shape == "COMPOUND":
+        stack.extend(child for child in obj.children if child.type == "MESH")
+    for item in stack:
+        matrix = item.matrix_world
+        values.extend(matrix[row][col] for row in range(4) for col in range(4))
+    return tuple(values)
+
+
+def _cached_shape(obj, requested, cache):
+    if cache is None:
+        return _shape(obj, requested)
+    stamp = _pose_stamp(obj)
+    hit = cache.get(obj.name)
+    if hit is not None and hit[0] == stamp and hit[1] == requested:
+        return hit[2]
+    shape = _shape(obj, requested)
+    cache[obj.name] = (stamp, requested, shape)
+    return shape
+
+
 def _key_kinematic(obj, start: int, release: int) -> None:
     body = obj.rigid_body
     body.kinematic = True
@@ -392,28 +471,34 @@ def _key_kinematic(obj, start: int, release: int) -> None:
     body.keyframe_insert("kinematic", frame=release)
 
 
-def _write_keys(obj, poses, start: int, *, legacy: bool) -> list[dict[str, Any]]:
+def _write_keys(obj, poses, start: int, *, legacy: bool, parents: list | None = None) -> list[dict[str, Any]]:
     track = []
     mode = obj.rotation_mode
     if not legacy:
         obj.rotation_mode = "QUATERNION"
-    for offset, matrix in enumerate(poses):
+    for offset, world in enumerate(poses):
         frame = start + offset
+        matrix = world
+        parent_matrix = None if parents is None else parents[offset].get(obj.name)
+        if obj.parent is not None and parent_matrix is not None:
+            matrix = parent_matrix.inverted() @ world
+        elif obj.parent is not None:
+            matrix = obj.parent.matrix_world.inverted() @ world
         location = matrix.to_translation()
         obj.location = location
         if legacy:
             obj.rotation_euler = matrix.to_euler(obj.rotation_mode, obj.rotation_euler)
             obj.keyframe_insert("location", frame=frame)
             obj.keyframe_insert("rotation_euler", frame=frame)
-            quat = obj.rotation_euler.to_quaternion()
+            quat = world.to_quaternion()
         else:
             obj.rotation_quaternion = matrix.to_quaternion()
             obj.keyframe_insert("location", frame=frame)
             obj.keyframe_insert("rotation_quaternion", frame=frame)
-            quat = obj.rotation_quaternion
+            quat = world.to_quaternion()
         track.append({
             "frame": frame,
-            "location": [float(v) for v in location],
+            "location": [float(v) for v in world.to_translation()],
             "quaternion": [float(v) for v in quat],
         })
     if legacy:
@@ -421,17 +506,92 @@ def _write_keys(obj, poses, start: int, *, legacy: bool) -> list[dict[str, Any]]
     return track
 
 
-def _clear_keys(objects, start: int, end: int) -> None:
-    for obj in objects:
-        from .animation import _action_fcurves
+def _snapshot_object(obj) -> dict[str, Any]:
+    from .animation import _action_fcurves
 
+    body = None
+    if obj.rigid_body is not None:
+        body = {
+            "type": obj.rigid_body.type,
+            "shape": obj.rigid_body.collision_shape,
+            "margin": float(obj.rigid_body.collision_margin),
+            "use_margin": bool(obj.rigid_body.use_margin),
+            "kinematic": bool(obj.rigid_body.kinematic),
+            "mass": float(obj.rigid_body.mass),
+        }
+    curves = []
+    for curve in _action_fcurves(obj):
+        curves.append({
+            "path": curve.data_path,
+            "index": curve.array_index,
+            "keys": [(float(point.co.x), float(point.co.y), point.interpolation) for point in curve.keyframe_points],
+        })
+    return {
+        "name": obj.name,
+        "body": body,
+        "curves": curves,
+        "had_action": bool(obj.animation_data and obj.animation_data.action),
+        "parent": None if obj.parent is None else obj.parent.name,
+        "matrix": obj.matrix_basis.copy(),
+        "rotation_mode": obj.rotation_mode,
+    }
+
+
+def _restore_objects(states: list[dict[str, Any]], added: list) -> None:
+    from .animation import _action_fcurves
+
+    added_names = {obj.name for obj in added}
+    for state in states:
+        obj = blinder.data.objects.get(state["name"])
+        if obj is None:
+            continue
+        if obj.name in added_names and obj.rigid_body is not None:
+            _activate(obj)
+            blinder.ops.rigidbody.object_remove()
+        elif state["body"] is not None and obj.rigid_body is not None:
+            saved = state["body"]
+            obj.rigid_body.type = saved["type"]
+            obj.rigid_body.collision_shape = saved["shape"]
+            obj.rigid_body.use_margin = saved["use_margin"]
+            obj.rigid_body.collision_margin = saved["margin"]
+            obj.rigid_body.kinematic = saved["kinematic"]
+            obj.rigid_body.mass = saved["mass"]
+        _restore_curves(obj, state)
+        parent = None if state["parent"] is None else blinder.data.objects.get(state["parent"])
+        obj.parent = parent
+        obj.rotation_mode = state["rotation_mode"]
+        obj.matrix_basis = state["matrix"]
+
+
+def _restore_curves(obj, state: dict[str, Any]) -> None:
+    from .animation import _action_fcurves
+
+    wanted = {(item["path"], item["index"]): item["keys"] for item in state["curves"]}
+    for curve in list(_action_fcurves(obj)):
+        key = (curve.data_path, curve.array_index)
+        keys = wanted.pop(key, None)
+        if keys is None:
+            curve.keyframe_points.clear()
+            continue
+        curve.keyframe_points.clear()
+        for frame, value, interpolation in keys:
+            curve.keyframe_points.insert(frame, value)
+            curve.keyframe_points[-1].interpolation = interpolation
+    if not state["had_action"] and obj.animation_data is not None:
+        obj.animation_data_clear()
+    elif wanted:
+        for (path, index), keys in wanted.items():
+            for frame, value, _interpolation in keys:
+                obj.keyframe_insert(path, index=index, frame=frame)
+
+
+def _clear_kinematic_keys(objects) -> None:
+    from .animation import _action_fcurves
+
+    for obj in objects:
         for curve in _action_fcurves(obj):
-            if curve.data_path.split(".")[-1] in {"location", "rotation_euler", "rotation_quaternion"} or curve.data_path in {
-                "location", "rotation_euler", "rotation_quaternion",
-            }:
-                points = [point for point in curve.keyframe_points if start <= point.co.x <= end]
-                for point in reversed(points):
-                    curve.keyframe_points.remove(point)
+            if curve.data_path == "rigid_body.kinematic":
+                curve.keyframe_points.clear()
 
 
 def _snapshot(scene) -> dict[str, Any]:
@@ -460,6 +620,14 @@ def _restore(scene, saved: dict[str, Any]) -> None:
         world.substeps_per_frame = saved["substeps"]
         world.solver_iterations = saved["iterations"]
     scene.frame_set(saved["frame"])
+
+
+def _world_is_only(scene, allowed: list) -> bool:
+    world = scene.rigidbody_world
+    if world is None or world.collection is None:
+        return True
+    allowed_names = {obj.name for obj in allowed}
+    return all(obj.name in allowed_names for obj in world.collection.objects)
 
 
 def _remove_bodies(objects) -> None:
@@ -547,82 +715,302 @@ def _collision_objects(obj) -> list:
     return stored or [obj]
 
 
-def _world_points(obj) -> list[Vector]:
-    points = []
-    for item in _collision_objects(obj):
-        points.extend(item.matrix_world @ vert.co for vert in item.data.vertices)
-    return points
+def _unique(vectors: list[Vector]) -> list[Vector]:
+    found = []
+    seen = set()
+    for vector in vectors:
+        if vector.length <= 1e-8:
+            continue
+        axis = vector.normalized()
+        key = (round(axis.x, 4), round(axis.y, 4), round(axis.z, 4))
+        flipped = (-key[0], -key[1], -key[2])
+        if key in seen or flipped in seen:
+            continue
+        seen.add(key)
+        found.append(axis)
+    return found
 
 
-def _axes(obj):
-    axes = []
+def _bounds(points: list[Vector]) -> tuple[Vector, Vector]:
+    if not points:
+        zero = Vector((0.0, 0.0, 0.0))
+        return zero, zero
+    return (
+        Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points))),
+        Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points))),
+    )
+
+
+def _aabb_overlap(low_a, high_a, low_b, high_b) -> bool:
+    return not (
+        high_a.x < low_b.x or high_b.x < low_a.x
+        or high_a.y < low_b.y or high_b.y < low_a.y
+        or high_a.z < low_b.z or high_b.z < low_a.z
+    )
+
+
+def _mesh_is_convex(obj) -> bool:
+    mesh = obj.data
+    vertices = [vert.co for vert in mesh.vertices]
+    for poly in mesh.polygons:
+        normal = poly.normal
+        if normal.length <= 1e-8:
+            continue
+        offset = normal.dot(mesh.vertices[poly.vertices[0]].co)
+        for co in vertices:
+            if normal.dot(co) - offset > 1e-4:
+                return False
+    return True
+
+
+def _convex_part(obj) -> dict[str, Any]:
+    points = [obj.matrix_world @ vert.co for vert in obj.data.vertices]
+    normal_matrix = obj.matrix_world.to_3x3()
+    normals = []
     edges = []
-    for item in _collision_objects(obj):
-        normal_matrix = item.matrix_world.to_3x3()
-        mesh = item.data
-        for poly in mesh.polygons:
-            axis = normal_matrix @ poly.normal
-            if axis.length > 1e-8:
-                axes.append(axis.normalized())
-        for edge in mesh.edges:
-            a = item.matrix_world @ mesh.vertices[edge.vertices[0]].co
-            b = item.matrix_world @ mesh.vertices[edge.vertices[1]].co
-            direction = b - a
-            if direction.length > 1e-8:
-                edges.append(direction.normalized())
-    return axes, edges
-
-
-def _shape(obj) -> dict[str, Any]:
-    points = _world_points(obj)
-    normals, edges = _axes(obj)
-    if points:
-        low = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points)))
-        high = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
-    else:
-        low = high = Vector((0.0, 0.0, 0.0))
+    mesh = obj.data
+    for poly in mesh.polygons:
+        axis = normal_matrix @ poly.normal
+        if axis.length > 1e-8:
+            normals.append(axis)
+    for edge in mesh.edges:
+        a = obj.matrix_world @ mesh.vertices[edge.vertices[0]].co
+        b = obj.matrix_world @ mesh.vertices[edge.vertices[1]].co
+        edges.append(b - a)
+    low, high = _bounds(points)
     return {
-        "name": obj.name,
+        "kind": "convex",
         "points": points,
-        "normals": normals,
-        "edges": edges,
+        "normals": _unique(normals),
+        "edges": _unique(edges),
         "low": low,
         "high": high,
-        "margin": _margin(obj),
     }
 
 
-def _penetration(left, right) -> float:
-    return _penetration_shapes(_shape(left), _shape(right))
+def _mesh_part(obj) -> dict[str, Any]:
+    mesh = obj.data
+    mesh.calc_loop_triangles()
+    triangles = []
+    points = []
+    for tri in mesh.loop_triangles:
+        corners = [obj.matrix_world @ mesh.vertices[index].co for index in tri.vertices]
+        low, high = _bounds(corners)
+        triangles.append({"points": corners, "low": low, "high": high})
+        points.extend(corners)
+    low, high = _bounds(points)
+    return {"kind": "mesh", "triangles": triangles, "low": low, "high": high, "points": points}
+
+
+def _shape(obj, requested: str | None = None) -> dict[str, Any]:
+    parts = []
+    children = _collision_objects(obj)
+    compound = len(children) > 1 or (
+        obj.rigid_body is not None and obj.rigid_body.collision_shape == "COMPOUND"
+    )
+    if compound:
+        parts = [_convex_part(child) for child in children]
+    elif requested == "MESH" or (
+        requested is None
+        and (
+            (obj.rigid_body is not None and obj.rigid_body.collision_shape == "MESH")
+            or not _mesh_is_convex(obj)
+        )
+    ):
+        parts = [_mesh_part(obj)]
+    else:
+        parts = [_convex_part(obj)]
+    points = [point for part in parts for point in part.get("points", [])]
+    low, high = _bounds(points)
+    return {"name": obj.name, "parts": parts, "low": low, "high": high, "margin": _margin(obj)}
 
 
 def _penetration_shapes(left, right) -> float:
-    points_a = left["points"]
-    points_b = right["points"]
+    deepest = 0.0
+    for part_a in left["parts"]:
+        for part_b in right["parts"]:
+            if not _aabb_overlap(part_a["low"], part_a["high"], part_b["low"], part_b["high"]):
+                continue
+            deepest = max(deepest, _part_depth(part_a, part_b))
+    return deepest
+
+
+def _part_depth(left, right) -> float:
+    if left["kind"] == "convex" and right["kind"] == "convex":
+        return _convex_depth(left["points"], left["normals"], left["edges"], right["points"], right["normals"], right["edges"])
+    if left["kind"] == "mesh" and right["kind"] == "convex":
+        return _mesh_convex_depth(left, right)
+    if left["kind"] == "convex" and right["kind"] == "mesh":
+        return _mesh_convex_depth(right, left)
+    deepest = 0.0
+    for tri_a in left["triangles"]:
+        for tri_b in right["triangles"]:
+            if not _aabb_overlap(tri_a["low"], tri_a["high"], tri_b["low"], tri_b["high"]):
+                continue
+            deepest = max(deepest, _triangle_depth(tri_a["points"], tri_b["points"]))
+    return deepest
+
+
+def _mesh_convex_depth(mesh, convex) -> float:
+    deepest = 0.0
+    for tri in mesh["triangles"]:
+        if not _aabb_overlap(tri["low"], tri["high"], convex["low"], convex["high"]):
+            continue
+        deepest = max(deepest, _triangle_convex_depth(tri["points"], convex))
+    return deepest
+
+
+def _triangle_convex_depth(triangle, convex) -> float:
+    normal = (triangle[1] - triangle[0]).cross(triangle[2] - triangle[0])
+    edges = [triangle[1] - triangle[0], triangle[2] - triangle[1], triangle[0] - triangle[2]]
+    return _convex_depth(triangle, _unique([normal]), _unique(edges), convex["points"], convex["normals"], convex["edges"])
+
+
+def _triangle_depth(left, right) -> float:
+    normal_a = (left[1] - left[0]).cross(left[2] - left[0])
+    normal_b = (right[1] - right[0]).cross(right[2] - right[0])
+    edges_a = _unique([left[1] - left[0], left[2] - left[1], left[0] - left[2]])
+    edges_b = _unique([right[1] - right[0], right[2] - right[1], right[0] - right[2]])
+    return _convex_depth(left, _unique([normal_a]), edges_a, right, _unique([normal_b]), edges_b)
+
+
+def _convex_depth(points_a, normals_a, edges_a, points_b, normals_b, edges_b) -> float:
+    del normals_a, edges_a, normals_b, edges_b
     if not points_a or not points_b:
         return 0.0
-    if (
-        left["high"].x < right["low"].x or right["high"].x < left["low"].x
-        or left["high"].y < right["low"].y or right["high"].y < left["low"].y
-        or left["high"].z < right["low"].z or right["high"].z < left["low"].z
-    ):
-        return 0.0
-    depth = None
-    for axis in left["normals"] + right["normals"]:
-        overlap = _axis_overlap(points_a, points_b, axis)
-        if overlap <= 0.0:
+    return _gjk_depth(points_a, points_b)
+
+
+def _support(points, direction: Vector) -> Vector:
+    best = points[0]
+    best_dot = best.dot(direction)
+    for point in points[1:]:
+        value = point.dot(direction)
+        if value > best_dot:
+            best = point
+            best_dot = value
+    return best
+
+
+def _minkowski(points_a, points_b, direction: Vector) -> Vector:
+    return _support(points_a, direction) - _support(points_b, -direction)
+
+
+def _gjk_depth(points_a, points_b) -> float:
+    direction = Vector((1.0, 0.0, 0.0))
+    simplex = [_minkowski(points_a, points_b, direction)]
+    direction = -simplex[0]
+    hit = False
+    for _ in range(48):
+        if direction.length_squared <= 1e-16:
+            hit = True
+            break
+        point = _minkowski(points_a, points_b, direction)
+        if point.dot(direction) < -1e-8:
             return 0.0
-        depth = overlap if depth is None else min(depth, overlap)
-    for edge_a in left["edges"]:
-        for edge_b in right["edges"]:
-            axis = edge_a.cross(edge_b)
-            if axis.length <= 1e-8:
+        if any((point - old).length_squared <= 1e-16 for old in simplex):
+            return 0.0
+        simplex.append(point)
+        hit, direction, simplex = _simplex_step(simplex)
+        if hit:
+            break
+    if not hit or len(simplex) < 4:
+        return 0.0
+    return _epa_depth(points_a, points_b, simplex)
+
+
+def _simplex_step(simplex: list[Vector]) -> tuple[bool, Vector, list[Vector]]:
+    if len(simplex) == 2:
+        b, a = simplex[0], simplex[1]
+        ab = b - a
+        ao = -a
+        if ab.dot(ao) > 0.0:
+            direction = ab.cross(ao).cross(ab)
+            if direction.length_squared <= 1e-16:
+                direction = Vector((ab.y, -ab.x, 0.0))
+            return False, direction, simplex
+        return False, ao, [a]
+    if len(simplex) == 3:
+        c, b, a = simplex[0], simplex[1], simplex[2]
+        ab = b - a
+        ac = c - a
+        ao = -a
+        abc = ab.cross(ac)
+        if abc.cross(ac).dot(ao) > 0.0:
+            if ac.dot(ao) > 0.0:
+                return False, ac.cross(ao).cross(ac), [c, a]
+            if ab.dot(ao) > 0.0:
+                return False, ab.cross(ao).cross(ab), [b, a]
+            return False, ao, [a]
+        if ab.cross(abc).dot(ao) > 0.0:
+            if ab.dot(ao) > 0.0:
+                return False, ab.cross(ao).cross(ab), [b, a]
+            return False, ao, [a]
+        if abc.dot(ao) > 0.0:
+            return False, abc, simplex
+        return False, -abc, [b, c, a]
+    d, c, b, a = simplex[0], simplex[1], simplex[2], simplex[3]
+    ao = -a
+    faces = ((a, b, c, d), (a, c, d, b), (a, d, b, c))
+    for p, q, r, opposite in faces:
+        normal = (q - p).cross(r - p)
+        if normal.dot(opposite - p) > 0.0:
+            normal = -normal
+        if normal.dot(ao) > 0.0:
+            return False, normal, [r, q, p]
+    return True, Vector((0.0, 0.0, 0.0)), simplex
+
+
+def _epa_depth(points_a, points_b, simplex: list[Vector]) -> float:
+    faces = [
+        (simplex[0], simplex[1], simplex[2]),
+        (simplex[0], simplex[2], simplex[3]),
+        (simplex[0], simplex[3], simplex[1]),
+        (simplex[1], simplex[3], simplex[2]),
+    ]
+    centroid = (simplex[0] + simplex[1] + simplex[2] + simplex[3]) * 0.25
+    oriented = []
+    for a, b, c in faces:
+        normal = (b - a).cross(c - a)
+        if normal.length_squared <= 1e-16:
+            continue
+        if normal.dot(centroid - a) > 0.0:
+            a, b, c = a, c, b
+            normal = -normal
+        oriented.append((a, b, c, normal.normalized()))
+    for _ in range(48):
+        if not oriented:
+            return 0.0
+        closest = min(oriented, key=lambda face: face[0].dot(face[3]))
+        distance = closest[0].dot(closest[3])
+        point = _minkowski(points_a, points_b, closest[3])
+        advance = point.dot(closest[3]) - distance
+        if advance <= 1e-6:
+            return max(distance, 0.0)
+        kept = []
+        edges = []
+        for face in oriented:
+            if face[3].dot(point - face[0]) > 1e-8:
+                edges.extend(((face[0], face[1]), (face[1], face[2]), (face[2], face[0])))
+            else:
+                kept.append(face)
+        boundary = []
+        for edge in edges:
+            reverse = (edge[1], edge[0])
+            if reverse in edges:
                 continue
-            overlap = _axis_overlap(points_a, points_b, axis.normalized())
-            if overlap <= 0.0:
-                return 0.0
-            depth = overlap if depth is None else min(depth, overlap)
-    return 0.0 if depth is None else float(depth)
+            boundary.append(edge)
+        for start, end in boundary:
+            normal = (end - start).cross(point - start)
+            if normal.length_squared <= 1e-16:
+                continue
+            if normal.dot(centroid - start) > 0.0:
+                normal = -normal
+            kept.append((start, end, point, normal.normalized()))
+        oriented = kept
+    if not oriented:
+        return 0.0
+    return max(min(face[0].dot(face[3]) for face in oriented), 0.0)
 
 
 def _axis_overlap(points_a, points_b, axis) -> float:

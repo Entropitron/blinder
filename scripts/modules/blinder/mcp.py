@@ -1789,7 +1789,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "The scene gravity is left unchanged. `releases` maps a body to the frame where it stops being kinematic. "
         "`overlap` is report, stop, or off. A multi-body convex hull uses a 0.002 m margin, and penetration within the smaller collision margin is contact, not an overlap. "
         "This build must be configured with WITH_BULLET. Rigid-body settings are removed after the bake "
-        "so playback uses the keyframes.",
+        "so playback uses the keyframes. A failed, cancelled, or timed-out bake restores the previous keys and rigid-body settings. "
+        "Stdio MCP reads a cancel notification between requests, so a cancel cannot arrive during a bake that is already running. "
+        "A timeout can stop that bake.",
         {
             "name": {"type": "string", "description": "One mesh that falls. Omit this when `bodies` is set."},
             "bodies": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Active meshes simulated together."},

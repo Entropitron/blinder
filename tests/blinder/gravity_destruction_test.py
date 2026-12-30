@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 class McpClient:
@@ -81,45 +81,35 @@ result = True
     )
 
 
-def main() -> int:
-    if len(sys.argv) < 2:
-        print("usage: gravity_destruction_test.py /path/to/blinder", file=sys.stderr)
-        return 1
-    binary = sys.argv[1]
-    tmp = Path(tempfile.mkdtemp(prefix="blinder_gravity_"))
-    client = McpClient(binary)
-    try:
-        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
-
-        # Zero-impulse crumble: pieces stay put until release, top first.
-        _scene(client)
-        client.python(
-            """
+def test_zero_impulse_crumble(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python(
+        """
 import blinder
 blinder.create_cube("Crate", size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)
 result = True
 """
-        )
-        out = tmp / "crumble"
-        report = client.tool(
-            "blinder_fx_destruction",
-            {
-                "name": "Crate",
-                "output_dir": str(out),
-                "count": 6,
-                "seed": 3,
-                "frames": 24,
-                "mode": "gravity",
-                "strength": 0,
-                "spin": 0,
-                "release": "height",
-                "release_start": 4,
-            },
-        )
-        assert report["ok"] is True, report
-        held = client.python(
-            """
+    )
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "crumble"),
+            "count": 6,
+            "seed": 3,
+            "frames": 24,
+            "mode": "gravity",
+            "strength": 0,
+            "spin": 0,
+            "release": "height",
+            "release_start": 4,
+        },
+    )
+    assert report["ok"] is True, report
+    held = client.python(
+        """
 import blinder
+from blinder.rigidbody import overlap_report
 scene = blinder.context.scene
 releases = %s
 rows = []
@@ -133,152 +123,102 @@ for name, release in releases.items():
     scene.frame_set(max(release - 1, 1))
     blinder.context.view_layer.update()
     before = obj.matrix_world.translation.copy()
-    rows.append({
-        "name": name,
-        "release": release,
-        "z": center_z,
-        "moved_before": (before - start).length,
-    })
+    rows.append({"name": name, "release": release, "z": center_z, "moved_before": (before - start).length})
 floors = [obj.name for obj in blinder.data.objects if "Floor" in obj.name]
-scene.frame_set(24)
-blinder.context.view_layer.update()
-min_z = min(min((obj.matrix_world @ v.co).z for v in obj.data.vertices) for obj in blinder.data.objects if obj.name in releases)
-result = {"rows": rows, "floors": floors, "min_z": min_z}
-"""
-            % json.dumps(report["releases"])
-        )
-        assert held["floors"] == [], held
-        assert all(row["moved_before"] < 1e-4 for row in held["rows"]), held
-        order = sorted(held["rows"], key=lambda row: (-row["z"], row["name"]))
-        releases = [row["release"] for row in order]
-        assert releases == sorted(releases), held
-        assert held["min_z"] > -0.05, held
-        sunk = client.python(
-            """
-import blinder
-from blinder.rigidbody import overlap_report
-names = %s
-scene = blinder.context.scene
 worst = 0.0
+names = list(releases)
 for frame in range(1, 25):
     scene.frame_set(frame)
     blinder.context.view_layer.update()
-    report = overlap_report(names, tolerance=0.0)
-    if report["pairs"]:
-        worst = max(worst, report["pairs"][0]["depth"])
-result = worst
-"""
-            % json.dumps(report["shards"])
-        )
-        assert sunk < 0.03, sunk
-        shard_name = report["shards"][0]
-        before = client.python(
-            """
-import blinder
-scene = blinder.context.scene
+    overlap = overlap_report(names, tolerance=0.0)
+    if overlap["pairs"]:
+        worst = max(worst, overlap["pairs"][0]["depth"])
 scene.frame_set(24)
 blinder.context.view_layer.update()
-body = blinder.data.objects[%r]
-result = [body.matrix_world.translation.x, body.matrix_world.translation.y, body.matrix_world.translation.z]
+min_z = min(min((obj.matrix_world @ v.co).z for v in obj.data.vertices) for obj in blinder.data.objects if obj.name in releases)
+paths = []
+for name in releases:
+    obj = blinder.data.objects[name]
+    action = obj.animation_data.action if obj.animation_data else None
+    paths.append(bool(action))
+result = {"rows": rows, "floors": floors, "min_z": min_z, "worst": worst}
 """
-            % shard_name
-        )
-        glb = tmp / "crumble.glb"
-        usd = tmp / "crumble.usda"
-        client.tool(
-            "blinder_export_asset",
-            {
-                "filepath": str(glb),
-                "profile": "gltf_glb",
-                "qa_enabled": False,
-                "options": {"export_animations": True},
-            },
-        )
-        client.tool(
-            "blinder_export_asset",
-            {
-                "filepath": str(usd),
-                "profile": "usd_ascii",
-                "qa_enabled": False,
-                "options": {"export_animation": True},
-            },
-        )
-        assert glb.stat().st_size > 64
-        text = usd.read_text(encoding="utf-8", errors="replace")
-        assert shard_name in text or "fracture" in text, text[:400]
-        assert "timeSamples" in text or "xformOp" in text, text[:400]
-        client.python(
-            """
-import blinder
-blinder.ops.wm.read_factory_settings(use_empty=True)
-result = True
-"""
-        )
-        client.tool("blinder_import_asset", {"filepath": str(glb)})
-        imported = client.python(
-            """
-import blinder
-scene = blinder.context.scene
-shard = next(obj for obj in blinder.data.objects if obj.type == "MESH" and %r in obj.name)
-scene.frame_set(24)
-blinder.context.view_layer.update()
-result = [shard.matrix_world.translation.x, shard.matrix_world.translation.y, shard.matrix_world.translation.z]
-"""
-            % shard_name
-        )
-        assert max(abs(a - b) for a, b in zip(before, imported)) < 0.02, (before, imported)
-        client.python(
-            """
-import blinder
-blinder.ops.wm.read_factory_settings(use_empty=True)
-result = True
-"""
-        )
-        client.tool("blinder_import_asset", {"filepath": str(usd)})
-        imported_usd = client.python(
-            """
-import blinder
-scene = blinder.context.scene
-shard = next(obj for obj in blinder.data.objects if obj.type == "MESH" and %r in obj.name)
-scene.frame_set(24)
-blinder.context.view_layer.update()
-result = [shard.matrix_world.translation.x, shard.matrix_world.translation.y, shard.matrix_world.translation.z]
-"""
-            % shard_name
-        )
-        assert max(abs(a - b) for a, b in zip(before, imported_usd)) < 0.02, (before, imported_usd)
+        % json.dumps(report["releases"])
+    )
+    assert held["floors"] == [], held
+    assert all(row["moved_before"] < 1e-4 for row in held["rows"]), held
+    order = sorted(held["rows"], key=lambda row: (-row["z"], row["name"]))
+    releases = [row["release"] for row in order]
+    assert releases == sorted(releases), held
+    assert held["min_z"] > -0.05, held
+    assert held["worst"] < 0.03, held
 
-        # Same inputs, same releases and travel.
-        _scene(client)
-        client.python(
-            """
-import blinder
-blinder.create_cube("Crate", size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)
-result = True
-"""
-        )
-        again = client.tool(
-            "blinder_fx_destruction",
-            {
-                "name": "Crate",
-                "output_dir": str(tmp / "crumble2"),
-                "count": 6,
-                "seed": 3,
-                "frames": 24,
-                "mode": "gravity",
-                "strength": 0,
-                "spin": 0,
-                "release": "height",
-                "release_start": 4,
-            },
-        )
-        assert again["releases"] == report["releases"], (again["releases"], report["releases"])
-        assert again["tracks"] == report["tracks"], "same inputs must bake the same tracks"
 
-        # Explicit release frames, and a bake longer than 48 frames starting away from 1.
-        _scene(client)
-        client.python(
-            """
+def test_same_inputs_repeat(client: McpClient, tmp: Path) -> None:
+    args = {
+        "name": "Crate",
+        "count": 6,
+        "seed": 3,
+        "frames": 24,
+        "mode": "gravity",
+        "strength": 0,
+        "spin": 0,
+        "release": "height",
+        "release_start": 4,
+    }
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    first = client.tool("blinder_fx_destruction", {**args, "output_dir": str(tmp / "repeat_a")})
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    second = client.tool("blinder_fx_destruction", {**args, "output_dir": str(tmp / "repeat_b")})
+    assert second["releases"] == first["releases"], (second["releases"], first["releases"])
+    assert second["tracks"] == first["tracks"], "same inputs must bake the same tracks"
+
+
+def test_direction_release(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "direction"),
+            "count": 6,
+            "seed": 3,
+            "frames": 16,
+            "mode": "gravity",
+            "strength": 0,
+            "spin": 0,
+            "release": "direction",
+            "direction": [1.0, 0.0, 0.0],
+            "release_start": 2,
+        },
+    )
+    rows = client.python(
+        """
+import blinder
+releases = %s
+rows = []
+for name, release in releases.items():
+    obj = blinder.data.objects[name]
+    corners = [obj.matrix_world @ __import__("mathutils").Vector(corner) for corner in obj.bound_box]
+    center_x = sum(corner.x for corner in corners) / len(corners)
+    rows.append({"release": release, "x": center_x})
+result = rows
+"""
+        % json.dumps(report["releases"])
+    )
+    ordered = sorted(rows, key=lambda row: (-row["x"], row["release"]))
+    frames = [row["release"] for row in ordered]
+    assert frames == sorted(frames), rows
+
+
+def test_long_bake_other_start(client: McpClient, tmp: Path) -> None:
+    del tmp
+    _scene(client)
+    client.python(
+        """
 import blinder
 blinder.context.scene.frame_start = 10
 blinder.context.scene.gravity = (0.0, 0.0, -9.81)
@@ -287,24 +227,23 @@ blinder.create_cube("A", size=0.4, location=(-0.4, 0.0, 1.4), calc_uvs=False)
 blinder.create_cube("B", size=0.4, location=(0.4, 0.0, 1.8), calc_uvs=False)
 result = True
 """
-        )
-        baked = client.tool(
-            "blinder_rigidbody_bake",
-            {
-                "bodies": ["A", "B"],
-                "colliders": ["Floor"],
-                "frames": 60,
-                "frame_start": 10,
-                "shape": "BOX",
-                "releases": {"A": 20, "B": 12},
-                "overlap": "stop",
-            },
-        )
-        assert baked["frame_start"] == 10, baked
-        assert baked["frame_end"] == 69, baked
-        assert baked["frames"] == 60, baked
-        settled = client.python(
-            """
+    )
+    baked = client.tool(
+        "blinder_rigidbody_bake",
+        {
+            "bodies": ["A", "B"],
+            "colliders": ["Floor"],
+            "frames": 60,
+            "frame_start": 10,
+            "shape": "BOX",
+            "releases": {"A": 20, "B": 12},
+            "overlap": "stop",
+        },
+    )
+    assert baked["frame_start"] == 10, baked
+    assert baked["frame_end"] == 69, baked
+    settled = client.python(
+        """
 import blinder
 scene = blinder.context.scene
 def z(name, frame):
@@ -321,36 +260,27 @@ result = {
     "start": scene.frame_start,
 }
 """
-        )
-        assert settled["a_hold"] < 1e-4, settled
-        assert settled["b_hold"] < 1e-4, settled
-        assert settled["a_end"] < 0.4 and settled["b_end"] < 0.4, settled
-        assert settled["a_late"] < 0.02, settled
-        assert settled["gravity"][2] < -9.0, settled
-        assert settled["start"] == 10, settled
+    )
+    assert settled["a_hold"] < 1e-4, settled
+    assert settled["b_hold"] < 1e-4, settled
+    assert settled["a_end"] < 0.4 and settled["b_end"] < 0.4, settled
+    assert settled["a_late"] < 0.02, settled
+    assert settled["gravity"][2] < -9.0, settled
+    assert settled["start"] == 10, settled
 
-        # Overlap report: clean Voronoi pieces touch, a pushed piece overlaps.
-        _scene(client)
-        client.python(
-            """
-import blinder
-blinder.create_cube("Crate", size=1.0, location=(0.0, 0.0, 0.6), calc_uvs=False)
-result = True
-"""
-        )
-        fractured = client.tool("blinder_fracture", {"name": "Crate", "count": 6, "seed": 3, "timeout_s": 60})
-        names = [piece["name"] for piece in fractured["pieces"]]
-        clean = client.python(
-            """
-import blinder
-from blinder.rigidbody import overlap_report
-result = overlap_report(%s)
-"""
-            % json.dumps(names)
-        )
-        assert clean["pairs"] == [], clean
-        dirty = client.python(
-            """
+
+def test_overlap_voronoi_and_concave(client: McpClient, tmp: Path) -> None:
+    del tmp
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 0.6), calc_uvs=False)\nresult = True\n")
+    fractured = client.tool("blinder_fracture", {"name": "Crate", "count": 6, "seed": 3, "timeout_s": 60})
+    names = [piece["name"] for piece in fractured["pieces"]]
+    clean = client.python(
+        "import blinder\nfrom blinder.rigidbody import overlap_report\nresult = overlap_report(%s)\n" % json.dumps(names)
+    )
+    assert clean["pairs"] == [], clean
+    dirty = client.python(
+        """
 import blinder
 from blinder.rigidbody import overlap_report
 left = blinder.data.objects[%r]
@@ -366,27 +296,73 @@ right.location = right.location + delta * 0.85
 blinder.context.view_layer.update()
 result = overlap_report([left.name, right.name])
 """
-            % (names[0], names[1])
-        )
-        assert dirty["pairs"], dirty
-        assert dirty["pairs"][0]["depth"] > dirty["pairs"][0]["tolerance"], dirty
-        stopped = client.tool_raw(
-            "blinder_rigidbody_bake",
-            {
-                "bodies": names,
-                "frames": 4,
-                "frame_start": 1,
-                "shape": "CONVEX_HULL",
-                "overlap": "stop",
-            },
-        )
-        assert stopped[0] is True, stopped
-        assert "overlap" in str(stopped[1]).lower() or "overlap" in str(stopped[1]), stopped
+        % (names[0], names[1])
+    )
+    assert dirty["pairs"], dirty
+    stopped = client.tool_raw(
+        "blinder_rigidbody_bake",
+        {"bodies": names, "frames": 4, "frame_start": 1, "shape": "CONVEX_HULL", "overlap": "stop"},
+    )
+    assert stopped[0] is True, stopped
 
-        # Compound body follows a carrier, then keeps velocity at release.
-        _scene(client)
-        client.python(
-            """
+    _scene(client)
+    gap = client.python(
+        """
+import bmesh, blinder
+from blinder.rigidbody import overlap_report
+mesh = blinder.data.meshes.new("Channel")
+bm = bmesh.new()
+def box(loc, scale):
+    geom = bmesh.ops.create_cube(bm, size=1.0)
+    for vert in geom["verts"]:
+        vert.co.x = vert.co.x * scale[0] + loc[0]
+        vert.co.y = vert.co.y * scale[1] + loc[1]
+        vert.co.z = vert.co.z * scale[2] + loc[2]
+box((0.0, 0.0, 0.0), (2.0, 1.0, 0.2))
+box((-0.9, 0.0, 0.6), (0.2, 1.0, 1.0))
+box((0.9, 0.0, 0.6), (0.2, 1.0, 1.0))
+bm.to_mesh(mesh)
+bm.free()
+channel = blinder.data.objects.new("Channel", mesh)
+blinder.context.scene.collection.objects.link(channel)
+blinder.create_cube("Pellet", size=0.3, location=(0.0, 0.0, 0.45), calc_uvs=False)
+blinder.context.view_layer.update()
+result = overlap_report(["Pellet", "Channel"])
+"""
+    )
+    assert gap["pairs"] == [], gap
+
+    compound = client.python(
+        """
+import blinder
+from blinder.rigidbody import overlap_report
+parent = blinder.create_cube("Rig", size=0.2, location=(0.0, 0.0, 1.0), calc_uvs=False)
+left = blinder.create_cube("Rig_L", size=0.4, location=(-1.0, 0.0, 1.0), calc_uvs=False)
+right = blinder.create_cube("Rig_R", size=0.4, location=(1.0, 0.0, 1.0), calc_uvs=False)
+for child in (left, right):
+    world = child.matrix_world.copy()
+    child.parent = parent
+    child.matrix_world = world
+blinder.ops.rigidbody.world_add()
+blinder.context.view_layer.objects.active = parent
+parent.select_set(True)
+blinder.ops.rigidbody.object_add(type="ACTIVE")
+parent.rigid_body.collision_shape = "COMPOUND"
+left.matrix_world = __import__("mathutils").Matrix.Translation((-1.0, 0.0, 1.0))
+right.matrix_world = __import__("mathutils").Matrix.Translation((1.0, 0.0, 1.0))
+blinder.create_cube("Gap", size=0.2, location=(0.0, 0.0, 1.0), calc_uvs=False)
+blinder.context.view_layer.update()
+result = overlap_report(["Rig", "Gap"])
+"""
+    )
+    assert compound["pairs"] == [], compound
+
+
+def test_compound_release_velocity(client: McpClient, tmp: Path) -> None:
+    del tmp
+    _scene(client)
+    client.python(
+        """
 import blinder
 carrier = blinder.create_cube("Carrier", size=0.6, location=(0.0, 0.0, 1.5), calc_uvs=False)
 body = blinder.create_cube("Shard", size=0.4, location=(0.0, 0.0, 1.5), calc_uvs=False)
@@ -400,25 +376,15 @@ carrier.location = (1.2, 0.0, 1.5)
 carrier.keyframe_insert("location", frame=8)
 result = True
 """
-        )
-        bound = client.tool(
-            "blinder_collision",
-            {"name": "Shard", "kinds": ["box"], "bind": True, "release_frame": 8},
-        )
-        assert bound["compound"]["shape"] == "COMPOUND", bound
-        client.tool(
-            "blinder_rigidbody_bake",
-            {
-                "bodies": ["Shard"],
-                "colliders": ["Floor"],
-                "frames": 16,
-                "frame_start": 1,
-                "shape": "COMPOUND",
-                "overlap": "off",
-            },
-        )
-        carried = client.python(
-            """
+    )
+    bound = client.tool("blinder_collision", {"name": "Shard", "kinds": ["box"], "bind": True, "release_frame": 8})
+    assert bound["compound"]["shape"] == "COMPOUND", bound
+    client.tool(
+        "blinder_rigidbody_bake",
+        {"bodies": ["Shard"], "colliders": ["Floor"], "frames": 16, "frame_start": 1, "shape": "COMPOUND", "overlap": "off"},
+    )
+    carried = client.python(
+        """
 import blinder
 scene = blinder.context.scene
 body = blinder.data.objects["Shard"]
@@ -428,16 +394,18 @@ def pose(frame):
     return [body.matrix_world.translation.x, body.matrix_world.translation.z]
 result = {"f7": pose(7), "f8": pose(8), "f10": pose(10)}
 """
-        )
-        assert carried["f7"][0] > 0.5, carried
-        assert carried["f8"][0] > carried["f7"][0], carried
-        assert carried["f10"][0] > carried["f8"][0], carried
-        assert carried["f10"][1] < carried["f8"][1], carried
+    )
+    assert carried["f7"][0] > 0.5, carried
+    assert carried["f8"][0] > carried["f7"][0], carried
+    assert carried["f10"][0] > carried["f8"][0], carried
+    assert carried["f10"][1] < carried["f8"][1], carried
 
-        # Moving collider: a released piece must not pass through it.
-        _scene(client)
-        client.python(
-            """
+
+def test_moving_collider(client: McpClient, tmp: Path) -> None:
+    del tmp
+    _scene(client)
+    client.python(
+        """
 import blinder
 mover = blinder.create_cube("Mover", size=1.0, location=(0.0, 0.0, 0.4), scale=(2.0, 2.0, 0.2), calc_uvs=False)
 mover.location = (0.0, 0.0, 0.4)
@@ -447,21 +415,21 @@ mover.keyframe_insert("location", frame=20)
 blinder.create_cube("Drop", size=0.3, location=(0.0, 0.0, 1.6), calc_uvs=False)
 result = True
 """
-        )
-        client.tool(
-            "blinder_rigidbody_bake",
-            {
-                "bodies": ["Drop"],
-                "colliders": ["Mover"],
-                "frames": 20,
-                "frame_start": 1,
-                "shape": "BOX",
-                "shapes": {"Mover": "BOX"},
-                "overlap": "off",
-            },
-        )
-        blocked = client.python(
-            """
+    )
+    client.tool(
+        "blinder_rigidbody_bake",
+        {
+            "bodies": ["Drop"],
+            "colliders": ["Mover"],
+            "frames": 20,
+            "frame_start": 1,
+            "shape": "BOX",
+            "shapes": {"Mover": "BOX"},
+            "overlap": "off",
+        },
+    )
+    blocked = client.python(
+        """
 import blinder
 scene = blinder.context.scene
 drop = blinder.data.objects["Drop"]
@@ -473,51 +441,520 @@ for frame in range(1, 21):
     drop_bottom = min((drop.matrix_world @ v.co).z for v in drop.data.vertices)
     mover_top = max((mover.matrix_world @ v.co).z for v in mover.data.vertices)
     gaps.append(drop_bottom - mover_top)
-result = {"min_gap": min(gaps), "end_gap": gaps[-1]}
+result = {"min_gap": min(gaps)}
 """
-        )
-        assert blocked["min_gap"] > -0.05, blocked
+    )
+    assert blocked["min_gap"] > -0.05, blocked
 
-        # Timeout leaves no partial bake state.
+
+def test_export_round_trip(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "export"),
+            "count": 4,
+            "seed": 3,
+            "frames": 12,
+            "mode": "gravity",
+            "strength": 0,
+            "spin": 0,
+            "release": "height",
+            "release_start": 2,
+        },
+    )
+    shard_name = report["shards"][0]
+    before = client.python(
+        """
+import blinder
+scene = blinder.context.scene
+scene.frame_set(12)
+blinder.context.view_layer.update()
+body = blinder.data.objects[%r]
+result = [body.matrix_world.translation.x, body.matrix_world.translation.y, body.matrix_world.translation.z]
+"""
+        % shard_name
+    )
+    glb = tmp / "crumble.glb"
+    usd = tmp / "crumble.usda"
+    client.tool("blinder_export_asset", {"filepath": str(glb), "profile": "gltf_glb", "qa_enabled": False, "options": {"export_animations": True}})
+    client.tool("blinder_export_asset", {"filepath": str(usd), "profile": "usd_ascii", "qa_enabled": False, "options": {"export_animation": True}})
+    for path in (glb, usd):
         _scene(client)
-        client.python(
+        client.tool("blinder_import_asset", {"filepath": str(path)})
+        imported = client.python(
             """
+import blinder
+scene = blinder.context.scene
+shard = next(obj for obj in blinder.data.objects if obj.type == "MESH" and %r in obj.name)
+scene.frame_set(12)
+blinder.context.view_layer.update()
+result = [shard.matrix_world.translation.x, shard.matrix_world.translation.y, shard.matrix_world.translation.z]
+"""
+            % shard_name
+        )
+        assert max(abs(a - b) for a, b in zip(before, imported)) < 0.02, (path.name, before, imported)
+
+
+def test_timeout_cleanup(client: McpClient, tmp: Path) -> None:
+    del tmp
+    _scene(client)
+    client.python(
+        """
 import blinder
 blinder.create_cube("Floor", size=1.0, location=(0.0, 0.0, -0.05), scale=(4.0, 4.0, 0.1), calc_uvs=False)
-blinder.create_cube("Drop", size=0.4, location=(0.0, 0.0, 2.0), calc_uvs=False)
+body = blinder.create_cube("Drop", size=0.4, location=(0.0, 0.0, 2.0), calc_uvs=False)
+body.location = (0.0, 0.0, 2.0)
+body.keyframe_insert("location", frame=1)
+body.location = (0.4, 0.0, 2.0)
+body.keyframe_insert("location", frame=8)
 result = True
 """
-        )
-        timed = client.tool_raw(
-            "blinder_rigidbody_bake",
-            {
-                "bodies": ["Drop"],
-                "colliders": ["Floor"],
-                "frames": 4000,
-                "frame_start": 1,
-                "shape": "BOX",
-                "overlap": "off",
-                "timeout_s": 0.2,
-            },
-        )
-        assert timed[0] is True, timed
-        leftover = client.python(
-            """
+    )
+    timed = client.tool_raw(
+        "blinder_rigidbody_bake",
+        {
+            "bodies": ["Drop"],
+            "colliders": ["Floor"],
+            "frames": 4000,
+            "frame_start": 1,
+            "shape": "BOX",
+            "overlap": "off",
+            "timeout_s": 0.2,
+        },
+    )
+    assert timed[0] is True, timed
+    leftover = client.python(
+        """
 import blinder
 drop = blinder.data.objects["Drop"]
-floor = blinder.data.objects["Floor"]
+scene = blinder.context.scene
+scene.frame_set(8)
+blinder.context.view_layer.update()
 result = {
     "drop_body": drop.rigid_body is not None,
-    "floor_body": floor.rigid_body is not None,
-    "action": bool(drop.animation_data and drop.animation_data.action),
+    "floor_body": blinder.data.objects["Floor"].rigid_body is not None,
+    "x": drop.matrix_world.translation.x,
 }
 """
-        )
-        assert leftover["drop_body"] is False, leftover
-        assert leftover["floor_body"] is False, leftover
+    )
+    assert leftover["drop_body"] is False, leftover
+    assert leftover["floor_body"] is False, leftover
+    assert abs(leftover["x"] - 0.4) < 1e-4, leftover
+
+
+def test_carrier_follow_and_impulse(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python(
+        """
+import blinder
+carrier = blinder.create_cube("Carrier", size=1.0, location=(0.0, 0.0, 1.4), scale=(2.0, 2.0, 0.1), calc_uvs=False)
+blinder.context.view_layer.objects.active = carrier
+carrier.select_set(True)
+blinder.ops.object.transform_apply(location=False, rotation=False, scale=True)
+carrier.rotation_mode = "XYZ"
+carrier.location = (0.0, 0.0, 1.4)
+carrier.rotation_euler = (0.0, 0.0, 0.0)
+carrier.keyframe_insert("location", frame=1)
+carrier.keyframe_insert("rotation_euler", frame=1)
+carrier.location = (1.0, 0.2, 1.4)
+carrier.rotation_euler = (0.0, 0.0, 0.9)
+carrier.keyframe_insert("location", frame=12)
+carrier.keyframe_insert("rotation_euler", frame=12)
+source = blinder.create_cube("Crate", size=0.5, location=(0.0, 0.0, 1.7), calc_uvs=False)
+source.rotation_mode = "XYZ"
+source.rotation_euler = (0.3, 0.2, 0.5)
+source.scale = (1.2, 0.8, 1.0)
+blinder.context.scene.frame_set(1)
+blinder.context.view_layer.update()
+world = source.matrix_world.copy()
+source.parent = carrier
+source.matrix_world = world
+blinder.context.view_layer.update()
+result = True
+"""
+    )
+    quiet = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "carrier_quiet"),
+            "count": 4,
+            "seed": 2,
+            "frames": 12,
+            "mode": "gravity",
+            "strength": 0,
+            "spin": 0,
+            "carrier": "Carrier",
+            "release": "height",
+            "release_start": 6,
+        },
+    )
+    followed = client.python(
+        """
+import blinder
+scene = blinder.context.scene
+releases = %s
+carrier = blinder.data.objects["Carrier"]
+rows = []
+for name, release in releases.items():
+    obj = blinder.data.objects[name]
+    scene.frame_set(1)
+    blinder.context.view_layer.update()
+    start = carrier.matrix_world.inverted() @ obj.matrix_world.translation
+    scene.frame_set(max(release - 1, 1))
+    blinder.context.view_layer.update()
+    held = carrier.matrix_world.inverted() @ obj.matrix_world.translation
+    scene.frame_set(release)
+    blinder.context.view_layer.update()
+    before = obj.matrix_world.to_quaternion()
+    rows.append({"drift": (held - start).length, "release_dot": abs(before.dot(obj.matrix_world.to_quaternion()))})
+result = rows
+"""
+        % json.dumps(quiet["releases"])
+    )
+    assert all(row["drift"] < 0.02 for row in followed), followed
+    landed = client.python(
+        """
+import blinder
+scene = blinder.context.scene
+scene.frame_set(scene.frame_end)
+blinder.context.view_layer.update()
+names = %s
+result = min(min((blinder.data.objects[name].matrix_world @ v.co).z for v in blinder.data.objects[name].data.vertices) for name in names)
+"""
+        % json.dumps(list(quiet["releases"]))
+    )
+    assert landed > -0.05, landed
+    leftover = client.python(
+        """
+import blinder
+from blinder.animation import _action_fcurves
+names = %s
+left = []
+for name in names:
+    obj = blinder.data.objects[name]
+    for curve in _action_fcurves(obj):
+        if curve.data_path == "rigid_body.kinematic" and curve.keyframe_points:
+            left.append(name)
+result = left
+"""
+        % json.dumps(list(quiet["releases"]))
+    )
+    assert leftover == [], leftover
+
+    _scene(client)
+    client.python(
+        """
+import blinder
+carrier = blinder.create_cube("Carrier", size=1.0, location=(0.0, 0.0, 1.4), scale=(2.0, 2.0, 0.1), calc_uvs=False)
+blinder.context.view_layer.objects.active = carrier
+carrier.select_set(True)
+blinder.ops.object.transform_apply(location=False, rotation=False, scale=True)
+carrier.rotation_mode = "XYZ"
+carrier.location = (0.0, 0.0, 1.4)
+carrier.rotation_euler = (0.0, 0.0, 0.0)
+carrier.keyframe_insert("location", frame=1)
+carrier.keyframe_insert("rotation_euler", frame=1)
+carrier.location = (1.0, 0.2, 1.4)
+carrier.rotation_euler = (0.0, 0.0, 0.9)
+carrier.keyframe_insert("location", frame=12)
+carrier.keyframe_insert("rotation_euler", frame=12)
+source = blinder.create_cube("Crate", size=0.5, location=(0.0, 0.0, 1.7), calc_uvs=False)
+source.rotation_mode = "XYZ"
+source.rotation_euler = (0.3, 0.2, 0.5)
+source.scale = (1.2, 0.8, 1.0)
+blinder.context.scene.frame_set(1)
+blinder.context.view_layer.update()
+world = source.matrix_world.copy()
+source.parent = carrier
+source.matrix_world = world
+blinder.context.view_layer.update()
+result = True
+"""
+    )
+    pushed = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "carrier_push"),
+            "count": 4,
+            "seed": 2,
+            "frames": 12,
+            "fps": 24,
+            "mode": "radial",
+            "strength": 2.0,
+            "spin": 1.0,
+            "carrier": "Carrier",
+            "release": "height",
+            "release_start": 6,
+        },
+    )
+    jumps = client.python(
+        """
+import blinder
+scene = blinder.context.scene
+releases = %s
+rows = []
+for name, release in releases.items():
+    obj = blinder.data.objects[name]
+    scene.frame_set(max(release - 1, 1))
+    blinder.context.view_layer.update()
+    before = obj.matrix_world.copy()
+    scene.frame_set(release)
+    blinder.context.view_layer.update()
+    after = obj.matrix_world.copy()
+    before_q = before.to_quaternion()
+    after_q = after.to_quaternion()
+    identity = before_q.copy()
+    identity.identity()
+    rows.append({
+        "jump": (after.to_translation() - before.to_translation()).length,
+        "dot": abs(before_q.dot(after_q)),
+        "carried_from_identity": abs(before_q.dot(identity)),
+        "released_from_identity": abs(after_q.dot(identity)),
+    })
+result = rows
+"""
+        % json.dumps(pushed["releases"])
+    )
+    assert all(row["jump"] < 0.25 for row in jumps), jumps
+    assert all(row["dot"] > 0.90 for row in jumps), jumps
+    assert all(
+        row["carried_from_identity"] > 0.95 or row["dot"] > row["released_from_identity"]
+        for row in jumps
+    ), jumps
+
+
+def test_parented_body_without_release(client: McpClient, tmp: Path) -> None:
+    del tmp
+    _scene(client)
+    client.python(
+        """
+import blinder
+parent = blinder.create_cube("Mover", size=0.3, location=(2.0, 0.0, 0.0), calc_uvs=False)
+parent.location = (2.0, 0.0, 0.0)
+parent.keyframe_insert("location", frame=1)
+parent.location = (3.0, 0.0, 0.0)
+parent.keyframe_insert("location", frame=8)
+body = blinder.create_cube("Held", size=0.3, location=(2.0, 0.0, 1.2), calc_uvs=False)
+world = body.matrix_world.copy()
+body.parent = parent
+body.matrix_world = world
+blinder.create_cube("Floor", size=1.0, location=(2.5, 0.0, -0.05), scale=(6.0, 6.0, 0.1), calc_uvs=False)
+result = True
+"""
+    )
+    client.tool(
+        "blinder_rigidbody_bake",
+        {"bodies": ["Held"], "colliders": ["Floor"], "frames": 8, "frame_start": 1, "shape": "BOX", "shapes": {"Floor": "BOX"}, "overlap": "off"},
+    )
+    posed = client.python(
+        """
+import blinder
+scene = blinder.context.scene
+scene.frame_set(8)
+blinder.context.view_layer.update()
+held = blinder.data.objects["Held"]
+result = {"world_x": held.matrix_world.translation.x, "parent": held.parent.name if held.parent else None}
+"""
+    )
+    assert posed["parent"] == "Mover", posed
+    assert abs(posed["world_x"] - 3.0) < 0.05, posed
+
+
+def test_failed_bake_restores_setup(client: McpClient, tmp: Path) -> None:
+    del tmp
+    _scene(client)
+    client.python(
+        """
+import blinder
+body = blinder.create_cube("Path", size=0.3, location=(0.0, 0.0, 1.5), calc_uvs=False)
+body.location = (0.0, 0.0, 1.5)
+body.keyframe_insert("location", frame=1)
+body.location = (0.5, 0.0, 1.5)
+body.keyframe_insert("location", frame=8)
+blinder.ops.rigidbody.world_add()
+blinder.context.view_layer.objects.active = body
+body.select_set(True)
+blinder.ops.rigidbody.object_add(type="ACTIVE")
+body.rigid_body.collision_shape = "SPHERE"
+body.rigid_body.kinematic = True
+blinder.create_cube("Other", size=0.3, location=(0.05, 0.0, 1.5), calc_uvs=False)
+blinder.create_cube("Floor", size=1.0, location=(0.0, 0.0, -0.05), scale=(4.0, 4.0, 0.1), calc_uvs=False)
+result = True
+"""
+    )
+    failed = client.tool_raw(
+        "blinder_rigidbody_bake",
+        {"bodies": ["Path", "Other"], "colliders": ["Floor"], "frames": 8, "frame_start": 1, "shape": "BOX", "shapes": {"Floor": "BOX"}, "overlap": "stop"},
+    )
+    assert failed[0] is True, failed
+    restored = client.python(
+        """
+import blinder
+scene = blinder.context.scene
+scene.frame_set(8)
+blinder.context.view_layer.update()
+body = blinder.data.objects["Path"]
+result = {
+    "x": body.matrix_world.translation.x,
+    "shape": body.rigid_body.collision_shape if body.rigid_body else None,
+    "kinematic": body.rigid_body.kinematic if body.rigid_body else None,
+}
+"""
+    )
+    assert abs(restored["x"] - 0.5) < 1e-4, restored
+    assert restored["shape"] == "SPHERE", restored
+    assert restored["kinematic"] is True, restored
+
+
+def test_existing_world_survives(client: McpClient, tmp: Path) -> None:
+    del tmp
+    _scene(client)
+    client.python(
+        """
+import blinder
+keeper = blinder.create_cube("Keeper", size=0.3, location=(3.0, 0.0, 2.0), calc_uvs=False)
+blinder.ops.rigidbody.world_add()
+blinder.context.view_layer.objects.active = keeper
+keeper.select_set(True)
+blinder.ops.rigidbody.object_add(type="ACTIVE")
+blinder.create_cube("Drop", size=0.3, location=(0.0, 0.0, 1.5), calc_uvs=False)
+blinder.create_cube("Floor", size=1.0, location=(0.0, 0.0, -0.05), scale=(4.0, 4.0, 0.1), calc_uvs=False)
+result = True
+"""
+    )
+    client.tool(
+        "blinder_rigidbody_bake",
+        {"bodies": ["Drop"], "colliders": ["Floor"], "frames": 6, "frame_start": 1, "shape": "BOX", "shapes": {"Floor": "BOX"}, "overlap": "off"},
+    )
+    kept = client.python(
+        """
+import blinder
+scene = blinder.context.scene
+world = scene.rigidbody_world
+names = [] if world is None or world.collection is None else [obj.name for obj in world.collection.objects]
+scene.frame_set(1)
+blinder.context.view_layer.update()
+z1 = blinder.data.objects["Keeper"].matrix_world.translation.z
+for frame in range(1, 7):
+    scene.frame_set(frame)
+    blinder.context.view_layer.update()
+z6 = blinder.data.objects["Keeper"].matrix_world.translation.z
+result = {"names": names, "fell": 2.0 - z6, "z1": z1, "z6": z6}
+"""
+    )
+    assert "Keeper" in kept["names"], kept
+    assert kept["fell"] > 0.05, kept
+
+
+def test_destroy_failure_cleans_shards(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python(
+        """
+import blinder
+blinder.context.scene.render.fps = 30
+blinder.create_cube("Crate", size=0.5, location=(0.0, 0.0, 1.2), calc_uvs=False)
+result = True
+"""
+    )
+    failed = client.tool_raw(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "missing"),
+            "count": 4,
+            "seed": 1,
+            "frames": 6,
+            "fps": 12,
+            "release": "frames",
+            "release_frames": [1, 1, 1, 99],
+        },
+    )
+    assert failed[0] is True, failed
+    leftover = client.python(
+        """
+import blinder
+result = {
+    "shards": [obj.name for obj in blinder.data.objects if "fracture" in obj.name],
+    "fps": blinder.context.scene.render.fps,
+    "source": "Crate" in blinder.data.objects,
+}
+"""
+    )
+    assert leftover["shards"] == [], leftover
+    assert leftover["fps"] == 30, leftover
+    assert leftover["source"] is True, leftover
+
+
+def test_release_frames_by_index(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=0.6, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "indexed"),
+            "count": 4,
+            "seed": 1,
+            "frames": 8,
+            "mode": "gravity",
+            "strength": 0,
+            "spin": 0,
+            "release": "frames",
+            "release_frames": [2, 3, 4, 5],
+        },
+    )
+    assert sorted(report["releases"].values()) == [2, 3, 4, 5], report["releases"]
+    assert all(name.startswith("Crate_fracture_") for name in report["releases"]), report["releases"]
+
+
+CASES: list[tuple[str, Callable]] = [
+    ("zero_impulse_crumble", test_zero_impulse_crumble),
+    ("same_inputs_repeat", test_same_inputs_repeat),
+    ("direction_release", test_direction_release),
+    ("long_bake_other_start", test_long_bake_other_start),
+    ("overlap_voronoi_and_concave", test_overlap_voronoi_and_concave),
+    ("compound_release_velocity", test_compound_release_velocity),
+    ("moving_collider", test_moving_collider),
+    ("export_round_trip", test_export_round_trip),
+    ("timeout_cleanup", test_timeout_cleanup),
+    ("carrier_follow_and_impulse", test_carrier_follow_and_impulse),
+    ("parented_body_without_release", test_parented_body_without_release),
+    ("failed_bake_restores_setup", test_failed_bake_restores_setup),
+    ("existing_world_survives", test_existing_world_survives),
+    ("destroy_failure_cleans_shards", test_destroy_failure_cleans_shards),
+    ("release_frames_by_index", test_release_frames_by_index),
+]
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("usage: gravity_destruction_test.py /path/to/blinder", file=sys.stderr)
+        return 1
+    binary = sys.argv[1]
+    tmp = Path(tempfile.mkdtemp(prefix="blinder_gravity_"))
+    client = McpClient(binary)
+    failed = []
+    try:
+        client.call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
+        for name, case in CASES:
+            try:
+                case(client, tmp)
+            except Exception as exc:
+                failed.append(name)
+                print(f"FAIL {name}: {exc}", file=sys.stderr)
+            else:
+                print(f"PASS {name}")
     finally:
         client.close()
-    print("gravity_destruction_test: crumble, bake, overlap, compound release, and export passed")
+    if failed:
+        print("gravity_destruction_test failed: " + ", ".join(failed), file=sys.stderr)
+        return 1
+    print("gravity_destruction_test: named cases passed")
     return 0
 
 

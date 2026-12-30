@@ -75,8 +75,8 @@ def destroy(
             release = "height"
     if release is not None and release not in ("height", "direction", "frames"):
         raise ValueError("release must be height, direction, or frames")
-    if release_frames is not None and not isinstance(release_frames, dict):
-        raise ValueError("release_frames must be an object of piece name to frame")
+    if release_frames is not None and not isinstance(release_frames, (dict, list)):
+        raise ValueError("release_frames must be an object of piece name to frame, or a list of frames by piece index")
     if colliders is not None and (
         not isinstance(colliders, list) or not all(isinstance(item, str) and item for item in colliders)
     ):
@@ -87,93 +87,138 @@ def destroy(
         raise ValueError(f"mesh {name!r} was not found")
     if not blinder.app.build_options.bullet:
         raise RuntimeError("This build does not include Bullet (WITH_BULLET is off)")
-    fractured = fracture_mesh(name, count=count, seed=seed)
-    shards = [blinder.data.objects[piece["name"]] for piece in fractured["pieces"]]
-    for shard in shards:
-        _set_origin(shard)
+    blinder.context.view_layer.update()
     blast_origin = _vec(origin, _center(source))
     blast_dir = _vec(direction, (0.0, 0.0, 1.0))
     if blast_dir.length < 1e-8:
         raise ValueError("direction must be a nonzero vector")
     blast_dir.normalize()
-
     carrier_obj = None
     if carrier is not None:
         carrier_obj = blinder.data.objects.get(carrier)
         if carrier_obj is None:
             raise ValueError(f"carrier {carrier!r} was not found")
-        for shard in shards:
-            world = shard.matrix_world.copy()
-            shard.parent = carrier_obj
-            shard.matrix_world = world
-
-    frame_end = frame_start + frames - 1
-    releases = _release_frames(
-        shards,
-        release=release,
-        release_frames=release_frames,
-        release_start=frame_start if release_start is None else release_start,
-        frame_start=frame_start,
-        frame_end=frame_end,
-        direction=blast_dir,
-    )
+    if colliders:
+        for collider in colliders:
+            if blinder.data.objects.get(collider) is None:
+                raise ValueError(f"collider {collider!r} was not found")
+    if isinstance(release_frames, dict):
+        for key, frame in release_frames.items():
+            if not isinstance(key, str) or not key:
+                raise ValueError("release_frames keys must be piece names")
+            if isinstance(frame, bool) or not isinstance(frame, int):
+                raise ValueError("release_frames values must be frames")
+    if isinstance(release_frames, list) and any(
+        isinstance(frame, bool) or not isinstance(frame, int) for frame in release_frames
+    ):
+        raise ValueError("release_frames list must contain frames")
 
     scene = blinder.context.scene
     saved_gravity = tuple(scene.gravity)
     saved_start = scene.frame_start
     saved_end = scene.frame_end
-    scene.render.fps = int(round(fps))
-    scene.gravity = (0.0, 0.0, -gravity)
-    floor_obj = _floor_at(shards, floor)
-    passive = [floor_obj.name]
-    if colliders:
-        passive.extend(colliders)
-    if carrier_obj is not None and carrier_obj.name not in passive:
-        passive.append(carrier_obj.name)
-
-    preroll = []
+    saved_fps = scene.render.fps
+    shards = []
+    floor_obj = None
+    finished = False
+    timing = {}
     try:
+        import time
+
+        started = time.perf_counter()
+        fractured = fracture_mesh(name, count=count, seed=seed)
+        timing["fracture"] = time.perf_counter() - started
+        shards = [blinder.data.objects[piece["name"]] for piece in fractured["pieces"]]
+        if isinstance(release_frames, list) and len(release_frames) != len(shards):
+            raise ValueError("release_frames list must have one frame per piece")
+        for shard in shards:
+            _set_origin(shard)
+        if carrier_obj is not None:
+            for shard in shards:
+                world = shard.matrix_world.copy()
+                shard.parent = carrier_obj
+                shard.matrix_world = world
+
+        frame_end = frame_start + frames - 1
+        releases = _release_frames(
+            shards,
+            release=release,
+            release_frames=release_frames,
+            release_start=frame_start if release_start is None else release_start,
+            frame_start=frame_start,
+            frame_end=frame_end,
+            direction=blast_dir,
+        )
+        scene.render.fps = int(round(fps))
+        scene.gravity = (0.0, 0.0, -gravity)
+        floor_obj = _floor_at(shards, floor, frame_start, frame_end, fps, carrier_obj)
+        passive = [floor_obj.name]
+        if colliders:
+            passive.extend(colliders)
+        if carrier_obj is not None and carrier_obj.name not in passive:
+            passive.append(carrier_obj.name)
+
+        preroll = []
         if strength > 0.0 or spin > 0.0:
             preroll = _prime_impulse(
                 shards, releases, blast_origin, blast_dir, mode, strength, spin, seed, fps, frame_start
             )
+        started = time.perf_counter()
         rigid = rigidbody_bake(
             bodies=[shard.name for shard in shards],
             colliders=passive,
             frames=frames,
             frame_start=frame_start,
             shape="CONVEX_HULL",
-            shapes={floor_obj.name: "BOX", **({carrier_obj.name: "MESH"} if carrier_obj is not None else {})},
+            shapes={
+                floor_obj.name: "BOX",
+                **({carrier_obj.name: "MESH"} if carrier_obj is not None else {}),
+                **{collider: "MESH" for collider in (colliders or [])},
+            },
             releases=releases,
             overlap="report",
             keep_floor=True,
         )
-    except BaseException:
+        timing["bake"] = time.perf_counter() - started
+        timing["overlap"] = float(rigid.get("overlap_seconds", 0.0))
+
+        tracks = {}
+        for shard in shards:
+            if shard.parent is not None:
+                world = shard.matrix_world.copy()
+                shard.parent = None
+                shard.matrix_world = world
+            tracks[shard.name] = [
+                {"location": sample["location"], "quaternion": sample["quaternion"]}
+                for sample in rigid["tracks"][shard.name]
+            ]
         _delete_object(floor_obj)
-        scene.gravity = saved_gravity
-        scene.frame_start = saved_start
-        scene.frame_end = saved_end
+        floor_obj = None
+        scene.frame_start = frame_start
+        scene.frame_end = frame_end
+
+        out = Path(output_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        started = time.perf_counter()
+        vat = _write_vat(shards, tracks, out, fps, frames)
+        timing["vat"] = time.perf_counter() - started
+        finished = True
+    except BaseException:
+        for shard in shards:
+            if shard.name in blinder.data.objects:
+                _delete_object(shard)
+        if floor_obj is not None:
+            _delete_object(floor_obj)
+        vat_obj = blinder.data.objects.get("DestructionVAT")
+        if vat_obj is not None:
+            _delete_object(vat_obj)
         raise
     finally:
         scene.gravity = saved_gravity
-
-    tracks = {}
-    for shard in shards:
-        if shard.parent is not None:
-            world = shard.matrix_world.copy()
-            shard.parent = None
-            shard.matrix_world = world
-        tracks[shard.name] = [
-            {"location": sample["location"], "quaternion": sample["quaternion"]}
-            for sample in rigid["tracks"][shard.name]
-        ]
-    _delete_object(floor_obj)
-    scene.frame_start = frame_start
-    scene.frame_end = frame_end
-
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    vat = _write_vat(shards, tracks, out, fps, frames)
+        scene.render.fps = saved_fps
+        if not finished:
+            scene.frame_start = saved_start
+            scene.frame_end = saved_end
     travel = []
     for shard in shards:
         start = np.array(tracks[shard.name][0]["location"])
@@ -201,6 +246,7 @@ def destroy(
         "tracks": tracks,
         "vat": vat,
         "preroll": preroll,
+        "timing": {key: round(value, 6) for key, value in timing.items()},
     }
 
 
@@ -342,6 +388,13 @@ def _bounds(values: np.ndarray) -> dict:
 
 
 def _release_frames(shards, *, release, release_frames, release_start, frame_start, frame_end, direction):
+    if isinstance(release_frames, list):
+        found = {}
+        for shard, frame in zip(shards, release_frames):
+            if not frame_start <= frame <= frame_end:
+                raise ValueError(f"release frame for {shard.name!r} must be inside the shot")
+            found[shard.name] = frame
+        return found
     if release_frames:
         found = {}
         for shard in shards:
@@ -397,32 +450,77 @@ def _prime_impulse(shards, releases, origin, direction, mode, strength, spin, se
         velocity = heading * strength
         axis = rng.normal(size=3)
         axis = axis / max(float(np.linalg.norm(axis)), 1e-6)
-        lead = release - 1
-        shard.rotation_mode = "QUATERNION"
-        shard.location = pivot - velocity * dt
-        shard.rotation_quaternion = _axis_angle(axis, -spin * dt)
-        shard.keyframe_insert("location", frame=lead)
-        shard.keyframe_insert("rotation_quaternion", frame=lead)
-        shard.location = pivot
-        shard.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
-        shard.keyframe_insert("location", frame=release)
-        shard.keyframe_insert("rotation_quaternion", frame=release)
+        lead = max(release - 1, frame_start)
+        for frame in range(frame_start, release + 1):
+            scene.frame_set(frame)
+            blinder.context.view_layer.update()
+            carried = shard.matrix_world.copy()
+            location = carried.to_translation()
+            rotation = carried.to_quaternion()
+            if frame == lead and lead < release:
+                location = location - velocity * dt
+                rotation = _axis_angle(axis, -spin * dt) @ rotation
+            elif frame == release and lead < release:
+                rotation = _axis_angle(axis, spin * dt) @ rotation
+            _key_world(shard, frame, location, rotation, carried.to_scale())
         primed.append(shard.name)
     return primed
 
 
-def _floor_at(shards, height: float):
+def _key_world(shard, frame: int, location, rotation, scale) -> None:
+    from mathutils import Matrix
+
+    world = Matrix.LocRotScale(location, rotation, scale)
+    if shard.parent is not None:
+        local = shard.parent.matrix_world.inverted() @ world
+    else:
+        local = world
+    shard.rotation_mode = "QUATERNION"
+    shard.location = local.to_translation()
+    shard.rotation_quaternion = local.to_quaternion()
+    shard.scale = local.to_scale()
+    shard.keyframe_insert("location", frame=frame)
+    shard.keyframe_insert("rotation_quaternion", frame=frame)
+    shard.keyframe_insert("scale", frame=frame)
+
+
+def _floor_at(shards, height: float, frame_start: int, frame_end: int, fps: float, carrier=None):
     import blinder
+    from mathutils import Vector
+
     from . import api
 
+    scene = blinder.context.scene
+    saved = scene.frame_current
     xs = []
     ys = []
-    for shard in shards:
-        for corner in shard.bound_box:
-            world = shard.matrix_world @ __import__("mathutils").Vector(corner)
-            xs.append(world.x)
-            ys.append(world.y)
-    pad = max(max(xs) - min(xs), max(ys) - min(ys), 1.0) * 2.0
+    zs = []
+    step = max((frame_end - frame_start) // 12, 1)
+    frames = list(range(frame_start, frame_end + 1, step))
+    if frames[-1] != frame_end:
+        frames.append(frame_end)
+    watched = list(shards)
+    if carrier is not None:
+        watched.append(carrier)
+    try:
+        for frame in frames:
+            scene.frame_set(frame)
+            blinder.context.view_layer.update()
+            for obj in watched:
+                for corner in obj.bound_box:
+                    world = obj.matrix_world @ Vector(corner)
+                    xs.append(world.x)
+                    ys.append(world.y)
+                    zs.append(world.z)
+    finally:
+        scene.frame_set(saved)
+        blinder.context.view_layer.update()
+    span = max(max(xs) - min(xs), max(ys) - min(ys), 1.0)
+    drop = max((max(zs) if zs else height) - height, 0.5)
+    seconds = max(frame_end - frame_start, 1) / max(float(fps), 1.0)
+    # Released pieces keep the carrier speed, so the floor has to cover the rest of the shot.
+    reach = span + drop + seconds * span
+    pad = span + reach * 2.0
     center = ((min(xs) + max(xs)) * 0.5, (min(ys) + max(ys)) * 0.5, height - 0.05)
     return api.create_cube(
         f"{shards[0].name}_DestructionFloor",
