@@ -277,7 +277,7 @@ def test_scene_ir_schema(blinder_bin: str) -> None:
             schema,
             {
                 "schema_version": "1.0",
-                "objects": [{"name": "Nope", "kind": "metaball"}],
+                "objects": [{"name": "Nope", "kind": "not_a_kind"}],
             },
         )
         _expect_reject(
