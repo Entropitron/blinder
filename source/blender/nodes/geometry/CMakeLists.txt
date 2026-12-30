@@ -21,6 +21,7 @@ set(INC_SYS
 
 set(SRC
   nodes/node_geo_construct_curves.cc
+  nodes/node_geo_cube_grid_topology.cc
   nodes/node_geo_curve_endpoint_selection.cc
   nodes/node_geo_curve_fill.cc
   nodes/node_geo_curve_fillet.cc
@@ -46,8 +47,9 @@ set(SRC
   nodes/node_geo_curve_topology_curve_of_point.cc
   nodes/node_geo_curve_topology_points_of_curve.cc
   nodes/node_geo_curve_trim.cc
+  nodes/node_geo_distribute_points_in_grid.cc
+  nodes/node_geo_distribute_points_in_volume.cc
   nodes/node_geo_edge_paths_to_curves.cc
-  nodes/node_geo_field_to_grid_rna.cc
   nodes/node_geo_accumulate_field.cc
   nodes/node_geo_attribute_capture.cc
   nodes/node_geo_attribute_domain_size.cc
@@ -88,6 +90,7 @@ set(SRC
   nodes/node_geo_extrude_mesh.cc
   nodes/node_geo_field_average.cc
   nodes/node_geo_field_min_and_max.cc
+  nodes/node_geo_field_to_grid.cc
   nodes/node_geo_field_to_list.cc
   nodes/node_geo_field_variance.cc
   nodes/node_geo_filter_list.cc
@@ -99,12 +102,29 @@ set(SRC
   nodes/node_geo_get_bundle_item.cc
   nodes/node_geo_get_geometry_bundle.cc
   nodes/node_geo_get_geometry_component.cc
+  nodes/node_geo_get_grid_names.cc
   nodes/node_geo_get_named_grid.cc
   nodes/node_geo_get_nested_bundle_paths.cc
   nodes/node_geo_gizmo_dial.cc
   nodes/node_geo_gizmo_linear.cc
   nodes/node_geo_gizmo_transform.cc
+  nodes/node_geo_grid_advect.cc
+  nodes/node_geo_grid_clip.cc
+  nodes/node_geo_grid_curl.cc
+  nodes/node_geo_grid_deactivate_voxels.cc
+  nodes/node_geo_grid_dilate_erode.cc
+  nodes/node_geo_grid_divergence.cc
+  nodes/node_geo_grid_gradient.cc
+  nodes/node_geo_grid_info.cc
+  nodes/node_geo_grid_laplacian.cc
+  nodes/node_geo_grid_mean.cc
+  nodes/node_geo_grid_median.cc
+  nodes/node_geo_grid_prune.cc
+  nodes/node_geo_grid_solve_poisson.cc
   nodes/node_geo_grid_to_mesh.cc
+  nodes/node_geo_grid_to_points.cc
+  nodes/node_geo_grid_topology_boolean.cc
+  nodes/node_geo_grid_voxelize.cc
   nodes/node_geo_image.cc
   nodes/node_geo_image_info.cc
   nodes/node_geo_image_texture.cc
@@ -177,6 +197,7 @@ set(SRC
   nodes/node_geo_mesh_primitive_uv_sphere.cc
   nodes/node_geo_mesh_subdivide.cc
   nodes/node_geo_mesh_to_curve.cc
+  nodes/node_geo_mesh_to_density_grid.cc
   nodes/node_geo_mesh_to_points.cc
   nodes/node_geo_mesh_to_sdf_grid.cc
   nodes/node_geo_mesh_to_volume.cc
@@ -195,7 +216,9 @@ set(SRC
   nodes/node_geo_offset_point_in_curve.cc
   nodes/node_geo_points.cc
   nodes/node_geo_points_to_curves.cc
+  nodes/node_geo_points_to_sdf_grid.cc
   nodes/node_geo_points_to_vertices.cc
+  nodes/node_geo_points_to_volume.cc
   nodes/node_geo_proximity.cc
   nodes/node_geo_rasterize_points.cc
   nodes/node_geo_raycast.cc
@@ -204,6 +227,8 @@ set(SRC
   nodes/node_geo_rename_attribute.cc
   nodes/node_geo_repeat.cc
   nodes/node_geo_rotate_instances.cc
+  nodes/node_geo_sample_grid.cc
+  nodes/node_geo_sample_grid_index.cc
   nodes/node_geo_sample_index.cc
   nodes/node_geo_sample_nearest.cc
   nodes/node_geo_sample_nearest_surface.cc
@@ -211,6 +236,13 @@ set(SRC
   nodes/node_geo_sample_uv_surface.cc
   nodes/node_geo_scale_elements.cc
   nodes/node_geo_scale_instances.cc
+  nodes/node_geo_sdf_grid_boolean.cc
+  nodes/node_geo_sdf_grid_fillet.cc
+  nodes/node_geo_sdf_grid_laplacian.cc
+  nodes/node_geo_sdf_grid_mean.cc
+  nodes/node_geo_sdf_grid_mean_curvature.cc
+  nodes/node_geo_sdf_grid_median.cc
+  nodes/node_geo_sdf_grid_offset.cc
   nodes/node_geo_self_object.cc
   nodes/node_geo_separate_bundle.cc
   nodes/node_geo_separate_components.cc
@@ -221,6 +253,8 @@ set(SRC
   nodes/node_geo_set_curve_tilt.cc
   nodes/node_geo_set_geometry_bundle.cc
   nodes/node_geo_set_geometry_name.cc
+  nodes/node_geo_set_grid_background.cc
+  nodes/node_geo_set_grid_transform.cc
   nodes/node_geo_set_id.cc
   nodes/node_geo_set_instance_transform.cc
   nodes/node_geo_set_material.cc

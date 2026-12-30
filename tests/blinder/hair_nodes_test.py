@@ -264,8 +264,6 @@ def registration_report():
         "GeometryNodeSimulationInput": node_type_allowed("GeometryNodeSimulationInput"),
         "GeometryNodeSimulationOutput": node_type_allowed("GeometryNodeSimulationOutput"),
         "GeometryNodeGreasePencil": node_type_allowed("GeometryNodeGreasePencil"),
-        "GeometryNodeSDFGridFillet": node_type_allowed("GeometryNodeSDFGridFillet"),
-        "GeometryNodeSampleGrid": node_type_allowed("GeometryNodeSampleGrid"),
         "GeometryNodeMeshGrid": node_type_allowed("GeometryNodeMeshGrid"),
     }
     return {"registered": registered, "blocked": blocked}

@@ -261,8 +261,6 @@ def registration_report():
     blocked = {
         "GeometryNodeGreasePencilToCurves": node_type_allowed("GeometryNodeGreasePencilToCurves"),
         "GeometryNodeSimulationInput": node_type_allowed("GeometryNodeSimulationInput"),
-        "GeometryNodeSDFGridBoolean": node_type_allowed("GeometryNodeSDFGridBoolean"),
-        "GeometryNodeSampleGrid": node_type_allowed("GeometryNodeSampleGrid"),
         "GeometryNodeHair": node_type_allowed("GeometryNodeHair"),
         "ShaderNodeBsdfHair": node_type_allowed("ShaderNodeBsdfHair"),
         "GeometryNodeMeshGrid": node_type_allowed("GeometryNodeMeshGrid"),
