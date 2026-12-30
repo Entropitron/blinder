@@ -614,8 +614,10 @@ TOOLS = {
         "Stitch an ordered list of video or still clips with the linked FFmpeg libraries. "
         "Each clip may set trim_start, trim_end or duration, transition (cut, crossfade, "
         "fade_black), mute_audio, and audio_volume. Still images need a duration. "
+        "A clip path may also be a numbered image directory or filename pattern with fps. "
         "Optional width, height, fps, format, crf, and a master audio track list are mixed "
-        "to 48 kHz stereo. overlay, pip, and slate composite onto the edit. subtitles burn in or mux "
+        "to 48 kHz stereo. overlay, pip, slate, and overlays composite onto the edit. "
+        "Each overlay may set start, end, and duration. subtitles burn in or mux "
         "when the bundled FFmpeg supports it. encoder nvenc or videotoolbox is probed when requested; "
         "the current writer still encodes software libx264 and reports used=software. "
         "Returns output path, duration, frames, size, clip count, and audio probe fields.",
@@ -632,6 +634,7 @@ TOOLS = {
             "overlay": {},
             "pip": {},
             "slate": {},
+            "overlays": {"type": "array"},
             "subtitles": {},
             "encoder": {"type": "string", "enum": ["software", "nvenc", "videotoolbox", "libx264"]},
         },
