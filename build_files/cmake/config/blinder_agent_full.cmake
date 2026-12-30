@@ -79,10 +79,12 @@ set(WITH_KTX                  ON  CACHE BOOL "" FORCE)
 # it before configure. OpenVDB itself is on for voxel remesh only.
 #
 # TBB stays on: CMakeLists.txt turns USD off when WITH_TBB is off.
-# WITH_NANOVDB and WITH_ALEMBIC stay off (set by blinder_agent.cmake).
+# WITH_ALEMBIC stays off (set by blinder_agent.cmake).
+# NanoVDB is required for Cycles to sample OpenVDB volume grids.
 set(WITH_TBB                  ON  CACHE BOOL "" FORCE)
 set(WITH_OPENVDB              ON  CACHE BOOL "" FORCE)
 set(WITH_OPENVDB_BLOSC        ON  CACHE BOOL "" FORCE)
+set(WITH_NANOVDB              ON  CACHE BOOL "" FORCE)
 # Mantaflow liquid and gas. The lean blinder_agent preset leaves WITH_MOD_FLUID off.
 # TBB and Python are already on. NumPy is required by the Mantaflow option gate.
 set(WITH_MOD_FLUID            ON  CACHE BOOL "" FORCE)
