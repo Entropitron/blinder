@@ -238,6 +238,9 @@ string CUDADevice::compile_kernel_get_common_cflags(const uint64_t kernel_featur
     cflags += string(" ") + string(extra_cflags);
   }
 
+#  ifdef WITH_NANOVDB
+  cflags += " -DWITH_NANOVDB";
+#  endif
 
 #  ifdef WITH_CYCLES_DEBUG
   cflags += " -DWITH_CYCLES_DEBUG";
