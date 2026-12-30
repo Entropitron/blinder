@@ -227,10 +227,27 @@ _CLIP_KEYS = {
     "trim_start",
     "trim_end",
     "duration",
+    "fps",
     "transition",
     "transition_duration",
     "mute_audio",
     "audio_volume",
+}
+_OVERLAY_KEYS = {
+    "type",
+    "kind",
+    "path",
+    "x",
+    "y",
+    "width",
+    "height",
+    "opacity",
+    "text",
+    "title",
+    "subtitle",
+    "duration",
+    "start",
+    "end",
 }
 _AUDIO_ALIASES = {
     "start": "start_s",
@@ -245,6 +262,82 @@ def _still_path(path: str) -> bool:
     return os.path.splitext(path)[1].lower() in _STILL_SUFFIXES
 
 
+def _frame_sort_key(path: str):
+    name = os.path.basename(path)
+    key = []
+    digits = ""
+    for char in name:
+        if char.isdigit():
+            digits += char
+            continue
+        if digits:
+            key.append((1, int(digits)))
+            digits = ""
+        key.append((0, char.lower()))
+    if digits:
+        key.append((1, int(digits)))
+    return key
+
+
+def _sequence_frames(path: str) -> list[str] | None:
+    """Return numbered stills for a directory or filename pattern, else None."""
+    import glob
+    import re
+
+    if os.path.isfile(path):
+        return None
+    matches = []
+    if os.path.isdir(path):
+        matches = [
+            os.path.join(path, name)
+            for name in os.listdir(path)
+            if _still_path(name) and os.path.isfile(os.path.join(path, name))
+        ]
+    elif any(char in path for char in "*?[") or re.search(r"%0?\d*d", path):
+        pattern = re.sub(r"%0?\d*d", "*", path)
+        matches = [item for item in glob.glob(pattern) if os.path.isfile(item) and _still_path(item)]
+    else:
+        return None
+    matches.sort(key=_frame_sort_key)
+    if not matches:
+        raise ValueError(f"image sequence has no frames: {path}")
+    return matches
+
+
+def _load_still_rgb(path: str):
+    import numpy as np
+
+    try:
+        import blinder
+
+        image = blinder.data.images.load(path, check_existing=False)
+        try:
+            width, height = int(image.size[0]), int(image.size[1])
+            buf = np.empty(width * height * 4, dtype=np.float32)
+            image.pixels.foreach_get(buf)
+            rgba = np.flipud(buf.reshape((height, width, 4)))
+            rgb = np.clip(np.rint(rgba[..., :3] * 255.0), 0, 255).astype(np.uint8)
+        finally:
+            blinder.data.images.remove(image)
+    except Exception as exc:
+        raise ValueError(f"could not read sequence frame {path!r}") from exc
+    return rgb
+
+
+def _write_sequence_movie(frames: list[str], fps: float, dest: str) -> None:
+    first = _load_still_rgb(frames[0])
+    height, width = int(first.shape[0]), int(first.shape[1])
+    if width < 2 or height < 2 or width % 2 or height % 2:
+        raise ValueError("image sequence frames must have even width and height")
+    with MovieWriter(dest, width, height, fps) as writer:
+        writer.write_frame(first.tobytes())
+        for path in frames[1:]:
+            rgb = _load_still_rgb(path)
+            if rgb.shape[0] != height or rgb.shape[1] != width:
+                raise ValueError("image sequence frames must share one size")
+            writer.write_frame(rgb.tobytes())
+
+
 def _edit_format(output_path: str, format) -> str:
     if format is None or format == "":
         suffix = os.path.splitext(output_path)[1].lower().lstrip(".")
@@ -257,7 +350,7 @@ def _edit_format(output_path: str, format) -> str:
     return name
 
 
-def _normalize_clips(clips) -> list[dict]:
+def _normalize_clips(clips, default_fps=None) -> list[dict]:
     if not isinstance(clips, (list, tuple)) or not clips:
         raise ValueError("clips must be a non-empty list")
     normalized = []
@@ -271,14 +364,26 @@ def _normalize_clips(clips) -> list[dict]:
         if not isinstance(path, str) or not path.strip():
             raise ValueError("clip path must be a non-empty string")
         path = os.path.abspath(path.strip())
-        if not os.path.isfile(path):
+        sequence = _sequence_frames(path)
+        if sequence is None and not os.path.isfile(path):
             raise ValueError(f"clip file not found: {path}")
         clip = {"path": path}
+        if sequence is not None:
+            rate = item.get("fps", default_fps)
+            if rate is None:
+                raise ValueError("image sequence clips need a frame rate")
+            rate = _finite(rate, "fps")
+            if rate <= 0.0 or rate > 240.0:
+                raise ValueError("fps must be in (0, 240]")
+            clip["_sequence"] = sequence
+            clip["_sequence_fps"] = rate
+        elif "fps" in item and item["fps"] is not None:
+            raise ValueError("fps is only used by image sequence clips")
         trim_start = _finite(item.get("trim_start", 0.0), "trim_start")
         if trim_start < 0.0:
             raise ValueError("trim_start must be >= 0")
         clip["trim_start"] = trim_start
-        still = _still_path(path)
+        still = sequence is None and _still_path(path)
         if "trim_end" in item and item["trim_end"] is not None and "duration" in item and item["duration"] is not None:
             raise ValueError("set duration or trim_end, not both")
         if "trim_end" in item and item["trim_end"] is not None:
@@ -516,6 +621,9 @@ def _normalize_overlay(overlay) -> dict | None:
         return None
     if not isinstance(overlay, dict):
         raise ValueError("overlay must be a dict")
+    unknown = sorted(set(overlay) - _OVERLAY_KEYS)
+    if unknown:
+        raise ValueError(f"unknown overlay fields: {unknown}")
     kind = str(overlay.get("type") or overlay.get("kind") or "image").strip().lower()
     if kind not in {"image", "pip", "picture_in_picture", "slate"}:
         raise ValueError("overlay type must be image, pip, or slate")
@@ -534,8 +642,39 @@ def _normalize_overlay(overlay) -> dict | None:
         raise ValueError("overlay opacity must be in [0, 1]")
     spec["text"] = overlay.get("text") or overlay.get("title") or ""
     spec["subtitle"] = overlay.get("subtitle") or ""
-    spec["duration"] = overlay.get("duration")
+    spec["start"] = 0.0
+    if "start" in overlay and overlay["start"] is not None:
+        spec["start"] = _finite(overlay["start"], "start")
+        if spec["start"] < 0.0:
+            raise ValueError("overlay start must be >= 0")
+    spec["duration"] = None
+    if "duration" in overlay and overlay["duration"] is not None:
+        spec["duration"] = _finite(overlay["duration"], "duration")
+        if spec["duration"] <= 0.0:
+            raise ValueError("overlay duration must be > 0")
+    spec["end"] = None
+    if "end" in overlay and overlay["end"] is not None:
+        spec["end"] = _finite(overlay["end"], "end")
+        if spec["end"] <= spec["start"]:
+            raise ValueError("overlay end must be greater than start")
+    elif spec["duration"] is not None:
+        spec["end"] = spec["start"] + spec["duration"]
     return spec
+
+
+def _normalize_overlay_list(overlays) -> list[dict]:
+    if overlays is None:
+        return []
+    if isinstance(overlays, dict):
+        overlays = [overlays]
+    if not isinstance(overlays, (list, tuple)):
+        raise ValueError("overlays must be a list")
+    specs = []
+    for item in overlays:
+        spec = _normalize_overlay(item)
+        if spec is not None:
+            specs.append(spec)
+    return specs
 
 
 def _normalize_subtitles(subtitles) -> dict | None:
@@ -581,15 +720,27 @@ def mux_subtitles(video_path, subtitle_path, output_path, *, burn: bool = False)
     )
 
 
-def _load_overlay_rgb(path: str, width: int, height: int):
+def _overlay_visible(overlay: dict, frame_index: int, fps: float) -> bool:
+    time_s = frame_index / fps
+    start = float(overlay.get("start") or 0.0)
+    end = overlay.get("end")
+    if time_s + 1.0e-9 < start:
+        return False
+    if end is not None and time_s >= float(end) - 1.0e-9:
+        return False
+    return True
+
+
+def _load_overlay_rgba(path: str, width: int, height: int):
     import numpy as np
 
     frame = None
+    alpha = None
     lower = path.lower()
     if lower.endswith((".mp4", ".mov", ".webm", ".apng")):
         decoded = read_frame(path, 0)
-        arr = np.frombuffer(decoded["pixels"], dtype=np.uint8).reshape(decoded["height"], decoded["width"], 3)
-        frame = arr
+        frame = np.frombuffer(decoded["pixels"], dtype=np.uint8).reshape(decoded["height"], decoded["width"], 3)
+        alpha = np.full(frame.shape[:2], 255, dtype=np.uint8)
     else:
         try:
             import blinder
@@ -601,23 +752,23 @@ def _load_overlay_rgb(path: str, width: int, height: int):
                 image.pixels.foreach_get(buf)
                 rgba = np.flipud(buf.reshape((h, w, 4)))
                 frame = np.clip(np.rint(rgba[..., :3] * 255.0), 0, 255).astype(np.uint8)
+                alpha = np.clip(np.rint(rgba[..., 3] * 255.0), 0, 255).astype(np.uint8)
             finally:
                 blinder.data.images.remove(image)
         except Exception as exc:
             raise ValueError(f"could not read overlay image {path!r}") from exc
     ys = np.clip(np.rint(np.linspace(0, frame.shape[0] - 1, height)).astype(int), 0, frame.shape[0] - 1)
     xs = np.clip(np.rint(np.linspace(0, frame.shape[1] - 1, width)).astype(int), 0, frame.shape[1] - 1)
-    return frame[ys][:, xs]
+    return frame[ys][:, xs], alpha[ys][:, xs]
 
 
 def _composite_overlay(rgb, overlay: dict, frame_index: int, fps: float):
     import numpy as np
 
+    if not _overlay_visible(overlay, frame_index, fps):
+        return rgb
     height, width = rgb.shape[:2]
     if overlay["type"] == "slate":
-        duration = overlay.get("duration")
-        if duration is not None and frame_index >= int(round(float(duration) * fps)):
-            return rgb
         card = np.zeros_like(rgb)
         card[..., :] = (18, 18, 22)
         title = str(overlay.get("text") or "SLATE")
@@ -628,7 +779,7 @@ def _composite_overlay(rgb, overlay: dict, frame_index: int, fps: float):
         return card
     ow = int(overlay["width"] or max(8, width // (3 if overlay["type"] == "pip" else 4)))
     oh = int(overlay["height"] or max(8, height // (3 if overlay["type"] == "pip" else 4)))
-    stamp = _load_overlay_rgb(overlay["path"], ow, oh)
+    stamp, alpha = _load_overlay_rgba(overlay["path"], ow, oh)
     x = int(overlay["x"])
     y = int(overlay["y"])
     x0 = max(0, x)
@@ -638,10 +789,11 @@ def _composite_overlay(rgb, overlay: dict, frame_index: int, fps: float):
     if x1 <= x0 or y1 <= y0:
         return rgb
     patch = stamp[y0 - y : y1 - y, x0 - x : x1 - x]
-    opacity = float(overlay["opacity"])
+    weight = (alpha[y0 - y : y1 - y, x0 - x : x1 - x].astype(np.float32) / 255.0) * float(overlay["opacity"])
     dest = rgb[y0:y1, x0:x1].astype(np.float32)
     src = patch.astype(np.float32)
-    rgb[y0:y1, x0:x1] = np.clip(dest * (1.0 - opacity) + src * opacity, 0, 255).astype(np.uint8)
+    blend = dest * (1.0 - weight[..., None]) + src * weight[..., None]
+    rgb[y0:y1, x0:x1] = np.clip(blend, 0, 255).astype(np.uint8)
     return rgb
 
 
@@ -679,7 +831,9 @@ def _reencode_with_extras(video_path, output_path, *, overlay, slate, subtitles,
             decoded = read_frame(video_path, index)
             rgb = np.frombuffer(decoded["pixels"], dtype=np.uint8).reshape(height, width, 3).copy()
             if overlay is not None:
-                rgb = _composite_overlay(rgb, overlay, index, fps)
+                specs = overlay if isinstance(overlay, (list, tuple)) else [overlay]
+                for spec in specs:
+                    rgb = _composite_overlay(rgb, spec, index, fps)
             if cues:
                 t = index / fps
                 active = next((cue["text"] for cue in cues if cue["start_s"] <= t <= cue["end_s"]), "")
@@ -723,6 +877,7 @@ def edit(
     overlay=None,
     pip=None,
     slate=None,
+    overlays=None,
     subtitles=None,
     encoder=None,
 ) -> dict:
@@ -737,7 +892,6 @@ def edit(
     _require_ffmpeg("edit")
     output_path = os.path.abspath(output_path.strip())
     chosen = _edit_format(output_path, format)
-    normalized = _normalize_clips(clips)
     if width is not None:
         width = int(_finite(width, "width"))
         if width < 2 or width > 4096 or width % 2:
@@ -750,6 +904,7 @@ def edit(
         fps = _finite(fps, "fps")
         if fps <= 0.0 or fps > 240.0:
             raise ValueError("fps must be in (0, 240]")
+    normalized = _normalize_clips(clips, fps)
     crf_value = -1.0
     if crf is not None and quality is not None and float(crf) != float(quality):
         raise ValueError("set crf or quality, not both")
@@ -758,9 +913,14 @@ def edit(
         if crf_value < 0.0:
             raise ValueError("crf must be >= 0")
     tracks = _normalize_edit_audio(audio)
-    overlay_spec = _normalize_overlay(pip if pip is not None else overlay)
-    if pip is not None and overlay_spec is not None:
-        overlay_spec["type"] = "pip"
+    overlay_specs = _normalize_overlay_list(overlays)
+    single = pip if pip is not None else overlay
+    if single is not None:
+        overlay_spec = _normalize_overlay(single)
+        if pip is not None and overlay_spec is not None:
+            overlay_spec["type"] = "pip"
+        if overlay_spec is not None:
+            overlay_specs.append(overlay_spec)
     slate_spec = None
     if slate is not None:
         if isinstance(slate, str):
@@ -771,34 +931,58 @@ def edit(
     parent = os.path.dirname(output_path)
     if parent:
         os.makedirs(parent, exist_ok=True)
-    extras = overlay_spec is not None or slate_spec is not None or subtitle_spec is not None
+    extras = bool(overlay_specs) or slate_spec is not None or subtitle_spec is not None
     staged = output_path
     if extras:
         staged = output_path + ".edit_tmp." + chosen
-    result = _blinder_movie.edit(
-        normalized,
-        staged,
-        0 if width is None else width,
-        0 if height is None else height,
-        0.0 if fps is None else fps,
-        chosen,
-        crf_value,
-        tracks,
-    )
-    if extras:
-        composited = _reencode_with_extras(
+    sequence_dir = None
+    edit_clips = []
+    try:
+        for index, clip in enumerate(normalized):
+            item = {key: value for key, value in clip.items() if not key.startswith("_")}
+            frames = clip.get("_sequence")
+            if frames is not None:
+                import tempfile
+
+                if sequence_dir is None:
+                    sequence_dir = tempfile.mkdtemp(prefix="blinder_edit_seq_")
+                movie_path = os.path.join(sequence_dir, f"clip_{index}.mp4")
+                _write_sequence_movie(frames, float(clip["_sequence_fps"]), movie_path)
+                item["path"] = movie_path
+            edit_clips.append(item)
+        result = _blinder_movie.edit(
+            edit_clips,
             staged,
-            output_path,
-            overlay=overlay_spec,
-            slate=slate_spec,
-            subtitles=subtitle_spec,
-            encoder=encoder,
+            0 if width is None else width,
+            0 if height is None else height,
+            0.0 if fps is None else fps,
+            chosen,
+            crf_value,
+            tracks,
         )
-        try:
-            os.unlink(staged)
-        except OSError:
-            pass
-        result.update(composited)
+        if extras:
+            composited = _reencode_with_extras(
+                staged,
+                output_path,
+                overlay=overlay_specs or None,
+                slate=slate_spec,
+                subtitles=subtitle_spec,
+                encoder=encoder,
+            )
+            try:
+                os.unlink(staged)
+            except OSError:
+                pass
+            result.update(composited)
+            if overlays is None and len(overlay_specs) == 1:
+                result["overlay"] = overlay_specs[0]
+            elif not overlay_specs:
+                result["overlay"] = None
+    finally:
+        if sequence_dir is not None:
+            import shutil
+
+            shutil.rmtree(sequence_dir, ignore_errors=True)
     info = probe(output_path)
     result["probe"] = info
     result["format"] = chosen
