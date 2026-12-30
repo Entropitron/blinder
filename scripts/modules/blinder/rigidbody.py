@@ -59,12 +59,25 @@ def rigidbody_bake(
     releases: dict | None = None,
     overlap: str = "report",
     keep_floor: bool = True,
+    restitution: float | None = None,
+    substeps_per_frame: int | None = None,
+    solver_iterations: int | None = None,
 ) -> dict[str, Any]:
     """Simulate active bodies and bake the motion that plays."""
     if not blinder.app.build_options.bullet:
         raise RuntimeError("This build does not include Bullet (WITH_BULLET is off)")
     if overlap not in ("report", "stop", "off"):
         raise ValueError("'overlap' must be report, stop, or off")
+    if restitution is not None:
+        restitution = float(restitution)
+        if not 0.0 <= restitution <= 1.0:
+            raise ValueError("'restitution' must be between 0 and 1")
+    if substeps_per_frame is not None:
+        if isinstance(substeps_per_frame, bool) or not isinstance(substeps_per_frame, int) or not 1 <= substeps_per_frame <= 1000:
+            raise ValueError("'substeps_per_frame' must be an integer from 1 to 1000")
+    if solver_iterations is not None:
+        if isinstance(solver_iterations, bool) or not isinstance(solver_iterations, int) or not 1 <= solver_iterations <= 1000:
+            raise ValueError("'solver_iterations' must be an integer from 1 to 1000")
     if shape not in _SHAPES:
         raise ValueError(f"'shape' must be one of {', '.join(_SHAPES)}")
     if shapes is not None and not isinstance(shapes, dict):
@@ -163,8 +176,13 @@ def rigidbody_bake(
         world = scene.rigidbody_world
         saved["substeps"] = world.substeps_per_frame
         saved["iterations"] = world.solver_iterations
-        if not legacy:
+        if substeps_per_frame is not None:
+            world.substeps_per_frame = substeps_per_frame
+        elif not legacy:
             world.substeps_per_frame = max(world.substeps_per_frame, 10)
+        if solver_iterations is not None:
+            world.solver_iterations = solver_iterations
+        elif not legacy:
             world.solver_iterations = max(world.solver_iterations, 20)
         world.point_cache.frame_start = start
         world.point_cache.frame_end = end
@@ -181,6 +199,10 @@ def rigidbody_bake(
             _ensure_body(obj, "PASSIVE", shape_of[obj.name], added, hull_margin=None if legacy else _HULL_MARGIN)
             simulated.append(obj)
             obj.rigid_body.kinematic = True
+        if restitution is not None:
+            for obj in active + passive:
+                if obj.rigid_body is not None:
+                    obj.rigid_body.restitution = restitution
         for obj in active:
             if shape_of[obj.name] == "COMPOUND":
                 for child in obj.children:
@@ -262,8 +284,8 @@ def rigidbody_bake(
     finally:
         if not baked:
             _restore_objects(object_state, added)
-            if built_floor and floor is not None:
-                _delete_object(floor)
+        else:
+            _discard_action_copies(object_state)
             if created_world and scene.rigidbody_world is not None:
                 blinder.ops.rigidbody.world_remove()
         if baked and built_floor and floor is not None and not keep_floor:
@@ -518,20 +540,48 @@ def _snapshot_object(obj) -> dict[str, Any]:
             "use_margin": bool(obj.rigid_body.use_margin),
             "kinematic": bool(obj.rigid_body.kinematic),
             "mass": float(obj.rigid_body.mass),
+            "restitution": float(obj.rigid_body.restitution),
         }
-    curves = []
-    for curve in _action_fcurves(obj):
-        curves.append({
-            "path": curve.data_path,
-            "index": curve.array_index,
-            "keys": [(float(point.co.x), float(point.co.y), point.interpolation) for point in curve.keyframe_points],
-        })
+    action_copy = None
+    action_name = None
+    slot = None
+    drivers = []
+    nla = []
+    if obj.animation_data is not None:
+        if obj.animation_data.action is not None:
+            action_copy = obj.animation_data.action.copy()
+            action_name = obj.animation_data.action.name
+            slot = getattr(obj.animation_data, "action_slot", None)
+            slot = None if slot is None else slot.identifier
+        for driver in obj.animation_data.drivers:
+            drivers.append({
+                "path": driver.data_path,
+                "index": driver.array_index,
+                "expression": driver.driver.expression,
+            })
+        for track in obj.animation_data.nla_tracks:
+            nla.append({
+                "name": track.name,
+                "strips": [
+                    {
+                        "name": strip.name,
+                        "start": float(strip.frame_start),
+                        "action": None if strip.action is None else strip.action.name,
+                    }
+                    for strip in track.strips
+                ],
+            })
     return {
         "name": obj.name,
         "body": body,
-        "curves": curves,
+        "action_copy": action_copy,
+        "action_name": action_name,
+        "action_slot": slot,
+        "drivers": drivers,
+        "nla": nla,
         "had_action": bool(obj.animation_data and obj.animation_data.action),
         "parent": None if obj.parent is None else obj.parent.name,
+        "parent_inverse": obj.matrix_parent_inverse.copy(),
         "matrix": obj.matrix_basis.copy(),
         "rotation_mode": obj.rotation_mode,
     }
@@ -556,33 +606,66 @@ def _restore_objects(states: list[dict[str, Any]], added: list) -> None:
             obj.rigid_body.collision_margin = saved["margin"]
             obj.rigid_body.kinematic = saved["kinematic"]
             obj.rigid_body.mass = saved["mass"]
-        _restore_curves(obj, state)
+            if "restitution" in saved:
+                obj.rigid_body.restitution = saved["restitution"]
+        _restore_animation(obj, state)
         parent = None if state["parent"] is None else blinder.data.objects.get(state["parent"])
         obj.parent = parent
+        obj.matrix_parent_inverse = state["parent_inverse"]
         obj.rotation_mode = state["rotation_mode"]
         obj.matrix_basis = state["matrix"]
 
 
-def _restore_curves(obj, state: dict[str, Any]) -> None:
-    from .animation import _action_fcurves
+def _restore_animation(obj, state: dict[str, Any]) -> None:
+    """Put back the action copy, drivers, and NLA strips saved before the bake."""
+    copy = state.get("action_copy")
+    if copy is not None:
+        obj.animation_data_create()
+        current = obj.animation_data.action
+        obj.animation_data.action = copy
+        slot_id = state.get("action_slot")
+        if slot_id and hasattr(copy, "slots"):
+            slot = next((item for item in copy.slots if item.identifier == slot_id), None)
+            if slot is not None:
+                obj.animation_data.action_slot = slot
+        if current is not None and current != copy and current.users == 0:
+            blinder.data.actions.remove(current)
+        saved_name = state.get("action_name")
+        if saved_name and copy.name != saved_name and blinder.data.actions.get(saved_name) is None:
+            copy.name = saved_name
+    elif not state["had_action"] and obj.animation_data is not None:
+        obj.animation_data.action = None
+    if state.get("drivers") and obj.animation_data is not None:
+        have = {(driver.data_path, driver.array_index) for driver in obj.animation_data.drivers}
+        for saved in state["drivers"]:
+            key = (saved["path"], saved["index"])
+            if key in have:
+                continue
+            try:
+                curve = obj.driver_add(saved["path"], saved["index"])
+            except Exception:
+                continue
+            curve.driver.expression = saved["expression"]
+    if state.get("nla") is not None and obj.animation_data is not None:
+        have = {track.name for track in obj.animation_data.nla_tracks}
+        for saved in state["nla"]:
+            if saved["name"] in have:
+                continue
+            track = obj.animation_data.nla_tracks.new()
+            track.name = saved["name"]
+            for strip in saved["strips"]:
+                action = None if strip["action"] is None else blinder.data.actions.get(strip["action"])
+                if action is None:
+                    continue
+                track.strips.new(strip["name"], int(strip["start"]), action)
 
-    wanted = {(item["path"], item["index"]): item["keys"] for item in state["curves"]}
-    for curve in list(_action_fcurves(obj)):
-        key = (curve.data_path, curve.array_index)
-        keys = wanted.pop(key, None)
-        if keys is None:
-            curve.keyframe_points.clear()
-            continue
-        curve.keyframe_points.clear()
-        for frame, value, interpolation in keys:
-            curve.keyframe_points.insert(frame, value)
-            curve.keyframe_points[-1].interpolation = interpolation
-    if not state["had_action"] and obj.animation_data is not None:
-        obj.animation_data_clear()
-    elif wanted:
-        for (path, index), keys in wanted.items():
-            for frame, value, _interpolation in keys:
-                obj.keyframe_insert(path, index=index, frame=frame)
+
+def _discard_action_copies(states: list[dict[str, Any]]) -> None:
+    for state in states:
+        copy = state.get("action_copy")
+        if copy is not None and copy.users == 0 and copy.name in blinder.data.actions:
+            blinder.data.actions.remove(copy)
+        state["action_copy"] = None
 
 
 def _clear_kinematic_keys(objects) -> None:

@@ -1809,6 +1809,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "releases": {"type": "object", "additionalProperties": {"type": "integer"}, "description": "Body name to release frame."},
             "overlap": {"type": "string", "enum": ["report", "stop", "off"], "default": "report"},
             "keep_floor": {"type": "boolean", "default": True},
+            "substeps_per_frame": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "solver_iterations": {"type": "integer", "minimum": 1, "maximum": 1000},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=[],

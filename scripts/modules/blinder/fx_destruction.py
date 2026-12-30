@@ -44,6 +44,8 @@ def destroy(
     release_start: int | None = None,
     carrier: str | None = None,
     colliders: list | None = None,
+    substeps_per_frame: int | None = None,
+    solver_iterations: int | None = None,
 ) -> dict:
     """Fracture ``name``, simulate every shard, and write animation plus a VAT pack."""
     import blinder
@@ -122,6 +124,7 @@ def destroy(
     floor_obj = None
     finished = False
     timing = {}
+    objects_before = set(blinder.data.objects.keys())
     try:
         import time
 
@@ -159,16 +162,23 @@ def destroy(
             passive.append(carrier_obj.name)
 
         preroll = []
+        bake_start = frame_start
+        bake_frames = frames
         if strength > 0.0 or spin > 0.0:
+            # The outward key runs on the frame before release, while the piece
+            # is still kinematic. The start frame does not create Bullet bodies,
+            # so the bake begins three frames early and those samples are dropped.
+            bake_start = frame_start - 3
+            bake_frames = frames + 3
             preroll = _prime_impulse(
-                shards, releases, blast_origin, blast_dir, mode, strength, spin, seed, fps, frame_start
+                shards, releases, blast_origin, blast_dir, mode, strength, spin, seed, fps, bake_start
             )
         started = time.perf_counter()
         rigid = rigidbody_bake(
             bodies=[shard.name for shard in shards],
             colliders=passive,
-            frames=frames,
-            frame_start=frame_start,
+            frames=bake_frames,
+            frame_start=bake_start,
             shape="CONVEX_HULL",
             shapes={
                 floor_obj.name: "BOX",
@@ -178,6 +188,9 @@ def destroy(
             releases=releases,
             overlap="report",
             keep_floor=True,
+            restitution=bounce,
+            substeps_per_frame=substeps_per_frame,
+            solver_iterations=solver_iterations,
         )
         timing["bake"] = time.perf_counter() - started
         timing["overlap"] = float(rigid.get("overlap_seconds", 0.0))
@@ -188,9 +201,12 @@ def destroy(
                 world = shard.matrix_world.copy()
                 shard.parent = None
                 shard.matrix_world = world
+            samples = rigid["tracks"][shard.name]
+            if bake_start != frame_start:
+                samples = samples[frame_start - bake_start :]
             tracks[shard.name] = [
                 {"location": sample["location"], "quaternion": sample["quaternion"]}
-                for sample in rigid["tracks"][shard.name]
+                for sample in samples
             ]
         _delete_object(floor_obj)
         floor_obj = None
@@ -209,14 +225,16 @@ def destroy(
                 _delete_object(shard)
         if floor_obj is not None:
             _delete_object(floor_obj)
-        vat_obj = blinder.data.objects.get("DestructionVAT")
-        if vat_obj is not None:
-            _delete_object(vat_obj)
+        for created in set(blinder.data.objects.keys()) - objects_before:
+            if created == "DestructionVAT" or created.startswith("DestructionVAT"):
+                obj = blinder.data.objects.get(created)
+                if obj is not None:
+                    _delete_object(obj)
         raise
     finally:
         scene.gravity = saved_gravity
-        scene.render.fps = saved_fps
         if not finished:
+            scene.render.fps = saved_fps
             scene.frame_start = saved_start
             scene.frame_end = saved_end
     travel = []
@@ -254,6 +272,12 @@ def _write_vat(shards, tracks, out: Path, fps: float, frames: int) -> dict:
     import blinder
     import bmesh
 
+    scene = blinder.context.scene
+    saved_frame = scene.frame_current
+    # Rest pose and pivots both come from the first baked frame, not whatever
+    # frame the scene happened to be on.
+    scene.frame_set(scene.frame_start)
+    blinder.context.view_layer.update()
     merged = bmesh.new()
     pivots = []
     rest_positions = []
@@ -280,6 +304,8 @@ def _write_vat(shards, tracks, out: Path, fps: float, frames: int) -> dict:
         merged.to_mesh(mesh_data)
     finally:
         merged.free()
+        scene.frame_set(saved_frame)
+        blinder.context.view_layer.update()
     uv = mesh_data.uv_layers.new(name="UV2")
     for poly in mesh_data.polygons:
         for loop_index in poly.loop_indices:
@@ -292,19 +318,22 @@ def _write_vat(shards, tracks, out: Path, fps: float, frames: int) -> dict:
     rest = np.asarray(rest_positions, dtype=np.float64)
     offsets = np.zeros((frames, len(rest), 3), dtype=np.float64)
     rotations = np.zeros((frames, len(shards), 4), dtype=np.float64)
-    for frame in range(frames):
-        for shard_index, shard in enumerate(shards):
+    owners = np.asarray(shard_of_vert, dtype=np.int32)
+    for shard_index, shard in enumerate(shards):
+        chosen = np.flatnonzero(owners == shard_index)
+        if chosen.size == 0:
+            continue
+        pivot0 = np.array(tracks[shard.name][0]["location"], dtype=np.float64)
+        quat0 = tracks[shard.name][0]["quaternion"]
+        local = rest[chosen] - pivot0
+        for frame in range(frames):
             sample = tracks[shard.name][frame]
             rotations[frame, shard_index] = sample["quaternion"]
-            pivot0 = np.array(tracks[shard.name][0]["location"], dtype=np.float64)
             pivot = np.array(sample["location"], dtype=np.float64)
-            quat = sample["quaternion"]
-            for vert_index, owner in enumerate(shard_of_vert):
-                if owner != shard_index:
-                    continue
-                local = rest[vert_index] - pivot0
-                spun = _rotate(local, quat)
-                offsets[frame, vert_index] = (pivot + spun) - rest[vert_index]
+            # Rest vertices already include the first-frame world rotation.
+            relative = _quat_mul(sample["quaternion"], _quat_conjugate(quat0))
+            spun = _rotate_many(local, relative)
+            offsets[frame, chosen] = (pivot + spun) - rest[chosen]
 
     pos_bounds = _bounds(offsets)
     rot_bounds = _bounds(rotations)
@@ -450,19 +479,28 @@ def _prime_impulse(shards, releases, origin, direction, mode, strength, spin, se
         velocity = heading * strength
         axis = rng.normal(size=3)
         axis = axis / max(float(np.linalg.norm(axis)), 1e-6)
-        lead = max(release - 1, frame_start)
+        # Offset two frames before release, then return to the rest pose on the
+        # last kinematic frame. The release frame is dynamic, so a key change
+        # on that frame would not become velocity.
+        lead = release - 2
+        rest = {}
         for frame in range(frame_start, release + 1):
             scene.frame_set(frame)
             blinder.context.view_layer.update()
             carried = shard.matrix_world.copy()
-            location = carried.to_translation()
-            rotation = carried.to_quaternion()
-            if frame == lead and lead < release:
+            rest[frame] = (
+                carried.to_translation(),
+                carried.to_quaternion(),
+                carried.to_scale(),
+            )
+        for frame in range(frame_start, release + 1):
+            location, rotation, scale = rest[frame]
+            location = location.copy()
+            rotation = rotation.copy()
+            if frame == lead:
                 location = location - velocity * dt
                 rotation = _axis_angle(axis, -spin * dt) @ rotation
-            elif frame == release and lead < release:
-                rotation = _axis_angle(axis, spin * dt) @ rotation
-            _key_world(shard, frame, location, rotation, carried.to_scale())
+            _key_world(shard, frame, location, rotation, scale)
         primed.append(shard.name)
     return primed
 
@@ -549,6 +587,7 @@ def _set_origin(obj) -> None:
     obj.select_set(True)
     blinder.context.view_layer.objects.active = obj
     blinder.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
+    blinder.context.view_layer.update()
 
 
 def _center(obj):
@@ -565,12 +604,32 @@ def _axis_angle(axis, angle):
     return Quaternion(Vector(tuple(float(v) for v in axis)), float(angle))
 
 
-def _rotate(vector, quat) -> np.ndarray:
+def _quat_conjugate(quat):
     w, x, y, z = quat
+    return (w, -x, -y, -z)
+
+
+def _quat_mul(left, right):
+    lw, lx, ly, lz = left
+    rw, rx, ry, rz = right
+    return (
+        lw * rw - lx * rx - ly * ry - lz * rz,
+        lw * rx + lx * rw + ly * rz - lz * ry,
+        lw * ry - lx * rz + ly * rw + lz * rx,
+        lw * rz + lx * ry - ly * rx + lz * rw,
+    )
+
+
+def _rotate_many(vectors, quat) -> np.ndarray:
+    w, x, y, z = (float(v) for v in quat)
     qvec = np.array([x, y, z], dtype=np.float64)
-    uv = np.cross(qvec, vector)
+    uv = np.cross(qvec, vectors)
     uuv = np.cross(qvec, uv)
-    return vector + 2.0 * (w * uv + uuv)
+    return vectors + 2.0 * (w * uv + uuv)
+
+
+def _rotate(vector, quat) -> np.ndarray:
+    return _rotate_many(np.asarray(vector, dtype=np.float64), quat)
 
 
 def _vec(value, fallback):

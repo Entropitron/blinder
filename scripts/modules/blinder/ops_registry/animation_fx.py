@@ -385,6 +385,8 @@ TOOLS = {
             "release_start": {"type": "integer"},
             "carrier": {**_STRING, "description": "Animated object that carries the shards until release."},
             "colliders": {"type": "array", "items": _STRING},
+            "substeps_per_frame": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "solver_iterations": {"type": "integer", "minimum": 1, "maximum": 1000},
         },
         ("name", "output_dir"),
     ),

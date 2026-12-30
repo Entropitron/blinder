@@ -3292,7 +3292,7 @@ class BlinderWorker:
         unknown = set(params.keys()) - {
             "name", "collider", "frames", "shape", "bodies", "colliders",
             "frame_start", "frame_end", "shapes", "releases", "overlap",
-            "keep_floor", "timeout_s",
+            "keep_floor", "timeout_s", "substeps_per_frame", "solver_iterations",
         }
         if unknown:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown rigidbody.bake params: {sorted(unknown)}")
@@ -3300,6 +3300,7 @@ class BlinderWorker:
         for key in (
             "collider", "frames", "shape", "bodies", "colliders", "frame_start",
             "frame_end", "shapes", "releases", "overlap", "keep_floor",
+            "substeps_per_frame", "solver_iterations",
         ):
             if key in params:
                 kwargs[key] = params[key]

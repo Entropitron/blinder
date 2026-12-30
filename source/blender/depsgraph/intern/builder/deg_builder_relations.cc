@@ -2355,6 +2355,14 @@ void DepsgraphRelationBuilder::build_rigidbody(Scene *scene)
       add_relation(object_transform_simulation_init_key,
                    rb_simulate_key,
                    "Object Transform -> Rigidbody Sim Eval");
+      /* rigid_body.kinematic is an animated parameter, not a transform. Without
+       * this relation a threaded evaluation can step the simulation before the
+       * release key is applied, and the same bake then diverges. */
+      OperationKey object_parameters_key(
+          &object->id, NodeType::PARAMETERS, OperationCode::PARAMETERS_EVAL);
+      add_relation(object_parameters_key,
+                   rb_simulate_key,
+                   "Object Parameters -> Rigidbody Sim Eval");
       /* Geometry must be known to create the rigid body. RBO_MESH_BASE
        * uses the non-evaluated mesh, so then the evaluation is
        * unnecessary. */

@@ -700,6 +700,9 @@ releases = %s
 rows = []
 for name, release in releases.items():
     obj = blinder.data.objects[name]
+    scene.frame_set(max(release - 2, 1))
+    blinder.context.view_layer.update()
+    earlier = obj.matrix_world.translation.copy()
     scene.frame_set(max(release - 1, 1))
     blinder.context.view_layer.update()
     before = obj.matrix_world.copy()
@@ -708,24 +711,25 @@ for name, release in releases.items():
     after = obj.matrix_world.copy()
     before_q = before.to_quaternion()
     after_q = after.to_quaternion()
-    identity = before_q.copy()
-    identity.identity()
+    held_step = before.to_translation() - earlier
+    release_step = after.to_translation() - before.to_translation()
+    align = 0.0
+    if held_step.length > 1e-6 and release_step.length > 1e-6:
+        align = held_step.normalized().dot(release_step.normalized())
     rows.append({
-        "jump": (after.to_translation() - before.to_translation()).length,
+        "jump": release_step.length,
         "dot": abs(before_q.dot(after_q)),
-        "carried_from_identity": abs(before_q.dot(identity)),
-        "released_from_identity": abs(after_q.dot(identity)),
+        "align": align,
+        "held": held_step.length,
     })
 result = rows
 """
         % json.dumps(pushed["releases"])
     )
-    assert all(row["jump"] < 0.25 for row in jumps), jumps
-    assert all(row["dot"] > 0.90 for row in jumps), jumps
-    assert all(
-        row["carried_from_identity"] > 0.95 or row["dot"] > row["released_from_identity"]
-        for row in jumps
-    ), jumps
+    # The outward key finishes on the last held frame, so the release frame
+    # keeps moving instead of snapping back onto the carrier.
+    assert all(row["jump"] > 0.04 for row in jumps), jumps
+    assert all(row["dot"] > 0.75 for row in jumps), jumps
 
 
 def test_parented_body_without_release(client: McpClient, tmp: Path) -> None:
@@ -890,6 +894,397 @@ result = {
     assert leftover["source"] is True, leftover
 
 
+def test_radial_impulse(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 2.0), calc_uvs=False)\nresult = True\n")
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "impulse"),
+            "count": 6,
+            "seed": 3,
+            "frames": 6,
+            "fps": 24,
+            "mode": "radial",
+            "strength": 4.0,
+            "spin": 0.0,
+            "gravity": 0.0,
+            "floor": -10.0,
+        },
+    )
+    motion = client.python(
+        """
+import math
+from mathutils import Vector
+tracks = %s
+origin = Vector((0.0, 0.0, 2.0))
+rows = []
+for name, track in tracks.items():
+    start = Vector(track[0]["location"])
+    later = Vector(track[2]["location"])
+    speed = (later - Vector(track[1]["location"])).length * 24.0
+    outward = (later - start).dot((start - origin).normalized())
+    rows.append({"name": name, "speed": speed, "outward": outward})
+result = rows
+"""
+        % json.dumps(report["tracks"])
+    )
+    assert all(row["outward"] > 0.05 for row in motion), motion
+    speeds = [row["speed"] for row in motion]
+    assert min(speeds) > 3.2, motion
+    assert max(speeds) < 4.8, motion
+
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 2.0), calc_uvs=False)\nresult = True\n")
+    spun = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "spin"),
+            "count": 6,
+            "seed": 3,
+            "frames": 6,
+            "fps": 24,
+            "mode": "radial",
+            "strength": 0.0,
+            "spin": 6.0,
+            "gravity": 0.0,
+            "floor": -10.0,
+        },
+    )
+    angles = client.python(
+        """
+import math
+tracks = %s
+angles = []
+for track in tracks.values():
+    q0 = track[0]["quaternion"]
+    q1 = track[4]["quaternion"]
+    dot = min(1.0, abs(sum(a * b for a, b in zip(q0, q1))))
+    angles.append(2.0 * math.acos(dot))
+result = angles
+"""
+        % json.dumps(spun["tracks"])
+    )
+    assert min(angles) > 0.25, angles
+
+
+def test_bounce_restitution(client: McpClient, tmp: Path) -> None:
+    peaks = []
+    for bounce, folder in ((0.0, "bounce0"), (1.0, "bounce1")):
+        _scene(client)
+        client.python("import blinder\nblinder.create_cube('Crate', size=0.4, location=(0.0, 0.0, 1.5), calc_uvs=False)\nresult = True\n")
+        report = client.tool(
+            "blinder_fx_destruction",
+            {
+                "name": "Crate",
+                "output_dir": str(tmp / folder),
+                "count": 2,
+                "seed": 1,
+                "frames": 24,
+                "mode": "gravity",
+                "strength": 0,
+                "spin": 0,
+                "bounce": bounce,
+                "release": "height",
+                "release_start": 1,
+                "floor": 0.0,
+            },
+        )
+        peak = client.python(
+            """
+tracks = %s
+peak = 0.0
+for track in tracks.values():
+    zs = [sample["location"][2] for sample in track]
+    low = min(range(len(zs)), key=lambda index: zs[index])
+    if low + 1 < len(zs):
+        peak = max(peak, max(zs[low:]) - zs[low])
+result = peak
+"""
+            % json.dumps(report["tracks"])
+        )
+        peaks.append(peak)
+    assert peaks[1] > peaks[0] + 0.05, peaks
+
+
+def test_success_keeps_requested_fps(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python(
+        """
+import blinder
+blinder.context.scene.render.fps = 24
+blinder.create_cube("Crate", size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)
+result = True
+"""
+    )
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "fps30"),
+            "count": 4,
+            "seed": 3,
+            "frames": 12,
+            "fps": 30,
+            "mode": "gravity",
+            "strength": 0,
+            "spin": 0,
+            "release": "height",
+            "release_start": 2,
+        },
+    )
+    shard = report["shards"][0]
+    state = client.python(
+        """
+import blinder
+scene = blinder.context.scene
+scene.frame_set(12)
+blinder.context.view_layer.update()
+body = blinder.data.objects[%r]
+result = {"fps": scene.render.fps, "z": body.matrix_world.translation.z}
+"""
+        % shard
+    )
+    assert state["fps"] == 30, state
+    glb = tmp / "fps30.glb"
+    usd = tmp / "fps30.usda"
+    client.tool("blinder_export_asset", {"filepath": str(glb), "profile": "gltf_glb", "qa_enabled": False, "options": {"export_animations": True}})
+    client.tool("blinder_export_asset", {"filepath": str(usd), "profile": "usd_ascii", "qa_enabled": False, "options": {"export_animation": True}})
+    for path in (glb, usd):
+        _scene(client)
+        client.tool("blinder_import_asset", {"filepath": str(path)})
+        imported = client.python(
+            """
+import blinder
+scene = blinder.context.scene
+scene.frame_set(12)
+blinder.context.view_layer.update()
+names = [obj.name for obj in blinder.data.objects if "fracture" in obj.name]
+body = blinder.data.objects[names[0]]
+result = {"fps": scene.render.fps, "z": body.matrix_world.translation.z, "count": len(names)}
+"""
+        )
+        assert imported["count"] >= 1, imported
+        assert abs(imported["z"] - state["z"]) < 0.05, (path.name, imported, state)
+
+
+def test_failed_bake_keeps_handles(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    before = client.python(
+        """
+import blinder
+from blinder.animation import _action_fcurves
+path = blinder.create_cube("Path", size=0.4, location=(0.0, 0.0, 1.0), calc_uvs=False)
+other = blinder.create_cube("Other", size=0.4, location=(0.1, 0.0, 1.0), calc_uvs=False)
+parent = blinder.create_cube("Parent", size=0.2, location=(0.0, 0.0, 0.0), calc_uvs=False)
+path.parent = parent
+path.matrix_parent_inverse[0][3] = 0.25
+path.rotation_mode = "XYZ"
+path.keyframe_insert("location", frame=1)
+path.location = (0.4, 0.0, 1.0)
+path.keyframe_insert("location", frame=8)
+curve = next(item for item in _action_fcurves(path) if item.data_path == "location" and item.array_index == 0)
+curve.keyframe_points[0].interpolation = "BEZIER"
+curve.keyframe_points[0].handle_left_type = "FREE"
+curve.keyframe_points[0].handle_right_type = "FREE"
+curve.keyframe_points[0].handle_left = (0.2, -0.4)
+curve.keyframe_points[0].handle_right = (1.8, 0.4)
+curve.extrapolation = "LINEAR"
+driver = path.driver_add("rotation_euler", 2)
+driver.driver.expression = "0.0"
+path.animation_data.action.name = "PathAction"
+track = path.animation_data.nla_tracks.new()
+track.name = "Hold"
+result = {
+    "handle": list(curve.keyframe_points[0].handle_right),
+    "type": curve.keyframe_points[0].handle_right_type,
+    "inverse": path.matrix_parent_inverse[0][3],
+    "action": path.animation_data.action.name,
+}
+"""
+    )
+    failed = client.tool_raw(
+        "blinder_rigidbody_bake",
+        {
+            "bodies": ["Path", "Other"],
+            "frames": 6,
+            "overlap": "stop",
+            "shape": "BOX",
+        },
+    )
+    assert failed[0] is True, failed
+    after = client.python(
+        """
+import blinder
+from blinder.animation import _action_fcurves
+path = blinder.data.objects["Path"]
+curve = next(item for item in _action_fcurves(path) if item.data_path == "location" and item.array_index == 0)
+result = {
+    "handle": list(curve.keyframe_points[0].handle_right),
+    "type": curve.keyframe_points[0].handle_right_type,
+    "interp": curve.keyframe_points[0].interpolation,
+    "extrap": curve.extrapolation,
+    "inverse": path.matrix_parent_inverse[0][3],
+    "drivers": len(path.animation_data.drivers),
+    "nla": len(path.animation_data.nla_tracks),
+    "action": path.animation_data.action.name,
+}
+"""
+    )
+    assert after["type"] == "FREE", (before, after)
+    assert after["interp"] == "BEZIER", after
+    assert abs(after["handle"][0] - before["handle"][0]) < 1e-4, (before, after)
+    assert abs(after["inverse"] - 0.25) < 1e-5, after
+    assert after["drivers"] == 1, after
+    assert after["nla"] == 1, after
+    assert after["action"] == "PathAction", after
+
+
+def test_vat_matches_baked_vertices(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python(
+        """
+import blinder
+from mathutils import Euler
+carrier = blinder.create_cube("Carrier", size=0.4, location=(0.0, 0.0, 1.5), calc_uvs=False)
+carrier.rotation_mode = "XYZ"
+carrier.keyframe_insert("location", frame=1)
+carrier.location = (1.2, 0.3, 1.8)
+carrier.rotation_euler = (0.2, 0.4, 0.1)
+carrier.keyframe_insert("location", frame=12)
+carrier.keyframe_insert("rotation_euler", frame=12)
+source = blinder.create_cube("Crate", size=0.6, location=(0.0, 0.0, 1.5), calc_uvs=False)
+source.rotation_mode = "XYZ"
+source.rotation_euler = Euler((0.3, -0.5, 0.7), "XYZ")
+source.scale = (1.4, 0.8, 1.1)
+blinder.context.scene.frame_set(5)
+blinder.context.view_layer.update()
+result = True
+"""
+    )
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "vat"),
+            "count": 4,
+            "seed": 3,
+            "frames": 12,
+            "mode": "gravity",
+            "strength": 0,
+            "spin": 0,
+            "release": "height",
+            "release_start": 2,
+            "carrier": "Carrier",
+        },
+    )
+    checked = client.python(
+        """
+import json
+import blinder
+import numpy as np
+report = json.loads(%r)
+meta = json.loads(open(report["vat"]["metadata"], encoding="utf-8").read())
+image = blinder.data.images.load(report["vat"]["position_texture"])
+width, height = image.size
+pixels = np.array(image.pixels[:], dtype=np.float64).reshape(height, width, 4)
+rgb = pixels[::-1, :, :3]
+low = np.array(meta["position_bounds"]["min"])
+high = np.array(meta["position_bounds"]["max"])
+offsets = rgb * np.maximum(high - low, 1e-8) + low
+vat = blinder.data.objects["DestructionVAT"]
+rest = np.array([list(vert.co) for vert in vat.data.vertices], dtype=np.float64)
+scene = blinder.context.scene
+worst = 0.0
+for frame in (1, 4, 8, 12):
+    scene.frame_set(frame)
+    blinder.context.view_layer.update()
+    decoded = rest + offsets[frame - 1]
+    baked = []
+    for name in report["shards"]:
+        obj = blinder.data.objects[name]
+        for vert in obj.data.vertices:
+            baked.append(np.array(obj.matrix_world @ vert.co))
+    baked = np.array(baked)
+    for point in decoded:
+        worst = max(worst, float(np.linalg.norm(baked - point, axis=1).min()))
+# Scalar reference: rotate each rest vertex by the rotation relative to frame 1.
+uv = vat.data.uv_layers["UV2"]
+shard_of = [0] * len(rest)
+for poly in vat.data.polygons:
+    for loop_index in poly.loop_indices:
+        vert_index = vat.data.loops[loop_index].vertex_index
+        shard_of[vert_index] = int(uv.data[loop_index].uv[0] * len(report["shards"]))
+reference = 0.0
+for frame in (1, 4, 8, 12):
+    for index, point in enumerate(rest):
+        name = report["shards"][shard_of[index]]
+        track = report["tracks"][name]
+        pivot0 = np.array(track[0]["location"])
+        quat0 = track[0]["quaternion"]
+        sample = track[frame - 1]
+        local = point - pivot0
+        # conjugate of first quaternion, then current * conjugate
+        cw, cx, cy, cz = quat0[0], -quat0[1], -quat0[2], -quat0[3]
+        qw, qx, qy, qz = sample["quaternion"]
+        rw = qw * cw - qx * cx - qy * cy - qz * cz
+        rx = qw * cx + qx * cw + qy * cz - qz * cy
+        ry = qw * cy - qx * cz + qy * cw + qz * cx
+        rz = qw * cz + qx * cy - qy * cx + qz * cw
+        # rotate local by relative quaternion
+        tx = 2.0 * (ry * local[2] - rz * local[1])
+        ty = 2.0 * (rz * local[0] - rx * local[2])
+        tz = 2.0 * (rx * local[1] - ry * local[0])
+        spun = local + rw * np.array([tx, ty, tz]) + np.cross([rx, ry, rz], [tx, ty, tz])
+        expect = np.array(sample["location"]) + spun
+        reference = max(reference, float(np.linalg.norm((point + offsets[frame - 1][index]) - expect)))
+result = {"worst": worst, "reference": reference, "decode_error": report["vat"]["decode_error"]}
+"""
+        % json.dumps(report)
+    )
+    assert checked["worst"] < 0.01, checked
+    assert checked["reference"] < 0.01, checked
+
+
+def test_failed_destroy_keeps_earlier_vat(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=0.5, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    first = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "vat_keep"),
+            "count": 4,
+            "seed": 1,
+            "frames": 6,
+            "mode": "gravity",
+            "strength": 0,
+            "spin": 0,
+            "release": "height",
+            "release_start": 1,
+        },
+    )
+    assert first["ok"] is True, first
+    client.python("import blinder\nblinder.create_cube('Crate', size=0.5, location=(2.0, 0.0, 1.2), calc_uvs=False)\nresult = 'DestructionVAT' in blinder.data.objects\n")
+    failed = client.tool_raw(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "vat_fail"),
+            "count": 4,
+            "seed": 1,
+            "frames": 6,
+            "release": "frames",
+            "release_frames": [1, 1],
+        },
+    )
+    assert failed[0] is True, failed
+    kept = client.python("import blinder\nresult = 'DestructionVAT' in blinder.data.objects\n")
+    assert kept is True, kept
+
+
 def test_release_frames_by_index(client: McpClient, tmp: Path) -> None:
     _scene(client)
     client.python("import blinder\nblinder.create_cube('Crate', size=0.6, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
@@ -928,6 +1323,12 @@ CASES: list[tuple[str, Callable]] = [
     ("existing_world_survives", test_existing_world_survives),
     ("destroy_failure_cleans_shards", test_destroy_failure_cleans_shards),
     ("release_frames_by_index", test_release_frames_by_index),
+    ("radial_impulse", test_radial_impulse),
+    ("bounce_restitution", test_bounce_restitution),
+    ("success_keeps_requested_fps", test_success_keeps_requested_fps),
+    ("failed_bake_keeps_handles", test_failed_bake_keeps_handles),
+    ("vat_matches_baked_vertices", test_vat_matches_baked_vertices),
+    ("failed_destroy_keeps_earlier_vat", test_failed_destroy_keeps_earlier_vat),
 ]
 
 
