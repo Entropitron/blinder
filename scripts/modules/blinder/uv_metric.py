@@ -405,20 +405,35 @@ def normalize_metric_object(
     for face_index, label in enumerate(labels):
         islands.setdefault(int(label), []).append(face_index)
     scaled = 0
+    uniform = _uniform_loop_count(loop_total)
+    face_world_area = None
+    face_uv_area = None
+    face_index_loops = None
+    if uniform is not None:
+        corners = uniform
+        face_index_loops = loop_start[:, None] + np.arange(corners, dtype=np.int32)
+        face_world_area = _areas_uniform(_project_uniform(world[loop_verts[face_index_loops]]))
+        face_uv_area = _areas_uniform(uvs[face_index_loops])
     for faces in islands.values():
-        uv_area = 0.0
-        world_area = 0.0
-        loop_ids: list[int] = []
-        for face_index in faces:
-            count = int(loop_total[face_index])
-            start = int(loop_start[face_index])
-            loops = list(range(start, start + count))
-            if count < 3:
-                continue
-            uv_area += abs(_polygon_area(uvs[loops]))
-            world_area += _world_face_area(world[loop_verts[loops]])
-            loop_ids.extend(loops)
-        if uv_area <= _EPS or world_area <= _EPS or not loop_ids:
+        if uniform is not None:
+            face_ids = np.asarray(faces, dtype=np.int32)
+            uv_area = float(face_uv_area[face_ids].sum())
+            world_area = float(face_world_area[face_ids].sum())
+            loop_ids = face_index_loops[face_ids].reshape(-1)
+        else:
+            uv_area = 0.0
+            world_area = 0.0
+            loop_ids = []
+            for face_index in faces:
+                count = int(loop_total[face_index])
+                start = int(loop_start[face_index])
+                loops = list(range(start, start + count))
+                if count < 3:
+                    continue
+                uv_area += abs(_polygon_area(uvs[loops]))
+                world_area += _world_face_area(world[loop_verts[loops]])
+                loop_ids.extend(loops)
+        if uv_area <= _EPS or world_area <= _EPS or len(loop_ids) == 0:
             continue
         current = size * math.sqrt(uv_area / world_area)
         factor = target / current

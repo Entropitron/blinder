@@ -811,6 +811,30 @@ def _cylinder_unwrap(obj, faces, axis, seam, scale, uvs, loop_verts, loop_start,
         if len(h_sorted) == 0:
             return height
         return float(np.interp(height, h_sorted, arc))
+
+    face_ids = np.asarray(list(faces), dtype=np.int32)
+    if face_ids.size:
+        counts = loop_total[face_ids]
+        if bool(np.all(counts == counts[0])) and int(counts[0]) >= 3:
+            _cylinder_unwrap_uniform(
+                face_ids,
+                int(counts[0]),
+                origin,
+                direction,
+                u_axis,
+                v_axis,
+                pole,
+                h_sorted,
+                r_sorted,
+                arc,
+                scale,
+                uvs,
+                loop_verts,
+                loop_start,
+                world,
+            )
+            return
+
     for face_index in faces:
         start = int(loop_start[int(face_index)])
         count = int(loop_total[int(face_index)])
@@ -872,6 +896,107 @@ def _cylinder_unwrap(obj, faces, axis, seam, scale, uvs, loop_verts, loop_start,
             else:
                 uvs[start + offset, 0] = (angle * radius + u_shift) * scale
                 uvs[start + offset, 1] = profile_v(height) * scale
+
+
+def _masked_row_median(values: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    """Median of the selected corners on each face, matching ``numpy.median``."""
+    filled = np.where(mask, values, np.inf)
+    ordered = np.sort(filled, axis=1)
+    counts = mask.sum(axis=1)
+    rows = np.arange(len(values))
+    mid = np.maximum(counts // 2, 0)
+    upper = ordered[rows, mid]
+    lower = ordered[rows, np.maximum(mid - 1, 0)]
+    even = (counts % 2) == 0
+    median = np.where(even, 0.5 * (lower + upper), upper)
+    median[counts == 0] = np.nan
+    return median
+
+
+def _cylinder_unwrap_uniform(
+    face_ids,
+    corners: int,
+    origin,
+    direction,
+    u_axis,
+    v_axis,
+    pole: float,
+    h_sorted,
+    r_sorted,
+    arc,
+    scale: float,
+    uvs,
+    loop_verts,
+    loop_start,
+    world,
+) -> None:
+    from .uv_tube import _unwrap_angles_uniform
+
+    starts = loop_start[face_ids]
+    index = starts[:, None] + np.arange(corners, dtype=np.int32)
+    pts = world[loop_verts[index]]
+    rel = pts - origin
+    hs = rel @ direction
+    radial = rel - hs[:, :, None] * direction
+    rs = np.linalg.norm(radial, axis=2)
+    normal = np.cross(pts[:, 1] - pts[:, 0], pts[:, 2] - pts[:, 0])
+    normal_len = np.linalg.norm(normal, axis=1)
+    along = np.zeros(len(face_ids), dtype=np.float64)
+    usable = normal_len > _EPS
+    along[usable] = np.abs((normal[usable] / normal_len[usable, None]) @ direction)
+    height_span = hs.max(axis=1) - hs.min(axis=1)
+    radial_span = rs.max(axis=1) - rs.min(axis=1)
+    pole_face = (rs.min(axis=1) < pole) | (
+        (along > 0.75) & (height_span < np.maximum(radial_span, pole) * 0.35)
+    )
+    if np.any(pole_face):
+        centers = pts.mean(axis=1)
+        delta = pts - centers[:, None, :]
+        pole_uv = np.empty((int(np.count_nonzero(pole_face)), corners, 2), dtype=np.float64)
+        pole_uv[:, :, 0] = (delta[pole_face] @ u_axis) * scale
+        pole_uv[:, :, 1] = (delta[pole_face] @ v_axis) * scale
+        uvs[index[pole_face]] = pole_uv
+
+    wall = ~pole_face
+    if not np.any(wall):
+        return
+    wall_hs = hs[wall]
+    wall_rs = rs[wall]
+    wall_radial = radial[wall]
+    angles = np.arctan2(wall_radial @ v_axis, wall_radial @ u_axis)
+    angles = np.where(wall_rs <= _EPS, 0.0, angles)
+    angles = _unwrap_angles_uniform(angles)
+    h_lo = wall_hs.min(axis=1)
+    h_hi = wall_hs.max(axis=1)
+    span = np.maximum(height_span[wall], 1e-6)
+    r_lo = _masked_row_median(wall_rs, wall_hs <= (h_lo + span * 0.25)[:, None])
+    r_hi = _masked_row_median(wall_rs, wall_hs >= (h_hi - span * 0.25)[:, None])
+    slant = np.hypot(h_hi - h_lo, r_hi - r_lo)
+    conical = (slant > _EPS) & (np.abs(r_hi - r_lo) > np.maximum(np.maximum(r_lo, r_hi), 1e-6) * 0.02)
+    conical &= np.abs(h_hi - h_lo) > _EPS
+    h_apex = np.zeros(len(h_lo), dtype=np.float64)
+    k = np.zeros(len(h_lo), dtype=np.float64)
+    h_apex[conical] = h_lo[conical] - r_lo[conical] * (h_hi[conical] - h_lo[conical]) / (r_hi[conical] - r_lo[conical])
+    k[conical] = np.abs(r_hi[conical] - r_lo[conical]) / slant[conical]
+    if len(h_sorted):
+        band = np.searchsorted(h_sorted, 0.5 * (h_lo + h_hi))
+        u_shift = band.astype(np.float64) * (2.0 * math.pi * float(np.max(r_sorted)) + 0.02)
+    else:
+        u_shift = np.zeros(len(h_lo), dtype=np.float64)
+    wall_uv = np.empty((int(np.count_nonzero(wall)), corners, 2), dtype=np.float64)
+    cyl = ~conical
+    if np.any(cyl):
+        wall_uv[cyl, :, 0] = (angles[cyl] * wall_rs[cyl] + u_shift[cyl, None]) * scale
+        if len(h_sorted):
+            wall_uv[cyl, :, 1] = np.interp(wall_hs[cyl].reshape(-1), h_sorted, arc).reshape(-1, corners) * scale
+        else:
+            wall_uv[cyl, :, 1] = wall_hs[cyl] * scale
+    if np.any(conical):
+        slant_s = np.hypot(wall_rs[conical], wall_hs[conical] - h_apex[conical, None])
+        phi = angles[conical] * k[conical, None]
+        wall_uv[conical, :, 0] = (slant_s * np.sin(phi) + u_shift[conical, None]) * scale
+        wall_uv[conical, :, 1] = slant_s * np.cos(phi) * scale
+    uvs[index[wall]] = wall_uv
 
 
 def _lid_unwrap(faces, axis, seam, scale, uvs, loop_verts, loop_start, loop_total, world) -> None:
