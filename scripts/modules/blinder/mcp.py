@@ -1711,6 +1711,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "`capsule` (longest box axis, or the bounding sphere when the cross-section circle is longer than the axis), and "
         "`coacd` (CoACD convex parts, capped by `max_hulls`). "
         "Each proxy copies the source world matrix, sets hide_render, and stores blinder_collision plus mass and inertia. "
+        "`bind` parents those proxies to the visible object as one compound body that follows a parent or animated path. "
+        "`release_frame` is the frame where a later rigid-body bake switches that body to simulated and keeps its velocity. "
         "glTF export adds KHR_implicit_shapes and KHR_physics_rigid_bodies. USD export adds collision, rigid-body, and mass schemas. "
         "CoACD needs the full agent build. OpenVDB preprocess is off, so the mesh must be a 2-manifold.",
         {
@@ -1723,6 +1725,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "max_hulls": {"type": "integer", "minimum": 1, "default": 16, "description": "Maximum CoACD convex parts."},
             "threshold": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.05},
             "seed": {"type": "integer", "minimum": 0, "default": 1},
+            "bind": {"type": "boolean", "default": False, "description": "Parent the new proxies to the source as one compound body."},
+            "release_frame": {"type": "integer", "description": "Frame where the bound body switches from animated to simulated."},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["name"],
@@ -1778,23 +1782,38 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_rigidbody_bake",
-        "Drop one mesh under gravity with Bullet and bake the motion to keyframes. "
-        "`name` is the active body. `collider` is a passive body; when omitted, a floor is built under the mesh. "
-        "`frames` runs from 1 through that frame. `shape` is BOX, SPHERE, CAPSULE, or CONVEX_HULL. "
+        "Bake Bullet rigid-body motion to keyframes. Pass `name` for one active mesh, or `bodies` for several. "
+        "`collider` or `colliders` are passive. When both are omitted, a floor is built. "
+        "`frames` is the number of frames from `frame_start`, which defaults to the scene start. "
+        "`shape` is BOX, SPHERE, CAPSULE, CONVEX_HULL, MESH, or COMPOUND. Active bodies cannot use MESH. "
+        "The scene gravity is left unchanged. `releases` maps a body to the frame where it stops being kinematic. "
+        "`overlap` is report, stop, or off. A multi-body convex hull uses a 0.002 m margin, and penetration within the smaller collision margin is contact, not an overlap. "
         "This build must be configured with WITH_BULLET. Rigid-body settings are removed after the bake "
-        "so playback uses the keyframes.",
+        "so playback uses the keyframes. A failed, cancelled, or timed-out bake restores the previous keys and rigid-body settings. "
+        "Stdio MCP reads a cancel notification between requests, so a cancel cannot arrive during a bake that is already running. "
+        "A timeout can stop that bake.",
         {
-            "name": {"type": "string", "description": "Mesh that falls."},
+            "name": {"type": "string", "description": "One mesh that falls. Omit this when `bodies` is set."},
+            "bodies": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Active meshes simulated together."},
             "collider": {"type": "string", "description": "Optional passive mesh. A floor is built when omitted."},
-            "frames": {"type": "integer", "minimum": 2, "maximum": 48, "default": 16},
+            "colliders": {"type": "array", "items": {"type": "string"}, "description": "Passive meshes."},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 100000, "default": 16},
+            "frame_start": {"type": "integer", "description": "First simulated frame. Defaults to the scene start."},
+            "frame_end": {"type": "integer", "description": "Last simulated frame. Overrides `frames`."},
             "shape": {
                 "type": "string",
-                "enum": ["BOX", "SPHERE", "CAPSULE", "CONVEX_HULL"],
+                "enum": ["BOX", "SPHERE", "CAPSULE", "CONVEX_HULL", "MESH", "COMPOUND"],
                 "default": "BOX",
             },
+            "shapes": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Per-mesh shape override."},
+            "releases": {"type": "object", "additionalProperties": {"type": "integer"}, "description": "Body name to release frame."},
+            "overlap": {"type": "string", "enum": ["report", "stop", "off"], "default": "report"},
+            "keep_floor": {"type": "boolean", "default": True},
+            "substeps_per_frame": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "solver_iterations": {"type": "integer", "minimum": 1, "maximum": 1000},
             "timeout_s": {"type": "number", "minimum": 0},
         },
-        required=["name"],
+        required=[],
         destructive=True,
     ),
     _tool_def(

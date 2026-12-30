@@ -85,7 +85,10 @@ def fracture_mesh(
 
     closed_source = _mesh_closed(mesh)
     source_materials = list(mesh.materials)
+    existing = set(blinder.data.objects.keys())
     base = bmesh.new()
+    created: list[blinder.types.Object] = []
+    finished = False
     try:
         base.from_mesh(mesh)
         base.normal_update()
@@ -135,6 +138,7 @@ def fracture_mesh(
                         closed_source,
                         cut_material,
                         [group.name for group in source.vertex_groups],
+                        created,
                     )
                 finally:
                     island.free()
@@ -146,11 +150,15 @@ def fracture_mesh(
                         "seed": [round(float(v), 6) for v in own],
                     }
                 )
+        if len(pieces) < 2:
+            raise RuntimeError(f"Voronoi fracture of {source.name!r} produced {len(pieces)} piece(s)")
+        finished = True
     finally:
         base.free()
-
-    if len(pieces) < 2:
-        raise RuntimeError(f"Voronoi fracture of {source.name!r} produced {len(pieces)} piece(s)")
+        if not finished:
+            _remove_created_pieces(created)
+            _remove_boolean_temps()
+            _remove_source_pieces(source, existing)
 
     source_volume = _mesh_volume(mesh) if closed_source else None
     result: dict[str, Any] = {
@@ -469,22 +477,27 @@ def _intersect_exact(
     materials: list,
     groups: list[str],
 ) -> bmesh.types.BMesh:
-    source_mesh = blinder.data.meshes.new("_blinder_fracture_source")
-    cell_mesh = blinder.data.meshes.new("_blinder_fracture_cell")
-    base.to_mesh(source_mesh)
-    cell.to_mesh(cell_mesh)
-    for material in materials:
-        source_mesh.materials.append(material)
-    source_obj = blinder.data.objects.new("_blinder_fracture_source", source_mesh)
-    cell_obj = blinder.data.objects.new("_blinder_fracture_cell", cell_mesh)
-    for name in groups:
-        source_obj.vertex_groups.new(name=name)
-    collection = blinder.context.scene.collection
-    collection.objects.link(source_obj)
-    collection.objects.link(cell_obj)
-    source_obj.matrix_world = Matrix.Identity(4)
-    cell_obj.matrix_world = Matrix.Identity(4)
+    source_mesh = None
+    cell_mesh = None
+    source_obj = None
+    cell_obj = None
+    result = None
     try:
+        source_mesh = blinder.data.meshes.new("_blinder_fracture_source")
+        cell_mesh = blinder.data.meshes.new("_blinder_fracture_cell")
+        base.to_mesh(source_mesh)
+        cell.to_mesh(cell_mesh)
+        for material in materials:
+            source_mesh.materials.append(material)
+        source_obj = blinder.data.objects.new("_blinder_fracture_source", source_mesh)
+        cell_obj = blinder.data.objects.new("_blinder_fracture_cell", cell_mesh)
+        for name in groups:
+            source_obj.vertex_groups.new(name=name)
+        collection = blinder.context.scene.collection
+        collection.objects.link(source_obj)
+        collection.objects.link(cell_obj)
+        source_obj.matrix_world = Matrix.Identity(4)
+        cell_obj.matrix_world = Matrix.Identity(4)
         mod = source_obj.modifiers.new(name="BlinderFracture", type="BOOLEAN")
         mod.operation = "INTERSECT"
         mod.solver = "EXACT"
@@ -492,13 +505,13 @@ def _intersect_exact(
         api.apply_modifier(source_obj, mod.name)
         result = bmesh.new()
         result.from_mesh(source_obj.data)
-        return result
+        owned = result
+        result = None
+        return owned
     finally:
-        for obj in (source_obj, cell_obj):
-            mesh = obj.data
-            blinder.data.objects.remove(obj, do_unlink=True)
-            if mesh.users == 0:
-                blinder.data.meshes.remove(mesh)
+        if result is not None:
+            result.free()
+        _remove_boolean_temps(source_obj, cell_obj, source_mesh, cell_mesh)
 
 
 def _components(bm: bmesh.types.BMesh) -> list[list[bmesh.types.BMFace]]:
@@ -545,6 +558,15 @@ def _faces_volume(faces: list[bmesh.types.BMFace]) -> float:
     return volume / 6.0
 
 
+def _shell_point(faces: list[bmesh.types.BMFace]) -> Vector:
+    """A point on the shell: the centre of its first face."""
+    face = faces[0]
+    total = Vector((0.0, 0.0, 0.0))
+    for vert in face.verts:
+        total += vert.co
+    return total / max(len(face.verts), 1)
+
+
 def _faces_centroid(faces: list[bmesh.types.BMFace]) -> Vector:
     coords = [vert.co for face in faces for vert in face.verts]
     total = Vector((0.0, 0.0, 0.0))
@@ -589,7 +611,11 @@ def _group_closed_shells(shells: list[list[bmesh.types.BMFace]]) -> list[set[int
         else:
             solids.append(item)
     for cavity in cavities:
-        hosts = [solid for solid in solids if _centroid_inside(solid["faces"], cavity["centroid"])]
+        # The cavity centroid can sit inside a loose solid that happens to
+        # occupy the void. A point on the cavity shell itself lies on the
+        # wall of the solid that owns the cavity, not in that loose solid.
+        probe = _shell_point(cavity["faces"])
+        hosts = [solid for solid in solids if _centroid_inside(solid["faces"], probe)]
         if hosts:
             host = min(hosts, key=lambda solid: abs(solid["volume"]))
             host["faces"] = list(host["faces"]) + list(cavity["faces"])
@@ -631,6 +657,72 @@ def _split_islands(bm: bmesh.types.BMesh) -> list[bmesh.types.BMesh]:
     return [_extract_faces(bm, keep) for keep in groups]
 
 
+def _remove_created_pieces(objects: list[blinder.types.Object]) -> None:
+    """Delete pieces a failed or timed-out fracture already linked into the scene."""
+    for obj in objects:
+        mesh = obj.data if obj.name in blinder.data.objects else None
+        if obj.name in blinder.data.objects:
+            blinder.data.objects.remove(obj, do_unlink=True)
+        if mesh is not None and mesh.users == 0:
+            blinder.data.meshes.remove(mesh)
+
+
+def _remove_source_pieces(source: blinder.types.Object, existing: set[str]) -> None:
+    """Drop any piece tagged for this source that a timeout left behind."""
+    leftovers = [
+        obj
+        for obj in list(blinder.data.objects)
+        if obj.name not in existing and obj != source and obj.get(_PROP) == source.name
+    ]
+    _remove_created_pieces(leftovers)
+
+
+def _alive_name(id_block) -> str | None:
+    if id_block is None:
+        return None
+    try:
+        return id_block.name
+    except ReferenceError:
+        return None
+
+
+def _remove_boolean_temps(
+    source_obj=None,
+    cell_obj=None,
+    source_mesh=None,
+    cell_mesh=None,
+) -> None:
+    """Remove the temporary Exact Boolean objects and meshes, including after a timeout."""
+    mesh_names = []
+    for obj in (source_obj, cell_obj):
+        obj_name = _alive_name(obj)
+        if obj_name is None:
+            continue
+        live = blinder.data.objects.get(obj_name)
+        if live is None:
+            continue
+        mesh_name = _alive_name(live.data)
+        if mesh_name:
+            mesh_names.append(mesh_name)
+        blinder.data.objects.remove(live, do_unlink=True)
+    for mesh in (source_mesh, cell_mesh):
+        mesh_name = _alive_name(mesh)
+        if mesh_name:
+            mesh_names.append(mesh_name)
+    for name in ("_blinder_fracture_source", "_blinder_fracture_cell"):
+        live = blinder.data.objects.get(name)
+        if live is not None:
+            mesh_name = _alive_name(live.data)
+            if mesh_name:
+                mesh_names.append(mesh_name)
+            blinder.data.objects.remove(live, do_unlink=True)
+        mesh_names.append(name)
+    for mesh_name in mesh_names:
+        mesh = blinder.data.meshes.get(mesh_name)
+        if mesh is not None and mesh.users == 0:
+            blinder.data.meshes.remove(mesh)
+
+
 def _new_piece(
     source: blinder.types.Object,
     name: str,
@@ -638,6 +730,7 @@ def _new_piece(
     closed_source: bool,
     cut_material: str | None,
     groups: list[str],
+    created: list | None = None,
 ) -> blinder.types.Object:
     cut_flags: list[int] = []
     if closed_source:
@@ -663,6 +756,8 @@ def _new_piece(
         obj.vertex_groups.new(name=group_name)
     collection = source.users_collection[0] if source.users_collection else blinder.context.scene.collection
     collection.objects.link(obj)
+    if created is not None:
+        created.append(obj)
     world = source.matrix_world.copy()
     if source.parent is not None:
         obj.parent = source.parent

@@ -20,6 +20,26 @@ import textwrap
 from pathlib import Path
 
 
+def test_default_does_not_blast() -> None:
+    import blinder
+    from blinder.fx_destruction import destroy
+
+    blinder.ops.wm.read_factory_settings(use_empty=True)
+    blinder.create_cube("Crate", size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)
+    with tempfile.TemporaryDirectory(prefix="blinder_fx_default_") as tmp:
+        report = destroy("Crate", tmp, count=6, seed=3, frames=12, fps=24)
+        assert report["ok"] is True, report
+        travels = []
+        drops = []
+        for track in report["tracks"].values():
+            start = track[0]["location"]
+            end = track[-1]["location"]
+            travels.append(((end[0] - start[0]) ** 2 + (end[1] - start[1]) ** 2 + (end[2] - start[2]) ** 2) ** 0.5)
+            drops.append(start[2] - end[2])
+        assert min(drops) > 0.2, drops
+        assert max(travels) < 1.6, travels
+
+
 def test_destruction() -> None:
     import blinder
     from blinder.fx_destruction import destroy
@@ -115,6 +135,7 @@ def main() -> int:
         _run_under_blinder(binary)
         print("fx_destruction_test: fracture, blast, VAT decode, and export passed")
         return 0
+    test_default_does_not_blast()
     test_destruction()
     print("fx_destruction_test: fracture, blast, VAT decode, and export passed")
     return 0

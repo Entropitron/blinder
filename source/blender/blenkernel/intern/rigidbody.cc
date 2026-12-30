@@ -2166,7 +2166,7 @@ void BLK_rigidbody_cache_reset(RigidBodyWorld *rbw)
 
 /* ------------------ */
 
-void BLK_rigidbody_rebuild_world(Depsgraph *depsgraph, Scene *scene, float ctime)
+void BLK_rigidbody_rebuild_world(Depsgraph * /*depsgraph*/, Scene *scene, float ctime)
 {
   RigidBodyWorld *rbw = scene->rigidbody_world;
   PointCache *cache;
@@ -2201,7 +2201,12 @@ void BLK_rigidbody_rebuild_world(Depsgraph *depsgraph, Scene *scene, float ctime
   if (ctime == startframe + 1 && rbw->ltime == startframe) {
     if (cache->flag & PTCACHE_OUTDATED) {
       BLK_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
-      rigidbody_update_simulation(depsgraph, scene, rbw, true);
+      /* Leave the cache outdated. Body creation reads object transforms and,
+       * for deform meshes, evaluated geometry. Those are ordered before the
+       * simulation node, not before this rebuild node. Creating bodies here
+       * let a threaded depsgraph bake a stale pose, and the same inputs then
+       * produced different tracks. The simulation node rebuilds the world. */
+      cache->flag |= PTCACHE_OUTDATED;
       BLK_ptcache_validate(cache, int(ctime));
       cache->last_exact = 0;
       cache->flag &= ~PTCACHE_REDO_NEEDED;
@@ -2216,6 +2221,9 @@ void BLK_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
   PTCacheID pid;
   int startframe, endframe;
 
+  /* Same shared world as rebuild. The simulation node may now create bodies. */
+  std::unique_lock lock(rbw->shared->runtime->mutex);
+
   BLK_ptcache_id_from_rigidbody(&pid, nullptr, rbw);
   BLK_ptcache_id_time(&pid, scene, ctime, &startframe, &endframe, nullptr);
   cache = rbw->shared->pointcache;
@@ -2227,8 +2235,11 @@ void BLK_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
   /* make sure we don't go out of cache frame range */
   ctime = std::min<float>(ctime, endframe);
 
-  /* don't try to run the simulation if we don't have a world yet but allow reading baked cache */
-  if (rbw->shared->runtime->physics_world == nullptr && !(cache->flag & PTCACHE_BAKED)) {
+  /* A missing world is created below, after transforms and meshes are evaluated.
+   * A baked cache can still be read without a live world. */
+  if (rbw->shared->runtime->physics_world == nullptr && !(cache->flag & PTCACHE_BAKED) &&
+      ctime != rbw->ltime + 1)
+  {
     return;
   }
   if (rbw->objects == nullptr) {
@@ -2253,6 +2264,15 @@ void BLK_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
 
   /* advance simulation, we can only step one frame forward */
   if (compare_ff_relative(ctime, rbw->ltime + 1, FLT_EPSILON, 64)) {
+    /* Create bodies here, where the depsgraph has already evaluated transforms
+     * and meshes. The rebuild node only resets the cache. */
+    if (rbw->ltime == startframe &&
+        (rbw->shared->runtime->physics_world == nullptr || (cache->flag & PTCACHE_OUTDATED)))
+    {
+      rigidbody_update_simulation(depsgraph, scene, rbw, true);
+      cache->flag &= ~PTCACHE_OUTDATED;
+    }
+
     /* write cache for first frame when on second frame */
     if (rbw->ltime == startframe && (cache->flag & PTCACHE_OUTDATED || cache->last_exact == 0)) {
       BLK_ptcache_write(&pid, startframe);
@@ -2264,6 +2284,7 @@ void BLK_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
 
     const float substep = timestep / rbw->substeps_per_frame;
 
+    /* Bodies must exist before kinematic substep data reads them. */
     ListBaseT<LinkData> kinematic_substep_targets = rigidbody_create_substep_data(rbw);
 
     const float interp_step = 1.0f / rbw->substeps_per_frame;

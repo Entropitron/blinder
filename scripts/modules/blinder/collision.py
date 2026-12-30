@@ -621,6 +621,86 @@ def validate_collision_spec(spec: Any, *, object_name: str = "object") -> dict[s
     return out
 
 
+def bind_collision_compound(
+    target: str,
+    *,
+    proxies: list[str] | None = None,
+    release_frame: int | None = None,
+) -> dict[str, Any]:
+    """Parent collision proxies to the visible object as one compound body.
+
+    The body stays kinematic, so it follows a parent or an animated path.
+    ``release_frame`` is stored for the rigid-body bake, which switches the
+    body to simulated on that frame. Blender keeps the linear and angular
+    velocity of a kinematic body when that switch happens.
+    """
+    if not blinder.app.build_options.bullet:
+        raise RuntimeError("This build does not include Bullet (WITH_BULLET is off)")
+    obj = api.get_object(target)
+    api._require_mesh(obj)
+    if release_frame is not None and (isinstance(release_frame, bool) or not isinstance(release_frame, int)):
+        raise ValueError("'release_frame' must be an integer")
+    if proxies is None:
+        children = [
+            child.name for child in blinder.data.objects
+            if child.get("blinder_collision") and (
+                child.parent == obj or child.name.startswith(obj.name + "_")
+            )
+        ]
+    else:
+        if not isinstance(proxies, list) or not proxies or not all(isinstance(item, str) and item for item in proxies):
+            raise ValueError("'proxies' must be a non-empty list of mesh names")
+        children = list(proxies)
+    if not children:
+        raise ValueError(f"{obj.name!r} has no collision proxies to bind")
+    bound = []
+    for name in children:
+        proxy = api.get_object(name)
+        api._require_mesh(proxy)
+        world = proxy.matrix_world.copy()
+        proxy.parent = obj
+        proxy.matrix_world = world
+        bound.append(proxy.name)
+    scene = blinder.context.scene
+    if scene.rigidbody_world is None:
+        blinder.ops.rigidbody.world_add()
+    _activate_object(obj)
+    if obj.rigid_body is None:
+        blinder.ops.rigidbody.object_add(type="ACTIVE")
+    obj.rigid_body.type = "ACTIVE"
+    obj.rigid_body.collision_shape = "COMPOUND"
+    obj.rigid_body.kinematic = True
+    for name in bound:
+        proxy = blinder.data.objects[name]
+        _activate_object(proxy)
+        if proxy.rigid_body is None:
+            blinder.ops.rigidbody.object_add(type="ACTIVE")
+        kind = proxy.get("blinder_collision")
+        proxy.rigid_body.collision_shape = "BOX" if kind == "box" else "CONVEX_HULL"
+        if proxy.rigid_body.collision_shape == "CONVEX_HULL":
+            proxy.rigid_body.use_margin = True
+            proxy.rigid_body.collision_margin = 0.002
+    if release_frame is not None:
+        obj["blinder_release_frame"] = int(release_frame)
+    return {
+        "source": obj.name,
+        "proxies": bound,
+        "shape": "COMPOUND",
+        "kinematic": True,
+        "release_frame": release_frame,
+        "parent": obj.parent.name if obj.parent else None,
+    }
+
+
+def _activate_object(obj: blinder.types.Object) -> None:
+    view_layer = blinder.context.view_layer
+    for other in list(view_layer.objects):
+        if other.select_get():
+            other.select_set(False)
+    obj.select_set(True)
+    view_layer.objects.active = obj
+
+
 def make_collision_proxies(
     target: str,
     kinds: list[str] | tuple[str, ...] | None = None,
@@ -628,6 +708,8 @@ def make_collision_proxies(
     max_hulls: int = 16,
     threshold: float = 0.05,
     seed: int = 1,
+    bind: bool = False,
+    release_frame: int | None = None,
 ) -> dict[str, Any]:
     """Create proxy meshes for one object. Kinds default to hull, box, sphere, and capsule."""
     requested = list(("hull", "box", "sphere", "capsule") if not kinds else kinds)
@@ -642,6 +724,8 @@ def make_collision_proxies(
         raise ValueError("'threshold' must be a number in (0, 1]")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("'seed' must be an integer >= 0")
+    if not isinstance(bind, bool):
+        raise ValueError("'bind' must be a boolean")
     obj = api.get_object(target)
     mesh = api._require_mesh(obj)
     if len(mesh.polygons) == 0:
@@ -661,7 +745,7 @@ def make_collision_proxies(
             name = f"{obj.name}_{kind}{suffix}"
             coords = [mesh.vertices[vid].co.copy() for vid in vert_ids]
             created.append(_proxy_for_island(obj, coords, kind, name))
-    return {
+    result = {
         "source": obj.name,
         "islands": len(islands),
         "proxies": created,
@@ -671,3 +755,7 @@ def make_collision_proxies(
             "and mass schemas for USD, without importing pxr.UsdPhysics."
         ),
     }
+    if bind:
+        names = [item["name"] for item in created if isinstance(item, dict) and "name" in item]
+        result["compound"] = bind_collision_compound(obj.name, proxies=names, release_frame=release_frame)
+    return result

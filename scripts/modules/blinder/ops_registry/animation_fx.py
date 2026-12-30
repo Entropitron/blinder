@@ -350,23 +350,46 @@ TOOLS = {
     ),
     "blinder_fx_destruction": Operation(
         "fx_destruction.destroy",
-        "Fracture a mesh, blast the shards with a radial or directional impulse, "
-        "spin, gravity, and floor bounce, then write shard animation and a VAT pack.",
+        "Fracture a mesh and simulate every shard in one Bullet bake. Pieces collide "
+        "with each other, the floor, and animated colliders. There is no blast by default: "
+        "if strength and spin are omitted they stay 0, and the pieces fall and crack under "
+        "gravity, including when a piece is released on frame_start. An explosion happens "
+        "only when the caller sets strength or spin above zero. "
+        "mode gravity releases pieces by height, direction, or explicit frames, then "
+        "writes the baked shard animation and a VAT pack. "
+        "Piece names are {source}_fracture_{index}, plus _{island} when one cell splits. "
+        "release_frames may map those names to frames, or list one frame per piece in that order. "
+        "Stdio MCP reads a cancel notification between requests, so a cancel cannot arrive during a bake that is already running. "
+        "A timeout can stop that bake.",
         {
             "name": {**_STRING, "description": "Source mesh name."},
             "output_dir": {**_STRING, "description": "Directory for the VAT pack."},
-            "count": {"type": "integer", "minimum": 2, "maximum": 64},
+            "count": {"type": "integer", "minimum": 2, "maximum": 1000},
             "seed": {"type": "integer", "minimum": 0},
-            "frames": {"type": "integer", "minimum": 2, "maximum": 48},
+            "frames": {"type": "integer", "minimum": 2, "maximum": 100000},
+            "frame_start": {"type": "integer"},
             "fps": {"type": "number", "exclusiveMinimum": 0},
-            "mode": {"type": "string", "enum": ["radial", "directional"]},
+            "mode": {"type": "string", "enum": ["radial", "directional", "gravity"], "default": "radial"},
             "origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-            "strength": {"type": "number", "exclusiveMinimum": 0},
-            "spin": {"type": "number", "minimum": 0},
+            "strength": {"type": "number", "minimum": 0, "default": 0},
+            "spin": {"type": "number", "minimum": 0, "default": 0},
             "gravity": {"type": "number", "minimum": 0},
             "floor": _NUMBER,
             "bounce": {"type": "number", "minimum": 0, "maximum": 1},
+            "release": {"type": "string", "enum": ["height", "direction", "frames"]},
+            "release_frames": {
+                "description": "Piece name to frame, or one frame per piece. Names are {source}_fracture_{index}, plus _{island} if a cell splits.",
+                "oneOf": [
+                    {"type": "object", "additionalProperties": {"type": "integer"}},
+                    {"type": "array", "items": {"type": "integer"}},
+                ],
+            },
+            "release_start": {"type": "integer"},
+            "carrier": {**_STRING, "description": "Animated object that carries the shards until release."},
+            "colliders": {"type": "array", "items": _STRING},
+            "substeps_per_frame": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "solver_iterations": {"type": "integer", "minimum": 1, "maximum": 1000},
         },
         ("name", "output_dir"),
     ),
