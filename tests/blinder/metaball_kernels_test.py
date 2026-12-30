@@ -120,10 +120,12 @@ filled = solid.data.evaluate_field((0.6, 0.0, 0.0))
 if not hole < filled:
     raise AssertionError(f"negative element did not cut the field: {hole} vs {filled}")
 
-mesh = obj.to_mesh()
+depsgraph = blinder.context.evaluated_depsgraph_get()
+evaluated = obj.evaluated_get(depsgraph)
+mesh = evaluated.to_mesh()
 if mesh is None or len(mesh.polygons) < 1:
     raise AssertionError("negative metaball did not tessellate")
-obj.to_mesh_clear()
+evaluated.to_mesh_clear()
 
 # Element position and radius animate, and Scene IR keeps the keys.
 scene = {
