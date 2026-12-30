@@ -21,6 +21,7 @@ from . import (
     materials,
     materials_presets,
     mesh_pipeline,
+    metaball,
     pipeline,
     providers_sweep,
     qa_diff,
@@ -89,6 +90,7 @@ DOMAIN_MODULES = (
     qa_diff,
     pipeline,
     intake,
+    metaball,
 )
 
 _DOMAIN_TOOL_MODULES = (
@@ -109,6 +111,7 @@ _DOMAIN_TOOL_MODULES = (
     qa_diff,
     pipeline,
     intake,
+    metaball,
 )
 
 # Original production.TOOLS insertion order. mcp.py extends MCP_TOOLS from this mapping.
@@ -325,6 +328,7 @@ TOOL_ORDER = (
     "blinder_run_pipeline",
     "blinder_session_jobs",
     "blinder_intake_asset",
+    "blinder_metaball",
 )
 
 

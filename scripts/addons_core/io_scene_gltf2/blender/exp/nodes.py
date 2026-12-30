@@ -276,7 +276,7 @@ def __gather_matrix(blender_object, export_settings):
 def __gather_mesh(vnode, blender_object, export_settings):
     if vnode.blender_type == VExportNode.COLLECTION:
         return None
-    if blender_object and blender_object.type in ['CURVE', 'SURFACE', 'FONT']:
+    if blender_object and blender_object.type in ['CURVE', 'SURFACE', 'FONT', 'META']:
         return __gather_mesh_from_blender_nonmesh(vnode, blender_object, export_settings)
     if blender_object is None and type(vnode.data).__name__ not in ["Mesh", "PointCloud"]:
         return None  # TODO

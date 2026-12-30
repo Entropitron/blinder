@@ -114,7 +114,7 @@ _PRIMITIVE_BUILDERS = {
 }
 
 _VALID_OBJECT_KINDS = frozenset(
-    set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import", "generator", "geometry_nodes", "groom"}
+    set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import", "generator", "geometry_nodes", "groom", "metaball"}
 )
 
 # Keys accepted by the primitive builders. `location`, `rotation`, `scale`, and
@@ -541,6 +541,12 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError(f"Object {name!r} kind 'groom' requires a surface mesh name")
             if not isinstance(obj_def.get("groom"), dict):
                 raise ValueError(f"Object {name!r} kind 'groom' requires a 'groom' parameter object")
+        elif kind == "metaball":
+            from .metaball import normalize_params
+
+            if obj_def.get("params") is not None and not isinstance(obj_def.get("params"), dict):
+                raise TypeError(f"Object {name!r} metaball 'params' must be a dict")
+            obj_def["params"] = normalize_params(obj_def.get("params"))
         else:
             present = [key for key in _MESH_SURFACE_FIELDS if obj_def.get(key) is not None]
             if present:
@@ -1330,6 +1336,22 @@ def _build_object(
             groom_params["material"] = material_name
         created = groom_on_surface(surface_name, groom_name=name, **groom_params)
         obj = blinder.data.objects[created["groom"]]
+    elif kind == "metaball":
+        from .metaball import create as create_metaball
+
+        cooked = dict(params)
+        obj = create_metaball(
+            name,
+            elements=cooked.get("elements"),
+            threshold=float(cooked.get("threshold", 0.6)),
+            resolution=float(cooked.get("resolution", 0.4)),
+            render_resolution=float(cooked.get("render_resolution", 0.2)),
+            kernel=str(cooked.get("kernel", "DEFAULT")),
+            location=location,
+            rotation=rotation,
+            scale=scale,
+            collection=collection,
+        )
     elif kind == "import":
         abs_fp = _resolve_rel_path(obj_def["filepath"], base_dir)
         imported_objs = api.import_asset(abs_fp, collection=collection)
@@ -1427,7 +1449,7 @@ def _build_object(
         mat = materials_map.get(mat_ref) or blinder.data.materials.get(mat_ref)
         if mat is None:
             raise KeyError(f"Object {name!r} references unknown material {mat_ref!r}")
-        if obj.type in {"MESH", "CURVES"}:
+        if obj.type in {"MESH", "CURVES", "META"}:
             api.assign_material(obj, mat)
 
     return obj
@@ -2447,6 +2469,13 @@ def extract_scene_ir(*, include_node_graphs: bool = True, freeze_uvs: bool = Fal
             if groom_fields is None:
                 continue
             entry.update(groom_fields)
+        elif obj.type == "META":
+            from .metaball import extract_params
+
+            entry["kind"] = "metaball"
+            entry["params"] = extract_params(obj)
+            if obj.data.materials and obj.data.materials[0] is not None:
+                entry["material"] = obj.data.materials[0].name
         elif obj.type == "LIGHT":
             entry["kind"] = "light"
             light_params: dict[str, Any] = {
