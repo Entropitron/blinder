@@ -62,6 +62,19 @@ enum eMetaElem_Flag : short {
 };
 ENUM_OPERATORS(eMetaElem_Flag)
 
+/**
+ * Field kernel. Zero keeps the historical cubic falloff on #MetaBall, and means
+ * "use the object default" on #MetaElem, so files written before kernels existed
+ * evaluate exactly as before.
+ */
+enum eMetaElem_Kernel : char {
+  MB_KERNEL_DEFAULT = 0,
+  MB_KERNEL_BLINN = 1,
+  MB_KERNEL_WYVILL = 2,
+  MB_KERNEL_LINKS = 3,
+  MB_KERNEL_HART = 4,
+};
+
 struct MetaElem {
   struct MetaElem *next = nullptr, *prev = nullptr;
 
@@ -70,7 +83,9 @@ struct MetaElem {
 
   eMetaElem_Type type = MB_BALL;
   eMetaElem_Flag flag = {};
-  char _pad[4] = {};
+  /** #eMetaElem_Kernel. Zero inherits #MetaBall::kernel. */
+  eMetaElem_Kernel kernel = MB_KERNEL_DEFAULT;
+  char _pad[3] = {};
   /** Position of center of MetaElem. */
   float x = 0, y = 0, z = 0;
   /** Rotation of MetaElem (MUST be kept normalized). */
@@ -132,7 +147,9 @@ struct MetaBall {
    * but these may also have their own thresh as an offset */
   float thresh = 0.6f;
 
-  char _pad0[4] = {};
+  /** Object-wide default #eMetaElem_Kernel. Zero is the historical cubic falloff. */
+  eMetaElem_Kernel kernel = MB_KERNEL_DEFAULT;
+  char _pad0[3] = {};
 
   /** The active meta-element (used in edit-mode). */
   MetaElem *lastelem = nullptr;

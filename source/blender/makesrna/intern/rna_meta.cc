@@ -268,6 +268,20 @@ static void rna_def_metaelement(BlenderRNA *brna)
   BLR_def_property_boolean_sdna(prop, nullptr, "flag", MB_HIDE);
   BLR_def_property_ui_text(prop, "Hide", "Hide element");
   BLR_def_property_update(prop, 0, "rna_MetaBall_update_data");
+
+  static const EnumPropertyItem element_kernel_items[] = {
+      {MB_KERNEL_DEFAULT, "DEFAULT", 0, "Default", "Use the metaball object's kernel"},
+      {MB_KERNEL_BLINN, "BLINN", 0, "Blinn", "Blinn Gaussian with a smooth cutoff"},
+      {MB_KERNEL_WYVILL, "WYVILL", 0, "Wyvill", "Wyvill degree-six soft-object polynomial"},
+      {MB_KERNEL_LINKS, "LINKS", 0, "Links", "Nishimura / Links piecewise quadratic"},
+      {MB_KERNEL_HART, "HART", 0, "Hart", "Hart quintic kernel"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+  prop = BLR_def_property(srna, "kernel", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "kernel");
+  BLR_def_property_enum_items(prop, element_kernel_items);
+  BLR_def_property_ui_text(prop, "Kernel", "Field kernel for this element");
+  BLR_def_property_update(prop, 0, "rna_MetaBall_update_data");
 }
 
 /* mball.elements */
@@ -363,6 +377,21 @@ static void rna_def_metaball(BlenderRNA *brna)
   BLR_def_property_float_sdna(prop, nullptr, "thresh");
   BLR_def_property_range(prop, 0.0f, 5.0f);
   BLR_def_property_ui_text(prop, "Threshold", "Influence of metaball elements");
+  BLR_def_property_update(prop, 0, "rna_MetaBall_update_data");
+
+  static const EnumPropertyItem object_kernel_items[] = {
+      {MB_KERNEL_DEFAULT, "DEFAULT", 0, "Default", "Historical cubic falloff"},
+      {MB_KERNEL_BLINN, "BLINN", 0, "Blinn", "Blinn Gaussian with a smooth cutoff"},
+      {MB_KERNEL_WYVILL, "WYVILL", 0, "Wyvill", "Wyvill degree-six soft-object polynomial"},
+      {MB_KERNEL_LINKS, "LINKS", 0, "Links", "Nishimura / Links piecewise quadratic"},
+      {MB_KERNEL_HART, "HART", 0, "Hart", "Hart quintic kernel"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+  prop = BLR_def_property(srna, "kernel", PROP_ENUM, PROP_NONE);
+  BLR_def_property_enum_sdna(prop, nullptr, "kernel");
+  BLR_def_property_enum_items(prop, object_kernel_items);
+  BLR_def_property_ui_text(
+      prop, "Kernel", "Default field kernel for elements that do not set their own");
   BLR_def_property_update(prop, 0, "rna_MetaBall_update_data");
 
   /* texture space */

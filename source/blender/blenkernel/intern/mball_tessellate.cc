@@ -303,6 +303,79 @@ static void build_bvh_spatial(
 /* ******************** DENSITY COPMPUTATION ********************* */
 
 /**
+ * Unit field of one element at normalized distance. `u` is `(r / R)^2` and
+ * `t` is `r / R`. Every kernel is 1 at the center and 0 at the radius.
+ */
+static float kernel_unit(const char kernel, const float u)
+{
+  const float t = sqrtf(u);
+  switch (kernel) {
+    case MB_KERNEL_BLINN: {
+      /* Blinn, "A Generalization of Algebraic Surface Drawing", ACM TOG 1(3),
+       * 1982: D = b * exp(-a * r^2). The published Gaussian never reaches zero,
+       * so a hard clip leaves a slope seam. Subtract the first-order remainder
+       * at the cutoff and renormalize, which keeps Blinn's Gaussian shape and
+       * makes both the value and the derivative zero at R.
+       * a = 4. With u = (r/R)^2:
+       *   f(u) = exp(-a u) - exp(-a) * (1 + a - a u)
+       *   k(u) = f(u) / f(0), f(0) = 1 - exp(-a) * (1 + a). */
+      constexpr float a = 4.0f;
+      const float edge = expf(-a);
+      const float f = expf(-a * u) - edge * (1.0f + a - a * u);
+      const float f0 = 1.0f - edge * (1.0f + a);
+      return f / f0;
+    }
+    case MB_KERNEL_WYVILL:
+      /* Wyvill, McPheeters & Wyvill, "Data Structure for Soft Objects",
+       * The Visual Computer 2(4), 1986. Degree-six polynomial in r/R:
+       *   C = 1 - (4/9)(r/R)^6 + (17/9)(r/R)^4 - (22/9)(r/R)^2
+       * C(0) = 1, C(R) = 0, and the derivative is zero at both ends. */
+      return 1.0f - (4.0f / 9.0f) * u * u * u + (17.0f / 9.0f) * u * u - (22.0f / 9.0f) * u;
+    case MB_KERNEL_LINKS:
+      /* Nishimura et al., "Object Modeling by Distribution Function and a
+       * Method of Image Generation", Trans. IEICE Japan J68-D(4), 1985.
+       * Piecewise quadratic used by the Osaka / Links metaball system, with
+       * the join at R/3 (Houdini Lattice kernel "Links"):
+       *   1 - 3 t^2                 for t <= 1/3
+       *   1.5 * (1 - t)^2           for 1/3 < t <= 1
+       * Both pieces equal 2/3 at t = 1/3, and the value is 0 at t = 1. */
+      if (t <= 1.0f / 3.0f) {
+        return 1.0f - 3.0f * t * t;
+      }
+      return 1.5f * (1.0f - t) * (1.0f - t);
+    case MB_KERNEL_HART: {
+      /* Quintic kernel published as Hart in the Houdini Lattice SOP:
+       *   1 - 6 t^5 + 15 t^4 - 10 t^3
+       * Value 1 at the center and 0 at the radius, with a zero derivative at
+       * both ends. Ken Perlin's smootherstep is the same polynomial in 1-t. */
+      const float t2 = t * t;
+      const float t3 = t2 * t;
+      return 1.0f - 6.0f * t3 * t2 + 15.0f * t2 * t2 - 10.0f * t3;
+    }
+    case MB_KERNEL_DEFAULT:
+    default:
+      /* Historical Blinder/Blender falloff, unchanged:
+       *   (1 - r^2 / R^2)^3
+       * See the comment on densfunc. */
+      {
+        const float dist2 = 1.0f - u;
+        return dist2 * dist2 * dist2;
+      }
+  }
+}
+
+static char resolved_kernel(const MetaBall *mb, const MetaElem *ml)
+{
+  if (ml->kernel != MB_KERNEL_DEFAULT) {
+    return ml->kernel;
+  }
+  if (mb != nullptr && mb->kernel != MB_KERNEL_DEFAULT) {
+    return mb->kernel;
+  }
+  return MB_KERNEL_DEFAULT;
+}
+
+/**
  * Computes density from given metaball at given position.
  * Metaball equation is: `(1 - r^2 / R^2)^3 * s`
  *
@@ -401,7 +474,13 @@ static float densfunc(const MetaElem *ball, float x, float y, float z)
   dist2 = 1.0f - (len_squared_v3(dvec) * ball->rad2);
 
   /* ball->s is negative if metaball is negative */
-  return (dist2 < 0.0f) ? 0.0f : (ball->s * dist2 * dist2 * dist2);
+  if (dist2 < 0.0f) {
+    return 0.0f;
+  }
+  if (ball->kernel == MB_KERNEL_DEFAULT) {
+    return ball->s * dist2 * dist2 * dist2;
+  }
+  return ball->s * kernel_unit(ball->kernel, 1.0f - dist2);
 }
 
 /**
@@ -1243,6 +1322,7 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
       MetaElem *new_ml = static_cast<MetaElem *>(
           BLD_memarena_alloc(process->pgn_elements, sizeof(MetaElem)));
       *(new_ml) = ml;
+      new_ml->kernel = eMetaElem_Kernel(resolved_kernel(mb, &ml));
       new_ml->bb = static_cast<BoundBox *>(
           BLD_memarena_alloc(process->pgn_elements, sizeof(BoundBox)));
       new_ml->mat = static_cast<float *>(
@@ -1479,6 +1559,44 @@ Mesh *BLK_mball_polygonize(Depsgraph *depsgraph, Scene *scene, Object *ob)
   bke::mesh_calc_edges(*mesh, false, false);
 
   return mesh;
+}
+
+float BLK_mball_field_eval(const MetaBall *mb, const float co[3])
+{
+  if (mb == nullptr || co == nullptr) {
+    return 0.0f;
+  }
+
+  float dens = 0.0f;
+  const ListBaseT<MetaElem> &elems = mb->editelems ? *mb->editelems : mb->elems;
+  for (const MetaElem &ml : elems) {
+    if (ml.flag & MB_HIDE) {
+      continue;
+    }
+    if (!(ml.rad > 0.0f)) {
+      continue;
+    }
+
+    MetaElem sample = ml;
+    float pos[4][4], rot[4][4], mat[4][4], imat[4][4];
+    unit_m4(pos);
+    pos[3][0] = ml.x;
+    pos[3][1] = ml.y;
+    pos[3][2] = ml.z;
+    quat_to_mat4(rot, ml.quat);
+    mul_m4_m4m4(mat, pos, rot);
+    invert_m4_m4(imat, mat);
+
+    sample.imat = &imat[0][0];
+    sample.rad2 = 1.0f / (ml.rad * ml.rad);
+    sample.s = (ml.s > 10.0f) ? 10.0f : ml.s;
+    if (sample.flag & MB_NEGATIVE) {
+      sample.s = -sample.s;
+    }
+    sample.kernel = eMetaElem_Kernel(resolved_kernel(mb, &ml));
+    dens += densfunc(&sample, co[0], co[1], co[2]);
+  }
+  return dens;
 }
 
 }  // namespace blinder
