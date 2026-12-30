@@ -351,7 +351,10 @@ def test_intake_asset(blinder_bin: str) -> None:
         stop = client.tool("blinder_intake_asset", {
             "object": source_name,
             "stop_after": "repair",
-            "timeout_s": 180,
+            # Default repair boolean-unions the intersecting fin. That step is
+            # about a minute idle and can pass 180s when the full suite shares
+            # the runner, so this call uses the same budget as the other intakes.
+            "timeout_s": 300,
         })
         assert stop["ok"] is True, stop
         assert _stage(stop, "repair")["status"] == "ok", stop
