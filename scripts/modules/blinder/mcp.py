@@ -1217,6 +1217,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_generate_asset",
         "Generate a watertight parametric assembly (room_shell, table, chair, cabinet, staircase, beveled_enclosure, tree, cable, rock, fence, terrain, impostor, profile_extrude, lathe, sweep, loft, grille) or list the generator catalog. "
+        "Lathe params include preserve_z and caps. "
         "Assemblies rest on z=0, use outward normals, unit scale, and UVs, and do not interpenetrate.",
         {
             "action": {

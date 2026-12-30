@@ -307,6 +307,37 @@ def test_parametric_generators_and_scatter(blinder_bin: str) -> None:
     assert sum(1 for poly in vase.polygons if len(poly.vertices) == 4) == 24
 
     blinder.clear_scene()
+    kept = blinder.generate_asset(
+        "lathe",
+        name="Kept",
+        profile=[(1.0, 2.0), (1.2, 3.0), (0.8, 4.0)],
+        segments=8,
+        preserve_z=True,
+    )
+    kept_z = [float(v.co.z) for v in kept["parts"]["lathe"].data.vertices]
+    assert abs(min(kept_z) - 2.0) < 1e-5, (min(kept_z), max(kept_z))
+    assert abs(max(kept_z) - 4.0) < 1e-5, (min(kept_z), max(kept_z))
+
+    blinder.clear_scene()
+    opened = blinder.generate_asset(
+        "lathe",
+        name="OpenLathe",
+        profile=[(1.0, 2.0), (1.2, 3.0), (0.8, 4.0)],
+        segments=8,
+        preserve_z=True,
+        caps=False,
+    )
+    open_mesh = opened["parts"]["lathe"].data
+    import bmesh
+    open_bm = bmesh.new()
+    open_bm.from_mesh(open_mesh)
+    boundary = [edge for edge in open_bm.edges if edge.is_boundary]
+    open_bm.free()
+    assert len(boundary) == 16, len(boundary)
+    open_z = [float(v.co.z) for v in open_mesh.vertices]
+    assert abs(min(open_z) - 2.0) < 1e-5 and abs(max(open_z) - 4.0) < 1e-5, (min(open_z), max(open_z))
+
+    blinder.clear_scene()
     sweep = blinder.generate_asset("sweep", name="Hose", radius=0.02, segments=6)
     audit("sweep")
     hose = sweep["parts"]["sweep"].data
