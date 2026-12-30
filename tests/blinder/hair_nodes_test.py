@@ -263,7 +263,6 @@ def registration_report():
     blocked = {
         "GeometryNodeSimulationInput": node_type_allowed("GeometryNodeSimulationInput"),
         "GeometryNodeSimulationOutput": node_type_allowed("GeometryNodeSimulationOutput"),
-        "GeometryNodeVolumeCube": node_type_allowed("GeometryNodeVolumeCube"),
         "GeometryNodeGreasePencil": node_type_allowed("GeometryNodeGreasePencil"),
         "GeometryNodeSDFGridFillet": node_type_allowed("GeometryNodeSDFGridFillet"),
         "GeometryNodeSampleGrid": node_type_allowed("GeometryNodeSampleGrid"),

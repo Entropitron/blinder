@@ -259,7 +259,6 @@ def registration_report():
         }
         blinder.data.node_groups.remove(group)
     blocked = {
-        "GeometryNodeVolumeCube": node_type_allowed("GeometryNodeVolumeCube"),
         "GeometryNodeGreasePencilToCurves": node_type_allowed("GeometryNodeGreasePencilToCurves"),
         "GeometryNodeSimulationInput": node_type_allowed("GeometryNodeSimulationInput"),
         "GeometryNodeSDFGridBoolean": node_type_allowed("GeometryNodeSDFGridBoolean"),
