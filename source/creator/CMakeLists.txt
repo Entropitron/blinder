@@ -820,7 +820,6 @@ function(install_dir from to)
     # leaves the matching libraries off.
     PATTERN "oslquery" EXCLUDE
     PATTERN "opentimelineio" EXCLUDE
-    PATTERN "openvdb*" EXCLUDE
   )
 endfunction()
 
