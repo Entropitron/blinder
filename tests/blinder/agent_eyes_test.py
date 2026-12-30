@@ -180,8 +180,48 @@ def test_spatial_intersections_grounding_placement_and_raycast(blinder_bin: str)
     blinder.align_objects([p1, p2, p3], axis="Y", mode="CENTER")
     aligned_locs = {o.name: [round(v, 5) for v in o.location] for o in [p1, p2, p3]}
 
+    # Joined distant cube makes the AABB overlap 0.1 m while the face penetration is 0.05 m.
+    blinder.clear_scene()
+    big = blinder.create_cube("Big", size=2.0, location=(0.0, 0.0, 1.0))
+    far = blinder.create_cube("Far", size=0.2, location=(4.0, 0.0, 1.0))
+    blinder.join([big, far], name="JoinedBig")
+    small = blinder.create_cube("Small", size=0.1, location=(1.0, 0.0, 1.0))
+    joined_face = blinder.check_intersections(targets=["JoinedBig", small])
+
+    blinder.clear_scene()
+    blinder.create_cube("Outer", size=2.0, location=(0.0, 0.0, 1.0))
+    blinder.create_cube("Inner", size=0.2, location=(0.0, 0.0, 1.0))
+    contained = blinder.check_intersections(targets=["Outer", "Inner"])
+
+    blinder.clear_scene()
+    opened_cube = blinder.create_cube("Open", size=2.0, location=(0.0, 0.0, 1.0))
+    blinder.create_cube("Solid", size=2.0, location=(1.5, 0.0, 1.0))
+    import bmesh
+    mesh = opened_cube.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.faces.ensure_lookup_table()
+    bm.faces.remove(bm.faces[0])
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    open_mesh = blinder.check_intersections(targets=["Open", "Solid"])
+
+    # Probe sits in the pocket of a U. The convex hull contains it; the mesh does not.
+    blinder.clear_scene()
+    left = blinder.create_cube("Left", size=0.4, location=(-0.6, 0.0, 0.5))
+    right = blinder.create_cube("Right", size=0.4, location=(0.6, 0.0, 0.5))
+    back = blinder.create_cube("Back", size=0.4, location=(0.0, -0.6, 0.5))
+    blinder.join([left, right, back], name="Concave")
+    blinder.create_cube("Probe", size=0.2, location=(0.0, 0.15, 0.5))
+    concave_pocket = blinder.check_intersections(targets=["Concave", "Probe"])
+
     print("BLINDER_AGENT_EYES_JSON:" + json.dumps({
         "inter_overlap": inter_overlap,
+        "joined_face": joined_face,
+        "contained": contained,
+        "open_mesh": open_mesh,
+        "concave_pocket": concave_pocket,
         "inter_ignore_pc": inter_ignore_pc,
         "inter_sep": inter_sep,
         "place_res": place_res,
@@ -198,7 +238,22 @@ def test_spatial_intersections_grounding_placement_and_raycast(blinder_bin: str)
     try:
         assert data["inter_overlap"]["has_intersections"] is True
         assert data["inter_overlap"]["intersection_count"] == 1
-        assert abs(data["inter_overlap"]["intersections"][0]["min_overlap_depth"] - 0.5) < 1e-3
+        overlap = data["inter_overlap"]["intersections"][0]
+        assert abs(overlap["min_overlap_depth"] - 0.5) < 1e-3
+        assert abs(overlap["min_aabb_overlap"] - 0.5) < 1e-3
+        assert abs(overlap["penetration_depth"] - 0.5) < 1e-3
+        joined = data["joined_face"]["intersections"][0]
+        assert abs(joined["min_overlap_depth"] - 0.1) < 1e-3, joined
+        assert abs(joined["min_aabb_overlap"] - 0.1) < 1e-3, joined
+        assert abs(joined["penetration_depth"] - 0.05) < 1e-3, joined
+        contained = data["contained"]["intersections"][0]
+        assert contained["classification"] == "contained", contained
+        assert contained["contained_object"] == "Inner", contained
+        assert contained["penetration_depth"] is not None and contained["penetration_depth"] > 0.5, contained
+        opened = data["open_mesh"]["intersections"][0]
+        assert opened["penetration_depth"] is None, opened
+        assert opened["penetration_depth_reason"], opened
+        assert data["concave_pocket"]["has_intersections"] is False, data["concave_pocket"]
 
         assert data["inter_ignore_pc"]["has_intersections"] is False
         assert data["inter_sep"]["has_intersections"] is False

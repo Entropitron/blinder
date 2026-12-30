@@ -1918,7 +1918,7 @@ def _add_ring_cap(bm: bmesh.types.BMesh, ring: list[Any], *, start: bool) -> Non
             bm.faces.new((vert, nxt, hub))
 
 
-def _bridge_rings(bm: bmesh.types.BMesh, rings: list[list[Any]]) -> None:
+def _bridge_rings(bm: bmesh.types.BMesh, rings: list[list[Any]], *, caps: bool = True) -> None:
     count = len(rings[0])
     for step in range(len(rings) - 1):
         left = rings[step]
@@ -1926,11 +1926,18 @@ def _bridge_rings(bm: bmesh.types.BMesh, rings: list[list[Any]]) -> None:
         for index in range(count):
             nxt = (index + 1) % count
             bm.faces.new((left[index], left[nxt], right[nxt], right[index]))
-    _add_ring_cap(bm, rings[0], start=True)
-    _add_ring_cap(bm, rings[-1], start=False)
+    if caps:
+        _add_ring_cap(bm, rings[0], start=True)
+        _add_ring_cap(bm, rings[-1], start=False)
 
 
-def _link_generated_mesh(name: str, bm: bmesh.types.BMesh, collection: api.CollectionRef | None) -> blinder.types.Object:
+def _link_generated_mesh(
+    name: str,
+    bm: bmesh.types.BMesh,
+    collection: api.CollectionRef | None,
+    *,
+    seat: bool = True,
+) -> blinder.types.Object:
     try:
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
         mesh = blinder.data.meshes.new(f"{name}_Mesh")
@@ -1941,7 +1948,8 @@ def _link_generated_mesh(name: str, bm: bmesh.types.BMesh, collection: api.Colle
     obj = blinder.data.objects.new(name, mesh)
     api._resolve_collection(collection).objects.link(obj)
     _ensure_outward(obj)
-    _seat_mesh(obj)
+    if seat:
+        _seat_mesh(obj)
     api.uv_smart_project(obj)
     return obj
 
@@ -2007,11 +2015,17 @@ def create_lathe(
     *,
     profile: Sequence[Sequence[float]] | None = None,
     segments: int = 12,
+    preserve_z: bool = False,
+    caps: bool = True,
     location: Sequence[float] = (0.0, 0.0, 0.0),
     collection: api.CollectionRef | None = None,
     materials: Any = None,
 ) -> dict[str, Any]:
     """Revolve a radius/height profile around Z. The wall is quads. Flat ends are capped."""
+    if not isinstance(preserve_z, bool):
+        raise ValueError("preserve_z must be a boolean")
+    if not isinstance(caps, bool):
+        raise ValueError("caps must be a boolean")
     segments = _positive_int("segments", segments, minimum=3)
     raw = profile if profile is not None else ((0.16, 0.0), (0.22, 0.12), (0.14, 0.32), (0.1, 0.5))
     if not isinstance(raw, (list, tuple)) or len(raw) < 2:
@@ -2034,17 +2048,22 @@ def create_lathe(
                 theta = 2.0 * math.pi * index / segments
                 ring.append(bm.verts.new((radius * math.cos(theta), radius * math.sin(theta), height)))
             rings.append(ring)
-        _bridge_rings(bm, rings)
+        _bridge_rings(bm, rings, caps=caps)
     except Exception:
         bm.free()
         raise
-    obj = _link_generated_mesh(f"{name}_Body", bm, collection)
+    obj = _link_generated_mesh(f"{name}_Body", bm, collection, seat=not preserve_z)
     return _finish_assembly(
         kind="lathe",
         name=name,
         location=_vec3(location),
         collection=collection,
-        params={"profile": [[radius, height] for radius, height in samples], "segments": segments},
+        params={
+            "profile": [[radius, height] for radius, height in samples],
+            "segments": segments,
+            "preserve_z": preserve_z,
+            "caps": caps,
+        },
         parts={"lathe": obj},
         materials=materials,
     )
@@ -2576,6 +2595,8 @@ GENERATOR_CATALOG: dict[str, dict[str, Any]] = {
         "params": {
             "profile": _param("vector", [[0.16, 0.0], [0.22, 0.12], [0.14, 0.32], [0.1, 0.5]], description="[radius, z] samples."),
             "segments": _param("int", 12, description="Revolution segments.", minimum=3),
+            "preserve_z": _param("bool", False, description="Keep profile Z instead of seating the mesh on z=0."),
+            "caps": _param("bool", True, description="Cap both ends. False leaves the ends open."),
         },
     },
     "sweep": {

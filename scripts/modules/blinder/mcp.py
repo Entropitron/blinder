@@ -696,6 +696,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_spatial_check",
         "Check 3D spatial integrity across meshes: exact BVH mesh-vs-mesh intersections/clipping and grounding/support status (grounded, supported, floating, sinking). "
+        "min_overlap_depth is the smallest bounding-box overlap; penetration_depth is the closed-mesh depth, or null with a reason. "
         "Declared host/insert sockets are seating, not intersections. When any socket is declared, intersections.contact_report separates "
         "host_insert_seating (seated, touching, detached), insert_crossings (two inserts penetrating; still listed in intersections), "
         "and unclassified_intersections.",
@@ -1216,6 +1217,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     _tool_def(
         "blinder_generate_asset",
         "Generate a watertight parametric assembly (room_shell, table, chair, cabinet, staircase, beveled_enclosure, tree, cable, rock, fence, terrain, impostor, profile_extrude, lathe, sweep, loft, grille) or list the generator catalog. "
+        "Lathe params include preserve_z and caps. "
         "Assemblies rest on z=0, use outward normals, unit scale, and UVs, and do not interpenetrate.",
         {
             "action": {
