@@ -455,7 +455,8 @@
             "import",
             "generator",
             "geometry_nodes",
-            "groom"
+            "groom",
+            "metaball"
           ]
         },
         "surface": {"type": "string", "minLength": 1, "description": "Mesh a groom is grown on."},
@@ -733,6 +734,10 @@
         {
           "if": {"required": ["kind"], "properties": {"kind": {"const": "light"}}},
           "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"light_type": {"enum": ["POINT", "SUN", "SPOT", "AREA"]}, "energy": {"type": "number"}, "color": {"type": "array"}, "look_at_point": {"type": "array"}, "size": {"type": "number"}}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "metaball"}}},
+          "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "properties": {"threshold": {"type": "number"}, "resolution": {"type": "number"}, "render_resolution": {"type": "number"}, "kernel": {"enum": ["DEFAULT", "BLINN", "WYVILL", "LINKS", "HART"]}, "elements": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"type": {"enum": ["BALL", "CAPSULE", "PLANE", "ELLIPSOID", "CUBE"]}, "co": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}, "radius": {"type": "number"}, "stiffness": {"type": "number"}, "size": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}, "rotation": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}, "negative": {"type": "boolean"}, "hide": {"type": "boolean"}, "kernel": {"enum": ["DEFAULT", "BLINN", "WYVILL", "LINKS", "HART"]}, "keys": {"type": "array", "items": {"type": "object"}}}}}}}}}
         },
         {
           "if": {

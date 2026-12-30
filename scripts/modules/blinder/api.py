@@ -670,6 +670,36 @@ def create_mesh(
     return obj
 
 
+def create_metaball(
+    name: str = "Metaball",
+    *,
+    elements: Sequence[dict[str, Any]] | None = None,
+    threshold: float = 0.6,
+    resolution: float = 0.4,
+    render_resolution: float | None = None,
+    kernel: str = "DEFAULT",
+    location: Vec3 = (0.0, 0.0, 0.0),
+    rotation: Vec3 = (0.0, 0.0, 0.0),
+    scale: Vec3 = (1.0, 1.0, 1.0),
+    collection: CollectionRef | None = None,
+) -> blinder.types.Object:
+    """Create a metaball whose elements use the historical cubic kernel by default."""
+    from .metaball import create
+
+    return create(
+        name,
+        elements=None if elements is None else list(elements),
+        threshold=threshold,
+        resolution=resolution,
+        render_resolution=render_resolution,
+        kernel=kernel,
+        location=location,
+        rotation=rotation,
+        scale=scale,
+        collection=collection if collection is None or isinstance(collection, str) else collection.name,
+    )
+
+
 def create_empty(
     name: str = "Empty",
     *,
@@ -3490,6 +3520,7 @@ __all__ = [
     "create_icosphere",
     "create_light",
     "create_mesh",
+    "create_metaball",
     "create_pbr_material",
     "create_plane",
     "create_uv_sphere",
