@@ -351,7 +351,10 @@ TOOLS = {
     "blinder_fx_destruction": Operation(
         "fx_destruction.destroy",
         "Fracture a mesh and simulate every shard in one Bullet bake. Pieces collide "
-        "with each other, the floor, and animated colliders. strength and spin may be 0. "
+        "with each other, the floor, and animated colliders. There is no blast by default: "
+        "if strength and spin are omitted they stay 0, and the pieces fall and crack under "
+        "gravity, including when a piece is released on frame_start. An explosion happens "
+        "only when the caller sets strength or spin above zero. "
         "mode gravity releases pieces by height, direction, or explicit frames, then "
         "writes the baked shard animation and a VAT pack. "
         "Piece names are {source}_fracture_{index}, plus _{island} when one cell splits. "
@@ -366,11 +369,11 @@ TOOLS = {
             "frames": {"type": "integer", "minimum": 2, "maximum": 100000},
             "frame_start": {"type": "integer"},
             "fps": {"type": "number", "exclusiveMinimum": 0},
-            "mode": {"type": "string", "enum": ["radial", "directional", "gravity"]},
+            "mode": {"type": "string", "enum": ["radial", "directional", "gravity"], "default": "radial"},
             "origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-            "strength": {"type": "number", "minimum": 0},
-            "spin": {"type": "number", "minimum": 0},
+            "strength": {"type": "number", "minimum": 0, "default": 0},
+            "spin": {"type": "number", "minimum": 0, "default": 0},
             "gravity": {"type": "number", "minimum": 0},
             "floor": _NUMBER,
             "bounce": {"type": "number", "minimum": 0, "maximum": 1},

@@ -16,9 +16,10 @@ is the smaller collision margin of the pair. Shared faces at rest measure
 about 1e-7 m.
 
 Blender's default convex hull embeds a 0.04 m margin by shrinking the hull.
-With that default, neighbouring shards in a gravity crumble overlapped by up
-to about 0.12 m. A multi-body bake therefore sets an explicit convex margin
-of 0.002 m. The overlap tolerance follows that margin. The solver can still
+A default box floor does the same. With that default, neighbouring shards
+overlapped by several centimetres and pieces sank into the floor. A multi-body
+bake therefore sets an explicit collision margin of 0.002 m on every body and
+collider. The overlap tolerance follows that margin. The solver can still
 leave a few millimetres of contact penetration during a pile, so a bake can
 report those pairs or stop when the depth passes the margin.
 
@@ -179,7 +180,10 @@ def rigidbody_bake(
         if substeps_per_frame is not None:
             world.substeps_per_frame = substeps_per_frame
         elif not legacy:
-            world.substeps_per_frame = max(world.substeps_per_frame, 10)
+            # Ten substeps let a landing shard sink about 2 cm into the floor.
+            # Twelve keeps that penetration under a centimetre and still lets a
+            # piece released on the first frame drop on that frame.
+            world.substeps_per_frame = max(world.substeps_per_frame, 12)
         if solver_iterations is not None:
             world.solver_iterations = solver_iterations
         elif not legacy:
@@ -188,7 +192,7 @@ def rigidbody_bake(
         world.point_cache.frame_end = end
 
         for obj in active:
-            _ensure_body(obj, "ACTIVE", shape_of[obj.name], added, hull_margin=None if legacy else _HULL_MARGIN)
+            _ensure_body(obj, "ACTIVE", shape_of[obj.name], added, contact_margin=None if legacy else _HULL_MARGIN)
             simulated.append(obj)
             release = release_of.get(obj.name)
             if release is not None:
@@ -196,20 +200,24 @@ def rigidbody_bake(
             elif obj.rigid_body is not None and (obj.parent is not None or obj.animation_data is not None):
                 obj.rigid_body.kinematic = True
         for obj in passive:
-            _ensure_body(obj, "PASSIVE", shape_of[obj.name], added, hull_margin=None if legacy else _HULL_MARGIN)
+            _ensure_body(obj, "PASSIVE", shape_of[obj.name], added, contact_margin=None if legacy else _HULL_MARGIN)
             simulated.append(obj)
             obj.rigid_body.kinematic = True
         if restitution is not None:
             for obj in active + passive:
                 if obj.rigid_body is not None:
                     obj.rigid_body.restitution = restitution
+                if shape_of.get(obj.name) == "COMPOUND":
+                    for child in obj.children:
+                        if child.rigid_body is not None:
+                            child.rigid_body.restitution = restitution
         for obj in active:
             if shape_of[obj.name] == "COMPOUND":
                 for child in obj.children:
                     if child.type == "MESH" and all(item["name"] != child.name for item in object_state):
                         object_state.append(_snapshot_object(child))
                         touched.append(child)
-                _prepare_compound_children(obj, added, hull_margin=None if legacy else _HULL_MARGIN)
+                _prepare_compound_children(obj, added, contact_margin=None if legacy else _HULL_MARGIN)
 
         overlap_frames = []
         shape_cache: dict[str, Any] = {}
@@ -414,7 +422,7 @@ def _release_map(active, releases, start, end) -> dict[str, int]:
     return found
 
 
-def _ensure_body(obj, kind: str, shape: str, added: list, *, hull_margin: float | None = None) -> None:
+def _ensure_body(obj, kind: str, shape: str, added: list, *, contact_margin: float | None = None) -> None:
     if obj.rigid_body is None:
         _activate(obj)
         blinder.ops.rigidbody.object_add(type=kind)
@@ -422,14 +430,14 @@ def _ensure_body(obj, kind: str, shape: str, added: list, *, hull_margin: float 
     else:
         obj.rigid_body.type = kind
     obj.rigid_body.collision_shape = shape
-    if hull_margin is not None and shape == "CONVEX_HULL":
+    if contact_margin is not None:
         obj.rigid_body.use_margin = True
-        obj.rigid_body.collision_margin = hull_margin
+        obj.rigid_body.collision_margin = contact_margin
     if kind == "ACTIVE" and obj.rigid_body.mass <= 0.0:
         obj.rigid_body.mass = 1.0
 
 
-def _prepare_compound_children(parent, added: list, *, hull_margin: float | None = None) -> None:
+def _prepare_compound_children(parent, added: list, *, contact_margin: float | None = None) -> None:
     children = [child for child in parent.children if child.type == "MESH"]
     if not children:
         raise ValueError(f"{parent.name!r} uses a compound shape but has no mesh children")
@@ -440,9 +448,9 @@ def _prepare_compound_children(parent, added: list, *, hull_margin: float | None
             added.append(child)
         kind = child.get("blinder_collision")
         child.rigid_body.collision_shape = "BOX" if kind == "box" else "CONVEX_HULL"
-        if hull_margin is not None and child.rigid_body.collision_shape == "CONVEX_HULL":
+        if contact_margin is not None:
             child.rigid_body.use_margin = True
-            child.rigid_body.collision_margin = hull_margin
+            child.rigid_body.collision_margin = contact_margin
 
 
 def _release_from_parent(obj) -> None:

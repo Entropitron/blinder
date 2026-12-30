@@ -154,6 +154,190 @@ result = {"rows": rows, "floors": floors, "min_z": min_z, "worst": worst}
     assert held["worst"] < 0.03, held
 
 
+def test_default_call_does_not_blast(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "default"),
+            "count": 6,
+            "seed": 3,
+            "frames": 12,
+        },
+    )
+    assert report["ok"] is True, report
+    motion = client.python(
+        """
+tracks = %s
+rows = []
+for name, track in tracks.items():
+    start = track[0]["location"]
+    end = track[-1]["location"]
+    horiz = ((end[0] - start[0]) ** 2 + (end[1] - start[1]) ** 2) ** 0.5
+    rows.append({"name": name, "drop": start[2] - end[2], "horiz": horiz, "travel": ((end[0] - start[0]) ** 2 + (end[1] - start[1]) ** 2 + (end[2] - start[2]) ** 2) ** 0.5})
+result = rows
+"""
+        % json.dumps(report["tracks"])
+    )
+    assert all(row["drop"] > 0.2 for row in motion), motion
+    assert max(row["horiz"] for row in motion) < 0.8, motion
+    assert max(row["travel"] for row in motion) < 1.6, motion
+
+
+def test_frame_start_release_falls(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    rest = client.python(
+        """
+import blinder
+blinder.create_cube("Crate", size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)
+result = True
+"""
+    )
+    del rest
+    fractured = client.tool("blinder_fracture", {"name": "Crate", "count": 6, "seed": 3, "timeout_s": 60})
+    held = client.python(
+        """
+import blinder
+names = %s
+# Destroy recenters each shard on its bounds before the bake. Record that
+# rest height, not the fracture origin shared with the source cube.
+for name in names:
+    obj = blinder.data.objects[name]
+    for other in blinder.context.view_layer.objects:
+        other.select_set(False)
+    obj.select_set(True)
+    blinder.context.view_layer.objects.active = obj
+    blinder.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
+blinder.context.view_layer.update()
+result = {name: blinder.data.objects[name].matrix_world.translation.z for name in names}
+"""
+        % json.dumps([piece["name"] for piece in fractured["pieces"]])
+    )
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "frame_start"),
+            "count": 6,
+            "seed": 3,
+            "frames": 8,
+            "mode": "radial",
+            "strength": 0,
+            "spin": 0,
+        },
+    )
+    dropped = client.python(
+        """
+import blinder
+scene = blinder.context.scene
+held = %s
+rows = []
+for name, z_held in held.items():
+    obj = blinder.data.objects[name]
+    scene.frame_set(1)
+    blinder.context.view_layer.update()
+    z_release = obj.matrix_world.translation.z
+    scene.frame_set(2)
+    blinder.context.view_layer.update()
+    z_next = obj.matrix_world.translation.z
+    rows.append({
+        "name": name,
+        "z_held": z_held,
+        "z_release": z_release,
+        "z_next": z_next,
+        "drop_on_release": z_held - z_release,
+        "drop_after": z_release - z_next,
+    })
+result = rows
+"""
+        % json.dumps(held)
+    )
+    assert all(row["drop_on_release"] > 0.002 for row in dropped), dropped
+    assert all(row["drop_after"] > 0.002 for row in dropped), dropped
+
+
+def test_crumble_contact_limits(client: McpClient, tmp: Path) -> None:
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    report = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "contact"),
+            "count": 6,
+            "seed": 3,
+            "frames": 16,
+            "mode": "gravity",
+            "strength": 0,
+            "spin": 0,
+            "release": "height",
+            "release_start": 1,
+            "floor": 0.0,
+        },
+    )
+    measured = client.python(
+        """
+import blinder
+from blinder.rigidbody import overlap_report
+scene = blinder.context.scene
+names = %s
+worst_overlap = 0.0
+worst_floor = 0.0
+for frame in range(1, 17):
+    scene.frame_set(frame)
+    blinder.context.view_layer.update()
+    overlap = overlap_report(names, tolerance=0.0)
+    if overlap["pairs"]:
+        worst_overlap = max(worst_overlap, overlap["pairs"][0]["depth"])
+    min_z = min(min((blinder.data.objects[name].matrix_world @ v.co).z for v in blinder.data.objects[name].data.vertices) for name in names)
+    worst_floor = max(worst_floor, -min_z)
+result = {"worst_overlap": worst_overlap, "worst_floor": worst_floor}
+"""
+        % json.dumps(report["shards"])
+    )
+    assert measured["worst_overlap"] < 0.01, measured
+    assert measured["worst_floor"] < 0.01, measured
+    _scene(client)
+    client.python("import blinder\nblinder.create_cube('Crate', size=1.0, location=(0.0, 0.0, 1.2), calc_uvs=False)\nresult = True\n")
+    landed = client.tool(
+        "blinder_fx_destruction",
+        {
+            "name": "Crate",
+            "output_dir": str(tmp / "contact_default"),
+            "count": 6,
+            "seed": 3,
+            "frames": 16,
+            "floor": 0.0,
+        },
+    )
+    settled = client.python(
+        """
+import blinder
+from blinder.rigidbody import overlap_report
+scene = blinder.context.scene
+names = %s
+worst_overlap = 0.0
+worst_floor = 0.0
+for frame in range(1, 17):
+    scene.frame_set(frame)
+    blinder.context.view_layer.update()
+    overlap = overlap_report(names, tolerance=0.0)
+    if overlap["pairs"]:
+        worst_overlap = max(worst_overlap, overlap["pairs"][0]["depth"])
+    min_z = min(min((blinder.data.objects[name].matrix_world @ v.co).z for v in blinder.data.objects[name].data.vertices) for name in names)
+    worst_floor = max(worst_floor, -min_z)
+result = {"worst_overlap": worst_overlap, "worst_floor": worst_floor}
+"""
+        % json.dumps(landed["shards"])
+    )
+    assert settled["worst_overlap"] < 0.01, settled
+    assert settled["worst_floor"] < 0.01, settled
+
+
 def test_same_inputs_repeat(client: McpClient, tmp: Path) -> None:
     args = {
         "name": "Crate",
@@ -857,12 +1041,26 @@ result = {"names": names, "fell": 2.0 - z6, "z1": z1, "z6": z6}
 
 def test_destroy_failure_cleans_shards(client: McpClient, tmp: Path) -> None:
     _scene(client)
-    client.python(
+    before = client.python(
         """
 import blinder
+from blinder.animation import _action_fcurves
 blinder.context.scene.render.fps = 30
-blinder.create_cube("Crate", size=0.5, location=(0.0, 0.0, 1.2), calc_uvs=False)
-result = True
+crate = blinder.create_cube("Crate", size=0.5, location=(0.0, 0.0, 1.2), calc_uvs=False)
+crate.keyframe_insert("location", frame=1)
+crate.location = (0.2, 0.0, 1.2)
+crate.keyframe_insert("location", frame=6)
+curve = next(item for item in _action_fcurves(crate) if item.data_path == "location" and item.array_index == 0)
+curve.keyframe_points[0].interpolation = "BEZIER"
+curve.keyframe_points[0].handle_left_type = "FREE"
+curve.keyframe_points[0].handle_right_type = "FREE"
+curve.keyframe_points[0].handle_left = (0.2, -0.3)
+curve.keyframe_points[0].handle_right = (1.8, 0.3)
+result = {
+    "handle": list(curve.keyframe_points[0].handle_right),
+    "value": curve.keyframe_points[0].co[1],
+    "interp": curve.keyframe_points[0].interpolation,
+}
 """
     )
     failed = client.tool_raw(
@@ -882,16 +1080,29 @@ result = True
     leftover = client.python(
         """
 import blinder
+from blinder.animation import _action_fcurves
+crate = blinder.data.objects["Crate"]
+curve = next(item for item in _action_fcurves(crate) if item.data_path == "location" and item.array_index == 0)
 result = {
     "shards": [obj.name for obj in blinder.data.objects if "fracture" in obj.name],
     "fps": blinder.context.scene.render.fps,
     "source": "Crate" in blinder.data.objects,
+    "vat": "DestructionVAT" in blinder.data.objects,
+    "handle": list(curve.keyframe_points[0].handle_right),
+    "value": curve.keyframe_points[0].co[1],
+    "interp": curve.keyframe_points[0].interpolation,
+    "type": curve.keyframe_points[0].handle_right_type,
 }
 """
     )
     assert leftover["shards"] == [], leftover
     assert leftover["fps"] == 30, leftover
     assert leftover["source"] is True, leftover
+    assert leftover["vat"] is False, leftover
+    assert leftover["interp"] == "BEZIER", leftover
+    assert leftover["type"] == "FREE", leftover
+    assert abs(leftover["handle"][0] - before["handle"][0]) < 1e-4, (before, leftover)
+    assert abs(leftover["value"] - before["value"]) < 1e-5, (before, leftover)
 
 
 def test_radial_impulse(client: McpClient, tmp: Path) -> None:
@@ -1136,6 +1347,17 @@ result = {
     assert after["type"] == "FREE", (before, after)
     assert after["interp"] == "BEZIER", after
     assert abs(after["handle"][0] - before["handle"][0]) < 1e-4, (before, after)
+    values = client.python(
+        """
+import blinder
+from blinder.animation import _action_fcurves
+path = blinder.data.objects["Path"]
+curve = next(item for item in _action_fcurves(path) if item.data_path == "location" and item.array_index == 0)
+result = [curve.keyframe_points[0].co[1], curve.keyframe_points[1].co[1]]
+"""
+    )
+    assert abs(values[0] - 0.0) < 1e-4, values
+    assert abs(values[1] - 0.4) < 1e-4, values
     assert abs(after["inverse"] - 0.25) < 1e-5, after
     assert after["drivers"] == 1, after
     assert after["nla"] == 1, after
@@ -1267,7 +1489,14 @@ def test_failed_destroy_keeps_earlier_vat(client: McpClient, tmp: Path) -> None:
         },
     )
     assert first["ok"] is True, first
-    client.python("import blinder\nblinder.create_cube('Crate', size=0.5, location=(2.0, 0.0, 1.2), calc_uvs=False)\nresult = 'DestructionVAT' in blinder.data.objects\n")
+    before = client.python(
+        """
+import blinder
+blinder.create_cube("Crate", size=0.5, location=(2.0, 0.0, 1.2), calc_uvs=False)
+result = {"vat": "DestructionVAT" in blinder.data.objects, "fps": blinder.context.scene.render.fps}
+"""
+    )
+    assert before["vat"] is True, before
     failed = client.tool_raw(
         "blinder_fx_destruction",
         {
@@ -1276,13 +1505,23 @@ def test_failed_destroy_keeps_earlier_vat(client: McpClient, tmp: Path) -> None:
             "count": 4,
             "seed": 1,
             "frames": 6,
+            "fps": 12,
             "release": "frames",
             "release_frames": [1, 1],
         },
     )
     assert failed[0] is True, failed
-    kept = client.python("import blinder\nresult = 'DestructionVAT' in blinder.data.objects\n")
-    assert kept is True, kept
+    kept = client.python(
+        """
+import blinder
+result = {
+    "vat": "DestructionVAT" in blinder.data.objects,
+    "fps": blinder.context.scene.render.fps,
+}
+"""
+    )
+    assert kept["vat"] is True, kept
+    assert kept["fps"] == before["fps"], (before, kept)
 
 
 def test_release_frames_by_index(client: McpClient, tmp: Path) -> None:
@@ -1309,6 +1548,9 @@ def test_release_frames_by_index(client: McpClient, tmp: Path) -> None:
 
 CASES: list[tuple[str, Callable]] = [
     ("zero_impulse_crumble", test_zero_impulse_crumble),
+    ("default_call_does_not_blast", test_default_call_does_not_blast),
+    ("frame_start_release_falls", test_frame_start_release_falls),
+    ("crumble_contact_limits", test_crumble_contact_limits),
     ("same_inputs_repeat", test_same_inputs_repeat),
     ("direction_release", test_direction_release),
     ("long_bake_other_start", test_long_bake_other_start),

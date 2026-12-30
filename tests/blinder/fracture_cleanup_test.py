@@ -92,7 +92,7 @@ def main() -> int:
             {
                 "code": (
                     "import blinder\n"
-                    "result = sorted(obj.name for obj in blinder.data.objects if 'fracture' in obj.name)\n"
+                    "result = sorted(obj.name for obj in blinder.data.objects if 'fracture' in obj.name or obj.name.startswith('_blinder_fracture'))\n"
                 ),
                 "timeout_s": 30,
             },
