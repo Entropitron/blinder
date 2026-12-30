@@ -71,6 +71,10 @@ def _build_world_mesh_bvh(
 
         bvh = BVHTree.FromBMesh(bm) if len(bm.faces) > 0 else None
         face_centers = [f.calc_center_median().copy() for f in bm.faces]
+        closed, closed_reason = _mesh_closed_reason(bm)
+        samples = [co.copy() for co in verts]
+        for edge in bm.edges:
+            samples.append(((edge.verts[0].co + edge.verts[1].co) * 0.5).copy())
         return {
             "object": obj,
             "name": obj.name,
@@ -80,12 +84,108 @@ def _build_world_mesh_bvh(
             "center": (min_v + max_v) * 0.5,
             "dimensions": max_v - min_v,
             "verts": verts,
+            "samples": samples,
             "face_centers": face_centers,
+            "closed": closed,
+            "closed_reason": closed_reason,
         }
     finally:
         bm.free()
         if eval_mesh is not None:
             obj_eval.to_mesh_clear()
+
+
+def _mesh_closed_reason(bm: bmesh.types.BMesh) -> tuple[bool, str | None]:
+    if len(bm.faces) == 0:
+        return False, "mesh has no faces"
+    for edge in bm.edges:
+        linked = len(edge.link_faces)
+        if linked == 2:
+            continue
+        if linked < 2:
+            return False, "open mesh"
+        return False, "non-manifold mesh"
+    return True, None
+
+
+_INSIDE_RAYS = (
+    Vector((1.0, 0.017, 0.009)),
+    Vector((0.013, 1.0, 0.019)),
+    Vector((0.023, 0.011, 1.0)),
+)
+
+
+def _point_inside_closed(bvh: BVHTree, point: Vector) -> bool:
+    """Odd ray crossings against the actual triangles. Concave pockets stay outside."""
+    nearest = bvh.find_nearest(point)
+    if nearest[0] is not None and nearest[3] is not None and nearest[3] <= 1.0e-6:
+        return False
+    votes = 0
+    for direction in _INSIDE_RAYS:
+        direction = direction.normalized()
+        origin = point.copy()
+        hits = 0
+        for _step in range(128):
+            hit = bvh.ray_cast(origin, direction, 1.0e6)
+            if hit[0] is None:
+                break
+            hits += 1
+            origin = hit[0] + direction * 1.0e-5
+        if hits % 2 == 1:
+            votes += 1
+    return votes >= 2
+
+
+def _aabb_contains(outer: dict[str, Any], inner: dict[str, Any], eps: float) -> bool:
+    return (
+        inner["min"].x >= outer["min"].x - eps
+        and inner["min"].y >= outer["min"].y - eps
+        and inner["min"].z >= outer["min"].z - eps
+        and inner["max"].x <= outer["max"].x + eps
+        and inner["max"].y <= outer["max"].y + eps
+        and inner["max"].z <= outer["max"].z + eps
+    )
+
+
+def _samples_inside(inner: dict[str, Any], outer: dict[str, Any]) -> bool:
+    if not inner["verts"]:
+        return False
+    return all(_point_inside_closed(outer["bvh"], point) for point in inner["verts"])
+
+
+def _contained_object(a: dict[str, Any], b: dict[str, Any], eps: float) -> str | None:
+    if not a["closed"] or not b["closed"]:
+        return None
+    if _aabb_contains(b, a, eps) and _samples_inside(a, b):
+        return a["name"]
+    if _aabb_contains(a, b, eps) and _samples_inside(b, a):
+        return b["name"]
+    return None
+
+
+def _penetration_depth(a: dict[str, Any], b: dict[str, Any]) -> tuple[float | None, str | None]:
+    if not a["closed"] or not b["closed"]:
+        reasons = []
+        if not a["closed"]:
+            reasons.append(f"{a['name']}: {a['closed_reason']}")
+        if not b["closed"]:
+            reasons.append(f"{b['name']}: {b['closed_reason']}")
+        return None, "; ".join(reasons)
+    deepest = 0.0
+    found = False
+    for src, dst in ((a, b), (b, a)):
+        for point in src["samples"]:
+            if not _point_inside_closed(dst["bvh"], point):
+                continue
+            nearest = dst["bvh"].find_nearest(point)
+            if nearest[0] is None or nearest[3] is None:
+                return None, "penetration depth could not be measured"
+            found = True
+            if nearest[3] > deepest:
+                deepest = float(nearest[3])
+    if not found:
+        return None, "penetration depth could not be measured"
+    return round(deepest, 6), None
 
 
 def _detect_surface_touch(
@@ -320,6 +420,12 @@ def check_intersections(
 ) -> dict[str, Any]:
     """Detect exact BVH mesh-vs-mesh intersections (distinguishing flush contact from penetration).
 
+    ``min_overlap_depth`` and ``min_aabb_overlap`` are the smallest bounding-box
+    overlap. ``penetration_depth`` is the deepest closed-mesh penetration, or
+    null with ``penetration_depth_reason`` when a mesh is open or the depth
+    cannot be measured. A closed mesh fully inside another is reported as
+    ``contained``.
+
     Declared host/insert sockets (``socket_pairs`` or a ``blinder_socket_parent``
     property) are reported as seating, not as intersections. When any socket is
     declared, or when ``include_contact_report`` is true, the result also
@@ -385,6 +491,7 @@ def check_intersections(
 
             min_axis_overlap = min(ox, oy, oz)
             strict_pairs = a["bvh"].overlap(b["bvh"])
+            contained_name = None
             if strict_pairs:
                 classification = "touching" if min_axis_overlap <= eps else "intersecting"
                 acc = Vector((0.0, 0.0, 0.0))
@@ -393,22 +500,44 @@ def check_intersections(
                     acc += (a["face_centers"][idx_a] + b["face_centers"][idx_b]) * 0.5
                 contact_center = acc / float(sample_count)
                 pair_count = len(strict_pairs)
-            elif eps > 0.0:
-                touch_hit = _detect_surface_touch(a, b, eps)
-                if touch_hit is None:
-                    continue
-                classification = "touching"
-                pair_count, contact_center = touch_hit
             else:
-                continue
+                contained_name = _contained_object(a, b, eps)
+                if contained_name is not None:
+                    classification = "contained"
+                    pair_count = 0
+                    inner = a if contained_name == a["name"] else b
+                    contact_center = inner["center"]
+                elif eps > 0.0:
+                    touch_hit = _detect_surface_touch(a, b, eps)
+                    if touch_hit is None:
+                        continue
+                    classification = "touching"
+                    pair_count, contact_center = touch_hit
+                else:
+                    continue
 
+            aabb_depth = round(max(min_axis_overlap, 0.0), 6)
+            if classification == "touching":
+                if a["closed"] and b["closed"]:
+                    penetration_depth, penetration_reason = 0.0, None
+                else:
+                    penetration_depth, penetration_reason = _penetration_depth(a, b)
+                    if penetration_depth is None:
+                        penetration_reason = penetration_reason or "open mesh"
+            else:
+                penetration_depth, penetration_reason = _penetration_depth(a, b)
             record: dict[str, Any] = {
                 "object_a": a["name"],
                 "object_b": b["name"],
                 "classification": "socketed" if is_socket else classification,
                 "overlapping_triangle_pairs": pair_count,
                 "aabb_overlap_size": [round(max(ox, 0.0), 6), round(max(oy, 0.0), 6), round(max(oz, 0.0), 6)],
-                "min_overlap_depth": round(max(min_axis_overlap, 0.0), 6),
+                "min_aabb_overlap": aabb_depth,
+                "min_overlap_depth": aabb_depth,
+                "penetration_depth": penetration_depth,
+                "penetration_depth_reason": penetration_reason,
+                "contained": contained_name is not None,
+                "contained_object": contained_name,
                 "contact_center": [
                     round(float(contact_center.x), 6),
                     round(float(contact_center.y), 6),
