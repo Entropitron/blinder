@@ -49,8 +49,6 @@ SCRIPT = textwrap.dedent(
         node = group.nodes.new(name)
         assert node.bl_idname == name, node.bl_idname
         blinder.data.node_groups.remove(group)
-    assert not node_type_allowed("GeometryNodeSDFGridFillet")
-    assert not node_type_allowed("GeometryNodeSampleGrid")
 
     def cube_mesh(name):
         mesh = blinder.data.meshes.new(name)

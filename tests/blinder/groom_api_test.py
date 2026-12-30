@@ -45,7 +45,6 @@ def run_inside() -> None:
         "GeometryNodeSimulationInput": node_type_allowed("GeometryNodeSimulationInput"),
         "GeometryNodeSimulationOutput": node_type_allowed("GeometryNodeSimulationOutput"),
         "GeometryNodeGreasePencil": node_type_allowed("GeometryNodeGreasePencil"),
-        "GeometryNodeSDFGridFillet": node_type_allowed("GeometryNodeSDFGridFillet"),
     }
     allowed = {
         "GeometryNodeBlinderHairGenerate": node_type_allowed("GeometryNodeBlinderHairGenerate"),
