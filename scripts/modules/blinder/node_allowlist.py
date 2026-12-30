@@ -5,8 +5,10 @@
 """Node types the agent compiler and introspect will accept.
 
 Every registered shader node is allowed, including import, export, authoring,
-and niche types. Geometry and function nodes stay available except volume,
-grease-pencil, simulation-zone, SDF, and grid groups. Curve nodes stay,
+and niche types. Geometry and function nodes stay available except the volume,
+grease-pencil, simulation-zone, SDF, and grid groups that are still deleted.
+Mesh to Volume, Volume Cube, Mesh to SDF Grid, Store Named Grid, Volume to Mesh,
+Get Named Grid, and Grid to Mesh stay available. Curve nodes stay,
 including Interpolate Curves and Deform Curves on Surface. The five Blinder
 hair grooming nodes stay as well. Texture nodes are not part of the agent
 path. Still-image compositor nodes are. Movie clip, tracking, sequencer, and
@@ -146,6 +148,21 @@ _BLINDER_HAIR_GEOMETRY_NODES = frozenset(
 )
 
 
+# Showcase volume nodes restored for mesh/volume conversion. Other volume,
+# SDF, and grid nodes stay deleted.
+_SHOWCASE_VOLUME_NODES = frozenset(
+    {
+        "GeometryNodeMeshToVolume",
+        "GeometryNodeVolumeCube",
+        "GeometryNodeMeshToSDFGrid",
+        "GeometryNodeStoreNamedGrid",
+        "GeometryNodeVolumeToMesh",
+        "GeometryNodeGetNamedGrid",
+        "GeometryNodeGridToMesh",
+    }
+)
+
+
 # Video, tracking, and time nodes. Their implementations stay deleted.
 _DROPPED_COMPOSITOR_NODES = frozenset(
     {
@@ -163,12 +180,16 @@ _DROPPED_COMPOSITOR_NODES = frozenset(
 
 
 def geometry_node_is_kept(node_type: str) -> bool:
-    """Volume grids, grease pencil, simulation zones, SDF, and grid nodes stay out.
+    """Deleted volume, grease pencil, simulation zone, SDF, and grid nodes stay out.
 
-    Curve, spline, and NURBS nodes stay, including Interpolate Curves and
-    Deform Curves on Surface. Blinder hair grooming nodes stay too.
+    Mesh to Volume, Volume Cube, Mesh to SDF Grid, Store Named Grid,
+    Volume to Mesh, Get Named Grid, and Grid to Mesh stay. Curve, spline,
+    and NURBS nodes stay, including Interpolate Curves and Deform Curves
+    on Surface. Blinder hair grooming nodes stay too.
     """
     if node_type in _BLINDER_HAIR_GEOMETRY_NODES:
+        return True
+    if node_type in _SHOWCASE_VOLUME_NODES:
         return True
     if any(token in node_type for token in ("GreasePencil", "Volume", "Hair")):
         return False

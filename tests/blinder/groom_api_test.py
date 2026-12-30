@@ -45,7 +45,6 @@ def run_inside() -> None:
         "GeometryNodeSimulationInput": node_type_allowed("GeometryNodeSimulationInput"),
         "GeometryNodeSimulationOutput": node_type_allowed("GeometryNodeSimulationOutput"),
         "GeometryNodeGreasePencil": node_type_allowed("GeometryNodeGreasePencil"),
-        "GeometryNodeVolumeCube": node_type_allowed("GeometryNodeVolumeCube"),
         "GeometryNodeSDFGridFillet": node_type_allowed("GeometryNodeSDFGridFillet"),
     }
     allowed = {
